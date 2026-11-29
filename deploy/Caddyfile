@@ -1,0 +1,13 @@
+# HTTPS in front of Tracklet. Certificates are obtained and renewed automatically.
+{
+	email {$ACME_EMAIL}
+}
+
+import /etc/caddy/routes.caddy
+# Other addresses this Caddy serves: Grafana's, when monitoring is on (compose.monitoring.yml).
+import /etc/caddy/sites/*.caddy
+
+{$TRACKLET_DOMAIN} {
+	{$CADDY_TLS}
+	import tracklet
+}

@@ -1,0 +1,447 @@
+# Hosting Tracklet
+
+One server runs everything with Docker Compose: Caddy (HTTPS), the Tracklet server, Postgres,
+NATS, object storage and a backup service. Only ports 80 and 443 are open to the internet.
+
+## What you provide
+1. **A server**: Linux (x86-64 or arm64) with Docker Engine and the Compose plugin, git, at least
+   2 vCPUs, 8 GB RAM to build the image on it (4 GB with swap also works, slower) and 40 GB disk.
+2. **A domain** (or subdomain) whose DNS `A` record (and `AAAA`, if you use IPv6) points at the
+   server. Ports 80 and 443 (TCP, and UDP 443 for HTTP/3) must reach it.
+3. **SMTP credentials** from an email provider, for sign-in codes and invitations: host, port,
+   username, password and a sender address the provider lets you use. Any provider with STARTTLS
+   (port 587) or TLS (465) works, e.g. Postmark, Amazon SES, Mailgun, Brevo, Fastmail, or a
+   Google Workspace app password. Set up SPF/DKIM there so the mails arrive.
+
+## Install
+```sh
+git clone <your copy of this repository> tracklet && cd tracklet/deploy
+./ctl.sh init tracklet.example.com you@example.com   # writes .env with fresh secrets
+nano .env                                            # fill in the SMTP_ lines
+./ctl.sh up                                          # first build takes 5 to 15 minutes
+./ctl.sh test-email you@example.com                  # must arrive
+```
+`https://tracklet.example.com/healthz` now answers `ok`. Keep a copy of `.env` somewhere safe.
+
+`SIGNUP_ALLOWED` in `.env` decides who may create an account (`init` sets it to your address).
+Invited people can always sign in. Add `@yourcompany.com` to let a whole domain in; leave it
+empty only if strangers may use your server.
+
+## Background work: Temporal and the worker
+GitHub App connections (and agent runs) are carried by [Temporal](https://temporal.io) and a
+`worker` beside the server. The tracker works the same without them. To run them, set
+`TEMPORAL=1` in `.env`, then `./ctl.sh upgrade`.
+
+- It adds the services `temporal`, `worker` and three that run once at each start (databases,
+  schema, namespace). Allow about 1 GB of memory (`temporal` is limited to 2 GB and 1 CPU).
+- Temporal keeps its state in two databases of its own on the same Postgres, under a role that
+  cannot connect to Tracklet's database. Backups include them; a restore puts them back and then
+  starts every connection's sync again from what Tracklet's database says.
+- Temporal has **no authentication**: it is reachable by these containers only. Do not publish
+  its port.
+- `ctl.sh` refuses to skip a Temporal minor version: deploy the releases in between first.
+- The server mails `OPERATOR_ALERT_EMAIL` (else `SUPPORT_EMAIL`) when signals wait more than
+  five minutes, the worker is silent, a connection is overdue or a webhook signature is wrong.
+
+## The GitHub App
+Connections read pull requests through a GitHub App of your own, so a lost webhook is found
+again. The older per-repository webhook (Settings, GitHub) keeps working beside it.
+
+1. On GitHub: Settings, Developer settings, GitHub Apps, **New GitHub App**.
+   - Homepage URL: your `https://<domain>`.
+   - **Callback URL**: `https://<domain>/api/web/integrations/github/callback`.
+     Tick **Request user authorization (OAuth) during installation**.
+   - Webhook: active, URL `https://<domain>/webhooks/github-app`, and a long random secret.
+   - Repository permissions: **Pull requests** read and write (writing is used only for a comment
+     someone approved), **Contents** read (for push events), **Metadata** read.
+   - Subscribe to events: **Pull request** and **Push**.
+2. Create it, then **Generate a new client secret** and **Generate a private key** (a `.pem`
+   file downloads).
+3. In `.env`, set all six, then `./ctl.sh upgrade`:
+```sh
+GITHUB_APP_ID=<App ID>
+GITHUB_APP_SLUG=<the name in https://github.com/apps/<slug>>
+GITHUB_APP_PRIVATE_KEY=<output of: base64 -w0 < the-key.pem>
+GITHUB_APP_WEBHOOK_SECRET=<the webhook secret>
+GITHUB_APP_CLIENT_ID=<Client ID>
+GITHUB_APP_CLIENT_SECRET=<client secret>
+```
+4. In Tracklet's web app: Settings, GitHub, **Connect an account**, choose the repositories, then
+   enable the teams GitHub may move.
+
+## Agents
+Agents act through one gate, whichever way they come: each action is previewed, checked against
+the rights of the person it acts for, logged, and can be undone where Tracklet wrote it. Without
+approval an agent changes at most 5 rows in a run (or with one key in an hour) and 20 an hour for
+one person; anything that leaves Tracklet, such as a comment on GitHub, always waits. People
+decide in the web app, Settings, **Agent actions**, where admins can also switch agents off or
+require approval for every change.
+
+**Who reaches pull requests through an agent** (reading one, linking it, commenting on it) is a
+workspace rule an admin sets: members of a team GitHub is switched on for (the default), every
+member, or only admins. Admins always may, guests never. It is read at each call, for runs and
+MCP alike. An admin sets it in Settings, **Agent actions** (or `PUT
+/workspaces/{id}/ai/settings`, `pull_request_access`: `github_teams`, `members` or `admins`).
+
+- **Over MCP** (above), `link_pr_to_issue` goes through that gate; `get_action` says where a
+  waiting one stands. The other MCP tools work as before.
+- **Agent runs** started in the web app need Temporal (above) and `ANTHROPIC_API_KEY` in `.env`.
+  What a run reads (issues, pull request titles and descriptions) is sent to Anthropic.
+
+**Limits.** An admin sets them per workspace in Settings, **Agent actions** (or `PUT
+/workspaces/{id}/ai/settings`, `limits`, by the names below), up to the maximum you set in
+`.env`. A maximum you leave unset is the default, so a workspace can then only tighten it. Set
+them the same for the server and the worker (the Compose files pass them to both).
+
+| Limit | Name | Default | Your maximum |
+|---|---|---|---|
+| Model turns in a run | `run_turns` | 20 | `AI_MAX_RUN_TURNS` |
+| Tokens in a run | `run_tokens` | 400,000 | `AI_MAX_RUN_TOKENS` |
+| Money for a run, in US cents | `run_cost_cents` | 200 | `AI_MAX_RUN_COST_CENTS` |
+| Minutes a run works | `run_minutes` | 15 | `AI_MAX_RUN_MINUTES` |
+| Tokens of a workspace in a day | `day_tokens` | 2,000,000 | `AI_MAX_DAY_TOKENS` |
+| Rows without approval in a run (or a key in an hour) | `run_rows` | 5 | `AI_MAX_RUN_ROWS` |
+| Rows without approval for a person in an hour | `hour_rows` | 20 | `AI_MAX_HOUR_ROWS` |
+| Rows one approved batch covers | `batch_rows` | 50 | `AI_MAX_BATCH_ROWS` |
+
+- A run stopped by a limit says which one. Turns, tokens and money are checked before the model
+  is asked, so the last turn can pass them; time is checked before every step and cuts a model
+  request off.
+- **Time** counts from the run's first turn. Waiting for a person's approval does not count (an
+  approval can wait 7 days). Everything else does, a stopped server included.
+- **Money** is what the Claude API reported, at Anthropic's list prices kept in
+  `crates/server/src/ai/spend.rs`: update that table when prices change. A model it does not
+  list is counted at the highest price. A request cut off by the time limit reports nothing and
+  is not counted. It is a guard, not your bill.
+
+## Monitoring
+`MONITORING=1` and `GRAFANA_DOMAIN` in `.env`, then `./ctl.sh upgrade`: metrics of the host and
+containers, logs, traces, Grafana dashboards and alerts by email. Everything is configured by the
+files in `../monitoring`. Setting it up, the addresses and the firewall rule it needs:
+[`../docs/monitoring.md`](../docs/monitoring.md).
+
+## Behind a tunnel (ports 80 and 443 already used)
+When something else on the server owns ports 80 and 443, or you publish through a tunnel such as
+Cloudflare Tunnel, set `TUNNEL_PORT=8300` (any free port) in `.env` before `./ctl.sh up`. Caddy
+then listens only on `127.0.0.1:8300`, in plain HTTP, and publishes nothing. In the tunnel, add a
+public hostname for `TRACKLET_DOMAIN` with the service `http://localhost:8300`, keeping the
+original Host header (the default). No `A` record or certificate of your own is needed.
+The server then expects two proxies appending to `X-Forwarded-For` (the tunnel's edge and Caddy);
+with a different number in front, change `TRUSTED_PROXY_HOPS` in `compose.tunnel.yml`, or the
+sign-in limits count the wrong address.
+
+## Point the desktop app at it
+Any one of:
+- on the first screen choose **Connect to a self-hosted server** and enter
+  `tracklet.example.com`; the installed app remembers it;
+- for the app started from Finder, put this in
+  `~/Library/Application Support/tracklet/launch.json`:
+  `{ "server": "https://tracklet.example.com" }`
+- from a terminal: `TRACKLET_URL=https://tracklet.example.com just desktop`.
+
+Then **Continue with email**, type the 8-character code from the mail (or open its link, which
+asks you to confirm), and create your workspace. Invite others under Settings, Members: they
+install the app, point it at the same address, sign in with the invited email and open the
+invitation link.
+
+## Coding agents
+In the app, Settings, Connect agents makes a key and shows what to paste or click for Claude Code,
+Codex, Cursor, VS Code and others. The rest of this section is the same by hand.
+
+Agents reach Tracklet through MCP: either the server's own endpoint, or a program run on the
+machine where the agent works. On the server, make the agent (a member of every team) and a token
+for it:
+```sh
+./ctl.sh compose run --rm --no-deps -T server --agent-token <workspace slug> Claude
+```
+It prints `TRACKLET_TOKEN=` and `TRACKLET_WORKSPACE=` once.
+
+**Over HTTP** (nothing to install): the server answers MCP at `/mcp`, and at `/mcp/readonly` with
+the reading tools only. Keep the token in an environment variable, not in a file you share:
+- Claude Code: `claude mcp add --transport http tracklet https://tracklet.example.com/mcp
+  --header "Authorization: Bearer $TRACKLET_TOKEN"` (Claude Code stores the header in its settings);
+- Codex: `codex mcp add tracklet --url https://tracklet.example.com/mcp
+  --bearer-token-env-var TRACKLET_TOKEN` (read from the environment each time).
+
+A personal token that is not tied to one workspace needs `?workspace=<id>` on the address.
+
+The tools cover issues (including estimates, due dates, parents and cycles), comments, relations,
+projects, milestones, initiatives and their updates, cycles, saved views, dashboards and documents.
+Rows are named by name or id. An agent is a member: team settings (cycle rules, estimate scales,
+triage) stay with admins. A new tool needs the server upgraded, and the local program installed
+again (`scripts/mcp_install.sh`).
+
+**As a local program** (stdio). On your machine, from the repository:
+`scripts/mcp_install.sh`, then put those two lines and `TRACKLET_URL=https://tracklet.example.com`
+in `~/.tracklet/agents/claude.env` (owner-only). Register it:
+- Claude Code: `claude mcp add tracklet -- ~/.tracklet/bin/tracklet-mcp-agent claude` (this
+  repository's `.mcp.json` already does);
+- Codex: `codex mcp add tracklet -- ~/.tracklet/bin/tracklet-mcp-agent codex`.
+
+A token from Settings, API tokens, works too. Delegate an issue to the agent to put it on its list.
+
+## Moving a workspace from another server
+Load the other server's database into a second database next to this one, stop the server, and
+look at what would be added; nothing changes without `--apply`:
+```sh
+./ctl.sh backup && ./ctl.sh compose stop server
+SOURCE_DATABASE_URL=postgres://tracklet:<password>@postgres:5432/<database> \
+  ./ctl.sh compose run --rm --no-deps -T -e SOURCE_DATABASE_URL server \
+  --adopt-workspace --into <workspace slug> [--from <source slug>] [--apply]
+./ctl.sh compose up -d --wait server
+```
+Teams, issues (with their numbers), comments, history and projects keep their ids; accounts are
+matched by email; API tokens and sessions are not read. Attached files are not copied.
+
+## Erasing a person who asks
+Look first, then add `--apply`. Take a backup before applying; the server can stay up.
+```sh
+./ctl.sh backup
+./ctl.sh compose run --rm --no-deps -T server --erase-account <email> [--apply]
+```
+Erased: the account with its sessions, API keys and registered phones, sign-in mails and
+invitations to the address, the person's memberships, notifications, favorites, drafts, reminders,
+settings and private views. What they wrote stays, shown as "Deleted user". The only owner of a
+workspace is refused until it has another. The change log and the backups still hold what they
+recorded until they are compacted or pruned.
+
+## Privacy, support and account deletion pages
+The app stores ask for public addresses. Set in `.env` an address people may write to, and the
+name to be shown as running the server, then `./ctl.sh up`:
+
+```sh
+SUPPORT_EMAIL=help@<a domain of yours>
+OPERATOR_NAME=<your name or your organisation's>
+```
+
+`https://<domain>/privacy`, `/support` and `/account-deletion` then answer; before that they say
+they are not published. They state what this program keeps, sends and erases
+(`crates/server/src/public_pages.rs`) and name the backup and log retention set here. Read them:
+they speak for you, and anything your own setup adds (a proxy that keeps access logs, copies of
+backups elsewhere) is yours to add.
+
+## Sign-in for store reviewers
+
+Apple and Google review the phone apps with an account they can use without a mailbox. In `.env`,
+set all three (off unless all are set; the server refuses to start on a half of them):
+
+```sh
+REVIEW_EMAIL=review@<a domain of yours>   # an address used for nothing else
+REVIEW_CODE=<six digits, e.g. from: shuf -i 100000-999999 -n 1>
+REVIEW_WORKSPACE=review-demo              # made by the next command
+```
+
+```sh
+./ctl.sh up
+./ctl.sh compose run --rm --no-deps -T server --review-workspace
+```
+
+The command makes that workspace with made-up issues and adds the account to it as a member. The
+address is mailed nothing and signs in with the code, within the same limits on guesses as a mailed
+code (20 a day). Its sessions reach that workspace only: they cannot make or join workspaces or
+make keys, and the code is refused if the account is put in another one. Remove the settings and
+`./ctl.sh up` to close the door: sessions made with the code end.
+
+## Importing from Linear or GitHub Issues
+Look first, then add `--apply`. Take a backup before applying; the server can stay up.
+```sh
+./ctl.sh backup
+LINEAR_API_KEY=<personal API key> ./ctl.sh compose run --rm --no-deps -T -e LINEAR_API_KEY \
+  server --import linear <workspace slug> [--apply]
+GITHUB_TOKEN=<token, for private repositories> ./ctl.sh compose run --rm --no-deps -T \
+  -e GITHUB_TOKEN server --import github <workspace slug> <owner/repo> --team <KEY> [--apply]
+```
+- Brought in: teams and statuses, labels, projects (GitHub milestones), issues with their dates,
+  priority, estimate, due date, assignee, parent and archived state, and comments. Not brought in:
+  cycles, documents, attached files, relations, history.
+- Linear people are matched to members by email; everyone else joins as a member without an
+  account, so that authors stay right. GitHub gives no addresses.
+- Issues are numbered anew in their old order; each description ends with a link to where it came
+  from. Running again adds only what is new and changes nothing that is already there.
+- `--save <file>` keeps what was read and `--from <file>` imports it (with a mounted volume).
+
+## GitHub
+Branches, pull requests and commits show on the issues they name and move them. Set it up in the
+app, as an owner or admin: **Settings, GitHub, Connect GitHub**. Copy the payload URL and the
+secret (shown once) into GitHub: repository or organization, **Settings, Webhooks, Add webhook**,
+content type `application/json`, keep SSL verification on, and select only the events **Pull
+requests** and **Pushes**. Back in the app, turn on the teams and choose where their issues go.
+Tracklet only receives: it never calls GitHub and holds no GitHub credentials.
+
+- An issue is named by its ID in a branch name or pull request title, or after a magic word in a
+  description or commit message: `Fixes ENG-12` (also close, resolve, complete) completes it when
+  merged; `Part of ENG-12` (also ref, related to, contributes to, toward) only links it.
+- Statuses only move forward, never out of done or canceled, and only for teams turned on. An
+  issue waits for every closing pull request. A pull request from a fork moves nothing until it is
+  merged. Removing an ID from a pull request's text removes the link.
+- On this deployment there is nothing else to do: `ctl.sh` writes `SECRET_KEY` into `.env` (`up`
+  and `upgrade` add it to older files). Webhook secrets are derived from it and never stored, so a
+  new key means a new secret in the app and in GitHub.
+
+### With a server on your own computer
+GitHub can only deliver to a public HTTPS address. **Do not publish the server's main port.** A
+server with `DEV_AUTH` (`just server`) signs anyone in as anyone, and a tunnel
+connects to it from your own machine, so the loopback-only check cannot protect you. Publish the
+webhook listener instead, which serves `POST /webhooks/github/<id>` and answers 404 to everything
+else:
+```sh
+SECRET_KEY=<output of: openssl rand -hex 32>
+WEBHOOK_BIND_ADDR=127.0.0.1:8091                 # webhooks only
+WEBHOOK_PUBLIC_URL=https://<your tunnel address>  # what the app shows as the payload URL
+```
+Put these in `.env` for `just server`. Point an HTTPS tunnel or reverse proxy that you trust at port 8091,
+and at nothing else. Deliveries made while your computer or the tunnel is off are not retried by
+GitHub: send them again from the webhook's **Recent Deliveries** page.
+
+To check the listener without GitHub, sign a ping yourself (`HOOK` is the end of the payload URL):
+```sh
+body='{"zen":"hello"}'
+sig=$(printf %s "$body" | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.* //')
+curl -i "http://127.0.0.1:8091/webhooks/github/$HOOK" -H 'content-type: application/json' \
+  -H 'x-github-event: ping' -H "x-hub-signature-256: sha256=$sig" -d "$body"
+```
+
+## Outgoing webhooks
+The server can post events to your own service. Add one in the app, as an owner or admin:
+**Settings, Webhooks, Add webhook**, then give the receiver the signing secret (shown once).
+
+- Events: `issue`, `comment` and `project`, with `action` `create`, `update` or `remove`. Writes
+  made within a few seconds of each other to one row arrive as one event, with the row as it is
+  then in `data` and, for an update, the changed fields in `changed`. An issue moved to the trash
+  is an update with `data.deleted` true.
+  ```json
+  {"id": "<delivery>", "event": "issue", "action": "update", "workspace_id": "…",
+   "sync_id": 4211, "actor_id": "…", "created_at": 1795718994829,
+   "changed": ["state_id"], "data": {"identifier": "ENG-12", "title": "…"}}
+  ```
+- Check the `Tracklet-Signature` header before trusting a request: `sha256=` followed by the
+  HMAC-SHA256 of the exact body with the secret. `Tracklet-Delivery` repeats on a retry, so a
+  receiver can ignore one it has handled; `sync_id` orders events.
+- Answer 2xx within 10 seconds. Anything else (redirects are not followed) is tried again after
+  1 minute, 5 and 30 minutes, 2 and 12 hours, then given up. Events sent in the same round wait
+  for that retry; ones that happen later are tried on their own, so a retry can arrive after
+  them.
+- Only what the admin who added the webhook can read is sent, and nothing once they stop being an
+  admin. Changes older than the log retention (`RETENTION_DAYS`) that were never queued are lost.
+- Only `https://` addresses on the public internet are accepted, since this host runs other
+  services. Set `WEBHOOK_ALLOW_PRIVATE=1` in `.env` to call plain HTTP or your own networks.
+- Signing secrets are derived from `SECRET_KEY` and never stored.
+
+## The browser app
+
+Set `WEB_DIR=/home/<you>/tracklet-web` in `deploy/.env` (a directory outside the checkout), then
+from your own machine:
+
+```sh
+deploy/ship_app.sh me@host -p 189     # builds apps/web and copies it
+```
+
+It is served at `https://<domain>/app/` and uses this server's `/api/web`, so upgrade the server
+first when both changed. Each run keeps the files it replaces in `~/tracklet-web-rollback/<time>/`;
+to go back: `cp -a ~/tracklet-web-rollback/<time>/. ~/tracklet-web/`.
+
+### The older WebAssembly build
+
+The desktop app also builds for the browser (`docs/adr/0020-web-client.md`). It is no longer what
+`/app/` serves, and publishing it takes the React app's place:
+
+```sh
+scripts/web_build.sh                                  # see the script for the toolchain
+REPLACE_REACT_APP=1 deploy/ship_web.sh me@host -p 189
+```
+
+`deploy/ship_app.sh` puts the React app back.
+
+## Push notifications
+
+The server tells the phone apps of new notifications within seconds, straight to Apple and to
+Google (no relay). Each is optional; without its key that platform gets none, and the apps do not
+ask for permission. A push carries the issue's identifier and title and who did what: that text
+passes through Apple's or Google's service.
+
+- **iPhone**: in the Apple developer account, create a key with "Apple Push Notifications
+  service", download the `.p8` once, and set `APNS_KEY=$(base64 < AuthKey_XXXX.p8)`,
+  `APNS_KEY_ID` and `APNS_TEAM_ID` in `deploy/.env`.
+- **Android**: create a Firebase project with an Android app `app.tavren.tracklet`, make a
+  service account key (JSON) and set `FCM_SERVICE_ACCOUNT=$(base64 < account.json)`. The Android
+  app also needs that project's own settings at build time.
+
+Both values are secrets: they stay in `.env`. A device stops receiving when its session is signed
+out, from the phone or from the list of signed-in devices.
+
+## Backups
+The `backup` service writes `deploy/backups/<UTC time>/` on its first start and then every 24
+hours (`BACKUP_INTERVAL_HOURS`): a `pg_dump` with its checksum and a copy of every stored file
+(unchanged files are hard links). Backups older than 14 days are deleted, but never the newest 3
+(`BACKUP_KEEP_DAYS`, `BACKUP_KEEP_MIN`). `./ctl.sh status` shows the service unhealthy when
+backups stop succeeding.
+
+**Copy them off the server** (and the `.env` file): a backup on the same disk does not survive
+losing the disk. From another machine, daily:
+```sh
+deploy/pull_backups.sh you@server:tracklet/deploy ~/tracklet-backups
+```
+It copies every backup and `.env` (as `env`, readable by you alone: it holds the server's
+secrets), never deletes what it has, and fails unless the newest backup matches its checksum and
+is less than 48 hours old. The files belong to root: sign in as an account that may read them, or
+set `RSYNC_REMOTE="sudo -n rsync"`; other ssh options go in `RSYNC_RSH="ssh -p 189"`. To run it
+every day at noon, add to `crontab -e` (with a key that needs no passphrase, or one your agent
+holds):
+```
+0 12 * * * /path/to/tracklet/deploy/pull_backups.sh you@server:tracklet/deploy $HOME/tracklet-backups
+```
+Rehearse a restore from that copy once (see "On a new server" below, on your own machine).
+
+```sh
+./ctl.sh backup                       # one now
+./ctl.sh backups                      # what there is
+./ctl.sh restore 20260101T030000Z     # replace all data (asks; takes a safety backup first)
+```
+After a restore every app reloads its workspace from the server. Changes made after that backup
+are gone, and people who signed in after it sign in again.
+
+**On a new server**: install as above, but copy your saved `.env` into `deploy/` instead of
+running `init`, copy the backup directory into `deploy/backups/`, then
+`./ctl.sh up && ./ctl.sh restore <name>`.
+
+## Without a git remote
+When the server cannot fetch this repository, send it the committed code from your machine:
+```sh
+deploy/ship.sh you@server            # extra ssh options go after the destination
+ssh you@server 'cd tracklet/deploy && ./ctl.sh upgrade'
+```
+The first time, run `./ctl.sh init`, edit `.env` and `./ctl.sh up` there instead of `upgrade`.
+
+## Upgrade
+```sh
+git pull
+cd deploy && ./ctl.sh upgrade
+```
+It builds the new image (a failed build changes nothing), takes a backup, restarts, waits for
+the health checks and prints the command to go back. Database migrations run on start and are
+not reversible, so going back means restoring that backup with the old version:
+`./ctl.sh restore <backup> --version <old version>` (earlier images stay on the server; free
+space now and then with `docker image prune`). Upgrade the desktop apps when you upgrade the
+server.
+
+Postgres, Caddy, NATS and the object store are pinned by digest in `compose.yml`; they change
+only when that file does. A new Postgres major version needs a dump and restore, which is what
+`restore` does: back up, change the image, remove the `pgdata` volume, `up`, `restore`.
+
+## Operating
+`./ctl.sh status`, `./ctl.sh logs server`, `./ctl.sh down` (data stays in Docker volumes; never
+add `--volumes` unless you mean to delete everything). The server limits sign-in requests per
+email and per client address, refuses to start with the development login on a network address,
+and does not expose `/metrics`.
+
+| Symptom | Look at |
+|---|---|
+| No certificate | DNS record and ports 80/443; `./ctl.sh logs caddy` |
+| No sign-in mail | `./ctl.sh test-email`, `./ctl.sh logs server`, spam folder, `SIGNUP_ALLOWED` |
+| `server` unhealthy | `./ctl.sh logs server` (settings are checked at start and explained) |
+
+## Rehearse it on your own machine
+`python3 -I deploy/test/drill.py` runs this deployment under its own compose project on
+localhost ports 28443, 28480 and 28025 with a private certificate and a mail catcher that
+requires STARTTLS and a password: HTTPS and exposure checks, email sign-in, upload, backup,
+destruction of the data, restore, retention, upgrade, then removal of everything it created.

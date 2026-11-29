@@ -1,0 +1,26 @@
+# Added by drill.py --monitoring: what differs on a developer's machine.
+services:
+  # A line for every request, so the rehearsal can follow one from the logs to its trace.
+  server:
+    environment:
+      RUST_LOG: info,sqlx=warn,tower_http=debug
+  # Alerts go to the rehearsal's mail catcher, whose certificate is private. A real mail server
+  # is reached through the way out that the `mon` network gives Grafana.
+  mailpit:
+    networks: [mon]
+  grafana:
+    environment:
+      GF_SMTP_SKIP_VERIFY: "true"
+  # Docker Desktop hands out its socket only when it is named; on Linux /var/run holds it.
+  cadvisor:
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+  # Docker Desktop does not let a mount of its root follow later mounts.
+  node-exporter:
+    volumes: !override ["/:/host:ro"]
+
+configs:
+  # The rehearsal's public address is this machine's, which a container cannot call by name.
+  public_targets:
+    content: |
+      - targets: ["caddy:443"]
+        labels: { service: public-address, module: tcp }

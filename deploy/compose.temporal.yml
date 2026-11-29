@@ -1,0 +1,137 @@
+# Temporal, for the work that must survive restarts: connection syncs, imports, agent runs
+#. ctl.sh adds this file when TEMPORAL=1 is set in .env.
+#
+# One container runs all of Temporal's services. It has no authentication: it is on the internal
+# network only and publishes nothing. Its two databases live on the product's Postgres, under a
+# role that cannot connect to the product's database; the backup service dumps them too.
+#
+# Upgrading Temporal: one minor version at a time (ctl.sh refuses to skip one). Schemas only
+# move forward.
+# TEMPORAL_DB_PASSWORD is made by `ctl.sh up` or `upgrade`; it is not required here so that
+# `ctl.sh status`, `logs` and `backup` work before the first of those (databases.sh requires it).
+x-temporal-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  temporal-databases:
+    image: postgres:18@sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    entrypoint: ["sh", "/temporal/databases.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: tracklet
+      PGDATABASE: tracklet
+      PGPASSWORD: ${POSTGRES_PASSWORD:?run ./ctl.sh init}
+      TEMPORAL_DB_PASSWORD: ${TEMPORAL_DB_PASSWORD:-}
+    volumes: ["./temporal/databases.sh:/temporal/databases.sh:ro"]
+    networks: [backend]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  temporal-schema:
+    image: temporalio/admin-tools:1.32.2@sha256:4a95866efba29d7e17ab012df5232795e8b0ad0f7d5f9d1ec4df321f7792a754
+    entrypoint: ["sh", "/temporal/schema.sh"]
+    environment:
+      SQL_PASSWORD: ${TEMPORAL_DB_PASSWORD:-}
+    volumes: ["./temporal/schema.sh:/temporal/schema.sh:ro"]
+    networks: [backend]
+    depends_on:
+      temporal-databases: { condition: service_completed_successfully }
+
+  temporal:
+    <<: *service
+    image: temporalio/server:1.32.2@sha256:7bf69188a6232fea14869b9cef3d94aa82a1601d99517f7e86c71f22da4e0670
+    environment:
+      DB: postgres12
+      POSTGRES_SEEDS: postgres
+      POSTGRES_USER: temporal
+      POSTGRES_PWD: ${TEMPORAL_DB_PASSWORD:-}
+      # Cannot be changed once the schema holds data.
+      NUM_HISTORY_SHARDS: "512"
+      # Per internal service; four share this process. Postgres allows 100 connections in all.
+      SQL_MAX_CONNS: "10"
+      SQL_MAX_IDLE_CONNS: "10"
+      SQL_VIS_MAX_CONNS: "5"
+      SQL_VIS_MAX_IDLE_CONNS: "5"
+      LOG_LEVEL: warn
+      DYNAMIC_CONFIG_FILE_PATH: /temporal/dynamicconfig.yaml
+    volumes: ["./temporal/dynamicconfig.yaml:/temporal/dynamicconfig.yaml:ro"]
+    mem_limit: ${TEMPORAL_MEMORY:-2g}
+    cpus: ${TEMPORAL_CPUS:-1}
+    networks: [backend]
+    stop_grace_period: 30s
+    depends_on:
+      temporal-schema: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z \"$$(hostname -i)\" 7233"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  temporal-namespace:
+    image: temporalio/admin-tools:1.32.2@sha256:4a95866efba29d7e17ab012df5232795e8b0ad0f7d5f9d1ec4df321f7792a754
+    entrypoint: ["sh", "/temporal/namespace.sh"]
+    environment:
+      TEMPORAL_NAMESPACE: tracklet
+    volumes: ["./temporal/namespace.sh:/temporal/namespace.sh:ro"]
+    networks: [backend]
+    depends_on:
+      temporal: { condition: service_healthy }
+
+  # Runs our workflows: the same image as the server, beside it.
+  worker:
+    <<: *service
+    image: ${TRACKLET_IMAGE:-tracklet-server}:${TRACKLET_VERSION:-local}
+    entrypoint: ["/usr/local/bin/worker"]
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    environment:
+      DATABASE_URL: postgres://tracklet:${POSTGRES_PASSWORD:?run ./ctl.sh init}@postgres:5432/tracklet
+      NATS_URL: nats://nats:4222
+      PUBLIC_URL: ${PUBLIC_URL:-https://${TRACKLET_DOMAIN}}
+      SECRET_KEY: ${SECRET_KEY:-}
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_NAMESPACE: tracklet
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-}
+      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
+      GITHUB_APP_WEBHOOK_SECRET: ${GITHUB_APP_WEBHOOK_SECRET:-}
+      GITHUB_APP_CLIENT_ID: ${GITHUB_APP_CLIENT_ID:-}
+      GITHUB_APP_CLIENT_SECRET: ${GITHUB_APP_CLIENT_SECRET:-}
+      SYNC_FLOOR_SECS: ${SYNC_FLOOR_SECS:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_MAX_RUN_TURNS: ${AI_MAX_RUN_TURNS:-}
+      AI_MAX_RUN_TOKENS: ${AI_MAX_RUN_TOKENS:-}
+      AI_MAX_RUN_COST_CENTS: ${AI_MAX_RUN_COST_CENTS:-}
+      AI_MAX_RUN_MINUTES: ${AI_MAX_RUN_MINUTES:-}
+      AI_MAX_DAY_TOKENS: ${AI_MAX_DAY_TOKENS:-}
+      AI_MAX_RUN_ROWS: ${AI_MAX_RUN_ROWS:-}
+      AI_MAX_HOUR_ROWS: ${AI_MAX_HOUR_ROWS:-}
+      AI_MAX_BATCH_ROWS: ${AI_MAX_BATCH_ROWS:-}
+    mem_limit: ${WORKER_MEMORY:-256m}
+    # `edge` gives the way out to GitHub and the Claude API.
+    networks: [edge, backend]
+    stop_grace_period: 30s
+    depends_on:
+      postgres: { condition: service_healthy }
+      nats: { condition: service_healthy }
+      server: { condition: service_healthy }
+      temporal-namespace: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/worker", "--healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  server:
+    environment:
+      # Without these the server runs as before: it never waits for Temporal.
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_NAMESPACE: tracklet

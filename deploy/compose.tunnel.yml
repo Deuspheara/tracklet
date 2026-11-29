@@ -1,0 +1,13 @@
+# For a server whose ports 80 and 443 belong to something else: a tunnel or proxy on the same host
+# serves HTTPS and forwards to Caddy on 127.0.0.1:TUNNEL_PORT. ctl.sh adds this file when
+# TUNNEL_PORT is set in .env. Nothing is published to the internet.
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:${TUNNEL_PORT:?set TUNNEL_PORT in deploy/.env}:80"
+    volumes:
+      - ./Caddyfile.tunnel:/etc/caddy/Caddyfile:ro
+  server:
+    environment:
+      # The tunnel's edge and Caddy each append to X-Forwarded-For.
+      TRUSTED_PROXY_HOPS: "2"

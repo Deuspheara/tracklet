@@ -1,0 +1,26 @@
+# syntax=docker/dockerfile:1
+# Linux build of the whole workspace including the GPUI desktop crate (ADR 0017).
+#   docker build -f Dockerfile.linux --target check -t tracklet-linux-check .
+#   docker build -f Dockerfile.linux -t tracklet-linux .
+FROM rust:1-bookworm AS builder
+ENV SQLX_OFFLINE=true CARGO_TERM_COLOR=never
+# GPUI system dependencies (wayland, x11/xcb, xkbcommon, vulkan, fontconfig, freetype, alsa) plus
+# cmake/clang for native crates and openssl/pkg-config for the rest.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    cmake clang pkg-config libssl-dev \
+    libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb1-dev \
+    libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+    libfontconfig-dev libfreetype-dev libvulkan-dev libasound2-dev libdrm-dev libgbm-dev \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY . .
+
+FROM builder AS check
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/app/target \
+    cargo check --workspace
+
+FROM builder AS release
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/app/target \
+    cargo build --release -p desktop && cp target/release/tracklet /tracklet

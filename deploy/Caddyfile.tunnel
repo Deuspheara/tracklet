@@ -1,0 +1,16 @@
+# Behind a tunnel or proxy on the same host, which holds the certificate (compose.tunnel.yml).
+{
+	auto_https off
+	servers {
+		# The tunnel reaches Caddy through Docker's private network: keep the client address it sends.
+		trusted_proxies static private_ranges
+	}
+}
+
+import /etc/caddy/routes.caddy
+# Other addresses this Caddy serves: Grafana's, when monitoring is on (compose.monitoring.yml).
+import /etc/caddy/sites/*.caddy
+
+http://{$TRACKLET_DOMAIN} {
+	import tracklet
+}
