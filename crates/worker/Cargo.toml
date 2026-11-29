@@ -1,0 +1,32 @@
+[package]
+name = "worker"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+server = { path = "../server" }
+bus = { path = "../bus" }
+tokio.workspace = true
+futures.workspace = true
+sqlx.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "=0.3.23", features = ["env-filter"] }
+temporalio-sdk = "=1.3.0"
+temporalio-client = "=1.3.0"
+temporalio-common = { version = "=1.3.0", features = ["vendored-protox"] }
+temporalio-macros = "=1.3.0"
+temporalio-workflow = "=1.3.0"
+
+[dev-dependencies]
+connectors = { path = "../connectors", features = ["fake"] }
+model.workspace = true
+sync_server = { path = "../sync_server" }
+url = "=2.5.9"
+axum = "=0.8.9"
+base64 = "=0.23.1"
+reqwest = { version = "=0.13.5", default-features = false, features = ["json"] }
