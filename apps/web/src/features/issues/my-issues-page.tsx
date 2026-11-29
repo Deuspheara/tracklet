@@ -7,8 +7,7 @@ import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
 import { FilteredIssueList } from "./filtered-list";
 import type { IssueFilters } from "./queries";
-import { TabBar } from "./tab-bar";
-import { ViewToggle } from "./view-toggle";
+import { type Tab, TabBar } from "./tab-bar";
 
 type MyTab = "assigned" | "created" | "subscribed" | "activity";
 
@@ -42,21 +41,28 @@ function Page({ tab }: { tab: MyTab }) {
         void navigate({ to: "/$slug/my-issues", params: { slug }, search: { tab: t.tab } }),
     })),
   );
+  const tabs: Tab[] = TABS.map((t) => ({
+    label: t.label,
+    icon: t.icon,
+    selected: t.tab === tab,
+    link: { to: "/$slug/my-issues", params: { slug }, search: { tab: t.tab } },
+  }));
   return (
     <>
-      <PageHeader crumbs={["My issues"]} actions={<ViewToggle />} />
-      <TabBar
-        tabs={TABS.map((t) => ({
-          label: t.label,
-          icon: t.icon,
-          selected: t.tab === tab,
-          link: { to: "/$slug/my-issues", params: { slug }, search: { tab: t.tab } },
-        }))}
-      />
+      <PageHeader crumbs={["My issues"]} />
       {tab === "activity" ? (
-        <ActivityFeed />
+        <>
+          <TabBar tabs={tabs} />
+          <ActivityFeed />
+        </>
       ) : (
-        <FilteredIssueList key={tab} savable base={LISTS[tab].base(me)} empty={LISTS[tab].empty} />
+        <FilteredIssueList
+          key={tab}
+          tabs={tabs}
+          savable
+          base={LISTS[tab].base(me)}
+          empty={LISTS[tab].empty}
+        />
       )}
     </>
   );

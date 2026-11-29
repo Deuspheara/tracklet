@@ -3,10 +3,28 @@ import { Link } from "@tanstack/react-router";
 import { Box, Copy } from "lucide-react";
 import { SiblingKeys } from "@/features/commands/sibling-keys";
 import { FavoriteButton } from "@/features/favorites/favorite-button";
-import { TabBar } from "@/features/issues/tab-bar";
-import { ViewToggle } from "@/features/issues/view-toggle";
+import { type Tab, TabBar } from "@/features/issues/tab-bar";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
+
+export function useProjectTabs(projectId: string, page: "overview" | "issues"): Tab[] {
+  const { slug } = useWorkspace();
+  const params = { slug, id: projectId };
+  return [
+    {
+      label: "Overview",
+      icon: <Box size={13} />,
+      selected: page === "overview",
+      link: { to: "/$slug/project/$id/overview", params },
+    },
+    {
+      label: "Issues",
+      icon: <Copy size={13} />,
+      selected: page === "issues",
+      link: { to: "/$slug/project/$id", params },
+    },
+  ];
+}
 
 export function ProjectHeader({
   projectId,
@@ -16,7 +34,7 @@ export function ProjectHeader({
   page: "overview" | "issues";
 }) {
   const { slug, lookups } = useWorkspace();
-  const params = { slug, id: projectId };
+  const tabs = useProjectTabs(projectId, page);
   return (
     <>
       <PageHeader
@@ -28,7 +46,6 @@ export function ProjectHeader({
               id={projectId}
               label={lookups.projects.get(projectId)?.name ?? "Project"}
             />
-            {page === "issues" && <ViewToggle />}
           </>
         }
         crumbs={[
@@ -38,22 +55,8 @@ export function ProjectHeader({
           lookups.projects.get(projectId)?.name ?? "Project",
         ]}
       />
-      <TabBar
-        tabs={[
-          {
-            label: "Overview",
-            icon: <Box size={13} />,
-            selected: page === "overview",
-            link: { to: "/$slug/project/$id/overview", params },
-          },
-          {
-            label: "Issues",
-            icon: <Copy size={13} />,
-            selected: page === "issues",
-            link: { to: "/$slug/project/$id", params },
-          },
-        ]}
-      />
+      {/* The list of issues puts these in its own bar. */}
+      {page === "overview" && <TabBar tabs={tabs} />}
     </>
   );
 }

@@ -1,4 +1,4 @@
-/** "List" or "Board", one of the display options. */
+/** "List" or "Board", the first of the display options. */
 import { LayoutGrid, List } from "lucide-react";
 import { useListDisplay } from "./display/use-display";
 
@@ -10,7 +10,7 @@ const CHOICES = [
 export function ViewToggle({ teamId }: { teamId?: string }) {
   const { display, change } = useListDisplay(teamId);
   return (
-    <fieldset className="flex h-7 items-center rounded-md border border-strong p-px">
+    <fieldset className="grid grid-cols-2 gap-1">
       <legend className="sr-only">Layout</legend>
       {CHOICES.map((choice) => (
         <button
@@ -18,10 +18,10 @@ export function ViewToggle({ teamId }: { teamId?: string }) {
           type="button"
           aria-pressed={display.board === choice.board}
           onClick={() => change({ board: choice.board })}
-          className="flex h-full items-center gap-1.5 rounded-[5px] px-2 font-medium text-fg-tertiary aria-pressed:bg-control-active aria-pressed:text-fg"
+          className="flex h-8 items-center justify-center gap-1.5 rounded-full font-medium text-fg-tertiary hover:bg-row-hover aria-pressed:bg-control-active aria-pressed:text-fg"
         >
           {choice.icon}
-          <span className="max-sm:sr-only">{choice.label}</span>
+          {choice.label}
         </button>
       ))}
     </fieldset>

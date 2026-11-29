@@ -1,4 +1,6 @@
 /** One team's folder in the sidebar and the pages in it. */
+
+import { useRouterState } from "@tanstack/react-router";
 import { Box, ChevronDown, Copy, FileText, Inbox, Layers, RefreshCw } from "lucide-react";
 import type { DirectoryTeam } from "@/api/generated";
 import { TeamMark } from "@/components/tracklet/logo";
@@ -8,9 +10,23 @@ import { useOpen } from "./folded";
 import { SidebarLink } from "./sidebar-link";
 
 /** `waiting` is how much its triage queue holds; absent for a team with triage off. */
-export function TeamLinks({ team, waiting }: { team: DirectoryTeam; waiting?: number }) {
+export function TeamLinks({
+  team,
+  waiting,
+  only = false,
+}: {
+  team: DirectoryTeam;
+  waiting?: number;
+  /** There is no other team: its pages show without asking. */
+  only?: boolean;
+}) {
   const { slug } = useWorkspace();
-  const [open, toggle] = useOpen(`team:${team.id}`);
+  // Closed until asked for, except the team that is showing and one whose triage queue waits.
+  const at = useRouterState({ select: (state) => state.location });
+  const here =
+    at.pathname.includes(`/team/${team.key}`) ||
+    (at.search as { team?: unknown }).team === team.key;
+  const [open, toggle] = useOpen(`team:${team.id}`, here || only || !!waiting);
   const params = { slug, key: team.key };
   const filtered = { params: { slug }, search: { team: team.key } };
   return (

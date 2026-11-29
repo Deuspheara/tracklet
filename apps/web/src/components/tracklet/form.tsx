@@ -16,7 +16,7 @@ export function TextInput({ className, ...props }: ComponentProps<"input">) {
 
 /** The browser's own list: it works with every keyboard, screen reader and phone. */
 export function Select({ className, ...props }: ComponentProps<"select">) {
-  return <select className={cn(FIELD, "bg-popover pr-7", className)} {...props} />;
+  return <select className={cn(FIELD, "field-select bg-popover", className)} {...props} />;
 }
 
 /** A label above its control. */

@@ -22,16 +22,14 @@ import { SaveView } from "@/features/views/save-view";
 import { useWorkspace } from "@/features/workspace/context";
 import { today } from "@/lib/dates";
 import { IssueBoard } from "./board/issue-board";
-import { DisplayPopover } from "./display/display-popover";
+import { DisplayPopover, TOOL } from "./display/display-popover";
 import { serverDisplay } from "./display/model";
 import { useListDisplay } from "./display/use-display";
-import { FilterBar } from "./filter/filter-bar";
+import { FilterBar, FilterButton } from "./filter/filter-bar";
 import { emptyFilter, type Filter, isEmpty, parseFilter } from "./filter/model";
 import { IssueList } from "./issue-list";
 import type { IssueFilters } from "./queries";
-
-const TOOL =
-  "flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg";
+import { type Tab, TabBar } from "./tab-bar";
 
 export function FilteredIssueList({
   base,
@@ -39,8 +37,11 @@ export function FilteredIssueList({
   teamId,
   saved,
   actions,
+  tabs,
   savable = false,
 }: {
+  /** The views of the page, listed at the start of the bar. */
+  tabs?: Tab[];
   /** Whether what is filtered can be saved as a view. */
   savable?: boolean;
   /** What the screen itself filters on. */
@@ -147,42 +148,50 @@ export function FilteredIssueList({
 
   return (
     <>
-      <div className="flex min-h-(--size-filterbar-h) shrink-0 flex-wrap items-center gap-1.5 border-b border-subtle py-1.5 pr-3.5 pl-[22px] max-sm:pl-2">
-        <FilterBar
-          filter={filter}
-          teamId={teamId}
-          onChange={show}
-          asked={{ open: popup === "filter", close: () => setPopup(null) }}
-        />
-        {savable && (
-          <SaveView teamId={teamId} open={popup === "save"} onOpenChange={popping("save")} />
-        )}
-        {actions}
-        <span className="ml-auto flex items-center gap-1">
-          <a
-            href={exportHref(ws, filters)}
-            download
-            aria-label="Export as CSV"
-            title="Export as CSV"
-            className={TOOL}
-          >
-            <Download size={15} />
-          </a>
-          <IconButton
-            label="Insights"
-            aria-pressed={insights}
-            className="aria-pressed:bg-control-active"
-            onClick={() => setInsights(!insights)}
-          >
-            <BarChart3 size={15} />
-          </IconButton>
-          <DisplayPopover
-            teamId={teamId}
-            open={popup === "display"}
-            onOpenChange={popping("display")}
-          />
-        </span>
-      </div>
+      <TabBar
+        tabs={tabs}
+        tools={
+          <>
+            {actions}
+            <FilterButton
+              filter={filter}
+              teamId={teamId}
+              onChange={show}
+              asked={{ open: popup === "filter", close: () => setPopup(null) }}
+            />
+            <a
+              href={exportHref(ws, filters)}
+              download
+              aria-label="Export as CSV"
+              title="Export as CSV"
+              className={`${TOOL} max-sm:hidden`}
+            >
+              <Download size={15} />
+            </a>
+            <IconButton
+              label="Insights"
+              aria-pressed={insights}
+              className="rounded-full aria-pressed:bg-control-active"
+              onClick={() => setInsights(!insights)}
+            >
+              <BarChart3 size={15} />
+            </IconButton>
+            <DisplayPopover
+              teamId={teamId}
+              open={popup === "display"}
+              onOpenChange={popping("display")}
+            />
+          </>
+        }
+      />
+      {filtered && (
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-subtle pt-0.5 pr-3 pb-2 pl-5 max-sm:pl-2">
+          <FilterBar filter={filter} teamId={teamId} onChange={show} />
+          {savable && (
+            <SaveView teamId={teamId} open={popup === "save"} onOpenChange={popping("save")} />
+          )}
+        </div>
+      )}
       <div className="relative flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           {display.board ? (

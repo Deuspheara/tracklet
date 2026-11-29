@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { send, signIn, test, unique, workspace } from "./support";
+import { send, showAsBoard, signIn, test, unique, workspace } from "./support";
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
@@ -63,12 +63,14 @@ test("a filtered list is saved as a view, starred, changed and deleted", async (
   await page.getByRole("button", { name: "Discard" }).click();
   await expect(beta).toBeVisible();
 
-  await page.getByRole("button", { name: "Board" }).click();
+  await showAsBoard(page);
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
   await page.screenshot({ path: "screens/view-dark.png" });
   await page.reload();
+  await page.getByRole("button", { name: "Display" }).click();
   await expect(page.getByRole("button", { name: "Board", pressed: true })).toBeVisible();
+  await page.keyboard.press("Escape");
 
   // The workspace's own row, above those of the teams.
   await sidebar.getByRole("link", { name: "Views", exact: true }).first().click();

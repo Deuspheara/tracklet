@@ -20,7 +20,6 @@ import { FavoriteButton } from "@/features/favorites/favorite-button";
 import { FilteredIssueList } from "@/features/issues/filtered-list";
 import { useUpdateIssue } from "@/features/issues/mutations";
 import { IssueSearchDialog } from "@/features/issues/pickers/issue-search";
-import { ViewToggle } from "@/features/issues/view-toggle";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
 import { formatDay, today } from "@/lib/dates";
@@ -108,7 +107,6 @@ function Shown({ cycle, cycles }: { cycle: Cycle; cycles: Cycle[] }) {
           <>
             <SiblingKeys kind="cycle" id={cycle.id} />
             <FavoriteButton kind="cycle" id={cycle.id} label={cycle.name} />
-            <ViewToggle teamId={cycle.team_id} />
             {done < total && (
               <Button size="sm" variant="outline" onClick={actions.rollOver}>
                 <ArrowRight /> Roll over

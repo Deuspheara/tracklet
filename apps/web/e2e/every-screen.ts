@@ -56,6 +56,7 @@ export async function everyScreen(page: Page): Promise<string[]> {
   return [
     "my-issues",
     "inbox",
+    "agent",
     "drafts",
     "search",
     "members",

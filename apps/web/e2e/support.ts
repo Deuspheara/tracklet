@@ -52,6 +52,14 @@ export async function send(page: Page, method: string, path: string, data?: unkn
   return response.json();
 }
 
+/** The layout is the first of the display options. */
+export async function showAsBoard(page: Page) {
+  await page.getByRole("button", { name: "Display" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Board" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+
 export const unique = (label: string) => `${label} ${Date.now().toString(36)}`;
 
 /** The requests the page has made of the web API, as `METHOD /path` with ids left out. */

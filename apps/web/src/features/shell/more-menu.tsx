@@ -9,6 +9,7 @@ import {
   Search,
   Settings,
   Tag,
+  UserRound,
   Users,
 } from "lucide-react";
 import {
@@ -29,6 +30,7 @@ export function MoreMenu() {
     { label: "Pulse", icon: Activity, to: "/$slug/pulse" },
     { label: "Dashboards", icon: LayoutDashboard, to: "/$slug/dashboards" },
     { label: "Search", icon: Search, to: "/$slug/search" },
+    { label: "Members", icon: UserRound, to: "/$slug/settings/members" },
     { label: "Labels", icon: Tag, to: "/$slug/settings/labels" },
     { label: "Teams", icon: Users, to: "/$slug/settings/teams" },
     { label: "Settings", icon: Settings, to: "/$slug/settings/preferences" },

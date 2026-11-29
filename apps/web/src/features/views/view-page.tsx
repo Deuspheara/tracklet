@@ -18,7 +18,6 @@ import { FavoriteButton } from "@/features/favorites/favorite-button";
 import { SavedDisplay, useListDisplay } from "@/features/issues/display/use-display";
 import { type Filter, parseFilter } from "@/features/issues/filter/model";
 import { FilteredIssueList } from "@/features/issues/filtered-list";
-import { ViewToggle } from "@/features/issues/view-toggle";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
 import { readView, scopeFields, scopeOf, viewJson } from "./model";
@@ -76,7 +75,6 @@ function Shown({ view, saved }: { view: ViewRecord; saved: Filter }) {
           <>
             <SiblingKeys kind="view" id={view.id} />
             <FavoriteButton kind="view" id={view.id} label={view.name} />
-            <ViewToggle teamId={teamId} />
             <ConfirmButton
               title="Delete this view?"
               description="The issues it shows stay."

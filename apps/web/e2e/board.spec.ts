@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { send, signIn, test, unique, workspace } from "./support";
+import { send, showAsBoard, signIn, test, unique, workspace } from "./support";
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
@@ -13,7 +13,7 @@ test("a card is dragged to another status on the board", async ({ page }) => {
     priority: 1,
   });
   await page.goto("/demo/team/ENG");
-  await page.getByRole("button", { name: "Board" }).click();
+  await showAsBoard(page);
   await expect(page).toHaveURL(/board/);
   const todo = page.getByRole("region", { name: "Todo" });
   const progress = page.getByRole("region", { name: "In Progress" });

@@ -4,31 +4,35 @@ import { z } from "zod";
 
 const KEY = "tracklet.sidebar.folded";
 const listeners = new Set<() => void>();
-let read: { text: string; folded: ReadonlySet<string> } | undefined;
+let read: { text: string; chosen: ReadonlyMap<string, boolean> } | undefined;
 
-function folded(): ReadonlySet<string> {
-  let text = "[]";
+/** What the person opened or closed themselves; everything else follows its default. */
+function chosen(): ReadonlyMap<string, boolean> {
+  let text = "{}";
   try {
-    text = localStorage.getItem(KEY) ?? "[]";
+    text = localStorage.getItem(KEY) ?? "{}";
   } catch {
-    // Without storage everything starts open.
+    // Without storage the defaults apply.
   }
-  if (read?.text === text) return read.folded;
-  let names: string[] = [];
+  if (read?.text === text) return read.chosen;
+  let entries: [string, boolean][] = [];
   try {
-    names = z.array(z.string()).parse(JSON.parse(text));
+    const kept = z
+      .union([z.record(z.string(), z.boolean()), z.array(z.string())])
+      .parse(JSON.parse(text));
+    // A list is what earlier versions kept: the names that were folded.
+    entries = Array.isArray(kept) ? kept.map((name) => [name, false]) : Object.entries(kept);
   } catch {
-    // An unreadable list folds nothing.
+    // An unreadable choice is no choice.
   }
-  read = { text, folded: new Set(names) };
-  return read.folded;
+  read = { text, chosen: new Map(entries) };
+  return read.chosen;
 }
 
-function toggle(name: string) {
-  const next = new Set(folded());
-  if (!next.delete(name)) next.add(name);
+function choose(name: string, open: boolean) {
+  const next = new Map(chosen()).set(name, open);
   try {
-    localStorage.setItem(KEY, JSON.stringify([...next]));
+    localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(next)));
   } catch {
     return;
   }
@@ -43,7 +47,7 @@ const subscribe = (listener: () => void) => {
 };
 
 /** Whether `name` is open, and what folds or unfolds it. */
-export function useOpen(name: string) {
-  const open = !useSyncExternalStore(subscribe, folded).has(name);
-  return [open, () => toggle(name)] as const;
+export function useOpen(name: string, byDefault = true) {
+  const open = useSyncExternalStore(subscribe, () => chosen().get(name)) ?? byDefault;
+  return [open, () => choose(name, !open)] as const;
 }
