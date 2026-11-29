@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ai_tool_calls SET attempted_at = now()\n                 WHERE id = $1 AND attempted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2dbed52d1f535f74081fe6f457f0d3e34f49f9599b74ffb0c4513e47f02364de"
+}

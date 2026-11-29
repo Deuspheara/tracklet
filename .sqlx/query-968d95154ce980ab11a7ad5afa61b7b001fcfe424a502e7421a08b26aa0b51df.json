@@ -1,0 +1,46 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT coalesce(chat, id) AS \"id!\",\n                  (array_agg(prompt ORDER BY created_at, id))[1] AS \"title!\",\n                  (array_agg(status ORDER BY created_at DESC, id DESC))[1] AS \"status!\",\n                  (extract(epoch FROM max(created_at)) * 1000)::bigint AS \"used!\"\n           FROM ai_runs WHERE workspace_id = $1 AND created_by = $2\n           GROUP BY coalesce(chat, id) ORDER BY max(created_at) DESC LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "title!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "status!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "used!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "968d95154ce980ab11a7ad5afa61b7b001fcfe424a502e7421a08b26aa0b51df"
+}

@@ -187,6 +187,7 @@ impl LinkPullRequest {
                     "required": ["issue", "pull_request"],
                     "additionalProperties": false
                 }),
+                strict: true,
                 undo: UndoKind::Inverse,
             },
         }

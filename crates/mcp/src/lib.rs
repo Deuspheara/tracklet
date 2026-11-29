@@ -23,6 +23,21 @@ mod tools;
 mod upkeep;
 
 pub use api::{Api, ApiReply, ApiRequest, HttpApi};
+
+/// Every tool as it is listed to a client: its name, what it does and the schema of its input.
+pub fn catalog() -> Vec<(String, String, Value)> {
+    Tracklet::all_tools()
+        .list_all()
+        .into_iter()
+        .map(|t| {
+            (
+                t.name.to_string(),
+                t.description.map(|d| d.to_string()).unwrap_or_default(),
+                Value::Object((*t.input_schema).clone()),
+            )
+        })
+        .collect()
+}
 pub use remote::{Open, READING, Remote};
 pub use reqwest::Method;
 

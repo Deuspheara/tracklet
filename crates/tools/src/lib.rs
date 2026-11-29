@@ -65,8 +65,10 @@ pub enum UndoKind {
 pub struct ToolSpec {
     pub name: &'static str,
     pub description: &'static str,
-    /// A strict JSON Schema of the input.
+    /// A JSON Schema of the input.
     pub input: Value,
+    /// The schema is closed and complete, so the model API can hold replies to it.
+    pub strict: bool,
     pub undo: UndoKind,
 }
 

@@ -27,9 +27,9 @@ done
 cat <<TEXT
 
 Open http://127.0.0.1:$port/sign-in, enter ada@example.test, then "Sign in without a code".
-  Agents:  /acme/settings/agents   try: Link pull request #1 to ENG-1
+  Agent:   /acme/agent             try: what is next? / create an issue / delete ENG-4 / link pull request #1 to ENG-2
   Billing: /acme/settings/billing  (preview, made-up data)
-A request with "expensive" reaches a run limit; with "slow" it can be stopped.
+The model is a stand-in that follows those words. "expensive" reaches a limit; "slow" can be stopped.
 
 TEXT
 cd apps/web

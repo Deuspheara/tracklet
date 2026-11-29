@@ -4,9 +4,9 @@
 //!
 //! Owns: `registry`, `routes`, `public_routes`, `prune`. Tables: `ai_settings`, `ai_runs`,
 //! `ai_messages`, `ai_tool_calls`, `ai_approvals`, `ai_grants`, `ai_writes`, `ai_gate_locks`.
-//! Parts: `calls` (the pipeline), `link` and `read` (tools), `access` (who reaches pull
+//! Parts: `calls` (the pipeline), `link`, `read` and `workspace` (tools), `access` (who reaches pull
 //! requests), `settings` (a workspace's rules), `limits` (what can be limited), `budget` (what
-//! a run used), `spend` (prices), `model` (the Claude API), `runs`, `api`, `privacy` (what of
+//! a run used), `spend` (prices), `model` and `stream` (the Claude API), `runs`, `chats` (a conversation as the app shows it), `api`, `privacy` (what of
 //! others' actions a person is shown).
 //! Not allowed: a write that skips the gate; the gate's rules (`tools`); workflows (the
 //! worker's).
@@ -14,6 +14,7 @@ pub mod access;
 mod api;
 mod budget;
 pub mod calls;
+mod chats;
 pub mod limits;
 mod link;
 pub mod model;
@@ -22,6 +23,8 @@ mod read;
 pub mod runs;
 pub mod settings;
 mod spend;
+mod stream;
+mod workspace;
 
 use crate::state::AppState;
 use axum::Router;
@@ -33,11 +36,15 @@ const MESSAGES_KEPT_DAYS: i32 = 90;
 
 /// Every tool there is.
 pub fn registry(st: &AppState) -> Registry {
-    Registry::default()
+    let own = Registry::default()
         .with(Arc::new(read::GetIssue::new(st)))
         .with(Arc::new(read::GetPullRequest::new(st)))
-        .with(Arc::new(link::LinkPullRequest::new(st)))
+        .with(Arc::new(link::LinkPullRequest::new(st)));
+    workspace::all(st).fold(own, Registry::with)
 }
+
+/// The tools an API key may call here; the tracker's others it calls over MCP or the API.
+pub(crate) const KEYED: [&str; 3] = ["get_issue", "get_pull_request", "link_pr_to_issue"];
 
 /// People's endpoints (the old API's shape, like the other settings).
 pub fn routes() -> Router<AppState> {

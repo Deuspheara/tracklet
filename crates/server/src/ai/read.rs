@@ -224,6 +224,7 @@ impl GetIssue {
                     "required": ["issue"],
                     "additionalProperties": false
                 }),
+                strict: true,
                 undo: UndoKind::None,
             },
         }
@@ -320,6 +321,7 @@ impl GetPullRequest {
                     "required": ["pull_request"],
                     "additionalProperties": false
                 }),
+                strict: true,
                 undo: UndoKind::None,
             },
         }

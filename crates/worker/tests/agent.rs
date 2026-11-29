@@ -214,7 +214,12 @@ async fn a_run_reads_waits_for_approval_and_acts_once(pool: PgPool) {
         assert_eq!(body["model"], "claude-opus-5-5");
         assert_eq!(body["fallbacks"], "default");
         assert_eq!(body["output_config"]["effort"], "medium");
-        assert!(body.get("tool_choice").is_none() && body.get("thinking").is_none());
+        assert!(body.get("tool_choice").is_none());
+        assert_eq!(
+            body["thinking"],
+            json!({ "type": "adaptive", "display": "summarized" })
+        );
+        assert_eq!(body["stream"], true);
         // The same tools, in the same order, every turn.
         assert_eq!(body["tools"], requests[0].1["tools"]);
         assert_eq!(body["system"], requests[0].1["system"]);
@@ -225,7 +230,17 @@ async fn a_run_reads_waits_for_approval_and_acts_once(pool: PgPool) {
         .iter()
         .map(|t| t["name"].as_str().unwrap())
         .collect();
-    assert_eq!(names, ["get_issue", "get_pull_request", "link_pr_to_issue"]);
+    // Its own three and the tracker's, by name: a stable order keeps the model's cache warm.
+    assert!(names.is_sorted(), "{names:?}");
+    for name in [
+        "get_issue",
+        "link_pr_to_issue",
+        "search_issues",
+        "create_issue",
+        "comment",
+    ] {
+        assert!(names.contains(&name), "{name} in {names:?}");
+    }
     // History only grows: each request begins with the one before.
     for pair in requests.windows(2) {
         let before = pair[0].1["messages"].as_array().unwrap();
@@ -495,4 +510,119 @@ async fn a_model_request_ends_with_the_runs_time(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(by.as_deref(), Some("run_minutes"));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_follow_up_goes_on_with_the_chat(pool: PgPool) {
+    let model = Model::default();
+    let rig = setup(pool, &model).await;
+    let first = json!([
+        { "type": "thinking", "thinking": "Looking.", "signature": "sig-1" },
+        { "type": "text", "text": "There are two issues." },
+    ]);
+    model.then("end_turn", first.clone());
+    model.then("end_turn", json!([{ "type": "text", "text": "ENG-2." }]));
+    let chat = ask(&rig, "How many issues are there?").await;
+    eventually!(
+        "the run is done",
+        run(&rig, &chat).await["status"] == "done"
+    );
+
+    let path = format!("/workspaces/{}/ai/runs", rig.ws);
+    let body = json!({ "prompt": "And the newest?", "chat": chat });
+    let second = rig.call(Method::POST, &path, body).await;
+    assert_eq!(second["chat"], chat.as_str());
+    let id = second["id"].as_str().unwrap();
+    eventually!("it answered", run(&rig, id).await["status"] == "done");
+
+    // The model was given the whole chat, the earlier reply exactly as it came.
+    let sent = &model.requests()[1].1["messages"];
+    assert_eq!(sent.as_array().unwrap().len(), 3);
+    assert_eq!(sent[1]["content"], first);
+    assert_eq!(sent[2]["content"][0]["text"], "And the newest?");
+
+    let path = format!("/workspaces/{}/ai/chats/{chat}", rig.ws);
+    let shown = rig.call(Method::GET, &path, J::Null).await;
+    assert_eq!(shown["turns"].as_array().unwrap().len(), 2);
+    assert_eq!(shown["turns"][0]["blocks"][0]["type"], "thinking");
+    assert_eq!(shown["turns"][1]["blocks"][0]["text"], "ENG-2.");
+    let path = format!("/workspaces/{}/ai/chats", rig.ws);
+    let listed = rig.call(Method::GET, &path, J::Null).await;
+    assert_eq!(listed["chats"].as_array().unwrap().len(), 1);
+    assert_eq!(listed["chats"][0]["title"], "How many issues are there?");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_trackers_tools_search_file_and_take_back(pool: PgPool) {
+    let model = Model::default();
+    let rig = setup(pool, &model).await;
+    model.then(
+        "tool_use",
+        json!([use_tool(
+            "toolu_1",
+            "search_issues",
+            json!({ "team": "ENG" })
+        )]),
+    );
+    model.then(
+        "tool_use",
+        json!([use_tool(
+            "toolu_2",
+            "create_issue",
+            json!({ "team": "ENG", "title": "Add a skill tree" })
+        )]),
+    );
+    model.then(
+        "tool_use",
+        json!([use_tool(
+            "toolu_3",
+            "delete_issue",
+            json!({ "issue": "ENG-1" })
+        )]),
+    );
+    model.then("end_turn", json!([{ "type": "text", "text": "Done." }]));
+    let id = ask(&rig, "File an issue for a skill tree.").await;
+
+    // Reading and filing one issue go ahead; removing waits for a person.
+    let approval = pending(&rig).await;
+    assert_eq!(approval["tool"], "delete_issue");
+    assert_eq!(approval["effect"], "destructive");
+    // The chat shows the same approval, with all that a person is shown of it.
+    let path = format!("/workspaces/{}/ai/chats/{id}", rig.ws);
+    let shown = rig.call(Method::GET, &path, J::Null).await;
+    let asked = &shown["turns"][0]["blocks"][2]["approval"];
+    // (The name is of use only to someone else, who is not shown the chat.)
+    for (field, value) in approval.as_object().unwrap() {
+        if field != "requested_name" {
+            assert_eq!(&asked[field], value, "{field}");
+        }
+    }
+    decide(&rig, &approval, false).await;
+    eventually!("the run is done", run(&rig, &id).await["status"] == "done");
+
+    let shown = rig.call(Method::GET, &path, J::Null).await;
+    let blocks = &shown["turns"][0]["blocks"];
+    assert_eq!(blocks[0]["status"], "done", "{blocks}");
+    assert_eq!(blocks[0]["result"]["total"], 2, "{blocks}");
+    assert_eq!(blocks[1]["status"], "done", "{blocks}");
+    assert_eq!(blocks[1]["can_undo"], true, "{blocks}");
+    assert_eq!(blocks[2]["status"], "rejected", "{blocks}");
+    // No key made for a call is left.
+    let keys: i64 = sqlx::query_scalar("SELECT count(*) FROM api_tokens WHERE kind = 'run'")
+        .fetch_one(&rig.st.pg)
+        .await
+        .unwrap();
+    assert_eq!(keys, 0);
+
+    let call = blocks[1]["call"].as_str().unwrap();
+    let path = format!("/workspaces/{}/ai/calls/{call}/undo", rig.ws);
+    rig.call(Method::POST, &path, J::Null).await;
+    let found = rig
+        .call(
+            Method::GET,
+            &format!("/api/v1/issues?workspace={}&q=skill", rig.ws),
+            J::Null,
+        )
+        .await;
+    assert_eq!(found["total"], 0, "{found}");
 }
