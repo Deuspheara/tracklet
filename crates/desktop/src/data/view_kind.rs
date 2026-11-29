@@ -40,6 +40,8 @@ pub enum View {
     Document(Uuid),
     /// Saved drafts of new issues.
     Drafts,
+    /// Chatting with the agent: a new chat, or the one named.
+    Agent(Option<Uuid>),
     /// Project and initiative updates, newest first.
     Pulse,
     Dashboards,

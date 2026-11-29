@@ -38,6 +38,10 @@ pub(crate) fn apply_route(
         cx.notify();
         return;
     }
+    if t.agent_capture(&args.route, args.state.as_deref(), window, cx) {
+        cx.notify();
+        return;
+    }
     if t.initiative_capture(&args.route, args.state.as_deref(), window, cx) {
         cx.notify();
         return;

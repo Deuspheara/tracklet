@@ -283,6 +283,7 @@ impl Tracklet {
                 | View::Documents(_)
                 | View::Document(_)
                 | View::Drafts
+                | View::Agent(_)
                 | View::Pulse
                 | View::Dashboards
                 | View::Dashboard(_) => false,

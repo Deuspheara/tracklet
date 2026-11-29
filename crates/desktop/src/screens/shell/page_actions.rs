@@ -39,6 +39,7 @@ impl Tracklet {
             View::Documents(team) => self.render_documents_actions(team, cx),
             View::Document(id) => self.render_document_actions(id, cx),
             View::Dashboards => self.render_dashboards_actions(cx),
+            View::Agent(_) => self.render_agent_actions(cx),
             _ => vec![],
         }
     }

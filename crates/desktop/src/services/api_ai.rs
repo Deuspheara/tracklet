@@ -171,20 +171,20 @@ pub enum RulesChange {
     Limit(String, Option<i64>),
 }
 
-fn id_of(v: &Value) -> Option<Uuid> {
+pub(super) fn id_of(v: &Value) -> Option<Uuid> {
     v.as_str()?.parse().ok()
 }
 
-fn text(v: &Value) -> Option<String> {
+pub(super) fn text(v: &Value) -> Option<String> {
     v.as_str().map(Into::into)
 }
 
 /// Every entry of the list `v`, or nothing if one cannot be read.
-fn list<T>(v: &Value, one: impl Fn(&Value) -> Option<T>) -> Option<Vec<T>> {
+pub(super) fn list<T>(v: &Value, one: impl Fn(&Value) -> Option<T>) -> Option<Vec<T>> {
     v.as_array()?.iter().map(one).collect()
 }
 
-fn parse_limit(v: &Value) -> Option<Limit> {
+pub(super) fn parse_limit(v: &Value) -> Option<Limit> {
     Some(Limit {
         key: text(&v["key"])?,
         value: v["value"].as_i64()?,
@@ -211,7 +211,7 @@ fn parse_rules(v: &Value) -> Option<AgentRules> {
     })
 }
 
-fn parse_approval(v: &Value) -> Option<Approval> {
+pub(super) fn parse_approval(v: &Value) -> Option<Approval> {
     Some(Approval {
         id: id_of(&v["id"])?,
         why: text(&v["why"])?,
@@ -282,10 +282,10 @@ fn parse_detail(v: &Value) -> Option<RunDetail> {
     })
 }
 
-const UNEXPECTED: &str = "unexpected answer from the server";
+pub(super) const UNEXPECTED: &str = "unexpected answer from the server";
 
 impl ApiClient {
-    fn ai(&self, tail: &str) -> String {
+    pub(super) fn ai(&self, tail: &str) -> String {
         format!("/workspaces/{}/ai{tail}", self.workspace)
     }
 

@@ -58,6 +58,7 @@ pub(crate) fn palette_meta(cmd: &PaletteCmd) -> (&'static str, &'static str) {
         PaletteCmd::Goto(View::Initiatives | View::Initiative(_)) => ("Navigation", "target"),
         PaletteCmd::Goto(View::Board(_)) => ("Navigation", "layout-grid"),
         PaletteCmd::Goto(View::Drafts) => ("Navigation", "square-pen"),
+        PaletteCmd::Goto(View::Agent(_)) => ("Navigation", "bot"),
         PaletteCmd::Goto(View::Pulse) => ("Navigation", "bell"),
         PaletteCmd::Goto(View::Dashboards | View::Dashboard(_)) => ("Navigation", "chart-column"),
         PaletteCmd::CopyNewIssueLink => ("Copy", "link"),

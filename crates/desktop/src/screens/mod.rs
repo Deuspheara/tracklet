@@ -5,6 +5,7 @@
 //! Owns: module declarations and the re-exports screens use through `super::*`.
 //! Entry points: `root_view` (`impl Render for Tracklet`).
 //! Depends on: `app` (state, actions), `data` (lookups), `ui` (widgets).
+pub(crate) mod agent;
 mod archive;
 pub(crate) mod auth;
 pub(crate) mod board;
@@ -45,6 +46,7 @@ mod views;
 use crate::app::*;
 use crate::data::View;
 use crate::data::*;
+pub use agent::AgentUi;
 #[cfg(test)]
 pub(crate) use archive::ArchiveEntry;
 pub use board::BoardState;

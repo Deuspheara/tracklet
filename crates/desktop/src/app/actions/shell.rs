@@ -4,7 +4,7 @@
 //! `restore_window_state`, `shell_tick`, `switch_workspace`, `refresh_workspaces`.
 //! Depends on: `services::window_state` (file), `services::api_client` (workspace list).
 //! Not allowed: rendering.
-use crate::app::{AppEvent, Tracklet, WorkspaceInfo, parse_route_key, route_key};
+use crate::app::{AppEvent, Tracklet, WorkspaceInfo, parse_route_key, route_key, team_folder_key};
 use crate::services::window_state::{self, WinBounds, WindowState};
 use gpui::{Context, Window, WindowBounds};
 use model::ModelKind;
@@ -25,10 +25,53 @@ impl Tracklet {
     pub fn reset_sidebar_width(&mut self, cx: &mut Context<Self>) {
         self.set_sidebar_width(window_state::SIDEBAR_DEFAULT, cx);
     }
-    /// Open or close a sidebar section or team folder.
+    /// Open or close a sidebar section.
     pub fn toggle_nav_section(&mut self, key: &str, cx: &mut Context<Self>) {
         self.nav.toggle_section(key);
         cx.notify();
+    }
+
+    /// Whether a team's sidebar folder is open. Unless the user chose otherwise it is closed,
+    /// except for the team on screen, the only team there is, and one whose triage queue waits.
+    pub fn team_folder_open(&self, team: Uuid) -> bool {
+        let by_default = self.lookup.teams.len() == 1
+            || self.team_on_screen(team)
+            || self.triage_waiting(team) > 0;
+        self.nav.folder_open(&team_folder_key(team), by_default)
+    }
+
+    /// Open or close a team's sidebar folder, and keep that choice.
+    pub fn toggle_team_folder(&mut self, team: Uuid, cx: &mut Context<Self>) {
+        let open = !self.team_folder_open(team);
+        self.nav.set_folder(&team_folder_key(team), open);
+        cx.notify();
+    }
+
+    /// Whether the page showing belongs to `team`.
+    fn team_on_screen(&self, team: Uuid) -> bool {
+        use crate::data::View;
+        let of = match self.view {
+            View::Saved(v) => self.view_team(v),
+            View::Cycle(c) => self
+                .lookup
+                .cycles
+                .iter()
+                .find(|x| x.id == c)
+                .map(|x| x.team),
+            View::Project(_) => self.nav.projects_scope,
+            ref view => view.team(),
+        };
+        of == Some(team)
+    }
+
+    /// Issues waiting to be accepted into `team` (none where its triage is off).
+    pub fn triage_waiting(&self, team: Uuid) -> usize {
+        let now = crate::data::display_now_ms();
+        self.lookup
+            .triage
+            .keys()
+            .filter(|i| self.lookup.in_queue(team, **i, now, false))
+            .count()
     }
 
     /// Id of the workspace this window is connected to.
@@ -49,6 +92,7 @@ impl Tracklet {
         };
         self.nav.memory = ws.routes.clone();
         self.nav.collapsed = ws.collapsed.iter().cloned().collect();
+        self.nav.opened = ws.opened.iter().cloned().collect();
         self.nav.favorites.items = ws.favorites.clone();
         self.nav.favorites.touched = ws.favorites_touched;
         self.nav.board_teams = ws.board_teams.iter().copied().collect();
@@ -105,6 +149,7 @@ impl Tracklet {
         w.favorites = self.nav.favorites.items.clone();
         w.favorites_touched = self.nav.favorites.touched;
         w.collapsed = self.nav.collapsed.iter().cloned().collect();
+        w.opened = self.nav.opened.iter().cloned().collect();
         w.board_teams = self.nav.board_teams.iter().copied().collect();
         w.board_pages = self.nav.board_pages.iter().cloned().collect();
         w.pinned_tabs = self.pinned_tabs();

@@ -26,6 +26,8 @@ pub struct TextInput {
     pub(in crate::input) multiline: bool,
     /// Single-line editing semantics (no hard breaks) but soft-wrapped to the available width.
     pub(in crate::input) wrap: bool,
+    /// Enter sends a multi-line field (a message box); Shift-Enter still breaks the line.
+    pub(in crate::input) send_on_enter: bool,
     pub(in crate::input) selected_range: Range<usize>,
     pub(in crate::input) selection_reversed: bool,
     pub(in crate::input) marked_range: Option<Range<usize>>,
@@ -73,6 +75,7 @@ impl TextInput {
             placeholder: placeholder.into(),
             multiline,
             wrap: false,
+            send_on_enter: false,
             selected_range: 0..0,
             selection_reversed: false,
             marked_range: None,
@@ -106,6 +109,21 @@ impl TextInput {
         self
     }
 
+    /// A message box: Enter submits, Shift-Enter breaks the line.
+    pub fn sending_on_enter(mut self) -> Self {
+        self.send_on_enter = true;
+        self
+    }
+
+    /// Change what the empty field says.
+    pub fn set_placeholder(&mut self, text: impl Into<SharedString>, cx: &mut Context<Self>) {
+        let text = text.into();
+        if self.placeholder != text {
+            self.placeholder = text;
+            cx.notify();
+        }
+    }
+
     /// Make the input a stop of Tab navigation (forms whose fields Tab walks through).
     pub fn tab_stop(mut self) -> Self {
         self.focus_handle = self.focus_handle.clone().tab_stop(true);
@@ -122,6 +140,11 @@ impl TextInput {
     /// Current plain text.
     pub fn text(&self) -> &str {
         &self.content
+    }
+
+    /// Whether the caret stands after the last character.
+    pub fn cursor_at_end(&self) -> bool {
+        self.selected_range.end >= self.content.len()
     }
 
     /// Replace the whole content programmatically (does not emit `Changed`).

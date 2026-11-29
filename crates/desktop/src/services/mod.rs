@@ -1,13 +1,14 @@
 //! Side-effect adapters: HTTP account client, attachments upload/cache, desktop notifications, deep links,
 //! OS open requests, app bundle and launch settings, persisted window state.
 //!
-//! Owns: `agent` (starting a coding agent), `api_client`, `api_admin`, `api_github`, `api_webhooks`, `global_hotkey`, `attach/`,
+//! Owns: `agent` (starting a coding agent), `api_client`, `api_admin`, `api_ai`, `api_chats`, `api_github`, `api_webhooks`, `global_hotkey`, `attach/`,
 //! `notify/`, `deep_link`, `open_requests`, `bundle`,
 //! `launch_config`, `list_prefs`, `window_state`, `server_url`, `session_store`, `tls`, `paths`
 //! (user directories). Not allowed: rendering screens, harness imports.
 pub mod agent;
 pub mod api_admin;
 pub mod api_ai;
+pub mod api_chats;
 pub mod api_client;
 pub mod api_github;
 pub mod api_github_app;

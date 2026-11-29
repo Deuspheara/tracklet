@@ -3,7 +3,7 @@
 //!
 //! Owns: `nav_capture`. Called from `harness/capture/routes.rs`. Not allowed: used outside captures.
 use super::*;
-use crate::app::History;
+use crate::app::{History, team_folder_key};
 use crate::screens::settings::{COLOR_CHOICES, hex_string};
 
 impl Tracklet {
@@ -63,7 +63,7 @@ impl Tracklet {
                     self.nav.collapsed.insert(k.to_string());
                 }
                 if let Some(t) = self.lookup.teams.first() {
-                    self.nav.collapsed.insert(format!("team:{}", t.id));
+                    self.nav.collapsed.insert(team_folder_key(t.id));
                 }
             }
             "views" | "view-menu" => {

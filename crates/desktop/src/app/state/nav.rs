@@ -1,10 +1,10 @@
 //! Navigation state: back/forward history, per-route memory, sidebar layout, workspace switcher.
 //!
-//! Owns: `Route`, `History` (push/back/forward/truncate), route keys, `NavState`, `WorkspaceInfo`.
-//! Entry points: `History::push`, `route_key`, `parse_route_key`, `NavState::new`.
+//! Owns: `Route`, `History` (push/back/forward/truncate), `NavState`, `WorkspaceInfo`.
+//! Entry points: `History::push`, `NavState::new`.
 //! Depends on: `data::View`, `services::window_state`. Not allowed: gpui entities, rendering.
 use super::favorites::FavoritesState;
-use crate::data::{SettingsPage, View};
+use crate::data::View;
 use crate::services::window_state::{
     RAIL_DEFAULT, RAIL_MAX, RAIL_MIN, RouteMemory, SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN,
     WinBounds, WindowState,
@@ -93,108 +93,6 @@ impl History {
     }
 }
 
-/// Stable string for a view (memory map key, persisted last route).
-pub fn route_key(v: &View) -> String {
-    match v {
-        View::MyIssues => "my".into(),
-        View::Inbox => "inbox".into(),
-        View::Team(t) => format!("team:{t}"),
-        View::Board(t) => format!("board:{t}"),
-        View::Projects => "projects".into(),
-        View::Cycles => "cycles".into(),
-        View::Views => "views".into(),
-        View::TeamProjects(t) => format!("team-projects:{t}"),
-        View::TeamCycles(t) => format!("team-cycles:{t}"),
-        View::TeamViews(t) => format!("team-views:{t}"),
-        View::Project(p) => format!("project:{p}"),
-        View::Initiatives => "initiatives".into(),
-        View::Initiative(i) => format!("initiative:{i}"),
-        View::Cycle(c) => format!("cycle:{c}"),
-        View::Saved(s) => format!("saved:{s}"),
-        View::Gallery => "gallery".into(),
-        View::Settings(p) => format!("settings:{}", settings_key(*p)),
-        View::Search => "search".into(),
-        View::Archive(t) => format!("archive:{t}"),
-        View::Triage(t) => format!("triage:{t}"),
-        View::Documents(None) => "documents".into(),
-        View::Documents(Some(t)) => format!("documents:{t}"),
-        View::Document(d) => format!("document:{d}"),
-        View::Drafts => "drafts".into(),
-        View::Pulse => "pulse".into(),
-        View::Dashboards => "dashboards".into(),
-        View::Dashboard(d) => format!("dashboard:{d}"),
-    }
-}
-
-fn settings_key(p: SettingsPage) -> &'static str {
-    match p {
-        SettingsPage::Preferences => "preferences",
-        SettingsPage::Profile => "profile",
-        SettingsPage::Notifications => "notifications",
-        SettingsPage::Connect => "connect",
-        SettingsPage::AgentActions => "agents",
-        SettingsPage::Labels => "labels",
-        SettingsPage::Templates => "templates",
-        SettingsPage::Workspace => "workspace",
-        SettingsPage::Teams => "teams",
-        SettingsPage::Members => "members",
-        SettingsPage::Tokens => "tokens",
-        SettingsPage::Github => "github",
-        SettingsPage::Webhooks => "webhooks",
-    }
-}
-
-/// Inverse of [`route_key`]; `None` for unknown keys.
-pub fn parse_route_key(k: &str) -> Option<View> {
-    let id = |s: &str| Uuid::parse_str(s).ok();
-    let (head, tail) = k.split_once(':').unwrap_or((k, ""));
-    Some(match head {
-        "my" => View::MyIssues,
-        "inbox" => View::Inbox,
-        "projects" => View::Projects,
-        "cycles" => View::Cycles,
-        "views" => View::Views,
-        "team-projects" => View::TeamProjects(id(tail)?),
-        "team-cycles" => View::TeamCycles(id(tail)?),
-        "team-views" => View::TeamViews(id(tail)?),
-        "gallery" => View::Gallery,
-        "search" => View::Search,
-        "archive" => View::Archive(id(tail)?),
-        "triage" => View::Triage(id(tail)?),
-        "documents" if tail.is_empty() => View::Documents(None),
-        "documents" => View::Documents(Some(id(tail)?)),
-        "document" => View::Document(id(tail)?),
-        "drafts" => View::Drafts,
-        "pulse" => View::Pulse,
-        "dashboards" => View::Dashboards,
-        "dashboard" => View::Dashboard(id(tail)?),
-        "team" => View::Team(id(tail)?),
-        "board" => View::Board(id(tail)?),
-        "project" => View::Project(id(tail)?),
-        "initiatives" => View::Initiatives,
-        "initiative" => View::Initiative(id(tail)?),
-        "cycle" => View::Cycle(id(tail)?),
-        "saved" => View::Saved(id(tail)?),
-        "settings" => View::Settings(match tail {
-            "preferences" => SettingsPage::Preferences,
-            "profile" => SettingsPage::Profile,
-            "notifications" => SettingsPage::Notifications,
-            "connect" => SettingsPage::Connect,
-            "agents" => SettingsPage::AgentActions,
-            "labels" => SettingsPage::Labels,
-            "templates" => SettingsPage::Templates,
-            "workspace" => SettingsPage::Workspace,
-            "teams" => SettingsPage::Teams,
-            "members" => SettingsPage::Members,
-            "tokens" => SettingsPage::Tokens,
-            "github" => SettingsPage::Github,
-            "webhooks" => SettingsPage::Webhooks,
-            _ => return None,
-        }),
-        _ => return None,
-    })
-}
-
 /// A workspace of the signed-in account (from `GET /me`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct WorkspaceInfo {
@@ -216,6 +114,11 @@ pub enum AppEvent {
 
 /// Bounds key of the breadcrumb the "go to" dropdown hangs under.
 pub const SWITCH_CRUMB: &str = "crumb-switch";
+
+/// The key of a team's sidebar folder in `NavState::{collapsed, opened}`.
+pub fn team_folder_key(team: Uuid) -> String {
+    format!("team:{team}")
+}
 
 /// Sidebar section ids stored in `NavState::collapsed`.
 pub const SECTION_WORKSPACE: &str = "workspace";
@@ -275,8 +178,10 @@ pub struct NavState {
     pub rail_w: f32,
     /// Its handle is being dragged: where the pointer and the width started.
     pub rail_drag: Option<(f32, f32)>,
-    /// Collapsed sections (`SECTION_*`) and team folders (`team:<id>`).
+    /// Collapsed sections (`SECTION_*`) and the team folders (`team:<id>`) the user closed.
     pub collapsed: BTreeSet<String>,
+    /// The team folders the user opened. A folder in neither set follows its default.
+    pub opened: BTreeSet<String>,
     pub favorites: FavoritesState,
     pub workspaces: Vec<WorkspaceInfo>,
     pub ws_menu: bool,
@@ -327,6 +232,7 @@ impl NavState {
             rail_w: RAIL_DEFAULT,
             rail_drag: None,
             collapsed: BTreeSet::new(),
+            opened: BTreeSet::new(),
             favorites: FavoritesState::default(),
             workspaces: vec![],
             ws_menu: false,
@@ -358,9 +264,30 @@ impl NavState {
         self.dirty = true;
     }
 
-    /// Whether a section or folder is open.
+    /// Whether a section is open.
     pub fn is_open(&self, key: &str) -> bool {
         !self.collapsed.contains(key)
+    }
+
+    /// Whether the folder `key` is open: as the user left it, else `by_default`.
+    pub fn folder_open(&self, key: &str, by_default: bool) -> bool {
+        match (self.collapsed.contains(key), self.opened.contains(key)) {
+            (true, _) => false,
+            (false, true) => true,
+            (false, false) => by_default,
+        }
+    }
+
+    /// Keep the user's choice to open or close the folder `key`.
+    pub fn set_folder(&mut self, key: &str, open: bool) {
+        self.dirty = true;
+        let (into, out_of) = if open {
+            (&mut self.opened, &mut self.collapsed)
+        } else {
+            (&mut self.collapsed, &mut self.opened)
+        };
+        out_of.remove(key);
+        into.insert(key.to_string());
     }
 
     /// Open or close a section; true when it is now open.
@@ -556,34 +483,6 @@ mod tests {
     }
 
     #[test]
-    fn route_keys_round_trip() {
-        let id = Uuid::from_u128(42);
-        for v in [
-            View::MyIssues,
-            View::Inbox,
-            View::Team(id),
-            View::Board(id),
-            View::Projects,
-            View::Cycles,
-            View::Views,
-            View::TeamProjects(id),
-            View::TeamCycles(id),
-            View::TeamViews(id),
-            View::Project(id),
-            View::Initiatives,
-            View::Initiative(id),
-            View::Cycle(id),
-            View::Saved(id),
-            View::Settings(SettingsPage::Members),
-            View::Search,
-        ] {
-            assert_eq!(parse_route_key(&route_key(&v)), Some(v));
-        }
-        assert_eq!(parse_route_key("team:nope"), None);
-        assert_eq!(parse_route_key("???"), None);
-    }
-
-    #[test]
     fn sidebar_width_is_clamped_and_sections_toggle() {
         let mut n = NavState::new(r(0));
         n.set_sidebar_w(50.);
@@ -594,5 +493,12 @@ mod tests {
         assert!(!n.toggle_section(SECTION_TEAMS));
         assert!(!n.is_open(SECTION_TEAMS));
         assert!(n.toggle_section(SECTION_TEAMS));
+        let folder = "team:x";
+        assert!(n.folder_open(folder, true) && !n.folder_open(folder, false));
+        for open in [true, false, true] {
+            n.set_folder(folder, open);
+            // Whatever its default, it stays as it was left.
+            assert_eq!(n.folder_open(folder, !open), open);
+        }
     }
 }

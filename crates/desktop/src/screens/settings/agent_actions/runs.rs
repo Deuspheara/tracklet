@@ -4,7 +4,8 @@
 //! Entry points: called by `render_agent_actions_page`.
 //! Depends on: `services::api_ai`, `words`.
 use super::super::*;
-use super::{meta, nothing, prose, since, trouble, words};
+use super::{meta, nothing, prose, since, trouble};
+use crate::screens::shared::agent_words as words;
 use crate::services::api_ai::{AgentOverview, Run};
 use gpui::Div;
 
@@ -16,7 +17,7 @@ impl Tracklet {
         page: &AgentOverview,
         cx: &mut Context<Self>,
     ) -> Div {
-        let about = format!("{ABOUT} {}", words::bounds(&page.rules));
+        let about = format!("{ABOUT} {}", words::bounds(&page.rules.limits));
         let mut section = div().child(section_head("Ask the agent", Some(about.trim()), cx));
         section = match &page.runs_unavailable {
             Some(why) => section.child(card(
@@ -98,7 +99,11 @@ impl Tracklet {
         let t = theme(cx);
         let id = r.id;
         let open = self.settings.agents.open == Some(id);
-        let mut line = format!("{} \u{b7} {}", words::run_word(r), since(r.created_at));
+        let mut line = format!(
+            "{} \u{b7} {}",
+            words::run_word(&r.status, r.stopped_by.as_deref()),
+            since(r.created_at)
+        );
         if r.cost_micro_usd > 0 {
             line.push_str(&format!(" \u{b7} {}", words::cost(r.cost_micro_usd)));
         }

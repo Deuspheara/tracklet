@@ -20,6 +20,8 @@ pub use favorites::*;
 pub use import::*;
 mod nav;
 pub use nav::*;
+mod route_key;
+pub use route_key::*;
 mod tabs;
 pub use tabs::*;
 mod links;

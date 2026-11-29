@@ -5,7 +5,7 @@
 //! Entry points: called by `render_agent_actions_page` and the settings dialog dispatch.
 //! Depends on: `services::api_ai`, `words`, `widgets` (`settings_menu`).
 use super::super::*;
-use super::words::{self, LIMITS, LimitKind};
+use crate::screens::shared::agent_words::{self as words, LIMITS, LimitKind};
 use crate::services::api_ai::{AgentRules, Limit, PullAccess, RulesChange};
 use gpui::Div;
 

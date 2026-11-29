@@ -1,10 +1,10 @@
 //! A team folder in the sidebar: header row with caret (click collapses) and its Issues / Cycles /
 //! Projects / Views rows.
 //!
-//! Owns: `render_team_folder`. Open state is `NavState::collapsed` (`team:<id>`), persisted.
+//! Owns: `render_team_folder`. Whether it is open: `Tracklet::team_folder_open` (closed unless
+//! in use or with triage waiting; the user's choice is kept).
 //! Entry points: called from `sidebar` for every team, sub-teams after their parent.
 use super::SIDE_X;
-use super::active::team_key;
 use super::nav_item::fold_rows;
 use super::*;
 use crate::data::TeamInfo;
@@ -22,11 +22,9 @@ impl Tracklet {
         // A sub-team is set in under its parent, with its rows.
         let indent = 14. * depth as f32;
         let t = theme(cx);
-        let key = team_key(tid);
-        let open = self.nav.is_open(&key);
+        let open = self.team_folder_open(tid);
         let spot = self.active_spot();
         let here = spot == Some(NavSpot::TeamFolder(tid));
-        let toggle_key = key.clone();
         let header = div()
             .id(("team-folder", tid.as_u128() as usize))
             .pressable_toggled(name.to_string(), open)
@@ -43,9 +41,9 @@ impl Tracklet {
             .text_color(t.colors.nav_text)
             .when(here, |d| d.bg(t.colors.sidebar_active))
             .when(!here, |d| d.hover_bg(t.colors.row_hover, t.radii.md))
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                this.toggle_nav_section(&toggle_key, cx)
-            }))
+            .on_click(
+                cx.listener(move |this, _: &ClickEvent, _, cx| this.toggle_team_folder(tid, cx)),
+            )
             .when(ui::probes_enabled(), |d| {
                 d.child(ui::probe(format!("nav-team-folder:{tid}")))
             })
@@ -67,14 +65,7 @@ impl Tracklet {
             .into_any_element();
         let mut rows = vec![];
         if self.lookup.triage_on(tid) {
-            let now = display_now_ms();
-            let waiting = self
-                .lookup
-                .triage
-                .keys()
-                .filter(|i| self.lookup.in_queue(tid, **i, now, false))
-                .count();
-            let label = match waiting {
+            let label = match self.triage_waiting(tid) {
                 0 => "Triage".to_string(),
                 n => format!("Triage  {n}"),
             };

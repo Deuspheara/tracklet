@@ -29,6 +29,7 @@ impl Tracklet {
             View::Documents(team) => Some(self.render_documents(team, cx)),
             View::Document(id) => Some(self.render_document(id, cx)),
             View::Drafts => Some(self.render_drafts(cx)),
+            View::Agent(chat) => Some(self.render_agent(chat, cx)),
             View::Pulse => Some(self.render_pulse(cx)),
             View::Dashboards => Some(self.render_dashboards(cx)),
             View::Dashboard(id) => Some(self.render_dashboard(id, cx)),
@@ -92,6 +93,9 @@ impl Render for Tracklet {
         self.release_orphan_focus(window, cx);
         if matches!(self.view, View::Settings(_)) {
             self.settings_track_focus(window, cx);
+        }
+        if matches!(self.view, View::Agent(_)) {
+            self.agent_track_focus(window, cx);
         }
         let in_settings = matches!(self.view, View::Settings(_));
         let sidebar = match self.view {

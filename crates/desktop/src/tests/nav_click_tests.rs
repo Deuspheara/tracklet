@@ -2,7 +2,7 @@
 //! previous / next, list / board, header tabs, the views page, buttons that used to do nothing,
 //! and the new routes in history, saved window state, links and the palette.
 use super::popover_tests::{boot_scene, serial, settle};
-use super::sidebar_click_tests::{click, go, teams};
+use super::sidebar_click_tests::{click, go, open_team_folders, teams};
 use crate::app::{FavKind, PaletteCmd, Tracklet};
 use crate::data::{View, ViewScope};
 use gpui::{ClipboardItem, Entity, TestAppContext, VisualTestContext};
@@ -104,6 +104,7 @@ fn list_or_board_is_remembered_per_team(cx: &mut TestAppContext) {
     let (_fx, view, vcx) = boot_scene(cx, (1440., 900.));
     let teams = teams(&view, vcx);
     let (a, b) = (teams[0], teams[1]);
+    open_team_folders(&view, vcx);
     go(&view, vcx, View::Team(a));
     lay_out(&view, vcx, "fx-mode-board");
     assert_eq!(view_of(&view, vcx), View::Board(a));

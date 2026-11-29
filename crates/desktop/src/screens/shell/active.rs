@@ -33,11 +33,7 @@ pub(crate) enum NavSpot {
     Documents,
     TeamDocuments(Uuid),
     Drafts,
-}
-
-/// The folder key of a team in `NavState::collapsed`.
-pub(super) fn team_key(team: Uuid) -> String {
-    format!("team:{team}")
+    Agent,
 }
 
 impl Tracklet {
@@ -65,6 +61,7 @@ impl Tracklet {
             View::Documents(Some(t)) => self.team_spot(t, NavSpot::TeamDocuments(t)),
             View::Documents(None) | View::Document(_) => self.workspace_spot(NavSpot::Documents),
             View::Drafts => Some(NavSpot::Drafts),
+            View::Agent(_) => Some(NavSpot::Agent),
             View::Pulse | View::Dashboards | View::Dashboard(_) => {
                 self.workspace_spot(NavSpot::More)
             }
@@ -112,7 +109,7 @@ impl Tracklet {
         if !self.nav.is_open(SECTION_TEAMS) {
             return None;
         }
-        Some(if self.nav.is_open(&team_key(team)) {
+        Some(if self.team_folder_open(team) {
             row
         } else {
             NavSpot::TeamFolder(team)
