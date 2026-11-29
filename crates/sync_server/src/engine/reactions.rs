@@ -1,14 +1,12 @@
-//! Server side effects of reactions: the author's notification, bringing back the reactions of a
-//! restored comment, and keeping an issue's reactions when it changes team.
+//! Server side effects of reactions: the author's notification and bringing back the reactions
+//! of a restored comment.
 //!
 //! One notification per (recipient, target): further reactions update it, and it goes away with
 //! the last reaction of somebody else, with its comment and with its issue. A deleted comment's
 //! reactions are kept aside (like its text, `restore.rs`) and return when its author restores it.
-//! A move is a delete of an issue plus an insert of the same title in another team, in one
-//! transaction: the reactions on the old issue (and its GitHub links, `git_links.rs`) are written
-//! again on the new one.
-//! Owns: `Moves`, `Work::{notify_reaction, reaction_removed, kept_reactions, restore_reactions,
-//! before_delete, after_delete, carry_reactions}`.
+//! A move to another team carries them along (`moves.rs`).
+//! Owns: `Work::{notify_reaction, reaction_removed, kept_reactions, restore_reactions,
+//! before_delete, after_delete}`.
 //! Not allowed: permission decisions (`authz`); nothing here writes a row a client asked for.
 use super::{Reject, Work};
 use model::*;
@@ -17,22 +15,6 @@ use uuid::Uuid;
 
 /// Field of a buried comment listing the reactions buried with it.
 const KEPT: &str = "kept_reactions";
-
-/// What one transaction created and removed that may add up to a move between teams.
-#[derive(Default)]
-pub(super) struct Moves {
-    /// Issues inserted by this transaction.
-    pub(super) inserted: Vec<Row>,
-    /// Issues it deleted, with the reactions each had on itself and its GitHub links.
-    removed: Vec<(Row, Vec<Row>)>,
-}
-
-fn plain(row: &Row, field: &str) -> String {
-    match row.get(field) {
-        Some(Value::Bytes(b)) => richtext::to_plain(b),
-        _ => String::new(),
-    }
-}
 
 impl Work<'_> {
     /// Who wrote what was reacted to: the comment's author, else the issue's creator.
@@ -181,11 +163,7 @@ impl Work<'_> {
                     row.fields.insert(KEPT.into(), Value::Ids(ids));
                 }
             }
-            ModelKind::Issue if top => {
-                let mut carried = self.reactions_on(row.id, None).await?;
-                carried.extend(self.git_links_of(row.id).await?);
-                self.moves.removed.push((row.clone(), carried));
-            }
+            ModelKind::Issue if top => self.remember_move(row).await?,
             _ => {}
         }
         Ok(())
@@ -279,53 +257,6 @@ impl Work<'_> {
             groups,
             vec![],
         );
-        Ok(())
-    }
-
-    /// Once every op ran: give each moved issue the reactions of the one it replaces.
-    pub(super) async fn carry_reactions(&mut self) -> Result<(), Reject> {
-        let mut moves = std::mem::take(&mut self.moves);
-        for (old, carried) in moves.removed {
-            let same = |new: &&Row| {
-                new.id_field("team_id") != old.id_field("team_id")
-                    && new.str("title") == old.str("title")
-            };
-            let text = plain(&old, "description");
-            let found = moves
-                .inserted
-                .iter()
-                .filter(same)
-                .find(|n| plain(n, "description") == text)
-                .or_else(|| moves.inserted.iter().find(same))
-                .map(|n| n.id);
-            let Some(at) = moves.inserted.iter().position(|n| Some(n.id) == found) else {
-                continue;
-            };
-            let new = moves.inserted.remove(at);
-            let (Some(team), true) = (
-                new.id_field("team_id"),
-                self.tx.get(ModelKind::Issue, new.id).await?.is_some(),
-            ) else {
-                continue;
-            };
-            for r in carried {
-                if r.model == ModelKind::GitLink {
-                    self.carry_link(r, new.id, team).await?;
-                    continue;
-                }
-                let Some(user) = r.id_field("user_id") else {
-                    continue;
-                };
-                let id = reaction_id(user, new.id, None, r.str("emoji"));
-                let mut f = r.fields.clone();
-                f.insert("id".into(), Value::Id(id));
-                f.insert("issue_id".into(), Value::Id(new.id));
-                f.insert("team_id".into(), Value::Id(team));
-                let mut row = Row::new(ModelKind::Reaction, id, f);
-                row.groups = vec![team];
-                self.write_reaction(row).await?;
-            }
-        }
         Ok(())
     }
 }

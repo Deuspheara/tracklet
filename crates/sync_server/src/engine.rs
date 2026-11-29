@@ -12,9 +12,9 @@ mod automations;
 mod cycle_add;
 mod documents;
 mod duplicates;
-mod git_links;
 mod inherit;
 mod integrity;
+mod moves;
 mod reactions;
 mod recurring;
 mod reindex;
@@ -198,7 +198,7 @@ struct Work<'a> {
     drafts: Vec<SyncAction>,
     derived: u32,
     touched: BTreeMap<Uuid, Vec<Uuid>>,
-    moves: reactions::Moves,
+    moves: moves::Moves,
 }
 
 fn history_text(v: Option<&Value>) -> Option<String> {
@@ -1269,7 +1269,7 @@ impl Engine {
                 drafts: vec![],
                 derived: 0,
                 touched: BTreeMap::new(),
-                moves: Default::default(),
+                moves: moves::Moves::of(&tx.ops),
             };
             let mut outcome: Result<(), Reject> = Ok(());
             for op in &tx.ops {
@@ -1279,7 +1279,7 @@ impl Engine {
                 }
             }
             if outcome.is_ok() {
-                outcome = w.carry_reactions().await;
+                outcome = w.finish_moves().await;
             }
             if outcome.is_ok() {
                 outcome = w.finish_covering().await;
