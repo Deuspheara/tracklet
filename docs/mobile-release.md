@@ -1,0 +1,109 @@
+# Releasing the phone apps
+
+`scripts/mobile_release.sh` builds what is uploaded and uploads nothing. Uploading, and everything
+in the Apple and Google consoles, is done by the owner of the accounts.
+
+## Each release
+
+1. Raise `CURRENT_PROJECT_VERSION` (and `MARKETING_VERSION` when the version changes) in
+   `apps/mobile/version.xcconfig`, and commit. Both apps read it.
+2. `just mobile-check`.
+3. Android: `scripts/mobile_release.sh android`, then upload the `.aab` to the Play Console
+   (internal testing first).
+4. iOS: `DEVELOPMENT_TEAM=<team> scripts/mobile_release.sh ios`, then upload the `.ipa` with
+   Transporter, or open the archive in Xcode and "Distribute App".
+
+A server that stops understanding an old app says so with `MIN_IOS_APP` / `MIN_ANDROID_APP`
+(ADR 0024); raise them only for versions no longer installed from either store.
+
+## Once, before the first release
+
+### Apple
+
+- An app record in App Store Connect for `app.tavren.tracklet`.
+- The identifiers `app.tavren.tracklet` and `app.tavren.tracklet.share`, with the app group
+  `group.app.tavren.tracklet` and, for the app, associated domains and push notifications.
+  Automatic signing (`-allowProvisioningUpdates`) registers them.
+- For push, a key with "Apple Push Notifications service" (`deploy/README.md`).
+- TestFlight: add yourself as an internal tester.
+
+### Google
+
+- An app in the Play Console for `app.tavren.tracklet`, with Play App Signing.
+- An upload key, kept outside the repository and backed up:
+
+  ```sh
+  keytool -genkeypair -v -keystore ~/.tracklet/upload.jks -alias upload \
+    -keyalg RSA -keysize 4096 -validity 10000
+  ```
+
+  The build reads `TRACKLET_KEYSTORE`, `TRACKLET_KEYSTORE_PASSWORD`, `TRACKLET_KEY_ALIAS` and
+  `TRACKLET_KEY_PASSWORD` from the environment.
+- For push, a Firebase project with the Android app `app.tavren.tracklet`: put its
+  `google-services.json` in `apps/mobile/androidApp/` (or name it in `TRACKLET_FIREBASE`) before
+  building, and give the server its service account (`deploy/README.md`).
+
+### The server
+
+- `APPLE_APP_IDS=<team>.app.tavren.tracklet`
+- `ANDROID_APP_CERTS=app.tavren.tracklet=<SHA-256>`: the fingerprint of the **app signing** key
+  the Play Console shows (not the upload key), plus that of any build installed by hand.
+
+## Privacy declarations
+
+The apps talk to the server the person signs in to; they hold no analytics or advertising SDK.
+The one outside service is push: a notification passes through Apple or Google, and an Android
+build made with push holds Firebase Messaging, which registers the installation with Google.
+iOS declares what is collected in `iosApp/Tracklet/PrivacyInfo.xcprivacy`. Answer both stores the
+same way:
+
+| Data | Collected | Linked to the person | Used for | Shared or tracking |
+|---|---|---|---|---|
+| Email address | yes | yes | signing in, account | no |
+| Name | yes | yes | account | no |
+| Photos and files attached | yes, when attached | yes | app function | no |
+| Issues, comments and other content | yes | yes | app function | no |
+| Device or other IDs (the push token) | yes, when notifications are on | yes | app function | no |
+
+Play's data safety form also asks: data is sent encrypted (HTTPS); a person can ask for deletion
+(see below). The camera is asked for only to take a photo to attach.
+
+Export compliance: only the system's HTTPS (`ITSAppUsesNonExemptEncryption` is false).
+
+## Crashes
+
+Nothing is added to the apps for this. Apple collects crash reports from TestFlight and the App
+Store (Xcode's Organizer), and the archive carries the symbols; Google Play shows crashes and
+freezes (Android vitals), and the bundle carries the mapping that names them. A reporting service
+would need an account and another privacy answer.
+
+## Review access
+
+The server can accept one fixed code for one address that reaches one workspace of made-up data
+(`deploy/README.md`, "Sign-in for store reviewers"). Set it up before submitting, then give the
+stores, under App Review Information (App Store Connect) and App access (Play Console):
+
+> Sign-in needs no password and no mailbox.
+>
+> 1. Open the app and leave the server address as it is.
+> 2. Enter the email address: `<REVIEW_EMAIL>`
+> 3. Ask for the code. No mail is sent for this address.
+> 4. Enter the code: `<REVIEW_CODE>`
+>
+> The account holds made-up data only. Open "Welcome: start here" to try comments and changes.
+
+Try those steps on a fresh install first. After the review, remove the three settings and restart
+the server: the code stops working and the reviewers are signed out. Change the code between
+reviews.
+
+## Before a public (not test) release
+
+- **Account deletion**: signing in with an address the server allows (`SIGNUP_ALLOWED`) makes an
+  account, and both stores then require a way to delete it from the app or a web page. The server
+  can erase an account when its operator asks (`deploy/README.md`, "Erasing a person who asks");
+  the apps and the browser app have no button yet, which waits on two choices (TRK-172).
+- **Review access**: reviewers need an account that signs in without reading a mailbox: see
+  below.
+- Store listing: the text, the answers and the screenshots are in `apps/mobile/store/`; the
+  support, privacy policy and account deletion addresses are pages the server publishes once
+  `SUPPORT_EMAIL` is set (`deploy/README.md`).
