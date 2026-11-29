@@ -1,0 +1,14 @@
+# Paths exempt from scripts/check_blocked_words.sh: importers that name the service they read,
+# and files where a listed word has its everyday mathematical meaning.
+crates/server/src/import/linear.rs
+crates/server/src/web/issues/import.rs
+crates/server/tests/import.rs
+crates/desktop/src/data/csv_import
+crates/desktop/src/screens/import/mod.rs
+crates/desktop/src/screens/settings/workspace.rs
+deploy/README.md
+crates/desktop/src/app/state/picker.rs
+crates/desktop/src/tests/settings_tests.rs
+apps/web/src/features/settings/teams/workflow-section.tsx
+crates/ui/src/motion/anim.rs
+crates/ui/src/motion/ease.rs
