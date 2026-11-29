@@ -69,6 +69,10 @@ test-all:
     docker compose up -d --wait postgres nats minio temporal
     cargo test --workspace
 
+# Agents and the billing preview in the browser, with stand-ins only: no key, no money, no GitHub.
+agent-trial:
+    scripts/agent_trial.sh
+
 # Deterministic simulation: 1,000 seeds (fast). `just sim-long` runs 100,000.
 sim:
     cargo run --release -p sim -- --seeds 1000
