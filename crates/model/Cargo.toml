@@ -1,0 +1,18 @@
+[package]
+name = "model"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_bytes.workspace = true
+uuid.workspace = true
+thiserror.workspace = true
+fractional_index.workspace = true
+loro.workspace = true
+pulldown-cmark.workspace = true
+web-time.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
