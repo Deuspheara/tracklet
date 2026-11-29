@@ -1,0 +1,88 @@
+/** One team's folder in the sidebar and the pages in it. */
+import { Box, ChevronDown, Copy, FileText, Inbox, Layers, RefreshCw } from "lucide-react";
+import type { DirectoryTeam } from "@/api/generated";
+import { TeamMark } from "@/components/tracklet/logo";
+import { useWorkspace } from "@/features/workspace/context";
+import { teamColor } from "@/features/workspace/lookups";
+import { useOpen } from "./folded";
+import { SidebarLink } from "./sidebar-link";
+
+/** `waiting` is how much its triage queue holds; absent for a team with triage off. */
+export function TeamLinks({ team, waiting }: { team: DirectoryTeam; waiting?: number }) {
+  const { slug } = useWorkspace();
+  const [open, toggle] = useOpen(`team:${team.id}`);
+  const params = { slug, key: team.key };
+  const filtered = { params: { slug }, search: { team: team.key } };
+  return (
+    <div className="flex flex-col">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={toggle}
+        className="mx-3.5 mb-px flex h-(--size-sidebar-item-h) items-center gap-2 rounded-md pl-1.5 text-fg-secondary hover:bg-row-hover"
+      >
+        <TeamMark name={team.name} color={teamColor(team)} size={16} />
+        <span className="truncate">{team.name}</span>
+        <ChevronDown size={12} className={`text-fg-meta ${open ? "" : "-rotate-90"}`} aria-hidden />
+      </button>
+      {open && (
+        <>
+          {waiting !== undefined && <TriageLink team={team} waiting={waiting} />}
+          <SidebarLink
+            to="/$slug/team/$key"
+            params={params}
+            icon={<Copy size={16} />}
+            label="Issues"
+            indent
+          />
+          <SidebarLink
+            to="/$slug/team/$key/cycles"
+            params={params}
+            icon={<RefreshCw size={16} />}
+            label="Cycles"
+            indent
+          />
+          <SidebarLink
+            {...filtered}
+            to="/$slug/projects"
+            icon={<Box size={16} />}
+            label="Projects"
+            activeOptions={{ includeSearch: true }}
+            indent
+          />
+          <SidebarLink
+            {...filtered}
+            to="/$slug/views"
+            icon={<Layers size={16} />}
+            label="Views"
+            activeOptions={{ includeSearch: true }}
+            indent
+          />
+          <SidebarLink
+            {...filtered}
+            to="/$slug/documents"
+            icon={<FileText size={16} />}
+            label="Documents"
+            activeOptions={{ includeSearch: true }}
+            indent
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Only teams with triage on have a queue, which says how much waits in it. */
+function TriageLink({ team, waiting }: { team: DirectoryTeam; waiting: number }) {
+  const { slug } = useWorkspace();
+  return (
+    <SidebarLink
+      to="/$slug/team/$key/triage"
+      params={{ slug, key: team.key }}
+      icon={<Inbox size={16} />}
+      label="Triage"
+      badge={waiting}
+      indent
+    />
+  );
+}

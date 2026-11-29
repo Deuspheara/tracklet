@@ -1,0 +1,198 @@
+/**
+ * A list or board with its filter and display bar. The filter lives in the address, so a link
+ * keeps it; so do the display options, which are also remembered.
+ */
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import {
+  BarChart3,
+  Download,
+  Layers,
+  LayoutGrid,
+  List,
+  ListFilter,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
+import { type ReactNode, useState } from "react";
+import { IconButton } from "@/components/tracklet/icon-button";
+import { useScreenCommands } from "@/features/commands/store";
+import { exportHref } from "@/features/insights/export";
+import { InsightsPanel } from "@/features/insights/insights-panel";
+import { SaveView } from "@/features/views/save-view";
+import { useWorkspace } from "@/features/workspace/context";
+import { today } from "@/lib/dates";
+import { IssueBoard } from "./board/issue-board";
+import { DisplayPopover } from "./display/display-popover";
+import { serverDisplay } from "./display/model";
+import { useListDisplay } from "./display/use-display";
+import { FilterBar } from "./filter/filter-bar";
+import { emptyFilter, type Filter, isEmpty, parseFilter } from "./filter/model";
+import { IssueList } from "./issue-list";
+import type { IssueFilters } from "./queries";
+
+const TOOL =
+  "flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg";
+
+export function FilteredIssueList({
+  base,
+  empty,
+  teamId,
+  saved,
+  actions,
+  savable = false,
+}: {
+  /** Whether what is filtered can be saved as a view. */
+  savable?: boolean;
+  /** What the screen itself filters on. */
+  base: IssueFilters;
+  empty: string;
+  /** The team of the list, when it has one. */
+  teamId?: string;
+  /** The filter of the saved view shown: what applies until it is changed. */
+  saved?: Filter;
+  /** Buttons beside the filter, such as "Save view". */
+  actions?: ReactNode;
+}) {
+  const navigate = useNavigate();
+  const { id: ws } = useWorkspace();
+  const [insights, setInsights] = useState(false);
+  /** The menu or dialog of the bar that is open. */
+  const [popup, setPopup] = useState<"filter" | "display" | "save" | null>(null);
+  const popping = (name: typeof popup) => (open: boolean) => setPopup(open ? name : null);
+  const search = useSearch({ strict: false }) as { filter?: unknown };
+  const { display, change } = useListDisplay(teamId);
+  const filter =
+    search.filter === undefined ? (saved ?? emptyFilter()) : parseFilter(search.filter);
+  const show = (next: Filter) =>
+    void navigate({
+      to: ".",
+      search: (current: Record<string, unknown>) => ({
+        ...current,
+        // An emptied filter leaves the address, unless a group is still being filled, or the
+        // address must say that a view's filter was cleared.
+        filter: saved || next.clauses.length || next.groups.length ? next : undefined,
+      }),
+      replace: true,
+    });
+  const filters: IssueFilters = {
+    ...base,
+    filter: isEmpty(filter) ? undefined : JSON.stringify(filter),
+    display: serverDisplay(display),
+    today: today(),
+  };
+  const filtered = !isEmpty(filter);
+  const download = () => {
+    const link = document.createElement("a");
+    link.href = exportHref(ws, filters);
+    link.download = "";
+    link.click();
+  };
+  useScreenCommands([
+    {
+      id: "filter",
+      label: "Filter…",
+      icon: ListFilter,
+      bind: ["f"],
+      keys: ["F"],
+      run: () => setPopup("filter"),
+    },
+    {
+      id: "display",
+      label: "Display options…",
+      icon: SlidersHorizontal,
+      bind: ["v"],
+      keys: ["V"],
+      run: () => setPopup("display"),
+    },
+    ...(filtered
+      ? [
+          {
+            id: "clear-filters",
+            label: "Clear filters",
+            icon: X,
+            bind: ["Shift+KeyF"],
+            keys: ["⇧", "F"],
+            run: () => show(emptyFilter()),
+          },
+        ]
+      : []),
+    ...(filtered && savable
+      ? [
+          {
+            id: "save-view",
+            label: "Save current filter as view",
+            icon: Layers,
+            run: () => setPopup("save"),
+          },
+        ]
+      : []),
+    {
+      id: "layout",
+      label: display.board ? "Show as list" : "Show as board",
+      icon: display.board ? List : LayoutGrid,
+      bind: ["Shift+KeyV"],
+      keys: ["⇧", "V"],
+      run: () => change({ board: !display.board }),
+    },
+    {
+      id: "insights",
+      label: insights ? "Hide insights" : "Show insights",
+      icon: BarChart3,
+      bind: ["$mod+Shift+KeyI"],
+      keys: ["⌘", "⇧", "I"],
+      run: () => setInsights(!insights),
+    },
+    { id: "export", label: "Export this view as CSV", icon: Download, run: download },
+  ]);
+
+  return (
+    <>
+      <div className="flex min-h-(--size-filterbar-h) shrink-0 flex-wrap items-center gap-1.5 border-b border-subtle py-1.5 pr-3.5 pl-[22px] max-sm:pl-2">
+        <FilterBar
+          filter={filter}
+          teamId={teamId}
+          onChange={show}
+          asked={{ open: popup === "filter", close: () => setPopup(null) }}
+        />
+        {savable && (
+          <SaveView teamId={teamId} open={popup === "save"} onOpenChange={popping("save")} />
+        )}
+        {actions}
+        <span className="ml-auto flex items-center gap-1">
+          <a
+            href={exportHref(ws, filters)}
+            download
+            aria-label="Export as CSV"
+            title="Export as CSV"
+            className={TOOL}
+          >
+            <Download size={15} />
+          </a>
+          <IconButton
+            label="Insights"
+            aria-pressed={insights}
+            className="aria-pressed:bg-control-active"
+            onClick={() => setInsights(!insights)}
+          >
+            <BarChart3 size={15} />
+          </IconButton>
+          <DisplayPopover
+            teamId={teamId}
+            open={popup === "display"}
+            onOpenChange={popping("display")}
+          />
+        </span>
+      </div>
+      <div className="relative flex min-h-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col">
+          {display.board ? (
+            <IssueBoard teamId={teamId} filters={filters} display={display} />
+          ) : (
+            <IssueList filters={filters} display={display} empty={empty} teamId={teamId} />
+          )}
+        </div>
+        {insights && <InsightsPanel filters={filters} onClose={() => setInsights(false)} />}
+      </div>
+    </>
+  );
+}

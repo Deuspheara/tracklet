@@ -1,0 +1,176 @@
+/* Rich text, read and edited (`features/editor`). */
+.rich-text {
+  color: var(--t-text-secondary);
+  font-size: 14px;
+  line-height: 24px;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.rich-text > * + * {
+  margin-top: 8px;
+}
+.rich-text h1,
+.rich-text h2,
+.rich-text h3 {
+  color: var(--t-text);
+  font-weight: 600;
+  margin-top: 20px;
+}
+.rich-text h1 {
+  font-size: 20px;
+  line-height: 28px;
+}
+.rich-text h2 {
+  font-size: 17px;
+  line-height: 26px;
+}
+.rich-text h3 {
+  font-size: 15px;
+}
+.rich-text ul {
+  list-style: disc;
+  padding-left: 20px;
+}
+.rich-text ol {
+  list-style: decimal;
+  padding-left: 20px;
+}
+.rich-text ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+.rich-text ul[data-type="taskList"] li {
+  display: flex;
+  gap: 8px;
+}
+.rich-text ul[data-type="taskList"] li > div {
+  flex: 1;
+}
+.rich-text ul[data-type="taskList"] li[data-checked="true"] > div {
+  color: var(--t-text-tertiary);
+  text-decoration: line-through;
+}
+.rich-text input[type="checkbox"] {
+  accent-color: var(--t-accent);
+}
+.rich-text blockquote {
+  border-left: 2px solid var(--t-border-strong);
+  padding-left: 12px;
+  color: var(--t-text-tertiary);
+}
+.rich-text a {
+  color: var(--t-text-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.rich-text code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: var(--t-popover-hover);
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+.rich-text pre {
+  background: var(--t-raised);
+  border: 1px solid var(--t-border-subtle);
+  border-radius: 8px;
+  padding: 10px 12px;
+  overflow-x: auto;
+}
+.rich-text pre code {
+  background: none;
+  padding: 0;
+}
+.rich-text hr {
+  border-color: var(--t-border-subtle);
+  margin: 16px 0;
+}
+.rich-text table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.rich-text th,
+.rich-text td {
+  border: 1px solid var(--t-border-subtle);
+  padding: 4px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+.rich-text th {
+  background: var(--t-group-header);
+  color: var(--t-text);
+}
+.rich-text strong {
+  color: var(--t-text);
+}
+.rich-text p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--t-text-quaternary);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+/* The stored text is lines: paragraphs sit together, an empty line is the space between them. */
+.rich-text p {
+  min-height: 24px;
+}
+.rich-text > p + p,
+.rich-text blockquote > p + p {
+  margin-top: 0;
+}
+.rich-text .toggle-summary {
+  color: var(--t-text);
+  font-weight: 500;
+}
+.rich-text .toggle-summary::before {
+  content: "▾ ";
+  color: var(--t-text-quaternary);
+  cursor: pointer;
+}
+.rich-text .toggle-summary[data-folded]::before {
+  content: "▸ ";
+}
+.rich-text .folded-away {
+  display: none;
+}
+.rich-text p.link-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--t-border-subtle);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-block: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.rich-text p.link-card::before {
+  content: attr(data-site);
+  font-weight: 500;
+  color: var(--t-text);
+}
+.rich-text .toggle-detail {
+  border-left: 2px solid var(--t-border-subtle);
+  padding-left: 14px;
+  margin-top: 0;
+}
+.rich-text .image-line {
+  margin-block: 8px;
+}
+/* The description of a picture reads as its caption. */
+.rich-text .image-line .image-caption {
+  color: var(--t-text-tertiary);
+  font-size: 12px;
+}
+/* Where no picture can be drawn the line says what it stands for. */
+.rich-text p.image-line {
+  border: 1px dashed var(--t-border-strong);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: var(--t-text-tertiary);
+}
+.rich-text .mention {
+  background: var(--t-accent-soft);
+  color: var(--t-text-link);
+  border-radius: 4px;
+  padding: 0 3px;
+}

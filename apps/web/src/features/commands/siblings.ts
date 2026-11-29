@@ -1,0 +1,53 @@
+/**
+ * Stepping to the previous and next page of the same kind: the issues of the list you came from,
+ * or the cycles, projects, views and initiatives beside the one on show.
+ */
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { useScreenCommands } from "./store";
+
+/** The issues of the list last on screen, in its order. */
+let order: string[] = [];
+
+export function rememberOrder(identifiers: string[]) {
+  order = identifiers;
+}
+
+/** The neighbours of `current` in `ids`, and where it stands. */
+export function neighbours(ids: string[], current: string) {
+  const at = ids.indexOf(current);
+  if (at < 0) return null;
+  return { previous: ids[at - 1], next: ids[at + 1], at: at + 1, of: ids.length };
+}
+
+export const orderAround = (identifier: string) => neighbours(order, identifier);
+
+/** `⌥↑` and `⌥↓`. */
+export function useSiblingCommands(found: ReturnType<typeof neighbours>, go: (id: string) => void) {
+  const { previous, next } = found ?? {};
+  useScreenCommands([
+    ...(previous
+      ? [
+          {
+            id: "previous",
+            label: "Previous",
+            icon: ChevronUp,
+            bind: ["Alt+ArrowUp"],
+            keys: ["⌥", "↑"],
+            run: () => go(previous),
+          },
+        ]
+      : []),
+    ...(next
+      ? [
+          {
+            id: "next",
+            label: "Next",
+            icon: ChevronDown,
+            bind: ["Alt+ArrowDown"],
+            keys: ["⌥", "↓"],
+            run: () => go(next),
+          },
+        ]
+      : []),
+  ]);
+}

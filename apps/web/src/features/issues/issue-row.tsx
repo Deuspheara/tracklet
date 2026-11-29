@@ -1,0 +1,226 @@
+/** One 44px issue row. Each property opens its picker; the row opens the issue. */
+import { Link, useNavigate } from "@tanstack/react-router";
+import { Box, CalendarDays, Clock, ListTree } from "lucide-react";
+import type { IssuePatch, IssueSummary } from "@/api/generated";
+import { Avatar, NoAvatar } from "@/components/tracklet/avatar";
+import { Dot, Pill } from "@/components/tracklet/pill";
+import { PriorityIcon } from "@/components/tracklet/priority-icon";
+import { StatusIcon } from "@/components/tracklet/status-icon";
+import { useWorkspace } from "@/features/workspace/context";
+import { age, formatDate, formatDay, today } from "@/lib/dates";
+import type { Props } from "./display/model";
+import { EstimatePill } from "./estimate-pill";
+import { MilestonePill } from "./milestone-pill";
+import {
+  AssigneePicker,
+  LabelPicker,
+  PriorityPicker,
+  StatusPicker,
+} from "./pickers/property-pickers";
+
+const ROW_MENUS = ["status", "priority", "assignee", "labels"] as const;
+export type RowMenu = (typeof ROW_MENUS)[number];
+export const isRowMenu = (name: string): name is RowMenu =>
+  (ROW_MENUS as readonly string[]).includes(name);
+
+/** Labels a row spells out before it only counts them. */
+const NAMED_LABELS = 2;
+const GLYPH = "flex size-5 shrink-0 items-center justify-center rounded-sm hover:bg-popover-hover";
+
+export function IssueRow({
+  issue,
+  props,
+  indent,
+  checked,
+  selecting,
+  onCheck,
+  active,
+  menu,
+  onMenu,
+  onHover,
+  onChange,
+}: {
+  issue: IssueSummary;
+  /** Which properties are drawn. */
+  props: Props;
+  /** How many parents are listed above it. */
+  indent: number;
+  checked: boolean;
+  /** Some row is ticked, so every row shows its box. */
+  selecting: boolean;
+  /** `range` is a Shift-click. */
+  onCheck: (range: boolean) => void;
+  /** The row the keyboard is on. */
+  active: boolean;
+  menu: RowMenu | null;
+  onMenu: (menu: RowMenu | null) => void;
+  onHover: () => void;
+  onChange: (patch: IssuePatch) => void;
+}) {
+  const { slug, lookups } = useWorkspace();
+  const navigate = useNavigate();
+  const state = lookups.states.get(issue.state_id);
+  const assignee = issue.assignee_id ? lookups.users.get(issue.assignee_id) : undefined;
+  const project = issue.project_id ? lookups.projects.get(issue.project_id) : undefined;
+  const labels = issue.label_ids.flatMap((id) => lookups.labels.get(id) ?? []);
+  const overdue = issue.due_on != null && issue.due_on <= today() && (state?.kind ?? 0) < 3;
+  const noLabels = !props.labels || labels.length === 0;
+  const to = {
+    to: "/$slug/issue/$identifier",
+    params: { slug, identifier: issue.identifier },
+  } as const;
+  const menuProps = (name: RowMenu) => ({
+    open: menu === name,
+    onOpenChange: (open: boolean) => onMenu(open ? name : null),
+  });
+
+  return (
+    // The title is the link for keyboards and screen readers; clicking elsewhere on the row is a
+    // shortcut to it.
+    // biome-ignore lint/a11y/useKeyWithClickEvents: Enter is bound by the list
+    // biome-ignore lint/a11y/noStaticElementInteractions: see above
+    <div
+      data-active={active || undefined}
+      onMouseMove={onHover}
+      onClick={(e) => {
+        if ((e.target as Element).closest("a, button, input, label")) return;
+        if (e.shiftKey || e.metaKey || e.ctrlKey) onCheck(e.shiftKey);
+        else void navigate(to);
+      }}
+      className={`group relative flex h-full cursor-pointer items-center pr-(--size-row-pad-r) pl-(--size-row-pad-l) data-active:bg-row-hover max-sm:pl-3 ${checked ? "bg-row-selected" : ""}`}
+    >
+      <label
+        className={`absolute top-0 left-0.5 flex h-full w-6 cursor-pointer items-center justify-center group-hover:opacity-100 max-sm:hidden ${checked || selecting ? "" : "opacity-0 focus-within:opacity-100"}`}
+      >
+        <input
+          type="checkbox"
+          aria-label={`Select ${issue.identifier}`}
+          checked={checked}
+          onChange={(e) => onCheck((e.nativeEvent as MouseEvent).shiftKey)}
+          className="size-3.5 accent-brand"
+        />
+      </label>
+      {indent > 0 && <span className="shrink-0" style={{ width: indent * 24 }} aria-hidden />}
+      {props.priority && (
+        <PriorityPicker
+          value={issue.priority}
+          onChange={(priority) => onChange({ priority })}
+          {...menuProps("priority")}
+          trigger={
+            <button
+              type="button"
+              aria-label={`Priority of ${issue.identifier}`}
+              className={`${GLYPH} -mx-[3px]`}
+            >
+              <PriorityIcon priority={issue.priority} />
+            </button>
+          }
+        />
+      )}
+      {props.id && (
+        <span className="ml-2.5 min-w-[58px] shrink-0 whitespace-nowrap font-mono text-xs text-fg-meta max-sm:hidden">
+          {issue.identifier}
+        </span>
+      )}
+      {props.status && (
+        <StatusPicker
+          teamId={issue.team_id}
+          value={issue.state_id}
+          onChange={(state_id) => onChange({ state_id })}
+          {...menuProps("status")}
+          trigger={
+            <button
+              type="button"
+              aria-label={`Status of ${issue.identifier}: ${state?.name}`}
+              className={`${GLYPH} ml-1.5`}
+            >
+              <StatusIcon kind={state?.kind ?? 1} />
+            </button>
+          }
+        />
+      )}
+      <Link {...to} className="ml-1.5 min-w-0 flex-1 truncate font-medium text-fg">
+        {issue.title}
+      </Link>
+      <div className="ml-3 flex min-w-0 shrink items-center justify-end gap-1 max-md:hidden">
+        <LabelPicker
+          teamId={issue.team_id}
+          value={issue.label_ids}
+          onChange={(label_ids) => onChange({ label_ids })}
+          {...menuProps("labels")}
+          trigger={
+            // Always there to anchor the menu; it shows the labels when there are some. Without
+            // any it takes no room and is passed over: the menu opens from the keyboard (L).
+            <button
+              type="button"
+              aria-label={`Labels of ${issue.identifier}`}
+              aria-hidden={noLabels || undefined}
+              tabIndex={noLabels ? -1 : undefined}
+              className={`flex min-w-0 gap-1 rounded-full ${noLabels ? "pointer-events-none w-0 overflow-hidden" : ""}`}
+            >
+              {labels.length > NAMED_LABELS ? (
+                <Pill lead={labels.slice(0, 3).map((l) => <Dot key={l.id} color={l.color} />)}>
+                  {labels.length}
+                </Pill>
+              ) : (
+                labels.map((l) => (
+                  <Pill key={l.id} lead={<Dot color={l.color} />} className="max-w-32">
+                    {l.name}
+                  </Pill>
+                ))
+              )}
+            </button>
+          }
+        />
+        {props.project && project && (
+          <Pill lead={<Box size={14} style={{ color: project.color }} />} className="max-w-40">
+            {project.name}
+          </Pill>
+        )}
+        {props.milestone && issue.milestone_id && <MilestonePill id={issue.milestone_id} />}
+        {issue.estimate != null && <EstimatePill teamId={issue.team_id} value={issue.estimate} />}
+        {issue.sub_issues.total > 0 && (
+          <Pill lead={<ListTree size={14} />}>
+            {issue.sub_issues.done}/{issue.sub_issues.total}
+          </Pill>
+        )}
+        {props.due && issue.due_on != null && (
+          <Pill lead={<CalendarDays size={14} className={overdue ? "text-danger" : ""} />}>
+            {formatDay(issue.due_on)}
+          </Pill>
+        )}
+        {props.time_in_status && <Pill lead={<Clock size={14} />}>{age(issue.state_since)}</Pill>}
+      </div>
+      {props.updated && <When label="Updated" at={issue.updated_at} />}
+      {props.created && <When label="Created" at={issue.created_at} />}
+      {props.assignee && (
+        <AssigneePicker
+          value={issue.assignee_id ?? null}
+          onChange={(assignee_id) => onChange({ assignee_id })}
+          {...menuProps("assignee")}
+          trigger={
+            <button
+              type="button"
+              aria-label={`Assignee of ${issue.identifier}: ${assignee?.name ?? "none"}`}
+              className="ml-2.5 flex shrink-0 rounded-full"
+            >
+              {assignee ? <Avatar name={assignee.name} agent={assignee.is_agent} /> : <NoAvatar />}
+            </button>
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+function When({ label, at }: { label: string; at: number }) {
+  return (
+    <time
+      title={label}
+      dateTime={new Date(at).toISOString()}
+      className="ml-3 w-14 shrink-0 whitespace-nowrap text-right text-xs text-fg-meta"
+    >
+      {formatDate(at)}
+    </time>
+  );
+}

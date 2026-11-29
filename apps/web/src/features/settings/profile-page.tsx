@@ -1,0 +1,46 @@
+import { update, useWrite } from "@/api/records";
+import { Avatar } from "@/components/tracklet/avatar";
+import { EditableText } from "@/components/tracklet/form";
+import { List, Section, Setting } from "@/components/tracklet/page";
+import { Button } from "@/components/ui/button";
+import { useSignOut } from "@/features/session/session";
+import { useWorkspace } from "@/features/workspace/context";
+import { SettingsPage } from "./settings-page";
+
+export function ProfilePage() {
+  const { lookups, me, session } = useWorkspace();
+  const user = lookups.users.get(me);
+  const { send } = useWrite();
+  const signOut = useSignOut();
+  return (
+    <SettingsPage title="Profile">
+      <Section title="You">
+        <List empty="">
+          {[
+            <Setting key="avatar" title="Picture" description="Your initial on your colour.">
+              <Avatar name={user?.name ?? "?"} size={32} />
+            </Setting>,
+            <Setting key="name" title="Name" description="How others see you in this workspace.">
+              <EditableText
+                aria-label="Name"
+                className="w-64"
+                value={user?.name ?? ""}
+                onSave={(name) => send(update("user", me, { name }))}
+              />
+            </Setting>,
+            <Setting key="email" title="Email" description="You sign in with it.">
+              <span className="text-fg-secondary">{session.account.email}</span>
+            </Setting>,
+          ]}
+        </List>
+      </Section>
+      <Section title="This browser">
+        <div>
+          <Button variant="outline" onClick={() => signOut()}>
+            Sign out
+          </Button>
+        </div>
+      </Section>
+    </SettingsPage>
+  );
+}

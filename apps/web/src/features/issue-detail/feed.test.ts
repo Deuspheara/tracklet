@@ -1,0 +1,59 @@
+import { describe, expect, test } from "vitest";
+import type { Activity, IssueComment, IssueDetail } from "@/api/generated";
+import { buildFeed, describeChange } from "./feed";
+
+const comment = (id: string, at: number, parent?: string): IssueComment => ({
+  id,
+  created_at: at,
+  author_id: "u",
+  lines: [],
+  reactions: [],
+  parent_id: parent,
+});
+const change = (field: string, from: string | null, to: string | null): Activity => ({
+  id: field,
+  field,
+  from,
+  to,
+  actor_id: "u",
+  actor_name: "Ada",
+  created_at: 25,
+});
+
+test("replies stay with their thread, everything else goes by time", () => {
+  const detail = {
+    issue: { created_at: 10, creator_id: "u" },
+    activity: [change("title", "a", "b")],
+    comments: [comment("late", 30), comment("early", 20), comment("reply", 40, "early")],
+  } as unknown as IssueDetail;
+  const feed = buildFeed(detail);
+  expect(feed.map((i) => i.kind)).toEqual(["created", "thread", "event", "thread"]);
+  expect(feed[1]).toMatchObject({ comment: { id: "early" }, replies: [{ id: "reply" }] });
+});
+
+describe("changes read as sentences", () => {
+  test.each([
+    [change("state_id", "Todo", "Done"), "moved from Todo to Done"],
+    [change("assignee_id", null, "Ada"), "self-assigned the issue"],
+    [change("assignee_id", "Ada", null), "removed the assignee"],
+    [change("assignee_id", null, "Alan"), "assigned the issue to Alan"],
+    [change("due_date", null, "20000"), "set due date to 2024-10-04"],
+    [change("priority", "Low", "Urgent"), "changed priority from Low to Urgent"],
+    [change("project_id", "Atlas", null), "removed the project"],
+    [
+      change("github", "linked", "pull request acme/app#1 (through an agent)"),
+      "linked pull request acme/app#1 (through an agent)",
+    ],
+    [change("github", "merged", "pull request a/b#1"), "saw pull request a/b#1 merged"],
+    [
+      change("github", "merged", "commit abc1234 in a/b"),
+      "saw commit abc1234 in a/b reach the default branch",
+    ],
+    [
+      change("github", "ready", "pull request a/b#1"),
+      "saw pull request a/b#1 marked ready for review",
+    ],
+  ])("%o", (activity, sentence) => {
+    expect(describeChange(activity)).toBe(sentence);
+  });
+});

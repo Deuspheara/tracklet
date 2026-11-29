@@ -1,0 +1,193 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "./tokens.css";
+@import "./editor.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Chart colours, the desktop's (crates/ui/src/chart_theme.rs). The eight series are taken in
+ * order and stay apart for colour-blind readers when adjacent; the ramp is the priorities, urgent
+ * to low.
+ */
+:root {
+  --t-chart-1: #2a78d6;
+  --t-chart-2: #eb6834;
+  --t-chart-3: #1baf7a;
+  --t-chart-4: #eda100;
+  --t-chart-5: #e87ba4;
+  --t-chart-6: #008300;
+  --t-chart-7: #6250d6;
+  --t-chart-8: #e34948;
+  --t-ramp-1: #104281;
+  --t-ramp-2: #1c5cab;
+  --t-ramp-3: #2a78d6;
+  --t-ramp-4: #6da7ec;
+  --t-chart-neutral: #a4a7ae;
+  --t-chart-other: #c9cbd0;
+}
+.dark {
+  --t-chart-1: #3987e5;
+  --t-chart-2: #d95926;
+  --t-chart-3: #199e70;
+  --t-chart-4: #c98500;
+  --t-chart-5: #d55181;
+  --t-chart-6: #0ca30c;
+  --t-chart-7: #9085e9;
+  --t-chart-8: #e66767;
+  --t-ramp-1: #9ec5f4;
+  --t-ramp-2: #6da7ec;
+  --t-ramp-3: #3987e5;
+  --t-ramp-4: #1c5cab;
+  --t-chart-neutral: #6b7079;
+  --t-chart-other: #45474d;
+}
+
+/*
+ * Two vocabularies over one palette (tokens.css, generated from the desktop theme):
+ * shadcn's names (background, primary, accent, ...) so its components take the desktop look, and
+ * the desktop's own roles (canvas, row-hover, fg-meta, ...) for our screens. Note that `accent`
+ * is shadcn's word for a hovered surface; the brand colour is `brand` (and shadcn's `primary`).
+ */
+@theme inline {
+  --color-chart-1: var(--t-chart-1);
+  --color-chart-2: var(--t-chart-2);
+  --color-chart-3: var(--t-chart-3);
+  --color-chart-4: var(--t-chart-4);
+  --color-chart-5: var(--t-chart-5);
+  --color-chart-6: var(--t-chart-6);
+  --color-chart-7: var(--t-chart-7);
+  --color-chart-8: var(--t-chart-8);
+  --color-ramp-1: var(--t-ramp-1);
+  --color-ramp-2: var(--t-ramp-2);
+  --color-ramp-3: var(--t-ramp-3);
+  --color-ramp-4: var(--t-ramp-4);
+  --color-chart-neutral: var(--t-chart-neutral);
+  --color-chart-other: var(--t-chart-other);
+  --color-window: var(--t-window);
+  --color-canvas: var(--t-canvas);
+  --color-raised: var(--t-raised);
+  --color-group: var(--t-group-header);
+  --color-row-hover: var(--t-row-hover);
+  --color-row-selected: var(--t-row-selected);
+  --color-sidebar-active: var(--t-sidebar-active);
+  --color-control: var(--t-control);
+  --color-control-active: var(--t-control-active);
+  --color-popover-hover: var(--t-popover-hover);
+  --color-overlay: var(--t-overlay);
+  --color-panel: var(--t-border-panel);
+  --color-subtle: var(--t-border-subtle);
+  --color-strong: var(--t-border-strong);
+  --color-fg: var(--t-text);
+  --color-fg-secondary: var(--t-text-secondary);
+  --color-fg-tertiary: var(--t-text-tertiary);
+  --color-fg-quaternary: var(--t-text-quaternary);
+  --color-fg-meta: var(--t-text-meta);
+  --color-fg-strong: var(--t-text-strong);
+  --color-link: var(--t-text-link);
+  --color-brand: var(--t-accent);
+  --color-brand-hover: var(--t-accent-hover);
+  --color-brand-fg: var(--t-accent-fg);
+  --color-brand-soft: var(--t-accent-soft);
+  --color-danger: var(--t-danger);
+  --color-warn: var(--t-warn);
+  --color-ok: var(--t-ok);
+  --color-info: var(--t-info);
+  --color-urgent: var(--t-urgent);
+
+  --color-background: var(--t-canvas);
+  --color-foreground: var(--t-text);
+  --color-card: var(--t-raised);
+  --color-card-foreground: var(--t-text);
+  --color-popover: var(--t-popover);
+  --color-popover-foreground: var(--t-text);
+  --color-primary: var(--t-accent);
+  --color-primary-foreground: var(--t-accent-fg);
+  --color-secondary: var(--t-control);
+  --color-secondary-foreground: var(--t-text);
+  --color-muted: var(--t-popover-hover);
+  --color-muted-foreground: var(--t-text-tertiary);
+  --color-accent: var(--t-popover-hover);
+  --color-accent-foreground: var(--t-text);
+  --color-destructive: var(--t-danger);
+  --color-border: var(--t-border-strong);
+  --color-input: var(--t-border-strong);
+  --color-ring: var(--t-border-focus);
+
+  --font-sans: "Inter Variable", "SF Pro Text", system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", monospace;
+
+  /* The desktop type scale: 13px is body text. */
+  --text-micro: 11px;
+  --text-micro--line-height: 16px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 14px;
+  --text-base--line-height: 22px;
+  --text-title: 15px;
+  --text-title--line-height: 22px;
+  --text-heading: 22px;
+  --text-heading--line-height: 30px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+}
+
+:root {
+  --radius: 8px;
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-window font-sans text-sm text-fg antialiased;
+    letter-spacing: -0.005em;
+    font-feature-settings: "cv01", "ss03";
+  }
+  /* Keyboard focus only: a 1px ring, 2px clear of the control. */
+  :focus-visible {
+    outline: var(--size-focus-ring-w) solid var(--t-border-focus);
+    outline-offset: var(--size-focus-ring-offset);
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: rgb(94 106 210 / 0.35);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--t-border-strong) transparent;
+  }
+  /* biome-ignore-start lint/complexity/noImportantStyles: must win over every animation */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
+  /* biome-ignore-end lint/complexity/noImportantStyles: see above */
+}
