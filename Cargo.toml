@@ -1,0 +1,61 @@
+[workspace]
+resolver = "3"
+members = []
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_bytes = "=0.11.19"
+serde_json = "=1.0.154"
+uuid = { version = "=1.29.3", features = ["v7", "v5", "v4", "serde"] }
+thiserror = "=2.0.21"
+anyhow = "=1.0.105"
+fractional_index = "=2.0.2"
+loro = "=1.19.0"
+rmp-serde = "=1.3.1"
+zstd = "=0.14.4"
+proptest = "=1.12.0"
+pulldown-cmark = { version = "=0.13.6", default-features = false }
+insta = "=1.49.0"
+criterion = "=0.8.2"
+async-trait = "=0.1.92"
+futures = "=0.3.34"
+rand = "=0.10.4"
+rand_chacha = "=0.10.0"
+parking_lot = "=0.13.0"
+tokio = { version = "=1.54.1", features = ["full"] }
+tracing = "=0.1.44"
+# `std::time` on native; the browser's clock on wasm, where `Instant::now()` of std panics.
+web-time = "=1.1.0"
+sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "migrate", "macros"] }
+model = { path = "crates/model" }
+protocol = { path = "crates/protocol" }
+
+# Full debug info for every dependency and test binary once grew target/ past 200 GB and filled
+# the disk: keep line tables for our crates (backtraces) and none for dependencies.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+# The browser downloads the program: smaller matters more than build time (`scripts/web_build.sh`).
+[profile.web]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+# Quick rebuilds while working on the browser app (`scripts/web_build.sh dev`).
+[profile.web-dev]
+inherits = "release"
+opt-level = 1
+lto = false
+codegen-units = 64
+incremental = true
+panic = "abort"

@@ -1,0 +1,3 @@
+[env]
+# Queries are checked against the committed .sqlx metadata; run `just sqlx-prepare` after changing SQL.
+SQLX_OFFLINE = "true"

@@ -1,0 +1,28 @@
+# Build output
+/target
+/data
+*.sqlite*
+.DS_Store
+
+# Settings and secrets of one machine: only the *.example files are committed
+.env
+.env.*
+!.env.example
+/deploy/.env*
+/deploy/backups/
+.seed.json
+.mcp.json
+AGENTS.local.md
+CLAUDE.local.md
+
+# Keys and signing material
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+local.properties
