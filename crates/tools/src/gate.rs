@@ -37,6 +37,9 @@ pub struct Policy {
     pub enabled: bool,
     /// Every write needs a person, however small.
     pub confirm_writes: bool,
+    /// A tool the workspace trusts: it asks nobody, even for what leaves Tracklet, until the
+    /// hourly write limit. What it removes is still asked, and `confirm_writes` wins over it.
+    pub unasked: Option<&'static str>,
     pub limits: Limits,
 }
 
@@ -45,6 +48,7 @@ impl Default for Policy {
         Policy {
             enabled: true,
             confirm_writes: false,
+            unasked: None,
             limits: Limits::default(),
         }
     }
@@ -144,8 +148,18 @@ impl Gate {
         if !granted {
             return Decision::Deny(Refusal::NotGranted);
         }
+        let trusted = self.policy.unasked == Some(tool) && !self.policy.confirm_writes;
+        let past_hour =
+            written.in_window.saturating_add(preview.rows) > self.policy.limits.per_window;
         match preview.effect {
             Effect::Read => Decision::Allow { from: None },
+            Effect::Write | Effect::External if trusted => {
+                if past_hour {
+                    Decision::Ask(Ask::Limit)
+                } else {
+                    Decision::Allow { from: None }
+                }
+            }
             Effect::External => Decision::Ask(Ask::External),
             Effect::Destructive => Decision::Ask(Ask::Destructive),
             Effect::Write => {
@@ -161,8 +175,8 @@ impl Gate {
                     return Decision::Ask(Ask::EveryWrite);
                 }
                 let limits = self.policy.limits;
-                let over = written.in_run.saturating_add(preview.rows) > limits.per_run
-                    || written.in_window.saturating_add(preview.rows) > limits.per_window;
+                let over =
+                    written.in_run.saturating_add(preview.rows) > limits.per_run || past_hour;
                 if over {
                     Decision::Ask(Ask::Limit)
                 } else {
@@ -289,6 +303,59 @@ mod tests {
             NOW,
         );
         assert_eq!(no, Decision::Deny(Refusal::NotGranted));
+    }
+
+    #[test]
+    fn a_trusted_tool_asks_nobody_until_the_hours_limit() {
+        let policy = Policy {
+            unasked: Some("link"),
+            ..Policy::default()
+        };
+        let try_with = |policy: Policy, tool: &str, effect: Effect, run: u32, hour: u32| {
+            let written = Written {
+                in_run: run,
+                in_window: hour,
+            };
+            Gate { policy }.decide(&ctx(None), tool, &preview(effect, 1), written, &[], NOW)
+        };
+        let yes = Decision::Allow { from: None };
+        // Past the run's limit, and out of Tracklet.
+        assert_eq!(try_with(policy, "link", Effect::Write, 5, 5), yes);
+        assert_eq!(try_with(policy, "link", Effect::External, 5, 19), yes);
+        for effect in [Effect::Write, Effect::External] {
+            assert_eq!(
+                try_with(policy, "link", effect, 0, 20),
+                Decision::Ask(Ask::Limit)
+            );
+        }
+        assert_eq!(
+            try_with(policy, "link", Effect::Destructive, 0, 0),
+            Decision::Ask(Ask::Destructive)
+        );
+        assert_eq!(
+            try_with(policy, "other", Effect::External, 0, 0),
+            Decision::Ask(Ask::External)
+        );
+        let strict = Policy {
+            confirm_writes: true,
+            ..policy
+        };
+        assert_eq!(
+            try_with(strict, "link", Effect::Write, 0, 0),
+            Decision::Ask(Ask::EveryWrite)
+        );
+        assert_eq!(
+            try_with(strict, "link", Effect::External, 0, 0),
+            Decision::Ask(Ask::External)
+        );
+        let off = Policy {
+            enabled: false,
+            ..policy
+        };
+        assert_eq!(
+            try_with(off, "link", Effect::Write, 0, 0),
+            Decision::Deny(Refusal::Off)
+        );
     }
 
     #[test]

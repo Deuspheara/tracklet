@@ -5,6 +5,7 @@
 //! Not allowed: deciding who may change them (`api`).
 use super::access::PullAccess;
 use super::limits::{Ceilings, Limit, Limits};
+use super::link;
 use crate::state::AppState;
 use serde::Deserialize;
 use serde_json::{Map, Value as J, json};
@@ -19,6 +20,8 @@ pub struct Settings {
     /// Every write needs a person, however small.
     pub confirm_writes: bool,
     pub pull_requests: PullAccess,
+    /// Linking a pull request, and the comment that comes with it, asks nobody.
+    pub link_without_approval: bool,
     /// The limits the workspace set itself.
     pub own: Map<String, J>,
     /// The limits that hold: its own, or the defaults, within the operator's maximums.
@@ -31,6 +34,7 @@ impl Settings {
         Policy {
             enabled: self.enabled,
             confirm_writes: self.confirm_writes,
+            unasked: self.link_without_approval.then_some(link::NAME),
             limits: self.limits.writes(),
         }
     }
@@ -56,8 +60,8 @@ impl Settings {
 
 pub async fn load(st: &AppState, ws: Uuid) -> sqlx::Result<Settings> {
     let found = sqlx::query!(
-        "SELECT enabled, confirm_writes, pull_request_access, limits FROM ai_settings
-         WHERE workspace_id = $1",
+        "SELECT enabled, confirm_writes, pull_request_access, link_without_approval, limits
+         FROM ai_settings WHERE workspace_id = $1",
         ws
     )
     .fetch_optional(&st.pg)
@@ -68,6 +72,7 @@ pub async fn load(st: &AppState, ws: Uuid) -> sqlx::Result<Settings> {
             enabled: true,
             confirm_writes: false,
             pull_requests: PullAccess::default(),
+            link_without_approval: false,
             limits: Limits::of(&Map::new(), ceilings),
             own: Map::new(),
         },
@@ -77,6 +82,7 @@ pub async fn load(st: &AppState, ws: Uuid) -> sqlx::Result<Settings> {
                 enabled: s.enabled,
                 confirm_writes: s.confirm_writes,
                 pull_requests: PullAccess::stored(&s.pull_request_access),
+                link_without_approval: s.link_without_approval,
                 limits: Limits::of(&own, ceilings),
                 own,
             }
@@ -91,6 +97,8 @@ pub struct Change {
     pub confirm_writes: bool,
     #[serde(default)]
     pub pull_request_access: Option<PullAccess>,
+    #[serde(default)]
+    pub link_without_approval: Option<bool>,
     /// By name; `null` goes back to the default.
     #[serde(default)]
     pub limits: BTreeMap<String, Option<i64>>,
@@ -133,12 +141,14 @@ pub async fn save(st: &AppState, ws: Uuid, by: Uuid, change: &Change) -> Result<
     let access = change.pull_request_access.map(PullAccess::as_str);
     sqlx::query!(
         "INSERT INTO ai_settings
-             (workspace_id, enabled, confirm_writes, updated_by, pull_request_access, limits)
-         VALUES ($1, $2, $3, $4, coalesce($5, $6), $7)
+             (workspace_id, enabled, confirm_writes, updated_by, pull_request_access, limits,
+              link_without_approval)
+         VALUES ($1, $2, $3, $4, coalesce($5, $6), $7, coalesce($9, false))
          ON CONFLICT (workspace_id) DO UPDATE
              SET enabled = $2, confirm_writes = $3, updated_by = $4, updated_at = now(),
                  pull_request_access = coalesce($5, ai_settings.pull_request_access),
-                 limits = (ai_settings.limits || $7) - $8::text[]",
+                 limits = (ai_settings.limits || $7) - $8::text[],
+                 link_without_approval = coalesce($9, ai_settings.link_without_approval)",
         ws,
         change.enabled,
         change.confirm_writes,
@@ -146,13 +156,15 @@ pub async fn save(st: &AppState, ws: Uuid, by: Uuid, change: &Change) -> Result<
         access,
         PullAccess::default().as_str(),
         set,
-        &forget
+        &forget,
+        change.link_without_approval
     )
     .execute(&st.pg)
     .await
     .map_err(SaveError::Database)?;
     tracing::info!(
         %ws, account = %by, enabled = change.enabled, pull_request_access = access,
+        link_without_approval = change.link_without_approval,
         limits = %set, forgotten = ?forget, "agent rules changed"
     );
     Ok(())

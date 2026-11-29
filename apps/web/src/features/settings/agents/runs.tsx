@@ -29,7 +29,7 @@ export function Runs({
   return (
     <Section
       title="Ask the agent"
-      description={`It acts with your rights. What leaves Tracklet, and large changes, wait for you. ${bounds}`.trim()}
+      description={`It acts with your rights. It waits for you where approval is needed. ${bounds}`.trim()}
     >
       {unavailable ? (
         <p className="text-fg-tertiary">Agent runs are off: {unavailable}.</p>

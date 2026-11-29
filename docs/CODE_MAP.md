@@ -484,12 +484,12 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/tokens.rs` (417) - API tokens settings page with the create-token and secret dialogs.
 - `screens/settings/widgets.rs` (155) - Shared form helpers for settings pages.
 - `screens/settings/workspace.rs` (167) - Workspace settings page (name, URL, danger zone).
-- `screens/settings/agent_actions/actions.rs` (297) - What the agent actions page does: load and look again while open, decide, undo, start and
+- `screens/settings/agent_actions/actions.rs` (300) - What the agent actions page does: load and look again while open, decide, undo, start and
 - `screens/settings/agent_actions/approvals.rs` (166) - What waits for a person's decision, and what agents changed, with its undo.
-- `screens/settings/agent_actions/capture.rs` (164) - Capture-only server answers and open states of the agent actions page
+- `screens/settings/agent_actions/capture.rs` (165) - Capture-only server answers and open states of the agent actions page
 - `screens/settings/agent_actions/mod.rs` (92) - The agent actions settings page: what waits for a person, runs, what agents changed (and
-- `screens/settings/agent_actions/rules.rs` (233) - The admin's rules: whether agents act, who reaches pull requests, the limits, and the
-- `screens/settings/agent_actions/runs.rs` (184) - Asking the agent for something, and what each run said, used and came to.
+- `screens/settings/agent_actions/rules.rs` (260) - The admin's rules: whether agents act, who reaches pull requests, the limits, and the
+- `screens/settings/agent_actions/runs.rs` (183) - Asking the agent for something, and what each run said, used and came to.
 - `screens/settings/agent_actions/state.rs` (43) - State of the agent actions page: what the server last answered, the run opened, and the
 - `screens/settings/agent_actions/words.rs` (400) - How what agents ask, do and may use is said and typed: the same words as the web app
 - `screens/settings/connect/actions.rs` (185) - What the "Connect agents" page does: choose, make a key, copy the setup, open the tool.
@@ -579,7 +579,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/views/rows.rs` (197) - Rows of the views page: scope groups, and one row per view with its filters, layout, star and
 - `services/agent.rs` (255) - Starting a coding agent on an issue: the prompt it receives, the script that starts it in a
 - `services/api_admin.rs` (166) - Account administration endpoints (`crates/server/src/admin.rs`): pending invitations and API /
-- `services/api_ai.rs` (418) - The agent endpoints (`crates/server/src/ai/api.rs`): what waits for a person, what agents
+- `services/api_ai.rs` (426) - The agent endpoints (`crates/server/src/ai/api.rs`): what waits for a person, what agents
 - `services/api_client.rs` (223) - Small HTTP client for the server's account-level endpoints that are not part of sync:
 - `services/api_github.rs` (228) - The GitHub integration endpoints (`crates/server/src/github/admin.rs`): the connection and its
 - `services/api_github_app.rs` (158) - The GitHub App's endpoints (`crates/server/src/integrations/connect.rs`): the connections,
@@ -608,7 +608,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/notify/target.rs` (133) - What a clicked system notification opens, carried inside the notification's tag so that it
 - `tests/a11y_tests.rs` (206) - Controls built on the foundation, on real screens: each one that shows has a name for
 - `tests/activity_tests.rs` (122) - "Last updated" and "time in status" on a real list: ordering and filtering follow the server's
-- `tests/agent_actions_tests.rs` (260) - The agent actions page with real clicks and keys against a stand-in server: deciding with
+- `tests/agent_actions_tests.rs` (270) - The agent actions page with real clicks and keys against a stand-in server: deciding with
 - `tests/agent_tests.rs` (70) - Starting a coding agent from an issue: the folder, the tool remembered, and the prompt written.
 - `tests/archive_tests.rs` (61) - The team archive: `G X` shows what was deleted and archived, and Restore brings it back.
 - `tests/auth_typing_tests.rs` (226) - Sign-in and onboarding inputs: the shortcut-heavy string typed into every field lands verbatim

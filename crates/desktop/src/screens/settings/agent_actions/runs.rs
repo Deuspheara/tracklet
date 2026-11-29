@@ -8,8 +8,7 @@ use super::{meta, nothing, prose, since, trouble, words};
 use crate::services::api_ai::{AgentOverview, Run};
 use gpui::Div;
 
-const ABOUT: &str = "It acts with your rights. What leaves Tracklet, and large changes, wait for \
-                     you.";
+const ABOUT: &str = "It acts with your rights. It waits for you where approval is needed.";
 
 impl Tracklet {
     pub(super) fn render_agent_runs(

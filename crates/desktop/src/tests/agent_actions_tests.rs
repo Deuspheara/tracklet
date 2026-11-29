@@ -21,6 +21,7 @@ struct Server {
     undone: bool,
     enabled: bool,
     access: String,
+    unasked: bool,
     money: Option<i64>,
     seen: Vec<String>,
 }
@@ -33,6 +34,7 @@ impl Default for Server {
             undone: false,
             enabled: true,
             access: "github_teams".into(),
+            unasked: false,
             money: None,
             seen: vec![],
         }
@@ -57,6 +59,7 @@ impl Server {
             "settings": {
                 "enabled": self.enabled, "confirm_writes": false, "batch": 50,
                 "pull_request_access": self.access,
+                "link_without_approval": self.unasked,
                 "limits": [{
                     "key": "run_cost_cents", "value": self.money.unwrap_or(200),
                     "own": self.money, "default": 200, "min": 1, "max": 200,
@@ -108,6 +111,9 @@ impl Server {
                 self.enabled = sent["enabled"].as_bool().unwrap();
                 if let Some(access) = sent["pull_request_access"].as_str() {
                     self.access = access.into();
+                }
+                if let Some(on) = sent["link_without_approval"].as_bool() {
+                    self.unasked = on;
                 }
                 if let Some(money) = sent["limits"].get("run_cost_cents") {
                     self.money = money.as_i64();
@@ -187,6 +193,10 @@ fn agent_actions_are_decided_and_ruled_from_their_page(cx: &mut TestAppContext) 
     });
 
     // The rules.
+    click(&view, vcx, "agent-unasked");
+    wait(&view, vcx, "links go ahead", |_| {
+        server.lock().unwrap().unasked
+    });
     click(&view, vcx, "agent-enabled");
     wait(&view, vcx, "agents off", |_| {
         !server.lock().unwrap().enabled

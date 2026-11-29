@@ -481,6 +481,35 @@ async fn what_leaves_waits_for_the_right_person_and_happens_once(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn a_workspace_can_let_agents_link_and_comment_without_asking(pool: PgPool) {
+    let rig = rig(pool, 7).await;
+    let on = json!({"enabled": true, "confirm_writes": false, "link_without_approval": true});
+    let (s, j) = rig.put_settings(&rig.owner, on).await;
+    assert_eq!(s, 200, "{j}");
+    // A change that does not name it keeps it.
+    rig.rule("github_teams").await;
+    assert_eq!(
+        rig.overview(&rig.owner).await["settings"]["link_without_approval"],
+        true
+    );
+    // With a comment, and past a key's five an hour: all at once.
+    for n in 1..=6 {
+        let input = json!({
+            "issue": format!("ENG-{n}"), "pull_request": format!("{REPO}#{n}"),
+            "comment": "Tracked."
+        });
+        let done = rig.call(&rig.key, LINK, input).await;
+        assert_eq!(done["status"], "done", "{done}");
+        assert_eq!(rig.fake.comments(REPO, n).len(), 1);
+    }
+    // Approving every change is the stricter choice and holds.
+    let every = json!({"enabled": true, "confirm_writes": true});
+    assert_eq!(rig.put_settings(&rig.owner, every).await.0, 200);
+    let asked = rig.link(7, 7).await;
+    assert_eq!(asked["status"], "waiting", "{asked}");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn an_approval_does_not_outlive_what_it_showed(pool: PgPool) {
     let rig = rig(pool, 3).await;
     rig.sql(

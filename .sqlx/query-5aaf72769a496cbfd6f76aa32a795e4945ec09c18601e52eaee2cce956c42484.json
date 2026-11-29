@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT enabled, confirm_writes, pull_request_access, limits FROM ai_settings\n         WHERE workspace_id = $1",
+  "query": "SELECT enabled, confirm_writes, pull_request_access, link_without_approval, limits\n         FROM ai_settings WHERE workspace_id = $1",
   "describe": {
     "columns": [
       {
@@ -38,6 +38,17 @@
       },
       {
         "ordinal": 3,
+        "name": "link_without_approval",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "ai_settings",
+            "name": "link_without_approval"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
         "name": "limits",
         "type_info": "Jsonb",
         "origin": {
@@ -57,8 +68,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "21ae48ce0f2fb4af8ab3f16c7e714fe549a278d347db872f3ee2ed84ae677d8c"
+  "hash": "5aaf72769a496cbfd6f76aa32a795e4945ec09c18601e52eaee2cce956c42484"
 }

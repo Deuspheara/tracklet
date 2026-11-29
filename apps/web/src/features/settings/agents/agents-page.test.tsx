@@ -96,6 +96,7 @@ const settings = {
   per_hour: 20,
   batch: 50,
   pull_request_access: "github_teams" as const,
+  link_without_approval: false,
   limits: [
     { key: "run_cost_cents", value: 50, own: 50, default: 200, min: 1, max: 200 },
     { key: "run_rows", value: 5, own: null, default: 5, min: 0, max: 5 },
@@ -116,6 +117,17 @@ describe("Rules", () => {
     await vi.waitFor(() =>
       expect(sent[0]?.[1]).toEqual({ ...base, pull_request_access: "admins" }),
     );
+  });
+
+  it("lets pull requests be linked without approval, unless every change is approved", async () => {
+    const sent = server({ saved: true });
+    const view = inside(<Rules settings={settings} />);
+    const name = { name: "Link pull requests without approval" };
+    await userEvent.click(screen.getByRole("switch", name));
+    await vi.waitFor(() => expect(sent[0]?.[1]).toEqual({ ...base, link_without_approval: true }));
+    view.unmount();
+    inside(<Rules settings={{ ...settings, confirm_writes: true }} />);
+    expect(screen.getByRole("switch", name)).toHaveAttribute("aria-disabled", "true");
   });
 
   it("saves a limit in the server's units and puts it back to the default", async () => {
