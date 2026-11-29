@@ -56,7 +56,7 @@ final class Measurements: XCTestCase {
 
     /// The highest issue number shown, as a sign of how far the list has been read.
     private func furthest(in app: XCUIApplication) -> Int {
-        let labels = app.buttons.matching(NSPredicate(format: "label MATCHES %@", ".*ENG-[0-9]+: .*"))
+        let labels = app.buttons.matching(NSPredicate(format: "label MATCHES %@", ".*ENG-[0-9]+.*"))
             .allElementsBoundByIndex.map(\.label)
         return labels.compactMap { label in
             label.range(of: "ENG-[0-9]+", options: .regularExpression)

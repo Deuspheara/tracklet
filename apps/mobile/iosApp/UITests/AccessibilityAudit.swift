@@ -83,7 +83,7 @@ final class AccessibilityAudit: XCTestCase {
 
     /// A row of an issue list, whose name ends in the issue's key and title.
     private var issueRow: XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label MATCHES %@", ".* [A-Z]+-[0-9]+: .*"))
+        app.buttons.matching(NSPredicate(format: "label MATCHES %@", ".*[A-Z]+-[0-9]+.*"))
             .firstMatch
     }
 

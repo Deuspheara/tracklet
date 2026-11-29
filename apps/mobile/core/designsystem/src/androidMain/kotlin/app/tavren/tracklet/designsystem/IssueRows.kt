@@ -5,8 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -14,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,9 +72,13 @@ fun SectionHeader(name: String, onAdd: (() -> Unit)? = null) {
     }
 }
 
-/** Priority, status, "ID: title" on one line, and who has it: the issue row of a phone. */
+/**
+ * The issue row of a phone: priority and status beside the title's first line, the title over as
+ * many lines as it may take, its identifier under it, and who has it.
+ */
 @Composable
 fun IssueRow(row: IssueRowState, showAssignee: Boolean, onClick: () -> Unit, onActions: (() -> Unit)? = null) {
+    val line = with(LocalDensity.current) { Tracklet.type.body.lineHeight.toDp() }
     Row(
         Modifier
             .fillMaxWidth()
@@ -81,21 +88,28 @@ fun IssueRow(row: IssueRowState, showAssignee: Boolean, onClick: () -> Unit, onA
                 onLongClickLabel = onActions?.let { "Issue actions" }
             )
             .heightIn(min = Space.touch)
-            .padding(horizontal = Space.screen, vertical = Space.sm),
-        horizontalArrangement = Arrangement.spacedBy(Space.md),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = Space.screen, vertical = Space.md),
+        horizontalArrangement = Arrangement.spacedBy(Space.md)
     ) {
-        PriorityGlyph(row.priority)
-        StatusGlyph(row.status, row.statusName)
-        Text(
-            if (row.identifier.isEmpty()) row.title else "${row.identifier}: ${row.title}",
-            style = Tracklet.type.body,
-            color = Tracklet.colors.text,
-            maxLines = listTitleLines(),
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        if (row.waiting) WaitingMark()
+        Box(Modifier.height(line), contentAlignment = Alignment.Center) { PriorityGlyph(row.priority) }
+        Box(Modifier.height(line), contentAlignment = Alignment.Center) {
+            StatusGlyph(row.status, row.statusName)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            Text(
+                row.title,
+                style = Tracklet.type.body,
+                color = Tracklet.colors.text,
+                maxLines = listTitleLines(),
+                overflow = TextOverflow.Ellipsis
+            )
+            // An issue the server has not numbered yet says so where its identifier will be.
+            if (row.waiting) {
+                WaitingMark()
+            } else if (row.identifier.isNotEmpty()) {
+                Text(row.identifier, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+            }
+        }
         if (showAssignee) {
             row.assignee?.let { Avatar(it) }
         }

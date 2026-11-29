@@ -228,7 +228,7 @@ private struct NoticeLine: View {
                     Text(row.heading)
                         .fontWeight(row.notice.read ? .regular : .medium)
                         .foregroundStyle(row.notice.read ? .secondary : .primary)
-                        .lineLimit(textSize.isAccessibilitySize ? 3 : 1)
+                        .lineLimit(textSize.isAccessibilitySize ? 3 : 2)
                 }
                 // A line more than the title, so that when it happened is not cut off.
                 Text("\(row.reason) · \(when)")
