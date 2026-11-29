@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT workspace_id, created_by, status FROM ai_runs WHERE id = $1",
+  "query": "SELECT workspace_id, created_by, status, coalesce(chat, id) AS \"chat!\"\n           FROM ai_runs WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -35,6 +35,12 @@
             "name": "status"
           }
         }
+      },
+      {
+        "ordinal": 3,
+        "name": "chat!",
+        "type_info": "Uuid",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -45,8 +51,9 @@
     "nullable": [
       false,
       false,
-      false
+      false,
+      null
     ]
   },
-  "hash": "c3ebec5ccf64a65b57ff51966280a27dcedda99efe1f7cbb4bf2d9f648e3d136"
+  "hash": "74e3bb0587bda07dba703b17082ffe6d4ff9c200721ab0546c7a1e87ef96fdaa"
 }

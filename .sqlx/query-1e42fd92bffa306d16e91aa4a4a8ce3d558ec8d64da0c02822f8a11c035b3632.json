@@ -1,0 +1,109 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, prompt, status, problem, stopped_by, live, cost_micro_usd,\n                  (extract(epoch FROM created_at) * 1000)::bigint AS \"created!\"\n           FROM ai_runs\n           WHERE coalesce(chat, id) = $1 AND workspace_id = $2 AND created_by = $3\n           ORDER BY created_at, id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "ai_runs",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "prompt",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ai_runs",
+            "name": "prompt"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ai_runs",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "problem",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ai_runs",
+            "name": "problem"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "stopped_by",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ai_runs",
+            "name": "stopped_by"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "live",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "ai_runs",
+            "name": "live"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "cost_micro_usd",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "ai_runs",
+            "name": "cost_micro_usd"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "created!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "1e42fd92bffa306d16e91aa4a4a8ce3d558ec8d64da0c02822f8a11c035b3632"
+}

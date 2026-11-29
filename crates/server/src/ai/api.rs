@@ -3,7 +3,7 @@
 //! tools; they can neither approve nor change the rules.
 //!
 //! Owns: `GET /workspaces/{id}/ai`, `PUT .../ai/settings`, `POST .../ai/approvals/{approval}`,
-//! `POST .../ai/calls/{call}/undo`, `POST .../ai/runs`, `GET .../ai/runs/{run}`,
+//! `POST .../ai/calls/{call}/undo`, `POST .../ai/runs`, `GET .../ai/chats`, `GET .../ai/chats/{chat}`, `GET .../ai/runs/{run}`,
 //! `POST .../ai/runs/{run}/cancel`, `POST /api/v1/ai/tools/{tool}`, `GET /api/v1/ai/calls/{id}`.
 //! Not allowed: deciding anything the pipeline decides.
 use super::budget;
@@ -38,6 +38,8 @@ pub fn routes() -> Router<AppState> {
         .route("/workspaces/{id}/ai/approvals/{approval}", post(decide))
         .route("/workspaces/{id}/ai/calls/{call}/undo", post(undo))
         .route("/workspaces/{id}/ai/runs", post(start_run))
+        .route("/workspaces/{id}/ai/chats", get(super::chats::list))
+        .route("/workspaces/{id}/ai/chats/{chat}", get(super::chats::one))
         .route("/workspaces/{id}/ai/runs/{run}", get(run))
         .route("/workspaces/{id}/ai/runs/{run}/cancel", post(cancel_run))
 }
@@ -61,7 +63,7 @@ impl From<CallError> for ApiError {
 }
 
 /// A member of `ws` signed in as themselves; answers their role.
-async fn person(st: &AppState, a: &Authed, ws: Uuid) -> ApiResult<i64> {
+pub(super) async fn person(st: &AppState, a: &Authed, ws: Uuid) -> ApiResult<i64> {
     if a.is_api_token() {
         return Err(ApiError::forbidden("sign in to look after agents"));
     }
@@ -251,6 +253,9 @@ async fn undo(
 #[derive(Deserialize)]
 struct Ask {
     prompt: String,
+    /// The chat this goes on with; a new one without.
+    #[serde(default)]
+    chat: Option<Uuid>,
 }
 
 async fn start_run(
@@ -272,8 +277,8 @@ async fn start_run(
     if !settings::load(&st, ws).await?.enabled {
         return Err(ApiError::forbidden(tools::Refusal::Off.words()));
     }
-    let id = runs::create(&st, ws, a.account_id, prompt).await?;
-    Ok(Json(json!({ "id": id })))
+    let id = runs::create(&st, ws, a.account_id, prompt, body.chat).await?;
+    Ok(Json(json!({ "id": id, "chat": body.chat.unwrap_or(id) })))
 }
 
 /// The run `id` of `ws`, if `a` may see it.
@@ -424,7 +429,7 @@ async fn call_tool(
         .or(a.workspace_lock)
         .ok_or_else(|| ApiError::bad("`workspace` is required"))?;
     st.ctx_for(&a, ws).await?;
-    if super::registry(&st).get(&tool).is_none() {
+    if !super::KEYED.contains(&tool.as_str()) {
         return Err(ApiError::not_found("no such tool"));
     }
     let id = Uuid::now_v7();

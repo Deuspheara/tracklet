@@ -33,6 +33,14 @@ impl<'a> Viewer<'a> {
     /// gone is not.
     pub async fn sees(&mut self, preview: Option<&J>) -> ApiResult<bool> {
         let targets = preview.and_then(|p| p["targets"].as_array());
+        // What read or changed the workspace at large may repeat anything its person can see.
+        if targets
+            .into_iter()
+            .flatten()
+            .any(|t| t["kind"] == "workspace")
+        {
+            return Ok(false);
+        }
         let issues = targets
             .into_iter()
             .flatten()

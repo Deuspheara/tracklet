@@ -1,10 +1,21 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT seq, role, content, stop_reason FROM ai_messages WHERE run_id = $1 ORDER BY seq",
+  "query": "SELECT m.run_id, m.seq, m.role, m.content, m.stop_reason\n         FROM ai_messages m\n         JOIN ai_runs r ON r.id = m.run_id\n         JOIN ai_runs this ON this.id = $1\n         WHERE coalesce(r.chat, r.id) = $2\n           AND (r.created_at, r.id) <= (this.created_at, this.id)\n         ORDER BY r.created_at, r.id, m.seq",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
+        "name": "run_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "ai_messages",
+            "name": "run_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
         "name": "seq",
         "type_info": "Int4",
         "origin": {
@@ -15,7 +26,7 @@
         }
       },
       {
-        "ordinal": 1,
+        "ordinal": 2,
         "name": "role",
         "type_info": "Text",
         "origin": {
@@ -26,7 +37,7 @@
         }
       },
       {
-        "ordinal": 2,
+        "ordinal": 3,
         "name": "content",
         "type_info": "Jsonb",
         "origin": {
@@ -37,7 +48,7 @@
         }
       },
       {
-        "ordinal": 3,
+        "ordinal": 4,
         "name": "stop_reason",
         "type_info": "Text",
         "origin": {
@@ -50,6 +61,7 @@
     ],
     "parameters": {
       "Left": [
+        "Uuid",
         "Uuid"
       ]
     },
@@ -57,8 +69,9 @@
       false,
       false,
       false,
+      false,
       true
     ]
   },
-  "hash": "e31208fc9789eb6c3cc908cadfe75722a4191b0be2a5158076b2f148a8792b82"
+  "hash": "391a29f716d29a2bc7c7f346d89af6b0d0e1e9d0f8ac174a21d58125bc2427f9"
 }
