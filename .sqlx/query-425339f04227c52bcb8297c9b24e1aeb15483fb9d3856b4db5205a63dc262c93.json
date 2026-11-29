@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM api_tokens WHERE id = $1 AND account_id = $2 AND kind = 'session'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "425339f04227c52bcb8297c9b24e1aeb15483fb9d3856b4db5205a63dc262c93"
+}

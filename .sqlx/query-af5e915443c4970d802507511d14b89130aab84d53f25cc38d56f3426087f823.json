@@ -1,0 +1,117 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, p.why, p.preview, c.tool, c.run_id, p.requested_for,\n                  b.name AS \"requested_name?\",\n                  (extract(epoch FROM p.created_at) * 1000)::bigint AS \"created!\",\n                  (extract(epoch FROM p.expires_at) * 1000)::bigint AS \"expires!\"\n           FROM ai_approvals p\n           JOIN ai_tool_calls c ON c.id = p.call_id\n           LEFT JOIN accounts b ON b.id = p.requested_for\n           WHERE p.workspace_id = $1 AND p.status = 'pending' AND ($2 OR p.requested_for = $3)\n           ORDER BY p.created_at LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "ai_approvals",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "why",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ai_approvals",
+            "name": "why"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "preview",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "ai_approvals",
+            "name": "preview"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "tool",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ai_tool_calls",
+            "name": "tool"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "run_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "ai_tool_calls",
+            "name": "run_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "requested_for",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "ai_approvals",
+            "name": "requested_for"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "requested_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "accounts",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "created!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "expires!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "af5e915443c4970d802507511d14b89130aab84d53f25cc38d56f3426087f823"
+}

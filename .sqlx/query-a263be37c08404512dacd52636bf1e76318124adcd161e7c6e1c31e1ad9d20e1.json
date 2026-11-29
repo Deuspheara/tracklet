@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE workspace_sync_state SET last_sync_id = last_sync_id + 1000000,\n             min_retained_sync_id = last_sync_id + 1000000 WHERE workspace_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a263be37c08404512dacd52636bf1e76318124adcd161e7c6e1c31e1ad9d20e1"
+}

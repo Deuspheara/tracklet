@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO snapshots (workspace_id, group_id, sync_id, object_key, rows) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int8",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5f68223fb83a05398c97bc8df071a677d4e4b882a72cc0b60cf7d66acbd6de06"
+}

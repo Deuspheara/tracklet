@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE github_integrations SET secret_salt = $2, rotated_at = now(), rejected_at = NULL\n         WHERE workspace_id = $1 RETURNING hook_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "hook_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "github_integrations",
+            "name": "hook_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "6499f238d69473c415bdda82ef5b000bb71a41f3a80180ff77e7cc24381de41e"
+}

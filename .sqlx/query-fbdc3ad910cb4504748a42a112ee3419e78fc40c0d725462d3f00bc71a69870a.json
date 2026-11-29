@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ai_settings\n             (workspace_id, enabled, confirm_writes, updated_by, pull_request_access, limits)\n         VALUES ($1, $2, $3, $4, coalesce($5, $6), $7)\n         ON CONFLICT (workspace_id) DO UPDATE\n             SET enabled = $2, confirm_writes = $3, updated_by = $4, updated_at = now(),\n                 pull_request_access = coalesce($5, ai_settings.pull_request_access),\n                 limits = (ai_settings.limits || $7) - $8::text[]",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Bool",
+        "Uuid",
+        "Text",
+        "Text",
+        "Jsonb",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fbdc3ad910cb4504748a42a112ee3419e78fc40c0d725462d3f00bc71a69870a"
+}

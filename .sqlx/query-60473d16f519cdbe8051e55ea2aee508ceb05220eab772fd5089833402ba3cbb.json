@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (extract(epoch FROM min(o.created_at)) * 1000)::bigint AS \"since?\"\n           FROM workflow_outbox o\n           WHERE o.workflow_id IN (SELECT 'sync/' || id FROM connections WHERE workspace_id = $1)\n             AND o.created_at < now() - make_interval(secs => $2)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "since?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "60473d16f519cdbe8051e55ea2aee508ceb05220eab772fd5089833402ba3cbb"
+}

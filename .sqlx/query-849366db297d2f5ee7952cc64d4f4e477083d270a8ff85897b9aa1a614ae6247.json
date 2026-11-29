@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO github_team_rules\n             (workspace_id, team_id, enabled, on_start, on_review, on_merge)\n         VALUES ($1, $2, $3, $4, $5, $6)\n         ON CONFLICT (workspace_id, team_id) DO UPDATE\n             SET enabled = $3, on_start = $4, on_review = $5, on_merge = $6",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "849366db297d2f5ee7952cc64d4f4e477083d270a8ff85897b9aa1a614ae6247"
+}

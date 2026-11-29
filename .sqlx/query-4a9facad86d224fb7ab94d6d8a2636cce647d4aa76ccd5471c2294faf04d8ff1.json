@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ai_tool_calls SET status = 'undone', undone_at = now(), undone_by = $2\n         WHERE id = $1 AND status = 'done'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4a9facad86d224fb7ab94d6d8a2636cce647d4aa76ccd5471c2294faf04d8ff1"
+}

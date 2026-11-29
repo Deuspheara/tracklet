@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT hook_id,\n                  (extract(epoch FROM last_delivery_at) * 1000)::bigint AS \"delivered_at?\",\n                  last_delivery,\n                  (extract(epoch FROM rejected_at) * 1000)::bigint AS \"rejected_at?\"\n           FROM github_integrations WHERE workspace_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "hook_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "github_integrations",
+            "name": "hook_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "delivered_at?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "last_delivery",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "github_integrations",
+            "name": "last_delivery"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "rejected_at?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      true,
+      null
+    ]
+  },
+  "hash": "79b3c45189cb24141692a2e74af5e5677e5025ded153d070eb676ebc9a831a8c"
+}

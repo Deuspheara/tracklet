@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ai_messages (run_id, seq, role, content) VALUES ($1, $2, 'user', $3)\n         ON CONFLICT (run_id, seq) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f1376ac5fa0085d65a241930b7b68c35d51ffc8522e97033d1b556ad87e3dfb7"
+}

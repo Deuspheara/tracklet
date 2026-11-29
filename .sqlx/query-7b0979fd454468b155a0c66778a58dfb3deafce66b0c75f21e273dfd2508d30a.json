@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ai_tool_calls SET status = 'rejected', finished_at = now()\n             WHERE id = $1 AND status = 'waiting'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7b0979fd454468b155a0c66778a58dfb3deafce66b0c75f21e273dfd2508d30a"
+}

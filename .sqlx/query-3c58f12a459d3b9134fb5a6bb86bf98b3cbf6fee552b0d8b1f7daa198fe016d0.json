@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT last_sync_id FROM workspace_sync_state WHERE workspace_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "last_sync_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "workspace_sync_state",
+            "name": "last_sync_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3c58f12a459d3b9134fb5a6bb86bf98b3cbf6fee552b0d8b1f7daa198fe016d0"
+}

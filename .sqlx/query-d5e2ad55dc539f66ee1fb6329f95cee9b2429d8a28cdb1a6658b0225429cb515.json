@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO external_effects (key, connection_id) VALUES ($1, $2)\n                 ON CONFLICT (key) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d5e2ad55dc539f66ee1fb6329f95cee9b2429d8a28cdb1a6658b0225429cb515"
+}

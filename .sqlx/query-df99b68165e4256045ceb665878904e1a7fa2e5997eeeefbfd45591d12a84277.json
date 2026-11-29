@@ -1,0 +1,48 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.external_id,\n                  (SELECT s.stream FROM connection_streams s\n                   WHERE s.connection_id = c.id AND lower(s.stream) = lower($2)) AS \"stream?\"\n           FROM connections c\n           WHERE c.workspace_id = $1 AND c.provider = 'github' AND c.revoked_at IS NULL\n           ORDER BY c.created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "connections",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "external_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "connections",
+            "name": "external_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "stream?",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "df99b68165e4256045ceb665878904e1a7fa2e5997eeeefbfd45591d12a84277"
+}

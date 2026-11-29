@@ -1,0 +1,122 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, account, problem,\n                  revoked_at IS NOT NULL AS \"revoked!\",\n                  (extract(epoch FROM now()) * 1000)::bigint AS \"now!\",\n                  (extract(epoch FROM created_at) * 1000)::bigint AS \"created!\",\n                  (extract(epoch FROM signed_at) * 1000)::bigint AS \"signed?\",\n                  (extract(epoch FROM unannounced_at) * 1000)::bigint AS \"unannounced?\",\n                  (extract(epoch FROM degraded_at) * 1000)::bigint AS \"degraded?\",\n                  (extract(epoch FROM changed_at) * 1000)::bigint AS \"changed?\",\n                  (extract(epoch FROM synced_at) * 1000)::bigint AS \"synced?\",\n                  (extract(epoch FROM next_sync_at) * 1000)::bigint AS \"next?\",\n                  ARRAY(SELECT stream FROM connection_streams s\n                        WHERE s.connection_id = c.id ORDER BY stream) AS \"repositories!\"\n           FROM connections c\n           WHERE workspace_id = $1 AND provider = 'github'\n           ORDER BY created_at",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "connections",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "account",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "connections",
+            "name": "account"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "problem",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "connections",
+            "name": "problem"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "revoked!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "now!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "created!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "signed?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "unannounced?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "degraded?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "changed?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "synced?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "next?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "repositories!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "2fd7af76997959d3124556c6f456f82cfbe549e35cbddd61047c0c30346a6505"
+}

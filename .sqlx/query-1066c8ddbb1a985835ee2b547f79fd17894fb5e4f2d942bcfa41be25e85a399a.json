@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT workspace_id, secret_salt FROM github_integrations WHERE hook_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "workspace_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "github_integrations",
+            "name": "workspace_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "secret_salt",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "github_integrations",
+            "name": "secret_salt"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "1066c8ddbb1a985835ee2b547f79fd17894fb5e4f2d942bcfa41be25e85a399a"
+}

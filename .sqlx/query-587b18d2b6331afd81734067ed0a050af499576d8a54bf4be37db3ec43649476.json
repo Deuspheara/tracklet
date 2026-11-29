@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT pg_terminate_backend(pid, 5000) AS \"ended!\" FROM pg_locks\n           WHERE locktype = 'advisory' AND objsubid = 2\n             AND database = (SELECT oid FROM pg_database WHERE datname = current_database())",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ended!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "587b18d2b6331afd81734067ed0a050af499576d8a54bf4be37db3ec43649476"
+}

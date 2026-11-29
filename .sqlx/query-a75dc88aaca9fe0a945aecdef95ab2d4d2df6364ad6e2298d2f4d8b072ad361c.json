@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM deleted_rows WHERE workspace_id = $1 AND deleted_at < now() - interval '30 days'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a75dc88aaca9fe0a945aecdef95ab2d4d2df6364ad6e2298d2f4d8b072ad361c"
+}

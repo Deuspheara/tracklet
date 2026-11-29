@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE api_tokens SET last_used_at = now(),\n                     expires_at = CASE WHEN kind = 'session' AND name <> $2\n                                       THEN now() + interval '90 days' ELSE expires_at END\n                 WHERE token_hash = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7eac9f17482ef2c85547a9fa84fac627bdacf3edb9d918edbf1374294eeb6bab"
+}

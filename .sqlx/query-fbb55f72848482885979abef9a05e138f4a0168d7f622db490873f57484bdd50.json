@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO connection_streams (connection_id, stream, since, tag)\n         VALUES ($1, $2, $3, $4)\n         ON CONFLICT (connection_id, stream) DO UPDATE SET since = $3, tag = $4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fbb55f72848482885979abef9a05e138f4a0168d7f622db490873f57484bdd50"
+}

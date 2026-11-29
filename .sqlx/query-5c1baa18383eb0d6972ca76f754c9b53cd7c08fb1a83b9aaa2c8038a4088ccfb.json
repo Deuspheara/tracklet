@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT approval_id, run_id, tool, rows_left,\n                  (extract(epoch FROM expires_at) * 1000)::bigint AS \"expires!\"\n           FROM ai_grants WHERE run_id = $1 AND rows_left > 0 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "approval_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "ai_grants",
+            "name": "approval_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "run_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "ai_grants",
+            "name": "run_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "tool",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ai_grants",
+            "name": "tool"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "rows_left",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "ai_grants",
+            "name": "rows_left"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "expires!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "5c1baa18383eb0d6972ca76f754c9b53cd7c08fb1a83b9aaa2c8038a4088ccfb"
+}

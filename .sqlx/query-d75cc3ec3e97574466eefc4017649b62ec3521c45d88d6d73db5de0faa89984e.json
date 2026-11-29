@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE workspace_sync_state SET min_retained_sync_id = GREATEST(min_retained_sync_id, $2) WHERE workspace_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d75cc3ec3e97574466eefc4017649b62ec3521c45d88d6d73db5de0faa89984e"
+}

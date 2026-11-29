@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ai_approvals SET status = 'void'\n                 WHERE call_id = $1 AND status = 'approved'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "888fd650ce9ee2ffc9db74e7f9651e6dedd7e43e5c3f1b18cd6311a0ae6d4f51"
+}

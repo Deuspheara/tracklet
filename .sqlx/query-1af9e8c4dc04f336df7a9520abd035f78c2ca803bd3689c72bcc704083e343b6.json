@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ai_grants (approval_id, workspace_id, run_id, tool, rows_left, expires_at)\n             VALUES ($1, $2, $3, $4, $5, now() + make_interval(mins => $6))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int4",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1af9e8c4dc04f336df7a9520abd035f78c2ca803bd3689c72bcc704083e343b6"
+}

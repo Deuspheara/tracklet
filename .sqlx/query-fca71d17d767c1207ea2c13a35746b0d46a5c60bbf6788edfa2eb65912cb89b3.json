@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ai_tool_calls SET status = 'expired', finished_at = now(),\n                problem = 'the run ended first'\n         WHERE run_id = $1 AND status IN ('proposed', 'waiting', 'allowed')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fca71d17d767c1207ea2c13a35746b0d46a5c60bbf6788edfa2eb65912cb89b3"
+}

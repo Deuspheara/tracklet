@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO counters (workspace_id, key, value) VALUES ($1, $2, 1) ON CONFLICT (workspace_id, key) DO UPDATE SET value = counters.value + 1 RETURNING value",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "value",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "counters",
+            "name": "value"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "49cf434cbe467907abba787a9b5b3ec5a2c1c731eeddfb83d4e387fb48d715d1"
+}

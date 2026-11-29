@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE invitations SET token_hash = $1, expires_at = now() + interval '7 days' WHERE id = $2 AND workspace_id = $3 AND accepted_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "82d92af4977c15a0df177bc404ae2788adafd0006298014c1f944362f150e8db"
+}

@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT enabled, on_start, on_review, on_merge FROM github_team_rules\n         WHERE workspace_id = $1 AND team_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "enabled",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "github_team_rules",
+            "name": "enabled"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "on_start",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "github_team_rules",
+            "name": "on_start"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "on_review",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "github_team_rules",
+            "name": "on_review"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "on_merge",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "github_team_rules",
+            "name": "on_merge"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "e9c44ee5875a7e6932dc72dfd81aef943eb4db4e33c7664948ec0e6caf043a6b"
+}
