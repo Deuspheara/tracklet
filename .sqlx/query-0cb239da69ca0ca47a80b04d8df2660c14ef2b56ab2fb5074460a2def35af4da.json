@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH d AS (DELETE FROM entities WHERE workspace_id = $1 AND model = $2 AND id = $3)\n             DELETE FROM entity_refs WHERE workspace_id = $1 AND model = $2 AND id = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0cb239da69ca0ca47a80b04d8df2660c14ef2b56ab2fb5074460a2def35af4da"
+}

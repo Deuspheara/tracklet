@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO connector_events (connection_id, body_hash, kind, body)\n                 VALUES ($1, $2, $3, $4) ON CONFLICT (connection_id, body_hash) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea",
+        "Text",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "38a6cedd1abbcc5c3fe70cabec69f95ab8538b0c1856764e5dc49a6addbc03d7"
+}

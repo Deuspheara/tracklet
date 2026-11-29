@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"waiting!\" FROM workflow_outbox\n           WHERE created_at < now() - make_interval(secs => $1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "waiting!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Float8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "f3ba4842d164b44a8af5d011f8e838d5899f4bee559142f33cefa3f55cddaaa5"
+}

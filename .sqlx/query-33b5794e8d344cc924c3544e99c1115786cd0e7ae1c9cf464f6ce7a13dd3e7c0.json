@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE operator_alerts SET sent_at = NULL WHERE kind = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "33b5794e8d344cc924c3544e99c1115786cd0e7ae1c9cf464f6ce7a13dd3e7c0"
+}

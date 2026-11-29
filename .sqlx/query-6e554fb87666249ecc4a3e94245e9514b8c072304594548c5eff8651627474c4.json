@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM api_tokens WHERE id = $1 AND workspace_id = $2 AND kind IN ('personal', 'agent') AND ($3 OR (kind = 'personal' AND account_id = $4))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bool",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6e554fb87666249ecc4a3e94245e9514b8c072304594548c5eff8651627474c4"
+}

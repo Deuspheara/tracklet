@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO workspace_sync_state (workspace_id) VALUES ($1) ON CONFLICT (workspace_id) DO UPDATE SET last_sync_id = workspace_sync_state.last_sync_id RETURNING last_sync_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "last_sync_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "workspace_sync_state",
+            "name": "last_sync_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "f3a7c0d46c0e585ec9b2d899e0505efe5425d50d71b9e1b7f26685034f96cc1f"
+}

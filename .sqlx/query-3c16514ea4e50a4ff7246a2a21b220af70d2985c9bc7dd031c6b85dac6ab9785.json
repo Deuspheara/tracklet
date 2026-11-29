@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ai_messages (run_id, seq, role, content) VALUES ($1, 0, 'user', $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3c16514ea4e50a4ff7246a2a21b220af70d2985c9bc7dd031c6b85dac6ab9785"
+}

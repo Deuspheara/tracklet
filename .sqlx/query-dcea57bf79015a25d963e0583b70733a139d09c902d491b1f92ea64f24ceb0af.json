@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ai_approvals SET status = $2, decided_by = $3, decided_at = now()\n         WHERE id = $1 AND status = 'pending' AND expires_at > now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dcea57bf79015a25d963e0583b70733a139d09c902d491b1f92ea64f24ceb0af"
+}

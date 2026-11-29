@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE github_integrations SET last_delivery_at = now(), last_delivery = $2\n         WHERE workspace_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5e57dd0e6baf3dec970a10f479361f7fcfb613fc275d6be2664d5180af627311"
+}

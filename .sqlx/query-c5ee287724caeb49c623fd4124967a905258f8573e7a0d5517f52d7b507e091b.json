@@ -1,0 +1,33 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n             coalesce(sum(rows) FILTER (WHERE created_at > now() - interval '1 hour'), 0)\n                 AS \"window!\",\n             coalesce(sum(rows) FILTER (WHERE\n                 CASE WHEN $3::uuid IS NOT NULL THEN run_id = $3\n                      ELSE token_id = $4 AND created_at > now() - interval '1 hour' END), 0)\n                 AS \"run!\"\n           FROM ai_writes WHERE workspace_id = $1 AND user_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "window!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "run!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "c5ee287724caeb49c623fd4124967a905258f8573e7a0d5517f52d7b507e091b"
+}

@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO connections (id, workspace_id, provider, external_id, account, created_by)\n         VALUES ($1, $2, 'github', $3, $4, $5)\n         ON CONFLICT (provider, external_id) DO UPDATE\n             SET account = $4, revoked_at = NULL\n             WHERE connections.workspace_id = $2\n         RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "connections",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "52c982230bedf0da8242f35b5b63e6edaa2fd772223177f13f99585b224a9f59"
+}

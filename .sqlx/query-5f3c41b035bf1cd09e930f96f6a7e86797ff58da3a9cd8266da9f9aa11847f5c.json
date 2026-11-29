@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO github_integrations (workspace_id, hook_id, secret_salt, created_by)\n         VALUES ($1, $2, $3, $4) ON CONFLICT (workspace_id) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Bytea",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5f3c41b035bf1cd09e930f96f6a7e86797ff58da3a9cd8266da9f9aa11847f5c"
+}

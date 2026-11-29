@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE connections SET next_sync_at = CASE\n             WHEN $2 OR next_sync_at IS NULL OR next_sync_at < now() THEN now() + make_interval(secs => $3)\n             ELSE LEAST(next_sync_at, now() + make_interval(secs => $3)) END\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "32b1eca08331f1e2df678cc1f1cf0fc0150809b68dd0c29df9a9e41265627a87"
+}

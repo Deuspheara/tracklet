@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ok, sync_id, error FROM applied_txs WHERE workspace_id = $1 AND tx_id = $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ok",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "applied_txs",
+            "name": "ok"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "sync_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "applied_txs",
+            "name": "sync_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "error",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "applied_txs",
+            "name": "error"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "10b93dc17a2859c413b16440d0e39be9bf0553a1c8aadf895177ead2f583e23f"
+}

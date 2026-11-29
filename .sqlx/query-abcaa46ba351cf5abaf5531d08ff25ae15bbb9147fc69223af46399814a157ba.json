@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.workspace_id FROM workspace_sync_state s\n             JOIN sync_actions a\n               ON a.workspace_id = s.workspace_id AND a.sync_id = s.last_sync_id\n             ORDER BY a.created_at DESC LIMIT $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "workspace_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "workspace_sync_state",
+            "name": "workspace_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "abcaa46ba351cf5abaf5531d08ff25ae15bbb9147fc69223af46399814a157ba"
+}

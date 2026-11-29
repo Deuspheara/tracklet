@@ -1,0 +1,129 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id, c.tool, c.status, c.preview, c.problem, c.run_id, c.on_behalf_of,\n                  c.undo IS NOT NULL AS \"undoable!\", b.name AS \"behalf_name?\",\n                  (extract(epoch FROM c.created_at) * 1000)::bigint AS \"created!\"\n           FROM ai_tool_calls c LEFT JOIN accounts b ON b.id = c.on_behalf_of\n           WHERE c.workspace_id = $1 AND ($2 OR c.on_behalf_of = $3)\n             -- Reading is logged but not listed.\n             AND coalesce(c.preview->>'effect', '') <> 'read'\n           ORDER BY c.created_at DESC LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "ai_tool_calls",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tool",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ai_tool_calls",
+            "name": "tool"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "status",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ai_tool_calls",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "preview",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "ai_tool_calls",
+            "name": "preview"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "problem",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "ai_tool_calls",
+            "name": "problem"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "run_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "ai_tool_calls",
+            "name": "run_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "on_behalf_of",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "ai_tool_calls",
+            "name": "on_behalf_of"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "undoable!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "behalf_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "accounts",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "created!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      null,
+      false,
+      null
+    ]
+  },
+  "hash": "f9962e962393e6a944cd170e90903d827b1c08f3179c54f948b95a6b7eeeda64"
+}

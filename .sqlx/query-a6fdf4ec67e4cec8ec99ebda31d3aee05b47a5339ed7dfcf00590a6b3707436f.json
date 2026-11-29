@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM api_tokens WHERE kind = 'session' AND expires_at < now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "a6fdf4ec67e4cec8ec99ebda31d3aee05b47a5339ed7dfcf00590a6b3707436f"
+}

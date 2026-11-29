@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (EXISTS(SELECT 1 FROM accounts WHERE email = $1 AND kind = 0)\n                OR EXISTS(SELECT 1 FROM invitations WHERE email = $1 AND accepted_at IS NULL AND expires_at > now())) AS \"known!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "known!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "1e6fc707e40972006568e4ff2b68bbeddd4f77d1798445e8d432a59684baf467"
+}

@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"count!\" FROM workspace_members m\n           JOIN accounts a ON a.id = m.account_id\n           LEFT JOIN workspaces_index w ON w.workspace_id = m.workspace_id\n           WHERE a.email = $1 AND w.slug IS DISTINCT FROM $2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "8825128ffdac6de9f8ab93a8bded16aea066e338c4d87ac0b378423e8566ced7"
+}

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE connector_events SET applied_at = now(), body = NULL WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b90dcc419379a3e0c8ce0377120f6549319d9ff322dbc18a1eb3f6cf581964ff"
+}

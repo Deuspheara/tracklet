@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "TRUNCATE entities, entity_refs, sync_actions, applied_txs, counters, workspace_sync_state, snapshots, invitations, workspace_members, workspaces_index, api_tokens, magic_links, accounts CASCADE",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "4a78f78a0d1e334a98c3356d261f5f329e7c5c588897aa2b5c6b33fafa5e1001"
+}

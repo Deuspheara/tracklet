@@ -1,0 +1,36 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO auth_throttle (bucket, window_start, hits)\n           VALUES ($1, date_bin(make_interval(secs => $2), now(), TIMESTAMPTZ '2000-01-01'), 1)\n           ON CONFLICT (bucket, window_start) DO UPDATE SET hits = auth_throttle.hits + 1\n           RETURNING hits,\n               ceil(extract(epoch FROM window_start + make_interval(secs => $2) - now()))::bigint\n                   AS \"retry!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "hits",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "auth_throttle",
+            "name": "hits"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "retry!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "cad98d67c645022be05387bd7233db244f714e938b549131cbbb8f56ac5b841e"
+}

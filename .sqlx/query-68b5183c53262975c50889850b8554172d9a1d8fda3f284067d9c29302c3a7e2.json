@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM connection_streams WHERE connection_id = $1 AND NOT stream = ANY($2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "68b5183c53262975c50889850b8554172d9a1d8fda3f284067d9c29302c3a7e2"
+}

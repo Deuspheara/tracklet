@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT fields, groups FROM deleted_rows WHERE workspace_id = $1 AND model = $2 AND id = $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "fields",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "deleted_rows",
+            "name": "fields"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "groups",
+        "type_info": "UuidArray",
+        "origin": {
+          "Table": {
+            "table": "deleted_rows",
+            "name": "groups"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "9d7ca73fdb14da4f4439073041143b415ff6b5d0ae719e462d59bcc6f66a2d21"
+}

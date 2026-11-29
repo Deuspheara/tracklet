@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ai_approvals SET status = 'void', decided_at = now()\n         WHERE status = 'pending' AND call_id IN\n             (SELECT id FROM ai_tool_calls WHERE run_id = $1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "18e001ccf245d2c49d70e522a6e5253a7b247752e9ceb6ff4e17173854b2e961"
+}

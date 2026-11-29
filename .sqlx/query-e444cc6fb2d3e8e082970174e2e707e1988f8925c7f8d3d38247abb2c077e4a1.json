@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE connections SET failures = failures + 1, problem = $2,\n             degraded_at = CASE WHEN failures >= 2 THEN now() ELSE degraded_at END\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e444cc6fb2d3e8e082970174e2e707e1988f8925c7f8d3d38247abb2c077e4a1"
+}

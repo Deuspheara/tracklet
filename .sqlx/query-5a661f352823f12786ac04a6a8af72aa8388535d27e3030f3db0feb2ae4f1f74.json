@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM api_tokens WHERE kind = 'session' AND workspace_id IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "5a661f352823f12786ac04a6a8af72aa8388535d27e3030f3db0feb2ae4f1f74"
+}

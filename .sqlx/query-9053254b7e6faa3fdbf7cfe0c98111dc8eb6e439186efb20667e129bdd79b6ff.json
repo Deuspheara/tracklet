@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ai_tool_calls\n                 SET status = 'refused', preview = $2, problem = $3, finished_at = now()\n                 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9053254b7e6faa3fdbf7cfe0c98111dc8eb6e439186efb20667e129bdd79b6ff"
+}

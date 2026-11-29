@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO service_heartbeats (name, seen_at) VALUES ($1, now())\n         ON CONFLICT (name) DO UPDATE SET seen_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "62a39eec64aa4e4d50d54cc0c039cf5c3e1028a2dba16e74fcd34620aaec7630"
+}

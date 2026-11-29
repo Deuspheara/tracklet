@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT undo FROM ai_tool_calls WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "undo",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "ai_tool_calls",
+            "name": "undo"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "28c92fcff28840c638f78f92fc10933440133be2cad471b9089aab69783712a2"
+}

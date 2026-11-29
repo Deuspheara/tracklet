@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO external_effects (key, connection_id, receipt) VALUES ($1, $2, $3)\n             ON CONFLICT (key) DO UPDATE SET receipt = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1fb5d77d96aa1d20f57df18cb89b5e67c1b25b41b87a19fb81a23c3f9ffbdefe"
+}

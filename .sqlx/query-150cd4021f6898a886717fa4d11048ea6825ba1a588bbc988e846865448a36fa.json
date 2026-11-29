@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT receipt FROM external_effects WHERE key = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "receipt",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "external_effects",
+            "name": "receipt"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "150cd4021f6898a886717fa4d11048ea6825ba1a588bbc988e846865448a36fa"
+}

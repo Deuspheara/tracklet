@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT preview FROM ai_tool_calls WHERE run_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "preview",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "ai_tool_calls",
+            "name": "preview"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "2db6b0758aa7d4e732ccbcbf49462f5b7f01eaf0eb9a2f7279ee135ceac2e244"
+}

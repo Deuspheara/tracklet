@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO operator_alerts (kind, sent_at) VALUES ($1, now())\n             ON CONFLICT (kind) DO UPDATE SET sent_at = now()\n             WHERE operator_alerts.sent_at IS NULL\n                OR operator_alerts.sent_at < now() - interval '1 day'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7717fe633de192b43c2168c98ff09e56f0821cea52a865b9421b3fde3d78011e"
+}

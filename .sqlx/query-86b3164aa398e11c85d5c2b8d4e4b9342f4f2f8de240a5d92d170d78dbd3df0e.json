@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO applied_txs (workspace_id, tx_id, ok, sync_id, error) SELECT $1, t.tx_id, t.ok, t.sync_id, t.error FROM UNNEST($2::uuid[], $3::bool[], $4::bigint[], $5::text[]) AS t(tx_id, ok, sync_id, error) ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray",
+        "BoolArray",
+        "Int8Array",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "86b3164aa398e11c85d5c2b8d4e4b9342f4f2f8de240a5d92d170d78dbd3df0e"
+}

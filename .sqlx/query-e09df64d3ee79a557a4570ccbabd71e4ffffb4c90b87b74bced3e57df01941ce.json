@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ai_runs SET started_at = now() WHERE id = $1 AND started_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e09df64d3ee79a557a4570ccbabd71e4ffffb4c90b87b74bced3e57df01941ce"
+}

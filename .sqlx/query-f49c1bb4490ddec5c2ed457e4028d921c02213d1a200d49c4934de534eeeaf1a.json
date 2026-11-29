@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO api_tokens (token_hash, account_id, kind, scopes, name, expires_at, workspace_id) VALUES ($1,$2,'session','read write comment',$3, now() + interval '90 days', $4)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f49c1bb4490ddec5c2ed457e4028d921c02213d1a200d49c4934de534eeeaf1a"
+}

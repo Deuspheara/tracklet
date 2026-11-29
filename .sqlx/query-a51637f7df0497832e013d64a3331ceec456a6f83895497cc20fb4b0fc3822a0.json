@@ -1,0 +1,139 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT sync_id, model, model_id, action, data, sync_groups, row_groups, tx_id, actor_id, created_at\n             FROM sync_actions WHERE workspace_id = $1 AND sync_id > $2 AND sync_id <= $3 ORDER BY sync_id LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "sync_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "sync_actions",
+            "name": "sync_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "model",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sync_actions",
+            "name": "model"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "model_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "sync_actions",
+            "name": "model_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "action",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "sync_actions",
+            "name": "action"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "data",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "sync_actions",
+            "name": "data"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "sync_groups",
+        "type_info": "UuidArray",
+        "origin": {
+          "Table": {
+            "table": "sync_actions",
+            "name": "sync_groups"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "row_groups",
+        "type_info": "UuidArray",
+        "origin": {
+          "Table": {
+            "table": "sync_actions",
+            "name": "row_groups"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "tx_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "sync_actions",
+            "name": "tx_id"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "actor_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "sync_actions",
+            "name": "actor_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "created_at",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "sync_actions",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "a51637f7df0497832e013d64a3331ceec456a6f83895497cc20fb4b0fc3822a0"
+}

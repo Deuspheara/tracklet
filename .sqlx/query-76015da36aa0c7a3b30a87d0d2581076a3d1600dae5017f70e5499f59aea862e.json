@@ -1,0 +1,68 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.turns, r.input_tokens + r.output_tokens AS \"tokens!\", r.cost_micro_usd,\n                  coalesce((extract(epoch FROM\n                      coalesce(r.finished_at, now()) - r.started_at) * 1000)::bigint, 0)\n                      AS \"elapsed!\",\n                  coalesce((SELECT (extract(epoch FROM sum(greatest(\n                          least(coalesce(p.decided_at, r.finished_at, now()), p.expires_at)\n                              - p.created_at, interval '0'))) * 1000)::bigint\n                      FROM ai_approvals p JOIN ai_tool_calls c ON c.id = p.call_id\n                      WHERE c.run_id = r.id), 0) AS \"waited!\",\n                  (SELECT coalesce(sum(d.input_tokens + d.output_tokens), 0)::bigint\n                      FROM ai_runs d WHERE d.workspace_id = r.workspace_id\n                          AND d.created_at > now() - interval '1 day') AS \"day!\"\n           FROM ai_runs r WHERE r.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "turns",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "ai_runs",
+            "name": "turns"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tokens!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "cost_micro_usd",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "ai_runs",
+            "name": "cost_micro_usd"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "elapsed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "waited!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "day!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "76015da36aa0c7a3b30a87d0d2581076a3d1600dae5017f70e5499f59aea862e"
+}

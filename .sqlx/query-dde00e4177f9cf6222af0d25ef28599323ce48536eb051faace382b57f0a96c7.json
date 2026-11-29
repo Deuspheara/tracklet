@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"late!\" FROM connections\n           WHERE revoked_at IS NULL\n             AND coalesce(synced_at, created_at) < now() - make_interval(secs => $1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "late!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Float8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "dde00e4177f9cf6222af0d25ef28599323ce48536eb051faace382b57f0a96c7"
+}

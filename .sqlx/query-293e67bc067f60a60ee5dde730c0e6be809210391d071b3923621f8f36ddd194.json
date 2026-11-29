@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ai_runs SET status = $2\n         WHERE id = $1 AND status IN ('queued', 'running', 'waiting')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "293e67bc067f60a60ee5dde730c0e6be809210391d071b3923621f8f36ddd194"
+}

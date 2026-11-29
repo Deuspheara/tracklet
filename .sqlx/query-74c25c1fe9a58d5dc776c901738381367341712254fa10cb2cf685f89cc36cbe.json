@@ -1,0 +1,66 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.model AS \"model!\", e.id AS \"id!\", e.fields AS \"fields!\", e.groups AS \"groups!\" FROM entities e JOIN UNNEST($2::text[], $3::uuid[]) AS k(model, id) ON e.workspace_id = $1 AND e.model = k.model AND e.id = k.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "model!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entities",
+            "name": "model"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "entities",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "fields!",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "entities",
+            "name": "fields"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "groups!",
+        "type_info": "UuidArray",
+        "origin": {
+          "Table": {
+            "table": "entities",
+            "name": "groups"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TextArray",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "74c25c1fe9a58d5dc776c901738381367341712254fa10cb2cf685f89cc36cbe"
+}

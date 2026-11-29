@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM deleted_rows WHERE workspace_id = $1 AND $2 = ANY(groups)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b1803194387c34bd1f9c9cf4abb01aaa147fa7a1c365ea0bf29880a383b405ed"
+}

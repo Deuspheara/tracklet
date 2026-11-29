@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH late AS (\n             UPDATE ai_approvals SET status = 'expired'\n             WHERE status = 'pending' AND expires_at <= now() RETURNING call_id)\n         UPDATE ai_tool_calls SET status = 'expired', finished_at = now(),\n                problem = 'nobody decided in time'\n         WHERE id IN (SELECT call_id FROM late) AND status = 'waiting'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "98d2aa43107d2b24044c5829c0a0c1b7a821ca4e06912a7c4456665992061f4c"
+}

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT min_retained_sync_id FROM workspace_sync_state WHERE workspace_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "min_retained_sync_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "workspace_sync_state",
+            "name": "min_retained_sync_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "aa303c13bc94ae3a09af409ae10ca243ad696b28d07dbc26eff538b4150d396c"
+}
