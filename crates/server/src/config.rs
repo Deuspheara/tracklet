@@ -1,0 +1,690 @@
+//! Server settings, read from the environment only, and the checks that refuse unsafe ones.
+//!
+//! Owns: `Config`, `S3Config`, `SmtpConfig`, `AuthLimits`, `Config::validate` (a server started
+//! with `DEV_AUTH` on a network address, or with SMTP credentials over plain text, must not start).
+use crate::push::{ApnsConfig, FcmConfig};
+use base64::Engine;
+use std::env;
+use std::net::ToSocketAddrs;
+use std::path::PathBuf;
+
+/// The one address that signs in with a fixed code, and the one workspace it reaches. A part
+/// left out is empty here, and refused by `Config::validate`.
+#[derive(Clone)]
+pub struct ReviewConfig {
+    /// Lowercase.
+    pub email: String,
+    /// Six digits.
+    pub code: String,
+    /// The workspace's slug.
+    pub workspace: String,
+}
+
+/// The code stays out of logs.
+impl std::fmt::Debug for ReviewConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ReviewConfig")
+            .field("workspace", &self.workspace)
+            .finish_non_exhaustive()
+    }
+}
+
+impl ReviewConfig {
+    fn read(var: &impl Fn(&str) -> Option<String>) -> Option<ReviewConfig> {
+        let parts = ["REVIEW_EMAIL", "REVIEW_CODE", "REVIEW_WORKSPACE"].map(var);
+        parts.iter().any(Option::is_some).then(|| {
+            let [email, code, workspace] = parts.map(Option::unwrap_or_default);
+            ReviewConfig {
+                email: email.trim().to_lowercase(),
+                code: code.trim().to_string(),
+                workspace: workspace.trim().to_string(),
+            }
+        })
+    }
+
+    fn check(&self) -> Result<(), String> {
+        if self.email.is_empty() || self.code.is_empty() || self.workspace.is_empty() {
+            return Err("set REVIEW_EMAIL, REVIEW_CODE and REVIEW_WORKSPACE, or none".into());
+        }
+        if crate::auth::normalize_email(&self.email).is_none() {
+            return Err("REVIEW_EMAIL is not an address".into());
+        }
+        let digits: Vec<i32> = self
+            .code
+            .chars()
+            .filter_map(|c| c.to_digit(10).map(|d| d as i32))
+            .collect();
+        // One digit over and over, or each one more or one less than the last.
+        let steps: Vec<i32> = digits.windows(2).map(|w| w[1] - w[0]).collect();
+        let obvious = steps.iter().all(|s| *s == steps[0] && s.abs() <= 1);
+        if self.code.len() != 6 || digits.len() != 6 || obvious {
+            return Err("REVIEW_CODE must be six digits that are not a plain run".into());
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Config {
+    pub database_url: String,
+    pub nats_url: Option<String>,
+    pub bind_addr: String,
+    pub public_url: String,
+    pub smtp: SmtpConfig,
+    pub s3: Option<S3Config>,
+    /// `S3_PUBLIC_ENDPOINT`: the address clients reach the object store at (presigned URLs), when
+    /// it differs from the endpoint the server itself uses.
+    pub s3_public_endpoint: Option<String>,
+    pub retention_days: i64,
+    pub dev_auth: bool,
+    /// `DEV_AUTH_ALLOW_PUBLIC_BIND`: keep `DEV_AUTH` although other machines may reach the server
+    /// (a container whose port is only published on the host's loopback).
+    pub dev_auth_allow_public_bind: bool,
+    pub instance_id: String,
+    /// Requests per second allowed per token.
+    pub rate_limit_per_sec: f64,
+    /// Who may create an account by signing in: addresses (`a@b.com`) and domains (`@b.com`),
+    /// lowercase. Empty: anyone. Existing accounts and invited addresses may always sign in.
+    pub signup_allowed: Vec<String>,
+    /// Reverse proxies in front of the server that each append to `X-Forwarded-For`. 0: the
+    /// header is ignored and the peer address counts.
+    pub trusted_proxy_hops: usize,
+    pub auth_limits: AuthLimits,
+    /// `SUPPORT_EMAIL`: where people reach whoever runs the server. Without it the privacy,
+    /// support and account deletion pages are not published (`public_pages`).
+    pub support_email: Option<String>,
+    /// `OPERATOR_NAME`: who those pages name as running it.
+    pub operator_name: Option<String>,
+    /// `BACKUP_KEEP_DAYS`: how long the deployment keeps its backups, for those pages to say.
+    pub backup_keep_days: Option<u32>,
+    /// `REVIEW_EMAIL`, `REVIEW_CODE`, `REVIEW_WORKSPACE`: the store reviewers' way in
+    /// (`review`). Off unless all three are set.
+    pub review: Option<ReviewConfig>,
+    /// `SECRET_KEY`: derives the webhook secrets. Without it the GitHub integration is off.
+    pub secret_key: Option<String>,
+    /// `GITHUB_APP_*`: the GitHub App connections are made through. `None` without them.
+    pub github_app: Option<connectors::github::Settings>,
+    /// `TEMPORAL_ADDRESS` (`host:port`), `TEMPORAL_NAMESPACE`: where background workflows run.
+    /// `None`: connections and agent runs are recorded but wait.
+    pub temporal: Option<TemporalConfig>,
+    /// How often connections are reconciled; `SYNC_FLOOR_SECS` sets the longest wait.
+    pub sync_times: crate::integrations::SyncTimes,
+    /// `ANTHROPIC_API_KEY` (and `AI_MODEL`, `ANTHROPIC_API_URL`): the model agent runs use.
+    /// `None`: no runs; tools stay available over MCP.
+    pub model: Option<ModelConfig>,
+    /// `AI_MAX_*`: the most a workspace can set each limit of its agents to (`ai::limits`).
+    pub ai_ceilings: crate::ai::limits::Ceilings,
+    /// `OPERATOR_ALERT_EMAIL`: who is mailed when background work stops moving.
+    pub alert_email: Option<String>,
+    /// `READ_CACHE_MB`, in bytes: how much memory the web API's copies of workspaces may take.
+    pub read_cache_bytes: usize,
+    /// `READ_CACHE_WARM`: how many of the workspaces changed last are loaded at start.
+    pub read_cache_warm: usize,
+    /// `APPLE_APP_IDS`: `TEAMID.bundle.id` of the apps that may open this server's links.
+    pub apple_apps: Vec<String>,
+    /// `ANDROID_APP_CERTS`: Android packages and the SHA-256 fingerprints of their signing
+    /// certificates, written `package=AA:BB:…`.
+    pub android_apps: Vec<(String, Vec<String>)>,
+    /// `APNS_KEY` (the `.p8` file in base64), `APNS_KEY_ID`, `APNS_TEAM_ID` and `APNS_TOPIC`:
+    /// push to iPhones. `None` without a key.
+    pub apns: Option<ApnsConfig>,
+    /// `FCM_SERVICE_ACCOUNT` (the Firebase service account file in base64): push to Android.
+    pub fcm: Option<FcmConfig>,
+    /// `MIN_IOS_APP`, `MIN_ANDROID_APP`: the oldest versions of the phone apps still answered.
+    pub min_apps: MinApps,
+    /// `WEBHOOK_BIND_ADDR`: a second listener that serves only the webhooks.
+    pub webhook_bind_addr: Option<String>,
+    /// `WEBHOOK_PUBLIC_URL`: where webhook senders reach this server, when not `PUBLIC_URL`.
+    pub webhook_public_url: Option<String>,
+    /// `WEBHOOK_ALLOW_PRIVATE`: let outgoing webhooks call plain HTTP and addresses of the
+    /// server's own networks.
+    pub webhook_allow_private: bool,
+}
+
+/// The model agents run on.
+#[derive(Clone)]
+pub struct ModelConfig {
+    pub api_key: String,
+    /// `https://api.anthropic.com`, or a stand-in.
+    pub api_url: String,
+    pub model: String,
+}
+
+/// The model asked for unless `AI_MODEL` says otherwise.
+pub const DEFAULT_MODEL: &str = "claude-opus-5-5";
+
+impl std::fmt::Debug for ModelConfig {
+    /// Without the key.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ModelConfig")
+            .field("api_url", &self.api_url)
+            .field("model", &self.model)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Where Temporal is.
+#[derive(Clone, Debug)]
+pub struct TemporalConfig {
+    pub address: String,
+    pub namespace: String,
+    /// `TEMPORAL_TASK_QUEUE`: the queue server and worker meet on (tests use their own).
+    pub task_queue: String,
+}
+
+/// The app's settings from `GITHUB_APP_*`; `None` unless any of them is set.
+fn github_app(var: &impl Fn(&str) -> Option<String>) -> Option<connectors::github::Settings> {
+    let value = |name: &str| var(name).unwrap_or_default();
+    let names = [
+        "GITHUB_APP_ID",
+        "GITHUB_APP_SLUG",
+        "GITHUB_APP_PRIVATE_KEY",
+        "GITHUB_APP_WEBHOOK_SECRET",
+        "GITHUB_APP_CLIENT_ID",
+        "GITHUB_APP_CLIENT_SECRET",
+    ];
+    if names.iter().all(|name| var(name).is_none()) {
+        return None;
+    }
+    Some(connectors::github::Settings {
+        app_id: value("GITHUB_APP_ID"),
+        slug: value("GITHUB_APP_SLUG"),
+        private_key: var("GITHUB_APP_PRIVATE_KEY")
+            .map(|key| decoded("GITHUB_APP_PRIVATE_KEY", &key))
+            .unwrap_or_default(),
+        webhook_secret: value("GITHUB_APP_WEBHOOK_SECRET"),
+        client_id: value("GITHUB_APP_CLIENT_ID"),
+        client_secret: value("GITHUB_APP_CLIENT_SECRET"),
+        api_url: var("GITHUB_API_URL").unwrap_or_else(|| "https://api.github.com".into()),
+        web_url: var("GITHUB_WEB_URL").unwrap_or_else(|| "https://github.com".into()),
+    })
+}
+
+/// The oldest installed apps still answered; none: every version is.
+#[derive(Clone, Debug, Default)]
+pub struct MinApps {
+    pub ios: Option<AppVersion>,
+    pub android: Option<AppVersion>,
+}
+
+/// A released version such as `1.4.0`; `1.4` is the same one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct AppVersion([u32; 3]);
+
+impl AppVersion {
+    pub fn parse(text: &str) -> Option<Self> {
+        let mut numbers = [0; 3];
+        let mut parts = text.trim().split('.');
+        for (at, part) in parts.by_ref().take(3).enumerate() {
+            numbers[at] = part.parse().ok()?;
+        }
+        parts.next().is_none().then_some(Self(numbers))
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct S3Config {
+    pub endpoint: String,
+    pub access_key: String,
+    pub secret_key: String,
+    pub bucket: String,
+}
+
+/// How the connection to the mail server is protected.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SmtpTls {
+    /// Plain connection upgraded with STARTTLS; fails when the server does not offer it.
+    StartTls,
+    /// TLS from the first byte (port 465).
+    Implicit,
+    /// No encryption: only for a local catcher such as mailpit.
+    None,
+}
+
+#[derive(Clone, Debug)]
+pub struct SmtpConfig {
+    pub host: String,
+    pub port: u16,
+    pub tls: SmtpTls,
+    pub username: Option<String>,
+    pub password: Option<String>,
+    /// `From:` of every mail, e.g. `Tracklet <no-reply@example.com>`.
+    pub from: String,
+    /// Extra PEM root certificate of a mail server with a private certificate.
+    pub ca_file: Option<PathBuf>,
+}
+
+/// Requests allowed per window on the endpoints that need no session.
+#[derive(Clone, Copy, Debug)]
+pub struct AuthLimits {
+    pub window_secs: u32,
+    /// Sign-in mails per email address.
+    pub mail_per_email: u32,
+    /// Sign-in mails requested from one client address.
+    pub mail_per_ip: u32,
+    /// Code attempts for one email address.
+    pub verify_per_email: u32,
+    /// Attempts with a six digit code for one email address in a day.
+    pub digit_guesses_per_day: u32,
+    /// Code and link attempts from one client address.
+    pub verify_per_ip: u32,
+}
+
+impl Default for AuthLimits {
+    fn default() -> Self {
+        AuthLimits {
+            window_secs: 15 * 60,
+            mail_per_email: 5,
+            mail_per_ip: 20,
+            verify_per_email: 15,
+            digit_guesses_per_day: 20,
+            verify_per_ip: 40,
+        }
+    }
+}
+
+/// Shortest `SECRET_KEY` accepted.
+pub const MIN_SECRET_KEY: usize = 32;
+
+pub const DEFAULT_MAIL_FROM: &str = "Tracklet <no-reply@tracklet.local>";
+
+/// Comma or space separated values.
+fn list(value: Option<String>) -> Vec<String> {
+    value
+        .map(|v| {
+            v.split([',', ' ', ';'])
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// The version in `value`. A server asked to refuse old apps must not start refusing none of
+/// them because the number was mistyped.
+fn min_app(name: &str, value: Option<String>) -> Option<AppVersion> {
+    let value = value.filter(|v| !v.trim().is_empty())?;
+    let version = AppVersion::parse(&value);
+    assert!(
+        version.is_some(),
+        "{name}={value} is not a version like 1.4.0"
+    );
+    version
+}
+
+/// `package=fingerprint` entries, gathered by package; entries without a `=` are left out.
+fn android_apps(entries: &[String]) -> Vec<(String, Vec<String>)> {
+    let mut apps: Vec<(String, Vec<String>)> = vec![];
+    for (package, fingerprint) in entries.iter().filter_map(|e| e.split_once('=')) {
+        let fingerprint = fingerprint.to_ascii_uppercase();
+        match apps.iter_mut().find(|(p, _)| p == package) {
+            Some((_, known)) => known.push(fingerprint),
+            None => apps.push((package.to_string(), vec![fingerprint])),
+        }
+    }
+    apps
+}
+
+fn parse_num<T: std::str::FromStr>(v: Option<String>, default: T) -> T {
+    v.and_then(|p| p.trim().parse().ok()).unwrap_or(default)
+}
+
+/// A key file given in base64, as an environment variable holds one. Text that is none reads as
+/// empty, which the start then refuses by name.
+fn decoded(name: &str, value: &str) -> String {
+    let compact: String = value.split_whitespace().collect();
+    base64::engine::general_purpose::STANDARD
+        .decode(compact)
+        .ok()
+        .and_then(|bytes| String::from_utf8(bytes).ok())
+        .unwrap_or_else(|| {
+            tracing::error!("{name} is not a file in base64");
+            String::new()
+        })
+}
+
+fn flag(v: Option<String>) -> bool {
+    v.is_some_and(|v| v == "1" || v == "true")
+}
+
+impl Config {
+    /// Secrets and endpoints come from the environment only.
+    pub fn from_env() -> Config {
+        Config::from_vars(|k| env::var(k).ok())
+    }
+
+    /// Settings as `get` answers them (empty values count as unset).
+    pub fn from_vars(get: impl Fn(&str) -> Option<String>) -> Config {
+        let var = |k: &str| get(k).filter(|v| !v.is_empty());
+        let dev_auth = flag(var("DEV_AUTH"));
+        let smtp_port: u16 = parse_num(var("SMTP_PORT"), 1025);
+        let default_bind = if dev_auth {
+            "127.0.0.1:8080"
+        } else {
+            "0.0.0.0:8080"
+        };
+        let limits = AuthLimits::default();
+        Config {
+            database_url: var("DATABASE_URL")
+                .unwrap_or_else(|| "postgres://tracklet:tracklet@localhost:5432/tracklet".into()),
+            nats_url: var("NATS_URL"),
+            bind_addr: var("BIND_ADDR").unwrap_or_else(|| default_bind.into()),
+            public_url: var("PUBLIC_URL")
+                .unwrap_or_else(|| "http://localhost:8080".into())
+                .trim_end_matches('/')
+                .to_string(),
+            smtp: SmtpConfig {
+                host: var("SMTP_HOST").unwrap_or_else(|| "localhost".into()),
+                port: smtp_port,
+                tls: match var("SMTP_TLS").as_deref() {
+                    Some("starttls") => SmtpTls::StartTls,
+                    Some("tls") => SmtpTls::Implicit,
+                    Some("none") => SmtpTls::None,
+                    // `auto` and anything else: the port says it; unknown ports stay encrypted.
+                    _ => match smtp_port {
+                        465 => SmtpTls::Implicit,
+                        25 | 1025
+                            if var("SMTP_USERNAME").is_none()
+                                && is_local_mail_host(var("SMTP_HOST").as_deref()) =>
+                        {
+                            SmtpTls::None
+                        }
+                        _ => SmtpTls::StartTls,
+                    },
+                },
+                username: var("SMTP_USERNAME"),
+                password: var("SMTP_PASSWORD"),
+                from: var("SMTP_FROM").unwrap_or_else(|| DEFAULT_MAIL_FROM.into()),
+                ca_file: var("SMTP_CA_FILE").map(PathBuf::from),
+            },
+            s3: var("S3_ENDPOINT").map(|endpoint| S3Config {
+                endpoint,
+                access_key: var("S3_ACCESS_KEY").unwrap_or_default(),
+                secret_key: var("S3_SECRET_KEY").unwrap_or_default(),
+                bucket: var("S3_BUCKET").unwrap_or_else(|| "tracklet".into()),
+            }),
+            s3_public_endpoint: var("S3_PUBLIC_ENDPOINT"),
+            retention_days: parse_num(var("RETENTION_DAYS"), 30),
+            read_cache_bytes: parse_num::<usize>(var("READ_CACHE_MB"), 256)
+                .saturating_mul(1024 * 1024),
+            read_cache_warm: parse_num(var("READ_CACHE_WARM"), 0),
+            dev_auth,
+            dev_auth_allow_public_bind: flag(var("DEV_AUTH_ALLOW_PUBLIC_BIND")),
+            instance_id: var("INSTANCE_ID").unwrap_or_else(|| "local".into()),
+            rate_limit_per_sec: parse_num(var("RATE_LIMIT_PER_SEC"), 500.0),
+            signup_allowed: var("SIGNUP_ALLOWED")
+                .map(|v| {
+                    v.split([',', ' ', ';'])
+                        .map(|s| s.trim().to_lowercase())
+                        .filter(|s| !s.is_empty())
+                        .collect()
+                })
+                .unwrap_or_default(),
+            trusted_proxy_hops: parse_num(var("TRUSTED_PROXY_HOPS"), 0),
+            auth_limits: AuthLimits {
+                window_secs: parse_num(var("AUTH_WINDOW_SECS"), limits.window_secs).max(1),
+                mail_per_email: parse_num(var("AUTH_MAIL_PER_EMAIL"), limits.mail_per_email),
+                mail_per_ip: parse_num(var("AUTH_MAIL_PER_IP"), limits.mail_per_ip),
+                verify_per_email: parse_num(var("AUTH_VERIFY_PER_EMAIL"), limits.verify_per_email),
+                digit_guesses_per_day: parse_num(
+                    var("AUTH_DIGIT_GUESSES_PER_DAY"),
+                    limits.digit_guesses_per_day,
+                ),
+                verify_per_ip: parse_num(var("AUTH_VERIFY_PER_IP"), limits.verify_per_ip),
+            },
+            support_email: var("SUPPORT_EMAIL").map(|v| v.trim().to_string()),
+            operator_name: var("OPERATOR_NAME"),
+            backup_keep_days: var("BACKUP_KEEP_DAYS").and_then(|v| v.parse().ok()),
+            review: ReviewConfig::read(&var),
+            secret_key: var("SECRET_KEY"),
+            github_app: github_app(&var),
+            temporal: var("TEMPORAL_ADDRESS").map(|address| TemporalConfig {
+                address,
+                namespace: var("TEMPORAL_NAMESPACE").unwrap_or_else(|| "tracklet".into()),
+                task_queue: var("TEMPORAL_TASK_QUEUE")
+                    .unwrap_or_else(|| crate::integrations::contract::TASK_QUEUE.into()),
+            }),
+            sync_times: crate::integrations::SyncTimes::with_floor(
+                var("SYNC_FLOOR_SECS").and_then(|v| v.parse().ok()),
+            ),
+            model: var("ANTHROPIC_API_KEY").map(|api_key| ModelConfig {
+                api_key,
+                api_url: var("ANTHROPIC_API_URL")
+                    .unwrap_or_else(|| "https://api.anthropic.com".into())
+                    .trim_end_matches('/')
+                    .to_string(),
+                model: var("AI_MODEL").unwrap_or_else(|| DEFAULT_MODEL.into()),
+            }),
+            ai_ceilings: crate::ai::limits::Ceilings::from_vars(&var),
+            alert_email: var("OPERATOR_ALERT_EMAIL").map(|v| v.trim().to_string()),
+            apns: var("APNS_KEY").map(|key| ApnsConfig {
+                key: decoded("APNS_KEY", &key),
+                key_id: var("APNS_KEY_ID").unwrap_or_default(),
+                team_id: var("APNS_TEAM_ID").unwrap_or_default(),
+                topic: var("APNS_TOPIC").unwrap_or_else(|| "app.tavren.tracklet".into()),
+            }),
+            fcm: var("FCM_SERVICE_ACCOUNT").map(|account| FcmConfig {
+                account: decoded("FCM_SERVICE_ACCOUNT", &account),
+            }),
+            min_apps: MinApps {
+                ios: min_app("MIN_IOS_APP", var("MIN_IOS_APP")),
+                android: min_app("MIN_ANDROID_APP", var("MIN_ANDROID_APP")),
+            },
+            webhook_bind_addr: var("WEBHOOK_BIND_ADDR"),
+            webhook_public_url: var("WEBHOOK_PUBLIC_URL")
+                .map(|u| u.trim_end_matches('/').to_string()),
+            webhook_allow_private: flag(var("WEBHOOK_ALLOW_PRIVATE")),
+            apple_apps: list(var("APPLE_APP_IDS")),
+            android_apps: android_apps(&list(var("ANDROID_APP_CERTS"))),
+        }
+    }
+
+    /// Refuse settings that would run an unsafe server. Called before anything listens.
+    pub fn validate(&self) -> Result<(), String> {
+        if self.dev_auth && !self.dev_auth_allow_public_bind && !is_loopback_bind(&self.bind_addr) {
+            return Err(format!(
+                "refusing to start: DEV_AUTH signs anyone in without a password and BIND_ADDR={} \
+                 is reachable from other machines. Unset DEV_AUTH, or set BIND_ADDR=127.0.0.1:<port>. \
+                 Only when the port is not reachable from outside (a container published on the \
+                 host's loopback) set DEV_AUTH_ALLOW_PUBLIC_BIND=1.",
+                self.bind_addr
+            ));
+        }
+        if let Some(apns) = &self.apns
+            && (apns.key_id.is_empty() || apns.team_id.is_empty())
+        {
+            return Err("APNS_KEY needs APNS_KEY_ID and APNS_TEAM_ID".into());
+        }
+        if self
+            .support_email
+            .as_deref()
+            .is_some_and(|mail| crate::auth::normalize_email(mail).is_none())
+        {
+            return Err("SUPPORT_EMAIL is not an address".into());
+        }
+        if let Some(review) = &self.review {
+            review.check()?;
+        }
+        if let Some(app) = &self.github_app {
+            let set = [
+                &app.app_id,
+                &app.slug,
+                &app.private_key,
+                &app.webhook_secret,
+                &app.client_id,
+                &app.client_secret,
+            ];
+            if set.iter().any(|v| v.is_empty()) {
+                return Err("set all six GITHUB_APP_ settings (the key in base64), or none".into());
+            }
+        }
+        if self.smtp.username.is_some() != self.smtp.password.is_some() {
+            return Err("set both SMTP_USERNAME and SMTP_PASSWORD, or neither".into());
+        }
+        if self.smtp.tls == SmtpTls::None && self.smtp.username.is_some() {
+            return Err(
+                "refusing to send the SMTP password unencrypted: remove SMTP_TLS=none".into(),
+            );
+        }
+        if self
+            .secret_key
+            .as_ref()
+            .is_some_and(|k| k.len() < MIN_SECRET_KEY)
+        {
+            return Err(format!(
+                "SECRET_KEY is too short: use at least {MIN_SECRET_KEY} random characters \
+                 (openssl rand -hex 32)"
+            ));
+        }
+        if self.webhook_bind_addr.as_ref() == Some(&self.bind_addr) {
+            return Err("WEBHOOK_BIND_ADDR must differ from BIND_ADDR".into());
+        }
+        self.smtp
+            .from
+            .parse::<lettre::message::Mailbox>()
+            .map_err(|e| format!("SMTP_FROM is not an address: {e}"))?;
+        Ok(())
+    }
+}
+
+/// A mail catcher on this machine or on a private container network (a bare host name).
+fn is_local_mail_host(host: Option<&str>) -> bool {
+    host.is_none_or(|h| h == "127.0.0.1" || h == "::1" || !h.contains('.'))
+}
+
+/// Every address `bind` stands for is a loopback address (unresolvable: not loopback).
+pub fn is_loopback_bind(bind: &str) -> bool {
+    bind.to_socket_addrs().is_ok_and(|addrs| {
+        let all: Vec<_> = addrs.collect();
+        !all.is_empty() && all.iter().all(|a| a.ip().to_canonical().is_loopback())
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn config(vars: &[(&str, &str)]) -> Config {
+        Config::from_vars(|k| {
+            vars.iter()
+                .find(|(n, _)| *n == k)
+                .map(|(_, v)| v.to_string())
+        })
+    }
+
+    #[test]
+    fn dev_auth_refuses_a_network_bind() {
+        for bind in ["0.0.0.0:8080", "[::]:8080", "192.168.1.10:8080", "nonsense"] {
+            let c = config(&[("DEV_AUTH", "1"), ("BIND_ADDR", bind)]);
+            assert!(c.validate().unwrap_err().contains("DEV_AUTH"), "{bind}");
+        }
+    }
+
+    #[test]
+    fn dev_auth_is_fine_on_loopback_or_with_the_override() {
+        for bind in ["127.0.0.1:8090", "[::1]:8090", "localhost:8080"] {
+            let c = config(&[("DEV_AUTH", "1"), ("BIND_ADDR", bind)]);
+            assert_eq!(c.validate(), Ok(()), "{bind}");
+        }
+        // Without BIND_ADDR a dev server listens on loopback only.
+        let c = config(&[("DEV_AUTH", "1")]);
+        assert_eq!(c.bind_addr, "127.0.0.1:8080");
+        assert_eq!(c.validate(), Ok(()));
+        let c = config(&[
+            ("DEV_AUTH", "1"),
+            ("BIND_ADDR", "0.0.0.0:8080"),
+            ("DEV_AUTH_ALLOW_PUBLIC_BIND", "1"),
+        ]);
+        assert_eq!(c.validate(), Ok(()));
+    }
+
+    #[test]
+    fn a_production_server_listens_everywhere_without_dev_auth() {
+        let c = config(&[]);
+        assert_eq!(c.bind_addr, "0.0.0.0:8080");
+        assert!(!c.dev_auth);
+        assert_eq!(c.validate(), Ok(()));
+    }
+
+    #[test]
+    fn smtp_tls_follows_the_port_unless_set() {
+        let tls = |vars: &[(&str, &str)]| config(vars).smtp.tls;
+        assert_eq!(tls(&[]), SmtpTls::None, "local mailpit");
+        assert_eq!(tls(&[("SMTP_HOST", "mailpit")]), SmtpTls::None);
+        let host = ("SMTP_HOST", "smtp.example.com");
+        assert_eq!(tls(&[host, ("SMTP_PORT", "587")]), SmtpTls::StartTls);
+        assert_eq!(tls(&[host, ("SMTP_PORT", "465")]), SmtpTls::Implicit);
+        assert_eq!(tls(&[host, ("SMTP_PORT", "25")]), SmtpTls::StartTls);
+        assert_eq!(tls(&[host]), SmtpTls::StartTls);
+        assert_eq!(
+            tls(&[host, ("SMTP_PORT", "2525"), ("SMTP_TLS", "tls")]),
+            SmtpTls::Implicit
+        );
+        // Credentials are never left to a guess.
+        assert_eq!(tls(&[("SMTP_USERNAME", "u")]), SmtpTls::StartTls);
+    }
+
+    #[test]
+    fn smtp_credentials_must_be_complete_and_encrypted() {
+        let half = config(&[("SMTP_USERNAME", "u")]);
+        assert!(half.validate().unwrap_err().contains("SMTP_PASSWORD"));
+        let clear = config(&[
+            ("SMTP_USERNAME", "u"),
+            ("SMTP_PASSWORD", "p"),
+            ("SMTP_TLS", "none"),
+        ]);
+        assert!(clear.validate().unwrap_err().contains("unencrypted"));
+        let bad = config(&[("SMTP_FROM", "not an address")]);
+        assert!(bad.validate().unwrap_err().contains("SMTP_FROM"));
+    }
+
+    #[test]
+    fn the_webhook_key_must_be_long_and_its_listener_its_own() {
+        let short = config(&[("SECRET_KEY", "short")]);
+        assert!(short.validate().unwrap_err().contains("SECRET_KEY"));
+        let long = "k".repeat(MIN_SECRET_KEY);
+        let dev = config(&[
+            ("DEV_AUTH", "1"),
+            ("SECRET_KEY", &long),
+            ("WEBHOOK_BIND_ADDR", "0.0.0.0:8091"),
+            ("WEBHOOK_PUBLIC_URL", "https://hooks.example.com/"),
+        ]);
+        assert_eq!(dev.validate(), Ok(()), "only webhooks listen publicly");
+        assert_eq!(
+            dev.webhook_public_url.as_deref(),
+            Some("https://hooks.example.com")
+        );
+        let same = config(&[("DEV_AUTH", "1"), ("WEBHOOK_BIND_ADDR", "127.0.0.1:8080")]);
+        assert!(same.validate().unwrap_err().contains("WEBHOOK_BIND_ADDR"));
+    }
+
+    #[test]
+    fn signup_list_is_normalised() {
+        let c = config(&[("SIGNUP_ALLOWED", " Ada@Example.com, @acme.test ;")]);
+        assert_eq!(c.signup_allowed, ["ada@example.com", "@acme.test"]);
+    }
+
+    #[test]
+    fn review_sign_in_is_off_unless_wholly_set_and_its_code_is_not_plain() {
+        let with = |code: Option<&'static str>, workspace: Option<&'static str>| {
+            Config::from_vars(move |k| match k {
+                "REVIEW_EMAIL" => Some(" Review@Example.test ".into()),
+                "REVIEW_CODE" => code.map(Into::into),
+                "REVIEW_WORKSPACE" => workspace.map(Into::into),
+                _ => None,
+            })
+        };
+        assert!(Config::from_vars(|_| None).review.is_none());
+        let review = with(Some("481920"), Some("demo")).review.unwrap();
+        assert_eq!(review.email, "review@example.test");
+        assert!(!format!("{review:?}").contains("481920"));
+        assert_eq!(review.check(), Ok(()));
+        assert!(with(Some("481920"), None).validate().is_err());
+        assert!(with(None, Some("demo")).validate().is_err());
+        for code in ["000000", "123456", "654321", "48192", "4819200", "48192a"] {
+            let refused = with(Some(code), Some("demo")).validate();
+            assert!(refused.is_err(), "{code}");
+        }
+    }
+}

@@ -1,0 +1,216 @@
+//! The pages anyone may read, which the app stores ask for: `/privacy`, `/support` and
+//! `/account-deletion`.
+//!
+//! They speak for whoever runs the server, who is reached at `SUPPORT_EMAIL`; without it there is
+//! nobody to name and the pages only say they are not published. What they state is what this
+//! program does: a change to what is kept, sent or erased is made here too.
+//! Owns: `routes`. Not allowed: database access.
+use crate::{config::Config, state::AppState};
+use axum::{
+    Router,
+    extract::State,
+    http::{HeaderName, StatusCode, header},
+    response::IntoResponse,
+    routing::get,
+};
+use base64::Engine as _;
+use sha2::{Digest, Sha256};
+
+/// When the wording below last changed.
+const UPDATED: &str = "28 November 2026";
+/// Added to the privacy page of a server whose members can ask an agent to act.
+const AGENT_KEPT: &str = "<li>What agents did for you (each action), and what you asked a run to \
+do and what was said back, which is deleted after 90 days.</li>";
+const AGENT_SENT: &str = "<li>If a member asks the agent to do something, the request and what the \
+agent reads to do it (issues, and the titles and descriptions of pull requests) are sent to \
+Anthropic, which runs the model.</li>";
+const STYLE: &str = "body{font:16px/1.6 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;\
+margin:0;padding:32px 20px 64px;background:#fff;color:#1c1d21}main{max-width:640px;margin:0 auto}\
+h1{font-size:26px;line-height:1.25}h2{font-size:18px;margin-top:32px}a{color:#4a4fc4}\
+p.small{color:#62666d;font-size:14px}\
+@media (prefers-color-scheme:dark){body{background:#101113;color:#e6e8eb}a{color:#a5a9f5}\
+p.small{color:#a3a9b1}}";
+
+#[derive(Clone, Copy)]
+enum Page {
+    Privacy,
+    Support,
+    Deletion,
+}
+
+pub fn routes() -> Router<AppState> {
+    let page =
+        |page: Page| get(move |State(st): State<AppState>| async move { serve(&st.cfg, page) });
+    Router::new()
+        .route("/privacy", page(Page::Privacy))
+        .route("/support", page(Page::Support))
+        .route("/account-deletion", page(Page::Deletion))
+}
+
+fn escaped(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+/// Who runs the server, as the pages name and reach them.
+struct Operator {
+    name: String,
+    mail: String,
+    host: String,
+}
+
+fn serve(cfg: &Config, page: Page) -> impl IntoResponse + use<> {
+    let Some(mail) = &cfg.support_email else {
+        let body = "<p>Whoever runs this server has not published this page.</p>";
+        return respond(StatusCode::NOT_FOUND, "Not published", body);
+    };
+    let host = cfg.public_url.split("://").last().unwrap_or_default();
+    let operator = Operator {
+        name: cfg.operator_name.as_deref().map_or_else(
+            || "The person or organisation who runs this server".into(),
+            escaped,
+        ),
+        mail: escaped(mail),
+        host: escaped(host.trim_end_matches('/')),
+    };
+    let (title, body) = match page {
+        Page::Privacy => ("Privacy policy", privacy(cfg, &operator)),
+        Page::Support => ("Help and support", support(&operator)),
+        Page::Deletion => ("Deleting your account", deletion(cfg, &operator)),
+    };
+    respond(StatusCode::OK, title, &body)
+}
+
+fn contact(operator: &Operator) -> String {
+    let mail = &operator.mail;
+    format!("<a href=\"mailto:{mail}\">{mail}</a>")
+}
+
+fn backups(cfg: &Config) -> String {
+    match cfg.backup_keep_days {
+        Some(days) => format!(
+            "Backups made by the server are deleted after {days} days; a copy kept elsewhere by \
+             whoever runs the server may last longer."
+        ),
+        None => "Backups of the server may hold it for longer, until they are deleted.".into(),
+    }
+}
+
+fn privacy(cfg: &Config, operator: &Operator) -> String {
+    let Operator { name, host, .. } = operator;
+    let contact = contact(operator);
+    let retention = cfg.retention_days;
+    let backups = backups(cfg);
+    // Said only where it happens.
+    let (kept, sent) = if cfg.model.is_some() {
+        (AGENT_KEPT, AGENT_SENT)
+    } else {
+        ("", "")
+    };
+    format!(
+        "<p>Tracklet is a tool for planning work. This policy covers the Tracklet server at \
+{host} and the desktop, browser and phone apps when they are signed in to it. {name} decides what \
+this server holds and answers for it: {contact}.</p>\
+<h2>What the server keeps</h2><ul>\
+<li>Your email address and name, to sign you in and to show who did what.</li>\
+<li>What you and others write or attach in your workspaces: issues, comments, documents, \
+projects, files and photos, and the history of changes to them.</li>\
+<li>Your signed-in devices (their name and when they were last used) and the keys you make for \
+other tools.</li>\
+<li>If you turn notifications on, the token Apple or Google gives your phone, and what you chose \
+to be told.</li>\
+<li>To slow down guessing at sign-in codes, counts of attempts by network address and by email \
+address, removed within two days. Sign-in codes are kept as hashes and expire after 15 minutes.\
+</li>{kept}</ul>\
+<h2>Who sees it</h2><p>Members of a workspace see what is in it, within the teams they may read. \
+Tools that a member connects with a key can read what that key allows. Whoever runs the server can \
+read what it holds. Nothing is sold, and neither the server nor the apps contain advertising or \
+analytics that follow you.</p>\
+<h2>What leaves the server</h2><ul>\
+<li>Sign-in, invitation and notification emails pass through the mail provider the server \
+uses.</li>\
+<li>A phone notification, with its title and text, passes through Apple or Google. An Android app \
+built with notifications includes Firebase Messaging, which registers the installation with \
+Google.</li>\
+<li>A workspace's administrators may connect it to other services (such as GitHub or a web \
+address of theirs), which then receive what the connection sends.</li>{sent}</ul>\
+<h2>On your device</h2><p>The apps keep a copy of what you have opened so that they work without a \
+network. Signing out removes it. The phone apps use the camera or your photos only when you choose \
+to attach one.</p>\
+<h2>How long it is kept</h2><p>Content stays until it is deleted in the workspace or the workspace \
+is. The log that apps catch up from is shortened after about {retention} days. {backups}</p>\
+<h2>Your choices</h2><p>You may ask to see, correct, export or delete what concerns you: write to \
+{contact}. <a href=\"account-deletion\">Deleting your account</a> says what that removes. The \
+connection between the apps and the server is encrypted (HTTPS).</p>\
+<p class=\"small\">Last changed {UPDATED}.</p>"
+    )
+}
+
+fn support(operator: &Operator) -> String {
+    let Operator { name, host, .. } = operator;
+    let contact = contact(operator);
+    format!(
+        "<p>For help with Tracklet on {host}, write to {contact}. {name} runs this server and \
+answers.</p>\
+<h2>Signing in</h2><p>Enter your email address and the code mailed to it, or open the link in that \
+mail on the same device. A code lasts 15 minutes. If nothing arrives, look in the junk folder; \
+a server may be open to invited people only.</p>\
+<h2>Using another server</h2><p>The phone apps name their server on the sign-in screen: tap it to \
+enter the address of yours.</p>\
+<h2>Notifications</h2><p>Turn them on from the inbox or the settings, and choose there what you \
+are told. They also need to be allowed in the phone's own settings.</p>\
+<h2>Your data</h2><p><a href=\"privacy\">Privacy policy</a> · \
+<a href=\"account-deletion\">Deleting your account</a></p>"
+    )
+}
+
+fn deletion(cfg: &Config, operator: &Operator) -> String {
+    let Operator { host, .. } = operator;
+    let contact = contact(operator);
+    let deleted = crate::erase::DELETED_NAME;
+    let backups = backups(cfg);
+    format!(
+        "<p>To delete your Tracklet account on {host}, write to {contact} from the address you \
+sign in with and ask for it to be deleted. You do not need the app.</p>\
+<h2>What is deleted</h2><ul><li>The account, your name and email address.</li>\
+<li>Every signed-in device, key and registered phone.</li>\
+<li>Sign-in mails and invitations to your address.</li>\
+<li>Your memberships, notifications, favorites, drafts, reminders, settings and private views.</li>\
+</ul>\
+<h2>What stays</h2><p>Issues, comments, documents and files you added where others read them stay \
+in the workspace, shown as written by \"{deleted}\". Ask if something among them should go too. If \
+you are the only owner of a workspace, another owner is needed first, or the workspace is dealt \
+with at your request.</p>\
+<h2>Copies</h2><p>The log of changes keeps what it recorded until it is shortened. {backups}</p>\
+<p class=\"small\">Last changed {UPDATED}.</p>"
+    )
+}
+
+/// A page that loads nothing but its own style.
+fn respond(status: StatusCode, title: &str, body: &str) -> impl IntoResponse + use<> {
+    let page = format!(
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\
+<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
+<title>{title} · Tracklet</title><style>{STYLE}</style></head>\
+<body><main><h1>{title}</h1>{body}</main></body></html>"
+    );
+    let style = base64::engine::general_purpose::STANDARD.encode(Sha256::digest(STYLE.as_bytes()));
+    let policy = format!(
+        "default-src 'none'; style-src 'sha256-{style}'; base-uri 'none'; frame-ancestors 'none'"
+    );
+    (
+        status,
+        [
+            (header::CONTENT_TYPE, "text/html; charset=utf-8".to_string()),
+            (header::CONTENT_SECURITY_POLICY, policy),
+            (header::REFERRER_POLICY, "no-referrer".to_string()),
+            (
+                HeaderName::from_static("x-content-type-options"),
+                "nosniff".to_string(),
+            ),
+        ],
+        page,
+    )
+}
