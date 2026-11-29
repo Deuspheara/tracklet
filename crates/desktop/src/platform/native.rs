@@ -1,0 +1,82 @@
+//! The desktop side of `platform`: the real file system, tokio and SQLite.
+use std::path::Path;
+use std::sync::OnceLock;
+use uuid::Uuid;
+
+/// The file system.
+pub mod fs {
+    pub use std::fs::*;
+    use std::path::{Path, PathBuf};
+
+    pub fn is_file(path: &Path) -> bool {
+        path.is_file()
+    }
+
+    /// The entries of `dir`.
+    pub fn list(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
+        Ok(read_dir(dir)?.flatten().map(|e| e.path()).collect())
+    }
+}
+
+/// Where network requests run.
+pub type Io = tokio::runtime::Handle;
+/// The runtime of the account endpoints, which work from gpui's executor.
+pub type ApiRuntime = tokio::runtime::Runtime;
+/// The local database of one workspace, and a cloneable handle to it.
+pub type Store = store_sqlite::SqliteStore;
+pub type StoreHandle = store_sqlite::SqliteHandle;
+
+pub fn api_runtime() -> &'static ApiRuntime {
+    static RT: OnceLock<tokio::runtime::Runtime> = OnceLock::new();
+    RT.get_or_init(|| {
+        tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .thread_name("tracklet-api")
+            .enable_all()
+            .build()
+            .expect("api runtime")
+    })
+}
+
+pub async fn open_store(path: &Path, workspace: Uuid) -> Result<Store, String> {
+    Store::open(path, workspace).map_err(|e| e.to_string())
+}
+
+/// The server named by the environment.
+pub fn configured_server() -> Option<String> {
+    std::env::var("TRACKLET_URL").ok()
+}
+
+/// The file system, for background tasks.
+pub use tokio::fs as async_fs;
+
+/// The link to hand to someone for `tracklet://` link `link`: the desktop shares it as it is.
+pub fn share_link(link: String) -> String {
+    link
+}
+
+/// `text` as typed or pasted by someone, in the `tracklet://` form the app reads.
+pub fn incoming_link(text: &str) -> String {
+    text.to_string()
+}
+
+/// The browser keeps an opened invitation across its tabs; the desktop's queue is enough.
+pub fn forget_invite() {}
+
+/// Whether the person is looking at the app.
+pub fn focused(cx: &gpui::App) -> bool {
+    cx.active_window().is_some()
+}
+
+/// The system asks by itself when the first banner is shown.
+pub fn ask_notification_permission() {}
+
+/// Whether shortcuts are the Mac's.
+pub fn is_mac() -> bool {
+    cfg!(target_os = "macos")
+}
+
+/// Whether the app is used by touch.
+pub fn touch_screen() -> bool {
+    false
+}

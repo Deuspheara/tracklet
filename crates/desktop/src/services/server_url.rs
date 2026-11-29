@@ -1,0 +1,110 @@
+//! The server address a person types: normalised, and refused when it would send the session
+//! token unencrypted to another machine.
+//!
+//! Owns: `DEFAULT_SERVER`, `normalize`, `is_local`, `host_of`. Pure functions.
+//! Not allowed: gpui, state access.
+
+/// The development server of this machine.
+pub const DEFAULT_SERVER: &str = "http://localhost:8080";
+
+/// Host (with port) of a normalised address.
+pub fn host_of(url: &str) -> &str {
+    let rest = url.split_once("://").map_or(url, |(_, r)| r);
+    rest.split(['/', '?', '#']).next().unwrap_or(rest)
+}
+
+/// The host name alone: no port, no brackets.
+fn name_of(url: &str) -> &str {
+    let host = host_of(url);
+    match host.strip_prefix('[') {
+        Some(v6) => v6.split(']').next().unwrap_or(v6),
+        None => host.rsplit_once(':').map_or(host, |(h, _)| h),
+    }
+}
+
+/// The address is this machine's.
+pub fn is_local(url: &str) -> bool {
+    let name = name_of(url);
+    name.eq_ignore_ascii_case("localhost")
+        || name
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback())
+}
+
+/// `tracklet.example.com` -> `https://tracklet.example.com`; a bare local host gets `http`.
+pub fn normalize(typed: &str) -> Result<String, &'static str> {
+    const FULL: &str = "Enter a full URL, https://...";
+    let s = typed.trim().trim_end_matches('/');
+    if s.is_empty() || s.contains(char::is_whitespace) || s.contains(['?', '#', '@', '\\']) {
+        return Err(FULL);
+    }
+    let (scheme, rest) = match s.split_once("://") {
+        Some((scheme, rest)) => (Some(scheme.to_ascii_lowercase()), rest),
+        None => (None, s),
+    };
+    if name_of(rest).is_empty() || rest.starts_with('/') {
+        return Err(FULL);
+    }
+    match scheme.as_deref() {
+        Some("https") => Ok(format!("https://{rest}")),
+        Some("http") if is_local(rest) => Ok(format!("http://{rest}")),
+        Some("http") => Err("Use https:// (plain http is only for this computer)."),
+        Some(_) => Err(FULL),
+        None if is_local(rest) => Ok(format!("http://{rest}")),
+        // A single word is more likely a typo than a host name.
+        None if name_of(rest).contains('.') => Ok(format!("https://{rest}")),
+        None => Err(FULL),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn addresses_are_completed_and_trimmed() {
+        for (typed, want) in [
+            (" https://t.example.com/ ", "https://t.example.com"),
+            ("t.example.com", "https://t.example.com"),
+            ("HTTPS://t.example.com:8443", "https://t.example.com:8443"),
+            ("localhost:8090", "http://localhost:8090"),
+            ("http://127.0.0.1:8080", "http://127.0.0.1:8080"),
+            ("http://[::1]:8080", "http://[::1]:8080"),
+            (
+                "https://example.com/tracklet",
+                "https://example.com/tracklet",
+            ),
+        ] {
+            assert_eq!(normalize(typed).as_deref(), Ok(want), "{typed}");
+        }
+    }
+
+    #[test]
+    fn plain_http_to_another_machine_and_nonsense_are_refused() {
+        for bad in [
+            "",
+            "tracklet",
+            "ftp://t.example.com",
+            "https://",
+            "http://t.example.com",
+            "http://localhost.evil.example",
+            "http://192.168.1.4:8080",
+            "https://user@evil.example",
+            "https://a b.example",
+            "https:///path",
+        ] {
+            assert!(normalize(bad).is_err(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn local_is_about_the_host_only() {
+        assert!(is_local(DEFAULT_SERVER));
+        assert!(!is_local("https://localhost.example.com"));
+        assert!(!is_local("https://example.com/127.0.0.1"));
+        assert_eq!(
+            host_of("https://t.example.com:8443/x"),
+            "t.example.com:8443"
+        );
+    }
+}
