@@ -1,11 +1,12 @@
 //! How what agents ask, do and may use is said and typed: the same words as the web app
-//! (`apps/web/src/features/settings/agents`).
+//! (`apps/web/src/features/settings/agents`). Used by the agent screen and the agent actions
+//! page.
 //!
 //! Owns: `LimitKind`, `LIMITS`, `dollars`, `cost`, `typed`, `said`, `read`, `explain`,
-//! `bounds`, `reason`, `status_word`, `run_word`, `usage`, `batch_offer`, `until`.
+//! `bounds`, `reason`, `sentence`, `status_word`, `run_word`, `usage`, `batch_offer`, `until`.
 //! Pure functions.
 //! Not allowed: gpui, state access.
-use crate::services::api_ai::{AgentRules, Approval, Limit, Run, RunDetail, going};
+use crate::services::api_ai::{Approval, Limit, RunDetail, going};
 
 /// How a limit is listed.
 pub struct LimitKind {
@@ -181,8 +182,8 @@ pub fn explain(kind: &LimitKind, limit: &Limit) -> String {
 }
 
 /// What bounds a run, in one sentence; empty when the server says nothing of it.
-pub fn bounds(rules: &AgentRules) -> String {
-    let of = |key| rules.limit(key).map(|l| l.value);
+pub fn bounds(limits: &[Limit]) -> String {
+    let of = |key| limits.iter().find(|l| l.key == key).map(|l| l.value);
     let (Some(minutes), Some(cents)) = (of("run_minutes"), of("run_cost_cents")) else {
         return String::new();
     };
@@ -248,14 +249,23 @@ pub fn status_word(status: &str) -> &str {
 }
 
 /// Where a run stands: a run a limit ended says so rather than "Failed".
-pub fn run_word(run: &Run) -> &str {
-    match run.stopped_by.as_deref() {
+pub fn run_word<'a>(status: &'a str, stopped_by: Option<&str>) -> &'a str {
+    match stopped_by {
         Some("run_turns") => "Stopped at the turn limit",
         Some("run_tokens") => "Stopped at the token limit",
         Some("run_cost_cents") => "Stopped at the money limit",
         Some("run_minutes") => "Stopped at the time limit",
         Some("day_tokens") => "Stopped at the day\u{2019}s token limit",
-        _ => status_word(&run.status),
+        _ => status_word(status),
+    }
+}
+
+/// The server's reasons start in lower case, to be read after other words. Alone, they do not.
+pub fn sentence(text: &str) -> String {
+    let mut letters = text.chars();
+    match letters.next() {
+        Some(first) => first.to_uppercase().chain(letters).collect(),
+        None => String::new(),
     }
 }
 

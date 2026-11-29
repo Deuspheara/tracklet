@@ -14,6 +14,7 @@ use web_time::Instant;
 mod a11y_tests;
 mod activity_tests;
 mod agent_actions_tests;
+mod agent_chat_tests;
 mod agent_tests;
 mod archive_tests;
 mod auth_typing_tests;

@@ -4,7 +4,9 @@
 //! Entry points: called by `render_agent_actions_page`.
 //! Depends on: `services::api_ai`, `words`.
 use super::super::*;
-use super::{meta, nothing, prose, since, trouble, words};
+use super::{meta, nothing, prose, since, trouble};
+use crate::screens::shared::agent_words as words;
+use crate::screens::shared::approval::ApprovalLook;
 use crate::services::api_ai::{AgentOverview, Approval, Call};
 use gpui::Div;
 
@@ -37,63 +39,18 @@ impl Tracklet {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let id = a.id;
-        let busy = self.settings.agents.pending.contains(&id);
-        let mut why = words::reason(a, display_now_ms());
-        if a.requested_for != self.me
-            && let Some(name) = &a.requested_name
-        {
-            why.push_str(&format!(" \u{b7} for {name}"));
-        }
-        let decide =
-            move |this: &mut Self, approve: bool, batch: Option<i64>, cx: &mut Context<Self>| {
-                this.decide_approval(id, approve, batch, cx)
-            };
-        let mut buttons = div().mt(px(8.)).flex().flex_wrap().gap(px(8.));
-        // Nobody approves what they cannot read; refusing it is allowed.
-        if !a.hidden {
-            let yes = button(
-                SharedString::from(format!("agent-approve-{i}")),
-                "Approve",
-                BtnKind::Primary,
-                busy,
-                cx,
-            )
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| decide(this, true, None, cx)));
-            buttons = buttons.child(yes);
-        }
-        if let Some(rows) = words::batch_offer(a, most) {
-            let more = button(
-                SharedString::from(format!("agent-batch-{i}")),
-                format!("Approve, and up to {rows} more like it"),
-                BtnKind::Secondary,
-                busy,
-                cx,
-            )
-            .tooltip_with_shortcut(
-                format!("Also allow up to {rows} more rows of this kind in this run, for an hour"),
-                None,
-            )
-            .on_click(
-                cx.listener(move |this, _: &ClickEvent, _, cx| decide(this, true, Some(rows), cx)),
-            );
-            buttons = buttons.child(more);
-        }
-        let no = button(
-            SharedString::from(format!("agent-reject-{i}")),
-            "Reject",
-            BtnKind::Ghost,
-            busy,
-            cx,
-        )
-        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| decide(this, false, None, cx)));
+        let look = ApprovalLook {
+            index: i,
+            most,
+            busy: self.settings.agents.pending.contains(&id),
+        };
         div()
             .p(px(12.))
-            .flex()
-            .flex_col()
-            .gap(px(4.))
-            .child(prose(a.summary.clone(), cx))
-            .child(meta(why, cx))
-            .child(buttons.child(no))
+            .child(
+                self.render_approval(a, look, cx, move |this, approve, batch, cx| {
+                    this.decide_approval(id, approve, batch, cx)
+                }),
+            )
             .into_any_element()
     }
 

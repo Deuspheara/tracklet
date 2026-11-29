@@ -47,9 +47,9 @@ impl Tracklet {
                 "nav-agent",
                 "bot",
                 "Agent",
-                false,
+                spot == Some(NavSpot::Agent),
                 None,
-                View::Settings(SettingsPage::AgentActions),
+                View::Agent(None),
                 cx,
             ));
         // The row comes with the first draft and leaves with the last.

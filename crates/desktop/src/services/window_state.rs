@@ -75,6 +75,8 @@ pub struct WorkspaceState {
     pub favorites_touched: bool,
     /// Sidebar sections / team folders the user collapsed.
     pub collapsed: Vec<String>,
+    /// Team folders the user opened (closed is a folder's default unless it is in use).
+    pub opened: Vec<String>,
     /// `DisplayOpts` as JSON.
     pub display: String,
     /// Teams whose issues were last shown as a board.

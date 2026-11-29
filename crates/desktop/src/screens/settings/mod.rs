@@ -36,12 +36,12 @@ mod webhooks;
 mod widgets;
 mod workspace;
 
+pub use crate::screens::shared::remote::Remote;
 pub use agent_actions::AgentActions;
 pub use connect::ConnectSettings;
 pub use github::GithubSettings;
 pub(crate) use preferences::global_shortcut_wanted;
 pub use prefs::*;
-pub use remote::Remote;
 pub use state::*;
 #[cfg(test)]
 pub(crate) use teams::Automation;

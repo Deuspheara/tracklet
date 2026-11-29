@@ -28,6 +28,18 @@ pub(super) fn go(view: &Entity<Tracklet>, vcx: &mut VisualTestContext, v: View) 
     settle(view, vcx, false);
 }
 
+/// Open every team folder, as someone who opened them did: their rows can then be clicked
+/// from any page.
+pub(super) fn open_team_folders(view: &Entity<Tracklet>, vcx: &mut VisualTestContext) {
+    view.update(vcx, |t, cx| {
+        for team in t.lookup.teams.clone().iter() {
+            let key = crate::app::team_folder_key(team.id);
+            t.nav.set_folder(&key, true);
+        }
+        cx.notify();
+    });
+}
+
 /// The view showing and the sidebar row lit for it.
 fn at(view: &Entity<Tracklet>, vcx: &mut VisualTestContext) -> (View, Option<NavSpot>) {
     view.read_with(vcx, |t, _| (t.view.clone(), t.active_spot()))
@@ -39,6 +51,7 @@ fn every_team_row_goes_to_that_teams_page_from_any_view(cx: &mut TestAppContext)
     let (_fx, view, vcx) = boot_scene(cx, (1440., 940.));
     let teams = teams(&view, vcx);
     assert!(teams.len() >= 2, "needs two teams");
+    open_team_folders(&view, vcx);
     for &from in &teams {
         for &to in &teams {
             for (row, want, spot) in [
@@ -79,6 +92,7 @@ fn every_workspace_row_goes_where_it_says(cx: &mut TestAppContext) {
     for (row, want, spot) in [
         ("nav-inbox", View::Inbox, NavSpot::Inbox),
         ("nav-my", View::MyIssues, NavSpot::MyIssues),
+        ("nav-agent", View::Agent(None), NavSpot::Agent),
         ("nav-initiatives", View::Initiatives, NavSpot::Initiatives),
         ("nav-projects", View::Projects, NavSpot::Projects),
         ("nav-views", View::Views, NavSpot::Views),
@@ -127,6 +141,64 @@ fn section_headers_and_team_folders_fold(cx: &mut TestAppContext) {
     assert_eq!(at(&view, vcx).1, Some(NavSpot::TeamFolder(team)));
     click(&view, vcx, &format!("nav-team-folder:{team}"));
     assert_eq!(at(&view, vcx).1, Some(NavSpot::TeamProjects(team)));
+}
+
+#[gpui::test]
+fn a_team_folder_is_closed_until_used_or_opened(cx: &mut TestAppContext) {
+    let _g = serial();
+    let (_fx, view, vcx) = boot_scene(cx, (1440., 900.));
+    let teams = teams(&view, vcx);
+    let (here, other) = (teams[0], teams[1]);
+    let open = |view: &Entity<Tracklet>, vcx: &mut VisualTestContext| {
+        view.read_with(vcx, |t, _| {
+            (t.team_folder_open(here), t.team_folder_open(other))
+        })
+    };
+    go(&view, vcx, View::Inbox);
+    assert_eq!(open(&view, vcx), (false, false), "no team is in use");
+    go(&view, vcx, View::TeamCycles(here));
+    assert_eq!(open(&view, vcx), (true, false), "the team on screen");
+    go(&view, vcx, View::Inbox);
+    assert_eq!(open(&view, vcx), (false, false), "and only while it is");
+    // A queue that waits opens its folder.
+    view.update(vcx, |t, cx| {
+        t.set_triage_rule(other, |r| r.enabled = true, cx);
+        let issue = t.sync.read(|c| {
+            c.pool
+                .by_index(model::ModelKind::Issue, "team_id", other)
+                .map(|r| r.id)
+                .next()
+        });
+        let issue = issue.expect("an issue");
+        let row = model::IssueTriage {
+            id: model::issue_triage_id(issue),
+            team_id: other,
+            issue_id: issue,
+            snoozed_until: None,
+        };
+        t.mutate(
+            vec![protocol::Op::Insert {
+                model: model::ModelKind::IssueTriage,
+                id: row.id,
+                fields: model::Entity::to_fields(&row),
+            }],
+            cx,
+        );
+    });
+    settle(&view, vcx, true);
+    assert_eq!(open(&view, vcx), (false, true), "triage waiting");
+    // What the person chose holds, whatever the default, and is what is saved.
+    click(&view, vcx, &format!("nav-team-folder:{here}"));
+    click(&view, vcx, &format!("nav-team-folder:{other}"));
+    assert_eq!(open(&view, vcx), (true, false));
+    go(&view, vcx, View::TeamCycles(other));
+    assert_eq!(open(&view, vcx), (true, false));
+    view.read_with(vcx, |t, _| {
+        let saved = t.window_state_snapshot();
+        let ws = &saved.workspaces[&t.workspace_id().to_string()];
+        assert_eq!(ws.opened, [format!("team:{here}")]);
+        assert_eq!(ws.collapsed, [format!("team:{other}")]);
+    });
 }
 
 #[gpui::test]

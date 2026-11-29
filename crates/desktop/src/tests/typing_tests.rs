@@ -26,6 +26,7 @@ fn all_inputs(t: &Tracklet) -> Vec<gpui::Entity<TextInput>> {
         t.palette.clone(),
         t.search.input.clone(),
         t.help.input.clone(),
+        t.agent.prompt.clone(),
         t.proj.name.clone(),
         t.proj.summary.clone(),
         t.proj.start.clone(),
@@ -418,6 +419,9 @@ typing_hosts! {
         t.open_settings_page(SettingsPage::Teams, w, c);
         t.settings.team_sel = Some(team(t));
         crate::app::focus_input(&t.settings.team_key.input, w, c);
+    });
+    agent_prompt => page_input("agent prompt", |t, w, c| {
+        t.set_view(View::Agent(None), w, c);
     });
     view_dialog => host("save view dialog", "", Some(|t, _w, c| t.open_save_view_dialog(None, c)));
 }

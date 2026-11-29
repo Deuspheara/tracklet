@@ -55,7 +55,7 @@ fn summary(c: &Connection, now_ms: i64) -> String {
     if let Some(next) = c.next_sync_at {
         parts.push(format!(
             "next {}",
-            crate::screens::settings::agent_actions::words::until(next, now_ms)
+            crate::screens::shared::agent_words::until(next, now_ms)
         ));
     }
     parts.join(" \u{b7} ")

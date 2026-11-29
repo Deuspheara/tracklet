@@ -156,10 +156,11 @@ fn bracket_toggles_the_sidebar_and_sections_collapse(cx: &mut TestAppContext) {
     vcx.simulate_keystrokes("[");
     view.read_with(vcx, |t, _| assert!(!t.nav.sidebar_collapsed));
     view.update(vcx, |t, cx| {
-        let team_key = format!("team:{}", eng_id(t));
-        assert!(t.nav.is_open(&team_key));
-        t.toggle_nav_section(&team_key, cx);
-        assert!(!t.nav.is_open(&team_key));
+        let team = eng_id(t);
+        // The team on screen is open.
+        assert!(t.team_folder_open(team));
+        t.toggle_team_folder(team, cx);
+        assert!(!t.team_folder_open(team));
         t.set_sidebar_width(10_000., cx);
         assert_eq!(t.nav.sidebar_w, 360.);
         t.reset_sidebar_width(cx);

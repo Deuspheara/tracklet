@@ -159,7 +159,10 @@ impl TextInput {
         if self.rich_enter(window, cx) {
             return;
         }
-        if self.multiline {
+        // An input method keeps the Enter that ends what it is composing.
+        if self.send_on_enter && self.marked_range.take().is_some() {
+            cx.notify();
+        } else if self.multiline && !self.send_on_enter {
             self.replace_text_in_range(None, "\n", window, cx);
         } else {
             cx.emit(TextInputEvent::Submit);

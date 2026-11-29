@@ -52,6 +52,8 @@ pub struct Tracklet {
     /// Initiative screens (`screens/initiatives/`).
     pub init_ui: crate::screens::InitiativesUi,
     pub dash: crate::screens::DashUi,
+    /// The agent screen (`screens/agent/`).
+    pub agent: crate::screens::AgentUi,
     pub detail: Option<Detail>,
     /// The open document page.
     pub doc: Option<DocPage>,
@@ -164,6 +166,7 @@ impl Tracklet {
             proj: crate::screens::ProjUi::new(cx),
             init_ui: crate::screens::InitiativesUi::new(cx),
             dash: crate::screens::DashUi::new(cx),
+            agent: crate::screens::AgentUi::new(window, cx),
             detail: None,
             doc: None,
             overlay: Overlay::None,

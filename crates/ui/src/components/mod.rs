@@ -23,6 +23,7 @@
 //! - `image_preview`: Inline image thumbnail, placeholder and preview sizing.
 //! - `kbd`: Keycap chips (`kbd`, `shortcut_chip`).
 //! - `list_semantics`: Accessibility roles of the lists and menus screens draw themselves.
+//! - `markdown`: Markdown as a reading column (chat answers): code boxes, tables, lists, links.
 //! - `focus`: Focus ring, tab stops, arrow-key roving, focus trap.
 //! - `hover_fade`: Hover / pressed fill overlay that fades at the `fast` token.
 //! - `loading`: Skeleton shimmer and spinner.
@@ -79,6 +80,7 @@ mod image_preview;
 mod kbd;
 mod list_semantics;
 mod loading;
+mod markdown;
 mod menu;
 mod nav_menu;
 mod overlay_motion;
@@ -129,6 +131,7 @@ pub use image_preview::*;
 pub use kbd::*;
 pub use list_semantics::*;
 pub use loading::*;
+pub use markdown::*;
 pub use menu::*;
 pub use nav_menu::*;
 pub use overlay_motion::*;

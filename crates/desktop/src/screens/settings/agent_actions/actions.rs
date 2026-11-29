@@ -7,7 +7,7 @@
 //! Entry points: `settings_load_remote` (page entry) and the page's controls.
 //! Depends on: `services::api_ai`.
 use super::super::*;
-use super::words;
+use crate::screens::shared::agent_words as words;
 use crate::services::api_ai::RulesChange;
 use std::future::Future;
 use std::time::Duration;

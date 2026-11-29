@@ -110,6 +110,10 @@ pub static ICONS: &[(&str, &[u8])] = &[
         include_bytes!("../../../../assets/icons/lucide/heading.svg"),
     ),
     (
+        "icons/history.svg",
+        include_bytes!("../../../../assets/icons/lucide/history.svg"),
+    ),
+    (
         "icons/image.svg",
         include_bytes!("../../../../assets/icons/lucide/image.svg"),
     ),
@@ -180,6 +184,10 @@ pub static ICONS: &[(&str, &[u8])] = &[
     (
         "icons/settings.svg",
         include_bytes!("../../../../assets/icons/lucide/settings.svg"),
+    ),
+    (
+        "icons/sparkles.svg",
+        include_bytes!("../../../../assets/icons/lucide/sparkles.svg"),
     ),
     (
         "icons/strikethrough.svg",
@@ -512,6 +520,10 @@ pub static ICONS: &[(&str, &[u8])] = &[
     (
         "icons/status-todo.svg",
         include_bytes!("../../../../assets/icons/tracklet/status-todo.svg"),
+    ),
+    (
+        "icons/stop.svg",
+        include_bytes!("../../../../assets/icons/tracklet/stop.svg"),
     ),
     (
         "icons/tag.svg",

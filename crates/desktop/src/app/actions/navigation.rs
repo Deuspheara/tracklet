@@ -131,6 +131,9 @@ impl Tracklet {
         self.apply_pending_scroll();
         window.focus(&self.focus, cx);
         self.open_document_page(window, cx);
+        if let View::Agent(chat) = self.view {
+            self.enter_agent(chat, window, cx);
+        }
         cx.notify();
     }
     /// Record the current view's filters, cursor and scroll in the route memory.

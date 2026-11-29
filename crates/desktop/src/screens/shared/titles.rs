@@ -79,6 +79,9 @@ impl Tracklet {
             View::Search => "Search".into(),
             View::Archive(t) => format!("{} · Archive", team_name(l, *t)),
             View::Drafts => "Drafts".into(),
+            View::Agent(chat) => self
+                .agent_chat_title(*chat)
+                .unwrap_or_else(|| "Agent".into()),
             View::Pulse => "Pulse".into(),
             View::Dashboards => "Dashboards".into(),
             View::Dashboard(d) => self.dashboard_name(*d),
@@ -146,6 +149,13 @@ impl Tracklet {
             View::TeamViews(t) => vec![of_team(*t), c("Views", CrumbGo::Here)],
             View::Archive(t) => vec![of_team(*t), c("Archive", CrumbGo::Here)],
             View::Drafts => vec![c("Drafts", CrumbGo::Here)],
+            View::Agent(chat) => match self.agent_chat_title(*chat) {
+                Some(title) => vec![
+                    c("Agent", CrumbGo::View(View::Agent(None))),
+                    c(&title, CrumbGo::Here),
+                ],
+                None => vec![c("Agent", CrumbGo::Here)],
+            },
             View::Pulse => vec![c("Pulse", CrumbGo::Here)],
             View::Dashboards => vec![c("Dashboards", CrumbGo::Here)],
             View::Dashboard(d) => vec![

@@ -2,10 +2,10 @@
 //! its undo) and, for admins, the workspace's rules and limits.
 //!
 //! Owns: `Tracklet::render_agent_actions_page`. Parts: `approvals` (what waits, and what was
-//! changed), `runs`, `rules` (rules, limits and the limit dialog), `words` (wording), `actions`,
-//! `state`, `capture`.
+//! changed), `runs`, `rules` (rules, limits and the limit dialog), `actions`, `state`,
+//! `capture`.
 //! Entry points: `render_agent_actions_page` (from `settings/mod.rs`).
-//! Depends on: `widgets`, `services::api_ai`.
+//! Depends on: `widgets`, `services::api_ai`, `shared::{approval, agent_words}`.
 use super::*;
 use gpui::Div;
 
@@ -15,7 +15,6 @@ mod capture;
 mod rules;
 mod runs;
 mod state;
-pub(crate) mod words;
 
 pub use state::AgentActions;
 

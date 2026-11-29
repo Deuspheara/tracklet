@@ -75,6 +75,7 @@ impl Tracklet {
             View::Views | View::TeamViews(_) | View::Saved(_) => "layers",
             View::Documents(_) | View::Document(_) => "file-text",
             View::Drafts => "square-pen",
+            View::Agent(_) => "bot",
             View::Search => "search",
             View::Settings(_) => "settings",
             View::Archive(_) => "archive",

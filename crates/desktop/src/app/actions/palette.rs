@@ -270,6 +270,7 @@ impl Tracklet {
             PaletteCmd::CopyNewIssueLink,
         );
         act("Go to Drafts", "", PaletteCmd::Goto(View::Drafts));
+        act("Ask the agent", "", PaletteCmd::Goto(View::Agent(None)));
         act("Go to Pulse", "", PaletteCmd::Goto(View::Pulse));
         act("Go to Dashboards", "", PaletteCmd::Goto(View::Dashboards));
         act(
