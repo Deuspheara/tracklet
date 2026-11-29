@@ -1,0 +1,111 @@
+//! Preferences settings page (appearance, behaviour toggles).
+//!
+//! Owns: `Tracklet::render_preferences_page`.
+//! Entry points: `preferences_page` (dispatched from `settings/mod.rs`).
+//! Depends on: `widgets`, `state`.
+use super::*;
+
+impl Tracklet {
+    /// Preferences page.
+    pub(crate) fn render_preferences_page(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let p = self.settings.prefs.clone();
+        let theme_seg = segmented_bar("seg-theme", cx).children(
+            [
+                ("pref-theme-system", "system", "System"),
+                ("pref-theme-light", "light", "Light"),
+                ("pref-theme-dark", "dark", "Dark"),
+            ]
+            .map(|(id, k, label)| {
+                segment(id, label, p.theme == k, cx)
+                    .when(ui::probes_enabled(), |d| d.child(ui::probe(id.to_string())))
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.settings_set_pref(|p| p.theme = k.into(), cx)
+                    }))
+            }),
+        );
+        let font_seg = segmented_bar("seg-font", cx).children(
+            [
+                ("pref-font-small", "small", "Small"),
+                ("pref-font-default", "default", "Default"),
+                ("pref-font-large", "large", "Large"),
+            ]
+            .map(|(id, k, label)| {
+                segment(id, label, p.font == k, cx)
+                    .when(ui::probes_enabled(), |d| d.child(ui::probe(id.to_string())))
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        this.settings_set_pref(|p| p.font = k.into(), cx)
+                    }))
+            }),
+        );
+        let body = div()
+            .child(section_head(
+                "Interface and theme",
+                Some("Choose how Tracklet looks on this device."),
+                cx,
+            ))
+            .child(card(
+                vec![
+                    setting_row(
+                        "Theme",
+                        Some("System follows your operating system appearance"),
+                        theme_seg.into_any_element(),
+                        cx,
+                    )
+                    .into_any_element(),
+                    setting_row(
+                        "Font size",
+                        Some("Scales text throughout the app"),
+                        font_seg.into_any_element(),
+                        cx,
+                    )
+                    .into_any_element(),
+                ],
+                cx,
+            ))
+            .child(self.render_agent_preferences(cx))
+            .child(self.render_shortcut_preferences(cx));
+        self.render_settings_frame("Preferences", true, body.into_any_element(), cx)
+    }
+    /// The shortcut that works while another app is in front.
+    fn render_shortcut_preferences(&mut self, cx: &mut Context<Self>) -> gpui::Div {
+        let on = self.settings.prefs.global_new_issue;
+        let switch = toggle("pref-global-new", on, false, cx)
+            .accessibility_label("New issue from any app")
+            .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
+                this.set_global_shortcut(!on, cx)
+            }));
+        let control = div()
+            .relative()
+            .when(ui::probes_enabled(), |d| {
+                d.child(ui::probe("pref-global-new".to_string()))
+            })
+            .child(switch);
+        let desc = format!(
+            "{} starts a new issue while another app is in front. Tracklet must be running.",
+            crate::services::global_hotkey::SHORTCUT
+        );
+        let row = setting_row(
+            "New issue from any app",
+            Some(&desc),
+            control.into_any_element(),
+            cx,
+        );
+        div()
+            .child(section_head("Global shortcut", None, cx))
+            .child(card(vec![row.into_any_element()], cx))
+    }
+
+    pub(crate) fn set_global_shortcut(&mut self, on: bool, cx: &mut Context<Self>) {
+        if crate::services::global_hotkey::set_enabled(on) {
+            self.settings_set_pref(|p| p.global_new_issue = on, cx);
+        } else {
+            self.settings_toast("The system refused the shortcut: another app may use it");
+            cx.notify();
+        }
+    }
+}
+
+/// Whether the saved preferences ask for the global shortcut (read before the window opens).
+pub(crate) fn global_shortcut_wanted() -> bool {
+    saved_prefs().is_some_and(|p| p.global_new_issue)
+}

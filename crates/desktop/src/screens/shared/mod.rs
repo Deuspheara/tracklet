@@ -1,0 +1,25 @@
+//! Pieces shared by several screens: drag payloads, row data, view titles, modal frame,
+//! reaction chips, comment anchors, inline property editing.
+//!
+//! Owns: re-exports of the shared submodules.
+//! Entry points: `RowData`, `DragIssue`, `Ghost`, `header_color`, `PROJECT_ICONS`.
+//! Depends on: `data`, `app`.
+pub(crate) mod comment_anchor;
+pub(crate) mod drag;
+pub(crate) mod due;
+pub(crate) mod exit;
+pub(crate) mod inline_edit;
+pub(crate) mod layout_probe;
+pub(crate) mod list_height;
+pub(crate) mod modal;
+pub(crate) mod popover;
+pub(crate) mod presence;
+pub(crate) mod reactions;
+pub(crate) mod reveal;
+pub(crate) mod row_data;
+pub(crate) mod row_flash;
+pub(crate) mod status_time;
+pub(crate) mod team_badge;
+pub(crate) mod titles;
+
+use super::*;

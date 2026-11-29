@@ -1,0 +1,67 @@
+//! Derived data for the UI: lookup tables, views, filters and display items. Built from the
+//! object pool on background-friendly, incremental terms (see `Tracklet::on_data`).
+//! Owns: pure data and formatting (no gpui entities). Submodules are re-exported flat so
+//! `crate::data::*` keeps one surface.
+mod activity;
+mod csv_export;
+mod csv_import;
+mod dashboards;
+mod display;
+mod documents;
+mod drafts;
+mod facts;
+mod filter;
+mod filter_match;
+mod filter_set;
+mod format;
+mod inbox_priority;
+mod initiative_tree;
+mod initiatives;
+pub mod insights;
+mod lookup;
+mod mcp_setup;
+mod project_plans;
+mod pulse;
+mod reactions;
+mod recurrence;
+mod reminder;
+mod rich_text;
+mod team;
+mod templates;
+mod text_merge;
+mod trash;
+mod triage;
+mod view_kind;
+mod view_scope;
+
+pub use activity::*;
+pub use csv_export::*;
+pub use csv_import::*;
+pub use dashboards::*;
+pub use display::*;
+pub use documents::*;
+pub use drafts::*;
+pub use facts::*;
+pub use filter::*;
+pub use filter_match::*;
+pub use filter_set::*;
+pub use format::*;
+pub use inbox_priority::*;
+pub use initiative_tree::*;
+pub use initiatives::*;
+pub use lookup::*;
+pub use mcp_setup::*;
+pub use model::csv::*;
+pub use project_plans::*;
+pub use pulse::*;
+pub use reactions::*;
+pub use recurrence::*;
+pub use reminder::*;
+pub use rich_text::shown;
+pub use team::*;
+pub use templates::*;
+pub use text_merge::*;
+pub use trash::*;
+pub use triage::*;
+pub use view_kind::*;
+pub use view_scope::*;

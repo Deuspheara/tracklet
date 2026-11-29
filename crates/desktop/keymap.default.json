@@ -1,0 +1,291 @@
+[
+  {
+    "bindings": {
+      "cmd-q": "tracklet::Quit"
+    }
+  },
+  {
+    "context": "Tracklet",
+    "bindings": {
+      "cmd-k": "tracklet::OpenPalette",
+      "cmd-,": "settings::GoSettings",
+      "ctrl-k": "tracklet::OpenPalette",
+      "ctrl-shift-d": "tracklet::ToggleDebug",
+      "cmd-alt-d": "tracklet::ToggleDebug",
+      "cmd-shift-l": "tracklet::ToggleTheme",
+      "cmd-/": "tracklet::OpenHelp",
+      "ctrl-/": "tracklet::OpenHelp",
+      "ctrl-shift-l": "tracklet::ToggleTheme",
+      "cmd-[": "tracklet::GoBack",
+      "cmd-]": "tracklet::GoForward",
+      "cmd-t": "tracklet::NewTab",
+      "cmd-w": "tracklet::CloseTab",
+      "ctrl-tab": "tracklet::NextTab",
+      "ctrl-shift-tab": "tracklet::PreviousTab",
+      "cmd-shift-]": "tracklet::NextTab",
+      "cmd-shift-[": "tracklet::PreviousTab",
+      "ctrl-[": "tracklet::GoBack",
+      "ctrl-]": "tracklet::GoForward",
+      "cmd-alt-l": "tracklet::CopyLink",
+      "cmd-shift-.": "tracklet::CopyGitBranch",
+      "cmd-alt-w": "tracklet::OpenWorkspaceSwitcher"
+    }
+  },
+  {
+    "context": "Tracklet && !TextInput",
+    "bindings": {
+      "cmd-c": "tracklet::CopySelection",
+      "ctrl-c": "tracklet::CopySelection"
+    }
+  },
+  {
+    "context": "Tracklet && !TextInput && !FxMenu && !FxPeek",
+    "bindings": {
+      "cmd-z": "tracklet::Undo",
+      "ctrl-z": "tracklet::Undo",
+      "cmd-shift-z": "tracklet::Redo",
+      "ctrl-shift-z": "tracklet::Redo",
+      "ctrl-y": "tracklet::Redo",
+      "?": "tracklet::OpenHelp",
+      "shift-/": "tracklet::OpenHelp",
+      "cmd-shift-i": "insights::ToggleInsights",
+      "ctrl-shift-i": "insights::ToggleInsights",
+      "[": "tracklet::ToggleSidebar"
+    }
+  },
+  {
+    "context": "IssueList && !TextInput",
+    "bindings": {
+      "c": "tracklet::CreateIssue",
+      "alt-c": "tracklet::CreateFromTemplate",
+      "f": "fx::OpenFilter",
+      "v": "fx::OpenDisplay",
+      "shift-f": "fx::ClearFilters",
+      "/": "tracklet::OpenSearch",
+      "g i": "tracklet::GoInbox",
+      "g m": "tracklet::GoMyIssues",
+      "g v": "tracklet::GoTeam",
+      "g b": "tracklet::GoBoard",
+      "g p": "tracklet::GoProjects",
+      "g n": "tracklet::GoInitiatives",
+      "g c": "tracklet::GoCycles",
+      "g w": "tracklet::GoViews",
+      "g x": "tracklet::GoArchive",
+      "g t": "tracklet::GoTriage",
+      "w o": "tracklet::ChooseAgent",
+      "cmd-alt-.": "tracklet::StartAgent",
+      "ctrl-alt-.": "tracklet::StartAgent",
+      "g s": "settings::GoSettings",
+      "o p": "tracklet::OpenProjectSwitcher",
+      "o c": "tracklet::OpenCycleSwitcher",
+      "o v": "tracklet::OpenViewSwitcher",
+      "o i": "tracklet::OpenInitiativeSwitcher",
+      "alt-up": "tracklet::PrevSibling",
+      "alt-down": "tracklet::NextSibling",
+      "shift-v": "tracklet::ToggleListBoard"
+    }
+  },
+  {
+    "context": "IssueList && !Insights && !TextInput",
+    "bindings": {
+      "j": "tracklet::SelectNext",
+      "down": "tracklet::SelectNext",
+      "k": "tracklet::SelectPrev",
+      "up": "tracklet::SelectPrev",
+      "x": "tracklet::ToggleSelect",
+      "enter": "tracklet::OpenIssue",
+      "a": "tracklet::PickAssignee",
+      "s": "tracklet::PickStatus",
+      "p": "tracklet::PickPriority",
+      "l": "tracklet::PickLabel",
+      "e": "tracklet::ArchiveSelected",
+      "d": "issue::PickDue",
+      "shift-e": "issue::PickEstimate",
+      "r": "issue::AddRelation",
+      "shift-r": "issue::AddReaction",
+      "shift-c": "issue::AddSubIssue",
+      "shift-s": "issue::ToggleSubscribe",
+      "cmd-shift-d": "issue::DuplicateIssue",
+      "cmd-backspace": "issue::DeleteIssue",
+      "cmd-shift-c": "issue::CopyIssueId",
+      "cmd-.": "issue::OpenIssueMenu",
+      "space": "fx::TogglePeek",
+      "escape": "tracklet::ClearSelection"
+    }
+  },
+  {
+    "context": "IssueList && ProjectOverview && !Insights && !TextInput",
+    "bindings": {
+      "p p": "tracklet::PickProjectPriority"
+    }
+  },
+  {
+    "context": "IssueList && Inbox && !TextInput",
+    "bindings": {
+      "shift-u": "tracklet::InboxToggleUnread",
+      "h": "tracklet::InboxSnooze",
+      "cmd-backspace": "tracklet::InboxDelete",
+      "ctrl-backspace": "tracklet::InboxDelete"
+    }
+  },
+  {
+    "context": "IssueList && !Board && !Inbox && !Insights && !TextInput",
+    "bindings": {
+      "left": "list::CollapseGroup",
+      "right": "list::ExpandGroup",
+      "shift-up": "list::ExtendSelectionUp",
+      "shift-down": "list::ExtendSelectionDown"
+    }
+  },
+  {
+    "context": "IssueList && !Inbox && !Insights && !TextInput",
+    "bindings": {
+      "cmd-a": "list::SelectAllIssues",
+      "ctrl-a": "list::SelectAllIssues"
+    }
+  },
+  {
+    "context": "IssueList && Board && !Insights && !TextInput",
+    "bindings": {
+      "left": "board::ColumnLeft",
+      "right": "board::ColumnRight",
+      "shift-up": "board::MoveCardUp",
+      "shift-down": "board::MoveCardDown",
+      "shift-left": "board::MoveCardLeft",
+      "shift-right": "board::MoveCardRight"
+    }
+  },
+  {
+    "context": "IssueList && Triage && !TextInput",
+    "bindings": {
+      "1": "tracklet::TriageAccept",
+      "2": "tracklet::TriageDecline",
+      "3": "tracklet::TriageDuplicate",
+      "m m": "tracklet::TriageDuplicate",
+      "h": "tracklet::TriageSnooze"
+    }
+  },
+  {
+    "context": "IssueList && MyIssues && !TextInput",
+    "bindings": {
+      "1": "tracklet::MyTab1",
+      "2": "tracklet::MyTab2",
+      "3": "tracklet::MyTab3",
+      "4": "tracklet::MyTab4"
+    }
+  },
+  {
+    "context": "ModalDialog && !TextInput",
+    "bindings": {
+      "escape": "modal::CloseModal"
+    }
+  },
+  {
+    "context": "SettingsDialog && !TextInput",
+    "bindings": {
+      "escape": "settings::CloseSettingsDialog"
+    }
+  },
+  {
+    "context": "ProjectDialog && !TextInput",
+    "bindings": {
+      "escape": "projects::CloseProjectDialog"
+    }
+  },
+  {
+    "context": "IssueDetail && !TextInput",
+    "bindings": {
+      "escape": "tracklet::CloseDetail",
+      "w o": "tracklet::ChooseAgent",
+      "cmd-alt-.": "tracklet::StartAgent",
+      "ctrl-alt-.": "tracklet::StartAgent",
+      "1": "tracklet::TriageAccept",
+      "2": "tracklet::TriageDecline",
+      "3": "tracklet::TriageDuplicate",
+      "m m": "tracklet::TriageDuplicate",
+      "h": "tracklet::TriageSnooze",
+      "d": "issue::PickDue",
+      "e": "issue::PickEstimate",
+      "r": "issue::AddRelation",
+      "shift-r": "issue::AddReaction",
+      "shift-c": "issue::AddSubIssue",
+      "shift-s": "issue::ToggleSubscribe",
+      "cmd-shift-d": "issue::DuplicateIssue",
+      "cmd-backspace": "issue::DeleteIssue",
+      "cmd-shift-c": "issue::CopyIssueId",
+      "cmd-.": "issue::OpenIssueMenu",
+      "alt-up": "tracklet::PrevSibling",
+      "alt-down": "tracklet::NextSibling",
+      "a": "tracklet::PickAssignee",
+      "s": "tracklet::PickStatus",
+      "p": "tracklet::PickPriority",
+      "l": "tracklet::PickLabel"
+    }
+  },
+  {
+    "context": "Insights && !TextInput",
+    "bindings": {
+      "escape": "insights::CloseInsights",
+      "m": "insights::ChooseMeasure",
+      "s": "insights::ChooseSlice",
+      "b": "insights::ChooseSegment",
+      "t": "insights::SwitchTab"
+    }
+  },
+  {
+    "context": "InsightsTable && !TextInput",
+    "bindings": {
+      "up": "insights::RowUp",
+      "k": "insights::RowUp",
+      "down": "insights::RowDown",
+      "j": "insights::RowDown",
+      "home": "insights::FirstRow",
+      "end": "insights::LastRow",
+      "right": "insights::ExpandRow",
+      "left": "insights::CollapseRow",
+      "enter": "insights::ActivateRow",
+      "space": "insights::ActivateRow"
+    }
+  },
+  {
+    "context": "CreateModal",
+    "bindings": {
+      "cmd-shift-t": "create::PickTemplate"
+    }
+  },
+  {
+    "context": "SectionHeading && !TextInput",
+    "bindings": {
+      "enter": "section::Toggle",
+      "space": "section::Toggle"
+    }
+  },
+  {
+    "context": "ReactionChip && !TextInput",
+    "bindings": {
+      "enter": "issue::ToggleChip",
+      "space": "issue::ToggleChip"
+    }
+  },
+  {
+    "context": "Palette",
+    "bindings": {
+      "ctrl-n": "tracklet::PaletteNext",
+      "ctrl-p": "tracklet::PalettePrev"
+    }
+  },
+  {
+    "context": "DateEmpty > TextInput",
+    "bindings": {
+      "left": "issue::DateLeft",
+      "right": "issue::DateRight"
+    }
+  },
+  {
+    "context": "DatePicker",
+    "bindings": {
+      "pageup": "issue::DatePrevMonth",
+      "pagedown": "issue::DateNextMonth"
+    }
+  }
+]
