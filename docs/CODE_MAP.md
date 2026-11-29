@@ -487,7 +487,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/agent_actions/actions.rs` (300) - What the agent actions page does: load and look again while open, decide, undo, start and
 - `screens/settings/agent_actions/approvals.rs` (166) - What waits for a person's decision, and what agents changed, with its undo.
 - `screens/settings/agent_actions/capture.rs` (165) - Capture-only server answers and open states of the agent actions page
-- `screens/settings/agent_actions/mod.rs` (92) - The agent actions settings page: what waits for a person, runs, what agents changed (and
+- `screens/settings/agent_actions/mod.rs` (93) - The agent actions settings page: what waits for a person, runs, what agents changed (and
 - `screens/settings/agent_actions/rules.rs` (260) - The admin's rules: whether agents act, who reaches pull requests, the limits, and the
 - `screens/settings/agent_actions/runs.rs` (183) - Asking the agent for something, and what each run said, used and came to.
 - `screens/settings/agent_actions/state.rs` (43) - State of the agent actions page: what the server last answered, the run opened, and the
@@ -558,7 +558,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/shell/nav_item.rs` (274) - Sidebar building blocks: nav rows, section labels and the small icon buttons. Rows rest in
 - `screens/shell/page_actions.rs` (45) - What each page puts in the location bar: the menus and states that belong to its name (left),
 - `screens/shell/rail.rs` (91) - The properties rail of the issue, project and cycle pages: its width, dragged from its left
-- `screens/shell/sidebar.rs` (245) - The left sidebar: workspace header, inbox / my issues, workspace pages, favorites, saved views,
+- `screens/shell/sidebar.rs` (254) - The left sidebar: workspace header, inbox, my issues, agent, workspace pages, favorites, saved
 - `screens/shell/switcher.rs` (181) - Workspace switcher: dropdown under the sidebar header listing the account's workspaces,
 - `screens/shell/tab_strip.rs` (215) - The tabs of the window, in the title bar once a second tab or a pinned one is there.
 - `screens/shell/team_folder.rs` (150) - A team folder in the sidebar: header row with caret (click collapses) and its Issues / Cycles /
@@ -727,7 +727,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · Floating.kt` (132) - The buttons screens share, in Material's expressive shapes, and the look of the one piece that
 - `core:designsystem · androidMain · Gallery.kt` (100) - Every component of the design system with sample content, for looking at them side by side and
 - `core:designsystem · androidMain · Glyphs.kt` (123) - A glyph drawn in a square view box of `size`; the generated icons are built with it.
-- `core:designsystem · androidMain · IssueRows.kt` (109) - Issues in a list, as every list of the app shows them.
+- `core:designsystem · androidMain · IssueRows.kt` (123) - Issues in a list, as every list of the app shows them.
 - `core:designsystem · androidMain · Keyboard.kt` (19) - What the system may offer to fill a field with.
 - `core:designsystem · androidMain · Loading.kt` (77) - Something is on its way: Material's expressive indicator, whose shape turns into others. A
 - `core:designsystem · androidMain · MarkupEditing.kt` (22) - What the editor does to the words being typed, in a Compose field.
@@ -865,7 +865,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/Entry.swift` (118) - Everything before someone is signed in: the kept session being taken up, why it could not be,
 - `iosApp/Tracklet/Screens/Inbox.swift` (343) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.
 - `iosApp/Tracklet/Screens/IssueActivity.swift` (237) - An issue's activity: recorded changes, comments, reactions and the comment bar.
-- `iosApp/Tracklet/Screens/IssueLists.swift` (275) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
+- `iosApp/Tracklet/Screens/IssueLists.swift` (286) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
 - `iosApp/Tracklet/Screens/IssueOverlays.swift` (245) - What lies over the page when something is open: a sheet, the editor of the description, or
 - `iosApp/Tracklet/Screens/IssuePage.swift` (313) - The page of the issue `name`, an id or an identifier.
 - `iosApp/Tracklet/Screens/IssueSections.swift` (148) - The cards of an issue's page: sub-issues, relations, files and links.
