@@ -1,0 +1,5 @@
+---
+source: crates/protocol/src/tests.rs
+expression: "String::from_utf8_lossy(&c.encode(&ServerMsg::Delta(Packet\n{\n    from_sync_id: 41, to_sync_id: 42, actions: vec![sample_action()]\n})).unwrap()[1..]).to_string()"
+---
+{"Delta":{"from_sync_id":41,"to_sync_id":42,"actions":[{"sync_id":42,"model":"Issue","model_id":"00000000-0000-0000-0000-000000000001","action":"Update","data":{"assignee_id":"Null","priority":{"Int":2},"title":{"Str":"Fix login"}},"groups":["00000000-0000-0000-0000-000000000002"],"tx_id":"00000000-0000-0000-0000-000000000003","actor_id":"00000000-0000-0000-0000-000000000004","ts":1700000000000}]}}
