@@ -88,6 +88,16 @@ fn pull_version(found: &Found) -> String {
         .collect()
 }
 
+/// The parts of an issue an approval is about: which issue it is, as named to the person. Its
+/// status, assignee or text moving on while the call waits changes nothing about the link.
+fn issue_version(issue: &Row) -> String {
+    let named: Fields = ["team_id", "title"]
+        .into_iter()
+        .filter_map(|k| Some((k.to_string(), issue.fields.get(k)?.clone())))
+        .collect();
+    version(&named)
+}
+
 /// Everything a call is decided on, read together.
 struct Reading {
     input: Input,
@@ -137,7 +147,7 @@ impl Reading {
 
     fn targets(&self) -> Vec<Target> {
         vec![
-            target("issue", self.issue.id, Some(version(&self.issue.fields))),
+            target("issue", self.issue.id, Some(issue_version(&self.issue))),
             target(
                 "git_link",
                 self.link_id(),

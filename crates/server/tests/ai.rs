@@ -270,8 +270,12 @@ impl Rig {
     }
 
     async fn rename(&self, issue: usize, title: &str) {
+        self.edit(issue, json!({"title": title})).await;
+    }
+
+    async fn edit(&self, issue: usize, mut body: J) {
         let path = format!("/api/v1/issues/{}", self.issues[issue - 1]);
-        let body = json!({"workspace": self.ws, "title": title});
+        body["workspace"] = json!(self.ws);
         let (s, j) = self
             .srv
             .call(Method::PATCH, &path, Some(&self.key), Some(body))
@@ -511,7 +515,7 @@ async fn a_workspace_can_let_agents_link_and_comment_without_asking(pool: PgPool
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn an_approval_does_not_outlive_what_it_showed(pool: PgPool) {
-    let rig = rig(pool, 3).await;
+    let rig = rig(pool, 4).await;
     rig.sql(
         "INSERT INTO ai_settings (workspace_id, enabled, confirm_writes, updated_by)
          SELECT workspace_id, true, true, workspace_id FROM workspaces_index",
@@ -538,6 +542,14 @@ async fn an_approval_does_not_outlive_what_it_showed(pool: PgPool) {
         rig.rows(ModelKind::GitLink, 1).await.len() == 1,
         "linked after the second look"
     );
+
+    // What the approval does not name moves on: it still holds.
+    let asked = rig.link(4, 4).await;
+    rig.edit(4, json!({"priority": 1})).await;
+    let (_, decided) = rig
+        .decide(&rig.owner, &asked["approval"], yes.clone())
+        .await;
+    assert_eq!(decided["call"]["status"], "done", "{decided}");
 
     // The pull request changes: the same.
     let asked = rig.link(2, 2).await;
