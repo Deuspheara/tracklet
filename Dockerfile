@@ -1,0 +1,27 @@
+# syntax=docker/dockerfile:1
+FROM rust:1-bookworm AS chef
+RUN cargo install cargo-chef --locked
+WORKDIR /app
+
+FROM chef AS planner
+COPY . .
+RUN cargo chef prepare --recipe-path recipe.json
+
+FROM chef AS builder
+# sqlx macros check queries against the committed .sqlx/ data (ADR 0013); no database at build time.
+ENV SQLX_OFFLINE=true
+RUN apt-get update && apt-get install -y --no-install-recommends cmake clang pkg-config && rm -rf /var/lib/apt/lists/*
+COPY --from=planner /app/recipe.json recipe.json
+# Dependencies are cached in this layer until Cargo.toml/Cargo.lock change.
+RUN cargo chef cook --release --recipe-path recipe.json -p server -p worker
+# `.sqlx/` and `migrations/` come with the source copy, before the build.
+COPY . .
+RUN cargo build --release -p server -p worker
+
+FROM gcr.io/distroless/cc-debian12
+COPY --from=builder /app/target/release/server /usr/local/bin/server
+# Runs the background workflows beside Temporal (deploy/compose.temporal.yml).
+COPY --from=builder /app/target/release/worker /usr/local/bin/worker
+ENV BIND_ADDR=0.0.0.0:8080
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/server"]

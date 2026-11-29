@@ -1,0 +1,8 @@
+# The browser app under /app/: apps/web, copied by `deploy/ship_app.sh` (the older WebAssembly
+# build goes to the same place with `deploy/ship_web.sh`).
+# ctl.sh adds this file when WEB_DIR is set in .env. Keep that directory outside this checkout:
+# ship.sh replaces the checkout.
+services:
+  caddy:
+    volumes:
+      - "${WEB_DIR:?set WEB_DIR in deploy/.env}:/srv/web:ro"

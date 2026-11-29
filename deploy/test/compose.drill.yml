@@ -1,0 +1,18 @@
+# Added by drill.py: a mail catcher that demands STARTTLS and a password, standing in for the
+# SMTP provider. Its web interface is published on this machine only.
+services:
+  mailpit:
+    image: axllent/mailpit:latest
+    environment:
+      MP_SMTP_TLS_CERT: /certs/cert.pem
+      MP_SMTP_TLS_KEY: /certs/key.pem
+      MP_SMTP_REQUIRE_STARTTLS: "true"
+      MP_SMTP_AUTH: ${DRILL_SMTP_AUTH:?}
+    volumes: ["${DRILL_CERTS:?}:/certs:ro"]
+    ports: ["127.0.0.1:${DRILL_MAILPIT_PORT:?}:8025"]
+    networks: [edge]
+    healthcheck: { test: ["CMD", "/mailpit", "readyz"], interval: 3s, timeout: 3s, retries: 20 }
+  server:
+    volumes: ["${DRILL_CERTS:?}:/certs:ro"]
+    depends_on:
+      mailpit: { condition: service_healthy }

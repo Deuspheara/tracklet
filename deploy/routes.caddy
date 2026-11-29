@@ -1,0 +1,57 @@
+# What Tracklet answers, shared by Caddyfile (its own certificate) and Caddyfile.tunnel.
+(tracklet) {
+	header Strict-Transport-Security "max-age=31536000"
+
+	# Signed download links of bootstrap snapshots go to the object store; anything unsigned on
+	# that path does not get there. (Attachments pass through the server.)
+	@files {
+		path /{$S3_BUCKET}/*
+		query X-Amz-Signature=*
+		method GET HEAD
+	}
+	# Metrics stay inside; the development login does not exist here.
+	@private path /metrics /metrics/* /auth/dev-login
+
+	route {
+		respond @private 404
+		# The browser app: static files from the directory mounted by compose.web.yml. Without
+		# it (no WEB_DIR in .env) these paths answer 404.
+		redir /app /app/ 308
+		handle_path /app/* {
+			root * /srv/web
+			header {
+				# The page runs only its own program and talks only to this server.
+				# 'wasm-unsafe-eval' lets the earlier build (GPUI) run if it is put back.
+				Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+				X-Content-Type-Options "nosniff"
+				Referrer-Policy "no-referrer"
+			}
+			# Files under assets/ carry their content's hash and never change; the page that
+			# names them is checked every time. Two exclusive matchers: header rules have no
+			# useful order.
+			@hashed {
+				path /assets/*
+				file
+			}
+			@checked not path /assets/*
+			header @hashed Cache-Control "public, max-age=31536000, immutable"
+			header @checked Cache-Control "no-cache"
+			# Every other address is a screen of the app, which its page draws. A file that
+			# is gone stays missing.
+			@screen {
+				not path /assets/*
+				not file
+			}
+			rewrite @screen /index.html
+			file_server {
+				precompressed br gzip
+			}
+		}
+		reverse_proxy @files storage:9000
+		# A restart leaves the server away for a few seconds: hold a request that cannot reach
+		# it and try again, instead of answering 502. A request that was sent is never repeated.
+		reverse_proxy server:8080 {
+			lb_try_duration 10s
+		}
+	}
+}

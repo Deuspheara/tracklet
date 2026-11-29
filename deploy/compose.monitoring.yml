@@ -1,0 +1,357 @@
+# Metrics, logs, traces, dashboards and alerts for the stack, configured from ../monitoring
+# (docs/monitoring.md). ctl.sh adds this file when MONITORING=1 is set in .env.
+#
+# Nothing here is published to the internet. Grafana has a public address through Caddy; it,
+# Prometheus, Jaeger and Dozzle also answer on this machine only (127.0.0.1), for SSH tunnels.
+#
+# Networks: `telemetry` has no route out and carries the scraping; `socket` joins the Docker
+# socket proxy to its two readers; `mon` is the one with a way out (mail, the public probe) and
+# the only one ports are published from.
+x-monitoring: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+  labels:
+    # Changes with the configuration files, so `up` restarts what reads them (ctl.sh).
+    tracklet.config: ${MONITORING_CONFIG_HASH:-}
+
+services:
+  # -- metrics -------------------------------------------------------------------------------
+  prometheus:
+    <<: *service
+    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=5GB
+    volumes:
+      - ../monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    configs:
+      - { source: node_targets, target: /etc/prometheus/targets/node.yml }
+      - { source: public_targets, target: /etc/prometheus/targets/public.yml }
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+    networks: [mon, telemetry, backend]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9090/-/healthy"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # The host's own figures. On the host's network, or it would see only a container's network;
+  # it listens on the `mon` network's gateway address, which nothing outside this machine can
+  # reach. A firewall that blocks containers needs a rule (docs/monitoring.md).
+  node-exporter:
+    <<: *service
+    image: quay.io/prometheus/node-exporter:v1.13.1@sha256:011e2d12c5bff759b90804bda642664775d7b4b127bf5148539bb82d3f590bb7
+    command:
+      - --path.rootfs=/host
+      # Disk details (model, serial) come from the host's udev, not the container's.
+      - --path.udev.data=/host/run/udev/data
+      - --web.listen-address=${MONITORING_GATEWAY:-172.30.97.1}:9100
+      - --collector.netdev.device-exclude=^(veth.*|br-.*|docker.*)$$
+      - --collector.netclass.ignored-devices=^(veth.*|br-.*|docker.*)$$
+    network_mode: host
+    pid: host
+    volumes: ["/:/host:ro,rslave"]
+    cap_drop: [ALL]
+    mem_limit: 64m
+
+  cadvisor:
+    <<: *service
+    image: ghcr.io/google/cadvisor:v0.61.1@sha256:4929b70e82079d001d0028b85d6a4dd25ad4666b719455c9542b983489963916
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=15s
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.project,com.docker.compose.service
+      - --disable_metrics=advtcp,cpu_topology,cpuset,hugetlb,memory_numa,percpu,perf_event,process,referenced_memory,resctrl,sched,tcp,udp,pressure,cpuLoad
+      # Docker keeps its containers in containerd's `moby` namespace; the socket is in /var/run.
+      - --containerd-namespace=moby
+    privileged: true
+    security_opt: []
+    devices: ["/dev/kmsg"]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    networks: [telemetry]
+    # Walking the containers' files fills the kernel's cache, which counts against this.
+    mem_limit: 512m
+
+  postgres-exporter:
+    <<: *service
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1@sha256:a88794758ad461c75f3825b51cde4bde730bdff04b3b24d00efe14217e41f615
+    environment:
+      DATA_SOURCE_URI: postgres:5432/postgres?sslmode=disable
+      DATA_SOURCE_USER: tracklet_monitor
+      DATA_SOURCE_PASS: ${MONITORING_DB_PASSWORD:-}
+    # Start time and checkpoint figures, which the PostgreSQL dashboard shows.
+    command: ["--collector.postmaster", "--collector.stat_checkpointer"]
+    networks: [telemetry, backend]
+    cap_drop: [ALL]
+    mem_limit: 64m
+    depends_on:
+      monitoring-role: { condition: service_completed_successfully }
+
+  monitoring-role:
+    image: postgres:18@sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    entrypoint: ["sh", "/monitoring/role.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: tracklet
+      PGDATABASE: tracklet
+      PGPASSWORD: ${POSTGRES_PASSWORD:?run ./ctl.sh init}
+      MONITORING_DB_PASSWORD: ${MONITORING_DB_PASSWORD:-}
+    volumes: ["../monitoring/postgres/role.sh:/monitoring/role.sh:ro"]
+    networks: [backend]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  nats-exporter:
+    <<: *service
+    image: natsio/prometheus-nats-exporter:0.20.3@sha256:4b8ddc1c86fec360b5cd3d5e1fbc6fb52bdafd5805bba3901cc52926538af255
+    command: ["-varz", "-connz", "-subz", "-port", "7777", "http://nats:8222"]
+    networks: [telemetry, backend]
+    cap_drop: [ALL]
+    mem_limit: 32m
+    depends_on:
+      nats: { condition: service_healthy }
+
+  blackbox:
+    <<: *service
+    image: quay.io/prometheus/blackbox-exporter:v0.29.1@sha256:ea1c7aa3ef3f307cd03e85f34abb604478ccb90b567fc690da0cd9776da76b13
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    volumes: ["../monitoring/blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro"]
+    networks: [mon, telemetry, backend]
+    cap_drop: [ALL]
+    mem_limit: 64m
+
+  # -- logs ----------------------------------------------------------------------------------
+  # Read-only by what it allows: listing containers, their details, logs and figures, and
+  # events. No creating, running or deleting, and no copying files out of a container. The
+  # details it does allow include containers' environment variables.
+  socket-proxy:
+    <<: *service
+    image: wollomatic/socket-proxy:1.14.0@sha256:fead157c4de4092461267092be49c993c2e6dd296a54c89ed04b8c870016b045
+    command:
+      - -listenip=0.0.0.0
+      - -allowfrom=alloy,dozzle
+      - -allowHEAD=/_ping
+      - '-allowGET=(/v1\.[0-9]+)?/(_ping|version|info|events|networks|containers/json|containers/[a-zA-Z0-9_.-]+/(json|logs|stats))'
+      - -loglevel=WARN
+      - -watchdoginterval=300
+      - -stoponwatchdog
+    user: "65534:${DOCKER_GID:-0}"
+    read_only: true
+    cap_drop: [ALL]
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+    networks: [socket]
+    mem_limit: 32m
+
+  loki:
+    <<: *service
+    image: grafana/loki:3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - ../monitoring/loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki_data:/loki
+      - loki_tools:/tools:ro
+    networks: [telemetry]
+    cap_drop: [ALL]
+    mem_limit: 384m
+    depends_on:
+      loki-tools: { condition: service_completed_successfully }
+    healthcheck:
+      # The image holds no shell and no HTTP client: loki-tools lends one.
+      test: ["CMD", "/tools/busybox", "wget", "-qO", "/dev/null", "http://127.0.0.1:3100/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 20s
+
+  loki-tools:
+    image: busybox:1.37.0-musl@sha256:f6a95d611e0a8780fabdb2aec43e31275b2720dfefa3e41b16835bfc42454478
+    command: ["cp", "/bin/busybox", "/tools/busybox"]
+    volumes: ["loki_tools:/tools"]
+    network_mode: none
+
+  alloy:
+    <<: *service
+    image: grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    environment:
+      # Which compose projects' logs are kept: a regular expression.
+      LOG_PROJECTS: ${LOG_PROJECTS:-${COMPOSE_PROJECT_NAME:-tracklet-prod}}
+    volumes:
+      - ../monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy_data:/var/lib/alloy/data
+    networks: [telemetry, socket]
+    mem_limit: 256m
+    depends_on:
+      loki: { condition: service_healthy }
+      socket-proxy: { condition: service_started }
+
+  dozzle:
+    <<: *service
+    image: amir20/dozzle:v11.5.0@sha256:74600d62dd73a72a5d36fbd0c98af649203df921d74310b7ed383ef63392358e
+    environment:
+      DOZZLE_REMOTE_HOST: tcp://socket-proxy:2375
+      DOZZLE_FILTER: label=com.docker.compose.project=${COMPOSE_PROJECT_NAME:-tracklet-prod}
+      DOZZLE_NO_ANALYTICS: "true"
+    ports: ["127.0.0.1:${DOZZLE_PORT:-8301}:8080"]
+    networks: [mon, socket]
+    cap_drop: [ALL]
+    mem_limit: 128m
+    depends_on: [socket-proxy]
+    healthcheck:
+      test: ["CMD", "/dozzle", "healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+
+  # -- traces --------------------------------------------------------------------------------
+  otel-collector:
+    <<: *service
+    image: otel/opentelemetry-collector-contrib:0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f
+    command: ["--config=/etc/otel.yaml"]
+    volumes: ["../monitoring/otel/otel.yaml:/etc/otel.yaml:ro"]
+    networks: [telemetry, backend]
+    cap_drop: [ALL]
+    mem_limit: 192m
+
+  jaeger:
+    <<: *service
+    # 2.21 removed the query API Grafana's Jaeger data source uses (/api/services, trace search):
+    # stay on 2.20 until Grafana speaks /api/v3.
+    image: jaegertracing/jaeger:2.20.0@sha256:46a886260e04002d8f45e213fc39063fa11a50446048fdaa64786fc0840cb9f8
+    command: ["--config=/etc/jaeger/config.yaml"]
+    volumes:
+      - ../monitoring/jaeger/config.yaml:/etc/jaeger/config.yaml:ro
+      - jaeger_data:/badger
+    ports: ["127.0.0.1:${JAEGER_PORT:-16686}:16686"]
+    networks: [mon, telemetry]
+    cap_drop: [ALL]
+    mem_limit: 384m
+    depends_on:
+      jaeger-volume: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:13133/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # A new volume belongs to root; Jaeger does not run as root.
+  jaeger-volume:
+    image: busybox:1.37.0-musl@sha256:f6a95d611e0a8780fabdb2aec43e31275b2720dfefa3e41b16835bfc42454478
+    command: ["chown", "10001:10001", "/badger"]
+    volumes: ["jaeger_data:/badger"]
+    network_mode: none
+
+  # -- dashboards and alerts -----------------------------------------------------------------
+  grafana:
+    <<: *service
+    image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      # Used when the volume is new; docs/monitoring.md says how to change it later.
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-}
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL:-https://${GRAFANA_DOMAIN:-localhost}}
+      GF_SECURITY_COOKIE_SECURE: ${GRAFANA_COOKIE_SECURE:-true}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_USERS_ALLOW_ORG_CREATE: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      # The Dashboards page asks how full its limits are; without this file Grafana answers 501
+      # and logs two errors at each visit.
+      GF_UNIFIED_STORAGE_OVERRIDES_PATH: /etc/grafana/overrides.yaml
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/tracklet-overview.json
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST in deploy/.env}:${SMTP_PORT:-587}
+      GF_SMTP_USER: ${SMTP_USERNAME:-}
+      GF_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      GF_SMTP_FROM_ADDRESS: ${GRAFANA_SMTP_FROM:-grafana@localhost}
+      GF_SMTP_FROM_NAME: Tracklet monitoring
+      ALERT_EMAIL: ${ALERT_EMAIL:-operator@localhost}
+    volumes:
+      - ../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ../monitoring/grafana/overrides.yaml:/etc/grafana/overrides.yaml:ro
+      - grafana_data:/var/lib/grafana
+    ports: ["127.0.0.1:${GRAFANA_PORT:-3300}:3000"]
+    networks: [mon, telemetry]
+    cap_drop: [ALL]
+    mem_limit: 768m
+    depends_on:
+      prometheus: { condition: service_healthy }
+      loki: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 24
+      start_period: 20s
+
+  # -- changes to the application's services -------------------------------------------------
+  caddy:
+    environment:
+      # http://<domain> behind a tunnel, <domain> with Caddy's own certificate (ctl.sh).
+      GRAFANA_SITE: ${GRAFANA_SITE:-http://grafana.localhost}
+    volumes: ["../monitoring/caddy/grafana.caddy:/etc/caddy/sites/grafana.caddy:ro"]
+    networks: [mon]
+    labels:
+      tracklet.config: ${MONITORING_CONFIG_HASH:-}
+
+  server:
+    environment:
+      # Traces go to the collector; log lines carry their trace id. The server does not wait
+      # for the collector and runs the same without it.
+      OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_TRACES_SAMPLER: parentbased_traceidratio
+      OTEL_TRACES_SAMPLER_ARG: ${TRACE_SAMPLE_RATIO:-1.0}
+
+  storage:
+    environment:
+      RUSTFS_OBS_METRIC_ENDPOINT: http://otel-collector:4318/v1/metrics
+      RUSTFS_OBS_METER_INTERVAL: "30"
+
+configs:
+  node_targets:
+    content: |
+      - targets: ["${MONITORING_GATEWAY:-172.30.97.1}:9100"]
+  public_targets:
+    content: |
+      - targets: ["${PUBLIC_URL:-https://${TRACKLET_DOMAIN}}/healthz"]
+        labels: { service: public-address, module: http_2xx }
+
+networks:
+  mon:
+    ipam:
+      config:
+        - subnet: ${MONITORING_SUBNET:-172.30.97.0/24}
+          gateway: ${MONITORING_GATEWAY:-172.30.97.1}
+  telemetry: { internal: true }
+  socket: { internal: true }
+
+volumes:
+  prometheus_data: {}
+  loki_data: {}
+  loki_tools: {}
+  alloy_data: {}
+  jaeger_data: {}
+  grafana_data: {}

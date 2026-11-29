@@ -1,0 +1,219 @@
+# Tracklet in production: HTTPS by Caddy, the server, Postgres, NATS, object storage and backups.
+# Only ports 80 and 443 are published. Settings and secrets come from deploy/.env.
+# Use ./ctl.sh (see README.md); it passes the right files to `docker compose`.
+name: tracklet-prod
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+x-store: &store
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:?run ./ctl.sh init}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?run ./ctl.sh init}
+  S3_BUCKET: tracklet-files
+
+services:
+  caddy:
+    <<: *service
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    environment:
+      TRACKLET_DOMAIN: ${TRACKLET_DOMAIN:?set TRACKLET_DOMAIN in deploy/.env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in deploy/.env}
+      # Empty: a public certificate (Let's Encrypt). `tls internal`: a private one (local trials).
+      CADDY_TLS: ${CADDY_TLS:-}
+      S3_BUCKET: tracklet-files
+    ports:
+      - "${BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:80"
+      - "${BIND_ADDRESS:-0.0.0.0}:${HTTPS_PORT:-443}:443"
+      - "${BIND_ADDRESS:-0.0.0.0}:${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./routes.caddy:/etc/caddy/routes.caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge, backend]
+    depends_on:
+      server: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  server:
+    <<: *service
+    image: ${TRACKLET_IMAGE:-tracklet-server}:${TRACKLET_VERSION:-local}
+    build: { context: .., dockerfile: Dockerfile }
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    environment:
+      <<: *store
+      DATABASE_URL: postgres://tracklet:${POSTGRES_PASSWORD:?run ./ctl.sh init}@postgres:5432/tracklet
+      NATS_URL: nats://nats:4222
+      S3_ENDPOINT: http://storage:9000
+      # Snapshot download links name the public address; Caddy forwards them to the store.
+      S3_PUBLIC_ENDPOINT: ${PUBLIC_URL:-https://${TRACKLET_DOMAIN}}
+      PUBLIC_URL: ${PUBLIC_URL:-https://${TRACKLET_DOMAIN}}
+      BIND_ADDR: 0.0.0.0:8080
+      # Never the development login here.
+      DEV_AUTH: ""
+      TRUSTED_PROXY_HOPS: "1"
+      SIGNUP_ALLOWED: ${SIGNUP_ALLOWED:-}
+      SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST in deploy/.env}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_TLS: ${SMTP_TLS:-auto}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:?set SMTP_FROM in deploy/.env}
+      SMTP_CA_FILE: ${SMTP_CA_FILE:-}
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      OPERATOR_NAME: ${OPERATOR_NAME:-}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      REVIEW_EMAIL: ${REVIEW_EMAIL:-}
+      REVIEW_CODE: ${REVIEW_CODE:-}
+      REVIEW_WORKSPACE: ${REVIEW_WORKSPACE:-}
+      READ_CACHE_MB: ${READ_CACHE_MB:-}
+      READ_CACHE_WARM: ${READ_CACHE_WARM:-}
+      # The phone apps that may open this server's links (see env.example).
+      APPLE_APP_IDS: ${APPLE_APP_IDS:-}
+      ANDROID_APP_CERTS: ${ANDROID_APP_CERTS:-}
+      MIN_IOS_APP: ${MIN_IOS_APP:-}
+      MIN_ANDROID_APP: ${MIN_ANDROID_APP:-}
+      # Push notifications to the phone apps; without a key none are sent.
+      APNS_KEY: ${APNS_KEY:-}
+      APNS_KEY_ID: ${APNS_KEY_ID:-}
+      APNS_TEAM_ID: ${APNS_TEAM_ID:-}
+      APNS_TOPIC: ${APNS_TOPIC:-}
+      FCM_SERVICE_ACCOUNT: ${FCM_SERVICE_ACCOUNT:-}
+      # Without it the GitHub integration is off. Deliveries arrive through Caddy.
+      SECRET_KEY: ${SECRET_KEY:-}
+      WEBHOOK_ALLOW_PRIVATE: ${WEBHOOK_ALLOW_PRIVATE:-}
+      INSTANCE_ID: server
+      # The GitHub App (README.md, "The GitHub App"); without it connections are off.
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-}
+      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
+      GITHUB_APP_WEBHOOK_SECRET: ${GITHUB_APP_WEBHOOK_SECRET:-}
+      GITHUB_APP_CLIENT_ID: ${GITHUB_APP_CLIENT_ID:-}
+      GITHUB_APP_CLIENT_SECRET: ${GITHUB_APP_CLIENT_SECRET:-}
+      SYNC_FLOOR_SECS: ${SYNC_FLOOR_SECS:-}
+      OPERATOR_ALERT_EMAIL: ${OPERATOR_ALERT_EMAIL:-}
+      # Agent runs (README.md, "Agents"); without the key there are none.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_MAX_RUN_TURNS: ${AI_MAX_RUN_TURNS:-}
+      AI_MAX_RUN_TOKENS: ${AI_MAX_RUN_TOKENS:-}
+      AI_MAX_RUN_COST_CENTS: ${AI_MAX_RUN_COST_CENTS:-}
+      AI_MAX_RUN_MINUTES: ${AI_MAX_RUN_MINUTES:-}
+      AI_MAX_DAY_TOKENS: ${AI_MAX_DAY_TOKENS:-}
+      AI_MAX_RUN_ROWS: ${AI_MAX_RUN_ROWS:-}
+      AI_MAX_HOUR_ROWS: ${AI_MAX_HOUR_ROWS:-}
+      AI_MAX_BATCH_ROWS: ${AI_MAX_BATCH_ROWS:-}
+    # `edge` gives the way out to the mail server.
+    networks: [edge, backend]
+    depends_on:
+      postgres: { condition: service_healthy }
+      nats: { condition: service_healthy }
+      storage-init: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/server", "--healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  postgres:
+    <<: *service
+    image: postgres:18@sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    command: ["postgres", "-c", "synchronous_commit=on", "-c", "max_connections=100", "-c", "shared_buffers=256MB"]
+    environment:
+      POSTGRES_USER: tracklet
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./ctl.sh init}
+      POSTGRES_DB: tracklet
+    volumes: ["pgdata:/var/lib/postgresql"]
+    networks: [backend]
+    shm_size: 256mb
+    stop_grace_period: 60s
+    healthcheck:
+      # Over TCP: the temporary server of the first initialisation only listens on the socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U tracklet -d tracklet"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  nats:
+    <<: *service
+    image: nats:2.11-alpine@sha256:e4bf19f15fd3218814a4e3c9e0064e1334bd8aa20d5984b9f1a0afd084f8cc00
+    command: ["-m", "8222"]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8222/healthz || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  storage:
+    <<: *service
+    image: rustfs/rustfs:1.0.6@sha256:ee717072290bec9b11abfc0365f8310b00df1cd9b3639943edae47bdef05044a
+    command: ["/data"]
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?run ./ctl.sh init}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?run ./ctl.sh init}
+    volumes: ["storage:/data"]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 9000"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  storage-init:
+    image: ${TRACKLET_IMAGE:-tracklet-server}-backup:${TRACKLET_VERSION:-local}
+    build: { context: ./backup }
+    entrypoint: ["tracklet-ensure-bucket"]
+    environment: *store
+    networks: [backend]
+    depends_on:
+      storage: { condition: service_healthy }
+
+  backup:
+    <<: *service
+    image: ${TRACKLET_IMAGE:-tracklet-server}-backup:${TRACKLET_VERSION:-local}
+    environment:
+      <<: *store
+      PGHOST: postgres
+      PGUSER: tracklet
+      PGDATABASE: tracklet
+      PGPASSWORD: ${POSTGRES_PASSWORD:?run ./ctl.sh init}
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_KEEP_MIN: ${BACKUP_KEEP_MIN:-3}
+      TRACKLET_VERSION: ${TRACKLET_VERSION:-local}
+    volumes: ["${BACKUP_DIR:-./backups}:/backups"]
+    networks: [backend]
+    depends_on:
+      postgres: { condition: service_healthy }
+      # The first backup is taken once the server has created the tables.
+      server: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "tracklet-backup-fresh"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 5m
+
+networks:
+  edge: {}
+  # No route out and nothing published: only the services above reach each other here.
+  backend: { internal: true }
+
+volumes:
+  pgdata: {}
+  storage: {}
+  caddy_data: {}
+  caddy_config: {}
