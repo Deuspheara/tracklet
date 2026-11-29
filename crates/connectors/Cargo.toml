@@ -1,0 +1,29 @@
+[package]
+name = "connectors"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[features]
+# A stand-in for GitHub, for tests and trials: it keeps its state in memory.
+fake = ["dep:axum"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+anyhow.workspace = true
+async-trait.workspace = true
+tokio.workspace = true
+parking_lot.workspace = true
+tracing.workspace = true
+reqwest = { version = "=0.13.5", default-features = false, features = ["json", "query", "form", "rustls", "http2"] }
+aws-lc-rs = { version = "=1.19.0", default-features = false, features = ["aws-lc-sys"] }
+base64 = "=0.23.1"
+hmac = "=0.13.0"
+sha2 = "=0.11.1"
+url = "=2.5.9"
+axum = { version = "=0.8.9", optional = true }
+
+[dev-dependencies]
+connectors = { path = ".", features = ["fake"] }
