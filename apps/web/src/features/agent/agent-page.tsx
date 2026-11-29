@@ -1,119 +1,145 @@
 /**
- * Asking the agent: the prompt first, then what waits for a decision and the runs. The record of
+ * Chatting with the agent: the chats, the open one and the box to write in. The record of
  * changes and the admin's rules stay in settings.
  */
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { History } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { History as Changes, SquarePen } from "lucide-react";
 import { useRef, useState } from "react";
 import { errorMessage } from "@/api/errors";
-import { List } from "@/components/tracklet/page";
-import { adminQueries, done, useAdminAction } from "@/features/settings/admin-api";
-import { ApprovalCard } from "@/features/settings/agents/approval-card";
 import { bounds } from "@/features/settings/agents/limits";
-import { RunRow } from "@/features/settings/agents/runs";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
+import { agentQueries, isGoing, useSend, useStop } from "./api";
+import { Conversation } from "./conversation";
+import { History, HistoryMenu } from "./history";
 import { PromptBox } from "./prompt-box";
 
-/** Only what the agent can do today: read an issue or a pull request, and link the two. */
 const STARTS = [
+  { label: "What's next?", prompt: "What should be done next? Look at what is open and urgent." },
+  { label: "Summarise a project", prompt: "Summarise where each project stands." },
+  { label: "File an issue", prompt: "Create an issue: " },
   { label: "Link a pull request", prompt: "Link pull request owner/repository#1 to ENG-1" },
-  { label: "Read a pull request", prompt: "What does pull request owner/repository#1 change?" },
-  { label: "Explain an issue", prompt: "What is ENG-1 about, and what is left to do?" },
 ];
 
-export function AgentPage() {
+const ACTION =
+  "flex h-7 items-center gap-1.5 rounded-full px-3 font-medium text-fg-tertiary text-xs hover:bg-row-hover hover:text-fg";
+
+export function AgentPage({ chat }: { chat?: string }) {
   const { slug, id: ws } = useWorkspace();
-  const query = useQuery(adminQueries.agents(ws));
-  const data = query.data;
-  const [prompt, setPrompt] = useState("");
+  const navigate = useNavigate();
+  const listed = useQuery(agentQueries.chats(ws));
+  const open = useQuery({ ...agentQueries.chat(ws, chat ?? ""), enabled: !!chat });
+  const [draft, setDraft] = useState("");
   const box = useRef<HTMLTextAreaElement>(null);
-  const start = useAdminAction(ws, (text: string) =>
-    done("POST", `/workspaces/${ws}/ai/runs`, { prompt: text }),
+  const send = useSend(ws);
+  const stop = useStop(ws);
+
+  const last = chat ? open.data?.turns.at(-1) : undefined;
+  const going = isGoing(last?.status) ? last : undefined;
+  const unavailable = listed.data?.unavailable;
+  const problem = listed.error ?? send.error ?? stop.error;
+  const title = chat ? listed.data?.chats.find((c) => c.id === chat)?.title : undefined;
+  const rules = listed.data ? bounds(listed.data.limits) : "";
+
+  const composer = (
+    <PromptBox
+      ref={box}
+      value={draft}
+      onChange={setDraft}
+      sending={send.isPending}
+      onStop={going ? () => stop.mutate(going.id) : undefined}
+      placeholder={chat ? "Reply…" : "Ask about your work, or ask for a change"}
+      hint={`It acts with your rights. What it removes or sends outside waits for you. ${rules}`}
+      onSend={() =>
+        send.mutate(
+          { prompt: draft, chat },
+          {
+            onSuccess: (started) => {
+              setDraft("");
+              void navigate({
+                to: "/$slug/agent",
+                params: { slug },
+                search: { chat: started.chat },
+              });
+            },
+          },
+        )
+      }
+    />
   );
-  const problem = query.error ?? start.error;
 
   return (
     <>
       <PageHeader
-        crumbs={["Agent"]}
+        crumbs={title ? ["Agent", title] : ["Agent"]}
         actions={
-          <Link
-            to="/$slug/settings/agents"
-            params={{ slug }}
-            className="flex h-7 items-center gap-1.5 rounded-full px-3 font-medium text-fg-tertiary text-xs hover:bg-row-hover hover:text-fg"
-          >
-            <History size={14} />
-            Changes and rules
-          </Link>
+          <>
+            <HistoryMenu chats={listed.data?.chats ?? []} />
+            {chat && (
+              <Link to="/$slug/agent" params={{ slug }} search={{}} className={ACTION}>
+                <SquarePen size={14} />
+                New chat
+              </Link>
+            )}
+            <Link to="/$slug/settings/agents" params={{ slug }} className={ACTION}>
+              <Changes size={14} />
+              <span className="max-sm:sr-only">Changes and rules</span>
+            </Link>
+          </>
         }
       />
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-[680px] flex-col gap-8 px-4 pt-[14vh] pb-16">
-          <h2 className="text-balance text-center font-semibold text-2xl text-fg">
-            What should the agent do?
-          </h2>
-          {data?.runs_unavailable ? (
-            <p className="text-center text-fg-tertiary">
-              Agent runs are off: {data.runs_unavailable}.
-            </p>
+      <div className="flex min-h-0 flex-1">
+        <History chats={listed.data?.chats ?? []} open={chat} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          {chat ? (
+            <>
+              <Conversation key={chat} chat={chat} />
+              <div className="mx-auto w-full max-w-[760px] px-5 pb-3">
+                {problem && (
+                  <p role="alert" className="mb-2 text-center text-danger">
+                    {errorMessage(problem)}
+                  </p>
+                )}
+                {composer}
+              </div>
+            </>
           ) : (
-            <div className="flex flex-col gap-4">
-              <PromptBox
-                ref={box}
-                value={prompt}
-                onChange={setPrompt}
-                sending={start.isPending}
-                onSend={() => start.mutate(prompt, { onSuccess: () => setPrompt("") })}
-                hint={
-                  data
-                    ? `It acts with your rights and asks before what leaves Tracklet. ${bounds(data.settings.limits)}`
-                    : ""
-                }
-              />
-              <ul className="flex flex-wrap justify-center gap-2">
-                {STARTS.map((each) => (
-                  <li key={each.label}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPrompt(each.prompt);
-                        box.current?.focus();
-                      }}
-                      className="h-8 rounded-full bg-control px-3.5 font-medium text-fg-secondary text-xs hover:bg-control-hover hover:text-fg"
-                    >
-                      {each.label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <div className="mx-auto flex w-full max-w-[700px] flex-col gap-6 px-5 pt-[16vh] pb-16">
+                <h2 className="text-balance text-center font-semibold text-2xl text-fg">
+                  What should the agent do?
+                </h2>
+                {unavailable ? (
+                  <p className="text-center text-fg-tertiary">The agent is off: {unavailable}.</p>
+                ) : (
+                  <>
+                    {composer}
+                    <ul className="flex flex-wrap justify-center gap-2">
+                      {STARTS.map((each) => (
+                        <li key={each.label}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDraft(each.prompt);
+                              box.current?.focus();
+                            }}
+                            className="h-8 rounded-full bg-control px-3.5 font-medium text-fg-secondary text-xs hover:bg-control-hover hover:text-fg"
+                          >
+                            {each.label}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {problem && (
+                  <p role="alert" className="text-center text-danger">
+                    {errorMessage(problem)}
+                  </p>
+                )}
+              </div>
             </div>
-          )}
-          {problem && (
-            <p role="alert" className="text-center text-danger">
-              {errorMessage(problem)}
-            </p>
-          )}
-          {!!data?.approvals.length && (
-            <section aria-label="Waiting for approval" className="flex flex-col gap-2">
-              <h3 className="font-semibold text-fg">Waiting for approval</h3>
-              <List empty="">
-                {data.approvals.map((approval) => (
-                  <ApprovalCard key={approval.id} approval={approval} batch={data.settings.batch} />
-                ))}
-              </List>
-            </section>
-          )}
-          {!!data?.runs.length && (
-            <section aria-label="Runs" className="flex flex-col gap-2">
-              <h3 className="font-semibold text-fg">Runs</h3>
-              <List empty="">
-                {data.runs.map((run) => (
-                  <RunRow key={run.id} run={run} />
-                ))}
-              </List>
-            </section>
           )}
         </div>
       </div>

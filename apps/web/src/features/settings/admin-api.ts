@@ -122,6 +122,22 @@ export const limit = z.object({
   max: z.number(),
 });
 
+/** Something an agent waits to do. */
+export const approval = z.object({
+  id: z.string(),
+  why: z.string(),
+  tool: z.string(),
+  run_id: z.string().nullable(),
+  summary: z.string(),
+  effect: z.enum(["read", "write", "destructive", "external"]),
+  rows: z.number(),
+  requested_for: z.string(),
+  requested_name: z.string().nullable(),
+  created_at: z.number(),
+  expires_at: z.number(),
+  hidden: z.boolean(),
+});
+
 /** What agents asked and did, as the person may see it. */
 export const agents = z.object({
   settings: z.object({
@@ -138,22 +154,7 @@ export const agents = z.object({
   /** Why no run can be started here; null when one can. */
   runs_unavailable: z.string().nullable(),
   model: z.string().nullable(),
-  approvals: z.array(
-    z.object({
-      id: z.string(),
-      why: z.string(),
-      tool: z.string(),
-      run_id: z.string().nullable(),
-      summary: z.string(),
-      effect: z.enum(["read", "write", "destructive", "external"]),
-      rows: z.number(),
-      requested_for: z.string(),
-      requested_name: z.string().nullable(),
-      created_at: z.number(),
-      expires_at: z.number(),
-      hidden: z.boolean(),
-    }),
-  ),
+  approvals: z.array(approval),
   calls: z.array(
     z.object({
       id: z.string(),

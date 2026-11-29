@@ -201,3 +201,88 @@ select.field-select {
   background-position: right 0.625rem center;
   background-repeat: no-repeat;
 }
+
+/* Markdown the agent writes, in a layer so that a screen can still quiet it. */
+@layer components {
+  .md {
+    color: var(--t-text);
+    font-size: var(--text-title);
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+  .md > * + * {
+    margin-top: 0.7em;
+  }
+  .md :is(h1, h2, h3, h4) {
+    font-weight: 600;
+    line-height: 1.35;
+    margin-top: 1.4em;
+  }
+  .md h1 {
+    font-size: 1.3em;
+  }
+  .md h2 {
+    font-size: 1.15em;
+  }
+  .md :is(ul, ol) {
+    padding-left: 1.35em;
+  }
+  .md ul {
+    list-style: disc;
+  }
+  .md ol {
+    list-style: decimal;
+  }
+  .md li + li {
+    margin-top: 0.3em;
+  }
+  .md li::marker {
+    color: var(--t-text-tertiary);
+  }
+  .md a {
+    color: var(--t-text-link);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .md :not(pre) > code {
+    background: var(--t-control);
+    border-radius: 5px;
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    padding: 0.1em 0.35em;
+  }
+  .md pre {
+    background: var(--t-raised);
+    border: 1px solid var(--t-border-subtle);
+    border-radius: 12px;
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    overflow-x: auto;
+    padding: 0.8em 1em;
+  }
+  .md blockquote {
+    border-left: 1px solid var(--t-border-strong);
+    color: var(--t-text-tertiary);
+    padding-left: 0.9em;
+  }
+  .md hr {
+    border-color: var(--t-border-subtle);
+  }
+  .md-table {
+    overflow-x: auto;
+  }
+  .md table {
+    border-collapse: collapse;
+    font-size: 0.92em;
+    width: 100%;
+  }
+  .md :is(th, td) {
+    border-bottom: 1px solid var(--t-border-subtle);
+    padding: 0.45em 0.8em 0.45em 0;
+    text-align: left;
+    vertical-align: top;
+  }
+  .md th {
+    font-weight: 600;
+  }
+}
