@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="robots" content="noindex">
+<title>Tracklet</title>
+<link rel="icon" href="favicon.svg">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none;
+    background: #111111; color: #8a8f98; font: 13px system-ui, sans-serif; }
+  @media (prefers-color-scheme: light) { html, body { background: #ffffff; color: #5f6368; } }
+  #notice { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+    gap: 12px; align-items: center; justify-content: center; text-align: center;
+    padding: 16px; background: inherit; }
+  #notice[hidden] { display: none; }
+  #notice progress { width: 220px; height: 4px; accent-color: #5e63d8; }
+  #notice progress[hidden] { display: none; }
+  #drop-hint { position: fixed; inset: 12px; z-index: 9; display: flex; align-items: flex-end;
+    justify-content: center; padding-bottom: 24px; pointer-events: none;
+    border: 2px dashed #5e63d8; border-radius: 12px; }
+  #drop-hint[hidden] { display: none; }
+  #drop-hint span { background: #5e63d8; color: #fff; border-radius: 6px; padding: 6px 12px; }
+  .spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+    white-space: nowrap; }
+  button { font: inherit; color: inherit; background: transparent; border: 1px solid currentColor;
+    border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+<p class="spoken">Screen readers cannot read Tracklet in the browser yet: it is drawn as a picture. Use the desktop app instead.</p>
+<div id="notice" role="status"><span>Loading Tracklet…</span><progress max="1" value="0" aria-label="Download"></progress><button hidden type="button">Reload</button></div>
+<div id="drop-hint" hidden><span>Drop to attach to the open issue</span></div>
+<script type="module" src="boot-__HASH__.js"></script>
+</body>
+</html>
