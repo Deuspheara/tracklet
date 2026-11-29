@@ -179,6 +179,7 @@ async fn overview(
             "enabled": settings.enabled,
             "confirm_writes": settings.confirm_writes,
             "pull_request_access": settings.pull_requests,
+            "link_without_approval": settings.link_without_approval,
             "per_run": settings.limits.get(Limit::RunRows),
             "per_hour": settings.limits.get(Limit::HourRows),
             "batch": settings.limits.get(Limit::BatchRows),

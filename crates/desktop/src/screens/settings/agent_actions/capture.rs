@@ -117,6 +117,7 @@ impl Tracklet {
                 enabled: true,
                 confirm_writes: false,
                 pull_requests: PullAccess::GithubTeams,
+                link_without_approval: Some(false),
                 batch: 50,
                 limits: limits(),
             },

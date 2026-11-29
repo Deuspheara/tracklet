@@ -131,6 +131,8 @@ export const agents = z.object({
     per_hour: z.number(),
     batch: z.number(),
     pull_request_access: pullAccess,
+    // Absent from a server without the rule.
+    link_without_approval: z.boolean().optional(),
     limits: z.array(limit),
   }),
   /** Why no run can be started here; null when one can. */

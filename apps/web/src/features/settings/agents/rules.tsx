@@ -20,6 +20,7 @@ interface Change {
   enabled?: boolean;
   confirm_writes?: boolean;
   pull_request_access?: z.infer<typeof pullAccess>;
+  link_without_approval?: boolean;
   limits?: Record<string, number | null>;
 }
 
@@ -65,6 +66,28 @@ export function Rules({ settings }: { settings: Settings }) {
                 onCheckedChange={(confirm_writes) => save.mutate({ confirm_writes })}
               />
             </Setting>,
+            ...(settings.link_without_approval === undefined
+              ? []
+              : [
+                  <Setting
+                    key="unasked"
+                    title="Link pull requests without approval"
+                    description={
+                      settings.confirm_writes
+                        ? "Has no effect while every change is approved."
+                        : "Links, and the comment posted with them, go ahead until the hourly limit. A comment cannot be undone."
+                    }
+                  >
+                    <Switch
+                      aria-label="Link pull requests without approval"
+                      checked={settings.link_without_approval}
+                      disabled={settings.confirm_writes}
+                      onCheckedChange={(link_without_approval) =>
+                        save.mutate({ link_without_approval })
+                      }
+                    />
+                  </Setting>,
+                ]),
             <Setting
               key="pulls"
               title="Pull requests through agents"
@@ -95,7 +118,11 @@ export function Rules({ settings }: { settings: Settings }) {
         settings={settings}
         group="approval"
         title="Without approval"
-        description="Past these, a person is asked. What leaves Tracklet is always asked."
+        description={
+          settings.link_without_approval
+            ? "Past these, a person is asked. Apart from pull request links, what leaves Tracklet is always asked."
+            : "Past these, a person is asked. What leaves Tracklet is always asked."
+        }
       />
     </>
   );

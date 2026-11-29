@@ -62,6 +62,9 @@ pub struct AgentRules {
     pub enabled: bool,
     pub confirm_writes: bool,
     pub pull_requests: PullAccess,
+    /// Linking a pull request, and the comment that comes with it, asks nobody. `None`: the
+    /// server has no such rule.
+    pub link_without_approval: Option<bool>,
     /// The most one batch covers.
     pub batch: i64,
     pub limits: Vec<Limit>,
@@ -163,6 +166,7 @@ pub enum RulesChange {
     Enabled(bool),
     ConfirmWrites(bool),
     PullRequests(PullAccess),
+    LinkWithoutApproval(bool),
     /// `None`: back to the default.
     Limit(String, Option<i64>),
 }
@@ -201,6 +205,7 @@ fn parse_rules(v: &Value) -> Option<AgentRules> {
             .into_iter()
             .find(|a| a.key() == access)
             .unwrap_or(PullAccess::Admins),
+        link_without_approval: v["link_without_approval"].as_bool(),
         batch: v["batch"].as_i64()?,
         limits: list(&v["limits"], parse_limit)?,
     })
@@ -368,6 +373,9 @@ impl ApiClient {
             RulesChange::ConfirmWrites(on) => body["confirm_writes"] = json!(on),
             RulesChange::PullRequests(access) => {
                 body["pull_request_access"] = json!(access.key());
+            }
+            RulesChange::LinkWithoutApproval(on) => {
+                body["link_without_approval"] = json!(on);
             }
             RulesChange::Limit(key, value) => body["limits"] = json!({ key: value }),
         }

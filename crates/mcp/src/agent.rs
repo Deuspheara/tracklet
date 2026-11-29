@@ -14,7 +14,8 @@ pub(crate) struct LinkParams {
     pub issue: String,
     /// "owner/repository#12", or the pull request's address on GitHub.
     pub pull_request: String,
-    /// A comment to post on the pull request. A person must approve it first.
+    /// A comment to post on the pull request. It cannot be undone, and a person may have to
+    /// approve it first.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub comment: Option<String>,
 }

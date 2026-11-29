@@ -1,10 +1,11 @@
 //! `link_pr_to_issue`: put a pull request on an issue, as the GitHub integration would, and
 //! optionally comment on it.
 //!
-//! Linking writes one row of ours and can be undone; a comment leaves Tracklet, needs a person's
-//! approval and cannot be undone. The link never completes the issue, and it is pinned: an edit
-//! of the pull request's title does not remove it.
-//! Owns: `LinkPullRequest`. Tables: `pinned_git_links`, `external_effects`.
+//! Linking writes one row of ours and can be undone; a comment leaves Tracklet and cannot be
+//! undone, so a person approves it unless the workspace lets agents link without approval. The
+//! link never completes the issue, and it is pinned: an edit of the pull request's title does
+//! not remove it.
+//! Owns: `LinkPullRequest`, `NAME`. Tables: `pinned_git_links`, `external_effects`.
 //! Not allowed: writing without the person's right to change the issue, or without the
 //! engine checking that nothing changed since the call was shown.
 use super::read::{self, Found, PullRef, auth, unavailable};
@@ -20,6 +21,8 @@ use sync_server::{CHANGED_SINCE, EngineError, Expect, Store, testkit::system_ctx
 use tools::{ActingContext, Effect, Outcome, Preview, Target, Tool, ToolError, ToolSpec, UndoKind};
 use uuid::Uuid;
 
+/// What agents call the tool.
+pub(super) const NAME: &str = "link_pr_to_issue";
 /// Longest comment an agent may post.
 const MAX_COMMENT: usize = 4_000;
 /// How a link made through an agent says so in the issue's activity.
@@ -154,10 +157,10 @@ impl LinkPullRequest {
         Self {
             st: st.clone(),
             spec: ToolSpec {
-                name: "link_pr_to_issue",
+                name: NAME,
                 description: "Link a pull request of a connected GitHub repository to an issue. \
                               Give `comment` only when the person asked for a comment on the pull \
-                              request: a person must approve it, and it cannot be undone.",
+                              request: it cannot be undone, and a person may have to approve it.",
                 input: json!({
                     "type": "object",
                     "properties": {

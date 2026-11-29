@@ -10,6 +10,9 @@ use crate::services::api_ai::{AgentRules, Limit, PullAccess, RulesChange};
 use gpui::Div;
 
 const PULLS: &str = "agent-pull-access";
+const UNASKED_ABOUT: &str = "Links, and the comment posted with them, go ahead until the \
+                             hourly limit. A comment cannot be undone.";
+const UNASKED_OFF: &str = "Has no effect while every change is approved.";
 const PULLS_ABOUT: &str = "Who may have an agent read, link or comment on a pull request of a \
                            connected repository. Admins always may, guests never.";
 
@@ -26,6 +29,21 @@ impl Tracklet {
             .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
                 this.set_agent_rules(RulesChange::ConfirmWrites(!confirm), cx)
             }));
+        let unasked_on = rules.link_without_approval == Some(true);
+        let unasked = rules.link_without_approval.map(|_| {
+            let switch = toggle("agent-unasked", unasked_on, confirm, cx)
+                .accessibility_label("Link pull requests without approval")
+                .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
+                    this.set_agent_rules(RulesChange::LinkWithoutApproval(!unasked_on), cx)
+                }));
+            setting_row(
+                "Link pull requests without approval",
+                Some(if confirm { UNASKED_OFF } else { UNASKED_ABOUT }),
+                probed(switch, "agent-unasked"),
+                cx,
+            )
+            .into_any_element()
+        });
         let open = self.settings.menu == Some(Menu::PullAccess);
         let pulls = select_button(PULLS, rules.pull_requests.label(), Some(190.), open, cx)
             .child(ui::trigger_bounds(PULLS))
@@ -39,7 +57,7 @@ impl Tracklet {
         let menu = open
             .then(|| self.render_pull_access_menu(rules.pull_requests, cx))
             .flatten();
-        let rows = vec![
+        let mut rows = vec![
             setting_row(
                 "Agents may act",
                 Some("Off: every action is refused."),
@@ -62,6 +80,10 @@ impl Tracklet {
             )
             .into_any_element(),
         ];
+        // Under "Approve every change", which wins over it.
+        if let Some(row) = unasked {
+            rows.insert(2, row);
+        }
         div()
             .child(section_head(
                 "Rules",
@@ -80,7 +102,12 @@ impl Tracklet {
                 rules,
                 false,
                 "Without approval",
-                "Past these, a person is asked. What leaves Tracklet is always asked.",
+                if unasked_on {
+                    "Past these, a person is asked. Apart from pull request links, what leaves \
+                     Tracklet is always asked."
+                } else {
+                    "Past these, a person is asked. What leaves Tracklet is always asked."
+                },
                 cx,
             ))
             .children(menu)

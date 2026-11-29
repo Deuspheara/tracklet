@@ -215,6 +215,9 @@ impl Tracklet {
                     RulesChange::Enabled(on) => rules.enabled = *on,
                     RulesChange::ConfirmWrites(on) => rules.confirm_writes = *on,
                     RulesChange::PullRequests(access) => rules.pull_requests = *access,
+                    RulesChange::LinkWithoutApproval(on) => {
+                        rules.link_without_approval = Some(*on);
+                    }
                     RulesChange::Limit(..) => {}
                 }
             }
