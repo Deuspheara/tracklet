@@ -12,7 +12,7 @@ import { ApprovalCard } from "./approval-card";
 import { bounds } from "./limits";
 import { Rules } from "./rules";
 import { Runs } from "./runs";
-import { type Call, statusWord } from "./words";
+import { type Call, callTitle, sentence, statusWord } from "./words";
 
 export function AgentsPage() {
   const { id: ws, directory } = useWorkspace();
@@ -66,13 +66,13 @@ function CallRow({ call }: { call: Call }) {
   return (
     <Row>
       <div className="mr-auto min-w-0">
-        <p className="whitespace-pre-wrap break-words text-fg">{call.summary ?? call.tool}</p>
+        <p className="whitespace-pre-wrap break-words text-fg">{callTitle(call)}</p>
         <p className="text-xs text-fg-tertiary">
           {statusWord(call.status)} · {ago(call.created_at)}
           {who}
         </p>
         {call.problem && call.status !== "done" && (
-          <p className="text-xs text-fg-tertiary">{call.problem}</p>
+          <p className="text-xs text-fg-tertiary">{sentence(call.problem)}</p>
         )}
         {undo.error && (
           <p role="alert" className="text-xs text-danger">

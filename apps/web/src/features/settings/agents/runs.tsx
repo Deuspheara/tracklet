@@ -9,7 +9,7 @@ import { useWorkspace } from "@/features/workspace/context";
 import { ago } from "@/lib/dates";
 import { adminQueries, done, useAdminAction } from "../admin-api";
 import { cost } from "./limits";
-import { going, type Run, runWord, usage } from "./words";
+import { going, type Run, runWord, sentence, usage } from "./words";
 
 export function Runs({
   runs,
@@ -69,7 +69,7 @@ export function Runs({
   );
 }
 
-function RunRow({ run }: { run: Run }) {
+export function RunRow({ run }: { run: Run }) {
   const { id: ws } = useWorkspace();
   const [open, setOpen] = useState(false);
   const cancel = useAdminAction(ws, () =>
@@ -86,7 +86,7 @@ function RunRow({ run }: { run: Run }) {
           {run.cost_micro_usd > 0 && ` · ${cost(run.cost_micro_usd)}`}
         </p>
         {run.summary && <p className="whitespace-pre-wrap text-fg-secondary">{run.summary}</p>}
-        {run.problem && <p className="text-xs text-danger">{run.problem}</p>}
+        {run.problem && <p className="text-xs text-danger">{sentence(run.problem)}</p>}
         {cancel.error && (
           <p role="alert" className="text-xs text-danger">
             {errorMessage(cancel.error)}
