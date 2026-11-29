@@ -1,0 +1,14 @@
+# Grafana's public address, served by Tracklet's Caddy (mounted by compose.monitoring.yml).
+{$GRAFANA_SITE} {
+	{$CADDY_TLS}
+	header Strict-Transport-Security "max-age=31536000"
+	# Grafana's own metrics ask for no sign-in: Prometheus reads them inside.
+	@private path /metrics /metrics/*
+	route {
+		respond @private 404
+		# As for the server (deploy/routes.caddy): wait for Grafana while it starts.
+		reverse_proxy grafana:3000 {
+			lb_try_duration 15s
+		}
+	}
+}

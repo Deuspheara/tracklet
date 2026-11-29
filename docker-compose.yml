@@ -1,0 +1,115 @@
+# Dev stack, published on localhost only (default passwords, and HQ data lives in this Postgres).
+# `just up` starts infra; `just up-full` also starts 2 server replicas + proxy.
+name: tracklet
+services:
+  postgres:
+    image: postgres:18
+    command: ["postgres","-c","synchronous_commit=on","-c","wal_level=logical","-c","max_connections=200","-c","shared_buffers=256MB","-c","fsync=on"]
+    environment: { POSTGRES_USER: tracklet, POSTGRES_PASSWORD: tracklet, POSTGRES_DB: tracklet }
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql"]
+    healthcheck: { test: ["CMD-SHELL","pg_isready -U tracklet"], interval: 3s, timeout: 3s, retries: 20 }
+  nats:
+    image: nats:2.11-alpine
+    command: ["-js","-m","8222"]
+    ports: ["127.0.0.1:4222:4222","127.0.0.1:8222:8222"]
+    healthcheck: { test: ["CMD-SHELL","wget -qO- http://127.0.0.1:8222/healthz || exit 1"], interval: 3s, timeout: 3s, retries: 20 }
+  # S3-compatible object store. MinIO's public images are not pullable from every registry
+  # (see ADR 0006), so the default is RustFS; any S3 API works via S3_* env vars.
+  minio:
+    image: rustfs/rustfs:1.0.6
+    command: ["/data"]
+    environment: { RUSTFS_ACCESS_KEY: minioadmin, RUSTFS_SECRET_KEY: minioadmin }
+    ports: ["127.0.0.1:9000:9000"]
+    volumes: ["miniodata:/data"]
+    healthcheck: { test: ["CMD-SHELL","nc -z 127.0.0.1 9000"], interval: 3s, timeout: 3s, retries: 20 }
+  minio-init:
+    image: amazon/aws-cli:2.42.5
+    depends_on: { minio: { condition: service_healthy } }
+    environment: { AWS_ACCESS_KEY_ID: minioadmin, AWS_SECRET_ACCESS_KEY: minioadmin, AWS_DEFAULT_REGION: us-east-1 }
+    entrypoint: ["/bin/sh","-c","aws --endpoint-url http://minio:9000 s3 mb s3://tracklet || true"]
+  mailpit:
+    # Development only. `just up` names it, which switches its profile on.
+    profiles: ["dev", "full"]
+    image: axllent/mailpit:v1.34.0
+    ports: ["127.0.0.1:1025:1025","127.0.0.1:8025:8025"]
+    healthcheck: { test: ["CMD","/mailpit","readyz"], interval: 3s, timeout: 3s, retries: 20 }
+  # Temporal for development and tests: one process, in memory, with its web UI on :8233.
+  temporal:
+    image: temporalio/admin-tools:1.32.2
+    entrypoint: ["temporal"]
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--namespace", "tracklet", "--log-level", "warn"]
+    ports: ["127.0.0.1:7233:7233", "127.0.0.1:8233:8233"]
+    healthcheck: { test: ["CMD", "temporal", "operator", "namespace", "describe", "-n", "tracklet", "--address", "127.0.0.1:7233"], interval: 3s, timeout: 3s, retries: 30 }
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    command: ["--config=/etc/otel.yaml"]
+    volumes: ["./monitoring/otel/otel.yaml:/etc/otel.yaml:ro"]
+    ports: ["127.0.0.1:4317:4317","127.0.0.1:4318:4318"]
+    depends_on: [jaeger]
+  jaeger:
+    image: jaegertracing/jaeger:2.20.0
+    ports: ["127.0.0.1:16686:16686"]
+    healthcheck: { test: ["CMD-SHELL","wget -qO- http://127.0.0.1:16686/ >/dev/null || exit 1"], interval: 5s, timeout: 3s, retries: 20 }
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    volumes: ["./monitoring/prometheus/dev.yml:/etc/prometheus/prometheus.yml:ro","prometheus_data:/prometheus"]
+    ports: ["127.0.0.1:9090:9090"]
+    healthcheck: { test: ["CMD-SHELL","wget -qO- http://127.0.0.1:9090/-/healthy || exit 1"], interval: 5s, timeout: 3s, retries: 20 }
+  # The full monitoring stack is production's (deploy/compose.monitoring.yml, docs/monitoring.md).
+  grafana:
+    image: grafana/grafana:13.3.2
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-tracklet}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/dev/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./monitoring/grafana/dev/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/grafana/dashboards/sync-latency.json:/var/lib/grafana/dashboards/sync-latency.json:ro
+      - grafana_data:/var/lib/grafana
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [prometheus]
+    healthcheck: { test: ["CMD-SHELL","wget -qO- http://127.0.0.1:3000/api/health || exit 1"], interval: 5s, timeout: 3s, retries: 20 }
+  toxiproxy:
+    profiles: ["dev", "full"]
+    image: ghcr.io/shopify/toxiproxy:2.13.0
+    command: ["-host=0.0.0.0","-config=/config/toxiproxy.json"]
+    volumes: ["./infra/toxiproxy/toxiproxy.json:/config/toxiproxy.json:ro"]
+    # 8474 = admin API; 18080 = clients -> proxy -> server (via caddy when full stack runs, else host server)
+    ports: ["127.0.0.1:8474:8474","127.0.0.1:18080:18080"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    healthcheck: { test: ["CMD","/toxiproxy-cli","list"], interval: 3s, timeout: 3s, retries: 20 }
+  server1: &server
+    profiles: ["full"]
+    build: { context: ., dockerfile: Dockerfile }
+    environment: &senv
+      DATABASE_URL: postgres://tracklet:tracklet@postgres:5432/tracklet
+      NATS_URL: nats://nats:4222
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY: minioadmin
+      S3_SECRET_KEY: minioadmin
+      S3_BUCKET: tracklet
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      BIND_ADDR: 0.0.0.0:8080
+      PUBLIC_URL: http://localhost:8081
+      OTLP_ENDPOINT: http://otel-collector:4317
+      INSTANCE_ID: server1
+      DEV_AUTH: "1" # development stack only: enables email-less sign-in
+      # The replicas listen on the compose network; only the proxy is published, on localhost.
+      DEV_AUTH_ALLOW_PUBLIC_BIND: "1"
+    depends_on: { postgres: { condition: service_healthy }, nats: { condition: service_healthy }, minio: { condition: service_healthy } }
+    healthcheck: { test: ["CMD","/usr/local/bin/server","--healthcheck"], interval: 5s, timeout: 3s, retries: 20 }
+  server2:
+    <<: *server
+    environment: { <<: *senv, INSTANCE_ID: server2 }
+  proxy:
+    profiles: ["full"]
+    image: caddy:2-alpine
+    volumes: ["./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro"]
+    ports: ["127.0.0.1:8081:8081"]
+    depends_on: [server1, server2]
+    healthcheck: { test: ["CMD-SHELL","wget -qO- http://127.0.0.1:8081/healthz || exit 1"], interval: 5s, timeout: 3s, retries: 20 }
+volumes: { pgdata: {}, miniodata: {}, prometheus_data: {}, grafana_data: {} }

@@ -1,0 +1,17 @@
+# Where alerts go. Email through the server's mail settings; ALERT_EMAIL in deploy/.env.
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: operator
+    receivers:
+      - uid: operator-email
+        type: email
+        settings: { addresses: "$ALERT_EMAIL", singleEmail: true }
+      # A Discord or Telegram message as well: uncomment one, set its variables in deploy/.env
+      # and pass them to grafana in deploy/compose.monitoring.yml.
+      # - uid: operator-discord
+      #   type: discord
+      #   settings: { url: "$DISCORD_WEBHOOK_URL" }
+      # - uid: operator-telegram
+      #   type: telegram
+      #   settings: { bottoken: "$TELEGRAM_BOT_TOKEN", chatid: "$TELEGRAM_CHAT_ID" }
