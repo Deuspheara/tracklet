@@ -92,13 +92,17 @@ impl Work<'_> {
     }
 
     /// Put each file listed under `issue` where it now belongs.
-    async fn settle_files(&mut self, issue: Uuid) -> Result<(), Reject> {
+    pub(super) async fn settle_files(&mut self, issue: Uuid) -> Result<(), Reject> {
         let files = self
             .tx
             .find(ModelKind::Attachment, "issue_id", issue)
             .await?;
         for file in files {
-            let home = attachment_home(self.ws, file.str("s3_key")).unwrap_or(issue);
+            let home = match attachment_home(self.ws, file.str("s3_key")) {
+                Some(home) if self.tx.get(ModelKind::Issue, home).await?.is_some() => home,
+                // The issue it was uploaded to is gone (it moved): it belongs where it is.
+                _ => issue,
+            };
             let to = self.rightful(home).await?;
             self.move_file(file, to).await?;
         }

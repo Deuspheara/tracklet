@@ -109,6 +109,11 @@ impl Work<'_> {
         }
     }
 
+    /// After `issue` arrived from another team: it changed now, its status with it.
+    pub(super) async fn note_move(&mut self, issue: &Row) -> Result<(), Reject> {
+        self.record_activity(issue, true, false).await
+    }
+
     /// After `row` was inserted.
     pub(super) async fn note_insert(&mut self, row: &Row) -> Result<(), Reject> {
         // A new issue has no row: it counts from its creation (`Activity::of` in the app).

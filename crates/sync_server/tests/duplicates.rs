@@ -163,6 +163,60 @@ fn deleting_the_original_keeps_the_borrowed_files_and_a_cycle_does_not_hang() {
 }
 
 #[test]
+fn a_moved_duplicates_files_stay_with_the_original() {
+    block_on(async {
+        let c = Ctx::new().await;
+        let (dup, original) = (c.here().await, c.here().await);
+        let file = c.file(dup).await;
+        let mark = c.mark(dup, original).await;
+        // As the app moves it: the copy, the mark pointed at the copy, the original gone.
+        let (moved, again) = (Uuid::now_v7(), Uuid::now_v7());
+        let relation = IssueRelation {
+            id: again,
+            team_id: c.w.team,
+            issue_id: moved,
+            related_issue_id: original,
+            kind: RELATION_DUPLICATE,
+        };
+        let other = Uuid::now_v7();
+        let system = system_ctx(c.w.ws, c.w.owner);
+        let team = default_team_ops(other, "Other", "OTH", 0, &[c.w.owner]);
+        c.e.mutate(&system, tx(team)).await.unwrap();
+        let state = Uuid::new_v5(&NS, format!("{other}/state/1").as_bytes());
+        let ops = vec![
+            Op::Insert {
+                model: ModelKind::Issue,
+                id: moved,
+                fields: new_issue_fields(other, state, c.w.owner, "x", "a0"),
+            },
+            Op::Delete {
+                model: ModelKind::IssueRelation,
+                id: mark,
+            },
+            Op::Insert {
+                model: ModelKind::IssueRelation,
+                id: again,
+                fields: IssueRelation {
+                    team_id: other,
+                    ..relation
+                }
+                .to_fields(),
+            },
+            Op::Delete {
+                model: ModelKind::Issue,
+                id: dup,
+            },
+        ];
+        let r =
+            c.e.mutate(&user_ctx(c.w.ws, c.w.owner), tx(ops))
+                .await
+                .unwrap();
+        assert!(matches!(r, ServerMsg::Ack { .. }), "{r:?}");
+        assert_eq!(c.on(file).await, Some(original));
+    });
+}
+
+#[test]
 fn a_file_moved_to_another_team_belongs_to_that_team() {
     block_on(async {
         let c = Ctx::new().await;
