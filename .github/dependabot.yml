@@ -1,0 +1,28 @@
+# Version update pull requests are off (limit 0) while the repository is private: each one runs CI
+# and uses paid minutes. Security alerts stay on. Set the limits to 2 to turn updates on.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 0
+    commit-message: { prefix: ci }
+    groups: { actions: { patterns: ["*"] } }
+  - package-ecosystem: cargo
+    directory: /
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 0
+    commit-message: { prefix: build }
+    groups: { cargo-minor: { patterns: ["*"], update-types: [minor, patch] } }
+  - package-ecosystem: bun
+    directory: /apps/web
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 0
+    commit-message: { prefix: build }
+    groups: { web-minor: { patterns: ["*"], update-types: [minor, patch] } }
+  - package-ecosystem: gradle
+    directory: /apps/mobile
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 0
+    commit-message: { prefix: build }
+    groups: { mobile-minor: { patterns: ["*"], update-types: [minor, patch] } }

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Conventional Commits, so the history reads as a list of changes (CONTRIBUTING.md).
+set -euo pipefail
+subject=$(grep -v '^#' "$1" | head -n 1)
+case $subject in Merge\ * | Revert\ * | fixup!\ * | squash!\ *) ;;
+  *)
+    if ! grep -qE '^(feat|fix|perf|refactor|docs|test|build|ci|chore|style|revert)(\([a-z0-9-]+\))?!?: .+' <<<"$subject"; then
+      echo "commit subject must look like: type(scope): what changed" >&2
+      echo "types: feat fix perf refactor docs test build ci chore style revert" >&2
+      exit 1
+    fi
+    if [ "${#subject}" -gt 72 ]; then echo "commit subject is ${#subject} characters; keep it to 72" >&2; exit 1; fi
+    ;;
+esac
+"$(git rev-parse --show-toplevel)/scripts/check_blocked_words.sh" --message "$1"

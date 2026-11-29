@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Install one pinned CI tool from its release archive, refusing a download whose checksum differs.
+# Linux x86-64 only (the CI runners). Usage: scripts/ci/install.sh gitleaks|actionlint|cargo-deny
+set -euo pipefail
+case ${1:-} in
+  gitleaks)
+    url=https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+    sum=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb strip=0 member=gitleaks ;;
+  actionlint)
+    url=https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+    sum=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 strip=0 member=actionlint ;;
+  cargo-deny)
+    v=0.22.2 name=cargo-deny-0.22.2-x86_64-unknown-linux-musl
+    url=https://github.com/EmbarkStudios/cargo-deny/releases/download/$v/$name.tar.gz
+    sum=9f831cfb5d03a5093c0810091a7bd3b5e4724a1288cbe5718d8ce8cef2590adf strip=1 member=$name/cargo-deny ;;
+  *) sed -n '2,3p' "$0" >&2; exit 1 ;;
+esac
+dir=${RUNNER_TEMP:-/tmp}/ci-tools
+mkdir -p "$dir"
+curl -fsSL --retry 3 -o "$dir/$1.tar.gz" "$url"
+echo "$sum  $dir/$1.tar.gz" | sha256sum -c - >/dev/null
+tar -xzf "$dir/$1.tar.gz" -C "$dir" --strip-components "$strip" "$member"
+[ -n "${GITHUB_PATH:-}" ] && echo "$dir" >>"$GITHUB_PATH"
+echo "$1 installed in $dir"

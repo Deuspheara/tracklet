@@ -1,0 +1,100 @@
+# What needs a Mac: the iOS app, the phone screens' pictures, the journeys. macOS minutes cost ten
+# times Linux's, so it runs when started by hand, or on every phone change once the repository
+# variable MACOS_CI is `true`. MACOS_RUNNER picks another runner (default macos-26).
+name: macos
+on:
+  push:
+    branches: [main]
+    paths: &mobile
+      - "apps/mobile/**"
+      - "apps/web/openapi.json"
+      - "crates/server/src/web/issues/display.rs"
+      - "crates/model/src/entities.rs"
+      - "assets/**"
+      - "crates/ui/src/theme.rs"
+      - "justfile"
+      - ".github/workflows/macos.yml"
+  pull_request:
+    paths: *mobile
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mobile:
+    if: github.event_name == 'workflow_dispatch' || vars.MACOS_CI == 'true'
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "21", cache: gradle }
+      # The app is built with the newest SDK: it names parts of the newest iOS.
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with: { xcode-version: latest }
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+      - run: command -v xcodegen || brew install xcodegen
+      - run: just mobile-check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: screenshot-differences
+          retention-days: 3
+          path: |
+            apps/mobile/**/build/outputs/roborazzi
+            apps/mobile/**/build/reports/tests
+
+  journeys:
+    if: github.event_name == 'workflow_dispatch'
+    # The main journeys of the app against a real server. macOS has no service containers: the
+    # database is installed on the runner.
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    timeout-minutes: 60
+    env:
+      DATABASE_URL: postgres://tracklet:tracklet@localhost:5432/tracklet
+      SQLX_OFFLINE: "true"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "21", cache: gradle }
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with: { xcode-version: latest }
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with: { toolchain: "1.100.0" }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: a database
+        run: |
+          brew install postgresql@18
+          prefix=$(brew --prefix postgresql@18)
+          export PATH="$prefix/bin:$PATH"
+          brew services start postgresql@18
+          until pg_isready -q; do sleep 1; done
+          psql -d postgres -c "CREATE ROLE tracklet LOGIN PASSWORD 'tracklet' CREATEDB"
+          createdb -O tracklet tracklet
+      - name: the development data
+        run: cargo run -p seed -- --reset
+      - name: the server
+        run: |
+          cargo build -p server
+          DEV_AUTH=1 BIND_ADDR=127.0.0.1:8080 PUBLIC_URL=http://127.0.0.1:8080 \
+            ./target/debug/server > server.log 2>&1 &
+          curl -fsS --retry 60 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/healthz
+      - run: just mobile-e2e
+      - run: command -v xcodegen || brew install xcodegen
+      # The iPhone screens under Apple's accessibility audit, against a server where the
+      # simulator's build looks for one.
+      - name: the screens' accessibility
+        run: |
+          DEV_AUTH=1 BIND_ADDR=127.0.0.1:8098 PUBLIC_URL=http://127.0.0.1:8098 \
+            ./target/debug/server > audit-server.log 2>&1 &
+          curl -fsS --retry 60 --retry-delay 2 --retry-connrefused http://127.0.0.1:8098/healthz
+          just mobile-ios-audit
+      - name: what the server said
+        if: failure()
+        run: tail -n 200 server.log
