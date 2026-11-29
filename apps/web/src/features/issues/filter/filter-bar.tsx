@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { TOOL } from "@/features/issues/display/display-popover";
 import { useWorkspace } from "@/features/workspace/context";
 import { AddFilter } from "./add-filter";
 import { choicesOf, FIELDS, opLabel, opsOf, type Source, valueLabel } from "./fields";
@@ -26,22 +27,49 @@ import { ValuePicker } from "./value-picker";
 const PART = "flex h-full items-center gap-1.5 px-2 hover:bg-popover-hover";
 const TEXT = "flex h-6 items-center rounded-md px-1.5 text-xs text-fg-tertiary hover:text-fg";
 
-export function FilterBar({
+interface Filtering {
+  filter: Filter;
+  teamId?: string;
+  onChange: (filter: Filter) => void;
+}
+
+function useSource(teamId?: string): Source {
+  const { directory } = useWorkspace();
+  const milestones = useRecords("milestone");
+  return { directory, teamId, milestones: milestones.data ?? [] };
+}
+
+/** "Filter" in a list's bar: adds a condition. */
+export function FilterButton({
   filter,
   teamId,
   onChange,
   asked,
-}: {
-  filter: Filter;
-  teamId?: string;
-  onChange: (filter: Filter) => void;
+}: Filtering & {
   /** Opens the "Filter" menu from outside. */
   asked?: { open: boolean; close: () => void };
 }) {
-  const { directory } = useWorkspace();
-  const milestones = useRecords("milestone");
-  const source = { directory, teamId, milestones: milestones.data ?? [] };
-  return <Group group={filter} depth={0} source={source} onChange={onChange} asked={asked} />;
+  const source = useSource(teamId);
+  return (
+    <AddFilter
+      asked={asked}
+      group={filter}
+      source={source}
+      onChange={onChange}
+      onAddGroup={() => onChange(addGroup(filter))}
+      trigger={
+        <button type="button" aria-label="Filter" title="Filter (F)" className={TOOL}>
+          <ListFilter size={15} />
+        </button>
+      }
+    />
+  );
+}
+
+/** The conditions that are on, shown while there are any. */
+export function FilterBar({ filter, teamId, onChange }: Filtering) {
+  const source = useSource(teamId);
+  return <Group group={filter} depth={0} source={source} onChange={onChange} />;
 }
 
 function Group({
@@ -49,43 +77,29 @@ function Group({
   depth,
   source,
   onChange,
-  asked,
 }: {
   group: Filter;
   depth: number;
   source: Source;
   onChange: (group: Filter) => void;
-  asked?: { open: boolean; close: () => void };
 }) {
   const conditions = group.clauses.length + group.groups.length;
   const root = depth === 0;
   const add = (
     <AddFilter
-      asked={asked}
       group={group}
       source={source}
       onChange={onChange}
       onAddGroup={depth < GROUP_DEPTH ? () => onChange(addGroup(group)) : undefined}
       trigger={
-        root ? (
-          <button
-            type="button"
-            className="flex h-7 items-center gap-1.5 rounded-md px-2.5 font-medium text-fg-secondary hover:bg-popover-hover"
-          >
-            <ListFilter size={14} />
-            Filter
-          </button>
-        ) : (
-          <IconButton label="Add to the group">
-            <Plus size={13} />
-          </IconButton>
-        )
+        <IconButton label={root ? "Add a condition" : "Add to the group"}>
+          <Plus size={13} />
+        </IconButton>
       }
     />
   );
   return (
     <>
-      {root && add}
       {group.clauses.map((clause, index) => (
         <Chip
           // A group has one chip per field and operator, in the order they were added.
@@ -127,7 +141,7 @@ function Group({
           {group.any ? "Match any" : "Match all"}
         </button>
       )}
-      {!root && add}
+      {add}
       {root && conditions > 0 && (
         <button type="button" className={TEXT} onClick={() => onChange(emptyFilter())}>
           Clear

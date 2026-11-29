@@ -15,6 +15,7 @@ import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LinkRouteImport } from './routes/link'
 import { Route as NewWorkspaceRouteImport } from './routes/new-workspace'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as SlugAgentRouteImport } from './routes/$slug/agent'
 import { Route as SlugCyclesRouteImport } from './routes/$slug/cycles'
 import { Route as SlugDashboardsRouteImport } from './routes/$slug/dashboards'
 import { Route as SlugDocumentsRouteImport } from './routes/$slug/documents'
@@ -87,6 +88,11 @@ const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
+} as any)
+const SlugAgentRoute = SlugAgentRouteImport.update({
+  id: '/agent',
+  path: '/agent',
+  getParentRoute: () => SlugRouteRoute,
 } as any)
 const SlugCyclesRoute = SlugCyclesRouteImport.update({
   id: '/cycles',
@@ -307,6 +313,7 @@ export interface FileRoutesByFullPath {
   '/link': typeof LinkRoute
   '/new-workspace': typeof NewWorkspaceRoute
   '/sign-in': typeof SignInRoute
+  '/$slug/agent': typeof SlugAgentRoute
   '/$slug/cycles': typeof SlugCyclesRoute
   '/$slug/dashboards': typeof SlugDashboardsRoute
   '/$slug/documents': typeof SlugDocumentsRoute
@@ -357,6 +364,7 @@ export interface FileRoutesByTo {
   '/link': typeof LinkRoute
   '/new-workspace': typeof NewWorkspaceRoute
   '/sign-in': typeof SignInRoute
+  '/$slug/agent': typeof SlugAgentRoute
   '/$slug/cycles': typeof SlugCyclesRoute
   '/$slug/dashboards': typeof SlugDashboardsRoute
   '/$slug/documents': typeof SlugDocumentsRoute
@@ -408,6 +416,7 @@ export interface FileRoutesById {
   '/link': typeof LinkRoute
   '/new-workspace': typeof NewWorkspaceRoute
   '/sign-in': typeof SignInRoute
+  '/$slug/agent': typeof SlugAgentRoute
   '/$slug/cycles': typeof SlugCyclesRoute
   '/$slug/dashboards': typeof SlugDashboardsRoute
   '/$slug/documents': typeof SlugDocumentsRoute
@@ -460,6 +469,7 @@ export interface FileRouteTypes {
     | '/link'
     | '/new-workspace'
     | '/sign-in'
+    | '/$slug/agent'
     | '/$slug/cycles'
     | '/$slug/dashboards'
     | '/$slug/documents'
@@ -510,6 +520,7 @@ export interface FileRouteTypes {
     | '/link'
     | '/new-workspace'
     | '/sign-in'
+    | '/$slug/agent'
     | '/$slug/cycles'
     | '/$slug/dashboards'
     | '/$slug/documents'
@@ -560,6 +571,7 @@ export interface FileRouteTypes {
     | '/link'
     | '/new-workspace'
     | '/sign-in'
+    | '/$slug/agent'
     | '/$slug/cycles'
     | '/$slug/dashboards'
     | '/$slug/documents'
@@ -657,6 +669,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/$slug/agent': {
+      id: '/$slug/agent'
+      path: '/agent'
+      fullPath: '/$slug/agent'
+      preLoaderRoute: typeof SlugAgentRouteImport
+      parentRoute: typeof SlugRouteRoute
     }
     '/$slug/cycles': {
       id: '/$slug/cycles'
@@ -956,6 +975,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface SlugRouteRouteChildren {
+  SlugAgentRoute: typeof SlugAgentRoute
   SlugCyclesRoute: typeof SlugCyclesRoute
   SlugDashboardsRoute: typeof SlugDashboardsRoute
   SlugDocumentsRoute: typeof SlugDocumentsRoute
@@ -1000,6 +1020,7 @@ interface SlugRouteRouteChildren {
 }
 
 const SlugRouteRouteChildren: SlugRouteRouteChildren = {
+  SlugAgentRoute: SlugAgentRoute,
   SlugCyclesRoute: SlugCyclesRoute,
   SlugDashboardsRoute: SlugDashboardsRoute,
   SlugDocumentsRoute: SlugDocumentsRoute,

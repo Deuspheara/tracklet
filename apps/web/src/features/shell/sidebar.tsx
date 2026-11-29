@@ -1,6 +1,7 @@
 /** The desktop's sidebar: your pages, the workspace's, favorites, views and teams. */
 import { Link } from "@tanstack/react-router";
 import {
+  Bot,
   Box,
   FileEdit,
   FileText,
@@ -11,7 +12,6 @@ import {
   Search,
   SquarePen,
   Target,
-  Users,
 } from "lucide-react";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { FavoriteLinks } from "@/features/favorites/favorite-links";
@@ -69,6 +69,7 @@ export function Sidebar({ online }: { online: boolean }) {
           icon={<Focus size={16} />}
           label="My issues"
         />
+        <SidebarLink to="/$slug/agent" params={params} icon={<Bot size={16} />} label="Agent" />
         {!!counts?.drafts && (
           <SidebarLink
             to="/$slug/drafts"
@@ -100,12 +101,6 @@ export function Sidebar({ online }: { online: boolean }) {
             activeOptions={everywhere}
           />
           <SidebarLink
-            to="/$slug/settings/members"
-            params={params}
-            icon={<Users size={16} />}
-            label="Members"
-          />
-          <SidebarLink
             to="/$slug/views"
             params={params}
             icon={<Layers size={16} />}
@@ -118,7 +113,12 @@ export function Sidebar({ online }: { online: boolean }) {
         <ViewsSection />
         <SidebarSection title="Your teams">
           {teams.map((team) => (
-            <TeamLinks key={team.id} team={team} waiting={counts?.triage[team.id]} />
+            <TeamLinks
+              key={team.id}
+              team={team}
+              waiting={counts?.triage[team.id]}
+              only={teams.length === 1}
+            />
           ))}
         </SidebarSection>
         {/* Only admins may invite. */}

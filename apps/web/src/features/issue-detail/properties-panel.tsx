@@ -122,14 +122,13 @@ export function PropertiesPanel({
             }
           />
         )}
-      </div>
-      <Group title="Estimate">
         <EstimateProperty
           teamId={issue.team_id}
           value={issue.estimate ?? null}
           onChange={(estimate) => onChange({ estimate })}
         />
-      </Group>
+        <DueDateProperty value={issue.due_on ?? null} onChange={(due_on) => onChange({ due_on })} />
+      </div>
       <Group title="Labels">
         <div className="flex flex-wrap items-center gap-1.5">
           {labels.map((l) => (
@@ -149,54 +148,47 @@ export function PropertiesPanel({
           />
         </div>
       </Group>
-      <Group title="Project">
-        <ProjectPicker
-          value={issue.project_id ?? null}
-          onChange={(project_id) => onChange({ project_id })}
-          trigger={
-            <Value
-              aria-label={`Project: ${project?.name ?? "none"}`}
-              empty={!project}
-              icon={<Box size={15} style={{ color: project?.color }} />}
-            >
-              {project?.name ?? "Set project"}
-            </Value>
-          }
-        />
-      </Group>
-      {project && (
-        <Group title="Milestone">
-          <MilestoneProperty issueId={issue.id} projectId={project.id} value={milestoneId} />
-        </Group>
-      )}
-      <Group title="Cycle">
-        <CyclePicker
-          teamId={issue.team_id}
-          value={issue.cycle_id ?? null}
-          onChange={(cycle_id) => onChange({ cycle_id })}
-          trigger={
-            <Value
-              aria-label={`Cycle: ${cycle ? cycle.name : "none"}`}
-              empty={!cycle}
-              icon={<RefreshCw size={15} />}
-            >
-              {cycle ? cycle.name || `Cycle ${cycle.number}` : "Set cycle"}
-            </Value>
-          }
-        />
-      </Group>
-      <Group title="Parent">
-        <Value
-          aria-label={`Parent issue: ${parent?.identifier ?? "none"}`}
-          empty={!parent}
-          icon={<CornerLeftUp size={15} />}
-          onClick={() => openPick("parent", [issue])}
-        >
-          {parent ? `${parent.identifier} ${parent.title}` : "Set parent"}
-        </Value>
-      </Group>
-      <Group title="Due date">
-        <DueDateProperty value={issue.due_on ?? null} onChange={(due_on) => onChange({ due_on })} />
+      <Group title="Planning">
+        <div className="flex flex-col gap-1">
+          <ProjectPicker
+            value={issue.project_id ?? null}
+            onChange={(project_id) => onChange({ project_id })}
+            trigger={
+              <Value
+                aria-label={`Project: ${project?.name ?? "none"}`}
+                empty={!project}
+                icon={<Box size={15} style={{ color: project?.color }} />}
+              >
+                {project?.name ?? "Set project"}
+              </Value>
+            }
+          />
+          {project && (
+            <MilestoneProperty issueId={issue.id} projectId={project.id} value={milestoneId} />
+          )}
+          <CyclePicker
+            teamId={issue.team_id}
+            value={issue.cycle_id ?? null}
+            onChange={(cycle_id) => onChange({ cycle_id })}
+            trigger={
+              <Value
+                aria-label={`Cycle: ${cycle ? cycle.name : "none"}`}
+                empty={!cycle}
+                icon={<RefreshCw size={15} />}
+              >
+                {cycle ? cycle.name || `Cycle ${cycle.number}` : "Set cycle"}
+              </Value>
+            }
+          />
+          <Value
+            aria-label={`Parent issue: ${parent?.identifier ?? "none"}`}
+            empty={!parent}
+            icon={<CornerLeftUp size={15} />}
+            onClick={() => openPick("parent", [issue])}
+          >
+            {parent ? `${parent.identifier} ${parent.title}` : "Set parent"}
+          </Value>
+        </div>
       </Group>
     </div>
   );

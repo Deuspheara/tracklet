@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { send, signIn, test, unique, workspace } from "./support";
+import { send, showAsBoard, signIn, test, unique, workspace } from "./support";
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
@@ -89,7 +89,7 @@ test("a list regroups, shows other properties and keeps the choice", async ({ pa
 
   // The board follows the grouping, and a drop sets what the columns stand for.
   await page.goto(`/demo/team/ENG?filter=${words}`);
-  await page.getByRole("button", { name: "Board" }).click();
+  await showAsBoard(page);
   const row = page.getByRole("region", { name: "No assignee" });
   const card = row.getByRole("article", { name: new RegExp(`${tag} beta`) });
   const high = page.getByRole("region", { name: "Urgent" }).last();

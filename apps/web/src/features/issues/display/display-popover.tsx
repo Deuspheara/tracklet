@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/features/workspace/context";
+import { ViewToggle } from "../view-toggle";
 import {
   COMPLETED,
   COMPLETED_NAMES,
@@ -19,6 +20,10 @@ import {
   PROP_NAMES,
 } from "./model";
 import { useListDisplay } from "./use-display";
+
+/** A round button of a list's bar. */
+export const TOOL =
+  "flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg aria-expanded:bg-control-active aria-expanded:text-fg aria-pressed:bg-control-active aria-pressed:text-fg";
 
 const SWITCHES = [
   ["show_sub_issues", "Show sub-issues"],
@@ -74,9 +79,8 @@ export function DisplayPopover({
         onOpenChange(next);
       }}
     >
-      <PopoverTrigger className="flex h-7 items-center gap-1.5 rounded-md border border-strong bg-control px-2.5 font-medium text-fg-secondary">
-        <SlidersHorizontal size={14} />
-        Display
+      <PopoverTrigger aria-label="Display" title="Display options (V)" className={TOOL}>
+        <SlidersHorizontal size={15} />
       </PopoverTrigger>
       <PopoverContent
         align="end"
@@ -87,6 +91,7 @@ export function DisplayPopover({
           return back;
         }}
       >
+        <ViewToggle teamId={teamId} />
         {choose("Grouping", "grouping", GROUPINGS, GROUPING_NAMES)}
         {choose("Sub-grouping", "sub_grouping", GROUPINGS, GROUPING_NAMES)}
         <div className="flex items-end gap-1">
