@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from assets/icon.svg by apps/mobile/scripts/gen_design.py. Do not edit. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="VectorRaster"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <path android:pathData="M108.893 80H179.107A28.893 28.893 0 0 1 208 108.893V179.107A28.893 28.893 0 0 1 179.107 208H108.893A28.893 28.893 0 0 1 80 179.107V108.893A28.893 28.893 0 0 1 108.893 80Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="144"
+                android:startY="80"
+                android:endX="144"
+                android:endY="208"
+                android:startColor="#757ae6"
+                android:endColor="#4a4fc4" />
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="1"
+        android:pathData="M114.175 114.175H173.825A7.456 7.456 0 0 1 181.282 121.631V121.631A7.456 7.456 0 0 1 173.825 129.087H114.175A7.456 7.456 0 0 1 106.718 121.631V121.631A7.456 7.456 0 0 1 114.175 114.175Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.72"
+        android:pathData="M114.175 136.544H155.184A7.456 7.456 0 0 1 162.641 144V144A7.456 7.456 0 0 1 155.184 151.456H114.175A7.456 7.456 0 0 1 106.718 144V144A7.456 7.456 0 0 1 114.175 136.544Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.46"
+        android:pathData="M114.175 158.913H135.301A7.456 7.456 0 0 1 142.757 166.369V166.369A7.456 7.456 0 0 1 135.301 173.825H114.175A7.456 7.456 0 0 1 106.718 166.369V166.369A7.456 7.456 0 0 1 114.175 158.913Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="1"
+        android:pathData="M166.369 155.184H166.369A11.184 11.184 0 0 1 177.553 166.369V166.369A11.184 11.184 0 0 1 166.369 177.553H166.369A11.184 11.184 0 0 1 155.184 166.369V166.369A11.184 11.184 0 0 1 166.369 155.184Z" />
+</vector>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from assets/icon.svg by apps/mobile/scripts/gen_design.py. Do not edit. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="1"
+        android:pathData="M37.223 37.223H70.777A4.194 4.194 0 0 1 74.971 41.417V41.417A4.194 4.194 0 0 1 70.777 45.612H37.223A4.194 4.194 0 0 1 33.029 41.417V41.417A4.194 4.194 0 0 1 37.223 37.223Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.8"
+        android:pathData="M37.223 49.806H60.291A4.194 4.194 0 0 1 64.485 54V54A4.194 4.194 0 0 1 60.291 58.194H37.223A4.194 4.194 0 0 1 33.029 54V54A4.194 4.194 0 0 1 37.223 49.806Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.62"
+        android:pathData="M37.223 62.388H49.107A4.194 4.194 0 0 1 53.301 66.583V66.583A4.194 4.194 0 0 1 49.107 70.777H37.223A4.194 4.194 0 0 1 33.029 66.583V66.583A4.194 4.194 0 0 1 37.223 62.388Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="1"
+        android:pathData="M66.583 60.291H66.583A6.291 6.291 0 0 1 72.874 66.583V66.583A6.291 6.291 0 0 1 66.583 72.874H66.583A6.291 6.291 0 0 1 60.291 66.583V66.583A6.291 6.291 0 0 1 66.583 60.291Z" />
+</vector>

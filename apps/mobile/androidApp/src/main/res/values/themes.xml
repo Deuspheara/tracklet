@@ -1,0 +1,13 @@
+<resources>
+    <!-- Only what shows before the first frame; Compose draws everything else. -->
+    <style name="Theme.Tracklet" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
+
+    <!-- The system's launch screen: the icon on the colour of the first screen. -->
+    <style name="Theme.Tracklet.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.Tracklet</item>
+    </style>
+</resources>

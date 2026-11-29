@@ -1,0 +1,128 @@
+/// The small pieces screens share: empty states, rows of choices and the glass of the system.
+
+@preconcurrency import Shared
+import SwiftUI
+
+/// A screen with nothing to list says so quietly in its middle.
+struct QuietScreen<Actions: View>: View {
+    let title: String
+    var symbol: String?
+    var detail: String?
+    @ViewBuilder var actions: Actions
+
+    var body: some View {
+        ContentUnavailableView {
+            if let symbol {
+                SwiftUI.Label(title, systemImage: symbol)
+            } else {
+                Text(title).font(.body).foregroundStyle(.secondary)
+            }
+        } description: {
+            if let detail { Text(detail) }
+        } actions: {
+            actions
+        }
+    }
+}
+
+
+extension QuietScreen where Actions == EmptyView {
+    init(title: String, symbol: String? = nil, detail: String? = nil) {
+        self.init(title: title, symbol: symbol, detail: detail) {}
+    }
+}
+
+/// A failure under a list that still shows what it kept.
+struct FailureRow: View {
+    let failure: any Failure
+    var retry: (() -> Void)?
+
+    var body: some View {
+        HStack {
+            Text(failure.words).font(.subheadline).foregroundStyle(Palette.danger)
+            Spacer()
+            if let retry { Button("Try again", action: retry).font(.subheadline) }
+        }
+    }
+}
+
+extension View {
+    /// A field that grows with its words keeps its height when the text size is lowered: this
+    /// makes it anew at each size, so that it is measured again.
+    func remeasuredWithTextSize() -> some View { modifier(Remeasured()) }
+}
+
+private struct Remeasured: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var textSize
+
+    func body(content: Content) -> some View { content.id(textSize) }
+}
+
+/// Says that something is still to be sent.
+struct WaitingMark: View {
+    var body: some View {
+        Text("Not sent").font(.caption).foregroundStyle(.secondary)
+    }
+}
+
+/// A row of a form or of choices, with what stands for it and a check when chosen.
+struct ChoiceRow<Leading: View>: View {
+    let title: String
+    let selected: Bool
+    var detail: String?
+    let action: () -> Void
+    @ViewBuilder var leading: Leading
+    /// Symbols grow with the text.
+    @ScaledMetric(relativeTo: .body) private var leadingWidth: CGFloat = 24
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                leading.frame(width: leadingWidth).accessibilityHidden(true)
+                Text(title)
+                Spacer()
+                if let detail { Text(detail).font(.subheadline).foregroundStyle(.secondary) }
+                if selected {
+                    Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Palette.accent)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .tint(.primary)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+extension ChoiceRow where Leading == EmptyView {
+    init(title: String, selected: Bool, detail: String? = nil, action: @escaping () -> Void) {
+        self.init(title: title, selected: selected, detail: detail, action: action) { EmptyView() }
+    }
+}
+
+/// The compose button every screen has at its top right.
+struct ComposeButton: View {
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        Button("New issue", systemImage: "square.and.pencil") { router.compose() }
+    }
+}
+
+extension View {
+    /// A list in the theme's colours: rows on the canvas, no inset cards.
+    func canvasList() -> some View {
+        listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(Palette.canvas)
+    }
+
+    /// The glass of the system on iOS 26 and later, its material before.
+    @ViewBuilder
+    func glassPanel(cornerRadius: CGFloat = 24) -> some View {
+        if #available(iOS 26.0, *) {
+            glassEffect(.regular.interactive(), in: .rect(cornerRadius: cornerRadius))
+        } else {
+            background(.regularMaterial, in: RoundedRectangle(cornerRadius: cornerRadius))
+        }
+    }
+}

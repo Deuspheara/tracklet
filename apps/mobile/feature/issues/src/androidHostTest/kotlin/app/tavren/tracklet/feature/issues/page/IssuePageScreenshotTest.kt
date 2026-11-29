@@ -1,0 +1,169 @@
+package app.tavren.tracklet.feature.issues.page
+
+import androidx.compose.runtime.CompositionLocalProvider
+import app.tavren.tracklet.designsystem.LocalWallClock
+import app.tavren.tracklet.designsystem.TrackletTheme
+import app.tavren.tracklet.feature.issues.names
+import app.tavren.tracklet.model.Attachment
+import app.tavren.tracklet.model.CodeLink
+import app.tavren.tracklet.model.Comment
+import app.tavren.tracklet.model.Description
+import app.tavren.tracklet.model.Failure
+import app.tavren.tracklet.model.Issue
+import app.tavren.tracklet.model.IssueDetail
+import app.tavren.tracklet.model.IssueEdit
+import app.tavren.tracklet.model.IssueLink
+import app.tavren.tracklet.model.Milestone
+import app.tavren.tracklet.model.Person
+import app.tavren.tracklet.model.Priority
+import app.tavren.tracklet.model.Progress
+import app.tavren.tracklet.model.Project
+import app.tavren.tracklet.model.Reaction
+import app.tavren.tracklet.model.Relation
+import app.tavren.tracklet.model.RelationKind
+import app.tavren.tracklet.model.Reminder
+import app.tavren.tracklet.model.paragraphs
+import app.tavren.tracklet.presentation.WallClock
+import app.tavren.tracklet.testing.LargeText
+import app.tavren.tracklet.testing.ScreenshotSuite
+import app.tavren.tracklet.testing.screenshot
+import kotlin.test.Test
+import kotlinx.datetime.TimeZone
+
+private object NoActions : PageActions {
+    override fun refresh() = Unit
+    override fun open(overlay: Overlay) = Unit
+    override fun close() = Unit
+    override fun edit(edit: IssueEdit) = Unit
+    override fun editTitle(title: String) = Unit
+    override fun saveTitle() = Unit
+    override fun writeComment(words: String) = Unit
+    override fun reply(to: Comment?) = Unit
+    override fun rewriteComment(comment: Comment?) = Unit
+    override fun mention(person: Person) = Unit
+    override fun deleteComment(commentId: String) = Unit
+    override fun send() = Unit
+    override fun react(commentId: String?, emoji: String) = Unit
+    override fun addSubIssue() = Unit
+    override fun relate(other: Issue) = Unit
+    override fun unrelate(relationId: String) = Unit
+    override fun remind(at: Long, said: String) = Unit
+    override fun forgetReminder() = Unit
+    override fun duplicate() = Unit
+    override fun archive() = Unit
+    override fun delete() = Unit
+    override fun restore() = Unit
+    override fun openFile(attachmentId: String) = Unit
+    override fun attach(filename: String, bytes: ByteArray) = Unit
+    override fun announce(words: String) = Unit
+    override fun toggleFavorite() = Unit
+    override fun webAddress(): String? = null
+}
+
+class IssuePageScreenshotTest : ScreenshotSuite() {
+    /** Noon on 2026-06-15, in UTC, so that every run draws the same times. */
+    private val noon = 1_781_524_800_000
+    private val still = WallClock({ noon }, { TimeZone.UTC })
+
+    private val directory = names.copy(
+        people = listOf(Person("me", "Ada Lovelace", "#5e6ad2", isAgent = false)),
+        projects = listOf(Project("p", "Project Atlas", "#4cb782"))
+    )
+
+    // Times long past, so that "ago" does not change between two runs of one day.
+    private val issue = Issue(
+        "1",
+        "ENG-198",
+        "Investigate empty states",
+        "team",
+        "doing",
+        Priority.Urgent,
+        assigneeId = "me",
+        creatorId = "me",
+        projectId = "p",
+        milestoneId = "m",
+        createdAt = 1_781_265_600_000,
+        subIssues = Progress(0, 1)
+    )
+
+    private val page = IssueDetail(
+        issue = issue,
+        description = Description(paragraphs("What a screen says when there is nothing to show.")),
+        parent = IssueLink("0", "ENG-100", "Polish the phone apps", "todo"),
+        children = listOf(issue.copy(id = "2", identifier = "ENG-199", title = "The inbox", stateId = "todo")),
+        relations = listOf(Relation("r", RelationKind.Blocks, IssueLink("3", "ENG-210", "Ship the beta", "todo"))),
+        reactions = listOf(Reaction("👍", 2, mine = true)),
+        attachments = listOf(Attachment("a", "mock.png", "image/png", 48_000, 0)),
+        codeLinks = listOf(CodeLink("c", "Empty states", "feature/empty", "https://github.com/x/y/pull/1"))
+    )
+
+    private val shown = IssuePageState(
+        page = page,
+        directory = directory,
+        looked = Looked(milestones = listOf(Milestone("m", "p", "Beta"))),
+        loading = false
+    )
+
+    private fun capture(name: String, state: IssuePageState, dark: Boolean = false, height: Int = 852) =
+        screenshot("issue-$name", height) {
+            TrackletTheme(dark = dark) {
+                CompositionLocalProvider(LocalWallClock provides still) {
+                    IssuePageContent(state, IssuePageRoutes({}, {}, {}), NoActions)
+                }
+            }
+        }
+
+    @Test
+    fun whole() = capture("page", shown, height = 1200)
+
+    @Test
+    fun wholeDark() = capture("page-dark", shown, dark = true, height = 1200)
+
+    @Test
+    fun loading() = capture("loading", IssuePageState())
+
+    @Test
+    fun unavailable() = capture("unavailable", IssuePageState(loading = false, failure = Failure.Unreachable))
+
+    @Test
+    fun deleted() = capture("deleted", shown.copy(page = page.copy(deleted = true)))
+
+    @Test
+    fun subIssue() = capture(
+        "new-sub-issue",
+        shown.copy(doing = Doing(overlay = Overlay.SubIssue("The search screen")))
+    )
+
+    @Test
+    fun relationKinds() = capture("relation-kinds", shown.copy(doing = Doing(overlay = Overlay.RelationKinds)))
+
+    @Test
+    fun relationSearch() = capture(
+        "relation-search",
+        shown.copy(
+            doing = Doing(overlay = Overlay.Related(RelationKind.BlockedBy, "beta")),
+            looked = Looked(candidates = listOf(issue.copy(id = "9", identifier = "ENG-300", title = "Beta notes")))
+        )
+    )
+
+    @Test
+    fun reminder() = capture(
+        "remind",
+        shown.copy(
+            doing = Doing(overlay = Overlay.Remind),
+            looked = Looked(reminder = Reminder("r", 1_781_611_200_000))
+        )
+    )
+
+    /** Text twice as large: nothing may be lost or pushed out of reach. */
+    @Test
+    fun largeText() = screenshot("issue-page-large", 1600) {
+        LargeText {
+            TrackletTheme(dark = false) {
+                CompositionLocalProvider(LocalWallClock provides still) {
+                    IssuePageContent(shown, IssuePageRoutes({}, {}, {}), NoActions)
+                }
+            }
+        }
+    }
+}

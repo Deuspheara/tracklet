@@ -1,0 +1,14 @@
+# Kotlin style of the mobile app, read by ktlint and editors.
+root = true
+
+[*.{kt,kts}]
+indent_size = 4
+max_line_length = 120
+insert_final_newline = true
+ktlint_code_style = android_studio
+# Composable functions are named as the components they are.
+ktlint_function_naming_ignore_when_annotated_with = Composable
+ktlint_standard_trailing-comma-on-call-site = enabled
+ktlint_standard_trailing-comma-on-declaration-site = enabled
+# Files open with a doc comment saying what they hold, above the package line.
+ktlint_standard_kdoc = disabled

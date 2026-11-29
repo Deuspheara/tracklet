@@ -1,0 +1,285 @@
+/// The sheets of a list: display options, filter and the choices of a property.
+
+@preconcurrency import Shared
+import SwiftUI
+
+/// The sheet lying over a list: how it is laid out, what narrows it, or one issue's property.
+struct ListSheet: View {
+    let state: IssueListState
+    let model: IssueListViewModel
+
+    var body: some View {
+        if let overlay = state.overlay {
+            switch onEnum(of: overlay) {
+            case .display:
+                DisplaySheet(view: state.choice.view) { view in
+                    model.see(choice: ListChoice(view: view, filter: state.choice.filter))
+                } onClose: {
+                    model.close()
+                }
+            case .filter:
+                FilterSheet(filter: state.choice.filter, directory: state.directory) { filter in
+                    model.see(choice: ListChoice(view: state.choice.view, filter: filter))
+                } onClose: {
+                    model.close()
+                }
+            case .property(let asked):
+                if let issue = state.acting, let directory = state.directory {
+                    PropertySheet(property: asked.property, issue: issue, directory: directory) { edit in
+                        model.edit(edit: edit)
+                    } onClose: {
+                        model.close()
+                    }
+                }
+            case .actions:
+                // Rows offer these in the system's context menu instead.
+                Color.clear.onAppear { model.close() }
+            }
+        }
+    }
+}
+
+/// A sheet with a title and a way to close it.
+struct SheetFrame<Content: View>: View {
+    let title: String
+    let onClose: () -> Void
+    var detents: Set<PresentationDetent> = [.medium, .large]
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        NavigationStack {
+            content
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Close", systemImage: "xmark", action: onClose).tint(.primary)
+                    }
+                }
+        }
+        .presentationDetents(detents)
+    }
+}
+
+private struct DisplaySheet: View {
+    let view: Shared.ListView
+    let onChange: (Shared.ListView) -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        SheetFrame(title: "Display options", onClose: onClose) {
+            Form {
+                Picker("Grouping", selection: grouping) {
+                    ForEach(Grouping.allCases, id: \.self) { Text($0.label()).tag($0) }
+                }
+                Picker("Ordering", selection: ordering) {
+                    ForEach(Ordering.allCases, id: \.self) { Text($0.label()).tag($0) }
+                }
+                Picker("Completed issues", selection: completed) {
+                    ForEach(Completed.allCases, id: \.self) { Text($0.label()).tag($0) }
+                }
+                Toggle("Show sub-issues", isOn: subIssues)
+            }
+        }
+    }
+
+    private var grouping: Binding<Grouping> {
+        Binding(get: { view.grouping }, set: { change(grouping: $0) })
+    }
+
+    private var ordering: Binding<Ordering> {
+        Binding(get: { view.ordering }, set: { change(ordering: $0) })
+    }
+
+    private var completed: Binding<Completed> {
+        Binding(get: { view.completed }, set: { change(completed: $0) })
+    }
+
+    private var subIssues: Binding<Bool> {
+        Binding(get: { view.subIssues }, set: { change(subIssues: $0) })
+    }
+
+    private func change(
+        grouping: Grouping? = nil,
+        ordering: Ordering? = nil,
+        completed: Completed? = nil,
+        subIssues: Bool? = nil
+    ) {
+        onChange(Shared.ListView(
+            grouping: grouping ?? view.grouping,
+            ordering: ordering ?? view.ordering,
+            completed: completed ?? view.completed,
+            subIssues: subIssues ?? view.subIssues
+        ))
+    }
+}
+
+private struct FilterSheet: View {
+    let filter: IssueFilter
+    let directory: Directory?
+    let onChange: (IssueFilter) -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        SheetFrame(title: "Filter", onClose: onClose) {
+            List {
+                if !filter.isEmpty {
+                    Button("Clear filters") { onChange(.none) }
+                }
+                Section("Status") {
+                    ForEach(StateKind.allCases, id: \.self) { kind in
+                        ChoiceRow(title: kind.label(), selected: filter.statuses.contains(kind)) {
+                            change(statuses: filter.statuses.symmetricDifference([kind]))
+                        } leading: {
+                            StatusGlyph(kind: kind)
+                        }
+                    }
+                }
+                Section("Priority") {
+                    ForEach(Priority.allCases, id: \.self) { priority in
+                        ChoiceRow(
+                            title: priority.label(),
+                            selected: filter.priorities.contains(priority)
+                        ) {
+                            change(priorities: filter.priorities.symmetricDifference([priority]))
+                        } leading: {
+                            PriorityGlyph(priority: priority)
+                        }
+                    }
+                }
+                if !labels.isEmpty {
+                    Section("Labels") {
+                        ForEach(labels) { label in
+                            ChoiceRow(title: label.name, selected: filter.labelIds.contains(label.id)) {
+                                change(labelIds: filter.labelIds.symmetricDifference([label.id]))
+                            } leading: {
+                                Dot(label.color)
+                            }
+                        }
+                    }
+                }
+                if let projects = directory?.projects, !projects.isEmpty {
+                    Section("Projects") {
+                        ForEach(projects) { project in
+                            ChoiceRow(title: project.name, selected: filter.projectIds.contains(project.id)) {
+                                change(projectIds: filter.projectIds.symmetricDifference([project.id]))
+                            } leading: {
+                                Dot(project.color)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var labels: [IssueLabel] {
+        (directory?.labels ?? []).sorted { $0.name.lowercased() < $1.name.lowercased() }
+    }
+
+    private func change(
+        statuses: Set<StateKind>? = nil,
+        priorities: Set<Priority>? = nil,
+        labelIds: Set<String>? = nil,
+        projectIds: Set<String>? = nil
+    ) {
+        onChange(IssueFilter(
+            statuses: statuses ?? filter.statuses,
+            priorities: priorities ?? filter.priorities,
+            labelIds: labelIds ?? filter.labelIds,
+            projectIds: projectIds ?? filter.projectIds
+        ))
+    }
+}
+
+/// The options of `property` for `issue`. A choice is reported and the sheet closed; labels are
+/// several, so theirs stays until it is closed.
+struct PropertySheet: View {
+    let property: IssueProperty
+    let issue: Issue
+    let directory: Directory
+    var milestones: [Milestone] = []
+    let onEdit: (any IssueEdit) -> Void
+    let onClose: () -> Void
+    @State private var words = ""
+    @State private var dating = false
+
+    var body: some View {
+        SheetFrame(title: property.title, onClose: onClose) {
+            if dating {
+                DayPicker(day: issue.dueOn?.int64Value ?? Times.shared.today()) { day in
+                    onEdit(IssueEditDue(day: KotlinLong(value: day)))
+                    onClose()
+                }
+            } else if property.searched {
+                choices.searchable(text: $words, placement: .navigationBarDrawer(displayMode: .always))
+            } else {
+                choices
+            }
+        }
+    }
+
+    private var choices: some View {
+        List {
+            ForEach(options) { option in
+                ChoiceRow(title: option.title, selected: option.selected, detail: option.detail) {
+                    guard let edit = option.edit else {
+                        dating = true
+                        return
+                    }
+                    onEdit(edit)
+                    if !property.several { onClose() }
+                } leading: {
+                    OptionMarkView(mark: option.mark)
+                }
+            }
+        }
+    }
+
+    private var options: [PropertyOption] {
+        BridgeKt.optionsOf(
+            property: property,
+            issue: issue,
+            directory: directory,
+            words: words,
+            milestones: milestones
+        )
+    }
+}
+
+private struct OptionMarkView: View {
+    let mark: any OptionMark
+
+    var body: some View {
+        switch onEnum(of: mark) {
+        case .status(let status): StatusGlyph(kind: status.kind, name: status.name)
+        case .urgency(let urgency): PriorityGlyph(priority: urgency.priority)
+        case .who(let who): Avatar(person: who.person, size: 22)
+        case .colour(let colour): Dot(colour.color)
+        case .of(let of):
+            Image(systemName: symbol(of: of.property))
+                .foregroundStyle(of.color.map { Color(server: $0) } ?? Color.secondary)
+        }
+    }
+}
+
+/// A day chosen from the system's calendar.
+struct DayPicker: View {
+    let onChoose: (Int64) -> Void
+    @State private var date: Date
+
+    init(day: Int64, onChoose: @escaping (Int64) -> Void) {
+        _date = State(initialValue: Days.date(day))
+        self.onChoose = onChoose
+    }
+
+    var body: some View {
+        ScrollView {
+            DatePicker("Date", selection: $date, displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .padding(.horizontal)
+            MainButton(title: "Set date") { onChoose(Days.of(date)) }
+                .padding()
+        }
+    }
+}

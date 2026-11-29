@@ -1,0 +1,237 @@
+package app.tavren.tracklet.feature.issues.page
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.CircleButton
+import app.tavren.tracklet.designsystem.Notice
+import app.tavren.tracklet.designsystem.Refreshable
+import app.tavren.tracklet.designsystem.RichText
+import app.tavren.tracklet.designsystem.Screen
+import app.tavren.tracklet.designsystem.ScreenAction
+import app.tavren.tracklet.designsystem.ScreenActions
+import app.tavren.tracklet.designsystem.Space
+import app.tavren.tracklet.designsystem.Tracklet
+import app.tavren.tracklet.designsystem.WordButton
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.designsystem.rememberCopy
+import app.tavren.tracklet.model.IssueDetail
+import app.tavren.tracklet.presentation.message
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+/** What the page can lead to. */
+class IssuePageRoutes(
+    val back: () -> Unit,
+    /** Another issue, by its id. */
+    val open: (id: String) -> Unit,
+    val compose: () -> Unit
+)
+
+/** The page of the issue `name`, an id or an identifier. */
+@Composable
+fun IssuePageScreen(
+    name: String,
+    routes: IssuePageRoutes,
+    model: IssuePageViewModel = koinViewModel { parametersOf(name) }
+) {
+    val state by model.state.collectAsStateWithLifecycle()
+    val browser = LocalUriHandler.current
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.shown() }
+    LaunchedEffect(model) {
+        model.leads.collect { event ->
+            when (event) {
+                PageEvent.Leave -> routes.back()
+                is PageEvent.Open -> routes.open(event.issueId)
+                is PageEvent.Browse -> browser.openUri(event.address)
+            }
+        }
+    }
+    IssuePageContent(state, routes, model)
+}
+
+@Composable
+internal fun IssuePageContent(state: IssuePageState, routes: IssuePageRoutes, actions: PageActions) {
+    Box(Modifier.fillMaxSize()) {
+        Screen {
+            Header(state, routes, actions)
+            val page = state.page
+            val directory = state.directory
+            if (page == null || directory == null) {
+                val failure = state.failure
+                Notice(
+                    when {
+                        state.loading -> "Loading…"
+                        else -> "This issue is not available"
+                    },
+                    detail = failure?.message(),
+                    loading = state.loading
+                ) {
+                    if (!state.loading) WordButton("Try again", actions::refresh)
+                }
+                return@Screen
+            }
+            Column(
+                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+            ) {
+                Refreshable(state.refreshing, actions::refresh, Modifier.weight(1f).fillMaxWidth()) {
+                    Body(state, page, routes, actions)
+                }
+                if (page.issue.identifier.isNotEmpty() && !page.deleted) CommentBar(state.doing, directory, actions)
+            }
+        }
+        PageOverlay(state, actions, routes.open)
+    }
+}
+
+@Composable
+private fun Header(state: IssuePageState, routes: IssuePageRoutes, actions: PageActions) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.sm),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CircleButton(TrackletIcons.Back, "Back", routes.back)
+        ScreenActions(
+            primary = ScreenAction("New issue", routes.compose, TrackletIcons.Compose),
+            menu = menu(state.page, state.favorite, actions)
+        )
+    }
+}
+
+/** What the page's menu offers: everything for an issue the server has, little for one it has not. */
+@Composable
+private fun menu(page: IssueDetail?, favorite: Boolean, actions: PageActions): List<ScreenAction> {
+    val copy = rememberCopy()
+    val refresh = ScreenAction("Refresh", actions::refresh, TrackletIcons.Cycle, startsGroup = true)
+    val issue = page?.issue?.takeIf { it.identifier.isNotEmpty() && !page.deleted } ?: return listOf(refresh)
+    val keep = if (favorite) "Remove from favorites" else "Favorite"
+    val copyLink = {
+        actions.webAddress()?.let {
+            copy(it)
+            actions.announce("Link copied")
+        }
+        Unit
+    }
+    val copyId = {
+        copy(issue.identifier)
+        actions.announce("${issue.identifier} copied")
+    }
+    return listOf(
+        ScreenAction("Edit description", { actions.open(Overlay.Describe) }, TrackletIcons.Compose),
+        ScreenAction("Attach file", { actions.open(Overlay.Attach) }, TrackletIcons.Paperclip),
+        ScreenAction("Add sub-issue", { actions.open(Overlay.SubIssue()) }, TrackletIcons.SubIssue),
+        ScreenAction("Add relation", { actions.open(Overlay.RelationKinds) }, TrackletIcons.Link),
+        ScreenAction("Remind me", { actions.open(Overlay.Remind) }, TrackletIcons.Bell),
+        ScreenAction(keep, actions::toggleFavorite, TrackletIcons.Star, startsGroup = true),
+        ScreenAction("Copy link", copyLink, TrackletIcons.Link),
+        ScreenAction("Copy ID", copyId, TrackletIcons.Label),
+        ScreenAction("Duplicate", actions::duplicate, TrackletIcons.Plus, startsGroup = true),
+        ScreenAction("Archive", actions::archive, TrackletIcons.Archive),
+        ScreenAction("Delete", actions::delete, TrackletIcons.Trash, destructive = true),
+        refresh
+    )
+}
+
+@Composable
+private fun Body(state: IssuePageState, page: IssueDetail, routes: IssuePageRoutes, actions: PageActions) {
+    val directory = state.directory ?: return
+    val feed = feedOf(page)
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = Space.xl)
+    ) {
+        if (page.deleted) item(key = "deleted") { Deleted(actions::restore) }
+        item(key = "head") { Head(page, state.doing, routes.open, actions) }
+        item(key = "properties") { Properties(page.issue, directory, state.looked.milestones, actions::open) }
+        if (page.description.lines.isNotEmpty()) {
+            item(key = "description") {
+                RichText(page.description.lines, Modifier.padding(horizontal = Space.screen, vertical = Space.md))
+            }
+        } else if (page.issue.identifier.isNotEmpty() && !page.deleted) {
+            item(key = "description") {
+                WordButton("Add description…", { actions.open(Overlay.Describe) }, quiet = true)
+            }
+        }
+        item(key = "reactions") {
+            Reactions(
+                page.reactions,
+                onToggle = { actions.react(null, it) },
+                onAdd = { actions.open(Overlay.Reaction(null)) },
+                modifier = Modifier.padding(horizontal = Space.screen, vertical = Space.sm)
+            )
+        }
+        if (page.children.isNotEmpty()) {
+            item(key = "children") {
+                SubIssues(page, directory, routes.open) { actions.open(Overlay.SubIssue()) }
+            }
+        }
+        if (page.relations.isNotEmpty()) {
+            item(key = "relations") {
+                Relations(page, directory, routes.open) { actions.open(Overlay.Relation(it)) }
+            }
+        }
+        if (page.attachments.isNotEmpty() || page.codeLinks.isNotEmpty()) {
+            item(key = "files") { Files(page, actions::openFile) }
+        }
+        item(key = "activity") {
+            HorizontalDivider(Modifier.padding(top = Space.md), color = Tracklet.colors.borderSubtle)
+            Text(
+                "Activity",
+                style = Tracklet.type.bodyStrong,
+                color = Tracklet.colors.text,
+                modifier = Modifier.padding(Space.screen).semantics { heading() }
+            )
+        }
+        items(feed.size, key = { feed[it].key }) { index ->
+            FeedEntry(feed[index], directory, joined = index < feed.lastIndex, actions)
+        }
+        state.failure?.let { failure ->
+            item(key = "failure") {
+                Text(
+                    failure.message(),
+                    style = Tracklet.type.secondary,
+                    color = Tracklet.colors.danger,
+                    modifier = Modifier.padding(Space.screen)
+                )
+            }
+        }
+    }
+}
+
+/** Says that the issue was deleted, and brings it back. */
+@Composable
+private fun Deleted(onRestore: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = Space.screen, end = Space.sm),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("This issue was deleted", style = Tracklet.type.secondary, color = Tracklet.colors.danger)
+        WordButton("Restore", onRestore)
+    }
+}

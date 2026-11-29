@@ -1,0 +1,238 @@
+package app.tavren.tracklet.network
+
+import app.tavren.tracklet.model.Description
+import app.tavren.tracklet.model.Device
+import app.tavren.tracklet.model.Diagram
+import app.tavren.tracklet.model.Directory
+import app.tavren.tracklet.model.Favorite
+import app.tavren.tracklet.model.Inbox
+import app.tavren.tracklet.model.Issue
+import app.tavren.tracklet.model.IssueDetail
+import app.tavren.tracklet.model.IssueEdit
+import app.tavren.tracklet.model.IssuePage
+import app.tavren.tracklet.model.IssueQuery
+import app.tavren.tracklet.model.Line
+import app.tavren.tracklet.model.LiveEvent
+import app.tavren.tracklet.model.MailPrefs
+import app.tavren.tracklet.model.Milestone
+import app.tavren.tracklet.model.NewAttachment
+import app.tavren.tracklet.model.NewIssue
+import app.tavren.tracklet.model.ProjectInfo
+import app.tavren.tracklet.model.ProjectUpdate
+import app.tavren.tracklet.model.PushPlatform
+import app.tavren.tracklet.model.PushPrefs
+import app.tavren.tracklet.model.RelationKind
+import app.tavren.tracklet.model.Reminder
+import app.tavren.tracklet.model.SavedView
+import app.tavren.tracklet.model.Session
+import app.tavren.tracklet.model.Shortcuts
+import app.tavren.tracklet.model.SignInOptions
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+
+/** The server's web API as the app uses it. Failures are `TrackletException`. */
+interface TrackletApi :
+    AccountApi,
+    WorkspaceApi,
+    PushApi
+
+/** Which server, who is signed in to it, and from where. */
+interface AccountApi {
+    /** Use another server from now on, and forget the session of the one before. */
+    fun connect(server: String)
+
+    /** The secret of the current session, for the app to keep; null when signed out. */
+    val sessionSecret: String?
+
+    /**
+     * True once the server has said that this version of the app is too old for it, until it
+     * answers again.
+     */
+    val updateRequired: StateFlow<Boolean>
+
+    /** Carry on a session the app kept (call after [connect]), or with null, drop the current one. */
+    fun resume(secret: String?)
+
+    suspend fun signInOptions(): SignInOptions
+    suspend fun requestCode(email: String)
+    suspend fun verifyCode(email: String, code: String): Session
+
+    /** Whose mailed sign-in link this is; it stays usable. */
+    suspend fun linkOwner(token: String): String
+    suspend fun followLink(token: String): Session
+
+    /** Who the current session belongs to. */
+    suspend fun session(): Session
+
+    /** Sign in without a code, which only a development server allows. */
+    suspend fun devSignIn(email: String): Session
+    suspend fun signOut()
+
+    /** Where this person is signed in, the latest used first. */
+    suspend fun devices(): List<Device>
+
+    /** Sign one of those out. */
+    suspend fun signOutDevice(id: String)
+}
+
+/**
+ * What is read and written in a workspace. A write takes the idempotency `key` of the change: sent
+ * again under the same key, it happens once.
+ */
+interface WorkspaceApi :
+    IssueApi,
+    IssueActionsApi,
+    InboxApi,
+    BrowseApi,
+    ChoicesApi,
+    MediaApi {
+    /**
+     * What happens in the workspace, from the point `after` if the server still knows it. The flow
+     * ends when the server closes the stream, and fails when it cannot be had.
+     */
+    fun events(workspace: String, after: Long?): Flow<LiveEvent>
+
+    suspend fun directory(workspace: String): Directory
+}
+
+/** Issues, their pages and what is written on them. */
+interface IssueApi {
+    suspend fun issues(workspace: String, query: IssueQuery, cursor: String?): IssuePage
+
+    /** The page of one issue, named by its id or its identifier. */
+    suspend fun issue(workspace: String, name: String): IssueDetail
+    suspend fun createIssue(workspace: String, issue: NewIssue, key: String): Issue
+
+    /** Change one property. A milestone is not one of these: [IssueActionsApi.setMilestone]. */
+    suspend fun editIssue(workspace: String, issueId: String, edit: IssueEdit, key: String): Issue
+    suspend fun addComment(
+        workspace: String,
+        issueId: String,
+        commentId: String,
+        lines: List<Line>,
+        parentId: String?,
+        key: String
+    ): IssueDetail
+
+    suspend fun editComment(
+        workspace: String,
+        issueId: String,
+        commentId: String,
+        lines: List<Line>,
+        key: String
+    ): IssueDetail
+
+    suspend fun deleteComment(workspace: String, issueId: String, commentId: String, key: String): IssueDetail
+
+    /**
+     * Replace the description, if it still reads as `base` names it; otherwise the failure is a
+     * conflict that says how it reads now.
+     */
+    suspend fun saveDescription(
+        workspace: String,
+        issueId: String,
+        lines: List<Line>,
+        base: String,
+        key: String
+    ): Description
+
+    /** Adds your reaction, or takes it back if it is there. */
+    suspend fun toggleReaction(
+        workspace: String,
+        issueId: String,
+        emoji: String,
+        commentId: String?,
+        key: String
+    ): IssueDetail
+}
+
+/** What is done to an issue as a whole. */
+interface IssueActionsApi {
+    suspend fun setArchived(workspace: String, issueId: String, archived: Boolean, key: String)
+
+    /** Delete it, to be restored for a while, or restore it. */
+    suspend fun setTrashed(workspace: String, issueId: String, trashed: Boolean, key: String): IssueDetail
+    suspend fun duplicate(workspace: String, issueId: String, key: String): Issue
+    suspend fun relate(
+        workspace: String,
+        issueId: String,
+        kind: RelationKind,
+        otherId: String,
+        key: String
+    ): IssueDetail
+
+    suspend fun unrelate(workspace: String, issueId: String, relationId: String, key: String): IssueDetail
+
+    /** The milestones of a project, in its order. */
+    suspend fun milestones(workspace: String, projectId: String): List<Milestone>
+    suspend fun setMilestone(workspace: String, issueId: String, milestoneId: String?, key: String)
+
+    /** Your reminder of the issue, if you asked for one. */
+    suspend fun reminder(workspace: String, issueId: String): Reminder?
+    suspend fun setReminder(workspace: String, userId: String, issueId: String, at: Long, key: String)
+    suspend fun forgetReminder(workspace: String, reminderId: String, key: String)
+}
+
+/** Projects, saved views and what is said about them. */
+interface BrowseApi {
+    suspend fun projects(workspace: String): List<ProjectInfo>
+
+    /** The saved views you may read. */
+    suspend fun views(workspace: String): List<SavedView>
+
+    /** What was written about a project, the newest first. */
+    suspend fun projectUpdates(workspace: String, projectId: String): List<ProjectUpdate>
+}
+
+/** What a person chose for themself that the server keeps. */
+interface ChoicesApi {
+    /** How `userId`, the person signed in, is mailed; the server's default until they chose. */
+    /** What `userId` keeps at hand in the workspace. */
+    suspend fun shortcuts(workspace: String, userId: String): Shortcuts
+
+    suspend fun setFavorite(workspace: String, userId: String, favorite: Favorite, kept: Boolean, key: String)
+
+    /** The project of the bar, or with null none. */
+    suspend fun setBarProject(workspace: String, userId: String, projectId: String?, key: String)
+
+    suspend fun mailPrefs(workspace: String, userId: String): MailPrefs
+    suspend fun setMailPrefs(workspace: String, userId: String, prefs: MailPrefs, key: String)
+}
+
+/** Push notifications: this app's registration, which goes with its session. */
+interface PushApi {
+    /** The platforms the server can push to; none from a server that has no push. */
+    suspend fun pushPlatforms(): List<PushPlatform>
+
+    /** `sandbox` for a development build of the iOS app, reached through Apple's other host. */
+    suspend fun registerPush(platform: PushPlatform, token: String, sandbox: Boolean)
+    suspend fun pushPrefs(workspace: String): PushPrefs
+    suspend fun setPushPrefs(workspace: String, prefs: PushPrefs)
+}
+
+/** Notifications. */
+interface InboxApi {
+    /** The snoozed ones too, as in every answer below. */
+    suspend fun inbox(workspace: String): Inbox
+    suspend fun readNotice(workspace: String, noticeId: String, read: Boolean, key: String): Inbox
+    suspend fun archiveNotice(workspace: String, noticeId: String, key: String): Inbox
+    suspend fun snoozeNotice(workspace: String, noticeId: String, until: Long?, key: String): Inbox
+
+    /** Those made by `through`, in milliseconds. */
+    suspend fun readAllNotices(workspace: String, through: Long, key: String): Inbox
+
+    /** Bring back a deleted notification of `userId`, the person signed in. */
+    suspend fun restoreNotice(workspace: String, userId: String, noticeId: String, key: String)
+}
+
+/** What a text shows that is not in it. */
+interface MediaApi {
+    /** A short-lived address from which an attached file can be had without signing in. */
+    suspend fun attachmentLink(workspace: String, attachmentId: String): String
+
+    /** Send a file to the server's storage and record it on its issue under `file.id`. */
+    suspend fun attach(workspace: String, file: NewAttachment, bytes: ByteArray, key: String)
+
+    /** The drawing of a flowchart written as text. */
+    suspend fun diagram(source: String): Diagram
+}

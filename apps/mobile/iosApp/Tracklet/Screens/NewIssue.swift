@@ -1,0 +1,228 @@
+@preconcurrency import Shared
+import SwiftUI
+
+/// The new issue sheet: close, team and create over a title and a description.
+struct NewIssueScreen: View {
+    /// Kept by the tabs, so that closing the sheet does not lose what was typed.
+    let owner: ScreenOwner
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let model = owner.models.composer()
+        NavigationStack {
+            Observed(model.state) { state in
+                Draft(state: state, model: model)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel", systemImage: "xmark") { dismiss() }.tint(.primary)
+                        }
+                        ToolbarItem(placement: .principal) {
+                            Menu(state.team?.name ?? "No team") {
+                                ForEach(state.teams) { team in
+                                    Button(team.name) { model.on(event: NewIssueEventTeamChosen(team: team)) }
+                                }
+                            }
+                            .fontWeight(.medium)
+                            .tint(.primary)
+                        }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Create issue", systemImage: "arrow.up") {
+                                model.on(event: NewIssueEventCreate.shared)
+                            }
+                            .disabled(!state.canCreate)
+                        }
+                    }
+                    .onChange(of: state.created, initial: true) { _, created in
+                        guard created else { return }
+                        dismiss()
+                        model.sent()
+                    }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+private struct Draft: View {
+    let state: NewIssueState
+    let model: NewIssueViewModel
+    @State private var title = ""
+    @State private var description = ""
+    @State private var chosen: TextSelection?
+    @FocusState private var typingTitle: Bool
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if let failure = state.failure {
+                    Text(failure.words).font(.subheadline).foregroundStyle(Palette.danger)
+                }
+                TextField("Issue title", text: $title, axis: .vertical)
+                    .font(.title2.weight(.semibold))
+                    .remeasuredWithTextSize()
+                    .focused($typingTitle)
+                    .typed($title, kept: state.title) { model.on(event: NewIssueEventTitleChanged(value: $0)) }
+                TextField("Description…", text: $description, selection: $chosen, axis: .vertical)
+                    .lineLimit(3...)
+                    .remeasuredWithTextSize()
+                    .typed($description, kept: state.description_) {
+                        model.on(event: NewIssueEventDescriptionChanged(value: $0))
+                    }
+                MentionChoices(text: $description, chosen: $chosen, people: state.directory?.people ?? []) {
+                    model.on(event: NewIssueEventMentioned(person: $0))
+                }
+                ForEach(state.subIssues.indices, id: \.self) { index in
+                    SubIssueField(index: index, kept: state.subIssues[index], model: model)
+                }
+                ForEach(state.files) { file in
+                    HStack {
+                        SwiftUI.Label(file.name, systemImage: "paperclip").font(.subheadline).lineLimit(1)
+                        Spacer()
+                        Button("Remove \(file.name)", systemImage: "xmark") {
+                            model.on(event: NewIssueEventFileRemoved(id: file.id))
+                        }
+                        .labelStyle(.iconOnly)
+                        .tint(.secondary)
+                    }
+                    .frame(minHeight: 36)
+                }
+                Button("Add sub-issue", systemImage: "plus") { model.on(event: NewIssueEventSubIssueAdded.shared) }
+                    .tint(.secondary)
+                    .frame(minHeight: 36)
+                if state.written {
+                    Button("Discard draft", role: .destructive) {
+                        model.on(event: NewIssueEventDiscard.shared)
+                    }
+                    .frame(minHeight: 36)
+                }
+            }
+            .padding(20)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom) { properties }
+        .onAppear { typingTitle = true }
+        .sheet(isPresented: Binding(
+            get: { state.picking != nil },
+            set: { if !$0 { model.on(event: NewIssueEventPick(property: nil)) } }
+        )) {
+            if let property = state.picking, let directory = state.directory {
+                PropertySheet(property: property, issue: state.issue, directory: directory) {
+                    model.on(event: NewIssueEventEdit(edit: $0))
+                } onClose: {
+                    model.on(event: NewIssueEventPick(property: nil))
+                }
+            }
+        }
+        .sheet(isPresented: Binding(
+            get: { state.attaching },
+            set: { if !$0 { model.on(event: NewIssueEventAttaching(choosing: false)) } }
+        )) {
+            AttachSheet(
+                onFile: { model.on(event: NewIssueEventFilePicked(name: $0, bytes: $1)) },
+                onClose: { model.on(event: NewIssueEventAttaching(choosing: false)) }
+            )
+        }
+    }
+
+    /// The draft's properties, above the keyboard.
+    @ViewBuilder
+    private var properties: some View {
+        if let directory = state.directory {
+            let issue = state.issue
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    Chip(name: "Attach file", label: "Attach", quiet: true) {
+                        model.on(event: NewIssueEventAttaching(choosing: true))
+                    } leading: {
+                        mark("paperclip")
+                    }
+                    let status = directory.state(id: issue.stateId)
+                    Chip(name: "Status: \(status?.name ?? "")", label: status?.name ?? "Status", action: pick(.status)) {
+                        StatusGlyph(kind: status?.kind ?? .backlog)
+                    }
+                    let unset = issue.priority == .none
+                    Chip(
+                        name: "Priority: \(issue.priority.label())",
+                        label: unset ? "Priority" : issue.priority.name,
+                        quiet: unset,
+                        action: pick(.priority)
+                    ) { PriorityGlyph(priority: issue.priority) }
+                    let assignee = directory.person(id: issue.assigneeId)
+                    Chip(
+                        name: "Assignee: \(assignee?.name ?? "none")",
+                        label: assignee?.name.split(separator: " ").first.map(String.init) ?? "Assignee",
+                        quiet: assignee == nil,
+                        action: pick(.assignee)
+                    ) {
+                        if let assignee {
+                            Avatar(person: assignee, size: 20)
+                        } else {
+                            mark("person.crop.circle")
+                        }
+                    }
+                    let labels = issue.labelIds.compactMap { directory.label(id: $0) }
+                    Chip(
+                        name: "Labels: \(labels.isEmpty ? "none" : labels.map(\.name).joined(separator: ", "))",
+                        label: labels.isEmpty ? "Labels"
+                            : labels.count == 1 ? labels[0].name : "\(labels.count) labels",
+                        quiet: labels.isEmpty,
+                        action: pick(.labels)
+                    ) {
+                        if let first = labels.first {
+                            Dot(first.color)
+                        } else {
+                            mark("tag")
+                        }
+                    }
+                    let project = directory.project(id: issue.projectId)
+                    Chip(
+                        name: "Project: \(project?.name ?? "none")",
+                        label: project?.name ?? "Project",
+                        quiet: project == nil,
+                        action: pick(.project)
+                    ) { mark("cube") }
+                    let due = issue.dueOn.map { Times.shared.day(day: $0.int64Value) }
+                    Chip(
+                        name: "Due date: \(due ?? "none")",
+                        label: due ?? "Due date",
+                        quiet: due == nil,
+                        action: pick(.due)
+                    ) { mark("calendar") }
+                }
+                .padding(.horizontal, 16)
+            }
+            .padding(.vertical, 8)
+            .background(.bar)
+        }
+    }
+
+    private func pick(_ property: IssueProperty) -> () -> Void {
+        { model.on(event: NewIssueEventPick(property: property)) }
+    }
+
+    private func mark(_ symbol: String) -> some View {
+        Image(systemName: symbol).font(.footnote).foregroundStyle(.secondary)
+    }
+}
+
+private struct SubIssueField: View {
+    let index: Int
+    let kept: String
+    let model: NewIssueViewModel
+    @State private var words = ""
+
+    var body: some View {
+        HStack {
+            TextField("Sub-issue title", text: $words)
+                .typed($words, kept: kept) {
+                    model.on(event: NewIssueEventSubIssueChanged(index: Int32(index), title: $0))
+                }
+            Button("Remove sub-issue \(index + 1)", systemImage: "xmark") {
+                model.on(event: NewIssueEventSubIssueRemoved(index: Int32(index)))
+            }
+            .labelStyle(.iconOnly)
+            .tint(.secondary)
+        }
+        .frame(minHeight: 36)
+    }
+}

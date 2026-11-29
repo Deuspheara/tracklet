@@ -1,0 +1,182 @@
+package app.tavren.tracklet.feature.browse
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.tavren.tracklet.data.BrowseRepository
+import app.tavren.tracklet.data.DirectoryRepository
+import app.tavren.tracklet.model.Directory
+import app.tavren.tracklet.model.Failure
+import app.tavren.tracklet.model.Favorite
+import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.model.ProjectInfo
+import app.tavren.tracklet.model.ProjectStatus
+import app.tavren.tracklet.model.SavedView
+import app.tavren.tracklet.model.TrackletException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** The lists the switcher leads to. */
+enum class BrowseSection { Favorites, Projects, Views, Teams }
+
+/** Something that can be opened. */
+data class BrowseRow(
+    /** What opening it, or keeping it at hand, is about. */
+    val target: Favorite,
+    /** A word on it, at the end of its row. */
+    val detail: String = "",
+    /** `#rrggbb`, or empty. */
+    val color: String = ""
+)
+
+/** Rows under one heading; a list without headings is one group without a name. */
+data class BrowseGroup(val name: String, val rows: List<BrowseRow>)
+
+data class BrowseState(
+    val section: BrowseSection,
+    val groups: List<BrowseGroup> = emptyList(),
+    /** Nothing is kept and nothing has arrived yet. */
+    val loading: Boolean = true,
+    val refreshing: Boolean = false,
+    val failure: Failure? = null
+)
+
+private data class Asking(val refreshing: Boolean = false, val failure: Failure? = null)
+
+/** What is known when a list is made; null until it was received. */
+private data class Known(
+    val directory: Directory?,
+    val projects: List<ProjectInfo>?,
+    val views: List<SavedView>?,
+    val favorites: List<Favorite>
+)
+
+private fun ProjectStatus.heading() = if (this == ProjectStatus.InProgress) "In Progress" else name
+
+/** What is under way first, then what comes, then what is over. */
+private val projectOrder = listOf(
+    ProjectStatus.InProgress,
+    ProjectStatus.Planned,
+    ProjectStatus.Backlog,
+    ProjectStatus.Completed,
+    ProjectStatus.Canceled
+)
+
+private fun Known.projectGroups(): List<BrowseGroup> = projectOrder.mapNotNull { status ->
+    val rows = projects.orEmpty().filter { it.status == status }.map { project ->
+        BrowseRow(
+            Favorite(FavoriteKind.Project, project.id, project.name),
+            detail = if (project.issues > 0) "${project.done}/${project.issues}" else "",
+            color = project.color
+        )
+    }
+    BrowseGroup(status.heading(), rows).takeIf { rows.isNotEmpty() }
+}
+
+private fun Known.viewRows(): List<BrowseRow> = views.orEmpty().map { view ->
+    val whose = when {
+        !view.shared -> "Personal"
+        view.teamId != null -> directory?.team(view.teamId)?.key.orEmpty()
+        else -> "Workspace"
+    }
+    BrowseRow(Favorite(FavoriteKind.View, view.id, view.name), detail = whose)
+}
+
+private fun Known.teamRows(): List<BrowseRow> = directory?.teams.orEmpty()
+    .sortedBy { it.name.lowercase() }
+    .map { BrowseRow(Favorite(FavoriteKind.Team, it.id, it.name), detail = it.key, color = it.color.orEmpty()) }
+
+/** What is kept at hand under the names things have now, falling back on what they had. */
+private fun Known.favoriteRows(): List<BrowseRow> = favorites.map { favorite ->
+    val project = directory?.projects?.firstOrNull { it.id == favorite.id }
+    val team = directory?.team(favorite.id)
+    val name = when (favorite.kind) {
+        FavoriteKind.Project -> project?.name
+        FavoriteKind.Team -> team?.name
+        FavoriteKind.View -> views?.firstOrNull { it.id == favorite.id }?.name
+        FavoriteKind.Issue -> null
+    }
+    val color = project?.color ?: team?.color
+    BrowseRow(favorite.copy(name = name ?: favorite.name), color = color.orEmpty())
+}
+
+private fun present(section: BrowseSection, known: Known, asked: Asking): BrowseState {
+    val groups = when (section) {
+        BrowseSection.Projects -> known.projectGroups()
+        BrowseSection.Views -> listOf(BrowseGroup("", known.viewRows()))
+        BrowseSection.Teams -> listOf(BrowseGroup("", known.teamRows()))
+        BrowseSection.Favorites -> listOf(BrowseGroup("", known.favoriteRows()))
+    }.filter { it.rows.isNotEmpty() }
+    val received = when (section) {
+        BrowseSection.Projects -> known.projects != null
+
+        BrowseSection.Views -> known.views != null
+
+        BrowseSection.Teams -> known.directory != null
+
+        // Shown as soon as any is known: none yet reads the same as none at all.
+        BrowseSection.Favorites -> true
+    }
+    return BrowseState(
+        section = section,
+        groups = groups,
+        loading = !received && asked.failure == null,
+        refreshing = asked.refreshing,
+        failure = asked.failure
+    )
+}
+
+class BrowseViewModel(
+    private val section: BrowseSection,
+    private val browse: BrowseRepository,
+    private val directory: DirectoryRepository
+) : ViewModel() {
+    private val asking = MutableStateFlow(Asking())
+
+    private val known = combine(
+        directory.directory,
+        browse.projects,
+        browse.views,
+        browse.favorites,
+        ::Known
+    )
+
+    val state = combine(known, asking) { known, asked -> present(section, known, asked) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BrowseState(section))
+
+    /** The list is in front: ask again if what is kept has aged. */
+    fun shown() = ask(force = false)
+
+    fun refresh() {
+        asking.update { it.copy(refreshing = true) }
+        ask(force = true)
+    }
+
+    private fun ask(force: Boolean) {
+        viewModelScope.launch {
+            val failure = try {
+                when (section) {
+                    BrowseSection.Projects -> browse.refreshProjects(force)
+
+                    BrowseSection.Views -> browse.refreshViews(force)
+
+                    BrowseSection.Teams -> directory.refresh(force)
+
+                    // What is kept at hand, and the names of it.
+                    BrowseSection.Favorites -> {
+                        browse.refreshFavorites(force)
+                        directory.refresh(force)
+                        browse.refreshViews(force)
+                    }
+                }
+                null
+            } catch (failed: TrackletException) {
+                failed.failure
+            }
+            asking.update { it.copy(refreshing = false, failure = failure) }
+        }
+    }
+}

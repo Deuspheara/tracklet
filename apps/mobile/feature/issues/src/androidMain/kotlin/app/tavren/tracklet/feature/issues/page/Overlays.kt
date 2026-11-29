@@ -1,0 +1,144 @@
+package app.tavren.tracklet.feature.issues.page
+
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import app.tavren.tracklet.designsystem.AttachCard
+import app.tavren.tracklet.designsystem.LocalWallClock
+import app.tavren.tracklet.designsystem.PickerCard
+import app.tavren.tracklet.designsystem.PickerRow
+import app.tavren.tracklet.designsystem.PickerSearch
+import app.tavren.tracklet.designsystem.PropertyPicker
+import app.tavren.tracklet.designsystem.StatusGlyph
+import app.tavren.tracklet.designsystem.Tracklet
+import app.tavren.tracklet.feature.issues.describe.DescriptionEditor
+import app.tavren.tracklet.model.RelationKind
+import app.tavren.tracklet.model.StateKind
+import app.tavren.tracklet.presentation.formatMoment
+import app.tavren.tracklet.presentation.offeredEmoji
+import app.tavren.tracklet.presentation.offeredRelations
+import app.tavren.tracklet.presentation.reminderChoices
+import app.tavren.tracklet.presentation.title
+import app.tavren.tracklet.presentation.unset
+
+/** The card over the page, when one is open. */
+@Composable
+internal fun PageOverlay(state: IssuePageState, actions: PageActions, onOpen: (String) -> Unit) {
+    val page = state.page ?: return
+    val directory = state.directory ?: return
+    val clock = LocalWallClock.current
+    when (val overlay = state.doing.overlay) {
+        null -> Unit
+
+        is Overlay.Property -> PropertyPicker(
+            overlay.property,
+            page.issue,
+            directory,
+            actions::edit,
+            actions::close,
+            state.looked.milestones.filter { it.projectId == page.issue.projectId }
+        )
+
+        Overlay.AddProperty -> PickerCard("Add property", actions::close) {
+            val missing = unset(page.issue)
+            items(missing.size, key = { missing[it].name }) { index ->
+                val property = missing[index]
+                PickerRow(property.title, false, { actions.open(Overlay.Property(property)) })
+            }
+        }
+
+        is Overlay.Reaction -> PickerCard("Reaction", actions::close) {
+            items(offeredEmoji.size, key = { offeredEmoji[it].sign }) { index ->
+                val (emoji, name) = offeredEmoji[index]
+                PickerRow(name, false, { actions.react(overlay.commentId, emoji) }, {
+                    Text(emoji, style = Tracklet.type.body)
+                })
+            }
+        }
+
+        is Overlay.SubIssue -> PickerCard(
+            "New sub-issue",
+            actions::close,
+            search = PickerSearch(overlay.title, { actions.open(Overlay.SubIssue(it)) }, "Title")
+        ) {
+            if (overlay.title.isNotBlank()) {
+                item(key = "create") { PickerRow("Create sub-issue", false, actions::addSubIssue) }
+            }
+        }
+
+        Overlay.RelationKinds -> PickerCard("Add relation", actions::close) {
+            items(offeredRelations.size, key = { offeredRelations[it].name }) { index ->
+                val kind = offeredRelations[index]
+                PickerRow(kind.title(), false, { actions.open(Overlay.Related(kind)) })
+            }
+        }
+
+        is Overlay.Related -> PickerCard(
+            overlay.kind.title(),
+            actions::close,
+            search = PickerSearch(
+                overlay.words,
+                { actions.open(Overlay.Related(overlay.kind, it)) },
+                "Search issues…"
+            )
+        ) {
+            val found = state.looked.candidates
+            items(found.size, key = { found[it].id }) { index ->
+                val issue = found[index]
+                val status = directory.state(issue.stateId)
+                PickerRow("${issue.identifier}: ${issue.title}", false, { actions.relate(issue) }, {
+                    StatusGlyph(status?.kind ?: StateKind.Backlog, status?.name.orEmpty())
+                })
+            }
+        }
+
+        is Overlay.Relation -> page.relations.firstOrNull { it.id == overlay.id }?.let { relation ->
+            PickerCard(relation.issue.identifier, actions::close) {
+                item(key = "open") {
+                    PickerRow("Open issue", false, {
+                        actions.close()
+                        onOpen(relation.issue.id)
+                    })
+                }
+                item(key = "remove") { PickerRow("Remove relation", false, { actions.unrelate(relation.id) }) }
+            }
+        }
+
+        Overlay.Attach -> AttachCard(actions::attach, actions::close)
+
+        Overlay.Describe -> DescriptionEditor(page.issue.id, actions::close)
+
+        is Overlay.CommentActions -> page.comments.firstOrNull { it.id == overlay.id }?.let { comment ->
+            PickerCard("Your comment", actions::close) {
+                item(key = "edit") { PickerRow("Edit comment", false, { actions.rewriteComment(comment) }) }
+                item(key = "delete") {
+                    PickerRow("Delete comment", false, { actions.open(Overlay.DeleteComment(comment.id)) })
+                }
+            }
+        }
+
+        is Overlay.DeleteComment -> PickerCard("Delete this comment?", actions::close) {
+            item(key = "delete") { PickerRow("Delete for good", false, { actions.deleteComment(overlay.id) }) }
+            item(key = "keep") { PickerRow("Keep it", false, actions::close) }
+        }
+
+        Overlay.Remind -> PickerCard("Remind me", actions::close) {
+            val choices = reminderChoices(clock.now())
+            items(choices.size, key = { choices[it].first }) { index ->
+                val (name, at) = choices[index]
+                PickerRow(name, false, {
+                    actions.remind(at, name)
+                }, detail = formatMoment(at, clock.zone(), clock.today()))
+            }
+            state.looked.reminder?.let { reminder ->
+                item(key = "forget") {
+                    PickerRow(
+                        "Remove reminder",
+                        false,
+                        actions::forgetReminder,
+                        detail = formatMoment(reminder.at, clock.zone(), clock.today())
+                    )
+                }
+            }
+        }
+    }
+}

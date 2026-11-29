@@ -1,0 +1,558 @@
+package app.tavren.tracklet.network
+
+import app.tavren.tracklet.model.AppInfo
+import app.tavren.tracklet.model.Changes
+import app.tavren.tracklet.model.Completed
+import app.tavren.tracklet.model.Device
+import app.tavren.tracklet.model.Failure
+import app.tavren.tracklet.model.Grouping
+import app.tavren.tracklet.model.IssueEdit
+import app.tavren.tracklet.model.IssueFilter
+import app.tavren.tracklet.model.IssueQuery
+import app.tavren.tracklet.model.LineKind
+import app.tavren.tracklet.model.ListView
+import app.tavren.tracklet.model.LiveEvent
+import app.tavren.tracklet.model.MyIssuesFilter
+import app.tavren.tracklet.model.NewAttachment
+import app.tavren.tracklet.model.NewIssue
+import app.tavren.tracklet.model.Ordering
+import app.tavren.tracklet.model.Priority
+import app.tavren.tracklet.model.Progress
+import app.tavren.tracklet.model.RelationKind
+import app.tavren.tracklet.model.Reminder
+import app.tavren.tracklet.model.SignInOptions
+import app.tavren.tracklet.model.StateKind
+import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.model.paragraphs
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
+
+class TrackletApiTest {
+    private val requests = mutableListOf<HttpRequestData>()
+
+    private fun api(answer: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData): TrackletApi {
+        val engine = MockEngine { request ->
+            requests += request
+            answer(request)
+        }
+        return KtorTrackletApi(AppInfo("1.4.0", "Pixel"), engine, system = "android").apply {
+            connect("http://server.test/")
+        }
+    }
+
+    private fun MockRequestHandleScope.json(
+        body: String,
+        status: HttpStatusCode = HttpStatusCode.OK,
+        cookie: String? = null
+    ) = respond(
+        body,
+        status,
+        if (cookie == null) {
+            headersOf(HttpHeaders.ContentType, "application/json")
+        } else {
+            headersOf(
+                HttpHeaders.ContentType to listOf("application/json"),
+                HttpHeaders.SetCookie to listOf(cookie)
+            )
+        }
+    )
+
+    private val session =
+        """{"account":{"id":"a","name":"Ada","email":"ada@demo.test"},
+            "workspaces":[{"id":"w","name":"Demo","slug":"demo"}]}"""
+
+    @Test
+    fun theSessionCookieAndTheAppHeaderAreSentAfterSigningIn() = runTest {
+        val api = api { request ->
+            if (request.url.encodedPath.endsWith("verify")) {
+                json(session, cookie = "tl_session=sess_1; Path=/api/web; HttpOnly")
+            } else {
+                json("""{"items":[],"groups":[],"total":0}""")
+            }
+        }
+
+        assertEquals("Demo", api.verifyCode("ada@demo.test", "123456").workspaces.single().name)
+        api.issues("w", IssueQuery(assignee = "a"), cursor = null)
+
+        assertEquals(listOf("1", "1"), requests.map { it.headers["x-tracklet-web"] })
+        assertNull(requests.first().headers[HttpHeaders.Cookie])
+        assertEquals("tl_session=sess_1", requests.last().headers[HttpHeaders.Cookie]?.substringBefore(';'))
+        assertEquals("http://server.test/api/web/workspaces/w/issues?assignee=a", requests.last().url.toString())
+    }
+
+    @Test
+    fun aTokenOfItsOwnIsAskedForAndSentAsOne() = runTest {
+        val api = api { request ->
+            if (request.url.encodedPath.endsWith("verify")) {
+                json(session.dropLast(1) + ""","token":"app_secret"}""")
+            } else {
+                json(session)
+            }
+        }
+
+        api.verifyCode("ada@demo.test", "123456")
+        api.session()
+
+        assertEquals(
+            """{"email":"ada@demo.test","code":"123456","device":"Pixel"}""",
+            requests.first().body.toByteArray().decodeToString()
+        )
+        assertEquals("app_secret", api.sessionSecret)
+        assertEquals("Bearer app_secret", requests.last().headers[HttpHeaders.Authorization])
+        assertNull(requests.last().headers[HttpHeaders.Cookie])
+        assertEquals(listOf("android/1.4.0", "android/1.4.0"), requests.map { it.headers["x-tracklet-client"] })
+    }
+
+    @Test
+    fun aServerThatWantsANewerAppIsHeardUntilItAnswersAgain() = runTest {
+        var old = true
+        val api = api {
+            if (old) json("""{"error":"update required"}""", HttpStatusCode.UpgradeRequired) else json(session)
+        }
+
+        val failed = assertFailsWith<TrackletException> { api.session() }
+        assertEquals(Failure.Outdated, failed.failure)
+        assertTrue(api.updateRequired.value)
+
+        old = false
+        api.session()
+        assertFalse(api.updateRequired.value)
+    }
+
+    @Test
+    fun devicesAreListedAndSignedOut() = runTest {
+        val api = api { request ->
+            if (request.method == HttpMethod.Delete) {
+                json("""{"done":true}""")
+            } else {
+                json("""[{"id":"d","name":"Pixel","created_at":5,"used_at":null,"current":true}]""")
+            }
+        }
+
+        assertEquals(listOf(Device("d", "Pixel", 5, null, current = true)), api.devices())
+        api.signOutDevice("d")
+
+        assertEquals("http://server.test/api/web/devices/d", requests.last().url.toString())
+    }
+
+    @Test
+    fun aReadIsAskedAgainWhileTheServerIsBrieflyAway() = runTest {
+        val api = api {
+            if (requests.size < 3) json("{}", HttpStatusCode.ServiceUnavailable) else json(session)
+        }
+
+        api.session()
+
+        assertEquals(3, requests.size)
+    }
+
+    @Test
+    fun aWriteIsSentOnceAndSoIsAReadTheServerRefuses() = runTest {
+        val away = api { json("{}", HttpStatusCode.ServiceUnavailable) }
+        assertFailsWith<TrackletException> { away.editIssue("w", "i", IssueEdit.Title("t"), key = "k") }
+        assertEquals(1, requests.size)
+
+        val refusing = api { json("""{"error":"no"}""", HttpStatusCode.Forbidden) }
+        assertFailsWith<TrackletException> { refusing.session() }
+        assertEquals(2, requests.size)
+    }
+
+    @Test
+    fun theStreamIsReadFromThePointAskedFor() = runTest {
+        val api = api {
+            respond(
+                ": keep-alive\n\n" +
+                    "id: 8\nevent: change\ndata: {\"models\":[\"issue\"],\"cursor\":8," +
+                    "\"removed\":{\"issue\":[\"gone\"]},\"issues\":[\"gone\"],\"resync\":false}\n\n" +
+                    "event: presence\ndata: {\"user_id\":\"u\"}\n\n" +
+                    "id: 8\nevent: ready\ndata: {\"cursor\":8,\"resumed\":true}\n\n" +
+                    "id: 9\nevent: resync\ndata: {}\n\n",
+                headers = headersOf(HttpHeaders.ContentType, "text/event-stream")
+            )
+        }
+
+        val events = api.events("w", after = 5).toList()
+
+        assertEquals(
+            listOf(
+                LiveEvent.Changed(Changes(8, setOf("issue"), mapOf("issue" to listOf("gone")), listOf("gone"))),
+                LiveEvent.Ready(8, resumed = true),
+                LiveEvent.Resync(9)
+            ),
+            events
+        )
+        assertEquals("5", requests.single().headers["Last-Event-ID"])
+    }
+
+    @Test
+    fun anOlderServersStreamSaysOnlyWhatKindsChanged() = runTest {
+        val api = api {
+            respond("event: ready\ndata: {}\n\nevent: change\ndata: {\"models\":[\"comment\"]}\n\n")
+        }
+
+        assertEquals(
+            listOf(LiveEvent.Ready(null, resumed = false), LiveEvent.Changed(Changes(null, setOf("comment")))),
+            api.events("w", after = null).toList()
+        )
+        assertNull(requests.single().headers["Last-Event-ID"])
+    }
+
+    @Test
+    fun aStreamRefusedFails() = runTest {
+        val api = api { json("""{"error":"unauthorized"}""", HttpStatusCode.Unauthorized) }
+
+        val failed = assertFailsWith<TrackletException> { api.events("w", after = null).toList() }
+
+        assertEquals(Failure.SignedOut, failed.failure)
+    }
+
+    @Test
+    fun anotherServerNeverReceivesTheSessionOfTheOneBefore() = runTest {
+        val api = api { json(session, cookie = "tl_session=sess_1; Path=/api/web") }
+        api.verifyCode("ada@demo.test", "123456")
+
+        api.connect("http://other.test")
+        api.signInOptionsOrNull()
+
+        assertNull(requests.last().headers[HttpHeaders.Cookie])
+    }
+
+    private suspend fun TrackletApi.signInOptionsOrNull() = runCatching { signInOptions() }.getOrNull()
+
+    @Test
+    fun anUnknownFieldAndAnUnknownNumberAreAccepted() = runTest {
+        val api = api {
+            json(
+                """{"items":[{"id":"i","identifier":"ENG-1","title":"One","team_id":"t","state_id":"s",
+                    "priority":9,"added_later":true}],"groups":[],"total":1,"next_cursor":"c"}"""
+            )
+        }
+
+        val page = api.issues("w", IssueQuery(assignee = "a"), cursor = "b")
+
+        assertEquals(Priority.None, page.issues.single().priority)
+        assertEquals("c", page.nextCursor)
+    }
+
+    @Test
+    fun eachListOfMyIssuesAsksTheServerItsOwnQuestion() = runTest {
+        val api = api { json("""{"items":[],"groups":[],"total":0}""") }
+
+        MyIssuesFilter.entries.forEach { api.issues("w", IssueQuery.mine(it, "a"), cursor = null) }
+        api.issues("w", IssueQuery(text = "two words", team = "t"), cursor = "next")
+
+        assertEquals(
+            listOf("assignee=a", "creator=a", "subscribed=true", "team=t&q=two+words&cursor=next"),
+            requests.map { it.url.encodedQuery }
+        )
+    }
+
+    @Test
+    fun aListIsAskedForAsItIsLaidOutAndNarrowed() = runTest {
+        val api = api { json("""{"items":[],"groups":[],"total":0}""") }
+        val view = ListView(Grouping.Priority, Ordering.Updated, Completed.Week, subIssues = false)
+        val filter = IssueFilter(setOf(StateKind.Started, StateKind.Todo), setOf(Priority.Urgent), setOf("l"))
+
+        api.issues("w", IssueQuery(assignee = "a", view = view, filter = filter), cursor = null)
+
+        val asked = requests.single().url.parameters
+        assertEquals(
+            """{"grouping":"Priority","ordering":"Updated","completed":"Week","show_sub_issues":false}""",
+            asked["display"]
+        )
+        assertEquals(
+            """{"clauses":[{"f":"status","o":"is","v":[1,2]},{"f":"priority","o":"is","v":[1]},""" +
+                """{"f":"label","o":"is","v":["l"]}]}""",
+            asked["filter"]
+        )
+    }
+
+    @Test
+    fun theActionsAreWrittenAsTheWebAppWritesThem() = runTest {
+        val api = api { json("""{"ids":["r"],"versions":[]}""") }
+
+        api.setArchived("w", "i", archived = true, key = "k1")
+        api.setMilestone("w", "i", milestoneId = null, key = "k2")
+        api.setReminder("w", "u", "i", at = 5, key = "k3")
+
+        assertEquals(
+            listOf(
+                """{"writes":[{"action":"archive","model":"issue","id":"i"}]}""",
+                """{"writes":[{"action":"put","model":"issue_milestone",""" +
+                    """"fields":{"issue_id":"i","milestone_id":null}}]}""",
+                """{"writes":[{"action":"put","model":"reminder",""" +
+                    """"fields":{"user_id":"u","issue_id":"i","queue_id":"w","due_at":5}}]}"""
+            ),
+            requests.map { it.body.toByteArray().decodeToString() }
+        )
+        assertEquals(listOf("k1", "k2", "k3"), requests.map { it.headers["Idempotency-Key"] })
+    }
+
+    @Test
+    fun rowsAreReadForWhatTheySay() = runTest {
+        val api = api { request ->
+            if (request.url.encodedPath.endsWith("milestone")) {
+                json(
+                    """{"rows":[{"id":"b","project_id":"p","name":"Beta","sort_key":"b"},""" +
+                        """{"id":"a","project_id":"p","name":"Alpha","sort_key":"a"},{"name":"no id"}]}"""
+                )
+            } else {
+                json("""{"rows":[{"id":"r","due_at":9}]}""")
+            }
+        }
+
+        assertEquals(listOf("Alpha", "Beta"), api.milestones("w", "p").map { it.name })
+        assertEquals(Reminder("r", 9), api.reminder("w", "i"))
+    }
+
+    @Test
+    fun anAttachedFilesAddressIsReadAndNotFollowed() = runTest {
+        val api = api {
+            respond(
+                "",
+                HttpStatusCode.TemporaryRedirect,
+                headersOf(HttpHeaders.Location, "http://files.test/signed")
+            )
+        }
+
+        assertEquals("http://files.test/signed", api.attachmentLink("w", "a"))
+        assertEquals(1, requests.size)
+    }
+
+    @Test
+    fun aTextFromTheWebAppGoesBackAsItCame() = runTest {
+        val lines = """[{"kind":"heading2","spans":[{"text":"Why"}]},""" +
+            """{"kind":"bullet","spans":[{"text":"all ","bold":true,"italic":true,"code":true,"strike":true},""" +
+            """{"text":"of it","link":"attachment:a#50"},{"text":"@Ada","mention":"u:a"}],"indent":2},""" +
+            """{"kind":"divider"},{"kind":"paragraph"}]"""
+        val api = api { request ->
+            if (request.method == HttpMethod.Put) {
+                json("""{"lines":$lines,"version":"v2"}""")
+            } else {
+                json(
+                    """{"issue":{"id":"i","identifier":"ENG-1","title":"One","team_id":"t","state_id":"s",""" +
+                        """"priority":0},"description":{"version":"v1","lines":$lines},"comments":[]}"""
+                )
+            }
+        }
+
+        val read = api.issue("w", "i").description
+        val saved = api.saveDescription("w", "i", read.lines, read.version, key = "k")
+
+        // A span's empty list and a line's zero indent are left out, as the server leaves them out.
+        assertEquals(
+            """{"lines":$lines,"base_version":"v1"}""",
+            requests.last().body.toByteArray().decodeToString()
+        )
+        assertEquals(read.lines, saved.lines)
+    }
+
+    @Test
+    fun aTextChangedMeanwhileComesBackWithHowItReadsNow() = runTest {
+        val api = api {
+            json(
+                """{"error":"changed","current":{"version":"v9","lines":[{"kind":"paragraph",""" +
+                    """"spans":[{"text":"theirs"}]}]}}""",
+                HttpStatusCode.Conflict
+            )
+        }
+
+        val failed = assertFailsWith<TrackletException> {
+            api.saveDescription("w", "i", paragraphs("mine"), "v1", key = "k")
+        }
+
+        val current = assertIs<Failure.Conflict>(failed.failure).current
+        assertEquals("v9" to "theirs", current.version to current.lines.single().text)
+    }
+
+    @Test
+    fun aFileGoesToItsSignedAddressWithoutTheSessionAndIsThenRecorded() = runTest {
+        val api = api { request ->
+            when {
+                request.url.encodedPath.endsWith("verify") -> json(session.dropLast(1) + ""","token":"app_t"}""")
+
+                request.url.encodedPath.endsWith("presign") ->
+                    json("""{"url":"http://files.test/put?sig=1","s3_key":"k/1"}""")
+
+                else -> json("""{"ids":["a"],"versions":[]}""")
+            }
+        }
+        api.verifyCode("ada@demo.test", "123456")
+        requests.clear()
+
+        api.attach("w", NewAttachment("a", "i", "shot.png", "image/png", 3), byteArrayOf(1, 2, 3), key = "k")
+
+        val (ask, put, record) = requests
+        assertEquals(
+            """{"workspace":"w","issue_id":"i","filename":"shot.png","size":3,"content_type":"image/png"}""",
+            ask.body.toByteArray().decodeToString()
+        )
+        assertEquals("http://files.test/put?sig=1", put.url.toString())
+        assertNull(put.headers[HttpHeaders.Authorization])
+        assertEquals(3, put.body.toByteArray().size)
+        assertEquals(
+            """{"writes":[{"action":"insert","model":"attachment","id":"a","fields":{"issue_id":"i",""" +
+                """"filename":"shot.png","size":3,"content_type":"image/png","s3_key":"k/1"}}]}""",
+            record.body.toByteArray().decodeToString()
+        )
+    }
+
+    @Test
+    fun aKeptSessionIsResumedAndSigningOutEmptiesIt() = runTest {
+        val api = api { request ->
+            if (request.url.encodedPath.endsWith("sign-out")) {
+                json("""{"done":true}""", cookie = "tl_session=; Path=/api/web; Max-Age=0")
+            } else {
+                json(session)
+            }
+        }
+
+        api.resume("sess_kept")
+        api.session()
+        assertEquals("tl_session=sess_kept", requests.last().headers[HttpHeaders.Cookie])
+        assertEquals("sess_kept", api.sessionSecret)
+
+        api.signOut()
+        assertNull(api.sessionSecret)
+    }
+
+    @Test
+    fun theMailIsAskedForThePhoneThatAsks() = runTest {
+        val api = api { json("""{"done":true}""") }
+
+        api.requestCode("ada@demo.test")
+
+        assertEquals(
+            """{"email":"ada@demo.test","app":"android"}""",
+            requests.single().body.toByteArray().decodeToString()
+        )
+    }
+
+    @Test
+    fun anOlderServerIsKnownByWhatItDoesNotSay() = runTest {
+        val api = api { json("""{"dev_sign_in":false}""") }
+
+        assertEquals(SignInOptions(devSignIn = false, digitCodes = false), api.signInOptions())
+    }
+
+    @Test
+    fun aLinkedIssueIsReadByItsIdentifier() = runTest {
+        val api = api {
+            json(
+                """{"issue":{"id":"i","identifier":"ENG-1","title":"One","team_id":"t","state_id":"s",
+                    "priority":0},"comments":[]}"""
+            )
+        }
+
+        assertEquals("One", api.issue("w", "ENG-1").issue.title)
+        assertEquals("http://server.test/api/web/workspaces/w/issues/ENG-1", requests.single().url.toString())
+    }
+
+    @Test
+    fun aChangeSendsItsKeyAndOnlyWhatChanges() = runTest {
+        val api = api {
+            json(
+                """{"id":"i","identifier":"ENG-1","title":"One","team_id":"t","state_id":"s","priority":1,
+                    "label_ids":["l"],"due_on":20790,"sub_issues":{"done":1,"total":2}}"""
+            )
+        }
+
+        val changed = api.editIssue("w", "i", IssueEdit.Assignee(null), key = "key-1")
+        api.editIssue("w", "i", IssueEdit.Labels(listOf("a", "b")), key = "key-2")
+
+        assertEquals(listOf("key-1", "key-2"), requests.map { it.headers["Idempotency-Key"] })
+        // A null must be written: leaving the field out would change nothing.
+        assertEquals(
+            listOf("""{"assignee_id":null}""", """{"label_ids":["a","b"]}"""),
+            requests.map { it.body.toByteArray().decodeToString() }
+        )
+        assertEquals(Priority.Urgent, changed.priority)
+        assertEquals(Progress(1, 2), changed.subIssues)
+    }
+
+    @Test
+    fun aPageReadsItsTextItsRelationsAndItsComments() = runTest {
+        val api = api {
+            json(
+                """{"issue":{"id":"i","identifier":"ENG-1","title":"One","team_id":"t","state_id":"s","priority":0},
+                    "description":{"version":"v","lines":[{"kind":"heading1","spans":[{"text":"Why","bold":true}]},
+                    {"kind":"a_newer_kind","spans":[]}]},
+                    "relations":[{"id":"r","kind":"blocked_by","issue":{"id":"j","identifier":"ENG-2",
+                    "title":"Two","state_id":"s"}},{"id":"q","kind":"a_newer_kind","issue":{"id":"j",
+                    "identifier":"ENG-2","title":"Two","state_id":"s"}}],
+                    "comments":[{"id":"c","author_id":"a","created_at":5,"lines":[],"reactions":
+                    [{"emoji":"👍","count":2,"mine":true}]}]}"""
+            )
+        }
+
+        val page = api.issue("w", "i")
+
+        assertEquals(listOf(LineKind.Heading1, LineKind.Paragraph), page.description.lines.map { it.kind })
+        assertEquals(listOf(RelationKind.BlockedBy), page.relations.map { it.kind })
+        assertEquals(2, page.comments.single().reactions.single().count)
+    }
+
+    @Test
+    fun whatIsNotThereIsToldApart() = runTest {
+        val api = api { json("""{"error":"issue not found"}""", HttpStatusCode.NotFound) }
+
+        assertEquals(Failure.NotFound, assertFailsWith<TrackletException> { api.issue("w", "i") }.failure)
+    }
+
+    @Test
+    fun aRefusalKeepsTheServersWords() = runTest {
+        val api = api { json("""{"error":"that code has expired"}""", HttpStatusCode.BadRequest) }
+
+        val failed = assertFailsWith<TrackletException> { api.verifyCode("ada@demo.test", "000000") }
+
+        assertEquals(Failure.Refused("that code has expired"), failed.failure)
+    }
+
+    @Test
+    fun anExpiredSessionAndAnUnreachableServerAreToldApart() = runTest {
+        val expired = api { json("""{"error":"unauthorized"}""", HttpStatusCode.Unauthorized) }
+        assertEquals(Failure.SignedOut, assertFailsWith<TrackletException> { expired.directory("w") }.failure)
+
+        val unreachable = api { throw IllegalStateException("connection refused") }
+        assertEquals(
+            Failure.Unreachable,
+            assertFailsWith<TrackletException> { unreachable.directory("w") }.failure
+        )
+    }
+
+    @Test
+    fun aDescriptionIsSentAsOneParagraphPerLine() = runTest {
+        val api = api {
+            json(
+                """{"id":"i","identifier":"ENG-1","title":"One","team_id":"t","state_id":"s","priority":0}"""
+            )
+        }
+
+        api.createIssue("w", NewIssue("t", "One", "first\n\nthird", id = "i"), key = "k")
+
+        assertEquals(
+            """{"id":"i","team_id":"t","title":"One","description":[""" +
+                """{"kind":"paragraph","spans":[{"text":"first"}]},""" +
+                """{"kind":"paragraph"},""" +
+                """{"kind":"paragraph","spans":[{"text":"third"}]}]}""",
+            requests.single().body.toByteArray().decodeToString()
+        )
+    }
+}
