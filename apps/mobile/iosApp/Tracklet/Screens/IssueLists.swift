@@ -237,23 +237,34 @@ struct SectionHead: View {
     }
 }
 
-/// Priority, status, "ID: title" on one line, and who has it: the issue row of a phone.
+/// The issue row of a phone: priority and status beside the title's first line, the title over as
+/// many lines as it may take, its identifier under it, and who has it.
 struct IssueRowView: View {
     let row: IssueRowState
     var showAssignee = true
     @Environment(\.dynamicTypeSize) private var textSize
+    /// A line of the title, so that the glyphs stand beside the first one at every text size.
+    @ScaledMetric(relativeTo: .body) private var line: CGFloat = 22
 
     var body: some View {
-        HStack(spacing: 12) {
-            PriorityGlyph(priority: row.priority)
-            StatusGlyph(kind: row.status, name: row.statusName)
-            Text(row.identifier.isEmpty ? row.title : "\(row.identifier): \(row.title)")
-                .lineLimit(textSize.isAccessibilitySize ? 3 : 1)
-                .foregroundStyle(.primary)
+        HStack(alignment: .top, spacing: 12) {
+            PriorityGlyph(priority: row.priority).frame(height: line)
+            StatusGlyph(kind: row.status, name: row.statusName).frame(height: line)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.title)
+                    .lineLimit(textSize.isAccessibilitySize ? 3 : 2)
+                    .foregroundStyle(.primary)
+                // An issue the server has not numbered yet says so where its identifier will be.
+                if row.waiting {
+                    WaitingMark()
+                } else if !row.identifier.isEmpty {
+                    Text(row.identifier).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                }
+            }
             Spacer(minLength: 0)
-            if row.waiting { WaitingMark() }
             if showAssignee, let assignee = row.assignee { Avatar(person: assignee) }
         }
+        .padding(.vertical, 2)
         .frame(minHeight: 32)
         .contentShape(Rectangle())
     }
