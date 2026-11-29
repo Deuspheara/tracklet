@@ -1,0 +1,118 @@
+//! `GET issues/{id}`: everything the issue page shows.
+//!
+//! Owns: the detail handler and `detail`, which writes answer with too.
+use super::dto::*;
+use super::present::{self, Presenter, link};
+use super::{comments, history};
+use crate::error::*;
+use crate::web::common::ErrorBody;
+use crate::web::workspace::Workspace;
+use axum::{Json, extract::Path};
+use model::*;
+use serde::Deserialize;
+use uuid::Uuid;
+
+#[derive(Deserialize)]
+pub struct IssuePath {
+    /// An id or an identifier such as `ENG-12`.
+    pub issue: String,
+}
+
+/// One issue with its description, comments, history and links.
+#[utoipa::path(get, path = "/workspaces/{ws}/issues/{issue}", operation_id = "getIssue",
+    params(("ws" = Uuid, Path), ("issue" = String, Path)),
+    responses((status = 200, body = IssueDetail), (status = 401, body = ErrorBody), (status = 404, body = ErrorBody)))]
+pub async fn get_issue(ws: Workspace, Path(p): Path<IssuePath>) -> ApiResult<Json<IssueDetail>> {
+    let issue = present::find(&ws, &p.issue)?;
+    Ok(Json(detail(&ws, issue)))
+}
+
+pub fn detail(ws: &Workspace, issue: &Row) -> IssueDetail {
+    let presenter = Presenter::new(ws);
+    let parent = issue
+        .id_field("parent_id")
+        .and_then(|id| ws.row(ModelKind::Issue, id))
+        .map(|p| link(ws, p));
+    IssueDetail {
+        issue: presenter.summary(issue),
+        description: present::description(issue),
+        parent,
+        children: children(ws, &presenter, issue.id),
+        relations: relations(ws, issue.id),
+        reactions: comments::reactions(ws, issue.id, None),
+        comments: comments::of_issue(ws, issue.id),
+        activity: history::of_issue(ws, issue.id),
+        attachments: attachments(ws, issue.id),
+        code_links: code_links(ws, issue.id),
+        deleted: present::is_deleted(ws, issue.id),
+    }
+}
+
+fn children(ws: &Workspace, presenter: &Presenter, parent: Uuid) -> Vec<IssueSummary> {
+    let mut rows: Vec<&Row> = ws
+        .rows_of(ModelKind::Issue, "parent_id", parent)
+        .filter(|r| !present::is_deleted(ws, r.id))
+        .collect();
+    rows.sort_by(|a, b| a.str("sort_key").cmp(b.str("sort_key")));
+    rows.into_iter().map(|r| presenter.summary(r)).collect()
+}
+
+/// The relations of `issue` as read from its side.
+fn relations(ws: &Workspace, issue: Uuid) -> Vec<Relation> {
+    let mut found: Vec<Relation> = super::relations::touching(ws, issue)
+        .filter_map(|r| {
+            let (from, to) = (r.id_field("issue_id")?, r.id_field("related_issue_id")?);
+            let (kind, other) = match (from == issue, to == issue, r.int("kind")) {
+                (true, _, RELATION_BLOCKS) => (RelationKind::Blocks, to),
+                (_, true, RELATION_BLOCKS) => (RelationKind::BlockedBy, from),
+                (true, _, RELATION_RELATED) => (RelationKind::Related, to),
+                (_, true, RELATION_RELATED) => (RelationKind::Related, from),
+                (true, _, RELATION_DUPLICATE) => (RelationKind::DuplicateOf, to),
+                (_, true, RELATION_DUPLICATE) => (RelationKind::DuplicatedBy, from),
+                _ => return None,
+            };
+            let other = ws
+                .row(ModelKind::Issue, other)
+                .filter(|o| !present::is_deleted(ws, o.id))?;
+            Some(Relation {
+                id: r.id,
+                kind,
+                issue: link(ws, other),
+            })
+        })
+        .collect();
+    found.sort_by(|a, b| a.issue.identifier.cmp(&b.issue.identifier));
+    found
+}
+
+fn attachments(ws: &Workspace, issue: Uuid) -> Vec<IssueAttachment> {
+    let mut found: Vec<IssueAttachment> = ws
+        .rows_of(ModelKind::Attachment, "issue_id", issue)
+        .map(|r| IssueAttachment {
+            id: r.id,
+            filename: r.str("filename").to_string(),
+            size: r.int("size"),
+            content_type: r.str("content_type").to_string(),
+            created_at: r.int("created_at"),
+        })
+        .collect();
+    found.sort_by_key(|a| (a.created_at, a.id));
+    found
+}
+
+fn code_links(ws: &Workspace, issue: Uuid) -> Vec<CodeLink> {
+    let mut rows: Vec<&Row> = ws.rows_of(ModelKind::GitLink, "issue_id", issue).collect();
+    rows.sort_by_key(|r| (r.int("created_at"), r.id));
+    rows.into_iter()
+        .map(|r| CodeLink {
+            id: r.id,
+            kind: r.int("kind"),
+            state: r.int("state"),
+            repo: r.str("repo").to_string(),
+            number: r.int("number"),
+            title: r.str("title").to_string(),
+            reference: r.str("reference").to_string(),
+            url: r.str("url").to_string(),
+        })
+        .collect()
+}

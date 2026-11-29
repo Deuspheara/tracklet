@@ -1,0 +1,633 @@
+//! Public JSON API (used by agents and the MCP server). Every write goes through the same
+//! mutation pipeline as the desktop client, so permissions, history and notifications apply.
+use crate::api_issue_fields::{Narrow, Planning, brief, present};
+use crate::api_planning::format_day;
+use crate::api_projects::{milestone_op, resolve_labels, resolve_project};
+use crate::{error::*, state::*};
+use axum::{
+    Json, Router,
+    extract::{Path, Query, State},
+    routing::{get, post},
+};
+use model::*;
+use protocol::*;
+use serde::Deserialize;
+use serde_json::{Value as J, json};
+use sync_server::Store;
+use sync_server::transaction as mk_tx;
+use uuid::Uuid;
+
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/api/v1/teams", get(teams))
+        .route("/api/v1/labels", get(labels))
+        .route("/api/v1/issues", get(search_issues).post(create_issue))
+        .route("/api/v1/issues/{id}", get(get_issue).patch(update_issue))
+        .route("/api/v1/issues/{id}/comments", post(add_comment))
+        .route("/api/v1/issues/{id}/state", post(move_state))
+        .route("/api/v1/me/delegated", get(delegated))
+        .merge(crate::attachments::routes())
+}
+
+#[derive(Deserialize, Default)]
+pub struct Ws {
+    pub workspace: Option<Uuid>,
+}
+
+pub(crate) fn resolve_ws(a: &Authed, q: &Ws) -> ApiResult<Uuid> {
+    q.workspace
+        .or(a.workspace_lock)
+        .ok_or_else(|| ApiError::bad("`workspace` is required"))
+}
+
+pub(crate) struct View {
+    rows: Vec<Row>,
+}
+impl View {
+    pub(crate) fn of(&self, m: ModelKind) -> impl Iterator<Item = &Row> {
+        self.rows.iter().filter(move |r| r.model == m)
+    }
+    pub(crate) fn get(&self, m: ModelKind, id: Uuid) -> Option<&Row> {
+        self.of(m).find(|r| r.id == id)
+    }
+}
+
+pub(crate) async fn view(st: &AppState, ctx: &sync_server::AuthCtx) -> ApiResult<View> {
+    let p = st.engine.principal(ctx).await?;
+    let (_, rows) = st.store.snapshot(ctx.workspace_id, &p.groups).await?;
+    Ok(View { rows })
+}
+
+pub(crate) fn identifier(v: &View, r: &Row) -> String {
+    let team = r
+        .id_field("team_id")
+        .and_then(|t| v.get(ModelKind::Team, t));
+    format!("{}-{}", team.map_or("?", |t| t.str("key")), r.int("number"))
+}
+
+pub(crate) fn issue_json(v: &View, r: &Row) -> J {
+    let state = r
+        .id_field("state_id")
+        .and_then(|s| v.get(ModelKind::WorkflowState, s));
+    let desc = match r.get("description") {
+        Some(Value::Bytes(b)) => markdown::markdown_of(b),
+        _ => String::new(),
+    };
+    let name_of = |m: ModelKind, id: Option<Uuid>| {
+        id.and_then(|id| v.get(m, id))
+            .map(|x| x.str("name").to_string())
+    };
+    let labels: Vec<String> = r
+        .ids("label_ids")
+        .iter()
+        .filter_map(|l| name_of(ModelKind::Label, Some(*l)))
+        .collect();
+    let milestone = v
+        .get(ModelKind::IssueMilestone, issue_milestone_id(r.id))
+        .and_then(|l| l.id_field("milestone_id"));
+    let cycle = r
+        .id_field("cycle_id")
+        .and_then(|c| v.get(ModelKind::Cycle, c))
+        .map(|c| json!({"number": c.int("number"), "name": c.str("name")}));
+    let int = |field: &str| r.get(field).and_then(Value::as_int);
+    json!({
+        "cycle": cycle,
+        "estimate": int("estimate"),
+        "due_date": int("due_date").map(format_day),
+        "delegate": name_of(ModelKind::User, r.id_field("delegate_agent_id")),
+        "labels": labels,
+        "project": name_of(ModelKind::Project, r.id_field("project_id")),
+        "milestone": name_of(ModelKind::Milestone, milestone),
+        "assignee": name_of(ModelKind::User, r.id_field("assignee_id")),
+        "parent": r.id_field("parent_id").and_then(|p| v.get(ModelKind::Issue, p)).map(|p| identifier(v, p)),
+        "id": r.id,
+        "identifier": identifier(v, r),
+        "team_id": r.id_field("team_id"),
+        "title": r.str("title"),
+        "description": desc,
+        "state": state.map(|s| json!({"id": s.id, "name": s.str("name"), "kind": s.int("kind")})),
+        "priority": r.int("priority"),
+        "assignee_id": r.id_field("assignee_id"),
+        "delegate_agent_id": r.id_field("delegate_agent_id"),
+        "label_ids": r.ids("label_ids"),
+        "project_id": r.id_field("project_id"),
+        "cycle_id": r.id_field("cycle_id"),
+        "archived": !matches!(r.get("archived_at"), Some(Value::Null) | None),
+        "created_at": r.int("created_at"),
+    })
+}
+
+async fn teams(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> ApiResult<Json<J>> {
+    let ctx = st.ctx_for(&a, resolve_ws(&a, &q)?).await?;
+    let v = view(&st, &ctx).await?;
+    let out: Vec<J> = v
+        .of(ModelKind::Team)
+        .map(|t| {
+            let states: Vec<J> = v.of(ModelKind::WorkflowState).filter(|s| s.id_field("team_id") == Some(t.id)).map(|s| json!({"id": s.id, "name": s.str("name"), "kind": s.int("kind"), "position": s.str("position")})).collect();
+            json!({"id": t.id, "key": t.str("key"), "name": t.str("name"), "states": states})
+        })
+        .collect();
+    Ok(Json(json!({ "teams": out })))
+}
+
+async fn labels(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> ApiResult<Json<J>> {
+    let ctx = st.ctx_for(&a, resolve_ws(&a, &q)?).await?;
+    let v = view(&st, &ctx).await?;
+    let out: Vec<J> = v.of(ModelKind::Label).map(|l| json!({"id": l.id, "name": l.str("name"), "color": l.str("color"), "team_id": l.id_field("team_id")})).collect();
+    Ok(Json(json!({ "labels": out })))
+}
+
+#[derive(Deserialize, Default)]
+pub struct SearchQuery {
+    pub workspace: Option<Uuid>,
+    pub q: Option<String>,
+    pub state: Option<String>,
+    pub assignee: Option<Uuid>,
+    pub team: Option<String>,
+    pub limit: Option<usize>,
+    pub project: Option<String>,
+    pub label: Option<String>,
+    pub cycle: Option<String>,
+    /// Leave out done and canceled issues.
+    pub open: Option<bool>,
+    /// Without descriptions and ids.
+    pub brief: Option<bool>,
+}
+
+/// Whether the title, the description or a comment of `issue` contains `needle` (lower case).
+fn mentions(v: &View, issue: &Row, needle: &str) -> bool {
+    let says = |r: &Row, field: &str| match r.get(field) {
+        Some(Value::Bytes(b)) => richtext::to_plain(b).to_lowercase().contains(needle),
+        _ => false,
+    };
+    issue.str("title").to_lowercase().contains(needle)
+        || says(issue, "description")
+        || v.of(ModelKind::Comment)
+            .any(|c| c.id_field("issue_id") == Some(issue.id) && says(c, "body"))
+}
+
+async fn search_issues(
+    State(st): State<AppState>,
+    a: Authed,
+    Query(q): Query<SearchQuery>,
+) -> ApiResult<Json<J>> {
+    let ctx = st
+        .ctx_for(
+            &a,
+            resolve_ws(
+                &a,
+                &Ws {
+                    workspace: q.workspace,
+                },
+            )?,
+        )
+        .await?;
+    let v = view(&st, &ctx).await?;
+    let needle = q.q.as_deref().map(str::to_lowercase);
+    let narrow = Narrow {
+        project: q.project,
+        label: q.label,
+        cycle: q.cycle,
+        open: q.open.unwrap_or(false),
+    };
+    let narrowed = narrow.matcher(&v, now_ms(&st))?;
+    let team = q.team.as_deref().and_then(|t| resolve_team(&v, t));
+    let mut hits: Vec<&Row> = v
+        .of(ModelKind::Issue)
+        .filter(|r| matches!(r.get("archived_at"), Some(Value::Null)))
+        .filter(|r| team.is_none_or(|t| r.id_field("team_id") == Some(t)))
+        .filter(|r| {
+            q.assignee
+                .is_none_or(|u| r.id_field("assignee_id") == Some(u))
+        })
+        .filter(|r| {
+            q.state.as_deref().is_none_or(|s| {
+                r.id_field("state_id")
+                    .and_then(|id| v.get(ModelKind::WorkflowState, id))
+                    .is_some_and(|st| st.str("name").eq_ignore_ascii_case(s))
+            })
+        })
+        .filter(|r| narrowed(r))
+        .filter(|r| needle.as_deref().is_none_or(|n| mentions(&v, r, n)))
+        .collect();
+    hits.sort_by(|a, b| {
+        b.int("created_at")
+            .cmp(&a.int("created_at"))
+            .then(b.int("number").cmp(&a.int("number")))
+    });
+    let limit = q.limit.unwrap_or(50).min(200);
+    let short = q.brief.unwrap_or(false);
+    let issues: Vec<J> = hits
+        .iter()
+        .take(limit)
+        .map(|r| issue_json(&v, r))
+        .map(|j| if short { brief(j) } else { j })
+        .collect();
+    Ok(Json(json!({ "issues": issues, "total": hits.len() })))
+}
+
+pub(crate) fn resolve_team(v: &View, t: &str) -> Option<Uuid> {
+    if let Ok(id) = Uuid::parse_str(t) {
+        return v.get(ModelKind::Team, id).map(|r| r.id);
+    }
+    v.of(ModelKind::Team)
+        .find(|r| r.str("key").eq_ignore_ascii_case(t))
+        .map(|r| r.id)
+}
+
+pub(crate) fn resolve_issue(v: &View, id_or_key: &str) -> Option<Row> {
+    if let Ok(id) = Uuid::parse_str(id_or_key) {
+        return v.get(ModelKind::Issue, id).cloned();
+    }
+    let (key, num) = id_or_key.rsplit_once('-')?;
+    let num: i64 = num.parse().ok()?;
+    let team = resolve_team(v, key)?;
+    v.of(ModelKind::Issue)
+        .find(|r| r.id_field("team_id") == Some(team) && r.int("number") == num)
+        .cloned()
+}
+
+fn resolve_state(v: &View, team: Uuid, s: &str) -> Option<Uuid> {
+    if let Ok(id) = Uuid::parse_str(s) {
+        return v.get(ModelKind::WorkflowState, id).map(|r| r.id);
+    }
+    v.of(ModelKind::WorkflowState)
+        .find(|r| r.id_field("team_id") == Some(team) && r.str("name").eq_ignore_ascii_case(s))
+        .map(|r| r.id)
+}
+
+async fn get_issue(
+    State(st): State<AppState>,
+    a: Authed,
+    Path(id): Path<String>,
+    Query(q): Query<Ws>,
+) -> ApiResult<Json<J>> {
+    let ctx = st.ctx_for(&a, resolve_ws(&a, &q)?).await?;
+    let v = view(&st, &ctx).await?;
+    let r = resolve_issue(&v, &id).ok_or_else(|| ApiError::not_found("issue not found"))?;
+    let comments: Vec<J> = v
+        .of(ModelKind::Comment)
+        .filter(|c| c.id_field("issue_id") == Some(r.id))
+        .map(|c| json!({"id": c.id, "author_id": c.id_field("author_id"), "author": c.id_field("author_id").and_then(|u| v.get(ModelKind::User, u)).map(|u| u.str("name").to_string()), "body": match c.get("body") { Some(Value::Bytes(b)) => markdown::markdown_of(b), _ => String::new() }, "created_at": c.int("created_at")}))
+        .collect();
+    let mut j = issue_json(&v, &r);
+    j["comments"] = json!(comments);
+    j["relations"] = crate::api_agent::relations_json(&v, r.id);
+    j["attachments"] = crate::api_agent::attachments_json(&v, r.id);
+    j["deleted"] = json!(v.get(ModelKind::IssueTrash, issue_trash_id(r.id)).is_some());
+    j["sub_issues"] = v
+        .of(ModelKind::Issue)
+        .filter(|s| s.id_field("parent_id") == Some(r.id))
+        .map(|s| issue_json(&v, s))
+        .collect();
+    Ok(Json(j))
+}
+
+pub(crate) async fn run(st: &AppState, ctx: &sync_server::AuthCtx, ops: Vec<Op>) -> ApiResult<i64> {
+    match st.engine.mutate(ctx, mk_tx(ops)).await? {
+        ServerMsg::Ack { sync_id, .. } => Ok(sync_id),
+        ServerMsg::Nack { error, .. } => Err(ApiError(
+            axum::http::StatusCode::UNPROCESSABLE_ENTITY,
+            error,
+        )),
+        _ => Err(ApiError::internal("unexpected reply")),
+    }
+}
+
+fn now_ms(st: &AppState) -> i64 {
+    st.engine.clock.now_ms()
+}
+
+#[derive(Deserialize)]
+pub struct NewIssue {
+    pub workspace: Option<Uuid>,
+    pub team: String,
+    pub title: String,
+    pub description: Option<String>,
+    pub priority: Option<i64>,
+    pub state: Option<String>,
+    pub assignee_id: Option<Uuid>,
+    pub delegate_agent_id: Option<Uuid>,
+    #[serde(default)]
+    pub label_ids: Vec<Uuid>,
+    /// Label names or ids, added to `label_ids`.
+    #[serde(default)]
+    pub labels: Vec<String>,
+    /// Project name or id.
+    pub project: Option<String>,
+    /// Milestone name or id inside that project.
+    pub milestone: Option<String>,
+    #[serde(flatten)]
+    planning: Planning,
+}
+
+async fn create_issue(
+    State(st): State<AppState>,
+    a: Authed,
+    Json(b): Json<NewIssue>,
+) -> ApiResult<Json<J>> {
+    let ctx = st
+        .ctx_for(
+            &a,
+            resolve_ws(
+                &a,
+                &Ws {
+                    workspace: b.workspace,
+                },
+            )?,
+        )
+        .await?;
+    let v = view(&st, &ctx).await?;
+    let team = resolve_team(&v, &b.team).ok_or_else(|| ApiError::not_found("team not found"))?;
+    let state = match &b.state {
+        Some(s) => resolve_state(&v, team, s).ok_or_else(|| ApiError::bad("unknown state"))?,
+        None => v
+            .of(ModelKind::WorkflowState)
+            .filter(|s| s.id_field("team_id") == Some(team) && s.int("kind") == STATE_TODO)
+            .map(|s| s.id)
+            .next()
+            .or_else(|| {
+                v.of(ModelKind::WorkflowState)
+                    .find(|s| s.id_field("team_id") == Some(team))
+                    .map(|s| s.id)
+            })
+            .ok_or_else(|| ApiError::bad("team has no workflow states"))?,
+    };
+    let last_key = v
+        .of(ModelKind::Issue)
+        .filter(|r| r.id_field("team_id") == Some(team))
+        .map(|r| r.str("sort_key").to_string())
+        .max();
+    let mut label_ids = b.label_ids;
+    label_ids.extend(resolve_labels(&v, team, &b.labels)?);
+    let project_id = match &b.project {
+        Some(p) => Some(resolve_project(&v, p)?),
+        None => None,
+    };
+    let id = Uuid::now_v7();
+    let milestone = match &b.milestone {
+        Some(m) => Some(milestone_op(&v, id, team, project_id, m)?),
+        None => None,
+    };
+    let planned = b.planning.fields(&v, id, team, now_ms(&st))?;
+    let issue = Issue {
+        id,
+        team_id: team,
+        number: 0,
+        title: b.title.clone(),
+        description: LoroBytes(
+            b.description
+                .as_deref()
+                .map(markdown::from_markdown)
+                .unwrap_or_default(),
+        ),
+        state_id: state,
+        priority: b.priority.unwrap_or(0),
+        assignee_id: b.assignee_id,
+        delegate_agent_id: b.delegate_agent_id,
+        label_ids,
+        estimate: None,
+        due_date: None,
+        parent_id: None,
+        project_id,
+        cycle_id: None,
+        sort_key: fracindex::between(last_key.as_deref(), None),
+        creator_id: ctx.user_id,
+        created_at: now_ms(&st),
+        archived_at: None,
+    };
+    let mut fields = issue.to_fields();
+    fields.extend(planned);
+    let mut ops = vec![Op::Insert {
+        model: ModelKind::Issue,
+        id,
+        fields,
+    }];
+    ops.extend(milestone);
+    run(&st, &ctx, ops).await?;
+    let v = view(&st, &ctx).await?;
+    let r = v
+        .get(ModelKind::Issue, id)
+        .ok_or_else(|| ApiError::internal("created issue not visible"))?;
+    Ok(Json(issue_json(&v, r)))
+}
+
+#[derive(Deserialize, Default)]
+pub struct Patch {
+    pub workspace: Option<Uuid>,
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub priority: Option<i64>,
+    pub state: Option<String>,
+    #[serde(default, deserialize_with = "present")]
+    pub assignee_id: Option<Option<Uuid>>,
+    #[serde(default, deserialize_with = "present")]
+    pub delegate_agent_id: Option<Option<Uuid>>,
+    pub label_ids: Option<Vec<Uuid>>,
+    /// Replace the labels, by name or id.
+    pub labels: Option<Vec<String>>,
+    /// Project name or id, or "none".
+    pub project: Option<String>,
+    /// Milestone name or id inside the project, or "none".
+    pub milestone: Option<String>,
+    #[serde(flatten)]
+    planning: Planning,
+}
+
+async fn update_issue(
+    State(st): State<AppState>,
+    a: Authed,
+    Path(id): Path<String>,
+    Json(b): Json<Patch>,
+) -> ApiResult<Json<J>> {
+    let ctx = st
+        .ctx_for(
+            &a,
+            resolve_ws(
+                &a,
+                &Ws {
+                    workspace: b.workspace,
+                },
+            )?,
+        )
+        .await?;
+    let v = view(&st, &ctx).await?;
+    let r = resolve_issue(&v, &id).ok_or_else(|| ApiError::not_found("issue not found"))?;
+    let mut f = Fields::new();
+    if let Some(t) = b.title {
+        f.insert("title".into(), Value::Str(t));
+    }
+    if let Some(p) = b.priority {
+        f.insert("priority".into(), Value::Int(p));
+    }
+    if let Some(s) = &b.state {
+        let team = r.id_field("team_id").unwrap_or_default();
+        f.insert(
+            "state_id".into(),
+            Value::Id(resolve_state(&v, team, s).ok_or_else(|| ApiError::bad("unknown state"))?),
+        );
+    }
+    if let Some(x) = b.assignee_id {
+        f.insert("assignee_id".into(), x.map_or(Value::Null, Value::Id));
+    }
+    if let Some(x) = b.delegate_agent_id {
+        f.insert("delegate_agent_id".into(), x.map_or(Value::Null, Value::Id));
+    }
+    if let Some(l) = b.label_ids {
+        f.insert("label_ids".into(), Value::Ids(l));
+    }
+    let team = r.id_field("team_id").unwrap_or_default();
+    if let Some(l) = &b.labels {
+        f.insert("label_ids".into(), Value::Ids(resolve_labels(&v, team, l)?));
+    }
+    let mut project = r.id_field("project_id");
+    if let Some(p) = &b.project {
+        project = if p.eq_ignore_ascii_case("none") {
+            None
+        } else {
+            Some(resolve_project(&v, p)?)
+        };
+        f.insert("project_id".into(), project.map_or(Value::Null, Value::Id));
+    }
+    f.extend(b.planning.fields(&v, r.id, team, now_ms(&st))?);
+    // A milestone belongs to a project, so it does not follow an issue into another one.
+    let left = project != r.id_field("project_id")
+        && v.get(ModelKind::IssueMilestone, issue_milestone_id(r.id))
+            .is_some_and(|m| m.id_field("milestone_id").is_some());
+    let milestone = match b.milestone.as_deref().or(left.then_some("none")) {
+        Some(m) => Some(milestone_op(&v, r.id, team, project, m)?),
+        None => None,
+    };
+    let mut ops = vec![];
+    if !f.is_empty() {
+        ops.push(Op::Update {
+            model: ModelKind::Issue,
+            id: r.id,
+            fields: f,
+        });
+    }
+    if let Some(d) = b.description {
+        let cur = match r.get("description") {
+            Some(Value::Bytes(b)) => b.clone(),
+            _ => vec![],
+        };
+        // What was read and sent back unchanged is not an edit.
+        if markdown::to_markdown(&richtext::layout_of(&cur)) != d {
+            ops.push(Op::LoroUpdate {
+                model: ModelKind::Issue,
+                id: r.id,
+                field: "description".into(),
+                update: markdown::replace_markdown(&cur, &d),
+            });
+        }
+    }
+    ops.extend(milestone);
+    if !ops.is_empty() {
+        run(&st, &ctx, ops).await?;
+    }
+    let v = view(&st, &ctx).await?;
+    Ok(Json(issue_json(
+        &v,
+        v.get(ModelKind::Issue, r.id)
+            .ok_or_else(|| ApiError::not_found("issue not found"))?,
+    )))
+}
+
+#[derive(Deserialize)]
+pub struct StateBody {
+    pub workspace: Option<Uuid>,
+    pub state: String,
+}
+
+async fn move_state(
+    State(st): State<AppState>,
+    a: Authed,
+    Path(id): Path<String>,
+    Json(b): Json<StateBody>,
+) -> ApiResult<Json<J>> {
+    update_issue(
+        State(st),
+        a,
+        Path(id),
+        Json(Patch {
+            workspace: b.workspace,
+            state: Some(b.state),
+            ..Patch::default()
+        }),
+    )
+    .await
+}
+
+#[derive(Deserialize)]
+pub struct CommentBody {
+    pub workspace: Option<Uuid>,
+    pub body: String,
+}
+
+async fn add_comment(
+    State(st): State<AppState>,
+    a: Authed,
+    Path(id): Path<String>,
+    Json(b): Json<CommentBody>,
+) -> ApiResult<Json<J>> {
+    let ctx = st
+        .ctx_for(
+            &a,
+            resolve_ws(
+                &a,
+                &Ws {
+                    workspace: b.workspace,
+                },
+            )?,
+        )
+        .await?;
+    let v = view(&st, &ctx).await?;
+    let r = resolve_issue(&v, &id).ok_or_else(|| ApiError::not_found("issue not found"))?;
+    if b.body.trim().is_empty() || b.body.len() > 64_000 {
+        return Err(ApiError::bad("comment must be 1..64000 bytes"));
+    }
+    let cid = Uuid::now_v7();
+    let c = Comment {
+        id: cid,
+        team_id: r.id_field("team_id").unwrap_or_default(),
+        issue_id: r.id,
+        author_id: ctx.user_id,
+        body: LoroBytes(markdown::from_markdown(&b.body)),
+        parent_id: None,
+        created_at: now_ms(&st),
+    };
+    run(
+        &st,
+        &ctx,
+        vec![Op::Insert {
+            model: ModelKind::Comment,
+            id: cid,
+            fields: c.to_fields(),
+        }],
+    )
+    .await?;
+    Ok(Json(json!({ "id": cid })))
+}
+
+async fn delegated(
+    State(st): State<AppState>,
+    a: Authed,
+    Query(q): Query<Ws>,
+) -> ApiResult<Json<J>> {
+    let ctx = st.ctx_for(&a, resolve_ws(&a, &q)?).await?;
+    let v = view(&st, &ctx).await?;
+    let mine: Vec<J> = v
+        .of(ModelKind::Issue)
+        .filter(|r| {
+            r.id_field("delegate_agent_id") == Some(ctx.user_id)
+                && matches!(r.get("archived_at"), Some(Value::Null))
+        })
+        .filter(|r| {
+            r.id_field("state_id")
+                .and_then(|s| v.get(ModelKind::WorkflowState, s))
+                .is_none_or(|s| s.int("kind") < STATE_DONE)
+        })
+        .map(|r| issue_json(&v, r))
+        .collect();
+    Ok(Json(json!({ "issues": mine })))
+}

@@ -1,0 +1,246 @@
+//! Notifications by email (`EmailPrefs`), looked at every minute. What a person has not read in
+//! the app by then goes out: soon in the immediate mode, gathered and later in the digest mode,
+//! sooner when something is urgent. Each notification is considered once: a cursor per person
+//! says how far.
+//! Owns: `run`, `due`. Entry points: the server's minute job (and tests, with their own clock).
+//! Not allowed: changing synced rows.
+use crate::mail;
+use crate::mail_html::Entry;
+use crate::state::AppState;
+use model::*;
+use sync_server::{AuthCtx, Scopes, Store};
+use uuid::Uuid;
+
+const MINUTE_MS: i64 = 60_000;
+/// Time to read something in the app before it is mailed.
+const SOON: i64 = MINUTE_MS;
+/// How long a digest waits for what is urgent, and for the rest.
+const DIGEST_URGENT: i64 = 15 * MINUTE_MS;
+const DIGEST_USUAL: i64 = 120 * MINUTE_MS;
+/// Updates listed in one mail.
+const LISTED: usize = 20;
+
+/// One unread notification waiting to be mailed, or pushed.
+#[derive(Clone, Debug)]
+pub struct Pending {
+    pub created_at: i64,
+    /// Mentions, assignments, reminders and anything about an urgent issue.
+    pub urgent: bool,
+    pub notification: Uuid,
+    /// The issue's, such as `ENG-12`.
+    pub identifier: String,
+    pub kind: i64,
+    pub entry: Entry,
+}
+
+impl Pending {
+    /// Whether `kinds`, one bit for each, asks for this one.
+    pub fn wanted(&self, kinds: i64) -> bool {
+        asked(kinds, self.kind)
+    }
+}
+
+fn asked(kinds: i64, kind: i64) -> bool {
+    (0..63).contains(&kind) && kinds & (1 << kind) != 0
+}
+
+/// Whether what is `pending` should go out at `now`: as soon as any of it has waited its time.
+pub fn due(digest: bool, waiting: impl Iterator<Item = (i64, bool)>, now: i64) -> bool {
+    waiting.into_iter().any(|(created_at, urgent)| {
+        let wait = match (digest, urgent) {
+            (false, _) => SOON,
+            (true, true) => DIGEST_URGENT,
+            (true, false) => DIGEST_USUAL,
+        };
+        now.saturating_sub(created_at) >= wait
+    })
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
+}
+
+fn wording(kind: i64, actor: &str) -> String {
+    match kind {
+        0 => format!("{actor} assigned you"),
+        1 => format!("{actor} mentioned you"),
+        2 => format!("{actor} changed the status"),
+        3 => format!("{actor} commented"),
+        NOTIFICATION_REMINDER => "You asked to be reminded".into(),
+        NOTIFICATION_REACTION => format!("{actor} reacted"),
+        _ => format!("{actor} completed it"),
+    }
+}
+
+async fn cursor(st: &AppState, ws: Uuid, user: Uuid) -> sqlx::Result<Option<i64>> {
+    sqlx::query_scalar("SELECT upto FROM email_cursors WHERE workspace_id = $1 AND user_id = $2")
+        .bind(ws)
+        .bind(user)
+        .fetch_optional(&st.pg)
+        .await
+}
+
+async fn set_cursor(st: &AppState, ws: Uuid, user: Uuid, upto: i64) -> sqlx::Result<()> {
+    sqlx::query(
+        "INSERT INTO email_cursors (workspace_id, user_id, upto) VALUES ($1, $2, $3)
+         ON CONFLICT (workspace_id, user_id) DO UPDATE SET upto = EXCLUDED.upto",
+    )
+    .bind(ws)
+    .bind(user)
+    .bind(upto)
+    .execute(&st.pg)
+    .await?;
+    Ok(())
+}
+
+/// The unread notifications of `user` newer than `since` that their `kinds` ask for.
+pub(crate) async fn pending(
+    st: &AppState,
+    ws: Uuid,
+    user: Uuid,
+    kinds: i64,
+    since: i64,
+) -> anyhow::Result<Vec<Pending>> {
+    let reader = AuthCtx {
+        user_id: user,
+        workspace_id: ws,
+        scopes: Scopes::FULL,
+        system: false,
+    };
+    // What they may read now, not when the notification was made.
+    let may_read = st.engine.principal(&reader).await?.groups;
+    let mut tx = st.store.begin(ws).await?;
+    let notes = tx.find(ModelKind::Notification, "user_id", user).await?;
+    let mut out = vec![];
+    for n in notes {
+        let (kind, created_at) = (n.int("kind"), n.int("created_at"));
+        if !asked(kinds, kind) || created_at <= since || n.get("read_at") != Some(&Value::Null) {
+            continue;
+        }
+        let state = tx
+            .get(ModelKind::NotificationState, notification_state_id(n.id))
+            .await?;
+        if state.as_ref().is_some_and(|s| {
+            s.get("archived_at").is_some_and(|v| !v.is_null())
+                // Put off until later.
+                || s.get("snoozed_until")
+                    .and_then(Value::as_int)
+                    .is_some_and(|until| until > now_ms())
+        }) {
+            continue;
+        }
+        // About an issue still there that they can still read.
+        let Some(issue_id) = n.id_field("issue_id") else {
+            continue;
+        };
+        let Some(issue) = tx.get(ModelKind::Issue, issue_id).await? else {
+            continue;
+        };
+        let trashed = tx
+            .get(ModelKind::IssueTrash, issue_trash_id(issue_id))
+            .await?;
+        let readable = issue.groups.iter().any(|g| may_read.contains(g));
+        let Some(team) = issue.id_field("team_id").filter(|_| readable) else {
+            continue;
+        };
+        if trashed.is_some() {
+            continue;
+        }
+        let key = match tx.get(ModelKind::Team, team).await? {
+            Some(t) => t.str("key").to_string(),
+            None => continue,
+        };
+        let identifier = format!("{key}-{}", issue.int("number"));
+        let actor = match n.id_field("actor_id") {
+            Some(a) => tx.get(ModelKind::User, a).await?,
+            None => None,
+        };
+        let actor = actor.map_or("Someone".to_string(), |u| u.str("name").to_string());
+        out.push(Pending {
+            created_at,
+            urgent: matches!(kind, 0 | 1 | NOTIFICATION_REMINDER) || issue.int("priority") == 1,
+            notification: n.id,
+            identifier: identifier.clone(),
+            kind,
+            entry: Entry {
+                title: format!("{identifier} {}", issue.str("title")),
+                detail: wording(kind, &actor),
+                url: format!("{}/open#{identifier}", st.cfg.public_url),
+            },
+        });
+    }
+    out.sort_by_key(|p| p.created_at);
+    Ok(out)
+}
+
+/// Send what is due in `ws` at `now` (ms); returns how many mails went out.
+pub async fn run(st: &AppState, ws: Uuid, now: i64) -> anyhow::Result<usize> {
+    let mut tx = st.store.begin(ws).await?;
+    let people = tx.find(ModelKind::EmailPrefs, "queue_id", ws).await?;
+    let mut recipients = vec![];
+    for p in &people {
+        let Some(user) = p.id_field("user_id") else {
+            continue;
+        };
+        if let Some(u) = tx.get(ModelKind::User, user).await?
+            && u.int("kind") != USER_AGENT
+        {
+            recipients.push((p.clone(), user, u.str("email").to_string()));
+        }
+    }
+    drop(tx);
+    let mut sent = 0;
+    for (prefs, user, address) in recipients {
+        let enabled = prefs.get("enabled") == Some(&Value::Bool(true));
+        let since = match cursor(st, ws, user).await? {
+            Some(c) if enabled => c,
+            // Switched off, or on for the first time: nothing from before is ever mailed.
+            _ => {
+                set_cursor(st, ws, user, now).await?;
+                continue;
+            }
+        };
+        let waiting = pending(st, ws, user, prefs.int("kinds"), since).await?;
+        let digest = prefs.get("digest") == Some(&Value::Bool(true));
+        if !due(
+            digest,
+            waiting.iter().map(|p| (p.created_at, p.urgent)),
+            now,
+        ) {
+            continue;
+        }
+        let entries: Vec<Entry> = waiting
+            .iter()
+            .take(LISTED)
+            .map(|p| p.entry.clone())
+            .collect();
+        let more = waiting.len() - entries.len();
+        let message = mail::notification_message(&st.cfg.public_url, &entries, more);
+        match st.mailer.send(&address, message).await {
+            Ok(()) => {
+                let upto = waiting.last().map_or(since, |p| p.created_at);
+                set_cursor(st, ws, user, upto).await?;
+                sent += 1;
+            }
+            // Kept for the next run.
+            Err(e) => tracing::warn!(error = %e, %ws, "notification mail not sent"),
+        }
+    }
+    Ok(sent)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn urgent_things_wait_less_in_a_digest() {
+        let at = |digest, urgent, age| due(digest, [(0, urgent)].into_iter(), age);
+        assert!(!at(false, false, SOON - 1) && at(false, false, SOON));
+        assert!(!at(true, true, DIGEST_URGENT - 1) && at(true, true, DIGEST_URGENT));
+        assert!(!at(true, false, DIGEST_URGENT) && at(true, false, DIGEST_USUAL));
+        assert!(!due(true, std::iter::empty(), i64::MAX));
+    }
+}

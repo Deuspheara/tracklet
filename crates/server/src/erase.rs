@@ -1,0 +1,212 @@
+//! Erasing a person: how they sign in, what belongs to them alone, and who they are in each
+//! workspace.
+//!
+//! What goes: the account, every session, API key and registered phone of it, sign-in mails and
+//! invitations to its address, its agent runs, and in each workspace the memberships, the rows only they could
+//! read (notifications, favorites, drafts, reminders, mail and document settings), their private
+//! views and their push choices. What stays: what they wrote where others read it, under the name
+//! `DELETED_NAME` with no address. A workspace is never left without an owner: the only owner of
+//! one is refused. The change log keeps what it recorded until it is compacted.
+//!
+//! Reached only through the operator (`--erase-account`): the apps offer no deletion yet, which
+//! waits on what is to happen to what a person wrote (TRK-172).
+//! Owns: `plan`, `erase`, `Plan`, `DELETED_NAME`. Depends on: the engine (rows), `auth`.
+use crate::state::AppState;
+use model::*;
+use protocol::{Op, ServerMsg};
+use sync_server::{testkit::system_ctx, transaction};
+use uuid::Uuid;
+
+/// How someone erased is shown beside what they wrote.
+pub const DELETED_NAME: &str = "Deleted user";
+
+/// The rows that are one person's alone, by the field naming them.
+const THEIRS: [ModelKind; 7] = [
+    ModelKind::Notification,
+    ModelKind::NotificationState,
+    ModelKind::Reminder,
+    ModelKind::EmailPrefs,
+    ModelKind::DocumentSubscription,
+    ModelKind::SavedDraft,
+    ModelKind::Favorite,
+];
+
+/// What erasing an account would do to one workspace.
+pub struct Space {
+    pub id: Uuid,
+    pub slug: String,
+    /// Rows to delete: what is theirs alone, and their memberships.
+    rows: Vec<(ModelKind, Uuid)>,
+    /// The person's own row, to be left nameless.
+    named: bool,
+    pub personal: usize,
+    /// They are its only owner.
+    pub only_owner: bool,
+}
+
+pub struct Plan {
+    pub account: Uuid,
+    pub email: String,
+    pub spaces: Vec<Space>,
+}
+
+impl Plan {
+    /// The workspaces that need another owner first.
+    pub fn blocked_by(&self) -> Vec<&str> {
+        self.spaces
+            .iter()
+            .filter(|s| s.only_owner)
+            .map(|s| s.slug.as_str())
+            .collect()
+    }
+}
+
+/// What erasing `account` would do. Changes nothing.
+pub async fn plan(st: &AppState, account: Uuid) -> anyhow::Result<Plan> {
+    let email = sqlx::query_scalar!(
+        "SELECT email FROM accounts WHERE id = $1 AND kind = 0",
+        account
+    )
+    .fetch_optional(&st.pg)
+    .await?
+    .ok_or_else(|| anyhow::anyhow!("no such person's account"))?;
+    let memberships = sqlx::query!(
+        r#"SELECT w.workspace_id AS "id!", w.slug AS "slug!" FROM workspaces_index w
+           JOIN workspace_members m ON m.workspace_id = w.workspace_id
+           WHERE m.account_id = $1 ORDER BY w.slug"#,
+        account
+    )
+    .fetch_all(&st.pg)
+    .await?;
+    let mut spaces = Vec::new();
+    for found in memberships {
+        let (_, all) = st.store.everything(found.id).await?;
+        let theirs = |r: &&Row| r.id_field("user_id") == Some(account);
+        let personal: Vec<(ModelKind, Uuid)> = all
+            .iter()
+            .filter(|r| {
+                (THEIRS.contains(&r.model) && theirs(r))
+                    || (r.model == ModelKind::View
+                        && r.id_field("owner_id") == Some(account)
+                        && r.get("shared") != Some(&Value::Bool(true)))
+            })
+            .map(|r| (r.model, r.id))
+            .collect();
+        let memberships = all
+            .iter()
+            .filter(|r| r.model == ModelKind::Membership && theirs(r))
+            .map(|r| (r.model, r.id));
+        // An owner is someone with the owner role who still has an account: agents do not count.
+        let owners: Vec<Uuid> = all
+            .iter()
+            .filter(|r| {
+                r.model == ModelKind::Membership
+                    && r.id_field("team_id").is_none()
+                    && r.int("role") >= ROLE_OWNER
+            })
+            .filter_map(|r| r.id_field("user_id"))
+            .collect();
+        let only_owner = owners.contains(&account) && owners.iter().all(|o| *o == account);
+        spaces.push(Space {
+            id: found.id,
+            slug: found.slug,
+            personal: personal.len(),
+            rows: personal.iter().copied().chain(memberships).collect(),
+            named: all
+                .iter()
+                .any(|r| r.model == ModelKind::User && r.id == account),
+            only_owner,
+        });
+    }
+    Ok(Plan {
+        account,
+        email,
+        spaces,
+    })
+}
+
+/// Carry out `plan`. Refused, with nothing changed, while a workspace has no other owner. Safe to
+/// run again after a failure part way.
+pub async fn erase(st: &AppState, plan: &Plan) -> anyhow::Result<()> {
+    let blocked = plan.blocked_by();
+    anyhow::ensure!(
+        blocked.is_empty(),
+        "the only owner of {}: give it another owner first",
+        blocked.join(", ")
+    );
+    let account = plan.account;
+    for space in &plan.spaces {
+        let mut ops: Vec<Op> = Vec::new();
+        if space.named {
+            ops.push(Op::Update {
+                model: ModelKind::User,
+                id: account,
+                fields: [
+                    ("name".into(), Value::Str(DELETED_NAME.into())),
+                    ("email".into(), Value::Str(String::new())),
+                ]
+                .into_iter()
+                .collect(),
+            });
+        }
+        ops.extend(
+            space
+                .rows
+                .iter()
+                .map(|&(model, id)| Op::Delete { model, id }),
+        );
+        for batch in ops.chunks(150) {
+            match st
+                .engine
+                .mutate(&system_ctx(space.id, account), transaction(batch.to_vec()))
+                .await?
+            {
+                ServerMsg::Ack { .. } => {}
+                other => anyhow::bail!("{}: refused: {other:?}", space.slug),
+            }
+        }
+        // A deleted row is kept for a while to be restored: not these.
+        sqlx::query!(
+            "DELETE FROM deleted_rows WHERE workspace_id = $1 AND $2 = ANY(groups)",
+            space.id,
+            account
+        )
+        .execute(&st.pg)
+        .await?;
+    }
+    let tokens = sqlx::query_scalar!("SELECT id FROM api_tokens WHERE account_id = $1", account)
+        .fetch_all(&st.pg)
+        .await?;
+    let mut tx = st.pg.begin().await?;
+    sqlx::query!("DELETE FROM push_prefs WHERE user_id = $1", account)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query!("DELETE FROM email_cursors WHERE user_id = $1", account)
+        .execute(&mut *tx)
+        .await?;
+    // What they asked agents and what was said back; the log of what was changed stays.
+    sqlx::query!("DELETE FROM ai_runs WHERE created_by = $1", account)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query!("DELETE FROM connect_states WHERE account_id = $1", account)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query!("DELETE FROM magic_links WHERE email = $1", plan.email)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query!("DELETE FROM invitations WHERE email = $1", plan.email)
+        .execute(&mut *tx)
+        .await?;
+    // Takes the sessions, keys, registered phones and memberships with it.
+    sqlx::query!("DELETE FROM accounts WHERE id = $1", account)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    // Close what is open under them, on every replica.
+    for space in &plan.spaces {
+        for token in &tokens {
+            st.hub.publish_revoked(space.id, *token).await;
+        }
+    }
+    Ok(())
+}

@@ -1,0 +1,174 @@
+//! The server's periodic jobs, each run by one replica at a time (`leader`): snapshots and
+//! compaction, pruning, automations and recurring issues (every 10 minutes), reminders and
+//! notification mails (every minute), phone pushes (10 s), outgoing webhooks (5 s), handing
+//! signals to Temporal (2 s) and telling the operator what stopped (every minute).
+//!
+//! Owns: the loops and their periods. Entry points: `spawn`, `every`, `Leader`.
+//! Not allowed: work that every replica needs for itself (warming its read cache, say).
+mod leader;
+
+pub use leader::{Job, Leader};
+
+use crate::push::Senders;
+use crate::state::AppState;
+use std::sync::Arc;
+use std::time::Duration;
+use sync_server::Store;
+use tokio::time::Instant;
+
+/// How soon a replica that does not run a job looks again whether it should.
+const RETRY: Duration = Duration::from_secs(15);
+
+/// Start every job. `senders`: pushes are sent only where the server was given keys.
+pub fn spawn(st: &AppState, senders: Senders) {
+    let leader = Arc::new(Leader::new(&st.pg));
+    let minutes = |n: u64| Duration::from_secs(60 * n);
+    let seconds = Duration::from_secs;
+
+    let s = st.clone();
+    tokio::spawn(every(
+        leader.clone(),
+        Job::Maintenance,
+        minutes(10),
+        move || maintenance(s.clone()),
+    ));
+    // Looked at every minute: a reminder set for "in an hour" should come in an hour.
+    let s = st.clone();
+    tokio::spawn(every(
+        leader.clone(),
+        Job::Reminders,
+        minutes(1),
+        move || reminders(s.clone()),
+    ));
+    // Phones hear of their inbox within seconds.
+    if senders.any() {
+        let (s, senders) = (st.clone(), Arc::new(senders));
+        tokio::spawn(every(leader.clone(), Job::Push, seconds(10), move || {
+            push(s.clone(), senders.clone())
+        }));
+    }
+    // Outgoing webhooks leave within seconds of a change.
+    let s = st.clone();
+    tokio::spawn(every(
+        leader.clone(),
+        Job::Webhooks,
+        seconds(5),
+        move || webhooks(s.clone()),
+    ));
+    // Deliveries gathered for a moment reach their workflow as one signal.
+    if st.integrations.temporal.is_some() {
+        let s = st.clone();
+        tokio::spawn(every(
+            leader.clone(),
+            Job::Dispatch,
+            seconds(2),
+            move || dispatch(s.clone()),
+        ));
+    }
+    let (s, started) = (st.clone(), std::time::Instant::now());
+    tokio::spawn(every(leader, Job::Alerts, minutes(1), move || {
+        alerts(s.clone(), started)
+    }));
+}
+
+/// Run `pass` now and then every `period`, for as long as this replica is the one that runs
+/// `job`. A pass that overruns its period is followed by the next at once, never by several.
+pub async fn every<F, Fut>(leader: Arc<Leader>, job: Job, period: Duration, mut pass: F)
+where
+    F: FnMut() -> Fut,
+    Fut: Future<Output = ()>,
+{
+    let mut next = Instant::now();
+    loop {
+        tokio::time::sleep_until(next).await;
+        if leader.holds(job).await {
+            pass().await;
+            next = (next + period).max(Instant::now());
+        } else {
+            next = Instant::now() + period.min(RETRY);
+        }
+    }
+}
+
+/// Snapshots and compaction, expired sign-in data, old deliveries, automatic closing and
+/// archiving, recurring issues.
+async fn maintenance(st: AppState) {
+    if let Err(e) = crate::signin::prune(&st.pg).await {
+        tracing::warn!(?e, "pruning expired sign-in data failed");
+    }
+    if let Err(e) = crate::github::prune(&st.pg).await {
+        tracing::warn!(?e, "pruning old webhook deliveries failed");
+    }
+    if let Err(e) = crate::outgoing::prune(&st, now_ms()).await {
+        tracing::warn!(?e, "pruning sent webhooks failed");
+    }
+    if let Err(e) = crate::integrations::sync::prune(&st.pg).await {
+        tracing::warn!(?e, "pruning old deliveries failed");
+    }
+    if let Err(e) = crate::ai::prune(&st.pg).await {
+        tracing::warn!(?e, "closing old approvals and runs' messages failed");
+    }
+    for ws in st.store.list_workspaces().await.unwrap_or_default() {
+        match st.engine.run_automations(ws).await {
+            Ok(done) if done != Default::default() => {
+                tracing::info!(%ws, ?done, "automations ran");
+            }
+            Ok(_) => {}
+            Err(e) => tracing::warn!(?e, %ws, "automations failed"),
+        }
+        match st.engine.run_recurrences(ws).await {
+            Ok(0) => {}
+            Ok(filed) => tracing::info!(%ws, filed, "recurring issues filed"),
+            Err(e) => tracing::warn!(?e, %ws, "recurring issues failed"),
+        }
+        if let Err(e) = crate::snapshots::compact(&st, ws).await {
+            tracing::warn!(?e, %ws, "snapshot/compaction failed");
+        }
+    }
+}
+
+async fn reminders(st: AppState) {
+    for ws in st.store.list_workspaces().await.unwrap_or_default() {
+        if let Err(e) = st.engine.run_reminders(ws).await {
+            tracing::warn!(?e, %ws, "reminders failed");
+        }
+        match crate::notify_mail::run(&st, ws, now_ms()).await {
+            Ok(0) => {}
+            Ok(sent) => tracing::info!(%ws, sent, "notification mails sent"),
+            Err(e) => tracing::warn!(?e, %ws, "notification mails failed"),
+        }
+    }
+}
+
+async fn push(st: AppState, senders: Arc<Senders>) {
+    for ws in st.store.list_workspaces().await.unwrap_or_default() {
+        if let Err(e) = crate::push::run(&st, senders.as_ref(), ws, now_ms()).await {
+            tracing::warn!(?e, %ws, "push notifications failed");
+        }
+    }
+}
+
+async fn webhooks(st: AppState) {
+    if let Err(e) = crate::outgoing::run(&st, now_ms()).await {
+        tracing::warn!(?e, "sending webhooks failed");
+    }
+}
+
+async fn dispatch(st: AppState) {
+    if let Err(e) = crate::integrations::outbox::dispatch(&st).await {
+        tracing::warn!(error = %e, "Temporal did not take a signal: it is kept");
+    }
+}
+
+async fn alerts(st: AppState, started: std::time::Instant) {
+    if let Err(e) = crate::integrations::alerts::check(&st, started).await {
+        tracing::warn!(?e, "could not check the background work");
+    }
+}
+
+/// The time, in ms since the epoch.
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
+}

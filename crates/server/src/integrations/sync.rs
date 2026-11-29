@@ -1,0 +1,424 @@
+//! Applying what a connection's deliveries said, and reconciling it with the provider: what the
+//! sync workflow's two activities do. Every write goes through the sync engine as the GitHub
+//! actor (`github::apply`), so it is safe to run again.
+//!
+//! Owns: `apply_events`, `reconcile`, `read_again`, `prune`, `SyncError`. Tables: `connections`,
+//! `connection_streams`, `connector_events`, `sync_dead_letters`.
+//! Not allowed: deciding what a pull request means (`github::plan`) or calling a provider other
+//! than through `ConnectorGateway`.
+use super::contract::{SyncOutcome, sync};
+use super::schedule::Facts;
+use crate::github::payload::{self, Event};
+use crate::state::AppState;
+use connectors::{ConnectionRef, ConnectorError, ConnectorGateway, Cursor, Provider, Stream};
+use std::time::Duration;
+use uuid::Uuid;
+
+/// How long an applied delivery refuses its replay, and a dead letter is kept.
+const KEPT_DAYS: i32 = 30;
+/// Waiting deliveries read at a time.
+const EVENTS: i64 = 100;
+/// Left between two writes, so that a long read does not crowd out the people using the
+/// workspace (about 200 writes a second at most).
+const PACE: Duration = Duration::from_millis(5);
+
+/// Why a run did not finish.
+#[derive(Debug, thiserror::Error)]
+pub enum SyncError {
+    /// The provider asks for this long a pause.
+    #[error("the provider asks to wait {}s", .0.as_secs())]
+    Wait(Duration),
+    /// Worth trying again.
+    #[error("{0}")]
+    Failed(String),
+}
+
+fn failed(e: impl std::fmt::Display) -> SyncError {
+    SyncError::Failed(e.to_string())
+}
+
+struct Connection {
+    workspace: Uuid,
+    external_id: String,
+    revoked: bool,
+}
+
+async fn load(st: &AppState, id: Uuid) -> Result<Option<Connection>, SyncError> {
+    let found = sqlx::query!(
+        r#"SELECT workspace_id, external_id, revoked_at IS NOT NULL AS "revoked!"
+           FROM connections WHERE id = $1"#,
+        id
+    )
+    .fetch_optional(&st.pg)
+    .await
+    .map_err(failed)?;
+    Ok(found.map(|c| Connection {
+        workspace: c.workspace_id,
+        external_id: c.external_id,
+        revoked: c.revoked,
+    }))
+}
+
+/// What a run changed, noted on the connection.
+#[derive(Default)]
+struct Ran {
+    /// Something was written.
+    changed: bool,
+    /// A delivery or a read told of a change.
+    news: bool,
+    /// A change was found that a delivery should have announced.
+    unannounced: bool,
+}
+
+/// Record a run that finished and say how long until the next reconciliation.
+async fn finished(
+    st: &AppState,
+    id: Uuid,
+    ran: &Ran,
+    reconciled: bool,
+) -> Result<SyncOutcome, SyncError> {
+    let row = sqlx::query!(
+        r#"UPDATE connections SET
+               failures = 0,
+               problem = NULL,
+               changed_at = CASE WHEN $2 THEN now() ELSE changed_at END,
+               unannounced_at = CASE WHEN $3 THEN now() ELSE unannounced_at END,
+               synced_at = CASE WHEN $4 THEN now() ELSE synced_at END
+           WHERE id = $1
+           RETURNING
+               (extract(epoch FROM now()) * 1000)::bigint AS "now!",
+               (extract(epoch FROM signed_at) * 1000)::bigint AS "signed?",
+               (extract(epoch FROM unannounced_at) * 1000)::bigint AS "unannounced?",
+               (extract(epoch FROM degraded_at) * 1000)::bigint AS "degraded?",
+               (extract(epoch FROM changed_at) * 1000)::bigint AS "changed?""#,
+        id,
+        ran.changed || ran.news,
+        ran.unannounced,
+        reconciled
+    )
+    .fetch_optional(&st.pg)
+    .await
+    .map_err(failed)?;
+    let Some(row) = row else {
+        return Ok(SyncOutcome::Gone);
+    };
+    let facts = Facts {
+        now: row.now,
+        signed: row.signed,
+        unannounced: row.unannounced,
+        degraded: row.degraded,
+        changed: row.changed,
+    };
+    let random = Uuid::new_v4().as_u128() as u32;
+    let wait = facts.jittered(&st.cfg.sync_times, f64::from(random) / f64::from(u32::MAX));
+    let millis = wait.as_millis() as u64;
+    // After deliveries the next run can only come sooner than it was due.
+    sqlx::query!(
+        "UPDATE connections SET next_sync_at = CASE
+             WHEN $2 OR next_sync_at IS NULL OR next_sync_at < now() THEN now() + make_interval(secs => $3)
+             ELSE LEAST(next_sync_at, now() + make_interval(secs => $3)) END
+         WHERE id = $1",
+        id,
+        reconciled,
+        wait.as_secs_f64()
+    )
+    .execute(&st.pg)
+    .await
+    .map_err(failed)?;
+    Ok(SyncOutcome::Done {
+        changed: ran.changed,
+        next_in_ms: millis,
+    })
+}
+
+/// Count a run that failed; three in a row make the connection degraded.
+async fn note_failure(st: &AppState, id: Uuid, problem: &str) {
+    let problem: String = problem.chars().take(300).collect();
+    let noted = sqlx::query!(
+        "UPDATE connections SET failures = failures + 1, problem = $2,
+             degraded_at = CASE WHEN failures >= 2 THEN now() ELSE degraded_at END
+         WHERE id = $1",
+        id,
+        problem
+    )
+    .execute(&st.pg)
+    .await;
+    if let Err(e) = noted {
+        tracing::warn!(error = %e, connection = %id, "could not note a failed sync");
+    }
+}
+
+async fn dead_letter(st: &AppState, id: Uuid, what: &str, problem: &str) -> Result<(), SyncError> {
+    tracing::warn!(connection = %id, what, problem, "an item could not be applied");
+    sqlx::query!(
+        "INSERT INTO sync_dead_letters (connection_id, what, problem) VALUES ($1, $2, $3)",
+        id,
+        what,
+        problem
+    )
+    .execute(&st.pg)
+    .await
+    .map_err(failed)?;
+    Ok(())
+}
+
+/// Apply one parsed event and say whether anything was written.
+async fn apply(st: &AppState, ws: Uuid, event: &Event) -> Result<bool, SyncError> {
+    let done = crate::github::apply_locked(st, ws, event)
+        .await
+        .map_err(|e| SyncError::Failed(e.1))?;
+    if done.written > 0 {
+        tokio::time::sleep(PACE * done.written as u32).await;
+    }
+    Ok(done.written > 0)
+}
+
+/// Apply every waiting delivery, oldest first.
+async fn waiting(st: &AppState, id: Uuid, c: &Connection, ran: &mut Ran) -> Result<(), SyncError> {
+    loop {
+        let rows = sqlx::query!(
+            r#"SELECT id, kind, body FROM connector_events
+               WHERE connection_id = $1 AND applied_at IS NULL ORDER BY id LIMIT $2"#,
+            id,
+            EVENTS
+        )
+        .fetch_all(&st.pg)
+        .await
+        .map_err(failed)?;
+        if rows.is_empty() {
+            return Ok(());
+        }
+        for row in rows {
+            match payload::parse(&row.kind, row.body.as_deref().unwrap_or_default()) {
+                Ok(event @ (Event::Pull(_) | Event::Push(_))) => {
+                    ran.news = true;
+                    ran.changed |= apply(st, c.workspace, &event).await?;
+                }
+                Ok(Event::Ping | Event::Ignored(_)) => {}
+                Err(problem) => {
+                    dead_letter(st, id, &format!("delivery {}", row.id), problem).await?;
+                }
+            }
+            sqlx::query!(
+                "UPDATE connector_events SET applied_at = now(), body = NULL WHERE id = $1",
+                row.id
+            )
+            .execute(&st.pg)
+            .await
+            .map_err(failed)?;
+        }
+    }
+}
+
+/// What the sync workflow does when told of deliveries.
+pub async fn apply_events(st: &AppState, id: Uuid) -> Result<SyncOutcome, SyncError> {
+    let Some(c) = load(st, id).await? else {
+        return Ok(SyncOutcome::Gone);
+    };
+    if c.revoked {
+        return Ok(SyncOutcome::Revoked);
+    }
+    let mut ran = Ran::default();
+    match waiting(st, id, &c, &mut ran).await {
+        Ok(()) => finished(st, id, &ran, false).await,
+        Err(e) => {
+            note_failure(st, id, &e.to_string()).await;
+            Err(e)
+        }
+    }
+}
+
+/// How a call to the provider failed, for this connection.
+enum Stop {
+    Revoked,
+    Skip,
+    Error(SyncError),
+}
+
+fn stop(e: ConnectorError) -> Stop {
+    match e {
+        ConnectorError::Revoked | ConnectorError::Refused(_) => Stop::Revoked,
+        ConnectorError::NotFound => Stop::Skip,
+        ConnectorError::RateLimited(wait) => Stop::Error(SyncError::Wait(wait)),
+        e => Stop::Error(failed(e)),
+    }
+}
+
+async fn cursor(st: &AppState, id: Uuid, stream: &str) -> Result<Cursor, SyncError> {
+    let found = sqlx::query!(
+        "SELECT since, tag FROM connection_streams WHERE connection_id = $1 AND stream = $2",
+        id,
+        stream
+    )
+    .fetch_optional(&st.pg)
+    .await
+    .map_err(failed)?;
+    Ok(found.map_or_else(Cursor::default, |c| Cursor {
+        since: c.since,
+        tag: c.tag,
+    }))
+}
+
+async fn save(st: &AppState, id: Uuid, stream: &str, at: &Cursor) -> Result<(), SyncError> {
+    sqlx::query!(
+        "INSERT INTO connection_streams (connection_id, stream, since, tag)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (connection_id, stream) DO UPDATE SET since = $3, tag = $4",
+        id,
+        stream,
+        at.since,
+        at.tag
+    )
+    .execute(&st.pg)
+    .await
+    .map_err(failed)?;
+    Ok(())
+}
+
+/// Read one repository's changes and apply them.
+async fn read(
+    st: &AppState,
+    github: &dyn ConnectorGateway,
+    id: Uuid,
+    c: &Connection,
+    r: &ConnectionRef,
+    stream: &Stream,
+    ran: &mut Ran,
+) -> Result<(), Stop> {
+    let at = cursor(st, id, &stream.0).await.map_err(Stop::Error)?;
+    let check = github.check(r, stream, &at).await.map_err(stop)?;
+    if !check.changed {
+        if check.tag != at.tag {
+            let kept = Cursor {
+                tag: check.tag,
+                ..at
+            };
+            save(st, id, &stream.0, &kept).await.map_err(Stop::Error)?;
+        }
+        return Ok(());
+    }
+    let page = github.changes(r, stream, &at).await.map_err(stop)?;
+    let late = st.cfg.sync_times.late_after.as_millis() as i64;
+    for item in &page.items {
+        match payload::listed_pull(&stream.0, item) {
+            Ok(event) => {
+                let Event::Pull(pull) = &event else { continue };
+                let old = st.engine.clock.now_ms() - pull.updated_at > late;
+                if apply(st, c.workspace, &event).await.map_err(Stop::Error)? {
+                    ran.changed = true;
+                    // Before the first read there were no deliveries to miss.
+                    ran.unannounced |= old && at.since.is_some();
+                }
+            }
+            Err(problem) => {
+                let what = format!("{}#{}", stream.0, item["number"]);
+                dead_letter(st, id, &what, problem)
+                    .await
+                    .map_err(Stop::Error)?;
+            }
+        }
+    }
+    save(st, id, &stream.0, &page.next)
+        .await
+        .map_err(Stop::Error)
+}
+
+async fn compare(st: &AppState, id: Uuid, c: &Connection, ran: &mut Ran) -> Result<(), Stop> {
+    let Some(github) = st.integrations.github.clone() else {
+        return Err(Stop::Error(failed("the server has no GitHub App settings")));
+    };
+    // Deliveries first: what they announced must not pass for lost.
+    waiting(st, id, c, ran).await.map_err(Stop::Error)?;
+    let r = ConnectionRef {
+        provider: Provider::Github,
+        external_id: c.external_id.clone(),
+    };
+    let streams = github.streams(&r).await.map_err(stop)?;
+    for stream in &streams {
+        match read(st, github.as_ref(), id, c, &r, stream, ran).await {
+            Ok(()) | Err(Stop::Skip) => {}
+            Err(other) => return Err(other),
+        }
+    }
+    // Repositories the connection no longer reaches are forgotten.
+    let listed: Vec<String> = streams.into_iter().map(|s| s.0).collect();
+    sqlx::query!(
+        "DELETE FROM connection_streams WHERE connection_id = $1 AND NOT stream = ANY($2)",
+        id,
+        &listed
+    )
+    .execute(&st.pg)
+    .await
+    .map_err(|e| Stop::Error(failed(e)))?;
+    Ok(())
+}
+
+/// What the sync workflow does when a reconciliation is due.
+pub async fn reconcile(st: &AppState, id: Uuid) -> Result<SyncOutcome, SyncError> {
+    let Some(c) = load(st, id).await? else {
+        return Ok(SyncOutcome::Gone);
+    };
+    if c.revoked {
+        return Ok(SyncOutcome::Revoked);
+    }
+    let mut ran = Ran::default();
+    match compare(st, id, &c, &mut ran).await {
+        Ok(()) | Err(Stop::Skip) => finished(st, id, &ran, true).await,
+        Err(Stop::Revoked) => {
+            sqlx::query!(
+                "UPDATE connections SET revoked_at = now() WHERE id = $1",
+                id
+            )
+            .execute(&st.pg)
+            .await
+            .map_err(failed)?;
+            Ok(SyncOutcome::Revoked)
+        }
+        Err(Stop::Error(e)) => {
+            if matches!(e, SyncError::Failed(_)) {
+                note_failure(st, id, &e.to_string()).await;
+            }
+            Err(e)
+        }
+    }
+}
+
+/// Forget how far the workspace's connections have read and have them read again: what is open
+/// is applied to teams that were not enabled before.
+pub async fn read_again(st: &AppState, ws: Uuid) -> sqlx::Result<()> {
+    let mut tx = st.pg.begin().await?;
+    let connections = sqlx::query_scalar!(
+        "SELECT id FROM connections WHERE workspace_id = $1 AND revoked_at IS NULL",
+        ws
+    )
+    .fetch_all(&mut *tx)
+    .await?;
+    for id in connections {
+        sqlx::query!(
+            "DELETE FROM connection_streams WHERE connection_id = $1",
+            id
+        )
+        .execute(&mut *tx)
+        .await?;
+        super::outbox::enqueue_sync(&mut tx, id, sync::SYNC_NOW).await?;
+    }
+    tx.commit().await
+}
+
+/// Forget applied deliveries after the replay window, and old dead letters.
+pub async fn prune(pg: &sqlx::PgPool) -> sqlx::Result<()> {
+    sqlx::query!(
+        "DELETE FROM connector_events
+         WHERE applied_at < now() - make_interval(days => $1)",
+        KEPT_DAYS
+    )
+    .execute(pg)
+    .await?;
+    sqlx::query!(
+        "DELETE FROM sync_dead_letters WHERE created_at < now() - make_interval(days => $1)",
+        KEPT_DAYS
+    )
+    .execute(pg)
+    .await?;
+    Ok(())
+}

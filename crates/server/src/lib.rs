@@ -1,0 +1,163 @@
+//! Tracklet server: sign-in and auth, sync gateway (WebSocket + HTTP), public API, web app API.
+pub mod admin;
+pub mod ai;
+pub mod api;
+pub mod api_agent;
+pub mod api_issue_fields;
+pub mod api_planning;
+pub mod api_projects;
+pub mod app_links;
+pub mod attachment_links;
+pub mod attachments;
+pub mod auth;
+pub mod config;
+pub mod erase;
+pub mod error;
+pub mod github;
+pub mod hub;
+pub mod import;
+pub mod integrations;
+pub mod jobs;
+pub mod mail;
+pub mod mail_html;
+pub mod mcp;
+pub mod measure;
+pub mod notify_mail;
+pub mod operator;
+pub mod outgoing;
+pub mod public_pages;
+pub mod push;
+pub mod ratelimit;
+pub mod reindex;
+pub mod repair;
+pub mod review;
+pub mod signin;
+pub mod signin_page;
+pub mod snapshots;
+pub mod state;
+pub mod sync_http;
+pub mod telemetry;
+pub mod throttle;
+pub mod web;
+
+use axum::{Router, extract::State, http::StatusCode, routing::get};
+use bus::Bus;
+use config::Config;
+use protocol::Codec;
+use std::sync::Arc;
+use sync_server::{Engine, PgStore, SystemClock};
+use tower_http::{compression::CompressionLayer, cors::CorsLayer, trace::TraceLayer};
+
+pub use state::AppState;
+
+pub fn router(st: AppState) -> Router {
+    let api = Router::new()
+        .route("/healthz", get(healthz))
+        .route("/metrics", get(metrics))
+        .merge(auth::routes())
+        .merge(signin::routes())
+        .merge(signin_page::routes())
+        .merge(public_pages::routes())
+        .merge(app_links::routes())
+        .merge(admin::routes())
+        .merge(sync_http::routes())
+        .merge(integrations::routes())
+        .merge(integrations::browser_routes())
+        .merge(ai::routes())
+        .merge(ai::public_routes())
+        .merge(api::routes())
+        .merge(api_projects::routes())
+        .merge(api_agent::routes())
+        .merge(api_planning::routes())
+        .merge(github::routes())
+        .merge(outgoing::routes());
+    crate::mcp::with_mcp(api, st.clone())
+        .layer(CorsLayer::permissive())
+        // Merged after the CORS layer: the browser app is served from this origin and signs in
+        // with a cookie, so its API answers no other origin.
+        .merge(web::router(st.clone()))
+        // The WebSocket and bootstrap frames are already zstd-framed; compression only helps JSON.
+        // zstd, Brotli or gzip, as the client accepts.
+        .layer(CompressionLayer::new())
+        .layer(axum::middleware::from_fn(measure::record))
+        .layer(
+            TraceLayer::new_for_http()
+                .make_span_with(telemetry::request_span)
+                .on_response(telemetry::request_done),
+        )
+        .with_state(st)
+}
+
+/// The router of the webhook listener (`WEBHOOK_BIND_ADDR`): safe to publish, even from a server
+/// whose main address only this machine may reach.
+pub fn webhook_router(st: AppState) -> Router {
+    github::webhook_routes()
+        .merge(integrations::webhook_routes())
+        .layer(
+            TraceLayer::new_for_http()
+                .make_span_with(telemetry::request_span)
+                .on_response(telemetry::request_done),
+        )
+        .with_state(st)
+}
+
+async fn healthz(State(st): State<AppState>) -> (StatusCode, &'static str) {
+    match sqlx::query_scalar!("SELECT 1").fetch_one(&st.pg).await {
+        Ok(_) => (StatusCode::OK, "ok"),
+        Err(_) => (StatusCode::SERVICE_UNAVAILABLE, "db unavailable"),
+    }
+}
+
+async fn metrics(State(st): State<AppState>) -> String {
+    st.metrics.as_ref().map(|h| h.render()).unwrap_or_default()
+}
+
+/// Build the application state from configuration (shared by the binary and tests).
+pub async fn build_state(
+    cfg: Config,
+    bus: Arc<dyn Bus>,
+    metrics: Option<metrics_exporter_prometheus::PrometheusHandle>,
+) -> anyhow::Result<AppState> {
+    let pg = sqlx::postgres::PgPoolOptions::new()
+        .max_connections(32)
+        .connect(&cfg.database_url)
+        .await?;
+    state_from_pool(cfg, pg, bus, metrics)
+}
+
+/// Same as [`build_state`] with an existing pool (integration tests use `sqlx::test` pools).
+pub fn state_from_pool(
+    cfg: Config,
+    pg: sqlx::PgPool,
+    bus: Arc<dyn Bus>,
+    metrics: Option<metrics_exporter_prometheus::PrometheusHandle>,
+) -> anyhow::Result<AppState> {
+    let store = PgStore::new(pg.clone());
+    let engine = Arc::new(Engine::new(
+        Arc::new(store.clone()),
+        bus.clone(),
+        Arc::new(SystemClock),
+    ));
+    let hub = hub::Hub::new(bus.clone(), Codec::default());
+    let mailer = mail::Mailer::new(&cfg.smtp)?;
+    let blobs = snapshots::blobs_from(&cfg);
+    let limiter = Arc::new(ratelimit::RateLimiter::new(cfg.rate_limit_per_sec));
+    let web = Arc::new(web::WebState::new(cfg.read_cache_bytes));
+    let integrations = Arc::new(integrations::Integrations::new(&cfg)?);
+    Ok(AppState {
+        cfg: Arc::new(cfg),
+        pg,
+        store,
+        engine,
+        hub,
+        bus,
+        limiter,
+        mailer,
+        metrics,
+        blobs,
+        webhooks: Default::default(),
+        web,
+        integrations,
+        http: reqwest::Client::new(),
+    })
+}
