@@ -1,0 +1,56 @@
+# Production. Every target is on a private Docker network; see docs/monitoring.md to add one.
+# The files under /etc/prometheus/targets are written by compose.monitoring.yml, because they
+# depend on settings.
+global:
+  scrape_interval: 15s
+  scrape_timeout: 10s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs: [{ targets: ["localhost:9090"] }]
+  - job_name: node
+    file_sd_configs: [{ files: ["/etc/prometheus/targets/node.yml"] }]
+  - job_name: cadvisor
+    static_configs: [{ targets: ["cadvisor:8080"] }]
+  - job_name: postgres
+    static_configs: [{ targets: ["postgres-exporter:9187"] }]
+  - job_name: nats
+    static_configs: [{ targets: ["nats-exporter:7777"] }]
+  - job_name: tracklet
+    static_configs: [{ targets: ["server:8080"] }]
+  - job_name: otel-collector
+    static_configs: [{ targets: ["otel-collector:8888"] }]
+  # What the object store pushes to the collector.
+  - job_name: otel-pushed
+    honor_labels: true
+    static_configs: [{ targets: ["otel-collector:8889"] }]
+  - job_name: loki
+    static_configs: [{ targets: ["loki:3100"] }]
+  - job_name: alloy
+    static_configs: [{ targets: ["alloy:12345"] }]
+  - job_name: grafana
+    static_configs: [{ targets: ["grafana:3000"] }]
+  - job_name: jaeger
+    static_configs: [{ targets: ["jaeger:8888"] }]
+  - job_name: blackbox
+    static_configs: [{ targets: ["blackbox:9115"] }]
+
+  # Is it answering? `service` names what is probed, `module` how.
+  - job_name: probe
+    metrics_path: /probe
+    static_configs:
+      - targets: ["http://server:8080/healthz"]
+        labels: { service: server, module: http_2xx }
+      - targets: ["caddy:80"]
+        labels: { service: caddy, module: tcp }
+      - targets: ["storage:9000"]
+        labels: { service: storage, module: tcp }
+      - targets: ["temporal:7233"]
+        labels: { service: temporal, module: tcp }
+    file_sd_configs: [{ files: ["/etc/prometheus/targets/public.yml"] }]
+    relabel_configs:
+      - { source_labels: [__address__], target_label: __param_target }
+      - { source_labels: [module], target_label: __param_module }
+      - { source_labels: [__param_target], target_label: instance }
+      - { target_label: __address__, replacement: "blackbox:9115" }

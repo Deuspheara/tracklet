@@ -1,0 +1,10 @@
+# Probes for the services that have no metrics to scrape, and for the public address.
+modules:
+  http_2xx:
+    prober: http
+    timeout: 8s
+    http: { preferred_ip_protocol: ip4, follow_redirects: false }
+  tcp:
+    prober: tcp
+    timeout: 5s
+    tcp: { preferred_ip_protocol: ip4 }

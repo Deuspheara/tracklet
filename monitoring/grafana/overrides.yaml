@@ -1,0 +1,4 @@
+# Limits on dashboards and folders other than Grafana's own (1000 of each): none. The file only
+# has to exist (GF_UNIFIED_STORAGE_OVERRIDES_PATH in deploy/compose.monitoring.yml). Nothing is
+# blocked by these limits.
+overrides: {}

@@ -1,0 +1,74 @@
+// Ships the logs of the containers of the compose projects named by LOG_PROJECTS (a regular
+// expression) to Loki, with the labels container, service and project. It reaches Docker
+// through the socket proxy, which only lets it read.
+logging {
+  level = "warn"
+}
+
+discovery.docker "containers" {
+  host             = "tcp://socket-proxy:2375"
+  refresh_interval = "15s"
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    regex         = sys.env("LOG_PROJECTS")
+    action        = "keep"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "project"
+  }
+}
+
+loki.source.docker "containers" {
+  host             = "tcp://socket-proxy:2375"
+  targets          = discovery.relabel.containers.output
+  forward_to       = [loki.process.containers.receiver]
+  refresh_interval = "15s"
+}
+
+loki.process "containers" {
+  // Colour codes would hide the words that dashboards and trace links look for.
+  stage.decolorize {}
+
+  // cAdvisor marks a line's level with its first letter (W1129 ...). Loki does not read that and
+  // calls a warning that mentions an error an error: pass the letter on as the level.
+  stage.match {
+    selector = "{service=\"cadvisor\"}"
+
+    stage.regex {
+      expression = "^(?P<klog>[IWEF])[0-9]{4} "
+    }
+    stage.template {
+      source   = "level"
+      template = "{{ if eq .klog \"I\" }}info{{ else if eq .klog \"W\" }}warn{{ else if eq .klog \"E\" }}error{{ else if eq .klog \"F\" }}fatal{{ end }}"
+    }
+    stage.structured_metadata {
+      values = { level = "" }
+    }
+  }
+
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
