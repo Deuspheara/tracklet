@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.ttf binary
+*.icns binary
+*.jar binary
+Cargo.lock linguist-generated
+.sqlx/** linguist-generated
+apps/web/openapi.json linguist-generated
+apps/web/src/api/generated/** linguist-generated
