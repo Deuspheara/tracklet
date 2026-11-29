@@ -1,0 +1,268 @@
+/** Reading and changing invitations, tokens, agents, GitHub and webhooks. */
+import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
+import { core } from "@/api/core";
+
+const anything = z.unknown();
+
+export const invitation = z.object({
+  id: z.string(),
+  email: z.string(),
+  role: z.number(),
+  team_id: z.string().nullable(),
+  created_at: z.number(),
+  expires_at: z.number(),
+  invited_by: z.string().nullable(),
+});
+
+export const token = z.object({
+  id: z.string(),
+  name: z.string(),
+  kind: z.string(),
+  scopes: z.string(),
+  account_id: z.string(),
+  owner: z.string(),
+  created_at: z.number(),
+  last_used_at: z.number().nullable(),
+});
+
+const rule = z.string().nullable();
+/** A team and where GitHub moves its issues. */
+export const githubTeam = z.object({
+  id: z.string(),
+  name: z.string(),
+  key: z.string(),
+  enabled: z.boolean(),
+  on_start: rule,
+  on_review: rule,
+  on_merge: rule,
+  states: z.array(z.object({ id: z.string(), name: z.string(), kind: z.number() })),
+});
+
+export const github = z.object({
+  configured: z.boolean(),
+  connected: z.boolean(),
+  local_only: z.boolean(),
+  webhook_url: z.string().nullable(),
+  last_delivery_at: z.number().nullable().optional(),
+  last_delivery: z.string().nullable().optional(),
+  rejected_at: z.number().nullable().optional(),
+  teams: z.array(githubTeam),
+});
+
+/** The connections made through the server's GitHub App. */
+export const githubApp = z.object({
+  /** The server has a GitHub App's settings. */
+  configured: z.boolean(),
+  /** The server runs background work, so connections sync. */
+  background: z.boolean(),
+  /** Since when work has been waiting to start. */
+  delayed_since: z.number().nullable(),
+  connections: z.array(
+    z.object({
+      id: z.string(),
+      account: z.string(),
+      created_at: z.number(),
+      revoked: z.boolean(),
+      health: z.enum(["healthy", "unproven", "failing"]),
+      synced_at: z.number().nullable(),
+      next_sync_at: z.number().nullable(),
+      changed_at: z.number().nullable(),
+      problem: z.string().nullable(),
+      repositories: z.array(z.string()),
+    }),
+  ),
+  teams: z.array(githubTeam),
+});
+
+export const webhooks = z.object({
+  configured: z.boolean(),
+  webhooks: z.array(
+    z.object({
+      id: z.string(),
+      url: z.string(),
+      events: z.array(z.string()),
+      enabled: z.boolean(),
+      creator_is_admin: z.boolean(),
+      waiting: z.number(),
+      failed: z.number(),
+      latest: z.object({ outcome: z.string(), ok: z.boolean().nullable() }).nullable(),
+    }),
+  ),
+});
+
+export const agentRun = z.object({
+  id: z.string(),
+  prompt: z.string(),
+  status: z.enum(["queued", "running", "waiting", "done", "failed", "cancelled"]),
+  summary: z.string().nullable(),
+  problem: z.string().nullable(),
+  created_by: z.string(),
+  created_at: z.number(),
+  /** The limit that ended the run, by name. */
+  stopped_by: z.string().nullable(),
+  cost_micro_usd: z.number(),
+  /** It is about an issue the viewer cannot read: its words are held back. */
+  hidden: z.boolean(),
+});
+
+/** Who may have an agent read and link pull requests; admins always may. */
+export const pullAccess = z.enum(["github_teams", "members", "admins"]);
+
+/** One limit of the workspace's agents. */
+export const limit = z.object({
+  key: z.string(),
+  /** The one that holds. */
+  value: z.number(),
+  /** What the workspace set itself, if it did. */
+  own: z.number().nullable(),
+  default: z.number(),
+  min: z.number(),
+  /** The most the server's operator allows. */
+  max: z.number(),
+});
+
+/** What agents asked and did, as the person may see it. */
+export const agents = z.object({
+  settings: z.object({
+    enabled: z.boolean(),
+    confirm_writes: z.boolean(),
+    per_run: z.number(),
+    per_hour: z.number(),
+    batch: z.number(),
+    pull_request_access: pullAccess,
+    limits: z.array(limit),
+  }),
+  /** Why no run can be started here; null when one can. */
+  runs_unavailable: z.string().nullable(),
+  model: z.string().nullable(),
+  approvals: z.array(
+    z.object({
+      id: z.string(),
+      why: z.string(),
+      tool: z.string(),
+      run_id: z.string().nullable(),
+      summary: z.string(),
+      effect: z.enum(["read", "write", "destructive", "external"]),
+      rows: z.number(),
+      requested_for: z.string(),
+      requested_name: z.string().nullable(),
+      created_at: z.number(),
+      expires_at: z.number(),
+      hidden: z.boolean(),
+    }),
+  ),
+  calls: z.array(
+    z.object({
+      id: z.string(),
+      tool: z.string(),
+      status: z.string(),
+      run_id: z.string().nullable(),
+      summary: z.string().nullable(),
+      problem: z.string().nullable(),
+      on_behalf_of: z.string(),
+      on_behalf_name: z.string().nullable(),
+      can_undo: z.boolean(),
+      hidden: z.boolean(),
+      created_at: z.number(),
+    }),
+  ),
+  runs: z.array(agentRun),
+});
+
+export const agentRunDetail = z.object({
+  id: z.string(),
+  status: agentRun.shape.status,
+  model: z.string(),
+  turns: z.number(),
+  tokens: z.number(),
+  cost_micro_usd: z.number(),
+  /** Time worked, without the waits for approval. */
+  working_ms: z.number(),
+  /** The limits a run is held to now. */
+  limits: z.object({
+    run_turns: z.number(),
+    run_tokens: z.number(),
+    run_cost_cents: z.number(),
+    run_minutes: z.number(),
+  }),
+  said: z.array(z.object({ role: z.string(), text: z.string() })),
+});
+
+/** The answer to a decision: taken, or the thing changed and must be looked at again. */
+export const decided = z.object({ decided: z.enum(["taken", "changed"]) });
+
+export const secret = z.object({ secret: z.string() });
+export const newToken = z.object({ token: z.string() });
+export const newConnection = z.object({ webhook_url: z.string(), secret: z.string() });
+export const connectAddress = z.object({ url: z.url() });
+
+export const adminQueries = {
+  invitations: (ws: string) =>
+    queryOptions({
+      queryKey: ["admin", ws, "invitations"],
+      queryFn: () =>
+        core(
+          "GET",
+          `/workspaces/${ws}/invitations`,
+          z.object({ invitations: z.array(invitation) }),
+        ),
+    }),
+  tokens: (ws: string) =>
+    queryOptions({
+      queryKey: ["admin", ws, "tokens"],
+      queryFn: () => core("GET", `/workspaces/${ws}/tokens`, z.object({ tokens: z.array(token) })),
+    }),
+  github: (ws: string) =>
+    queryOptions({
+      queryKey: ["admin", ws, "github"],
+      queryFn: () => core("GET", `/workspaces/${ws}/github`, github),
+    }),
+  githubApp: (ws: string) =>
+    queryOptions({
+      queryKey: ["admin", ws, "github-app"],
+      queryFn: () => core("GET", `/workspaces/${ws}/integrations/github`, githubApp),
+      // Syncs happen on their own.
+      refetchInterval: (query) => (query.state.data?.connections.length ? 5_000 : false),
+    }),
+  agents: (ws: string) =>
+    queryOptions({
+      queryKey: ["admin", ws, "agents"],
+      queryFn: () => core("GET", `/workspaces/${ws}/ai`, agents),
+      // Runs move on their own; otherwise a slow look for new requests.
+      refetchInterval: (query) =>
+        query.state.data?.runs.some((r) => ["queued", "running", "waiting"].includes(r.status))
+          ? 3_000
+          : 15_000,
+    }),
+  agentRun: (ws: string, run: string) =>
+    queryOptions({
+      queryKey: ["admin", ws, "agents", run],
+      queryFn: () => core("GET", `/workspaces/${ws}/ai/runs/${run}`, agentRunDetail),
+      // A run that ended says nothing more.
+      refetchInterval: (query) => {
+        const status = query.state.data?.status;
+        return status && !["queued", "running", "waiting"].includes(status) ? false : 3_000;
+      },
+    }),
+  webhooks: (ws: string) =>
+    queryOptions({
+      queryKey: ["admin", ws, "webhooks"],
+      queryFn: () => core("GET", `/workspaces/${ws}/webhooks`, webhooks),
+      // Deliveries move on their own.
+      refetchInterval: 10_000,
+    }),
+};
+
+/** One administration write; the page's lists are read again afterwards. */
+export function useAdminAction<Input, Output>(ws: string, run: (input: Input) => Promise<Output>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: run,
+    onSettled: () => client.invalidateQueries({ queryKey: ["admin", ws] }),
+  });
+}
+
+/** For writes whose answer nobody reads. */
+export const done = (method: "POST" | "PUT" | "DELETE", path: string, body?: unknown) =>
+  core(method, path, anything, body);

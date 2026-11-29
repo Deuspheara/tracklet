@@ -1,0 +1,94 @@
+/** The frame of every workspace screen: sidebar, the inset main panel and the global dialogs. */
+import { useParams, useRouterState } from "@tanstack/react-router";
+import { type CSSProperties, type ReactNode, useMemo, useState } from "react";
+import { CommandKeys } from "@/features/commands/command-keys";
+import { HelpDialog } from "@/features/help/help-dialog";
+import { IssueCommandHost } from "@/features/issue-commands/command-host";
+import { CreateIssueDialog } from "@/features/issues/create/create-issue-dialog";
+import { CommandPalette } from "@/features/palette/command-palette";
+import { SettingsNav } from "@/features/settings/nav";
+import { useWorkspace } from "@/features/workspace/context";
+import { useLiveUpdates } from "@/features/workspace/live";
+import { ResizeHandle } from "./resize-handle";
+import { type IssueDraft, type Shell, ShellContext } from "./shell-state";
+import { Sidebar } from "./sidebar";
+import { useSidebarWidth } from "./sidebar-width";
+import { useNarrow } from "./use-narrow";
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { id, lookups } = useWorkspace();
+  const online = useLiveUpdates(id);
+  const { key } = useParams({ strict: false });
+  const teamOfPage = key ? lookups.teamsByKey.get(key.toUpperCase())?.id : undefined;
+  const narrow = useNarrow();
+  // Settings have their own sidebar, in place of the app's.
+  const settings = useRouterState({
+    select: (s) => s.matches.some((m) => m.routeId.startsWith("/$slug/settings")),
+  });
+  const sidebar = settings ? <SettingsNav /> : <Sidebar online={online} />;
+  // A narrow window opens on the page; the sidebar slides over it when asked.
+  const [wide, setWide] = useState(true);
+  const [overlay, setOverlay] = useState(false);
+  const [draft, setDraft] = useState<IssueDraft | null>(null);
+  const [palette, setPalette] = useState(false);
+  const [help, setHelp] = useState(false);
+  const sidebarOpen = narrow ? overlay : wide;
+  const [sidebarWidth, resizeSidebar] = useSidebarWidth();
+
+  const shell = useMemo<Shell>(
+    () => ({
+      createIssue: (next = {}) => setDraft({ teamId: teamOfPage, ...next }),
+      openPalette: () => setPalette(true),
+      openHelp: () => setHelp(true),
+      toggleSidebar: () => (narrow ? setOverlay((open) => !open) : setWide((open) => !open)),
+      sidebarOpen,
+    }),
+    [narrow, sidebarOpen, teamOfPage],
+  );
+
+  return (
+    <ShellContext value={shell}>
+      <div
+        className="flex h-full overflow-hidden bg-window"
+        style={{ "--size-sidebar-w": `${sidebarWidth}px` } as CSSProperties}
+      >
+        {sidebarOpen && !narrow && (
+          // A landmark, so that the sidebar and its edge are found by it.
+          <aside aria-label="Sidebar" className="flex shrink-0">
+            {sidebar}
+            <ResizeHandle width={sidebarWidth} onResize={resizeSidebar} />
+          </aside>
+        )}
+        {sidebarOpen && narrow && (
+          <div className="fixed inset-0 z-40 flex">
+            {/* Choosing a page closes the overlay. */}
+            {/* biome-ignore lint/a11y/useKeyWithClickEvents: the links inside take the keyboard */}
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: closes after a link is followed */}
+            <div
+              className="h-full border-r border-panel shadow-xl"
+              onClick={(e) => (e.target as Element).closest("a") && setOverlay(false)}
+            >
+              {sidebar}
+            </div>
+            <button
+              type="button"
+              aria-label="Close sidebar"
+              className="flex-1 bg-overlay"
+              onClick={() => setOverlay(false)}
+            />
+          </div>
+        )}
+        <main
+          className={`flex min-w-0 flex-1 flex-col overflow-hidden bg-canvas md:my-2 md:mr-2 md:rounded-lg md:border md:border-panel ${sidebarOpen && !narrow ? "" : "md:ml-2"}`}
+        >
+          {children}
+        </main>
+      </div>
+      <CommandKeys shell={shell} />
+      <IssueCommandHost />
+      <CreateIssueDialog draft={draft} onClose={() => setDraft(null)} />
+      <CommandPalette open={palette} onOpenChange={setPalette} />
+      <HelpDialog open={help} onClose={() => setHelp(false)} />
+    </ShellContext>
+  );
+}

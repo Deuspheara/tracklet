@@ -1,0 +1,47 @@
+/**
+ * End to end: the production build against a real server and a seeded database. Needs the
+ * development services (`just up`) and, once, `bun run e2e:seed`. See README.md.
+ */
+import { defineConfig, devices } from "@playwright/test";
+
+const database = "postgres://tracklet:tracklet@localhost:5432/tracklet_web_app";
+const api = "http://127.0.0.1:8097";
+const web = "http://127.0.0.1:4173";
+
+export default defineConfig({
+  testDir: "./e2e",
+  // The tests share one database and watch each other's changes arrive.
+  workers: 1,
+  reporter: [["list"]],
+  use: { baseURL: web, ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+  webServer: [
+    {
+      command: "cargo run -q -p server",
+      cwd: "../..",
+      url: `${api}/healthz`,
+      reuseExistingServer: true,
+      timeout: 600_000,
+      env: {
+        DATABASE_URL: database,
+        DEV_AUTH: "1",
+        BIND_ADDR: "127.0.0.1:8097",
+        PUBLIC_URL: api,
+        // The sign-in test asks for a mail on every run.
+        AUTH_MAIL_PER_IP: "1000",
+        AUTH_VERIFY_PER_IP: "1000",
+        // The development object store, for attached files.
+        S3_ENDPOINT: "http://localhost:9000",
+        S3_ACCESS_KEY: "minioadmin",
+        S3_SECRET_KEY: "minioadmin",
+      },
+    },
+    {
+      command:
+        "bun run build && bunx vite preview --host 127.0.0.1 --port 4173 --strictPort --bypass-lock",
+      url: web,
+      reuseExistingServer: false,
+      timeout: 180_000,
+      env: { TRACKLET_API: api },
+    },
+  ],
+});

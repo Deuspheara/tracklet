@@ -1,0 +1,211 @@
+/** One chart of a dashboard: the selects that say what it counts and how, and the drawing. */
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { MoreHorizontal } from "lucide-react";
+import { getInsightsOptions } from "@/api/generated/@tanstack/react-query.gen";
+import { short } from "@/components/tracklet/charts/scale";
+import { Select } from "@/components/tracklet/form";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Breakdown } from "@/features/insights/breakdown";
+import { isDuration, MEASURES, type Measure, measureName } from "@/features/insights/measures";
+import { TrendChart } from "@/features/insights/trend-chart";
+import { GROUPING_NAMES } from "@/features/issues/display/model";
+import { useWorkspace } from "@/features/workspace/context";
+import {
+  DIMENSIONS,
+  type Dimension,
+  GROUPING_OF,
+  KINDS,
+  scopeOfValue,
+  scopeValue,
+  type Tile,
+} from "./tiles";
+import { useScopes } from "./use-scope";
+
+const dimensionName = (d: Dimension) => GROUPING_NAMES[GROUPING_OF[d]].toLowerCase();
+
+export function TileCard({
+  tile,
+  busy,
+  onChange,
+  onMove,
+  onRemove,
+}: {
+  tile: Tile;
+  /** A change is on its way: another would overwrite it. */
+  busy: boolean;
+  onChange: (next: Tile) => void;
+  /** Absent at that end of the dashboard. */
+  onMove: { earlier?: () => void; later?: () => void };
+  onRemove: () => void;
+}) {
+  const { id: ws } = useWorkspace();
+  const scopes = useScopes();
+  const counted = scopes.query(tile.scope);
+  const days = isDuration(tile.measure);
+  const segment =
+    tile.kind === "columns" && !days && tile.segment !== tile.slice ? tile.segment : null;
+  const what = {
+    columns: `${measureName(tile.measure)} by ${dimensionName(tile.slice)}`,
+    trend: "Created and completed",
+    number: measureName(tile.measure),
+  }[tile.kind];
+  const title = `${what} · ${scopes.name(tile.scope)}`;
+  const query = useQuery({
+    ...getInsightsOptions({
+      path: { ws },
+      query: {
+        ...counted,
+        measure: tile.measure,
+        by: GROUPING_OF[tile.slice],
+        segment: segment ? GROUPING_OF[segment] : undefined,
+      },
+    }),
+    enabled: counted !== null,
+    placeholderData: keepPreviousData,
+  });
+  const data = counted ? query.data : undefined;
+  const select = "h-7 text-xs";
+
+  return (
+    <section
+      aria-label={title}
+      className="flex min-w-0 flex-col gap-3 rounded-lg border border-subtle bg-raised p-4"
+    >
+      <header className="flex items-center gap-2">
+        <h2 className="min-w-0 flex-1 truncate font-semibold text-fg">{title}</h2>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label="Chart actions"
+            className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+          >
+            <MoreHorizontal size={16} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuItem disabled={busy || !onMove.earlier} onClick={onMove.earlier}>
+              Move earlier
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={busy || !onMove.later} onClick={onMove.later}>
+              Move later
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" disabled={busy} onClick={onRemove}>
+              Remove chart
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </header>
+      <div className="flex flex-wrap gap-1.5">
+        <Select
+          aria-label="Chart"
+          className={select}
+          disabled={busy}
+          value={tile.kind}
+          onChange={(e) => onChange({ ...tile, kind: e.target.value as Tile["kind"] })}
+        >
+          {KINDS.map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Issues counted"
+          className={`${select} max-w-48`}
+          disabled={busy}
+          value={scopeValue(tile.scope)}
+          onChange={(e) => onChange({ ...tile, scope: scopeOfValue(e.target.value) })}
+        >
+          <option value="all">All issues</option>
+          {(
+            [
+              ["team", "Teams"],
+              ["project", "Projects"],
+              ["view", "Views"],
+            ] as const
+          ).map(([of, label]) => (
+            <optgroup key={of} label={label}>
+              {scopes.choices[of].map((c) => (
+                <option key={c.id} value={`${of}:${c.id}`}>
+                  {c.name}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </Select>
+        {tile.kind !== "trend" && (
+          <Select
+            aria-label="Measure"
+            className={select}
+            disabled={busy}
+            value={tile.measure}
+            onChange={(e) => onChange({ ...tile, measure: e.target.value as Measure })}
+          >
+            {MEASURES.map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        )}
+        {tile.kind === "columns" && (
+          <Select
+            aria-label="Split by"
+            className={select}
+            disabled={busy}
+            value={tile.slice}
+            onChange={(e) => onChange({ ...tile, slice: e.target.value as Dimension })}
+          >
+            {DIMENSIONS.map((d) => (
+              <option key={d} value={d}>
+                By {dimensionName(d)}
+              </option>
+            ))}
+          </Select>
+        )}
+        {tile.kind === "columns" && !days && (
+          <Select
+            aria-label="Stack by"
+            className={select}
+            disabled={busy}
+            value={segment ?? ""}
+            onChange={(e) =>
+              onChange({ ...tile, segment: (e.target.value || null) as Dimension | null })
+            }
+          >
+            <option value="">Not stacked</option>
+            {DIMENSIONS.filter((d) => d !== tile.slice).map((d) => (
+              <option key={d} value={d}>
+                Stacked by {dimensionName(d)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </div>
+      <div className="max-h-72 min-h-52 overflow-y-auto">
+        {!data || data.issues === 0 ? (
+          <p className="flex h-52 items-center justify-center text-xs text-fg-tertiary">
+            {query.isFetching || scopes.loading ? "Counting..." : "No issues to chart"}
+          </p>
+        ) : tile.kind === "columns" ? (
+          <Breakdown title={what} data={data} measure={tile.measure} />
+        ) : tile.kind === "trend" ? (
+          <TrendChart data={data} />
+        ) : (
+          <p className="flex h-52 flex-col items-center justify-center">
+            <span className="text-4xl font-semibold text-fg">
+              {short(data.value)}
+              {days ? " days" : ""}
+            </span>
+            <span className="text-xs text-fg-tertiary">
+              {days ? "Median of those done" : `${data.issues} issues`}
+            </span>
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}

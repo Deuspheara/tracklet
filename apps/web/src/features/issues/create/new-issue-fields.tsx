@@ -1,0 +1,191 @@
+/** The new-issue form. */
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { ChevronRight, ListTree, X } from "lucide-react";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import type { IssueSummary } from "@/api/generated";
+import { createIssueMutation } from "@/api/generated/@tanstack/react-query.gen";
+import { IconButton } from "@/components/tracklet/icon-button";
+import { TeamMark } from "@/components/tracklet/logo";
+import { Button } from "@/components/ui/button";
+import { DialogTitle } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { hasText } from "@/features/drafts/model";
+import { useDraftWrites } from "@/features/drafts/use-draft-writes";
+import { RichTextEditor } from "@/features/editor/rich-text-editor";
+import type { IssueDraft } from "@/features/shell/shell-state";
+import { useWorkspace } from "@/features/workspace/context";
+import { invalidate } from "@/features/workspace/live";
+import { teamColor } from "@/features/workspace/lookups";
+import { Picker } from "../pickers/picker";
+import { Chip } from "./chip";
+import {
+  defaultState,
+  initialForm,
+  type NewIssueForm,
+  newIssueSchema,
+  toRequest,
+  useValues,
+} from "./form";
+import { NewIssueProperties } from "./new-issue-properties";
+import { TemplateChip } from "./template-chip";
+import { useComposerText } from "./use-composer-text";
+
+export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose: () => void }) {
+  const { id: ws, slug, directory, lookups } = useWorkspace();
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const text = useComposerText(draft.saved?.data.description);
+  const [more, setMore] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const form = useForm<NewIssueForm>({
+    resolver: zodResolver(newIssueSchema),
+    defaultValues: initialForm(directory, draft),
+  });
+  const values = useValues(form);
+  const team = lookups.teams.get(values.teamId);
+  const create = useMutation(createIssueMutation());
+  const drafts = useDraftWrites(draft);
+
+  const submit = form.handleSubmit(async (checked) => {
+    if (create.isPending) return;
+    let issue: IssueSummary;
+    try {
+      issue = await create.mutateAsync({
+        path: { ws },
+        body: toRequest(checked, text.lines, draft),
+      });
+    } catch {
+      return; // Reported by the mutation; what was typed stays.
+    }
+    void invalidate(client, ws, new Set(["listIssues", "getIssue", "listProjects"]));
+    drafts.discard();
+    const identifier = issue.identifier;
+    toast.success(`${identifier} created`, {
+      action: {
+        label: "View issue",
+        onClick: () =>
+          void navigate({ to: "/$slug/issue/$identifier", params: { slug, identifier } }),
+      },
+    });
+    if (more) {
+      form.reset({ ...checked, title: "", subIssues: "" });
+      text.show([]);
+      form.setFocus("title");
+    } else onClose();
+  });
+
+  return (
+    <form
+      onSubmit={submit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.defaultPrevented) void submit();
+      }}
+      className="flex flex-col"
+    >
+      <div className="flex items-center gap-2 px-5 pt-4">
+        <Picker
+          label="Team"
+          placeholder="Choose team..."
+          selected={[values.teamId]}
+          options={directory.teams.map((t) => ({
+            id: t.id,
+            label: t.name,
+            icon: <TeamMark name={t.name} color={teamColor(t)} size={16} />,
+          }))}
+          onSelect={(teamId) => {
+            // A status and labels belong to a team.
+            form.setValue("teamId", teamId);
+            form.setValue("stateId", defaultState(directory, teamId));
+            form.setValue("labelIds", []);
+          }}
+          trigger={
+            <Chip
+              aria-label={`Team: ${team?.name}`}
+              icon={team && <TeamMark name={team.name} color={teamColor(team)} size={14} />}
+            >
+              {team?.key}
+            </Chip>
+          }
+        />
+        <ChevronRight size={12} className="text-fg-quaternary" aria-hidden />
+        <DialogTitle className="text-sm font-medium text-fg">
+          {draft.parentId ? "New sub-issue" : "New issue"}
+        </DialogTitle>
+        <IconButton label="Close" className="ml-auto" onClick={onClose}>
+          <X size={16} />
+        </IconButton>
+      </div>
+      <div className="px-5 pt-3">
+        <input
+          // biome-ignore lint/a11y/noAutofocus: the dialog exists to type this
+          autoFocus
+          aria-label="Issue title"
+          aria-invalid={!!form.formState.errors.title}
+          placeholder="Issue title"
+          autoComplete="off"
+          className="w-full bg-transparent text-title font-semibold text-fg outline-none placeholder:text-fg-quaternary"
+          {...form.register("title")}
+        />
+        {form.formState.errors.title && (
+          <p role="alert" className="mt-1 text-xs text-danger">
+            {form.formState.errors.title.message}
+          </p>
+        )}
+        <div className="mt-3 max-h-60 overflow-y-auto">
+          <RichTextEditor
+            label="Description"
+            placeholder="Add description..."
+            className="min-h-16"
+            content={text.shown}
+            revision={text.revision}
+            onChange={text.setLines}
+            onSubmit={() => void submit()}
+          />
+        </div>
+        {(values.subIssues || adding) && (
+          <Textarea
+            aria-label="Sub-issues"
+            placeholder="Sub-issues, one title per line"
+            className="mt-2 min-h-16"
+            {...form.register("subIssues")}
+          />
+        )}
+      </div>
+      <NewIssueProperties form={form}>
+        <TemplateChip form={form} onApply={text.showMarkdown} choosing={draft.template} />
+        {!values.subIssues && !adding && (
+          <Chip
+            aria-label="Add sub-issues"
+            icon={<ListTree size={14} />}
+            onClick={() => setAdding(true)}
+          />
+        )}
+      </NewIssueProperties>
+      <div className="flex items-center justify-end gap-4 border-t border-subtle px-5 py-3">
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: the Switch inside is the control */}
+        <label className="flex items-center gap-2 text-fg-secondary">
+          <Switch size="sm" checked={more} onCheckedChange={setMore} />
+          Create more
+        </label>
+        {hasText(values, text.lines) && (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={drafts.isSaving}
+            onClick={() => void drafts.save(form.getValues(), text.lines).then(onClose)}
+          >
+            Save draft
+          </Button>
+        )}
+        <Button type="submit" disabled={create.isPending}>
+          {create.isPending ? "Creating..." : "Create issue"}
+        </Button>
+      </div>
+    </form>
+  );
+}

@@ -1,0 +1,95 @@
+/** Agent actions: what waits for a decision, runs, what was done (and undone), and the rules. */
+import { useQuery } from "@tanstack/react-query";
+import { errorMessage } from "@/api/errors";
+import { List, Row, Section } from "@/components/tracklet/page";
+import { Button } from "@/components/ui/button";
+import { useWorkspace } from "@/features/workspace/context";
+import { ago } from "@/lib/dates";
+import { ADMIN } from "@/lib/roles";
+import { adminQueries, done, useAdminAction } from "../admin-api";
+import { SettingsPage } from "../settings-page";
+import { ApprovalCard } from "./approval-card";
+import { bounds } from "./limits";
+import { Rules } from "./rules";
+import { Runs } from "./runs";
+import { type Call, statusWord } from "./words";
+
+export function AgentsPage() {
+  const { id: ws, directory } = useWorkspace();
+  const query = useQuery(adminQueries.agents(ws));
+  const data = query.data;
+  return (
+    <SettingsPage
+      title="Agent actions"
+      description="What agents ask to do for you, and everything they changed."
+    >
+      {query.error && (
+        <p role="alert" className="text-danger">
+          {errorMessage(query.error)}
+        </p>
+      )}
+      {data && (
+        <>
+          <Section title="Waiting for approval">
+            <List empty="Nothing is waiting">
+              {data.approvals.map((approval) => (
+                <ApprovalCard key={approval.id} approval={approval} batch={data.settings.batch} />
+              ))}
+            </List>
+          </Section>
+          <Runs
+            runs={data.runs}
+            unavailable={data.runs_unavailable}
+            bounds={bounds(data.settings.limits)}
+          />
+          <Section title="Changes" description="Made through agents, newest first.">
+            <List empty="Nothing yet">
+              {data.calls.map((call) => (
+                <CallRow key={call.id} call={call} />
+              ))}
+            </List>
+          </Section>
+          {directory.me.role >= ADMIN && <Rules settings={data.settings} />}
+        </>
+      )}
+    </SettingsPage>
+  );
+}
+
+function CallRow({ call }: { call: Call }) {
+  const { id: ws, directory } = useWorkspace();
+  const undo = useAdminAction(ws, () => done("POST", `/workspaces/${ws}/ai/calls/${call.id}/undo`));
+  const who =
+    call.on_behalf_of !== directory.me.user_id && call.on_behalf_name
+      ? ` · for ${call.on_behalf_name}`
+      : "";
+  return (
+    <Row>
+      <div className="mr-auto min-w-0">
+        <p className="whitespace-pre-wrap break-words text-fg">{call.summary ?? call.tool}</p>
+        <p className="text-xs text-fg-tertiary">
+          {statusWord(call.status)} · {ago(call.created_at)}
+          {who}
+        </p>
+        {call.problem && call.status !== "done" && (
+          <p className="text-xs text-fg-tertiary">{call.problem}</p>
+        )}
+        {undo.error && (
+          <p role="alert" className="text-xs text-danger">
+            {errorMessage(undo.error)}
+          </p>
+        )}
+      </div>
+      {call.can_undo && (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={undo.isPending}
+          onClick={() => undo.mutate(undefined)}
+        >
+          Undo
+        </Button>
+      )}
+    </Row>
+  );
+}

@@ -1,0 +1,46 @@
+/** The workspace every screen inside the shell works in. */
+import { createContext, type ReactNode, useContext, useMemo } from "react";
+import type { Directory, SessionInfo, WorkspaceRef } from "@/api/generated";
+import { buildLookups, type Lookups } from "./lookups";
+
+export interface Workspace {
+  id: string;
+  slug: string;
+  directory: Directory;
+  lookups: Lookups;
+  me: string;
+  session: SessionInfo;
+}
+
+const Context = createContext<Workspace | null>(null);
+
+export function WorkspaceProvider({
+  current,
+  directory,
+  session,
+  children,
+}: {
+  current: WorkspaceRef;
+  directory: Directory;
+  session: SessionInfo;
+  children: ReactNode;
+}) {
+  const value = useMemo(
+    () => ({
+      id: current.id,
+      slug: current.slug,
+      directory,
+      lookups: buildLookups(directory),
+      me: directory.me.user_id,
+      session,
+    }),
+    [current, directory, session],
+  );
+  return <Context value={value}>{children}</Context>;
+}
+
+export function useWorkspace(): Workspace {
+  const workspace = useContext(Context);
+  if (!workspace) throw new Error("useWorkspace is used outside a workspace screen");
+  return workspace;
+}

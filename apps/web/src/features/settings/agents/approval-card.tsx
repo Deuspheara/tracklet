@@ -1,0 +1,76 @@
+/** One thing an agent waits to do: what exactly, why a person is asked, yes or no. */
+import { toast } from "sonner";
+import { core } from "@/api/core";
+import { errorMessage } from "@/api/errors";
+import { Button } from "@/components/ui/button";
+import { useWorkspace } from "@/features/workspace/context";
+import { decided, useAdminAction } from "../admin-api";
+import { type Approval, batchOffer, canBatch, reason } from "./words";
+
+export function ApprovalCard({
+  approval,
+  batch,
+}: {
+  approval: Approval;
+  /** The most rows the workspace lets one batch cover. */
+  batch: number;
+}) {
+  const { id: ws, directory } = useWorkspace();
+  const decide = useAdminAction(ws, (body: { approve: boolean; batch?: number }) =>
+    core("POST", `/workspaces/${ws}/ai/approvals/${approval.id}`, decided, body),
+  );
+  const send = (body: { approve: boolean; batch?: number }) =>
+    decide.mutate(body, {
+      onSuccess: (answer) => {
+        if (answer.decided === "changed") {
+          toast("It changed since it was shown: look again.");
+        }
+      },
+    });
+  const forSomeone =
+    approval.requested_for !== directory.me.user_id && approval.requested_name
+      ? ` · for ${approval.requested_name}`
+      : "";
+  const offered = batchOffer(batch);
+  return (
+    <li className="flex flex-col gap-2 px-4 py-3">
+      <p className="whitespace-pre-wrap break-words text-fg">{approval.summary}</p>
+      <p className="text-xs text-fg-tertiary">
+        {reason(approval)}
+        {forSomeone}
+      </p>
+      {decide.error && (
+        <p role="alert" className="text-xs text-danger">
+          {errorMessage(decide.error)}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {/* Nobody approves what they cannot read; refusing it is allowed. */}
+        {!approval.hidden && (
+          <Button size="sm" disabled={decide.isPending} onClick={() => send({ approve: true })}>
+            Approve
+          </Button>
+        )}
+        {!approval.hidden && offered > 0 && canBatch(approval) && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={decide.isPending}
+            title={`Also allow up to ${offered} more rows of this kind in this run, for an hour`}
+            onClick={() => send({ approve: true, batch: offered })}
+          >
+            Approve, and up to {offered} more like it
+          </Button>
+        )}
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={decide.isPending}
+          onClick={() => send({ approve: false })}
+        >
+          Reject
+        </Button>
+      </div>
+    </li>
+  );
+}

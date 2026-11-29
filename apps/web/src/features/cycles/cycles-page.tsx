@@ -1,0 +1,199 @@
+/** The cycles of one team or of all: those running, those planned and those gone by. */
+import { useQueries } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { Copy, Plus, RefreshCw, Settings2 } from "lucide-react";
+import { useState } from "react";
+import { errorMessage } from "@/api/errors";
+import type { Cycle, DirectoryTeam } from "@/api/generated";
+import { listCyclesOptions } from "@/api/generated/@tanstack/react-query.gen";
+import { EmptyState } from "@/components/tracklet/empty-state";
+import { ProgressBar } from "@/components/tracklet/progress";
+import { Button } from "@/components/ui/button";
+import { ProgressChart } from "@/features/insights/progress-chart";
+import { type Tab, TabBar } from "@/features/issues/tab-bar";
+import { percent } from "@/features/projects/status";
+import { PageHeader } from "@/features/shell/page-header";
+import { useWorkspace } from "@/features/workspace/context";
+import { formatDay, today } from "@/lib/dates";
+import { CycleDialog } from "./cycle-dialog";
+import { type CycleStatus, cycleStatus } from "./dates";
+
+const SECTIONS: [CycleStatus, string, string][] = [
+  ["current", "Current", "Current"],
+  ["upcoming", "Upcoming", "Upcoming"],
+  ["past", "Past", "Done"],
+];
+
+export function CyclesPage({ teamKey }: { teamKey?: string }) {
+  const { directory, lookups } = useWorkspace();
+  const team = teamKey ? lookups.teamsByKey.get(teamKey.toUpperCase()) : undefined;
+  if (teamKey && !team) {
+    return (
+      <>
+        <PageHeader crumbs={[teamKey]} />
+        <EmptyState title="Team not found" />
+      </>
+    );
+  }
+  const teams = team ? [team] : directory.teams;
+  return <Cycles key={team?.id ?? "all"} team={team} teams={teams} />;
+}
+
+function Cycles({ team, teams }: { team?: DirectoryTeam; teams: DirectoryTeam[] }) {
+  const { id: ws, slug, directory, me } = useWorkspace();
+  const queries = useQueries({
+    queries: teams.map((t) => listCyclesOptions({ path: { ws }, query: { team: t.id } })),
+  });
+  const [planning, setPlanning] = useState(false);
+  const now = today();
+  const cycles = queries.flatMap((q) => q.data ?? []);
+  const loaded = queries.every((q) => !q.isPending);
+  const error = queries.find((q) => q.error)?.error;
+  // A new cycle belongs to a team: the one shown, else your first.
+  const planned = team ?? teams.find((t) => t.member_ids.includes(me)) ?? teams[0];
+
+  return (
+    <>
+      <PageHeader
+        crumbs={team ? [team.name, "Cycles"] : ["Cycles"]}
+        actions={
+          <>
+            {team && directory.me.role >= 2 && (
+              <Link
+                to="/$slug/settings/teams/$key"
+                params={{ slug, key: team.key }}
+                className="flex h-7 items-center gap-1.5 rounded-md px-2.5 font-medium text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+              >
+                <Settings2 size={14} /> Automation
+              </Link>
+            )}
+            {planned && (
+              <Button size="sm" variant="outline" onClick={() => setPlanning(true)}>
+                <Plus /> New cycle
+              </Button>
+            )}
+          </>
+        }
+      />
+      <TabBar
+        tabs={[
+          {
+            label: "All teams",
+            icon: <RefreshCw size={13} />,
+            selected: !team,
+            link: { to: "/$slug/cycles", params: { slug } },
+          },
+          ...directory.teams.map(
+            (t): Tab => ({
+              label: t.key,
+              icon: <Copy size={13} />,
+              selected: t.id === team?.id,
+              link: { to: "/$slug/team/$key/cycles", params: { slug, key: t.key } },
+            }),
+          ),
+        ]}
+      />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {error && (
+          <EmptyState title="The cycles could not be loaded">{errorMessage(error)}</EmptyState>
+        )}
+        {loaded && !error && cycles.length === 0 && (
+          <EmptyState title="No cycles">Plan one to work in short, dated stretches.</EmptyState>
+        )}
+        {SECTIONS.map(([status, title, pill]) => {
+          const found = cycles
+            .filter((c) => cycleStatus(c, now) === status)
+            // Soonest first ahead; the latest first among those gone by.
+            .sort((a, b) =>
+              status === "past" ? b.starts_on - a.starts_on : a.starts_on - b.starts_on,
+            );
+          if (found.length === 0) return null;
+          return (
+            <section key={status} aria-label={title}>
+              <h2 className="flex h-9 items-center gap-2 bg-group-header px-6 font-medium text-fg-secondary">
+                {title} <span className="text-fg-tertiary">{found.length}</span>
+              </h2>
+              <ul>
+                {found.map((cycle) => (
+                  <CycleRow key={cycle.id} cycle={cycle} pill={pill} open={status === "current"} />
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+      {planning && planned && (
+        <CycleDialog teamId={planned.id} onClose={() => setPlanning(false)} />
+      )}
+    </>
+  );
+}
+
+function CycleRow({
+  cycle,
+  pill,
+  open,
+}: {
+  cycle: Cycle;
+  pill: string;
+  /** The running cycle shows how it is going. */
+  open: boolean;
+}) {
+  const { slug, lookups } = useWorkspace();
+  const { done, total } = cycle.progress;
+  const key = lookups.teams.get(cycle.team_id)?.key;
+  return (
+    <li className="border-b border-subtle">
+      <Link
+        to="/$slug/cycle/$id"
+        params={{ slug, id: cycle.id }}
+        className="flex h-[54px] items-center gap-3 px-6 hover:bg-row-hover max-sm:px-3"
+      >
+        <RefreshCw
+          size={15}
+          className={open ? "shrink-0 text-brand" : "shrink-0 text-fg-tertiary"}
+          aria-hidden
+        />
+        <span className="flex w-56 min-w-0 flex-col max-sm:flex-1">
+          <span className="truncate font-medium text-fg">
+            {key} · {cycle.name}
+          </span>
+          <span className="truncate text-xs text-fg-meta">
+            {formatDay(cycle.starts_on)} – {formatDay(cycle.ends_on)}
+          </span>
+        </span>
+        <span className="rounded-full bg-control px-2 py-0.5 text-xs text-fg-secondary max-sm:hidden">
+          {pill}
+        </span>
+        <span className="ml-auto shrink-0">
+          <ProgressBar percent={percent(done, total)} />
+        </span>
+        <span className="w-20 shrink-0 text-right text-xs text-fg-tertiary max-sm:hidden">
+          {total} {total === 1 ? "issue" : "issues"}
+        </span>
+      </Link>
+      {open && (
+        <div className="flex gap-8 px-6 pt-1 pb-4 max-md:flex-col max-sm:px-3">
+          <dl className="flex shrink-0 flex-col gap-2 text-xs">
+            {(
+              [
+                ["Complete", `${percent(done, total)}%`],
+                ["Scope", total],
+                ["Started", cycle.started],
+                ["Completed", done],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label} className="flex w-32 justify-between">
+                <dt className="text-fg-tertiary">{label}</dt>
+                <dd className="font-medium text-fg tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="min-w-0 max-w-2xl flex-1">
+            <ProgressChart about={{ cycle: cycle.id }} />
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
