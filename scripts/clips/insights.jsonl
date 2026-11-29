@@ -1,0 +1,15 @@
+{"meta":{"route":"team","theme":"dark","size":"1440x900","state":"insights-segment"}}
+{"t_ms":200,"op":"move","x":900,"y":150}
+{"t_ms":300,"op":"move","to":"insights-chart-col-0","dur_ms":300}
+{"t_ms":1500,"op":"move","to":"ins-caret-1","dur_ms":300}
+{"t_ms":1900,"op":"click"}
+{"t_ms":2500,"op":"move","to":"ins-row-0","dur_ms":300}
+{"t_ms":2900,"op":"click"}
+{"t_ms":3800,"op":"click"}
+{"t_ms":4500,"op":"move","to":"ins-tab-trend","dur_ms":300}
+{"t_ms":4900,"op":"click"}
+{"t_ms":5700,"op":"move","to":"ins-close","dur_ms":300}
+{"t_ms":6100,"op":"click"}
+{"t_ms":6900,"op":"move","to":"insights-toggle","dur_ms":300}
+{"t_ms":7300,"op":"click"}
+{"t_ms":8000,"op":"wait"}

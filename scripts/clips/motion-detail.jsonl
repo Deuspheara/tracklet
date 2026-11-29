@@ -1,0 +1,14 @@
+{"meta":{"route":"team","fixture":"default","theme":"dark","size":"1440x900"}}
+{"t_ms":300,"op":"key","key":"j"}
+{"t_ms":600,"op":"key","key":"enter"}
+{"t_ms":1200,"op":"key","key":"s"}
+{"t_ms":1600,"op":"key","key":"down"}
+{"t_ms":1800,"op":"key","key":"enter"}
+{"t_ms":2400,"op":"key","key":"p"}
+{"t_ms":2800,"op":"key","key":"down"}
+{"t_ms":3000,"op":"key","key":"enter"}
+{"t_ms":3600,"op":"key","key":"escape"}
+{"t_ms":4300,"op":"key","key":"space"}
+{"t_ms":4900,"op":"key","key":"down"}
+{"t_ms":5500,"op":"key","key":"escape"}
+{"t_ms":6100,"op":"wait"}

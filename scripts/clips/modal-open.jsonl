@@ -1,0 +1,6 @@
+{"meta":{"route":"team","fixture":"list-ref","theme":"dark","size":"1440x900"}}
+{"t_ms":400,"op":"key","key":"c"}
+{"t_ms":1500,"op":"key","key":"tab"}
+{"t_ms":1900,"op":"key","key":"tab"}
+{"t_ms":2400,"op":"key","key":"escape"}
+{"t_ms":3200,"op":"wait"}

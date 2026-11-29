@@ -1,0 +1,8 @@
+{"meta":{"route":"team","fixture":"default","theme":"dark","size":"1440x900"}}
+{"t_ms":300,"op":"click","to":"section:workspace"}
+{"t_ms":1000,"op":"click","to":"section:workspace"}
+{"t_ms":1700,"op":"click","to":"section:teams"}
+{"t_ms":2400,"op":"click","to":"section:teams"}
+{"t_ms":3100,"op":"key","key":"["}
+{"t_ms":3800,"op":"key","key":"["}
+{"t_ms":4400,"op":"wait"}

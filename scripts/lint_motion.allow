@@ -1,0 +1,4 @@
+# Files with known raw hover/tooltip uses (exceptions or pending conversion). Remove a line once fixed.
+crates/desktop/src/screens/shell/frame.rs
+crates/desktop/src/screens/shell/nav_item.rs
+crates/desktop/src/screens/team_list/issue_row.rs

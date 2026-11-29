@@ -1,0 +1,9 @@
+{"meta":{"route":"team","fixture":"list-ref","theme":"dark","size":"1440x900"}}
+{"t_ms":200,"op":"move","x":900,"y":150}
+{"t_ms":400,"op":"move","to":"row-1","dur_ms":250}
+{"t_ms":900,"op":"move","to":"row-3","dur_ms":200}
+{"t_ms":1400,"op":"move","to":"nav-inbox","dur_ms":300}
+{"t_ms":1900,"op":"move","to":"create-btn","dur_ms":250}
+{"t_ms":2500,"op":"move","to":"tab-active","dur_ms":300}
+{"t_ms":3200,"op":"move","x":900,"y":600,"dur_ms":200}
+{"t_ms":3800,"op":"wait"}

@@ -1,0 +1,8 @@
+{"meta":{"route":"issue","fixture":"detail-ref","theme":"dark","size":"1440x900"}}
+{"t_ms":200,"op":"move","x":1200,"y":120}
+{"t_ms":400,"op":"move","x":1325,"y":64,"dur_ms":250}
+{"t_ms":1300,"op":"move","x":1360,"y":64,"dur_ms":60}
+{"t_ms":2000,"op":"move","x":1000,"y":400,"dur_ms":200}
+{"t_ms":2600,"op":"move","x":1325,"y":64,"dur_ms":200}
+{"t_ms":3300,"op":"move","x":1000,"y":400,"dur_ms":200}
+{"t_ms":3900,"op":"wait"}

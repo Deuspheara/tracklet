@@ -1,0 +1,11 @@
+{"meta":{"route":"team","fixture":"list-ref","theme":"dark","size":"1440x900"}}
+{"t_ms":200,"op":"move","x":900,"y":150}
+{"t_ms":400,"op":"move","to":"row-1","dur_ms":300}
+{"t_ms":900,"op":"move","to":"row-3","dur_ms":250}
+{"t_ms":1400,"op":"move","to":"row-5","dur_ms":250}
+{"t_ms":2000,"op":"key","key":"j"}
+{"t_ms":2300,"op":"key","key":"j"}
+{"t_ms":2600,"op":"key","key":"j"}
+{"t_ms":2900,"op":"key","key":"k"}
+{"t_ms":3500,"op":"move","to":"row-2","dur_ms":300}
+{"t_ms":4300,"op":"wait"}
