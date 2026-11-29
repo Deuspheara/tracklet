@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/model", "crates/protocol", "crates/bus", "crates/sync_server", "crates/sync_client", "crates/store_sqlite"]
+members = ["crates/model", "crates/protocol", "crates/bus", "crates/sync_server", "crates/sync_client", "crates/sim", "crates/store_sqlite"]
 
 [workspace.package]
 edition = "2024"
