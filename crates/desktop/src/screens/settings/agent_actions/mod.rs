@@ -79,9 +79,10 @@ impl Tracklet {
             self.render_remote_status(&list, "agent actions", SettingsPage::AgentActions, cx);
         let mut body = div().child(intro).children(status);
         if let Some(page) = self.settings.agents.current().cloned() {
+            // Asking comes first; what waits for a decision follows it.
             body = body
-                .child(self.render_agent_approvals(&page, cx))
                 .child(self.render_agent_runs(&page, cx))
+                .child(self.render_agent_approvals(&page, cx))
                 .child(self.render_agent_changes(&page, cx));
             if self.settings_my_role() >= ROLE_ADMIN {
                 body = body.child(self.render_agent_rules(&page.rules, cx));

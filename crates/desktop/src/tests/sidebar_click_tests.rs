@@ -36,7 +36,7 @@ fn at(view: &Entity<Tracklet>, vcx: &mut VisualTestContext) -> (View, Option<Nav
 #[gpui::test]
 fn every_team_row_goes_to_that_teams_page_from_any_view(cx: &mut TestAppContext) {
     let _g = serial();
-    let (_fx, view, vcx) = boot_scene(cx, (1440., 900.));
+    let (_fx, view, vcx) = boot_scene(cx, (1440., 940.));
     let teams = teams(&view, vcx);
     assert!(teams.len() >= 2, "needs two teams");
     for &from in &teams {
@@ -133,7 +133,7 @@ fn section_headers_and_team_folders_fold(cx: &mut TestAppContext) {
 fn invite_people_opens_the_invite_dialog(cx: &mut TestAppContext) {
     let _g = serial();
     // Tall enough for the whole sidebar, whose last row this is.
-    let (_fx, view, vcx) = boot_scene(cx, (1440., 960.));
+    let (_fx, view, vcx) = boot_scene(cx, (1440., 990.));
     click(&view, vcx, "nav-invite");
     view.read_with(vcx, |t, _| {
         assert_eq!(t.view, View::Settings(SettingsPage::Members));

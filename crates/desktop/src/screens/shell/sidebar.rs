@@ -1,5 +1,5 @@
-//! The left sidebar: workspace header, inbox / my issues, workspace pages, favorites, saved views,
-//! team folders and "Invite people".
+//! The left sidebar: workspace header, inbox, my issues, agent, workspace pages, favorites, saved
+//! views, team folders and "Invite people".
 //!
 //! Owns: `render_sidebar`.
 //! Entry points: `Tracklet::render_sidebar` (called by the root view).
@@ -41,6 +41,15 @@ impl Tracklet {
                 spot == Some(NavSpot::MyIssues),
                 None,
                 View::MyIssues,
+                cx,
+            ))
+            .child(self.render_nav_link(
+                "nav-agent",
+                "bot",
+                "Agent",
+                false,
+                None,
+                View::Settings(SettingsPage::AgentActions),
                 cx,
             ));
         // The row comes with the first draft and leaves with the last.
