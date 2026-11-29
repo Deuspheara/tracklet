@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   CircleUserRound,
   Code,
+  CreditCard,
   FileText,
   GitBranch,
   Plug,
@@ -17,6 +18,7 @@ import {
   Users,
   Webhook,
 } from "lucide-react";
+import { BILLING_PREVIEW } from "@/features/settings/billing/preview";
 import { SidebarLink } from "@/features/shell/sidebar-link";
 import { useWorkspace } from "@/features/workspace/context";
 import { ADMIN } from "@/lib/roles";
@@ -44,13 +46,21 @@ const ADMINISTRATION = [
   { to: "/$slug/settings/webhooks", label: "Webhooks", icon: Webhook, admin: true },
 ] as const;
 
+const BILLING = { to: "/$slug/settings/billing", label: "Billing", icon: CreditCard } as const;
+
 export function SettingsNav() {
   const { slug, directory } = useWorkspace();
   const admin = directory.me.role >= ADMIN;
   const groups = [
     { title: null, pages: PERSONAL },
     { title: "Issues", pages: ISSUES },
-    { title: "Administration", pages: ADMINISTRATION.filter((p) => admin || !p.admin) },
+    {
+      title: "Administration",
+      pages: [
+        ...ADMINISTRATION.filter((p) => admin || !p.admin),
+        ...(BILLING_PREVIEW ? [BILLING] : []),
+      ],
+    },
   ];
   return (
     <nav
