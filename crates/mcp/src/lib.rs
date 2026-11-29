@@ -1,0 +1,616 @@
+//! Tracklet MCP tools: let AI agents work the issue tracker through the public API.
+//!
+//! The stdio program (`main.rs`) is configured with environment variables:
+//!   TRACKLET_URL        server base URL (default http://localhost:8080)
+//!   TRACKLET_TOKEN      an agent or personal API token (required)
+//!   TRACKLET_WORKSPACE  workspace id (optional for workspace-scoped tokens)
+//! A server offers the same tools over HTTP (`remote`).
+//!
+//! Every change goes through the same mutation pipeline as the desktop app (permissions, history,
+//! notifications), so it shows up live in every connected client, tagged with an agent badge.
+use rmcp::{ErrorData, handler::server::wrapper::Parameters, schemars, tool, tool_router};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::sync::Arc;
+
+mod agent;
+mod api;
+mod planning;
+mod remote;
+#[cfg(test)]
+mod tests;
+mod tools;
+mod upkeep;
+
+pub use api::{Api, ApiReply, ApiRequest, HttpApi};
+pub use remote::{Open, READING, Remote};
+pub use reqwest::Method;
+
+/// The tools, acting as one caller.
+#[derive(Clone)]
+pub struct Tracklet {
+    api: Arc<dyn Api>,
+    workspace: Option<String>,
+}
+
+/// The fields that were given, as a request body.
+fn given<T: Serialize>(params: &T) -> Value {
+    serde_json::to_value(params).unwrap_or_else(|_| json!({}))
+}
+
+/// `text` as one segment of a URL path.
+fn segment(text: &str) -> String {
+    text.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                (b as char).to_string()
+            }
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+impl Tracklet {
+    pub fn new(api: Arc<dyn Api>, workspace: Option<String>) -> Self {
+        Tracklet { api, workspace }
+    }
+
+    pub fn from_env() -> anyhow::Result<Self> {
+        let token = std::env::var("TRACKLET_TOKEN")
+            .map_err(|_| anyhow::anyhow!("TRACKLET_TOKEN is required"))?;
+        let api = HttpApi {
+            http: reqwest::Client::builder()
+                .timeout(std::time::Duration::from_secs(30))
+                .build()?,
+            base: std::env::var("TRACKLET_URL")
+                .unwrap_or_else(|_| "http://localhost:8080".into())
+                .trim_end_matches('/')
+                .to_string(),
+            token,
+        };
+        let workspace = std::env::var("TRACKLET_WORKSPACE")
+            .ok()
+            .filter(|s| !s.is_empty());
+        Ok(Tracklet::new(Arc::new(api), workspace))
+    }
+
+    /// One that reaches no server: enough to describe the tools.
+    fn detached() -> Self {
+        struct Nowhere;
+        impl Api for Nowhere {
+            fn send(&self, _: ApiRequest) -> ApiReply {
+                Box::pin(async { Err("no server".to_string()) })
+            }
+        }
+        Tracklet::new(Arc::new(Nowhere), None)
+    }
+
+    async fn call(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        mut body: Option<Value>,
+        query: &[(&str, String)],
+    ) -> Result<String, ErrorData> {
+        let mut q: Vec<(String, String)> = query
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.clone()))
+            .collect();
+        if let Some(ws) = &self.workspace {
+            q.push(("workspace".into(), ws.clone()));
+            if let Some(Value::Object(m)) = body.as_mut() {
+                m.insert("workspace".into(), json!(ws));
+            }
+        }
+        let request = ApiRequest {
+            method,
+            path: path.to_string(),
+            query: q,
+            body,
+        };
+        let (status, text) =
+            self.api.send(request).await.map_err(|e| {
+                ErrorData::internal_error(format!("cannot reach Tracklet: {e}"), None)
+            })?;
+        if (200..300).contains(&status) {
+            Ok(text)
+        } else {
+            // Surface the server's message so the agent can correct itself.
+            let msg = serde_json::from_str::<Value>(&text)
+                .ok()
+                .and_then(|v| v["error"].as_str().map(str::to_string))
+                .unwrap_or(text);
+            Err(ErrorData::invalid_params(
+                format!("Tracklet returned {status}: {msg}"),
+                None,
+            ))
+        }
+    }
+}
+
+#[derive(Deserialize, schemars::JsonSchema, Default)]
+struct SearchParams {
+    /// Text to look for in titles, descriptions and comments.
+    query: Option<String>,
+    /// Workflow state name, e.g. "In Progress".
+    state: Option<String>,
+    /// Team key or id, e.g. "ENG".
+    team: Option<String>,
+    /// Only issues assigned to this user id.
+    assignee_id: Option<String>,
+    /// Maximum results (default 50, max 200).
+    limit: Option<u32>,
+    /// Project name or id, or "none".
+    project: Option<String>,
+    /// Label name or id.
+    label: Option<String>,
+    /// "current", a cycle number, name or id, or "none".
+    cycle: Option<String>,
+    /// Leave out done and canceled issues.
+    open: Option<bool>,
+}
+
+/// A number, or "none" to clear the field.
+#[derive(Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(untagged)]
+enum NumberOrNone {
+    Number(i64),
+    Word(String),
+}
+
+#[derive(Deserialize, schemars::JsonSchema, Default)]
+struct IssueRef {
+    /// Issue identifier like "ENG-123" or its UUID.
+    issue: String,
+}
+
+#[derive(Deserialize, schemars::JsonSchema, Default)]
+struct CreateParams {
+    /// Team key (e.g. "ENG") or id.
+    team: String,
+    title: String,
+    description: Option<String>,
+    /// 0 none, 1 urgent, 2 high, 3 medium, 4 low.
+    priority: Option<i64>,
+    /// State name or id; defaults to the team's Todo state.
+    state: Option<String>,
+    assignee_id: Option<String>,
+    /// Agent user id to delegate the issue to.
+    delegate_agent_id: Option<String>,
+    /// Project name or id (see list_projects).
+    project: Option<String>,
+    /// Milestone name or id inside that project.
+    milestone: Option<String>,
+    /// Label names or ids.
+    labels: Option<Vec<String>>,
+    /// Points on the team's estimate scale.
+    estimate: Option<i64>,
+    /// YYYY-MM-DD.
+    due_date: Option<String>,
+    /// The issue this one is a part of, e.g. "ENG-12".
+    parent: Option<String>,
+    /// "current", a cycle number, name or id (see list_cycles).
+    cycle: Option<String>,
+}
+
+#[derive(Deserialize, schemars::JsonSchema, Default)]
+struct UpdateParams {
+    /// Issue identifier like "ENG-123" or its UUID.
+    issue: String,
+    title: Option<String>,
+    description: Option<String>,
+    priority: Option<i64>,
+    state: Option<String>,
+    /// User id, or "none" to unassign.
+    assignee_id: Option<String>,
+    /// Agent user id, or "none" to clear the delegation.
+    delegate_agent_id: Option<String>,
+    /// Replace the issue's labels with these label ids (see list_labels).
+    label_ids: Option<Vec<String>>,
+    /// Replace the issue's labels, by name or id.
+    labels: Option<Vec<String>>,
+    /// Project name or id, or "none".
+    project: Option<String>,
+    /// Milestone name or id inside the project, or "none".
+    milestone: Option<String>,
+    /// "current", a cycle number, name or id (see list_cycles), or "none".
+    cycle: Option<String>,
+    /// Points on the team's estimate scale, or "none".
+    estimate: Option<NumberOrNone>,
+    /// YYYY-MM-DD or "none".
+    due_date: Option<String>,
+    /// The issue this one is a part of, or "none".
+    parent: Option<String>,
+}
+
+#[derive(Deserialize, schemars::JsonSchema, Default)]
+struct ProjectParams {
+    name: String,
+    summary: Option<String>,
+    /// backlog, planned (default), in_progress, completed or canceled.
+    status: Option<String>,
+    /// Team key or id the project belongs to.
+    team: Option<String>,
+}
+
+#[derive(Deserialize, schemars::JsonSchema, Default)]
+struct InitiativeParams {
+    name: String,
+    summary: Option<String>,
+    description: Option<String>,
+    /// planned (default), proposed, active, completed or canceled.
+    status: Option<String>,
+    /// Project names or ids to include (see list_projects).
+    projects: Option<Vec<String>>,
+    /// Name or id of the initiative this one sits under.
+    parent: Option<String>,
+    /// none (default), urgent, high, medium or low.
+    priority: Option<String>,
+}
+
+#[derive(Deserialize, schemars::JsonSchema, Default)]
+struct InitiativeProjectParams {
+    /// Initiative name or id (see list_initiatives).
+    initiative: String,
+    /// Project name or id.
+    project: String,
+}
+
+#[derive(Deserialize, schemars::JsonSchema, Default)]
+struct MilestoneParams {
+    /// Project name or id.
+    project: String,
+    name: String,
+    description: Option<String>,
+    /// YYYY-MM-DD.
+    target_date: Option<String>,
+}
+
+#[derive(Deserialize, schemars::JsonSchema, Default)]
+struct LabelParams {
+    name: String,
+    /// Hex colour such as "#5b6ee1".
+    color: Option<String>,
+}
+
+/// A request body from the fields that were given.
+fn body_of(pairs: Vec<(&str, Option<String>)>) -> Value {
+    let mut body = json!({});
+    for (k, v) in pairs {
+        if let Some(v) = v {
+            body[k] = json!(v);
+        }
+    }
+    body
+}
+
+#[derive(Deserialize, schemars::JsonSchema, Default)]
+struct CommentParams {
+    /// Issue identifier like "ENG-123" or its UUID.
+    issue: String,
+    /// Comment text.
+    body: String,
+}
+
+#[derive(Deserialize, schemars::JsonSchema, Default)]
+struct MoveParams {
+    /// Issue identifier like "ENG-123" or its UUID.
+    issue: String,
+    /// Target state name (e.g. "In Progress", "Done") or id.
+    state: String,
+}
+
+fn opt_id(v: &Option<String>) -> Option<Value> {
+    v.as_ref().map(|s| {
+        if s.eq_ignore_ascii_case("none") {
+            Value::Null
+        } else {
+            json!(s)
+        }
+    })
+}
+
+#[rmcp::tool_handler(router = Tracklet::all_tools())]
+impl rmcp::ServerHandler for Tracklet {}
+
+impl Tracklet {
+    /// Every tool: filing and planning here, the rest in `tools`.
+    pub(crate) fn all_tools() -> rmcp::handler::server::router::tool::ToolRouter<Tracklet> {
+        Self::tool_router()
+            + Self::more_tools()
+            + Self::planning_tools()
+            + Self::upkeep_tools()
+            + Self::gated_tools()
+    }
+}
+
+#[tool_router(vis = "pub(crate)")]
+impl Tracklet {
+    #[tool(
+        name = "list_teams",
+        description = "List teams with their workflow states (use the state names with move_state / create_issue)."
+    )]
+    async fn list_teams(&self) -> Result<String, ErrorData> {
+        self.call(reqwest::Method::GET, "/api/v1/teams", None, &[])
+            .await
+    }
+
+    #[tool(
+        name = "list_labels",
+        description = "List the labels you can apply to issues (ids and names)."
+    )]
+    async fn list_labels(&self) -> Result<String, ErrorData> {
+        self.call(reqwest::Method::GET, "/api/v1/labels", None, &[])
+            .await
+    }
+
+    #[tool(
+        name = "list_projects",
+        description = "List projects with their status, milestones and issue progress."
+    )]
+    async fn list_projects(&self) -> Result<String, ErrorData> {
+        self.call(reqwest::Method::GET, "/api/v1/projects", None, &[])
+            .await
+    }
+
+    #[tool(name = "create_project", description = "Create a project.")]
+    async fn create_project(
+        &self,
+        Parameters(p): Parameters<ProjectParams>,
+    ) -> Result<String, ErrorData> {
+        let body = body_of(vec![
+            ("name", Some(p.name)),
+            ("summary", p.summary),
+            ("status", p.status),
+            ("team", p.team),
+        ]);
+        self.call(reqwest::Method::POST, "/api/v1/projects", Some(body), &[])
+            .await
+    }
+
+    #[tool(
+        name = "list_initiatives",
+        description = "List initiatives (goals above projects) with their projects, parent, priority, status, health and issue progress."
+    )]
+    async fn list_initiatives(&self) -> Result<String, ErrorData> {
+        self.call(reqwest::Method::GET, "/api/v1/initiatives", None, &[])
+            .await
+    }
+
+    #[tool(
+        name = "create_initiative",
+        description = "Create an initiative, optionally with projects in it."
+    )]
+    async fn create_initiative(
+        &self,
+        Parameters(p): Parameters<InitiativeParams>,
+    ) -> Result<String, ErrorData> {
+        let mut body = body_of(vec![
+            ("name", Some(p.name)),
+            ("summary", p.summary),
+            ("description", p.description),
+            ("status", p.status),
+            ("parent", p.parent),
+            ("priority", p.priority),
+        ]);
+        if let Some(projects) = p.projects {
+            body["projects"] = json!(projects);
+        }
+        self.call(
+            reqwest::Method::POST,
+            "/api/v1/initiatives",
+            Some(body),
+            &[],
+        )
+        .await
+    }
+
+    #[tool(
+        name = "add_project_to_initiative",
+        description = "Put a project in an initiative."
+    )]
+    async fn add_project_to_initiative(
+        &self,
+        Parameters(p): Parameters<InitiativeProjectParams>,
+    ) -> Result<String, ErrorData> {
+        let body = body_of(vec![
+            ("initiative", Some(p.initiative)),
+            ("project", Some(p.project)),
+        ]);
+        self.call(
+            reqwest::Method::POST,
+            "/api/v1/initiatives/projects",
+            Some(body),
+            &[],
+        )
+        .await
+    }
+
+    #[tool(
+        name = "create_milestone",
+        description = "Add a milestone to a project."
+    )]
+    async fn create_milestone(
+        &self,
+        Parameters(p): Parameters<MilestoneParams>,
+    ) -> Result<String, ErrorData> {
+        let body = body_of(vec![
+            ("project", Some(p.project)),
+            ("name", Some(p.name)),
+            ("description", p.description),
+            ("target_date", p.target_date),
+        ]);
+        self.call(reqwest::Method::POST, "/api/v1/milestones", Some(body), &[])
+            .await
+    }
+
+    #[tool(name = "create_label", description = "Create a workspace label.")]
+    async fn create_label(
+        &self,
+        Parameters(p): Parameters<LabelParams>,
+    ) -> Result<String, ErrorData> {
+        let body = body_of(vec![("name", Some(p.name)), ("color", p.color)]);
+        self.call(reqwest::Method::POST, "/api/v1/labels/new", Some(body), &[])
+            .await
+    }
+
+    #[tool(
+        name = "search_issues",
+        description = "Search issues that are not archived by text (title, description, comments), state, team, assignee, project, label or cycle. Returns identifiers, titles, states, priorities and what each belongs to; use get_issue for a description."
+    )]
+    async fn search_issues(
+        &self,
+        Parameters(p): Parameters<SearchParams>,
+    ) -> Result<String, ErrorData> {
+        let mut q = vec![("brief", "true".to_string())];
+        if let Some(v) = p.project {
+            q.push(("project", v));
+        }
+        if let Some(v) = p.label {
+            q.push(("label", v));
+        }
+        if let Some(v) = p.cycle {
+            q.push(("cycle", v));
+        }
+        if let Some(v) = p.open {
+            q.push(("open", v.to_string()));
+        }
+        if let Some(v) = p.query {
+            q.push(("q", v));
+        }
+        if let Some(v) = p.state {
+            q.push(("state", v));
+        }
+        if let Some(v) = p.team {
+            q.push(("team", v));
+        }
+        if let Some(v) = p.assignee_id {
+            q.push(("assignee", v));
+        }
+        if let Some(v) = p.limit {
+            q.push(("limit", v.to_string()));
+        }
+        self.call(reqwest::Method::GET, "/api/v1/issues", None, &q)
+            .await
+    }
+
+    #[tool(
+        name = "get_issue",
+        description = "Get one issue with its description and comments (markdown), relations and files."
+    )]
+    async fn get_issue(&self, Parameters(p): Parameters<IssueRef>) -> Result<String, ErrorData> {
+        self.call(
+            reqwest::Method::GET,
+            &format!("/api/v1/issues/{}", segment(&p.issue)),
+            None,
+            &[],
+        )
+        .await
+    }
+
+    #[tool(
+        name = "create_issue",
+        description = "Create an issue; the description is markdown. It appears live in every connected client."
+    )]
+    async fn create_issue(
+        &self,
+        Parameters(p): Parameters<CreateParams>,
+    ) -> Result<String, ErrorData> {
+        let mut body = json!({ "team": p.team, "title": p.title });
+        for (k, v) in [
+            ("description", p.description.map(Value::from)),
+            ("priority", p.priority.map(Value::from)),
+            ("state", p.state.map(Value::from)),
+            ("assignee_id", opt_id(&p.assignee_id)),
+            ("delegate_agent_id", opt_id(&p.delegate_agent_id)),
+            ("project", p.project.map(Value::from)),
+            ("milestone", p.milestone.map(Value::from)),
+            ("labels", p.labels.map(Value::from)),
+            ("estimate", p.estimate.map(Value::from)),
+            ("due_date", p.due_date.map(Value::from)),
+            ("parent", p.parent.map(Value::from)),
+            ("cycle", p.cycle.map(Value::from)),
+        ] {
+            if let Some(v) = v.filter(|v| !v.is_null()) {
+                body[k] = v;
+            }
+        }
+        self.call(reqwest::Method::POST, "/api/v1/issues", Some(body), &[])
+            .await
+    }
+
+    #[tool(
+        name = "update_issue",
+        description = "Update fields of an issue: title, markdown description, priority, state, assignee, delegate, labels, project, milestone, cycle, estimate, due date or parent."
+    )]
+    async fn update_issue(
+        &self,
+        Parameters(p): Parameters<UpdateParams>,
+    ) -> Result<String, ErrorData> {
+        let mut body = json!({});
+        for (k, v) in [
+            ("title", p.title.map(Value::from)),
+            ("description", p.description.map(Value::from)),
+            ("priority", p.priority.map(Value::from)),
+            ("state", p.state.map(Value::from)),
+            ("assignee_id", opt_id(&p.assignee_id)),
+            ("delegate_agent_id", opt_id(&p.delegate_agent_id)),
+            ("label_ids", p.label_ids.map(Value::from)),
+            ("labels", p.labels.map(Value::from)),
+            ("project", p.project.map(Value::from)),
+            ("milestone", p.milestone.map(Value::from)),
+            ("cycle", p.cycle.map(Value::from)),
+            ("estimate", p.estimate.as_ref().map(given)),
+            ("due_date", p.due_date.map(Value::from)),
+            ("parent", p.parent.map(Value::from)),
+        ] {
+            if let Some(v) = v {
+                body[k] = v;
+            }
+        }
+        self.call(
+            reqwest::Method::PATCH,
+            &format!("/api/v1/issues/{}", segment(&p.issue)),
+            Some(body),
+            &[],
+        )
+        .await
+    }
+
+    #[tool(
+        name = "comment",
+        description = "Add a markdown comment to an issue. The comment is attributed to this agent."
+    )]
+    async fn comment(&self, Parameters(p): Parameters<CommentParams>) -> Result<String, ErrorData> {
+        self.call(
+            reqwest::Method::POST,
+            &format!("/api/v1/issues/{}/comments", segment(&p.issue)),
+            Some(json!({ "body": p.body })),
+            &[],
+        )
+        .await
+    }
+
+    #[tool(
+        name = "list_my_delegated_issues",
+        description = "List the open issues delegated to this agent."
+    )]
+    async fn list_my_delegated_issues(&self) -> Result<String, ErrorData> {
+        self.call(reqwest::Method::GET, "/api/v1/me/delegated", None, &[])
+            .await
+    }
+
+    #[tool(
+        name = "move_state",
+        description = "Move an issue to another workflow state by name, e.g. \"In Progress\" or \"Done\"."
+    )]
+    async fn move_state(&self, Parameters(p): Parameters<MoveParams>) -> Result<String, ErrorData> {
+        self.call(
+            reqwest::Method::POST,
+            &format!("/api/v1/issues/{}/state", segment(&p.issue)),
+            Some(json!({ "state": p.state })),
+            &[],
+        )
+        .await
+    }
+}
