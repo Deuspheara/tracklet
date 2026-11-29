@@ -1,0 +1,4 @@
+{"meta":{"route":"team","fixture":"list-ref","theme":"dark","size":"1440x900"}}
+{"t_ms":300,"op":"move","to":"row-2","dur_ms":200}
+{"t_ms":700,"op":"key","key":"cmd-alt-l"}
+{"t_ms":6200,"op":"wait"}

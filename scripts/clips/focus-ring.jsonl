@@ -1,0 +1,8 @@
+{"meta":{"route":"issue","fixture":"detail-ref","theme":"dark","size":"1440x900"}}
+{"t_ms":300,"op":"click","to":"1000,400"}
+{"t_ms":700,"op":"key","key":"tab"}
+{"t_ms":1100,"op":"key","key":"tab"}
+{"t_ms":1500,"op":"key","key":"tab"}
+{"t_ms":1900,"op":"key","key":"shift-tab"}
+{"t_ms":2500,"op":"click","to":"1325,64"}
+{"t_ms":3200,"op":"wait"}

@@ -1,0 +1,14 @@
+{"meta":{"route":"project-detail","fixture":"default","theme":"dark","size":"1440x900"}}
+{"t_ms":400,"op":"click","to":"tab-issues"}
+{"t_ms":1100,"op":"click","to":"tab-overview"}
+{"t_ms":1800,"op":"click","to":"1412,60"}
+{"t_ms":2500,"op":"click","to":"1412,60"}
+{"t_ms":3200,"op":"key","key":"g"}
+{"t_ms":3260,"op":"key","key":"c"}
+{"t_ms":3900,"op":"click","to":"600,100"}
+{"t_ms":4600,"op":"click","to":"600,100"}
+{"t_ms":5300,"op":"key","key":"cmd-k"}
+{"t_ms":5900,"op":"type","text":"statu","dt_ms":120}
+{"t_ms":7000,"op":"key","key":"escape"}
+{"t_ms":7300,"op":"key","key":"escape"}
+{"t_ms":7900,"op":"wait"}
