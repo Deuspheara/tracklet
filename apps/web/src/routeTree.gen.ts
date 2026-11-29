@@ -36,6 +36,7 @@ import { Route as SlugIssueIdentifierRouteImport } from './routes/$slug/issue.$i
 import { Route as SlugProjectIdRouteImport } from './routes/$slug/project.$id'
 import { Route as SlugSettingsIndexRouteImport } from './routes/$slug/settings.index'
 import { Route as SlugSettingsAgentsRouteImport } from './routes/$slug/settings.agents'
+import { Route as SlugSettingsBillingRouteImport } from './routes/$slug/settings.billing'
 import { Route as SlugSettingsConnectRouteImport } from './routes/$slug/settings.connect'
 import { Route as SlugSettingsGithubRouteImport } from './routes/$slug/settings.github'
 import { Route as SlugSettingsImportRouteImport } from './routes/$slug/settings.import'
@@ -192,6 +193,11 @@ const SlugSettingsAgentsRoute = SlugSettingsAgentsRouteImport.update({
   path: '/settings/agents',
   getParentRoute: () => SlugRouteRoute,
 } as any)
+const SlugSettingsBillingRoute = SlugSettingsBillingRouteImport.update({
+  id: '/settings/billing',
+  path: '/settings/billing',
+  getParentRoute: () => SlugRouteRoute,
+} as any)
 const SlugSettingsConnectRoute = SlugSettingsConnectRouteImport.update({
   id: '/settings/connect',
   path: '/settings/connect',
@@ -321,6 +327,7 @@ export interface FileRoutesByFullPath {
   '/$slug/issue/$identifier': typeof SlugIssueIdentifierRoute
   '/$slug/project/$id': typeof SlugProjectIdRoute
   '/$slug/settings/agents': typeof SlugSettingsAgentsRoute
+  '/$slug/settings/billing': typeof SlugSettingsBillingRoute
   '/$slug/settings/connect': typeof SlugSettingsConnectRoute
   '/$slug/settings/github': typeof SlugSettingsGithubRoute
   '/$slug/settings/import': typeof SlugSettingsImportRoute
@@ -370,6 +377,7 @@ export interface FileRoutesByTo {
   '/$slug/issue/$identifier': typeof SlugIssueIdentifierRoute
   '/$slug/project/$id': typeof SlugProjectIdRoute
   '/$slug/settings/agents': typeof SlugSettingsAgentsRoute
+  '/$slug/settings/billing': typeof SlugSettingsBillingRoute
   '/$slug/settings/connect': typeof SlugSettingsConnectRoute
   '/$slug/settings/github': typeof SlugSettingsGithubRoute
   '/$slug/settings/import': typeof SlugSettingsImportRoute
@@ -420,6 +428,7 @@ export interface FileRoutesById {
   '/$slug/issue/$identifier': typeof SlugIssueIdentifierRoute
   '/$slug/project/$id': typeof SlugProjectIdRoute
   '/$slug/settings/agents': typeof SlugSettingsAgentsRoute
+  '/$slug/settings/billing': typeof SlugSettingsBillingRoute
   '/$slug/settings/connect': typeof SlugSettingsConnectRoute
   '/$slug/settings/github': typeof SlugSettingsGithubRoute
   '/$slug/settings/import': typeof SlugSettingsImportRoute
@@ -471,6 +480,7 @@ export interface FileRouteTypes {
     | '/$slug/issue/$identifier'
     | '/$slug/project/$id'
     | '/$slug/settings/agents'
+    | '/$slug/settings/billing'
     | '/$slug/settings/connect'
     | '/$slug/settings/github'
     | '/$slug/settings/import'
@@ -520,6 +530,7 @@ export interface FileRouteTypes {
     | '/$slug/issue/$identifier'
     | '/$slug/project/$id'
     | '/$slug/settings/agents'
+    | '/$slug/settings/billing'
     | '/$slug/settings/connect'
     | '/$slug/settings/github'
     | '/$slug/settings/import'
@@ -569,6 +580,7 @@ export interface FileRouteTypes {
     | '/$slug/issue/$identifier'
     | '/$slug/project/$id'
     | '/$slug/settings/agents'
+    | '/$slug/settings/billing'
     | '/$slug/settings/connect'
     | '/$slug/settings/github'
     | '/$slug/settings/import'
@@ -793,6 +805,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SlugSettingsAgentsRouteImport
       parentRoute: typeof SlugRouteRoute
     }
+    '/$slug/settings/billing': {
+      id: '/$slug/settings/billing'
+      path: '/settings/billing'
+      fullPath: '/$slug/settings/billing'
+      preLoaderRoute: typeof SlugSettingsBillingRouteImport
+      parentRoute: typeof SlugRouteRoute
+    }
     '/$slug/settings/connect': {
       id: '/$slug/settings/connect'
       path: '/settings/connect'
@@ -956,6 +975,7 @@ interface SlugRouteRouteChildren {
   SlugIssueIdentifierRoute: typeof SlugIssueIdentifierRoute
   SlugProjectIdRoute: typeof SlugProjectIdRoute
   SlugSettingsAgentsRoute: typeof SlugSettingsAgentsRoute
+  SlugSettingsBillingRoute: typeof SlugSettingsBillingRoute
   SlugSettingsConnectRoute: typeof SlugSettingsConnectRoute
   SlugSettingsGithubRoute: typeof SlugSettingsGithubRoute
   SlugSettingsImportRoute: typeof SlugSettingsImportRoute
@@ -999,6 +1019,7 @@ const SlugRouteRouteChildren: SlugRouteRouteChildren = {
   SlugIssueIdentifierRoute: SlugIssueIdentifierRoute,
   SlugProjectIdRoute: SlugProjectIdRoute,
   SlugSettingsAgentsRoute: SlugSettingsAgentsRoute,
+  SlugSettingsBillingRoute: SlugSettingsBillingRoute,
   SlugSettingsConnectRoute: SlugSettingsConnectRoute,
   SlugSettingsGithubRoute: SlugSettingsGithubRoute,
   SlugSettingsImportRoute: SlugSettingsImportRoute,
