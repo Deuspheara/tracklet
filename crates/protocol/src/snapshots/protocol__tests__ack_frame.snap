@@ -1,0 +1,5 @@
+---
+source: crates/protocol/src/tests.rs
+expression: "hex(&rmp_serde::to_vec_named(&ServerMsg::Ack\n{ tx_id: id(9), sync_id: 7 }).unwrap())"
+---
+81a341636b82a574785f6964c41000000000000000000000000000000009a773796e635f696407
