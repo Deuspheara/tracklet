@@ -1,0 +1,237 @@
+/// An issue's activity: recorded changes, comments, reactions and the comment bar.
+
+@preconcurrency import Shared
+import SwiftUI
+
+struct FeedEntry: View {
+    let item: any FeedItem
+    let directory: Directory
+    /// Another entry follows on the line that joins the changes.
+    let joined: Bool
+    let model: IssuePageViewModel
+
+    var body: some View {
+        switch onEnum(of: item) {
+        case .created(let created):
+            Event(
+                words: "\(directory.person(id: created.by)?.name ?? "Someone") created the issue",
+                at: created.at,
+                joined: joined
+            )
+        case .event(let event):
+            Event(
+                words: "\(event.activity.actorName) \(Times.shared.described(change: event.activity))",
+                at: event.activity.createdAt,
+                joined: joined
+            )
+        case .thread(let thread):
+            Thread(thread: thread, directory: directory, model: model)
+        }
+    }
+}
+
+/// A recorded change, on the line that joins the changes.
+private struct Event: View {
+    let words: String
+    let at: Int64
+    let joined: Bool
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(spacing: 4) {
+                Circle()
+                    .stroke(Palette.textTertiary, lineWidth: 1.5)
+                    .frame(width: 9, height: 9)
+                    .padding(.top, 5)
+                if joined { Rectangle().fill(Palette.borderStrong).frame(width: 1) }
+            }
+            .frame(width: 12)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(words).font(.subheadline)
+                Text(Times.shared.ago(at: at)).font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(.bottom, 16)
+            Spacer(minLength: 0)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct Thread: View {
+    let thread: FeedItemThread
+    let directory: Directory
+    let model: IssuePageViewModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Said(comment: thread.comment, directory: directory, model: model)
+            ForEach(thread.replies) { reply in
+                Said(comment: reply, directory: directory, model: model).padding(.leading, 32)
+            }
+            if !thread.comment.pending {
+                Button("Reply") { model.reply(to: thread.comment) }
+                    .font(.subheadline)
+                    .tint(.secondary)
+                    .frame(minHeight: 32)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.input, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.borderSubtle))
+        .padding(.bottom, 16)
+    }
+}
+
+private struct Said: View {
+    let comment: Comment
+    let directory: Directory
+    let model: IssuePageViewModel
+
+    var body: some View {
+        let author = directory.person(id: comment.authorId)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                if let author { Avatar(person: author, size: 22) }
+                Text(author?.name ?? "Someone").font(.subheadline.weight(.medium))
+                Text(Times.shared.ago(at: comment.createdAt)).font(.caption).foregroundStyle(.secondary)
+                if comment.pending { WaitingMark() }
+                if comment.authorId == directory.myId && !comment.pending {
+                    Spacer()
+                    Menu {
+                        Button("Edit comment", systemImage: "pencil") { model.rewriteComment(comment: comment) }
+                        Button("Delete comment", systemImage: "trash", role: .destructive) {
+                            model.open(overlay: OverlayDeleteComment(id: comment.id))
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .foregroundStyle(.secondary)
+                            .frame(width: 36, height: 28)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Comment actions")
+                }
+            }
+            RichText(lines: comment.lines, font: .subheadline)
+            if !comment.pending {
+                Reactions(reactions: comment.reactions) { model.react(commentId: comment.id, emoji: $0) } add: {
+                    model.open(overlay: OverlayReaction(commentId: comment.id))
+                }
+            }
+        }
+    }
+}
+
+/// The reactions on something, and the button that adds one.
+struct Reactions: View {
+    let reactions: [Reaction]
+    let toggle: (String) -> Void
+    let add: () -> Void
+
+    var body: some View {
+        Flow {
+            ForEach(reactions, id: \.emoji) { reaction in
+                Button {
+                    toggle(reaction.emoji)
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(reaction.emoji).font(.subheadline)
+                        Text("\(reaction.count)").font(.caption).foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 32)
+                    .background(
+                        reaction.mine ? Palette.accent.opacity(0.16) : Palette.controlActive,
+                        in: Capsule()
+                    )
+                    .overlay(Capsule().stroke(reaction.mine ? Palette.accent : Palette.borderSubtle))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(reaction.emoji) \(reaction.count)")
+                .accessibilityAddTraits(reaction.mine ? .isSelected : [])
+            }
+            Button(action: add) {
+                Image(systemName: "face.smiling")
+                    .foregroundStyle(.secondary)
+                    .frame(width: 32, height: 32)
+                    .overlay(Circle().stroke(Palette.borderSubtle))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Add reaction")
+        }
+    }
+}
+
+/// The comment bar: a floating field, with the send button once there is something to send.
+struct CommentBar: View {
+    let doing: Doing
+    let directory: Directory
+    let model: IssuePageViewModel
+    @State private var words = ""
+    @State private var chosen: TextSelection?
+    @FocusState private var typing: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if doing.rewriting != nil {
+                context("Editing your comment", stop: "Stop editing") { model.rewriteComment(comment: nil) }
+            }
+            if let answered = doing.replyTo {
+                context(
+                    "Replying to \(directory.person(id: answered.authorId)?.name ?? "a comment")",
+                    stop: "Stop replying"
+                ) { model.reply(to: nil) }
+            }
+            MentionChoices(text: $words, chosen: $chosen, people: directory.people) { model.mention(person: $0) }
+            HStack(alignment: .bottom, spacing: 8) {
+                TextField(
+                    doing.replyTo == nil ? "Comment" : "Reply",
+                    text: $words,
+                    selection: $chosen,
+                    axis: .vertical
+                )
+                .lineLimit(1...6)
+                .remeasuredWithTextSize()
+                .focused($typing)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 12)
+                .glassPanel(cornerRadius: 24)
+                if !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Button {
+                        model.writeComment(words: words)
+                        model.send()
+                        // Cleared here at once, not when the state says so.
+                        words = ""
+                        chosen = nil
+                    } label: {
+                        Image(systemName: "arrow.up")
+                            .fontWeight(.semibold)
+                            .frame(width: 46, height: 46)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .glassPanel(cornerRadius: 23)
+                    .accessibilityLabel("Send comment")
+                }
+            }
+        }
+        .typed($words, kept: doing.comment) { model.writeComment(words: $0) }
+        .onChange(of: doing.replyTo?.id) { _, now in if now != nil { typing = true } }
+        .onChange(of: doing.rewriting?.id) { _, now in if now != nil { typing = true } }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
+    private func context(_ words: String, stop: String, action: @escaping () -> Void) -> some View {
+        HStack {
+            Text(words).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+            Spacer()
+            Button(stop, systemImage: "xmark", action: action).labelStyle(.iconOnly).tint(.secondary)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .glassPanel(cornerRadius: 18)
+    }
+}

@@ -1,0 +1,255 @@
+/** What each page of the settings lists. */
+package app.tavren.tracklet.feature.settings
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import app.tavren.tracklet.designsystem.LocalWallClock
+import app.tavren.tracklet.designsystem.ScreenLoading
+import app.tavren.tracklet.designsystem.Space
+import app.tavren.tracklet.designsystem.Tracklet
+import app.tavren.tracklet.designsystem.WordButton
+import app.tavren.tracklet.designsystem.bottomClearance
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.model.Device
+import app.tavren.tracklet.model.PushStatus
+import app.tavren.tracklet.presentation.ago
+import app.tavren.tracklet.presentation.message
+import app.tavren.tracklet.presentation.noticeChoices
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+@Composable
+private fun Page(content: LazyListScope.() -> Unit) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomClearance()), content = content)
+}
+
+private fun LazyListScope.failure(state: SettingsState) {
+    val failure = state.failure ?: return
+    item(key = "failure") {
+        Text(
+            failure.message(),
+            style = Tracklet.type.secondary,
+            color = Tracklet.colors.danger,
+            modifier = Modifier.padding(Space.screen)
+        )
+    }
+}
+
+private fun LazyListScope.note(key: String, words: String) {
+    item(key = key) {
+        Text(
+            words,
+            style = Tracklet.type.caption,
+            color = Tracklet.colors.textTertiary,
+            modifier = Modifier.padding(horizontal = Space.screen, vertical = Space.sm)
+        )
+    }
+}
+
+/** What is awaited from the server. */
+private fun LazyListScope.waiting(key: String) {
+    item(key = key) {
+        Box(Modifier.fillMaxWidth().padding(Space.xxl), contentAlignment = Alignment.Center) { ScreenLoading() }
+    }
+}
+
+@Composable
+internal fun MainPage(state: SettingsState, actions: SettingsActions) {
+    val signed = state.signed
+    Page {
+        item(key = "account") { Account(signed.name, signed.email) }
+        divider("account")
+        item(key = "workspace") {
+            val several = signed.workspaces.size > 1
+            ValueRow(
+                "Workspace",
+                signed.workspace?.name.orEmpty(),
+                Trail.Choice.takeIf { several },
+                onClick = { actions.pick(SettingsPicker.Workspace) }.takeIf { several }
+            )
+        }
+        divider("workspace")
+        item(key = "notifications") {
+            val mailed = when (state.mail?.enabled) {
+                true -> "Email on"
+                false -> "Email off"
+                null -> ""
+            }
+            ValueRow("Notifications", mailed, Trail.Deeper) { actions.go(SettingsPage.Notifications) }
+        }
+        item(key = "display") {
+            ValueRow("Display", state.theme.label(), Trail.Choice) { actions.pick(SettingsPicker.Display) }
+        }
+        item(key = "devices") {
+            ValueRow("Signed-in devices", "", Trail.Deeper) { actions.go(SettingsPage.Devices) }
+        }
+        divider("devices")
+        signed.webAddress?.let { address ->
+            item(key = "web") { ValueRow("Open in the browser", "", Trail.Away) { actions.browse(address) } }
+        }
+        item(key = "support") {
+            ValueRow("Help and support", "", Trail.Away) { actions.browse(signed.supportAddress) }
+        }
+        item(key = "privacy") {
+            ValueRow("Privacy policy", "", Trail.Away) { actions.browse(signed.privacyAddress) }
+        }
+        item(key = "licences") { ValueRow("Licences", "", Trail.Deeper) { actions.go(SettingsPage.Licences) } }
+        divider("licences")
+        item(key = "sign-out") {
+            val label = when (state.waiting) {
+                0 -> "Log out"
+                1 -> "Log out and lose 1 unsent change"
+                else -> "Log out and lose ${state.waiting} unsent changes"
+            }
+            DangerRow(label, TrackletIcons.LogOut, actions.signOut)
+        }
+        failure(state)
+        item(key = "version") {
+            Text(
+                "Tracklet ${signed.version}\n${signed.server.substringAfter("://")}",
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textTertiary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(Space.xxl)
+            )
+        }
+    }
+}
+
+/** What this phone is told at once, on a server that pushes. */
+private fun LazyListScope.phone(state: SettingsState, actions: SettingsActions) {
+    if (state.push == PushStatus.Unavailable) return
+    note("phone", "On this phone")
+    when (state.push) {
+        PushStatus.Unasked -> item(key = "push-off") {
+            ValueRow("Push notifications", "Turn on", Trail.Deeper, actions.turnOnPush)
+        }
+
+        PushStatus.Denied -> note("denied", "Notifications are turned off in the phone's settings.")
+
+        else -> {
+            val pushed = state.pushed
+            if (pushed == null) {
+                waiting("push-loading")
+            } else {
+                items(noticeChoices, key = { "push-${it.kind.name}" }) { choice ->
+                    SwitchRow(choice.title, "", pushed.pushes(choice.kind)) {
+                        actions.pushed(pushed.toggled(choice.kind))
+                    }
+                }
+            }
+        }
+    }
+    divider("phone")
+}
+
+/** The mail choices are the web's: what arrives in the inbox that is also mailed. */
+@Composable
+internal fun NotificationsPage(state: SettingsState, actions: SettingsActions) {
+    Page {
+        phone(state, actions)
+        val mail = state.mail
+        if (mail == null) {
+            val failure = state.failure
+            if (failure == null) waiting("loading") else note("loading", failure.message())
+            return@Page
+        }
+        if (state.push != PushStatus.Unavailable) note("by-mail", "By email")
+        note("intro", "Everything arrives in your inbox. Choose what is also mailed to you.")
+        item(key = "enabled") {
+            SwitchRow("Email notifications", state.signed.email, mail.enabled) {
+                actions.mail(mail.copy(enabled = it))
+            }
+        }
+        item(key = "digest") {
+            SwitchRow(
+                "Gather into digests",
+                "Fewer mails, sent after a while; the less urgent wait longer.",
+                mail.digest,
+                enabled = mail.enabled
+            ) { actions.mail(mail.copy(digest = it)) }
+        }
+        divider("digest")
+        note("kinds", "What to mail")
+        items(noticeChoices, key = { it.kind.name }) { (kind, title, detail) ->
+            SwitchRow(title, detail, mail.mails(kind), enabled = mail.enabled) { actions.mail(mail.toggled(kind)) }
+        }
+        failure(state)
+    }
+}
+
+@Composable
+internal fun DevicesPage(state: SettingsState, actions: SettingsActions) {
+    val now = LocalWallClock.current.now()
+    Page {
+        val devices = state.devices
+        if (devices == null) {
+            val failure = state.failure
+            if (failure == null) waiting("loading") else note("loading", failure.message())
+            if (state.failure != null) {
+                item(key = "again") { WordButton("Try again", actions.loadDevices) }
+            }
+            return@Page
+        }
+        items(devices, key = { it.id }) { device -> DeviceRow(device, now) { actions.signOutDevice(device) } }
+        failure(state)
+    }
+}
+
+internal fun Device.title(): String = name.ifEmpty { "Browser or desktop" }
+
+/** The list a build writes among the app's assets (`apps/mobile/licences/README.md`). */
+private const val LICENCES = "licences.json"
+
+/** What the app is built with, and under which terms. */
+@Composable
+internal fun LicencesPage(state: SettingsState, actions: SettingsActions) {
+    val assets = LocalContext.current.assets
+    LaunchedEffect(assets) {
+        val list = withContext(Dispatchers.IO) {
+            runCatching { assets.open(LICENCES).bufferedReader().use { it.readText() } }.getOrNull()
+        }
+        list?.let(actions.licencesRead)
+    }
+    Page {
+        items(state.licences.libraries) { library ->
+            TwoLineRow(library.name, library.licence) { actions.read(library) }
+        }
+    }
+}
+
+/** One licence, whole, with what it covers. */
+@Composable
+internal fun LicencePage(state: SettingsState) {
+    val library = state.licence ?: return
+    Page {
+        note(
+            "licence",
+            listOf(library.licence, library.parts.joinToString()).filter {
+                it.isNotEmpty()
+            }.joinToString("\n")
+        )
+        // A paragraph at a time: some of these run to many screens.
+        items(state.licences.textOf(library).split("\n\n")) { paragraph ->
+            Text(
+                paragraph,
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.text,
+                modifier = Modifier.padding(horizontal = Space.screen, vertical = Space.xs)
+            )
+        }
+    }
+}

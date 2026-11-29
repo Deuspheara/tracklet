@@ -1,0 +1,6 @@
+# What ships without being a dependency of its own: name, licence, file in `bundled/`, and the
+# dependency (group:artifact, or its beginning) that brings it. `*` ships with every build.
+Lucide icons	ISC	lucide.txt	*
+SQLite	Public domain	sqlite.txt	androidx.sqlite:sqlite-bundled
+ThreeTen-Backport, in the Kotlin standard library	BSD-3-Clause	kotlin-threetenbp.txt	org.jetbrains.kotlin:kotlin-stdlib
+Boost, in the Kotlin standard library and runtime	BSL-1.0	kotlin-boost.txt	org.jetbrains.kotlin:kotlin-stdlib

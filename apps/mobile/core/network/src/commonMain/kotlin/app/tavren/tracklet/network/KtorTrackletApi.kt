@@ -1,0 +1,686 @@
+package app.tavren.tracklet.network
+
+import app.tavren.tracklet.model.AppInfo
+import app.tavren.tracklet.model.Description
+import app.tavren.tracklet.model.Device
+import app.tavren.tracklet.model.Diagram
+import app.tavren.tracklet.model.Directory
+import app.tavren.tracklet.model.Failure
+import app.tavren.tracklet.model.Favorite
+import app.tavren.tracklet.model.Inbox
+import app.tavren.tracklet.model.Issue
+import app.tavren.tracklet.model.IssueDetail
+import app.tavren.tracklet.model.IssueEdit
+import app.tavren.tracklet.model.IssuePage
+import app.tavren.tracklet.model.IssueQuery
+import app.tavren.tracklet.model.Line
+import app.tavren.tracklet.model.LiveEvent
+import app.tavren.tracklet.model.MailPrefs
+import app.tavren.tracklet.model.Milestone
+import app.tavren.tracklet.model.NewAttachment
+import app.tavren.tracklet.model.NewIssue
+import app.tavren.tracklet.model.ProjectInfo
+import app.tavren.tracklet.model.ProjectUpdate
+import app.tavren.tracklet.model.PushPlatform
+import app.tavren.tracklet.model.PushPrefs
+import app.tavren.tracklet.model.RelationKind
+import app.tavren.tracklet.model.Reminder
+import app.tavren.tracklet.model.SavedView
+import app.tavren.tracklet.model.Session
+import app.tavren.tracklet.model.Shortcuts
+import app.tavren.tracklet.model.SignInOptions
+import app.tavren.tracklet.model.TrackletException
+import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
+import io.ktor.client.call.body
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.HttpRequestRetry
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.HttpTimeoutConfig
+import io.ktor.client.plugins.compression.ContentEncoding
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.plugins.timeout
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.delete
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.parameter
+import io.ktor.client.request.patch
+import io.ktor.client.request.post
+import io.ktor.client.request.prepareGet
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import io.ktor.http.setCookie
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.utils.io.readUTF8Line
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.put
+
+/** Marks requests as the app's own; the server refuses writes without it. */
+private const val APP_HEADER = "x-tracklet-web"
+
+private const val COOKIE = "tl_session"
+
+/** How a session the server made for an installed app begins; it is sent as a bearer token. */
+private const val TOKEN_PREFIX = "app_"
+
+private const val CLIENT_HEADER = "x-tracklet-client"
+
+private const val LAST_EVENT_HEADER = "Last-Event-ID"
+
+/** Three of the server's keep-alives, which come every 15 seconds. */
+private const val STREAM_SILENCE_MILLIS = 45_000L
+
+private val REDIRECTS = 300..399
+
+private const val READ_RETRIES = 2
+
+private const val FIRST_RETRY_MILLIS = 300L
+
+private const val LONGEST_RETRY_MILLIS = 2_000L
+
+/** Answers of a server being restarted or briefly overloaded. */
+private val passing =
+    setOf(HttpStatusCode.BadGateway, HttpStatusCode.ServiceUnavailable, HttpStatusCode.GatewayTimeout)
+
+private const val KEY_HEADER = "Idempotency-Key"
+
+/**
+ * [TrackletApi] over Ktor. The session is held here and nowhere else, so that the app decides where
+ * it is kept: a token of its own, or the browser app's cookie from a server that has no tokens yet.
+ *
+ * `engine` is the platform's when absent. `system` is the platform's name as the server knows it.
+ */
+class KtorTrackletApi(
+    private val info: AppInfo,
+    private val engine: HttpClientEngine? = null,
+    private val system: String = appName
+) : TrackletApi {
+    private var server = ""
+    private var client = newClient()
+
+    /** For addresses that carry their own permission: no session, and as long as a file takes. */
+    private val storage: HttpClient by lazy {
+        val config: HttpClientConfig<*>.() -> Unit = {
+            expectSuccess = false
+            followRedirects = false
+            install(HttpTimeout) {
+                connectTimeoutMillis = 10_000
+                socketTimeoutMillis = STREAM_SILENCE_MILLIS
+            }
+        }
+        engine?.let { HttpClient(it, config) } ?: platformClient(config)
+    }
+    override var sessionSecret: String? = null
+        private set
+    private val outdated = MutableStateFlow(false)
+    override val updateRequired = outdated.asStateFlow()
+
+    override fun connect(server: String) {
+        val normalized = server.trim().trimEnd('/')
+        if (normalized == this.server) return
+        client.close()
+        client = newClient()
+        sessionSecret = null
+        outdated.value = false
+        this.server = normalized
+    }
+
+    override fun resume(secret: String?) {
+        sessionSecret = secret
+    }
+
+    override suspend fun signInOptions(): SignInOptions = call {
+        get(url("auth/options"))
+    }.read<AuthOptionsAnswer>().let { SignInOptions(it.devSignIn, it.digitCodes) }
+
+    override suspend fun requestCode(email: String) {
+        call { post(url("auth/email")) { json(CodeMailBody(email, system)) } }
+    }
+
+    override suspend fun verifyCode(email: String, code: String): Session = signIn {
+        post(url("auth/verify")) { json(CodeBody(email, code, info.device)) }
+    }
+
+    override suspend fun linkOwner(token: String): String = call {
+        post(url("auth/peek")) { json(LinkBody(token)) }
+    }.read<LinkOwnerAnswer>().email
+
+    override suspend fun followLink(token: String): Session = signIn {
+        post(url("auth/link")) { json(LinkBody(token, info.device)) }
+    }
+
+    override suspend fun session(): Session = call {
+        get(url("session"))
+    }.read<SessionAnswer>().toModel()
+
+    override suspend fun devSignIn(email: String): Session = signIn {
+        post(url("auth/dev")) { json(EmailBody(email, info.device)) }
+    }
+
+    override suspend fun signOut() {
+        call { post(url("auth/sign-out")) }
+        sessionSecret = null
+    }
+
+    override suspend fun devices(): List<Device> = call {
+        get(url("devices"))
+    }.read<List<DeviceDto>>().map { it.toModel() }
+
+    override suspend fun signOutDevice(id: String) {
+        call { delete(url("devices/$id")) }
+    }
+
+    override fun events(workspace: String, after: Long?): Flow<LiveEvent> = channelFlow {
+        reaching {
+            client.prepareGet(url("workspaces/$workspace/events")) {
+                header(HttpHeaders.Accept, ContentType.Text.EventStream)
+                after?.let { header(LAST_EVENT_HEADER, it) }
+                // Open for as long as it is wanted; a stream gone silent is a lost one.
+                timeout {
+                    requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                    socketTimeoutMillis = STREAM_SILENCE_MILLIS
+                }
+            }.execute { response ->
+                heard(response)
+                if (!response.status.isSuccess()) throw TrackletException(failureOf(response))
+                val lines = EventLines()
+                val body = response.bodyAsChannel()
+                while (true) {
+                    val line = body.readUTF8Line() ?: break
+                    lines.read(line)?.let { send(it) }
+                }
+            }
+        }
+    }
+
+    override suspend fun directory(workspace: String): Directory = call {
+        get(url("workspaces/$workspace/directory"))
+    }.read<DirectoryAnswer>().toModel()
+
+    override suspend fun issues(workspace: String, query: IssueQuery, cursor: String?): IssuePage = call {
+        get(url("workspaces/$workspace/issues")) {
+            parameter("assignee", query.assignee)
+            parameter("creator", query.creator)
+            if (query.subscribed) parameter("subscribed", true)
+            parameter("team", query.team)
+            parameter("project", query.project)
+            parameter("q", query.text)
+            parameter("display", query.view.parameter())
+            // A saved view says itself what it lists; some of what it says is about today.
+            val saved = query.saved
+            parameter("filter", saved?.json ?: query.filter.parameter())
+            if (saved != null) parameter("today", today())
+            parameter("cursor", cursor)
+        }
+    }.read<IssuePageAnswer>().toModel()
+
+    override suspend fun issue(workspace: String, name: String): IssueDetail = call {
+        get(url("workspaces/$workspace/issues/$name"))
+    }.read<IssueDetailAnswer>().toModel()
+
+    override suspend fun createIssue(workspace: String, issue: NewIssue, key: String): Issue = call {
+        post(url("workspaces/$workspace/issues")) { write(key, issue.toBody()) }
+    }.read<IssueDto>().toModel()
+
+    override suspend fun editIssue(workspace: String, issueId: String, edit: IssueEdit, key: String): Issue = call {
+        patch(url("workspaces/$workspace/issues/$issueId")) { write(key, edit.toBody()) }
+    }.read<IssueDto>().toModel()
+
+    override suspend fun addComment(
+        workspace: String,
+        issueId: String,
+        commentId: String,
+        lines: List<Line>,
+        parentId: String?,
+        key: String
+    ): IssueDetail = call {
+        post(url("workspaces/$workspace/issues/$issueId/comments")) {
+            write(key, NewCommentBody(commentId, lines.map { it.toDto() }, parentId))
+        }
+    }.read<IssueDetailAnswer>().toModel()
+
+    override suspend fun editComment(
+        workspace: String,
+        issueId: String,
+        commentId: String,
+        lines: List<Line>,
+        key: String
+    ): IssueDetail = call {
+        put(url("workspaces/$workspace/issues/$issueId/comments/$commentId")) {
+            write(key, CommentEditBody(lines.map { it.toDto() }))
+        }
+    }.read<IssueDetailAnswer>().toModel()
+
+    override suspend fun deleteComment(
+        workspace: String,
+        issueId: String,
+        commentId: String,
+        key: String
+    ): IssueDetail = call {
+        delete(url("workspaces/$workspace/issues/$issueId/comments/$commentId")) { header(KEY_HEADER, key) }
+    }.read<IssueDetailAnswer>().toModel()
+
+    override suspend fun saveDescription(
+        workspace: String,
+        issueId: String,
+        lines: List<Line>,
+        base: String,
+        key: String
+    ): Description {
+        val response = reaching {
+            client.put(url("workspaces/$workspace/issues/$issueId/description")) {
+                write(key, DescriptionBody(lines.map { it.toDto() }, base))
+            }
+        }
+        heard(response)
+        if (response.status == HttpStatusCode.Conflict) {
+            val current = response.read<ConflictAnswer>().current.toModel()
+            throw TrackletException(Failure.Conflict(current))
+        }
+        if (!response.status.isSuccess()) throw TrackletException(failureOf(response))
+        return response.read<DescriptionDto>().toModel()
+    }
+
+    override suspend fun toggleReaction(
+        workspace: String,
+        issueId: String,
+        emoji: String,
+        commentId: String?,
+        key: String
+    ): IssueDetail = call {
+        post(url("workspaces/$workspace/issues/$issueId/reactions")) { write(key, ReactionBody(emoji, commentId)) }
+    }.read<IssueDetailAnswer>().toModel()
+
+    override suspend fun projects(workspace: String): List<ProjectInfo> = call {
+        get(url("workspaces/$workspace/projects"))
+    }.read<List<ProjectInfoDto>>().map { it.toModel() }
+
+    override suspend fun views(workspace: String): List<SavedView> = call {
+        get(url("workspaces/$workspace/records/view"))
+    }.read<RecordsAnswer>().toViews()
+
+    override suspend fun projectUpdates(workspace: String, projectId: String): List<ProjectUpdate> = call {
+        get(url("workspaces/$workspace/records/project_update")) {
+            parameter("field", "project_id")
+            parameter("value", projectId)
+        }
+    }.read<RecordsAnswer>().toUpdates()
+
+    override suspend fun shortcuts(workspace: String, userId: String): Shortcuts =
+        favoriteRows(workspace, userId).toShortcuts()
+
+    private suspend fun favoriteRows(workspace: String, userId: String): RecordsAnswer = call {
+        get(url("workspaces/$workspace/records/favorite")) {
+            parameter("field", "user_id")
+            parameter("value", userId)
+        }
+    }.read()
+
+    override suspend fun setFavorite(
+        workspace: String,
+        userId: String,
+        favorite: Favorite,
+        kept: Boolean,
+        key: String
+    ) {
+        if (kept) {
+            keep(workspace, userId, favorite.kind.number, favorite.id, favorite.name, key)
+        } else {
+            letGo(workspace, userId, favorite.id, key)
+        }
+    }
+
+    override suspend fun setBarProject(workspace: String, userId: String, projectId: String?, key: String) {
+        if (projectId == null) {
+            letGo(workspace, userId, null, key)
+        } else {
+            keep(workspace, userId, BAR_ROW, projectId, "", key)
+        }
+    }
+
+    private suspend fun keep(
+        workspace: String,
+        userId: String,
+        kind: Long,
+        target: String,
+        label: String,
+        key: String
+    ) {
+        val write = rowWrite("put", "favorite") {
+            put("user_id", userId)
+            put("kind", kind)
+            put("target_id", target)
+            put("label", label)
+        }
+        records(workspace, key, write)
+    }
+
+    /** The row is looked up as it is sent: one kept while offline has only now been written. */
+    private suspend fun letGo(workspace: String, userId: String, target: String?, key: String) {
+        val row = favoriteRows(workspace, userId).rowOf(target) ?: return
+        records(workspace, key, rowWrite("delete", "favorite", row))
+    }
+
+    override suspend fun mailPrefs(workspace: String, userId: String): MailPrefs = call {
+        get(url("workspaces/$workspace/records/email_prefs")) {
+            parameter("field", "user_id")
+            parameter("value", userId)
+        }
+    }.read<RecordsAnswer>().toMailPrefs()
+
+    override suspend fun setMailPrefs(workspace: String, userId: String, prefs: MailPrefs, key: String) {
+        val write = rowWrite("put", "email_prefs") {
+            put("user_id", userId)
+            put("enabled", prefs.enabled)
+            put("digest", prefs.digest)
+            put("kinds", prefs.kinds)
+        }
+        records(workspace, key, write)
+    }
+
+    override suspend fun pushPlatforms(): List<PushPlatform> = call { get(url("push")) }.read<PushAnswer>().platforms()
+
+    override suspend fun registerPush(platform: PushPlatform, token: String, sandbox: Boolean) {
+        call { put(url("push")) { json(PushBody(platform.name.lowercase(), token, sandbox)) } }
+    }
+
+    override suspend fun pushPrefs(workspace: String): PushPrefs =
+        call { get(url("workspaces/$workspace/push-preferences")) }.read<PushPrefsBody>().toModel()
+
+    override suspend fun setPushPrefs(workspace: String, prefs: PushPrefs) {
+        call { put(url("workspaces/$workspace/push-preferences")) { json(PushPrefsBody(prefs.kinds)) } }
+    }
+
+    override suspend fun inbox(workspace: String): Inbox = call {
+        get(url("workspaces/$workspace/inbox")) { withSnoozed() }
+    }.read<InboxAnswer>().toModel()
+
+    override suspend fun readNotice(workspace: String, noticeId: String, read: Boolean, key: String): Inbox = call {
+        put(url("workspaces/$workspace/inbox/$noticeId")) {
+            withSnoozed()
+            write(key, ReadBody(read))
+        }
+    }.read<InboxAnswer>().toModel()
+
+    override suspend fun archiveNotice(workspace: String, noticeId: String, key: String): Inbox = call {
+        delete(url("workspaces/$workspace/inbox/$noticeId")) {
+            withSnoozed()
+            header(KEY_HEADER, key)
+        }
+    }.read<InboxAnswer>().toModel()
+
+    override suspend fun snoozeNotice(workspace: String, noticeId: String, until: Long?, key: String): Inbox = call {
+        put(url("workspaces/$workspace/inbox/$noticeId/snooze")) {
+            withSnoozed()
+            // A null brings the notice back, so it must be written.
+            write(key, SnoozeBody(until))
+        }
+    }.read<InboxAnswer>().toModel()
+
+    override suspend fun readAllNotices(workspace: String, through: Long, key: String): Inbox = call {
+        post(url("workspaces/$workspace/inbox/read-all")) {
+            withSnoozed()
+            parameter("through", through)
+            header(KEY_HEADER, key)
+        }
+    }.read<InboxAnswer>().toModel()
+
+    override suspend fun restoreNotice(workspace: String, userId: String, noticeId: String, key: String) {
+        val write = rowWrite("put", "notification_state") {
+            put("notification_id", noticeId)
+            put("user_id", userId)
+            put("archived_at", JsonNull)
+        }
+        records(workspace, key, write)
+    }
+
+    private fun HttpRequestBuilder.withSnoozed() = parameter("snoozed", true)
+
+    override suspend fun setArchived(workspace: String, issueId: String, archived: Boolean, key: String) {
+        records(workspace, key, rowWrite(if (archived) "archive" else "unarchive", "issue", issueId))
+    }
+
+    override suspend fun setTrashed(workspace: String, issueId: String, trashed: Boolean, key: String): IssueDetail =
+        call {
+            val issue = url("workspaces/$workspace/issues/$issueId")
+            if (trashed) {
+                delete(issue) { header(KEY_HEADER, key) }
+            } else {
+                post("$issue/restore") { header(KEY_HEADER, key) }
+            }
+        }.read<IssueDetailAnswer>().toModel()
+
+    override suspend fun duplicate(workspace: String, issueId: String, key: String): Issue = call {
+        post(url("workspaces/$workspace/issues/$issueId/duplicate")) { header(KEY_HEADER, key) }
+    }.read<IssueDto>().toModel()
+
+    override suspend fun relate(
+        workspace: String,
+        issueId: String,
+        kind: RelationKind,
+        otherId: String,
+        key: String
+    ): IssueDetail = call {
+        post(url("workspaces/$workspace/issues/$issueId/relations")) { write(key, RelationBody(kind.word(), otherId)) }
+    }.read<IssueDetailAnswer>().toModel()
+
+    override suspend fun unrelate(workspace: String, issueId: String, relationId: String, key: String): IssueDetail =
+        call {
+            delete(url("workspaces/$workspace/issues/$issueId/relations/$relationId")) { header(KEY_HEADER, key) }
+        }.read<IssueDetailAnswer>().toModel()
+
+    override suspend fun milestones(workspace: String, projectId: String): List<Milestone> = call {
+        get(url("workspaces/$workspace/records/milestone")) {
+            parameter("field", "project_id")
+            parameter("value", projectId)
+        }
+    }.read<RecordsAnswer>().toMilestones()
+
+    override suspend fun setMilestone(workspace: String, issueId: String, milestoneId: String?, key: String) {
+        val write = rowWrite("put", "issue_milestone") {
+            put("issue_id", issueId)
+            put("milestone_id", milestoneId)
+        }
+        records(workspace, key, write)
+    }
+
+    override suspend fun reminder(workspace: String, issueId: String): Reminder? = call {
+        get(url("workspaces/$workspace/records/reminder")) {
+            parameter("field", "issue_id")
+            parameter("value", issueId)
+        }
+    }.read<RecordsAnswer>().toReminder()
+
+    override suspend fun setReminder(workspace: String, userId: String, issueId: String, at: Long, key: String) {
+        val write = rowWrite("put", "reminder") {
+            put("user_id", userId)
+            put("issue_id", issueId)
+            put("queue_id", workspace)
+            put("due_at", at)
+        }
+        records(workspace, key, write)
+    }
+
+    override suspend fun forgetReminder(workspace: String, reminderId: String, key: String) {
+        records(workspace, key, rowWrite("delete", "reminder", reminderId))
+    }
+
+    private suspend fun records(workspace: String, key: String, writes: JsonObject) {
+        call { post(url("workspaces/$workspace/records")) { write(key, writes) } }
+    }
+
+    override suspend fun attachmentLink(workspace: String, attachmentId: String): String {
+        // The answer is a redirect to the signed address, which is read rather than followed.
+        val response = reaching { client.get(url("workspaces/$workspace/attachments/$attachmentId")) }
+        heard(response)
+        val address = response.headers[HttpHeaders.Location]
+        if (response.status.value in REDIRECTS && address != null) return address
+        throw TrackletException(failureOf(response))
+    }
+
+    override suspend fun attach(workspace: String, file: NewAttachment, bytes: ByteArray, key: String) {
+        val slot = call {
+            post(url("core/attachments/presign")) {
+                json(UploadAsk(workspace, file.issueId, file.filename, file.size, file.contentType))
+            }
+        }.read<UploadSlot>()
+        // The address is signed for this file alone: it is sent without the session.
+        val sent = reaching {
+            storage.put(slot.url) {
+                contentType(ContentType.parse(file.contentType))
+                setBody(bytes)
+            }
+        }
+        if (!sent.status.isSuccess()) throw TrackletException(failureOf(sent))
+        val record = rowWrite("insert", "attachment", file.id) {
+            put("issue_id", file.issueId)
+            put("filename", file.filename)
+            put("size", file.size)
+            put("content_type", file.contentType)
+            put("s3_key", slot.storageKey)
+        }
+        records(workspace, key, record)
+    }
+
+    override suspend fun diagram(source: String): Diagram = call {
+        post(url("text/diagram")) { json(DiagramBody(source)) }
+    }.read<DiagramAnswer>().toModel()
+
+    private suspend fun signIn(request: suspend HttpClient.() -> HttpResponse): Session {
+        val answer = call(request).read<SessionAnswer>()
+        answer.token?.let { sessionSecret = it }
+        return answer.toModel()
+    }
+
+    private fun url(path: String) = "$server/api/web/$path"
+
+    private fun newClient(): HttpClient {
+        val config: HttpClientConfig<*>.() -> Unit = {
+            expectSuccess = false
+            // A redirect would carry the session elsewhere; this API sends none.
+            followRedirects = false
+            defaultRequest {
+                header(APP_HEADER, "1")
+                header(CLIENT_HEADER, "$system/${info.version}")
+                sessionSecret?.let {
+                    if (it.startsWith(TOKEN_PREFIX)) {
+                        header(HttpHeaders.Authorization, "Bearer $it")
+                    } else {
+                        header(HttpHeaders.Cookie, "$COOKIE=$it")
+                    }
+                }
+            }
+            install(ContentNegotiation) {
+                // The API only adds to its answers: what this version does not know, it skips.
+                json(
+                    Json {
+                        ignoreUnknownKeys = true
+                        explicitNulls = false
+                    }
+                )
+            }
+            install(ContentEncoding) { gzip() }
+            // A read may simply be asked again. A write is repeated by the app's own queue, under
+            // its key, and a request that already waited its full time is not made to wait twice.
+            install(HttpRequestRetry) {
+                maxRetries = READ_RETRIES
+                retryIf { request, response -> request.method == HttpMethod.Get && response.status in passing }
+                retryOnExceptionIf { request, cause ->
+                    request.method == HttpMethod.Get &&
+                        cause !is CancellationException && cause !is HttpRequestTimeoutException
+                }
+                exponentialDelay(baseDelayMs = FIRST_RETRY_MILLIS, maxDelayMs = LONGEST_RETRY_MILLIS)
+            }
+            install(HttpTimeout) {
+                connectTimeoutMillis = 10_000
+                requestTimeoutMillis = 30_000
+            }
+        }
+        return engine?.let { HttpClient(it, config) } ?: platformClient(config)
+    }
+
+    private inline fun <reified T> HttpRequestBuilder.json(value: T) {
+        contentType(ContentType.Application.Json)
+        setBody(value)
+    }
+
+    private inline fun <reified T> HttpRequestBuilder.write(key: String, value: T) {
+        header(KEY_HEADER, key)
+        json(value)
+    }
+
+    private suspend fun call(request: suspend HttpClient.() -> HttpResponse): HttpResponse {
+        val response = reaching { client.request() }
+        heard(response)
+        if (response.status.isSuccess()) return response
+        throw TrackletException(failureOf(response))
+    }
+
+    /** Whatever keeps `request` from the server reads as not reaching it. */
+    private suspend fun <T> reaching(request: suspend () -> T): T = try {
+        request()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (known: TrackletException) {
+        throw known
+    } catch (cause: Exception) {
+        throw TrackletException(Failure.Unreachable, cause)
+    }
+
+    /** What any answer says about the session and this version of the app. */
+    private fun heard(response: HttpResponse) {
+        // Signing in sets the cookie; signing out empties it.
+        response.setCookie().lastOrNull { it.name == COOKIE }?.let { cookie ->
+            sessionSecret = cookie.value.ifEmpty { null }
+        }
+        if (response.status == HttpStatusCode.UpgradeRequired) {
+            outdated.value = true
+        } else if (response.status.isSuccess()) {
+            outdated.value = false
+        }
+    }
+
+    private suspend fun failureOf(response: HttpResponse): Failure = when {
+        response.status == HttpStatusCode.Unauthorized -> Failure.SignedOut
+        response.status == HttpStatusCode.NotFound -> Failure.NotFound
+        response.status == HttpStatusCode.UpgradeRequired -> Failure.Outdated
+        response.status.value >= 500 -> Failure.Unexpected
+        else -> refusal(response)
+    }
+
+    /** A no in the server's words. */
+    private suspend fun refusal(response: HttpResponse): Failure = try {
+        Failure.Refused(response.body<ErrorAnswer>().error)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        Failure.Unexpected
+    }
+
+    private suspend inline fun <reified T> HttpResponse.read(): T = try {
+        body<T>()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (cause: Exception) {
+        throw TrackletException(Failure.Unexpected, cause)
+    }
+}

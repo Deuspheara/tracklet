@@ -1,0 +1,150 @@
+package app.tavren.tracklet.feature.issues.page
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.tavren.tracklet.designsystem.Space
+import app.tavren.tracklet.designsystem.StatusGlyph
+import app.tavren.tracklet.designsystem.Tracklet
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.model.Directory
+import app.tavren.tracklet.model.IssueDetail
+import app.tavren.tracklet.model.RelationKind
+import app.tavren.tracklet.model.StateKind
+import app.tavren.tracklet.presentation.fileSize
+import app.tavren.tracklet.presentation.title
+
+/** A quiet card of related things under a heading. */
+@Composable
+private fun Card(title: String, count: String? = null, rows: @Composable () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Space.screen, vertical = Space.sm)
+            .background(Tracklet.colors.controlActive.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+            .padding(vertical = Space.sm)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Space.md, vertical = Space.xs),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                title,
+                style = Tracklet.type.secondary,
+                color = Tracklet.colors.textTertiary,
+                modifier = Modifier.semantics { heading() }
+            )
+            if (count != null) Text(count, style = Tracklet.type.secondary, color = Tracklet.colors.textTertiary)
+        }
+        rows()
+    }
+}
+
+@Composable
+private fun Entry(
+    words: String,
+    onClick: () -> Unit,
+    detail: String? = null,
+    onActions: (() -> Unit)? = null,
+    mark: @Composable () -> Unit
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onActions,
+                onLongClickLabel = onActions?.let { "Actions" }
+            )
+            .heightIn(min = Space.touch)
+            .padding(horizontal = Space.md),
+        horizontalArrangement = Arrangement.spacedBy(Space.md),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        mark()
+        Text(
+            words,
+            style = Tracklet.type.secondary,
+            color = Tracklet.colors.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (detail != null) Text(detail, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+    }
+}
+
+@Composable
+private fun Status(directory: Directory, stateId: String) {
+    val state = directory.state(stateId)
+    StatusGlyph(state?.kind ?: StateKind.Backlog, state?.name.orEmpty())
+}
+
+@Composable
+internal fun SubIssues(page: IssueDetail, directory: Directory, onOpen: (String) -> Unit, onAdd: () -> Unit) {
+    val done = page.children.count { directory.state(it.stateId)?.kind == StateKind.Done }
+    Card("Sub-issues", "$done/${page.children.size}") {
+        page.children.forEach { child ->
+            // One filed here and not yet sent has no number.
+            val words = if (child.identifier.isEmpty()) "${child.title} · not sent" else null
+            Entry(words ?: "${child.identifier}: ${child.title}", { onOpen(child.id) }) {
+                Status(directory, child.stateId)
+            }
+        }
+        Entry("Add sub-issue", onAdd) { Mark(TrackletIcons.Plus) }
+    }
+}
+
+@Composable
+internal fun Relations(
+    page: IssueDetail,
+    directory: Directory,
+    onOpen: (String) -> Unit,
+    onActions: (relationId: String) -> Unit
+) {
+    Card("Relations") {
+        page.relations.sortedBy { it.kind }.forEach { relation ->
+            Entry(
+                "${relation.issue.identifier}: ${relation.issue.title}",
+                { onOpen(relation.issue.id) },
+                detail = relation.kind.title(),
+                onActions = { onActions(relation.id) }
+            ) { Status(directory, relation.issue.stateId) }
+        }
+    }
+}
+
+/** Attached files and the code that names the issue. */
+@Composable
+internal fun Files(page: IssueDetail, onFile: (attachmentId: String) -> Unit) {
+    val browser = LocalUriHandler.current
+    Card("Files and links") {
+        page.attachments.forEach { file ->
+            Entry(file.filename, { onFile(file.id) }, detail = fileSize(file.size)) { Mark(TrackletIcons.Paperclip) }
+        }
+        page.codeLinks.forEach { link ->
+            Entry(
+                link.title.ifBlank { link.reference },
+                // Only an address that leaves the app safely is opened.
+                { if (link.url.startsWith("https://")) browser.openUri(link.url) }
+            ) { Mark(TrackletIcons.PullRequest) }
+        }
+    }
+}

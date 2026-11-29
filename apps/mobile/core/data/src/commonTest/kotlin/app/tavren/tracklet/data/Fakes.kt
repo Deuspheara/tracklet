@@ -1,0 +1,512 @@
+package app.tavren.tracklet.data
+
+import app.tavren.tracklet.database.CachedList
+import app.tavren.tracklet.database.Kept
+import app.tavren.tracklet.database.LocalStore
+import app.tavren.tracklet.database.LocalStores
+import app.tavren.tracklet.database.refreshedOrder
+import app.tavren.tracklet.model.Account
+import app.tavren.tracklet.model.Description
+import app.tavren.tracklet.model.Device
+import app.tavren.tracklet.model.Diagram
+import app.tavren.tracklet.model.Directory
+import app.tavren.tracklet.model.Failure
+import app.tavren.tracklet.model.Favorite
+import app.tavren.tracklet.model.Inbox
+import app.tavren.tracklet.model.Issue
+import app.tavren.tracklet.model.IssueDetail
+import app.tavren.tracklet.model.IssueEdit
+import app.tavren.tracklet.model.IssuePage
+import app.tavren.tracklet.model.IssueQuery
+import app.tavren.tracklet.model.Line
+import app.tavren.tracklet.model.LiveEvent
+import app.tavren.tracklet.model.MailPrefs
+import app.tavren.tracklet.model.Milestone
+import app.tavren.tracklet.model.NewAttachment
+import app.tavren.tracklet.model.NewIssue
+import app.tavren.tracklet.model.PendingChange
+import app.tavren.tracklet.model.Priority
+import app.tavren.tracklet.model.ProjectInfo
+import app.tavren.tracklet.model.ProjectUpdate
+import app.tavren.tracklet.model.PushPlatform
+import app.tavren.tracklet.model.PushPrefs
+import app.tavren.tracklet.model.RelationKind
+import app.tavren.tracklet.model.Reminder
+import app.tavren.tracklet.model.SavedView
+import app.tavren.tracklet.model.Session
+import app.tavren.tracklet.model.Shortcuts
+import app.tavren.tracklet.model.SignInOptions
+import app.tavren.tracklet.model.StateKind
+import app.tavren.tracklet.model.Team
+import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.model.Vault
+import app.tavren.tracklet.model.WorkflowState
+import app.tavren.tracklet.model.WorkspaceRef
+import app.tavren.tracklet.model.applyTo
+import app.tavren.tracklet.network.TrackletApi
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+
+internal fun issue(id: String, state: String = "todo", assignee: String? = "me") =
+    Issue(id, "ENG-$id", "Issue $id", "team", state, Priority.None, assigneeId = assignee, creatorId = "me")
+
+internal val names = Directory(
+    "w",
+    "Demo",
+    "me",
+    listOf(
+        Team(
+            "team",
+            "ENG",
+            "Engineering",
+            listOf("me"),
+            listOf(
+                WorkflowState("todo", "Todo", StateKind.Todo),
+                WorkflowState("doing", "In Progress", StateKind.Started)
+            )
+        )
+    ),
+    emptyList()
+)
+
+internal val signedIn = Session(Account("me", "Ada", "ada@demo.test"), listOf(WorkspaceRef("w", "Demo", "demo")))
+
+internal class FakeVault : Vault {
+    private val values = mutableMapOf<String, String>()
+
+    override fun read(name: String) = values[name]
+
+    override fun write(name: String, value: String?) {
+        if (value == null) values.remove(name) else values[name] = value
+    }
+}
+
+/** A store in memory, with the database's own rules for lists and pages. */
+internal class FakeStore : LocalStore {
+    private data class Held(
+        val directory: Directory? = null,
+        val lists: Map<String, CachedList> = emptyMap(),
+        val issues: Map<String, Issue> = emptyMap(),
+        val pages: Map<String, IssueDetail> = emptyMap(),
+        val inbox: Inbox? = null,
+        val answers: Map<String, String> = emptyMap(),
+        val pending: List<PendingChange> = emptyList(),
+        val keptAt: Map<String, Long> = emptyMap(),
+        val cursor: Long? = null,
+        val preferences: Map<String, String> = emptyMap()
+    ) {
+        fun named(name: String) = issues[name] ?: issues.values.firstOrNull { it.identifier == name }
+    }
+
+    private val held = MutableStateFlow(Held())
+    val queue: List<PendingChange> get() = held.value.pending
+
+    override fun directory() = held.map { it.directory }
+    override fun list(key: String) = held.map { kept ->
+        kept.lists[key]?.let { list -> list.copy(issues = list.issues.map { kept.issues.getValue(it.id) }) }
+    }
+    override fun issue(name: String) = held.map { it.named(name) }
+    override fun detail(name: String) = held.map { kept ->
+        val row = kept.named(name)
+        kept.pages[row?.id ?: name]?.let { it.copy(issue = row ?: it.issue) }
+    }
+    override fun inbox() = held.map { it.inbox }
+    override fun pending() = held.map { it.pending }
+    override suspend fun keptAt(what: String) = held.value.keptAt[what]
+
+    override suspend fun cursor() = held.value.cursor
+
+    override suspend fun saveCursor(cursor: Long) = held.update { it.copy(cursor = cursor) }
+
+    override suspend fun outdate(what: String) = held.update { kept ->
+        val named = { name: String -> if (what.endsWith(':')) name.startsWith(what) else name == what }
+        kept.copy(keptAt = kept.keptAt.mapValues { (name, at) -> if (named(name)) 0 else at })
+    }
+
+    override suspend fun unlist(issueId: String) = held.update { kept ->
+        kept.copy(
+            lists = kept.lists.mapValues { (_, list) ->
+                list.copy(issues = list.issues.filterNot { it.id == issueId })
+            }
+        )
+    }
+
+    override suspend fun forget(issueIds: List<String>) = held.update {
+        it.copy(
+            issues = it.issues - issueIds.toSet(),
+            pages = it.pages - issueIds.toSet(),
+            keptAt = it.keptAt - issueIds.map(Kept::detail).toSet()
+        )
+    }
+
+    override suspend fun saveDirectory(directory: Directory, at: Long) =
+        held.update { it.copy(directory = directory, keptAt = it.keptAt + (Kept.DIRECTORY to at)) }
+
+    override suspend fun saveList(key: String, page: IssuePage, first: Boolean, at: Long, keepRest: Boolean) =
+        held.update { kept ->
+            val before = kept.lists[key]
+            val listed = page.issues.map { it.id }
+            val (ids, cursor) = when {
+                !first -> (before?.issues.orEmpty().map { it.id } + listed).distinct() to page.nextCursor
+
+                keepRest && before != null ->
+                    refreshedOrder(before.issues.map { it.id }, before.nextCursor, listed, page.nextCursor)
+
+                else -> listed to page.nextCursor
+            }
+            val issues = kept.issues + page.issues.associateBy { it.id }
+            val all = ids.map { issues.getValue(it) }
+            kept.copy(
+                lists = kept.lists + (key to CachedList(all, page.groups, page.total, cursor)),
+                issues = issues,
+                keptAt = kept.keptAt + (Kept.list(key) to at)
+            )
+        }
+
+    val files = mutableMapOf<String, ByteArray>()
+
+    override suspend fun keepFile(id: String, bytes: ByteArray) {
+        files[id] = bytes
+    }
+
+    override suspend fun file(id: String) = files[id]
+
+    override suspend fun dropFile(id: String) {
+        files -= id
+    }
+
+    override fun preference(name: String) = held.map { it.preferences[name] }
+
+    override suspend fun savePreference(name: String, value: String) =
+        held.update { it.copy(preferences = it.preferences + (name to value)) }
+
+    override suspend fun saveIssues(issues: List<Issue>) =
+        held.update { it.copy(issues = it.issues + issues.associateBy { issue -> issue.id }) }
+
+    override suspend fun saveDetail(detail: IssueDetail, at: Long) = held.update {
+        it.copy(
+            issues = it.issues + (detail.issue.id to detail.issue),
+            pages = it.pages + (detail.issue.id to detail),
+            keptAt = it.keptAt + (Kept.detail(detail.issue.id) to at)
+        )
+    }
+
+    override fun answer(name: String) = held.map { it.answers[name] }
+
+    override suspend fun saveAnswer(name: String, json: String, at: Long) =
+        held.update { it.copy(answers = it.answers + (name to json), keptAt = it.keptAt + (name to at)) }
+
+    override suspend fun saveInbox(inbox: Inbox, at: Long) =
+        held.update { it.copy(inbox = inbox, keptAt = it.keptAt + (Kept.INBOX to at)) }
+
+    override suspend fun search(words: String, limit: Int) =
+        held.value.issues.values.filter { words.lowercase() in it.title.lowercase() }.take(limit)
+
+    override suspend fun add(change: PendingChange) = held.update { it.copy(pending = it.pending + change) }
+
+    override suspend fun remove(changeId: String) =
+        held.update { kept -> kept.copy(pending = kept.pending.filterNot { it.id == changeId }) }
+
+    override suspend fun close() = Unit
+}
+
+internal class FakeStores : LocalStores {
+    val kept = mutableMapOf<String, FakeStore>()
+    val deleted = mutableListOf<String>()
+
+    override fun open(name: String) = kept.getOrPut(name) { FakeStore() }
+
+    override suspend fun delete(name: String) {
+        kept.remove(name)
+        deleted += name
+    }
+}
+
+/**
+ * A server that answers from what it is given. `failure` makes every request fail; `gate`, when
+ * set, holds list requests until it is completed.
+ */
+internal class FakeApi : TrackletApi {
+    var server = ""
+    var failure: Failure? = null
+    var directoryFailure: Failure? = null
+    var gate: CompletableDeferred<Unit>? = null
+    override var sessionSecret: String? = null
+    override val updateRequired = MutableStateFlow(false)
+    var workspaces = signedIn.workspaces
+    var listed = listOf(issue("1"))
+
+    /** Every request after signing in, as `verb what key`. */
+    val asked = mutableListOf<String>()
+
+    private fun answer(request: String) {
+        asked += request
+        failure?.let { throw TrackletException(it) }
+    }
+
+    override fun connect(server: String) {
+        this.server = server.trim()
+    }
+
+    override fun resume(secret: String?) {
+        sessionSecret = secret
+    }
+
+    override suspend fun verifyCode(email: String, code: String): Session {
+        sessionSecret = "sess_1"
+        return signedIn.copy(workspaces = workspaces)
+    }
+
+    override suspend fun session(): Session =
+        failure?.let { throw TrackletException(it) } ?: signedIn.copy(workspaces = workspaces)
+
+    /** The points the stream was asked from; `stream` is what each asking is answered with. */
+    val listened = mutableListOf<Long?>()
+    var stream: (Long?) -> Flow<LiveEvent> = { flow { awaitCancellation() } }
+
+    override fun events(workspace: String, after: Long?): Flow<LiveEvent> = flow {
+        listened += after
+        failure?.let { throw TrackletException(it) }
+        emitAll(stream(after))
+    }
+
+    override suspend fun directory(workspace: String): Directory =
+        (directoryFailure ?: failure)?.let { throw TrackletException(it) } ?: names.copy(workspaceId = workspace)
+
+    override suspend fun issues(workspace: String, query: IssueQuery, cursor: String?): IssuePage {
+        answer("list ${query.key} ${cursor.orEmpty()}".trim())
+        gate?.await()
+        return IssuePage(listed, emptyList(), listed.size, nextCursor = null)
+    }
+
+    override suspend fun issue(workspace: String, name: String): IssueDetail {
+        answer("page $name")
+        return IssueDetail(listed.first { it.id == name })
+    }
+
+    override suspend fun createIssue(workspace: String, issue: NewIssue, key: String): Issue {
+        answer("create ${issue.title} $key")
+        return issue(issue.id).copy(title = issue.title).also { listed = listed + it }
+    }
+
+    override suspend fun editIssue(workspace: String, issueId: String, edit: IssueEdit, key: String): Issue {
+        answer("edit $issueId $key")
+        val changed = edit.applyTo(listed.first { it.id == issueId })
+        listed = listed.map { if (it.id == issueId) changed else it }
+        return changed
+    }
+
+    override suspend fun addComment(
+        workspace: String,
+        issueId: String,
+        commentId: String,
+        lines: List<Line>,
+        parentId: String?,
+        key: String
+    ): IssueDetail {
+        answer("comment $issueId $key")
+        return IssueDetail(listed.first { it.id == issueId })
+    }
+
+    override suspend fun requestCode(email: String) = Unit
+
+    override suspend fun editComment(
+        workspace: String,
+        issueId: String,
+        commentId: String,
+        lines: List<Line>,
+        key: String
+    ): IssueDetail {
+        answer("edit-comment $commentId")
+        return IssueDetail(listed.first { it.id == issueId })
+    }
+
+    override suspend fun deleteComment(
+        workspace: String,
+        issueId: String,
+        commentId: String,
+        key: String
+    ): IssueDetail {
+        answer("delete-comment $commentId")
+        return IssueDetail(listed.first { it.id == issueId })
+    }
+
+    override suspend fun saveDescription(
+        workspace: String,
+        issueId: String,
+        lines: List<Line>,
+        base: String,
+        key: String
+    ): Description {
+        answer("describe $issueId $base")
+        return Description(lines, "$base+1")
+    }
+    override suspend fun signOut() = Unit
+    override suspend fun devices(): List<Device> = error("not used")
+    override suspend fun setArchived(workspace: String, issueId: String, archived: Boolean, key: String) {
+        answer("archive $issueId $archived")
+    }
+
+    override suspend fun setTrashed(workspace: String, issueId: String, trashed: Boolean, key: String): IssueDetail {
+        answer("trash $issueId $trashed")
+        return IssueDetail(listed.first { it.id == issueId }, deleted = trashed)
+    }
+
+    override suspend fun duplicate(workspace: String, issueId: String, key: String): Issue = error("not used")
+    override suspend fun relate(
+        workspace: String,
+        issueId: String,
+        kind: RelationKind,
+        otherId: String,
+        key: String
+    ): IssueDetail {
+        answer("relate $issueId $kind $otherId")
+        return IssueDetail(listed.first { it.id == issueId })
+    }
+
+    override suspend fun unrelate(workspace: String, issueId: String, relationId: String, key: String): IssueDetail {
+        answer("unrelate $issueId $relationId")
+        return IssueDetail(listed.first { it.id == issueId })
+    }
+
+    var plans: List<Milestone> = emptyList()
+
+    override suspend fun milestones(workspace: String, projectId: String): List<Milestone> {
+        answer("milestones $projectId")
+        return plans
+    }
+
+    override suspend fun setMilestone(workspace: String, issueId: String, milestoneId: String?, key: String) {
+        answer("milestone $issueId $milestoneId")
+    }
+
+    override suspend fun reminder(workspace: String, issueId: String): Reminder? = null
+    override suspend fun setReminder(workspace: String, userId: String, issueId: String, at: Long, key: String) {
+        answer("remind $issueId $at")
+    }
+
+    override suspend fun forgetReminder(workspace: String, reminderId: String, key: String) {
+        answer("forget $reminderId")
+    }
+
+    override suspend fun attachmentLink(workspace: String, attachmentId: String): String {
+        answer("attachment $attachmentId")
+        return "http://files.test/$attachmentId"
+    }
+
+    /** What each attaching sent. */
+    val uploaded = mutableListOf<Pair<NewAttachment, ByteArray>>()
+
+    override suspend fun attach(workspace: String, file: NewAttachment, bytes: ByteArray, key: String) {
+        answer("attach ${file.issueId} ${file.filename}")
+        uploaded += file to bytes
+    }
+
+    override suspend fun diagram(source: String): Diagram {
+        answer("diagram")
+        return Diagram(1f, 1f, emptyList(), emptyList())
+    }
+    override suspend fun signOutDevice(id: String) = error("not used")
+    override suspend fun signInOptions(): SignInOptions = error("not used")
+    override suspend fun linkOwner(token: String): String = error("not used")
+    override suspend fun followLink(token: String): Session = error("not used")
+    override suspend fun devSignIn(email: String): Session = error("not used")
+    override suspend fun toggleReaction(
+        workspace: String,
+        issueId: String,
+        emoji: String,
+        commentId: String?,
+        key: String
+    ): IssueDetail = error("not used")
+    var inbox = Inbox()
+    var platforms = listOf(PushPlatform.Android)
+
+    override suspend fun pushPlatforms(): List<PushPlatform> {
+        answer("push")
+        return platforms
+    }
+
+    override suspend fun registerPush(platform: PushPlatform, token: String, sandbox: Boolean) =
+        answer("register $token $sandbox")
+
+    override suspend fun pushPrefs(workspace: String): PushPrefs = error("not used")
+    override suspend fun setPushPrefs(workspace: String, prefs: PushPrefs) = error("not used")
+    var shortcuts = Shortcuts()
+
+    override suspend fun shortcuts(workspace: String, userId: String): Shortcuts {
+        answer("shortcuts")
+        return shortcuts
+    }
+
+    override suspend fun setFavorite(
+        workspace: String,
+        userId: String,
+        favorite: Favorite,
+        kept: Boolean,
+        key: String
+    ) {
+        answer("set-favorite ${favorite.id} $kept")
+        shortcuts = shortcuts.keeping(favorite, kept)
+    }
+
+    override suspend fun setBarProject(workspace: String, userId: String, projectId: String?, key: String) {
+        answer("set-bar $projectId")
+        shortcuts = shortcuts.copy(bar = projectId)
+    }
+
+    var mail = MailPrefs()
+
+    override suspend fun mailPrefs(workspace: String, userId: String): MailPrefs {
+        answer("mail")
+        return mail
+    }
+
+    override suspend fun setMailPrefs(workspace: String, userId: String, prefs: MailPrefs, key: String) {
+        answer("set-mail ${prefs.enabled} ${prefs.kinds}")
+        mail = prefs
+    }
+    var projects = listOf<ProjectInfo>()
+
+    override suspend fun projects(workspace: String): List<ProjectInfo> {
+        answer("projects")
+        return projects
+    }
+
+    override suspend fun views(workspace: String): List<SavedView> {
+        answer("views")
+        return emptyList()
+    }
+
+    override suspend fun projectUpdates(workspace: String, projectId: String): List<ProjectUpdate> {
+        answer("updates $projectId")
+        return emptyList()
+    }
+
+    private fun told(request: String): Inbox {
+        answer(request)
+        return inbox
+    }
+
+    override suspend fun inbox(workspace: String): Inbox = told("inbox")
+
+    override suspend fun readNotice(workspace: String, noticeId: String, read: Boolean, key: String): Inbox =
+        told("read $noticeId $read")
+
+    override suspend fun archiveNotice(workspace: String, noticeId: String, key: String): Inbox =
+        told("archive $noticeId")
+
+    override suspend fun snoozeNotice(workspace: String, noticeId: String, until: Long?, key: String): Inbox =
+        told("snooze $noticeId $until")
+
+    override suspend fun readAllNotices(workspace: String, through: Long, key: String): Inbox =
+        told("read-all $through")
+
+    override suspend fun restoreNotice(workspace: String, userId: String, noticeId: String, key: String) =
+        answer("restore $noticeId")
+}

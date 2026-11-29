@@ -1,0 +1,39 @@
+package app.tavren.tracklet.model
+
+import kotlinx.serialization.Serializable
+
+/** A step of a project that issues are grouped towards. */
+@Serializable
+data class Milestone(val id: String, val projectId: String, val name: String)
+
+/** Your reminder of an issue; `at` is in milliseconds. */
+data class Reminder(val id: String, val at: Long)
+
+/** A flowchart as the server placed it, in the drawing's own units. */
+@Serializable
+data class Diagram(val width: Float, val height: Float, val boxes: List<DiagramBox>, val lines: List<DiagramLine>)
+
+@Serializable
+data class DiagramBox(val x: Float, val y: Float, val w: Float, val h: Float, val label: String, val shape: BoxShape)
+
+@Serializable
+enum class BoxShape { Box, Round, Choice }
+
+/** `points` are the corners, each stretch horizontal or vertical. */
+@Serializable
+data class DiagramLine(val points: List<DiagramPoint>, val label: String, val arrow: Boolean)
+
+@Serializable
+data class DiagramPoint(val x: Float, val y: Float)
+
+private const val ATTACHMENT = "attachment:"
+
+/**
+ * The attached file a link of a text points at: `attachment:<id>`, with `#<width>` for a picture
+ * shown narrower.
+ */
+fun attachedFile(link: String): String? =
+    link.takeIf { it.startsWith(ATTACHMENT) }?.removePrefix(ATTACHMENT)?.substringBefore('#')?.ifEmpty { null }
+
+/** Whether the text of a diagram's lines is of a kind the server can draw. */
+fun isFlowchart(source: String): Boolean = Regex("^\\s*(graph|flowchart)\\s").containsMatchIn(source)

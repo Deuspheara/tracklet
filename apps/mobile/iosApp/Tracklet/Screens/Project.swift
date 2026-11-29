@@ -1,0 +1,200 @@
+@preconcurrency import Shared
+import SwiftUI
+
+/// A project: how it stands, what was written about it, and its issues.
+struct ProjectScreen: View {
+    let id: String
+    @State private var owner = ScreenOwner()
+
+    var body: some View {
+        let model = owner.models.project(id: id)
+        Observed(model.state) { state in
+            Group {
+                if state.tab == .issues {
+                    // The issues are asked for when their tab is first shown.
+                    let list = owner.models.projectIssues(id: id)
+                    Observed(list.state) { listed in
+                        IssueList(state: listed, model: list, assignees: true) { tabs(state, model) }
+                            .toolbar { toolbar(state, model, list: list) }
+                    }
+                    .askingAgain { list.shown() }
+                } else {
+                    List {
+                        tabs(state, model)
+                        if state.tab == .overview {
+                            overview(state)
+                        } else {
+                            updates(state)
+                        }
+                        if let failure = state.failure, state.project != nil {
+                            FailureRow(failure: failure) { model.refresh() }
+                        }
+                    }
+                    .canvasList()
+                    .refreshable { await pulled(model.state, busy: \.refreshing) { model.refresh() } }
+                    .toolbar { toolbar(state, model, list: nil) }
+                }
+            }
+            .navigationTitle(state.name)
+        }
+        .navigationBarTitleDisplayMode(.large)
+        .askingAgain { model.shown() }
+    }
+
+    private func tabs(_ state: ProjectState, _ model: ProjectViewModel) -> some View {
+        Picker("Page", selection: Binding(get: { state.tab }, set: { model.show(tab: $0) })) {
+            ForEach(ProjectTab.allCases, id: \.self) { tab in
+                Text(tab.name.capitalized).tag(tab)
+            }
+        }
+        .pickerStyle(.segmented)
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+
+    @ToolbarContentBuilder
+    private func toolbar(
+        _ state: ProjectState,
+        _ model: ProjectViewModel,
+        list: IssueListViewModel?
+    ) -> some ToolbarContent {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            ComposeButton()
+            Menu("More options", systemImage: "ellipsis") {
+                if let list {
+                    Section {
+                        Button("Display options", systemImage: "slider.horizontal.3") {
+                            list.open(what: ListOverlayDisplay.shared)
+                        }
+                        Button("Filter", systemImage: "line.3.horizontal.decrease") {
+                            list.open(what: ListOverlayFilter.shared)
+                        }
+                    }
+                }
+                Button(
+                    state.pinned ? "Unpin from tab bar" : "Pin project to tab bar",
+                    systemImage: state.pinned ? "pin.slash" : "pin"
+                ) { model.togglePin() }
+                Button(
+                    state.favorite ? "Remove from favorites" : "Favorite project",
+                    systemImage: state.favorite ? "star.slash" : "star"
+                ) { model.toggleFavorite() }
+                Button("Copy link", systemImage: "link") {
+                    guard let address = model.webAddress() else { return }
+                    UIPasteboard.general.string = address
+                    model.announce(words: "Link copied")
+                }
+                Button("Refresh", systemImage: "arrow.clockwise") {
+                    model.refresh()
+                    list?.refresh()
+                }
+            }
+        }
+    }
+
+    /// Why a tab shows nothing: what it knows, or that it is still asking, or cannot.
+    private func waiting(_ state: ProjectState, _ known: String?) -> some View {
+        QuietScreen(title: known ?? state.failure?.words ?? "Loading…") {
+            if state.failure != nil {
+                Button("Try again") { owner.models.project(id: id).refresh() }
+            }
+        }
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+
+    @ViewBuilder
+    private func overview(_ state: ProjectState) -> some View {
+        if let project = state.project {
+            Group {
+                Text(project.summary.isEmpty ? "No description" : project.summary)
+                    .foregroundStyle(project.summary.isEmpty ? .secondary : .primary)
+                properties(project, state.directory)
+                if project.issues > 0 {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("\(project.done) of \(project.issues) issues done")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        // The line above says it in words.
+                        ProgressView(value: Double(project.done), total: Double(project.issues))
+                            .tint(Palette.statusDone)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+        } else {
+            waiting(state, state.missing ? "This project is no longer here" : nil)
+        }
+    }
+
+    private func properties(_ project: ProjectInfo, _ directory: Directory?) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Properties").font(.subheadline).foregroundStyle(.secondary)
+            Flow {
+                let status = project.status.label()
+                Chip(name: "Status: \(status)", label: status) {
+                    StatusGlyph(kind: project.status.glyph(), name: status)
+                }
+                if let health = project.health {
+                    Chip(name: "Health: \(health.label())", label: health.label()) {
+                        Dot(color: color(of: health))
+                    }
+                }
+                if project.priority != .none {
+                    Chip(
+                        name: "Priority: \(project.priority.label())",
+                        label: project.priority.label()
+                    ) { PriorityGlyph(priority: project.priority) }
+                }
+                if let lead = directory?.person(id: project.leadId) {
+                    Chip(name: "Lead: \(lead.name)", label: lead.name) { Avatar(person: lead, size: 20) }
+                }
+                if let dates = PageWordsKt.projectDates(project: project, today: Times.shared.today()) {
+                    Chip(name: "Dates: \(dates)", label: dates) { Image(systemName: "calendar") }
+                }
+                ForEach(project.teamIds.compactMap { directory?.team(id: $0) }) { team in
+                    Chip(name: "Team: \(team.name)", label: team.key) { Image(systemName: "person.2") }
+                }
+                ForEach(project.labelIds.compactMap { directory?.label(id: $0) }) { label in
+                    Chip(name: "Label: \(label.name)", label: label.name) { Dot(label.color) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func updates(_ state: ProjectState) -> some View {
+        if let updates = state.updates, !updates.isEmpty {
+            ForEach(updates) { (update: ProjectUpdate) in
+                let author = state.directory?.person(id: update.authorId)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        if let author { Avatar(person: author) }
+                        Text("\(author?.name ?? "Someone") · \(Times.shared.ago(at: update.at))")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    HStack(spacing: 8) {
+                        Dot(color: color(of: update.health))
+                        Text(update.health.label()).fontWeight(.semibold)
+                    }
+                    if !update.body.isEmpty { Text(update.body) }
+                }
+                .padding(.vertical, 6)
+                .listRowBackground(Color.clear)
+            }
+        } else {
+            waiting(state, state.updates != nil ? "No updates yet" : nil)
+        }
+    }
+
+    private func color(of health: Health) -> Color {
+        switch health {
+        case .onTrack: Palette.ok
+        case .atRisk: Palette.warn
+        case .offTrack: Palette.danger
+        }
+    }
+}

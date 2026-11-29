@@ -1,0 +1,137 @@
+# The Xcode project is generated from this file (`xcodegen generate`) and not committed.
+name: Tracklet
+options:
+  deploymentTarget:
+    iOS: "18.0"
+# Both targets carry the version of the apps.
+configFiles:
+  Debug: ../version.xcconfig
+  Release: ../version.xcconfig
+settings:
+  base:
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    SWIFT_VERSION: "6.0"
+targets:
+  Tracklet:
+    type: application
+    platform: iOS
+    sources: [Tracklet]
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Tracklet
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Only the system's HTTPS: nothing to declare when a build is uploaded.
+        ITSAppUsesNonExemptEncryption: false
+        # Asked the first time a photo is taken to attach.
+        NSCameraUsageDescription: Tracklet uses the camera to attach a photo to an issue.
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchLogo
+        CFBundleURLTypes:
+          - CFBundleURLName: app.tavren.tracklet
+            CFBundleURLSchemes: [tracklet]
+        # Animations run at the display's full rate.
+        CADisableMinimumFrameDurationOnPhone: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSAppTransportSecurity:
+          # Plain HTTP only to a development server on the local network.
+          NSAllowsLocalNetworking: true
+    entitlements:
+      path: Tracklet.entitlements
+      properties:
+        # The server names this app in /.well-known/apple-app-site-association: its links open
+        # here, and its saved sign-ins are offered.
+        com.apple.developer.associated-domains:
+          - applinks:tracklet.tavren.app
+          - webcredentials:tracklet.tavren.app
+        # Where the share extension leaves what it was given.
+        com.apple.security.application-groups:
+          - group.app.tavren.tracklet
+        # Push. Exporting for a store changes it to "production".
+        aps-environment: development
+    dependencies:
+      - target: ShareExtension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.tavren.tracklet
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        FRAMEWORK_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        OTHER_LDFLAGS: "$(inherited) -framework Shared"
+        # No Kotlin target for Intel simulators.
+        "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+    preBuildScripts:
+      - name: Build the shared Kotlin framework
+        basedOnDependencyAnalysis: false
+        script: |
+          export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
+          cd "$SRCROOT/.."
+          ./gradlew :shared:embedAndSignAppleFrameworkForXcode :shared:iosLicences
+    postCompileScripts:
+      # What the app ships with, for Settings to show.
+      - name: Add the licences
+        basedOnDependencyAnalysis: false
+        script: |
+          cp "$SRCROOT/../shared/build/licences/iosLicences/licences.json" \
+            "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/licences.json"
+  # "Share" from another app, into a new issue.
+  ShareExtension:
+    type: app-extension
+    platform: iOS
+    sources: [ShareExtension]
+    info:
+      path: ShareExtension-Info.plist
+      properties:
+        CFBundleDisplayName: Tracklet
+        # The same as the app's: the system requires it.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsWebPageWithMaxCount: 1
+              NSExtensionActivationSupportsImageWithMaxCount: 10
+              NSExtensionActivationSupportsFileWithMaxCount: 10
+    entitlements:
+      path: ShareExtension.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.app.tavren.tracklet
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.tavren.tracklet.share
+        TARGETED_DEVICE_FAMILY: "1,2"
+  # Apple's accessibility audit of the screens, on a simulator (`just mobile-ios-audit`).
+  TrackletUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Tracklet
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.tavren.tracklet.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Tracklet
+        "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+schemes:
+  Tracklet:
+    build:
+      targets:
+        Tracklet: all
+    test:
+      targets: [TrackletUITests]

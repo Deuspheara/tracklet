@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from crates/ui/src/theme.rs by apps/mobile/scripts/gen_design.py. Do not edit. -->
+<resources>
+    <color name="splash_background">#121213</color>
+</resources>

@@ -1,0 +1,180 @@
+package app.tavren.tracklet.feature.inbox
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxDefaults
+import androidx.compose.material3.SwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.tavren.tracklet.designsystem.Avatar
+import app.tavren.tracklet.designsystem.LocalWallClock
+import app.tavren.tracklet.designsystem.Space
+import app.tavren.tracklet.designsystem.Tracklet
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.designsystem.listTitleLines
+import app.tavren.tracklet.model.NoticeKind
+import app.tavren.tracklet.presentation.ago
+import app.tavren.tracklet.presentation.formatMoment
+
+/** The mark of an unread one. */
+private val Dot = 8.dp
+
+/**
+ * Who, what and when, with a dot while it is unread. A swipe from the end deletes it; a long
+ * press opens the other actions.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun NoticeLine(row: NoticeRow, onClick: () -> Unit, onActions: () -> Unit, onArchive: () -> Unit) {
+    // Not saved with the list: a row brought back must not come back swiped away.
+    val threshold = SwipeToDismissBoxDefaults.positionalThreshold
+    val swipe = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, threshold) }
+    LaunchedEffect(swipe.currentValue) {
+        if (swipe.currentValue == SwipeToDismissBoxValue.EndToStart) onArchive()
+    }
+    SwipeToDismissBox(
+        state = swipe,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            Box(
+                Modifier.fillMaxSize().background(Tracklet.colors.danger).padding(horizontal = Space.screen),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Icon(TrackletIcons.Trash, contentDescription = null, tint = Tracklet.colors.accentFg)
+            }
+        }
+    ) {
+        Line(row, onClick, onActions, onArchive)
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Line(row: NoticeRow, onClick: () -> Unit, onActions: () -> Unit, onArchive: () -> Unit) {
+    val colors = Tracklet.colors
+    val read = row.notice.read
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(colors.canvas)
+            .combinedClickable(onLongClick = onActions, onLongClickLabel = "Actions", onClick = onClick)
+            .semantics {
+                if (!read) contentDescription = "Unread"
+                // A swipe cannot be made with a screen reader.
+                customActions = listOf(
+                    CustomAccessibilityAction("Delete") {
+                        onArchive()
+                        true
+                    }
+                )
+            }
+            .heightIn(min = 68.dp)
+            .padding(horizontal = Space.screen, vertical = Space.sm),
+        horizontalArrangement = Arrangement.spacedBy(Space.md),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Sender(row)
+        Column(Modifier.weight(1f)) {
+            Row {
+                if (!read) {
+                    // Beside the title's first line, however tall the text is.
+                    val line = with(LocalDensity.current) { Tracklet.type.body.lineHeight.toDp() }
+                    Box(
+                        Modifier
+                            .padding(top = (line - Dot) / 2, end = Space.sm)
+                            .size(Dot)
+                            .background(colors.accent, CircleShape)
+                    )
+                }
+                Text(
+                    row.heading,
+                    style = Tracklet.type.body.copy(fontWeight = if (read) FontWeight.Normal else FontWeight.Medium),
+                    color = if (read) colors.textTertiary else colors.text,
+                    maxLines = listTitleLines(),
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(
+                "${row.reason} · ${whenSaid(row)}",
+                style = Tracklet.type.secondary,
+                color = colors.textTertiary,
+                // A line more than the title, so that when it happened is not cut off.
+                maxLines = listTitleLines() + 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/** How long ago it happened, or until when it is hidden. */
+@Composable
+private fun whenSaid(row: NoticeRow): String {
+    val clock = LocalWallClock.current
+    val until = row.notice.snoozedUntil ?: return ago(row.notice.createdAt, clock.now())
+    return "snoozed until ${formatMoment(until, clock.zone(), clock.today())}"
+}
+
+/** The person it came from, badged with the reason; a reminder has no sender. */
+@Composable
+private fun Sender(row: NoticeRow) {
+    val colors = Tracklet.colors
+    val kind = row.notice.kind
+    Box(Modifier.size(40.dp)) {
+        val actor = row.actor
+        if (actor == null || kind == NoticeKind.Reminder) {
+            Box(
+                Modifier.size(40.dp).background(colors.controlActive, CircleShape),
+                contentAlignment = Alignment.Center
+            ) { Icon(glyph(kind), null, tint = colors.textSecondary, modifier = Modifier.size(20.dp)) }
+        } else {
+            Avatar(actor, size = 40.dp)
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .offset(x = 3.dp, y = 3.dp)
+                    .size(18.dp)
+                    .background(colors.popover, CircleShape),
+                contentAlignment = Alignment.Center
+            ) { Icon(glyph(kind), null, tint = colors.textSecondary, modifier = Modifier.size(12.dp)) }
+        }
+    }
+}
+
+internal fun glyph(kind: NoticeKind): ImageVector = when (kind) {
+    NoticeKind.Assigned -> TrackletIcons.Person
+    NoticeKind.Mentioned -> TrackletIcons.Mention
+    NoticeKind.Status -> TrackletIcons.StatusProgress
+    NoticeKind.Comment -> TrackletIcons.Quote
+    NoticeKind.Reminder -> TrackletIcons.Bell
+    NoticeKind.Reaction -> TrackletIcons.Smile
+    NoticeKind.Document -> TrackletIcons.Paperclip
+    NoticeKind.Other -> TrackletIcons.More
+}

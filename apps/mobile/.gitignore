@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+**/build/
+local.properties
+iosApp/*.xcodeproj/
+iosApp/Info.plist
+.idea/
+iosApp/Tracklet.entitlements
+iosApp/ShareExtension-Info.plist
+iosApp/ShareExtension.entitlements
+androidApp/google-services.json

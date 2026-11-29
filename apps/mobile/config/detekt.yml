@@ -1,0 +1,57 @@
+# What differs from detekt's defaults, and why.
+complexity:
+  # Composables take their state and their events as parameters.
+  LongParameterList:
+    functionThreshold: 8
+    constructorThreshold: 9
+    ignoreDefaultParameters: true
+  LongMethod:
+    threshold: 80
+    ignoreAnnotated: ['Composable']
+  # A choice over every case of an enum or sealed type is long, not complex.
+  CyclomaticComplexMethod:
+    ignoreSimpleWhenEntries: true
+    threshold: 18
+    ignoreAnnotated: ['Composable']
+  # Repositories and view models answer each event with one function.
+  TooManyFunctions:
+    thresholdInClasses: 24
+    thresholdInInterfaces: 24
+    thresholdInFiles: 20
+    thresholdInObjects: 20
+    # A class that answers an interface has as many functions as the interface asks.
+    ignoreOverridden: true
+
+naming:
+  # Files are named after what they hold, which is often a screen's function beside its types.
+  MatchingDeclarationName:
+    active: false
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+
+style:
+  # Layout numbers read better where they are used; tokens cover the shared ones.
+  MagicNumber:
+    active: false
+  # Network and storage failures are turned into the app's own failures on purpose.
+  ReturnCount:
+    max: 4
+  ThrowsCount:
+    max: 4
+  MaxLineLength:
+    maxLineLength: 120
+  UnusedPrivateMember:
+    ignoreAnnotated: ['Preview']
+  ForbiddenComment:
+    active: true
+
+exceptions:
+  SwallowedException:
+    # Each place says in a comment why nothing is done.
+    ignoredExceptionTypes: ['TrackletException', 'SerializationException', 'IllegalArgumentException', 'GeneralSecurityException', 'ActivityNotFoundException', 'CancellationException']
+  TooGenericExceptionCaught:
+    exceptionNames: ['Error', 'Throwable']
+  InstanceOfCheckForException:
+    active: false

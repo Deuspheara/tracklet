@@ -1,0 +1,5 @@
+This library is published by Google under the Android Software Development Kit License
+Agreement, which is not an open source licence. Its terms are at
+https://developer.android.com/studio/terms.html
+
+The open source software it contains is listed in this list under its own name.

@@ -1,0 +1,257 @@
+package app.tavren.tracklet.feature.issues.page
+
+import app.tavren.tracklet.data.Announcement
+import app.tavren.tracklet.data.Announcements
+import app.tavren.tracklet.feature.issues.FakeActions
+import app.tavren.tracklet.feature.issues.FakeBrowse
+import app.tavren.tracklet.feature.issues.FakeDirectory
+import app.tavren.tracklet.feature.issues.FakeIssues
+import app.tavren.tracklet.feature.issues.FakeMedia
+import app.tavren.tracklet.feature.issues.FakeSession
+import app.tavren.tracklet.feature.issues.issue
+import app.tavren.tracklet.model.Activity
+import app.tavren.tracklet.model.Comment
+import app.tavren.tracklet.model.Failure
+import app.tavren.tracklet.model.IssueDetail
+import app.tavren.tracklet.model.IssueEdit
+import app.tavren.tracklet.model.Line
+import app.tavren.tracklet.model.LineKind
+import app.tavren.tracklet.model.Person
+import app.tavren.tracklet.model.Reaction
+import app.tavren.tracklet.model.RelationKind
+import app.tavren.tracklet.model.Reminder
+import app.tavren.tracklet.model.Span
+import app.tavren.tracklet.model.paragraphs
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class IssuePageTest {
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val issues = FakeIssues()
+    private val actions = FakeActions()
+    private val media = FakeMedia()
+    private val announcements = Announcements()
+    private val first = Comment("c1", "me", createdAt = 20, lines = emptyList())
+    private val answer = Comment("c2", "me", createdAt = 40, lines = emptyList(), parentId = "c1")
+    private val page = IssueDetail(
+        issue = issue("1", "todo"),
+        comments = listOf(first, answer),
+        activity = listOf(Activity("a", "me", "Ada", createdAt = 30, field = "priority", to = "High")),
+        reactions = listOf(Reaction("👍", 1, mine = true))
+    )
+
+    @BeforeTest
+    fun main() = Dispatchers.setMain(dispatcher)
+
+    @AfterTest
+    fun reset() = Dispatchers.resetMain()
+
+    private fun test(body: suspend TestScope.(IssuePageViewModel) -> Unit) = runTest(dispatcher) {
+        issues.pages.value = mapOf("1" to page)
+        val model = IssuePageViewModel(
+            "1",
+            PageSources(issues, FakeDirectory(), actions, media, announcements, FakeSession(), FakeBrowse())
+        )
+        model.state.launchIn(backgroundScope)
+        body(model)
+    }
+
+    @Test
+    fun theFeedStartsWithTheCreationAndKeepsRepliesWithTheirComment() {
+        val feed = feedOf(page)
+
+        assertEquals(listOf("created", "comment-c1", "event-a"), feed.map { it.key })
+        assertEquals(listOf(answer), (feed[1] as FeedItem.Thread).replies)
+    }
+
+    @Test
+    fun changesReadAsSentences() {
+        fun said(field: String, from: String? = null, to: String? = null) =
+            describe(Activity("a", "me", "Ada", 0, field, from, to))
+
+        assertEquals("moved from Todo to Done", said("state_id", "Todo", "Done"))
+        assertEquals("self-assigned the issue", said("assignee_id", to = "Ada"))
+        assertEquals("assigned the issue to Grace", said("assignee_id", to = "Grace"))
+        assertEquals("set priority to High", said("priority", to = "High"))
+        assertEquals("removed the project", said("project_id", from = "Apollo"))
+    }
+
+    @Test
+    fun aReplyToAReplyAnswersTheThread() = test { model ->
+        model.reply(answer)
+        model.writeComment("Agreed")
+        model.send()
+
+        assertEquals(listOf<Pair<String, String?>>("Agreed" to "c1"), issues.comments)
+        assertEquals("", model.state.value.doing.comment)
+    }
+
+    @Test
+    fun yourOwnReactionIsTakenBack() = test { model ->
+        model.react(null, "👍")
+        model.react(null, "🎉")
+
+        assertEquals(listOf("👍" to false, "🎉" to true), issues.reactions)
+    }
+
+    @Test
+    fun aTitleIsSavedOnlyWhenItChangedAndSaysSomething() = test { model ->
+        model.editTitle("   ")
+        model.saveTitle()
+        model.editTitle("Issue 1")
+        model.saveTitle()
+        model.editTitle("Better ")
+        model.saveTitle()
+
+        assertEquals(listOf<IssueEdit>(IssueEdit.Title("Better")), issues.edits)
+    }
+
+    /** What the page sends the person to while `doing` happens. */
+    private fun TestScope.leads(model: IssuePageViewModel, doing: () -> Unit): List<PageEvent> {
+        val led = mutableListOf<PageEvent>()
+        val listening = backgroundScope.launch { model.leads.collect { led += it } }
+        doing()
+        listening.cancel()
+        return led
+    }
+
+    private fun TestScope.said(): List<Announcement> {
+        val said = mutableListOf<Announcement>()
+        backgroundScope.launch { announcements.all.collect { said += it } }
+        return said
+    }
+
+    @Test
+    fun archivingLeavesThePageAndCanBeUndone() = test { model ->
+        val said = said()
+
+        val led = leads(model) { model.archive() }
+
+        assertEquals(listOf<PageEvent>(PageEvent.Leave), led)
+        assertEquals("ENG-1 archived" to "Undo", said.single().words to said.single().action)
+        said.single().act()
+        assertEquals(listOf("archive 1 true", "archive 1 false"), actions.done)
+    }
+
+    @Test
+    fun deletingLeavesThePageToo() = test { model ->
+        val led = leads(model) { model.delete() }
+
+        assertEquals(listOf<PageEvent>(PageEvent.Leave), led)
+        assertEquals(listOf("trash 1 true"), actions.done)
+    }
+
+    @Test
+    fun aCopyIsOpenedAndOneThatCannotBeMadeIsSaid() = test { model ->
+        assertEquals(listOf<PageEvent>(PageEvent.Open("copy")), leads(model) { model.duplicate() })
+
+        actions.failure = Failure.Unreachable
+        assertEquals(emptyList(), leads(model) { model.duplicate() })
+        assertEquals(Failure.Unreachable, model.state.value.failure)
+    }
+
+    @Test
+    fun aSubIssueStartsAsItsParentsOwn() = test { model ->
+        model.open(Overlay.SubIssue("  A part  "))
+        model.addSubIssue()
+
+        val draft = issues.created.single()
+        assertEquals(Triple("A part", "1", "team"), Triple(draft.title, draft.parentId, draft.teamId))
+        assertNull(model.state.value.doing.overlay)
+    }
+
+    @Test
+    fun aRelationIsOfferedWithIssuesNotYetRelated() = test { model ->
+        issues.found = listOf(issue("1", "todo"), issue("2", "todo"))
+
+        model.open(Overlay.Related(RelationKind.Blocks))
+        assertEquals(listOf("2"), model.state.value.looked.candidates.map { it.id })
+        model.relate(issues.found[1])
+
+        assertEquals(listOf("relate 1 Blocks 2"), actions.done)
+    }
+
+    @Test
+    fun theReminderShownIsTheOneAskedFor() = test { model ->
+        actions.reminding = Reminder("r", 5)
+
+        model.open(Overlay.Remind)
+        assertEquals(Reminder("r", 5), model.state.value.looked.reminder)
+        model.forgetReminder()
+
+        assertEquals(listOf("forget 1 r"), actions.done)
+    }
+
+    @Test
+    fun theAddressSharedIsTheBrowserApps() = test { model ->
+        assertEquals("https://server.test/app/demo/issue/ENG-1", model.webAddress())
+    }
+
+    @Test
+    fun aFileIsOpenedAtItsSignedAddress() = test { model ->
+        assertEquals(
+            listOf<PageEvent>(PageEvent.Browse("https://files.test/a")),
+            leads(model) { model.openFile("a") }
+        )
+
+        media.found = null
+        val said = said()
+        assertEquals(emptyList(), leads(model) { model.openFile("a") })
+        assertEquals(1, said.size)
+    }
+
+    @Test
+    fun yourCommentIsRewrittenInTheBarKeepingItsLook() = test { model ->
+        val mine = Comment("c9", "me", 50, listOf(Line(LineKind.Bullet, listOf(Span("bold", bold = true)))))
+
+        model.rewriteComment(mine)
+        assertEquals("- bold", model.state.value.doing.comment)
+        model.writeComment("- bolder")
+        model.send()
+
+        val (id, lines) = issues.reworded.single()
+        assertEquals("c9", id)
+        assertEquals(listOf(Line(LineKind.Bullet, listOf(Span("bolder", bold = true)))), lines)
+        assertNull(model.state.value.doing.rewriting)
+        assertEquals(emptyList(), issues.comments)
+    }
+
+    @Test
+    fun aCommentLeftAsItWasIsNotSentAgain() = test { model ->
+        model.rewriteComment(first.copy(lines = paragraphs("same")))
+        model.send()
+
+        assertEquals(emptyList(), issues.reworded)
+    }
+
+    @Test
+    fun someoneNamedInTheBarIsMentioned() = test { model ->
+        model.mention(Person("g", "Grace Hopper", "#000000", isAgent = false))
+        model.writeComment("ask @Grace Hopper")
+        model.send()
+
+        assertEquals("u:g", issues.sent.single().last().spans.last().mention)
+    }
+
+    @Test
+    fun aDeletedCommentGoesAndStopsBeingRewritten() = test { model ->
+        model.rewriteComment(first)
+        model.deleteComment("c1")
+
+        assertEquals(listOf("c1"), issues.deleted)
+        assertEquals("", model.state.value.doing.comment)
+    }
+}

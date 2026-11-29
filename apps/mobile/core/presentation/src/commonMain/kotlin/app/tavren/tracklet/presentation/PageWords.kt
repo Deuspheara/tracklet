@@ -1,0 +1,91 @@
+/** What an issue's page, its editors and a project's page offer and how they say it. */
+package app.tavren.tracklet.presentation
+
+import app.tavren.tracklet.model.Issue
+import app.tavren.tracklet.model.LineKind
+import app.tavren.tracklet.model.NoticeKind
+import app.tavren.tracklet.model.ProjectInfo
+import app.tavren.tracklet.model.RelationKind
+
+/** A reaction that is offered, with what it is called. */
+data class Emoji(val sign: String, val name: String)
+
+/** The emoji offered, as on the web. */
+val offeredEmoji = listOf(
+    Emoji("👍", "Thumbs up"),
+    Emoji("👎", "Thumbs down"),
+    Emoji("❤️", "Heart"),
+    Emoji("🎉", "Celebrate"),
+    Emoji("😄", "Smile"),
+    Emoji("👀", "Eyes"),
+    Emoji("🚀", "Rocket"),
+    Emoji("✅", "Done")
+)
+
+fun RelationKind.title(): String = when (this) {
+    RelationKind.Blocks -> "Blocks"
+    RelationKind.BlockedBy -> "Blocked by"
+    RelationKind.Related -> "Related"
+    RelationKind.DuplicateOf -> "Duplicate of"
+    RelationKind.DuplicatedBy -> "Duplicated by"
+}
+
+/** The relations that can be made here: "duplicated by" is said from the other issue. */
+val offeredRelations = RelationKind.entries - RelationKind.DuplicatedBy
+
+/** The properties of `issue` that are not set and have no place of their own. */
+fun unset(issue: Issue): List<IssueProperty> = listOfNotNull(
+    IssueProperty.Agent.takeIf { issue.delegateId == null },
+    IssueProperty.Labels.takeIf { issue.labelIds.isEmpty() },
+    IssueProperty.Project.takeIf { issue.projectId == null },
+    // A milestone is one of the project's.
+    IssueProperty.Milestone.takeIf { issue.projectId != null && issue.milestoneId == null },
+    IssueProperty.Cycle.takeIf { issue.cycleId == null },
+    IssueProperty.Estimate.takeIf { issue.estimate == null },
+    IssueProperty.Due.takeIf { issue.dueOn == null }
+)
+
+private const val KILO = 1024L
+
+/** A file's size, roughly. */
+fun fileSize(bytes: Long): String = when {
+    bytes < KILO -> "$bytes B"
+    bytes < KILO * KILO -> "${bytes / KILO} KB"
+    else -> "${bytes / (KILO * KILO)} MB"
+}
+
+/** What a button of the editor's bar makes of a line. */
+fun LineKind.said(): String = when (this) {
+    LineKind.Heading2 -> "Heading"
+    LineKind.Bullet -> "Bulleted list"
+    LineKind.Numbered -> "Numbered list"
+    LineKind.Todo -> "Checklist"
+    LineKind.Quote -> "Quote"
+    else -> "Code"
+}
+
+/** "Feb 1 → Apr 6", or whichever end is set. */
+fun projectDates(project: ProjectInfo, today: Long = today()): String? {
+    val start = project.startOn?.let { formatDay(it, today) }
+    val target = project.targetOn?.let { formatDay(it, today) }
+    return when {
+        start != null && target != null -> "$start → $target"
+        start != null -> "Starts $start"
+        target != null -> "Target $target"
+        else -> null
+    }
+}
+
+/** A kind of notification a person can choose to hear of: what it is called and when it comes. */
+data class NoticeChoice(val kind: NoticeKind, val title: String, val detail: String)
+
+/** The kinds the settings offer, by mail and on the phone. */
+val noticeChoices = listOf(
+    NoticeChoice(NoticeKind.Assigned, "Assignments", "An issue is assigned to you."),
+    NoticeChoice(NoticeKind.Mentioned, "Mentions", "Someone writes @you."),
+    NoticeChoice(NoticeKind.Status, "Status changes", "An issue you follow moves."),
+    NoticeChoice(NoticeKind.Comment, "Comments", "Someone comments on an issue you follow."),
+    NoticeChoice(NoticeKind.Reminder, "Reminders", "A reminder you asked for."),
+    NoticeChoice(NoticeKind.Reaction, "Reactions", "Someone reacts to what you wrote."),
+    NoticeChoice(NoticeKind.Document, "Documents", "A document you follow changes.")
+)
