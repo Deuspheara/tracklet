@@ -48,6 +48,19 @@ const STATUS: Record<string, string> = {
 
 export const statusWord = (status: string) => STATUS[status] ?? status;
 
+/** What a tool does, for a call that never came to describe itself (it failed before). */
+const TOOL: Record<string, string> = {
+  get_issue: "Read an issue",
+  get_pull_request: "Read a pull request",
+  link_pr_to_issue: "Link a pull request to an issue",
+};
+
+export const callTitle = (call: Pick<Call, "summary" | "tool">) =>
+  call.summary ?? TOOL[call.tool] ?? call.tool;
+
+/** The server's reasons start in lower case, to be read after other words. Alone, they do not. */
+export const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 /** A run that may still do something. */
 export const going = (run: Pick<Run, "status">) =>
   ["queued", "running", "waiting"].includes(run.status);

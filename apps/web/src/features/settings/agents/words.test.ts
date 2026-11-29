@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { type Approval, batchOffer, canBatch, reason, runWord, statusWord, usage } from "./words";
+import {
+  type Approval,
+  batchOffer,
+  callTitle,
+  canBatch,
+  reason,
+  runWord,
+  sentence,
+  statusWord,
+  usage,
+} from "./words";
 
 const approval: Approval = {
   id: "a",
@@ -75,5 +85,15 @@ describe("usage", () => {
     expect(usage({ ...run, status: "done", working_ms: 4_000 })).toBe(
       "claude-opus-5-5 · 2 turns · 12,000 tokens · $0.05 · 4s worked",
     );
+  });
+});
+
+describe("a call that failed before it described itself", () => {
+  it("is named by what its tool does, and its reason reads as a sentence", () => {
+    expect(callTitle({ summary: null, tool: "link_pr_to_issue" })).toBe(
+      "Link a pull request to an issue",
+    );
+    expect(callTitle({ summary: null, tool: "a_newer_tool" })).toBe("a_newer_tool");
+    expect(sentence("there is no pull request")).toBe("There is no pull request");
   });
 });
