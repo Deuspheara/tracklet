@@ -58,10 +58,15 @@ MAC_DOWNLOAD_URL=https://github.com/Deuspheara/tracklet/releases/latest/download
 `scripts/ci_secrets.sh` stores them in the `release` environment. Run it yourself, on the Mac
 that holds them.
 
-1. In Keychain Access, export the "Developer ID Application" certificate with its private key to
-   a `.p12` with a password.
-2. `scripts/ci_secrets.sh first <that file>`: the environment, the Mac keys and the Android key.
-   It asks for the file's password and the notary's issuer id. Then delete the file.
+```sh
+scripts/ci_secrets.sh first
+```
+
+It sets up the environment, then sends the Mac keys and the Android key. It asks for the
+notary's issuer id (App Store Connect, Users and Access, Integrations), and macOS asks before
+each key leaves the keychain: allow it. The certificate is the one `TRACKLET_SIGN_IDENTITY`
+names ([Mac release](mac-release.md), "Settings"). To export it yourself instead, give the
+`.p12` to `scripts/ci_secrets.sh mac <file>`, then run `scripts/ci_secrets.sh android`.
 
 | Secret | What it is |
 |---|---|

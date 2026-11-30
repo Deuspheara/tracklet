@@ -2,18 +2,21 @@
 # Gives the release workflow what it signs with (docs/releases.md). Run by the owner of the keys,
 # on the Mac that holds them. It creates the `release` environment, which asks for the owner's
 # approval and opens only to `v*` tags, then stores each secret in it. Values go from the
-# keychain or a file straight to GitHub: none is printed or written into the repository.
+# keychain or a file to GitHub: none is printed or written into the repository, and what has to
+# be a file on the way is removed when the script ends.
 #
-#   scripts/ci_secrets.sh first <certificate.p12>  all a first release needs: the three below
-#   scripts/ci_secrets.sh environment              the environment and its protection
-#   scripts/ci_secrets.sh mac <certificate.p12>    Developer ID, notary and update keys
-#   scripts/ci_secrets.sh android                  the upload key (and google-services.json)
-#   scripts/ci_secrets.sh ios <AuthKey_ID.p8>      the App Store Connect key, and turns iOS on
+#   scripts/ci_secrets.sh first                   all a first release needs: the three below
+#   scripts/ci_secrets.sh environment             the environment and its protection
+#   scripts/ci_secrets.sh mac [certificate.p12]   Developer ID, notary and update keys; the
+#                                                 certificate comes from the login keychain
+#                                                 unless a file is given
+#   scripts/ci_secrets.sh android                 the upload key (and google-services.json)
+#   scripts/ci_secrets.sh ios <AuthKey_ID.p8>     the App Store Connect key, and turns iOS on
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 die() { echo "ci_secrets: $*" >&2; exit 1; }
-usage() { sed -n '2,12p' "$0" >&2; exit 2; }
+usage() { sed -n '2,14p' "$0" >&2; exit 2; }
 command -v gh >/dev/null || die "install the GitHub command line (gh) and sign in"
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 
@@ -21,6 +24,8 @@ settings=${TRACKLET_RELEASE_ENV:-$HOME/.tracklet/release.env}
 # shellcheck source=/dev/null
 [ ! -f "$settings" ] || . "$settings"
 
+# Keys pass through here: readable by their owner only, and removed whatever happens.
+umask 077
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
@@ -48,15 +53,42 @@ protected() {
     grep -q required_reviewers || die "run '$0 environment' first"
 }
 
+# Writes to $1 a .p12 holding the signing certificate and its key, opened by $PICKED_PASSWORD.
+# The keychain can only hand over all its identities at once: the one wanted is picked out here,
+# and the rest is removed before anything is sent.
+export_certificate() {
+  local keychain=${TRACKLET_KEYCHAIN:-$HOME/Library/Keychains/login.keychain-db}
+  echo "exporting '$TRACKLET_SIGN_IDENTITY': macOS asks before it lets each key go"
+  ALL_PASSWORD=$(openssl rand -hex 24)
+  export ALL_PASSWORD
+  security export -k "$keychain" -t identities -f pkcs12 -P "$ALL_PASSWORD" -o "$work/all.p12" >/dev/null ||
+    die "the keychain did not export; you can export the .p12 yourself and give it to '$0 mac'"
+  /usr/bin/openssl pkcs12 -in "$work/all.p12" -passin env:ALL_PASSWORD -nodes 2>/dev/null |
+    python3 -I scripts/pick_identity.py "$TRACKLET_SIGN_IDENTITY" >"$work/one.pem" ||
+    die "could not pick the certificate out of the export"
+  /usr/bin/openssl pkcs12 -export -in "$work/one.pem" -inkey "$work/one.pem" \
+    -name "$TRACKLET_SIGN_IDENTITY" -passout env:PICKED_PASSWORD -out "$1"
+  rm -f "$work/all.p12" "$work/one.pem"
+  unset ALL_PASSWORD
+}
+
 mac() {
-  local certificate=${1:?"the .p12 of the Developer ID Application certificate"}
-  [ -f "$certificate" ] || die "no file $certificate"
+  local certificate=${1:-} password
   : "${TRACKLET_SIGN_IDENTITY:?see docs/mac-release.md}"
   protected
+  if [ -z "$certificate" ]; then
+    certificate=$work/developer-id.p12
+    PICKED_PASSWORD=$(openssl rand -hex 24)
+    export PICKED_PASSWORD
+    export_certificate "$certificate"
+    password=$PICKED_PASSWORD
+    unset PICKED_PASSWORD
+  else
+    [ -f "$certificate" ] || die "no file $certificate"
+    read -r -s -p "Password of that .p12: " password
+    echo
+  fi
   base64 <"$certificate" | secret MACOS_CERT_P12
-  local password
-  read -r -s -p "Password of that .p12: " password
-  echo
   printf %s "$password" | secret MACOS_CERT_PASSWORD
   printf %s "$TRACKLET_SIGN_IDENTITY" | secret MACOS_SIGN_IDENTITY
 
@@ -79,7 +111,7 @@ mac() {
   # The keychain asks before it gives the key away.
   packaging/macos/vendor/sparkle-bin/generate_keys --account tracklet -x "$work/update.key"
   secret SPARKLE_PRIVATE_KEY <"$work/update.key"
-  echo "Mac: done. Delete $certificate if it was made for this."
+  echo "Mac: done."
 }
 
 android() {
@@ -112,9 +144,8 @@ ios() {
 
 case ${1:-} in
   first)
-    [ -f "${2:-}" ] || die "give the .p12 of the Developer ID Application certificate"
     environment
-    mac "$2"
+    mac
     android
     ;;
   environment) environment ;;
