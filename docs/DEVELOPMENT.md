@@ -94,8 +94,7 @@ anyone:
 | App identifiers and app group | `packaging/macos/Info.plist`, `scripts/bundle.sh`, `apps/mobile/iosApp/project.yml`, `apps/mobile/androidApp/build.gradle.kts` |
 | The website's link previews | `og:image` in `website/*.html` |
 
-The name Tracklet and its logo are not licensed: a copy you distribute needs its own
-([COMMERCIAL.md](../COMMERCIAL.md)).
+The license ([LICENSE](../LICENSE)) gives no right to the name Tracklet or its logo.
 
 ## The website
 `website/` holds the public pages; see its [README](../website/README.md).

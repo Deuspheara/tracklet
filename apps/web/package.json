@@ -1,7 +1,7 @@
 {
   "name": "tracklet-web",
   "private": true,
-  "license": "BUSL-1.1",
+  "license": "AGPL-3.0-or-later",
   "version": "0.1.0",
   "type": "module",
   "scripts": {

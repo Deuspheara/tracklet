@@ -2,15 +2,12 @@
 
 ## License of what you send
 
-Tracklet is source available under the [Business Source License](LICENSE) and also sold under
-commercial licenses ([COMMERCIAL.md](COMMERCIAL.md)). So that this stays possible, **by
-submitting a contribution you agree** that:
+Tracklet is under the [GNU Affero General Public License](LICENSE), version 3 or later, with an
+[additional permission for app stores](APP-STORE-EXCEPTION.md). **By submitting a contribution
+you agree** that:
 
 - it is your own work, or you have the right to submit it, and you say so where parts are not;
-- you give Quentin Gaillardet a perpetual, worldwide, irrevocable, royalty-free right to use,
-  copy, modify, distribute and license it under any terms, commercial ones included, with the
-  patent rights needed for that;
-- it is published here under the license of this repository.
+- it is licensed to everyone under those same terms, the additional permission included.
 
 You keep the copyright in your work. For anything large, open an issue first.
 

@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/model", "crates/protocol", "crates/bus", "crates/sync_server", "crates/sync_client", "crates/sim", "crates/server", "crates/store_sqlite", "crates/store_web", "crates/seed", "crates/bench", "crates/ui", "crates/desktop", "crates/mcp", "crates/ffi", "crates/telemetry", "crates/connectors", "crates/worker", "crates/tools"]
 
 [workspace.package]
-license = "BUSL-1.1"
+license = "AGPL-3.0-or-later"
 edition = "2024"
 version = "0.1.0"
 publish = false

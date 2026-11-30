@@ -4,8 +4,8 @@
     "title": "Tracklet web API",
     "description": "The API of the Tracklet browser app.",
     "license": {
-      "name": "BUSL-1.1",
-      "identifier": "BUSL-1.1"
+      "name": "AGPL-3.0-or-later",
+      "identifier": "AGPL-3.0-or-later"
     },
     "version": "1"
   },
