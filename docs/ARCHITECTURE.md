@@ -95,7 +95,7 @@ flowchart TD
 Packets carry a sync-id range, so a client advances its cursor even when its groups were filtered out, and notices holes. The server also fills holes itself when it sees a gap in bus packets. `Tip` rides on the 15 s ping so a lost *last* packet is repaired too.
 
 ## Access
-Groups (workspace, team, user, role) are derived from fields by model metadata. `authz` is the only permission module; the engine calls it for every write and every read path filters by group. Membership changes emit `Covering` actions (ADR 0007). Rows that break the cross-row rules (written before they were enforced) are found and fixed by `server --repair-integrity` (dry run by default; `sync_server/src/engine/repair.rs`, README "Maintenance").
+Groups (workspace, team, user, role) are derived from fields by model metadata. `authz` is the only permission module; the engine calls it for every write and every read path filters by group. Membership changes emit `Covering` actions (ADR 0007). Rows that break the cross-row rules (written before they were enforced) are found and fixed by `server --repair-integrity` (dry run by default; `sync_server/src/engine/repair.rs`, `docs/DEVELOPMENT.md`, "Maintenance").
 
 ## Issue activity
 `IssueActivity` (one row per issue, id derived from the issue's) holds when the issue last changed and since when it has had its status. Only the engine writes it (`sync_server/src/engine/activity.rs`), clients index it by issue (`desktop/src/data/activity.rs`) for ordering, the "Time in status" filter and column, and the status hover (time in each status, from history). The server fills it for older issues once at start.
