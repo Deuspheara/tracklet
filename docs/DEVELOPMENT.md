@@ -82,5 +82,20 @@ Not repaired: sub-issue and relation links someone made to an issue they could n
 ## Docs
 [Architecture](ARCHITECTURE.md) · [Code map](CODE_MAP.md) · [Code structure](CODE_STRUCTURE.md) · [Decisions](adr) · [Monitoring](monitoring.md) · [Contributing and CI](../CONTRIBUTING.md)
 
+## Building your own copy
+The release settings name the owner's hosted server, so change them before you give a build to
+anyone:
+
+| Setting | Where |
+|---|---|
+| Mac update feed and update key (a build would otherwise update itself to the owner's releases) | `SUFeedURL`, `SUPublicEDKey` in `packaging/macos/Info.plist` |
+| Server a Mac release signs in to | `TRACKLET_DEFAULT_SERVER`, default in `scripts/mac_release.sh` |
+| Server of the phone apps, and the links they open | `apps/mobile/androidApp/build.gradle.kts` and `AndroidManifest.xml`, `apps/mobile/iosApp/project.yml` and `TrackletApp.swift` |
+| App identifiers and app group | `packaging/macos/Info.plist`, `scripts/bundle.sh`, `apps/mobile/iosApp/project.yml`, `apps/mobile/androidApp/build.gradle.kts` |
+| The website's link previews | `og:image` in `website/*.html` |
+
+The name Tracklet and its logo are not licensed: a copy you distribute needs its own
+([COMMERCIAL.md](../COMMERCIAL.md)).
+
 ## The website
 `website/` holds the public pages; see its [README](../website/README.md).

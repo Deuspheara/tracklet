@@ -42,6 +42,15 @@ use the read-only address for an agent that should only look.
 You need a Linux server with Docker, a domain name and an email provider. A few commands set up
 HTTPS, the database and backups. Follow the [hosting guide](deploy/README.md).
 
+## License
+
+Tracklet is **source available**, not open source. Using it for your own organisation is free.
+If you earn more than EUR 100,000 a year by selling or hosting it, you pay 5% of what is above
+that. Each version becomes AGPL-3.0 four years after its release. Details:
+[COMMERCIAL.md](COMMERCIAL.md) and [LICENSE](LICENSE). Other people's work used here:
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Reporting a security problem:
+[SECURITY.md](SECURITY.md).
+
 ## For developers
 
 - [Developing Tracklet](docs/DEVELOPMENT.md): run it on your machine, commands and shortcuts.

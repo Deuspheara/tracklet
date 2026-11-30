@@ -29,3 +29,22 @@ local.properties
 
 # Sparkle, fetched by scripts/fetch_sparkle.sh
 /packaging/macos/vendor/
+
+# Logs, editors and local tool state
+*.log
+.vscode/
+.claude/
+.impeccable/
+.tanstack/
+__pycache__/
+*.pyc
+coverage/
+*.profraw
+DerivedData/
+*.xcuserstate
+release.env
+*.cer
+*.der
+*.certSigningRequest
+*.keychain
+*.keychain-db
