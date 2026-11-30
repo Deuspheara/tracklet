@@ -41,7 +41,7 @@ test("a document is written, commented on, restored and reused", async ({ page }
 
   await page.getByRole("button", { name: "Version history" }).click();
   const history = page.getByRole("dialog");
-  await expect(history.getByRole("list", { name: "Versions" })).toContainText("Ada Lovelace");
+  await expect(history.getByRole("list", { name: "Versions" })).toContainText("Ada Moreau");
   await history.getByRole("button", { name: "Close" }).click();
 
   await page.reload();

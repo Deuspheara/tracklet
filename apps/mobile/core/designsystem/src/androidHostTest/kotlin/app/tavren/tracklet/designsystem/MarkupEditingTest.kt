@@ -35,6 +35,6 @@ class MarkupEditingTest {
         assertEquals("", namedAt(field("@|")))
         assertNull(namedAt(field("ada@dem|")))
         assertNull(namedAt(field("ask @ada then|")))
-        assertEquals("ask @Ada Lovelace | now", shown(named(field("ask @ad| now"), "@Ada Lovelace")))
+        assertEquals("ask @Ada Moreau | now", shown(named(field("ask @ad| now"), "@Ada Moreau")))
     }
 }

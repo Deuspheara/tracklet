@@ -21,7 +21,7 @@ private object NoDescriptionActions : DescriptionActions {
 
 class DescriptionScreenshotTest : ScreenshotSuite() {
     private val written = "## Why\nBecause it matters to @Gr\n- the inbox\n[ ] the search\n[x] sign-in"
-    private val people = listOf(Person("g", "Grace Hopper", "#c97c3d", isAgent = false))
+    private val people = listOf(Person("g", "Grace Okafor", "#c97c3d", isAgent = false))
 
     private fun capture(name: String, state: DescriptionState, dark: Boolean = false) = screenshot("describe-$name") {
         TrackletTheme(dark = dark) { DescriptionContent(state, NoDescriptionActions) }

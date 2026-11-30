@@ -21,7 +21,7 @@ class BrowseScreenshotTest : ScreenshotSuite() {
                 "Planned",
                 listOf(
                     row(FavoriteKind.Project, "Atlas", "3/12", "#4cb782"),
-                    row(FavoriteKind.Project, "A project whose name is far too long for one line", "", "#5e6ad2")
+                    row(FavoriteKind.Project, "A project whose name is far too long for one line", "", "#5f64d5")
                 )
             )
         ),
@@ -35,7 +35,7 @@ class BrowseScreenshotTest : ScreenshotSuite() {
                 "",
                 listOf(
                     row(FavoriteKind.Project, "Atlas", color = "#4cb782"),
-                    row(FavoriteKind.Team, "Engineering", color = "#5e6ad2"),
+                    row(FavoriteKind.Team, "Engineering", color = "#5f64d5"),
                     row(FavoriteKind.View, "Mine this week"),
                     row(FavoriteKind.Issue, "ENG-198: Investigate empty states")
                 )

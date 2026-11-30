@@ -24,13 +24,13 @@ test("a project is started, described, planned and reported on", async ({ page }
   await rail.getByRole("button", { name: /^Priority:/ }).click();
   await page.getByRole("option", { name: "High" }).click();
   await rail.getByRole("button", { name: /^Lead:/ }).click();
-  await page.getByRole("option", { name: /Ada Lovelace/ }).click();
-  await expect(rail.getByRole("button", { name: "Lead: Ada Lovelace" })).toBeVisible();
+  await page.getByRole("option", { name: /Ada Moreau/ }).click();
+  await expect(rail.getByRole("button", { name: "Lead: Ada Moreau" })).toBeVisible();
   await expect(page.locator("[cmdk-item]")).toHaveCount(0);
   await rail.getByRole("button", { name: /^Members:/ }).click();
-  await page.getByRole("option", { name: /Ada Lovelace/ }).click();
+  await page.getByRole("option", { name: /Ada Moreau/ }).click();
   await page.keyboard.press("Escape");
-  await expect(rail.getByRole("button", { name: "Members: Ada Lovelace" })).toBeVisible();
+  await expect(rail.getByRole("button", { name: "Members: Ada Moreau" })).toBeVisible();
   await rail.getByLabel("Target date").fill("2027-03-01");
   await page.getByRole("textbox", { name: "Summary" }).fill("Ship it");
   await page.getByRole("textbox", { name: "Summary" }).press("Enter");
@@ -54,7 +54,7 @@ test("a project is started, described, planned and reported on", async ({ page }
   await page.reload();
   await expect(page.getByRole("textbox", { name: "Summary" })).toHaveValue("Ship it");
   await expect(rail.getByRole("button", { name: "Priority: High" })).toBeVisible();
-  await expect(rail.getByRole("button", { name: "Lead: Ada Lovelace" })).toBeVisible();
+  await expect(rail.getByRole("button", { name: "Lead: Ada Moreau" })).toBeVisible();
   await expect(rail.getByLabel("Target date")).toHaveValue("2027-03-01");
   await expect(updates.getByRole("listitem")).toContainText("Slipping a week");
 
@@ -86,7 +86,7 @@ test("projects are laid along time, dragged, and told when a dependency is broke
             name,
             summary: "",
             state: 1,
-            color: "#5e6ad2",
+            color: "#5f64d5",
             start_date: day(start),
             target_date: day(target),
           },
@@ -151,7 +151,7 @@ test("projects are labelled, grouped and filtered", async ({ page }) => {
     name,
     summary: "",
     state: 0,
-    color: "#5e6ad2",
+    color: "#5f64d5",
   });
   await page.goto(`/demo/project/${made.ids[0]}/overview`);
   await page.getByRole("button", { name: "Add labels" }).click();

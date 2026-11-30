@@ -16,7 +16,7 @@ import app.tavren.tracklet.model.PushStatus
 import app.tavren.tracklet.model.TrackletException
 import kotlinx.coroutines.flow.MutableStateFlow
 
-internal val grace = Person("g", "Grace Hopper", "#c97c3d", isAgent = false)
+internal val grace = Person("g", "Grace Okafor", "#c97c3d", isAgent = false)
 
 internal val names = Directory("w", "Demo", "me", emptyList(), listOf(grace))
 

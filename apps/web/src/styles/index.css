@@ -174,7 +174,7 @@
     cursor: pointer;
   }
   ::selection {
-    background: rgb(94 106 210 / 0.35);
+    background: rgb(95 100 213 / 0.35);
   }
   * {
     scrollbar-width: thin;

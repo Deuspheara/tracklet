@@ -30,7 +30,7 @@ private const val NOW = 1_778_749_200_000L
 private const val TODAY = 20_587L
 
 class ProjectScreenshotTest : ScreenshotSuite() {
-    private val grace = Person("g", "Grace Hopper", "#c97c3d", isAgent = false)
+    private val grace = Person("g", "Grace Okafor", "#c97c3d", isAgent = false)
 
     private val directory = names.copy(people = listOf(grace), labels = listOf(Label("l", "Mobile", "#eb5757")))
 

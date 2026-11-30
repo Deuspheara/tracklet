@@ -62,7 +62,7 @@ impl Tracklet {
                     .child(badge("agent", cx))
                     .child(kbd("⌘K", cx))
                     .child(kbd("C", cx))
-                    .child(avatar("Ada Lovelace", false, 20.))
+                    .child(avatar("Ada Moreau", false, 20.))
                     .child(avatar("Triage Bot", true, 20.)),
             )
             .child(section("Buttons"))

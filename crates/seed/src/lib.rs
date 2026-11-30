@@ -121,11 +121,7 @@ pub fn generate(a: GenOpts) -> Dataset {
         let name = format!(
             "{} {}",
             FIRST[i % FIRST.len()],
-            if i < FIRST.len() {
-                "Lovelace"
-            } else {
-                "Hopper"
-            }
+            if i < FIRST.len() { "Moreau" } else { "Okafor" }
         );
         let email = format!("{}{}@demo.test", FIRST[i % FIRST.len()].to_lowercase(), i);
         let role = if i == 0 {

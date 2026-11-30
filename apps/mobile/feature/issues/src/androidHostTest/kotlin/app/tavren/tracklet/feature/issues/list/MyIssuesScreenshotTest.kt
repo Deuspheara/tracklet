@@ -19,7 +19,7 @@ import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
 
 class MyIssuesScreenshotTest : ScreenshotSuite() {
-    private val grace = Person("g", "Grace Hopper", "#c97c3d", isAgent = false)
+    private val grace = Person("g", "Grace Okafor", "#c97c3d", isAgent = false)
 
     private fun row(number: Int, title: String, status: StateKind, priority: Priority, waiting: Boolean = false) =
         IssueRowState("$number", "ENG-$number", title, status, status.name, priority, grace, waiting)
@@ -48,7 +48,7 @@ class MyIssuesScreenshotTest : ScreenshotSuite() {
         ),
         loading = false,
         directory = names.copy(
-            labels = listOf(Label("l", "infra", "#5e6ad2")),
+            labels = listOf(Label("l", "infra", "#5f64d5")),
             projects = listOf(Project("p", "Project Atlas", "#4cb782"))
         )
     )

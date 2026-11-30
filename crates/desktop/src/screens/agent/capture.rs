@@ -265,7 +265,7 @@ impl Tracklet {
                     "Create an issue \u{201c}Retry failed uploads\u{201d}.",
                     json!({"issue": {
                         "identifier": of(0), "title": "Retry failed uploads",
-                        "state": {"name": "Todo", "kind": 1}, "assignee": "Ada Lovelace",
+                        "state": {"name": "Todo", "kind": 1}, "assignee": "Ada Moreau",
                         "description": "Uploads that fail on slow links are not tried again, \
                                         so files are lost without a word.",
                         "labels": ["bug", "sync"],

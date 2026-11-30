@@ -21,7 +21,7 @@ private const val NOW = 10_800_000L
 
 class SettingsScreenshotTest : ScreenshotSuite() {
     private val signed = Signed(
-        "Ada Lovelace",
+        "Ada Moreau",
         "ada@demo.test",
         here,
         listOf(here, WorkspaceRef("s", "Side project", "side")),

@@ -396,7 +396,7 @@ mod tests {
                 url,
                 "sam@example.com",
                 "inv_Qm9yZ2Vz",
-                "Ada Lovelace",
+                "Ada Moreau",
                 "Analytical",
             ),
         );
