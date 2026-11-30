@@ -1,6 +1,7 @@
-# What needs a Mac: the iOS app, the phone screens' pictures, the journeys. macOS minutes cost ten
-# times Linux's, so it runs when started by hand, or on every phone change once the repository
-# variable MACOS_CI is `true`. MACOS_RUNNER picks another runner (default macos-26).
+# What needs a Mac: the iOS app and its tests, and by hand the journeys. The Android half of the
+# phone checks runs on Linux (ci.yml). It runs when started by hand, or on every phone change once
+# the repository variable MACOS_CI is `true`. The iOS app names parts of the newest iOS, so these
+# jobs need the newest Xcode; IOS_RUNNER picks another runner (default xcode-27).
 name: macos
 on:
   push:
@@ -23,35 +24,37 @@ concurrency:
   group: macos-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  mobile:
+  ios:
     if: github.event_name == 'workflow_dispatch' || vars.MACOS_CI == 'true'
-    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "21", cache: gradle }
-      # The app is built with the newest SDK: it names parts of the newest iOS.
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with: { xcode-version: latest }
+      # The Kotlin/Native compiler and the libraries it makes: slow to fetch and build anew.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/mobile/gradle/libs.versions.toml') }}
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
       - run: command -v xcodegen || brew install xcodegen
-      - run: just mobile-check
+      - run: just mobile-ios-check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: screenshot-differences
+          name: ios-test-reports
           retention-days: 3
-          path: |
-            apps/mobile/**/build/outputs/roborazzi
-            apps/mobile/**/build/reports/tests
+          path: apps/mobile/**/build/reports/tests
 
   journeys:
     if: github.event_name == 'workflow_dispatch'
     # The main journeys of the app against a real server. macOS has no service containers: the
     # database is installed on the runner.
-    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
     timeout-minutes: 60
     env:
       DATABASE_URL: postgres://tracklet:tracklet@localhost:5432/tracklet
