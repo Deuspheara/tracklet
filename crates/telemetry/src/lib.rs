@@ -1,10 +1,14 @@
 //! OTLP trace export (gRPC to the collector). Enabled by `OTLP_ENDPOINT`; spans carry `tx_id` / `sync_id`.
-use opentelemetry::KeyValue;
 use opentelemetry::trace::TracerProvider as _;
 use opentelemetry_otlp::WithExportConfig;
-use opentelemetry_sdk::{Resource, runtime, trace::TracerProvider};
+use opentelemetry_sdk::{Resource, trace::SdkTracerProvider};
+use std::sync::OnceLock;
 use tracing_subscriber::registry::LookupSpan;
 
+/// Kept so that `shutdown` can send what is still waiting.
+static PROVIDER: OnceLock<SdkTracerProvider> = OnceLock::new();
+
+/// Call inside a Tokio runtime: the exporter's connection runs on it.
 pub fn otlp_layer<S>(
     endpoint: &str,
     service: &'static str,
@@ -17,12 +21,14 @@ where
         .with_endpoint(endpoint)
         .build()
         .ok()?;
-    let provider = TracerProvider::builder()
-        .with_batch_exporter(exporter, runtime::Tokio)
-        .with_resource(Resource::new([KeyValue::new("service.name", service)]))
+    let provider = SdkTracerProvider::builder()
+        .with_batch_exporter(exporter)
+        .with_resource(Resource::builder().with_service_name(service).build())
         .build();
     let tracer = provider.tracer(service);
-    opentelemetry::global::set_tracer_provider(provider);
+    opentelemetry::global::set_tracer_provider(provider.clone());
+    // A second call keeps the first provider for `shutdown`: a program makes only one.
+    let _ = PROVIDER.set(provider);
     Some(tracing_opentelemetry::layer().with_tracer(tracer))
 }
 
@@ -37,5 +43,8 @@ pub fn trace_id(span: &tracing::Span) -> Option<String> {
 
 /// Flush buffered spans (call before a short-lived process exits).
 pub fn shutdown() {
-    opentelemetry::global::shutdown_tracer_provider();
+    if let Some(provider) = PROVIDER.get() {
+        // Nothing to do about spans that could not be sent as the program ends.
+        let _ = provider.shutdown();
+    }
 }
