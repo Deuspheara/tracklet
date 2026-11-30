@@ -44,12 +44,15 @@ HTTPS, the database and backups. Follow the [hosting guide](deploy/README.md).
 
 ## License
 
-Tracklet is **source available**, not open source. Using it for your own organisation is free.
-If you earn more than EUR 100,000 a year by selling or hosting it, you pay 5% of what is above
-that. Each version becomes AGPL-3.0 four years after its release. Details:
-[COMMERCIAL.md](COMMERCIAL.md) and [LICENSE](LICENSE). Other people's work used here:
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Reporting a security problem:
-[SECURITY.md](SECURITY.md).
+Tracklet is free, open source software under the
+[GNU Affero General Public License](LICENSE), version 3 or later, with an
+[additional permission for app stores](APP-STORE-EXCEPTION.md). You may use, change and share it,
+for any purpose. If you share a changed version, or let people use one over a network, you must
+offer them its source under the same license. The license gives no right to the name Tracklet or
+its logo.
+
+Other people's work used here: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Reporting a
+security problem: [SECURITY.md](SECURITY.md).
 
 ## For developers
 
