@@ -75,6 +75,11 @@
 		handle_path /download/* {
 			root * /srv/download
 			header X-Content-Type-Options "nosniff"
+			# The server knows no type for a disk image: named here, or a browser told not to
+			# guess shows its bytes as text.
+			@image path *.dmg
+			header @image Content-Type application/x-apple-diskimage
+			header @image Content-Disposition attachment
 			# These two names are given a new file by each release.
 			@latest path /appcast.xml /Tracklet.dmg
 			header @latest Cache-Control "no-cache"

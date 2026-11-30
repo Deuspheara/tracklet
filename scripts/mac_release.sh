@@ -186,6 +186,11 @@ publish() {
   offered=$(curl -fsS --max-time 20 "$feed_url" 2>/dev/null | feed_build || true)
   [ "$offered" = "$new" ] ||
     die "$feed_url does not offer build $new yet: is DOWNLOAD_DIR set on the server (deploy/README.md)?"
+  # A browser shows a download without its type as a page of characters.
+  local headers
+  headers=$(curl -fsSI --max-time 20 "$base_url/Tracklet.dmg" | tr -d '\r')
+  grep -qi '^content-type: application/x-apple-diskimage$' <<<"$headers" ||
+    die "$base_url/Tracklet.dmg is not served as a disk image: is the server up to date?"
   echo "$feed_url offers build $new; the download is $base_url/Tracklet.dmg"
 }
 
