@@ -22,7 +22,7 @@ class SearchScreenshotTest : ScreenshotSuite() {
         issue(7, "Add empty state for new users", StateKind.Todo),
         issue(1, "Create the creation flow", StateKind.Done),
         issue(6, "Handle time zone edge cases for the weekly streak view", StateKind.Backlog),
-        Hit(Favorite(FavoriteKind.Team, "t", "Engineering"), "#5e6ad2")
+        Hit(Favorite(FavoriteKind.Team, "t", "Engineering"), "#5f64d5")
     )
 
     private fun capture(name: String, state: SearchState, dark: Boolean = false) = screenshot("search-$name") {

@@ -147,15 +147,15 @@ test("people and blocks are typed with @ and /", async ({ page }) => {
   await page.keyboard.type("Asked");
   await page.keyboard.press("Enter");
   await page.keyboard.type("@Ada");
-  await expect(page.getByRole("option", { name: /Ada Lovelace/ })).toBeVisible();
+  await expect(page.getByRole("option", { name: /Ada Moreau/ })).toBeVisible();
   await page.keyboard.press("Enter");
   await page.keyboard.type("to look");
-  await expect(description.locator(".mention")).toHaveText("@Ada Lovelace");
+  await expect(description.locator(".mention")).toHaveText("@Ada Moreau");
   await page.getByRole("textbox", { name: "Title" }).click();
   await expect(page.getByText("Saving...")).toHaveCount(0);
   await page.reload();
   await expect(description.getByRole("heading", { name: "Asked" })).toBeVisible();
-  await expect(description.locator(".mention")).toHaveText("@Ada Lovelace");
+  await expect(description.locator(".mention")).toHaveText("@Ada Moreau");
 
   // In a dialog, choosing from the menu keeps the dialog.
   await page.goto("/demo/team/ENG");
@@ -164,8 +164,8 @@ test("people and blocks are typed with @ and /", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Description").click();
   await page.keyboard.type("@Ada");
-  await page.getByRole("option", { name: /Ada Lovelace/ }).click();
-  await expect(dialog.locator(".mention")).toHaveText("@Ada Lovelace");
+  await page.getByRole("option", { name: /Ada Moreau/ }).click();
+  await expect(dialog.locator(".mention")).toHaveText("@Ada Moreau");
   await page.keyboard.type("/");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("listbox", { name: "Suggestions" })).toHaveCount(0);

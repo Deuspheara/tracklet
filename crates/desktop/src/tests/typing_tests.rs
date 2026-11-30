@@ -178,7 +178,7 @@ fn seed(t: &mut Tracklet, cx: &mut Context<Tracklet>) {
         lead_id: None,
         start_date: Some(today - 5),
         target_date: Some(today + 30),
-        color: "#5e6ad2".into(),
+        color: "#5f64d5".into(),
         archived_at: None,
     };
     let milestone = Milestone {
@@ -331,7 +331,7 @@ typing_hosts! {
             status: model::INITIATIVE_ACTIVE,
             owner: None,
             target: None,
-            color: "#5e6ad2".into(),
+            color: "#5f64d5".into(),
             parent: None,
         };
         let id = t.create_initiative(draft, c).expect("created");

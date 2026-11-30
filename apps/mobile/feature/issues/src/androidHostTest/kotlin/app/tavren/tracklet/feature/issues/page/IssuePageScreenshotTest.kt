@@ -66,7 +66,7 @@ class IssuePageScreenshotTest : ScreenshotSuite() {
     private val still = WallClock({ noon }, { TimeZone.UTC })
 
     private val directory = names.copy(
-        people = listOf(Person("me", "Ada Lovelace", "#5e6ad2", isAgent = false)),
+        people = listOf(Person("me", "Ada Moreau", "#5f64d5", isAgent = false)),
         projects = listOf(Project("p", "Project Atlas", "#4cb782"))
     )
 

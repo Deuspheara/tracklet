@@ -6,7 +6,7 @@ export const COLORS = [
   "#4cb782",
   "#26b5ce",
   "#4ea7fc",
-  "#5e6ad2",
+  "#5f64d5",
   "#bb87fc",
   "#e26d9e",
   "#95a2b3",

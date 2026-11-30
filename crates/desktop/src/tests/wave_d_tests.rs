@@ -15,7 +15,7 @@ fn new_project(view: &gpui::Entity<Tracklet>, vcx: &mut VisualTestContext) -> Uu
             lead_id: None,
             start_date: Some(today() - 5),
             target_date: Some(today() + 30),
-            color: "#5e6ad2".into(),
+            color: "#5f64d5".into(),
             archived_at: None,
         };
         t.mutate(

@@ -32,7 +32,7 @@ fn smoke_navigate_edit_save_view_board_and_undo(cx: &mut TestAppContext) {
             lead_id: None,
             start_date: None,
             target_date: None,
-            color: "#5e6ad2".into(),
+            color: "#5f64d5".into(),
             archived_at: None,
         };
         let mut f = Fields::new();

@@ -243,7 +243,7 @@ fun rewrite(old: List<Line>, draft: String): List<Line> {
 
 /** `lines` with each `@Name` of `mentions` that is plain words made to name its person. */
 fun mentioning(lines: List<Line>, mentions: List<Mention>): List<Line> {
-    // The longest name first, so that "@Ada Lovelace" is not read as "@Ada".
+    // The longest name first, so that "@Ada Moreau" is not read as "@Ada".
     val known = mentions.distinct().sortedByDescending { it.name.length }
     if (known.isEmpty()) return lines
     fun named(span: Span): List<Span> {

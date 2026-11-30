@@ -239,8 +239,8 @@ class IssuePageTest {
 
     @Test
     fun someoneNamedInTheBarIsMentioned() = test { model ->
-        model.mention(Person("g", "Grace Hopper", "#000000", isAgent = false))
-        model.writeComment("ask @Grace Hopper")
+        model.mention(Person("g", "Grace Okafor", "#000000", isAgent = false))
+        model.writeComment("ask @Grace Okafor")
         model.send()
 
         assertEquals("u:g", issues.sent.single().last().spans.last().mention)

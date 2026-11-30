@@ -179,10 +179,10 @@ class TextEditingTest {
 
     @Test
     fun namesTypedBecomeMentionsWhereTheyArePlainWords() {
-        val ada = Mention("Ada Lovelace", "ada")
+        val ada = Mention("Ada Moreau", "ada")
         val al = Mention("Ada", "other")
         val lines = listOf(
-            line(LineKind.Paragraph, Span("ask @Ada Lovelace and @Ada", bold = true)),
+            line(LineKind.Paragraph, Span("ask @Ada Moreau and @Ada", bold = true)),
             plain("@Ada", LineKind.Code),
             line(LineKind.Paragraph, Span("@Ada", code = true))
         )
@@ -192,7 +192,7 @@ class TextEditingTest {
         assertEquals(
             listOf(
                 Span("ask ", bold = true),
-                Span("@Ada Lovelace", bold = true, mention = "u:ada"),
+                Span("@Ada Moreau", bold = true, mention = "u:ada"),
                 Span(" and ", bold = true),
                 Span("@Ada", bold = true, mention = "u:other")
             ),

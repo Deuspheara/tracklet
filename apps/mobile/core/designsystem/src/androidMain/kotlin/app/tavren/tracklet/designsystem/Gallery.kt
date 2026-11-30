@@ -21,7 +21,7 @@ import app.tavren.tracklet.presentation.IssueRowState
  */
 @Composable
 fun Gallery() {
-    val ada = Person("a", "Ada Lovelace", "#5b6ee1", isAgent = false)
+    val ada = Person("a", "Ada Moreau", "#5b6ee1", isAgent = false)
     val agent = Person("c", "Claude", "#c2410c", isAgent = true)
     Heading("Glyphs and people")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.md)) {

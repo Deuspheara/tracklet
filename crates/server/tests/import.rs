@@ -69,7 +69,7 @@ async fn linear(Json(body): Json<J>) -> Json<J> {
         json!({"page": page(json!([{"id": "l-bug", "name": "Bug", "color": "#eb5757", "team": null}]), None)})
     } else if query.contains("projects(") {
         json!({"page": page(json!([{"id": "p1", "name": "Launch", "description": "Ship", "state": "started",
-            "color": "#5e6ad2", "startDate": "2027-01-01", "targetDate": null, "lead": {"id": "u-ana"}}]), None)})
+            "color": "#5f64d5", "startDate": "2027-01-01", "targetDate": null, "lead": {"id": "u-ana"}}]), None)})
     } else if after.is_none() {
         let first = linear_issue(
             1,

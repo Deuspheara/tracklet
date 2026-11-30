@@ -174,7 +174,7 @@ impl Theme {
                 accent,
                 accent_hover: c(0x6f7be0),
                 accent_fg: c(0xffffff),
-                accent_soft: ca(0x5e6ad2, 0.14),
+                accent_soft: ca(0x5f64d5, 0.14),
                 danger: c(0xeb5757),
                 warn: c(0xf2994a),
                 ok: c(0x4cb782),
@@ -207,7 +207,7 @@ impl Theme {
         let text_quaternary = c(0x8b8b90);
         let (row_hover, row_selected, border_subtle) =
             (ca(0x000000, 0.045), c(0xe8eafa), c(0xe8e8ea));
-        let accent = c(0x5e6ad2);
+        let accent = c(0x5f64d5);
         Theme {
             mode: Mode::Light,
             colors: Colors {
@@ -239,12 +239,12 @@ impl Theme {
                 text_quaternary,
                 text_meta: c(0x5f5f64),
                 text_strong: c(0x000000),
-                text_link: c(0x5e6ad2),
+                text_link: c(0x5f64d5),
                 nav_text: c(0x58585d),
                 accent,
-                accent_hover: c(0x4f5bc0),
+                accent_hover: c(0x5055c3),
                 accent_fg: c(0xffffff),
-                accent_soft: ca(0x5e6ad2, 0.12),
+                accent_soft: ca(0x5f64d5, 0.12),
                 danger: c(0xeb5757),
                 warn: c(0xf2994a),
                 ok: c(0x4cb782),

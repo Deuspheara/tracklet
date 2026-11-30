@@ -24,14 +24,14 @@ impl Lcg {
 }
 
 const NAMES: [(&str, &str, &str); 8] = [
-    ("Ada Lovelace", "ada@acme.test", "#5e6ad2"),
-    ("Grace Hopper", "grace@acme.test", "#26b5ce"),
-    ("Alan Turing", "alan@acme.test", "#f2994a"),
-    ("Margaret Hamilton", "margaret@acme.test", "#4cb782"),
-    ("Linus Torvalds", "linus@acme.test", "#eb5757"),
-    ("Barbara Liskov", "barbara@acme.test", "#bb87fc"),
-    ("Edsger Dijkstra", "edsger@acme.test", "#f2c94c"),
-    ("Radia Perlman", "radia@acme.test", "#95a2b3"),
+    ("Ada Moreau", "ada@acme.test", "#5f64d5"),
+    ("Grace Okafor", "grace@acme.test", "#26b5ce"),
+    ("Alan Mercer", "alan@acme.test", "#f2994a"),
+    ("Margaret Lind", "margaret@acme.test", "#4cb782"),
+    ("Theo Brandt", "theo@acme.test", "#eb5757"),
+    ("Barbara Quinn", "barbara@acme.test", "#bb87fc"),
+    ("Mateo Ruiz", "mateo@acme.test", "#f2c94c"),
+    ("Nadia Haddad", "nadia@acme.test", "#95a2b3"),
 ];
 
 const TITLES: [&str; 40] = [
@@ -164,7 +164,7 @@ pub(super) fn base_workspace(rows: &mut Vec<Row>, studio: bool) -> Base {
         ("Todo", 1, "#e2e2e2"),
         ("In Progress", 2, "#f2c94c"),
         ("In Review", 2, "#f2c94c"),
-        ("Done", 3, "#5e6ad2"),
+        ("Done", 3, "#5f64d5"),
         ("Canceled", 4, "#95a2b3"),
     ];
     let keys = fracindex::spread(defs.len());
@@ -221,7 +221,7 @@ pub(super) fn base_workspace(rows: &mut Vec<Row>, studio: bool) -> Base {
     let mut project_defs: Vec<(&str, &str, i64, &str, i64, i64)> = vec![
         (
             "Realtime sync",
-            "#5e6ad2",
+            "#5f64d5",
             1,
             "Sub-50 ms propagation of every edit",
             -30,

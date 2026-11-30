@@ -20,7 +20,7 @@ internal val names = Directory(
     "me",
     listOf(
         Team("t2", "ENG", "Engineering", emptyList(), emptyList(), color = "#4cb782"),
-        Team("t1", "DES", "Design", emptyList(), emptyList(), color = "#5e6ad2")
+        Team("t1", "DES", "Design", emptyList(), emptyList(), color = "#5f64d5")
     ),
     emptyList(),
     projects = listOf(Project("p1", "Atlas", "#4cb782"))
@@ -29,7 +29,7 @@ internal val names = Directory(
 internal val projects = listOf(
     ProjectInfo("p1", "Atlas", "", ProjectStatus.Planned, "#4cb782", issues = 12, done = 3),
     ProjectInfo("p2", "Beacon", "", ProjectStatus.InProgress, "#c97c3d", issues = 4, done = 4),
-    ProjectInfo("p3", "Compass", "", ProjectStatus.Completed, "#5e6ad2")
+    ProjectInfo("p3", "Compass", "", ProjectStatus.Completed, "#5f64d5")
 )
 
 internal val views = listOf(
