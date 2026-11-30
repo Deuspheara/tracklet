@@ -1,7 +1,7 @@
 # Contributing
 
 ## Set up
-`README.md` lists the prerequisites. Then `just hooks` turns on the commit checks; they need
+`docs/DEVELOPMENT.md` lists the prerequisites. Then `just hooks` turns on the commit checks; they need
 [gitleaks](https://github.com/gitleaks/gitleaks) (`brew install gitleaks`).
 
 ## Commits and pull requests
