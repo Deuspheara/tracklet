@@ -4,3 +4,5 @@ target
 *.sqlite*
 **/.env
 deploy/backups
+packaging/macos/vendor
+website

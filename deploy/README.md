@@ -352,6 +352,31 @@ REPLACE_REACT_APP=1 deploy/ship_web.sh me@host -p 189
 
 `deploy/ship_app.sh` puts the React app back.
 
+## The website
+A few static pages that present Tracklet (`website/`) can be served at `/`, `/agents` and
+`/install`; the server's own addresses are untouched. Once, on the server:
+
+```sh
+mkdir -p ~/tracklet-site && chmod 755 ~/tracklet-site
+echo "SITE_DIR=$HOME/tracklet-site" >>~/tracklet/deploy/.env
+```
+
+Then `./ctl.sh upgrade`. Copy the pages from your machine, now and after each change:
+`deploy/ship_site.sh <ssh destination> [ssh options...]`. The download buttons need the Mac app
+published ("The Mac app", below).
+
+## The Mac app
+The signed Mac app is downloaded from `/download/Tracklet.dmg`, and installed copies read
+`/download/appcast.xml` to update themselves. Once, on the server:
+
+```sh
+mkdir -p ~/tracklet-download && chmod 755 ~/tracklet-download
+echo "DOWNLOAD_DIR=$HOME/tracklet-download" >>~/tracklet/deploy/.env
+```
+
+Then `./ctl.sh upgrade`. Each release is copied there from the Mac that built it:
+`scripts/mac_release.sh publish <ssh destination> [ssh options...]` (`docs/mac-release.md`).
+
 ## Push notifications
 
 The server tells the phone apps of new notifications within seconds, straight to Apple and to

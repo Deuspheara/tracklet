@@ -47,6 +47,39 @@
 				precompressed br gzip
 			}
 		}
+		# The public website (website/), mounted by compose.site.yml and copied there by
+		# ship_site.sh. These paths only: every other address stays the server's. Without the
+		# mount they answer 404.
+		redir /agents/ /agents 308
+		redir /install/ /install 308
+		@site path / /agents /install /static/*
+		handle @site {
+			root * /srv/site
+			header {
+				Content-Security-Policy "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+				X-Content-Type-Options "nosniff"
+				Referrer-Policy "strict-origin-when-cross-origin"
+			}
+			# Pictures and faces rarely change; the pages that name them are checked every time.
+			@media path /static/img/* /static/fonts/*
+			@rest not path /static/img/* /static/fonts/*
+			header @media Cache-Control "public, max-age=604800"
+			header @rest Cache-Control "no-cache"
+			encode zstd gzip
+			try_files {path} {path}.html
+			file_server
+		}
+		# The Mac app and its update feed (scripts/mac_release.sh): static files from the
+		# directory mounted by compose.download.yml. Without it these paths answer 404.
+		redir /download /download/Tracklet.dmg
+		handle_path /download/* {
+			root * /srv/download
+			header X-Content-Type-Options "nosniff"
+			# These two names are given a new file by each release.
+			@latest path /appcast.xml /Tracklet.dmg
+			header @latest Cache-Control "no-cache"
+			file_server
+		}
 		reverse_proxy @files storage:9000
 		# A restart leaves the server away for a few seconds: hold a request that cannot reach
 		# it and try again, instead of answering 502. A request that was sent is never repeated.

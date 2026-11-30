@@ -1,0 +1,7 @@
+# The Mac app and its update feed under /download/, copied by `scripts/mac_release.sh publish`.
+# ctl.sh adds this file when DOWNLOAD_DIR is set in .env. Keep that directory outside this
+# checkout: ship.sh replaces the checkout.
+services:
+  caddy:
+    volumes:
+      - "${DOWNLOAD_DIR:?set DOWNLOAD_DIR in deploy/.env}:/srv/download:ro"

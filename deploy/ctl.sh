@@ -11,6 +11,8 @@
 #   ctl.sh compose <args...>            plain docker compose with this deployment's files
 # TUNNEL_PORT in .env: no public ports, a tunnel on this host forwards to it (compose.tunnel.yml).
 # WEB_DIR in .env: Caddy serves the browser app found there under /app/ (compose.web.yml).
+# DOWNLOAD_DIR in .env: the Mac app and its updates, under /download/ (compose.download.yml).
+# SITE_DIR in .env: the public website at / (compose.site.yml).
 # TEMPORAL=1 in .env: Temporal and the worker, for integrations and agents (compose.temporal.yml).
 # MONITORING=1 in .env: metrics, logs, traces, Grafana and alerts (compose.monitoring.yml; needs
 # TEMPORAL=1 and GRAFANA_DOMAIN; see ../docs/monitoring.md).
@@ -27,6 +29,8 @@ compose() {
   local files=(-f "$dir/compose.yml")
   [ -z "$(setting TUNNEL_PORT)" ] || files+=(-f "$dir/compose.tunnel.yml")
   [ -z "$(setting WEB_DIR)" ] || files+=(-f "$dir/compose.web.yml")
+  [ -z "$(setting DOWNLOAD_DIR)" ] || files+=(-f "$dir/compose.download.yml")
+  [ -z "$(setting SITE_DIR)" ] || files+=(-f "$dir/compose.site.yml")
   [ "$(setting TEMPORAL)" != 1 ] || files+=(-f "$dir/compose.temporal.yml")
   if monitoring; then
     files+=(-f "$dir/compose.monitoring.yml")

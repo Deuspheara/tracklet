@@ -1,0 +1,7 @@
+# The public website (website/) at /, /agents and /install, copied by `deploy/ship_site.sh`.
+# ctl.sh adds this file when SITE_DIR is set in .env. Keep that directory outside this checkout:
+# ship.sh replaces the checkout.
+services:
+  caddy:
+    volumes:
+      - "${SITE_DIR:?set SITE_DIR in deploy/.env}:/srv/site:ro"
