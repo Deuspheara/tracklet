@@ -50,6 +50,8 @@ pub struct Prefs {
     pub inbox_priority: crate::data::PriorityRule,
     /// ⌃⌥N starts a new issue from any app.
     pub global_new_issue: bool,
+    /// Whether to be offered beta updates; `None` = only if this build is a beta.
+    pub beta_updates: Option<bool>,
 }
 
 /// Coding agents started from an issue, on this computer.
@@ -91,6 +93,7 @@ impl Default for Prefs {
             agents: AgentPrefs::default(),
             inbox_priority: Default::default(),
             global_new_issue: false,
+            beta_updates: None,
         }
     }
 }
@@ -115,6 +118,12 @@ pub const NOTIF_DEFAULTS: [(&str, bool); 14] = [
 ];
 
 impl Prefs {
+    /// Whether updates include the betas.
+    pub fn follows_betas(&self) -> bool {
+        self.beta_updates
+            .unwrap_or_else(|| crate::services::updater::is_beta(env!("CARGO_PKG_VERSION")))
+    }
+
     /// Notif on.
     pub fn notif_on(&self, key: &str) -> bool {
         self.notif.get(key).copied().unwrap_or_else(|| {
