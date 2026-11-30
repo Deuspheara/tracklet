@@ -70,6 +70,8 @@ uuid = { workspace = true, features = ["js"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "=0.6.5"
+# The updater loads Sparkle through these (`services::updater`).
+objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "NSBundle", "NSError", "NSString"] }
 # The session token of the app bundle lives in the login keychain.
 security-framework = "=3.7.0"
 

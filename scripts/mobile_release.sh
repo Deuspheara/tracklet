@@ -1,9 +1,13 @@
 #!/bin/sh
 # Builds what is uploaded to Google Play and to TestFlight, and uploads nothing (docs/mobile-release.md).
 #
-#   scripts/mobile_release.sh android   the signed bundle   (TRACKLET_KEYSTORE and its three more)
+#   scripts/mobile_release.sh android   the signed bundle and APK    (the upload key)
 #   scripts/mobile_release.sh ios       the signed archive and .ipa  (DEVELOPMENT_TEAM)
 #   scripts/mobile_release.sh check     both builds unsigned, to see that they build
+#
+# Settings come from the environment, or from ~/.tracklet/release.env. The upload key defaults to
+# ~/.tracklet/upload.jks, alias "upload", its password in the login keychain (item
+# "tracklet-android-upload"); TRACKLET_KEYSTORE and its three more name another.
 set -eu
 
 what=${1:?"say android, ios or check"}
@@ -12,6 +16,34 @@ mobile="$root/apps/mobile"
 out="$mobile/build/release"
 JAVA_HOME=${JAVA_HOME:-$(/usr/libexec/java_home -v 21)}
 export JAVA_HOME
+
+# Settings of this machine; what the environment already says wins.
+settings=${TRACKLET_RELEASE_ENV:-$HOME/.tracklet/release.env}
+if [ -f "$settings" ]; then
+    given_team=${DEVELOPMENT_TEAM:-}
+    # shellcheck source=/dev/null
+    . "$settings"
+    [ -z "$given_team" ] || DEVELOPMENT_TEAM=$given_team
+fi
+
+# The upload key, for Gradle to find in its environment.
+upload_key() {
+    TRACKLET_KEYSTORE=${TRACKLET_KEYSTORE:-$HOME/.tracklet/upload.jks}
+    [ -f "$TRACKLET_KEYSTORE" ] || {
+        echo "no upload key at $TRACKLET_KEYSTORE, see docs/mobile-release.md" >&2
+        exit 1
+    }
+    TRACKLET_KEY_ALIAS=${TRACKLET_KEY_ALIAS:-upload}
+    if [ -z "${TRACKLET_KEYSTORE_PASSWORD:-}" ]; then
+        TRACKLET_KEYSTORE_PASSWORD=$(security find-generic-password \
+            -s tracklet-android-upload -a upload -w) || {
+            echo "no password for the upload key in the keychain, see docs/mobile-release.md" >&2
+            exit 1
+        }
+    fi
+    TRACKLET_KEY_PASSWORD=${TRACKLET_KEY_PASSWORD:-$TRACKLET_KEYSTORE_PASSWORD}
+    export TRACKLET_KEYSTORE TRACKLET_KEY_ALIAS TRACKLET_KEYSTORE_PASSWORD TRACKLET_KEY_PASSWORD
+}
 
 setting() { sed -n "s/^$1 *= *//p" "$mobile/version.xcconfig"; }
 version=$(setting MARKETING_VERSION)
@@ -41,9 +73,15 @@ archive() {
 
 case $what in
 android)
-    : "${TRACKLET_KEYSTORE:?the upload key store, see docs/mobile-release.md}"
-    : "${TRACKLET_KEYSTORE_PASSWORD:?}" "${TRACKLET_KEY_ALIAS:?}" "${TRACKLET_KEY_PASSWORD:?}"
+    upload_key
     android
+    cp androidApp/build/outputs/apk/release/androidApp-release.apk "$out/Tracklet-$version-$build.apk"
+    # Gradle leaves a build unsigned without a word: say so here instead.
+    "$JAVA_HOME/bin/jarsigner" -verify "$out/Tracklet-$version-$build.aab" | grep -q "jar verified" || {
+        echo "the bundle is not signed" >&2
+        exit 1
+    }
+    echo "Android, signed: $out/Tracklet-$version-$build.apk"
     ;;
 ios)
     : "${DEVELOPMENT_TEAM:?the Apple developer team id}"
@@ -65,6 +103,7 @@ PLIST
     echo "iOS: $out/ios"
     ;;
 check)
+    unset TRACKLET_KEYSTORE
     android
     archive CODE_SIGNING_ALLOWED=NO
     echo "iOS (unsigned): $out/Tracklet-$version-$build.xcarchive"

@@ -1,17 +1,32 @@
 #!/usr/bin/env bash
-# Builds target/bundle/Tracklet.app (release binary, Info.plist, icon, ad-hoc signature).
+# Builds target/bundle/Tracklet.app (release binary, Info.plist, icon, signature).
 # `--install` also copies it to ~/Applications. Never launches or registers the app.
-# See docs/adr/0018-macos-bundle.md.
+# See docs/adr/0018-macos-bundle.md and docs/mac-release.md.
+#
+# Without settings the app is ad-hoc signed, for this Mac, and never updates itself.
+#   TRACKLET_SIGN_IDENTITY   a "Developer ID Application" identity: sign for other Macs
+#                            (hardened runtime, timestamp) and put in the updater
+#   TRACKLET_SPARKLE=1       put the updater in an ad-hoc build too, to try updates
+#   TRACKLET_BUILD_NUMBER    what updates are compared by (default: the time of the commit)
+#   TRACKLET_FEED_URL        another update feed, to try updates
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ "$(uname)" = Darwin ] || { echo "the app bundle is macOS only"; exit 1; }
 id=dev.tracklet.desktop
 target=${CARGO_TARGET_DIR:-target}
 app=$target/bundle/Tracklet.app
+identity=${TRACKLET_SIGN_IDENTITY:-}
+sparkle=${TRACKLET_SPARKLE:-}
+[ -z "$identity" ] || sparkle=1
+[ -z "$sparkle" ] || scripts/fetch_sparkle.sh
 
 cargo build --release -p desktop
 version=$(sed -n '/^\[workspace\.package\]/,/^\[workspace\.dependencies\]/s/^version *= *"\(.*\)"/\1/p' Cargo.toml)
 [ -n "$version" ] || { echo "no workspace version in Cargo.toml"; exit 1; }
+build=${TRACKLET_BUILD_NUMBER:-$(git log -1 --format=%ct)}
+case $build in
+  '' | *[!0-9]*) echo "the build number must be digits, not '$build'"; exit 1 ;;
+esac
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
@@ -19,12 +34,32 @@ cp "$target/release/tracklet" "$app/Contents/MacOS/tracklet"
 cp packaging/macos/Tracklet.icns "$app/Contents/Resources/Tracklet.icns"
 # Licences of code we ship that ask for a copy.
 cp -R packaging/licenses "$app/Contents/Resources/licenses"
-sed "s/__VERSION__/$version/g" packaging/macos/Info.plist > "$app/Contents/Info.plist"
+plist=$app/Contents/Info.plist
+sed -e "s/__VERSION__/$version/g" -e "s/__BUILD__/$build/g" packaging/macos/Info.plist >"$plist"
+[ -z "${TRACKLET_FEED_URL:-}" ] || plutil -replace SUFeedURL -string "$TRACKLET_FEED_URL" "$plist"
 printf 'APPL????' > "$app/Contents/PkgInfo"
-plutil -lint "$app/Contents/Info.plist"
-codesign --force --sign - --identifier "$id" "$app"
-codesign --verify --strict --verbose=2 "$app"
-echo "built $app ($version)"
+plutil -lint "$plist"
+
+if [ -n "$identity" ]; then
+  sign() { codesign --force --options runtime --timestamp --sign "$identity" "$@"; }
+else
+  sign() { codesign --force --sign - "$@"; }
+fi
+if [ -n "$sparkle" ]; then
+  framework=$app/Contents/Frameworks/Sparkle.framework
+  mkdir -p "$app/Contents/Frameworks"
+  ditto packaging/macos/vendor/Sparkle.framework "$framework"
+  cp packaging/macos/vendor/Sparkle-LICENSE "$app/Contents/Resources/licenses/sparkle-LICENSE.txt"
+  # The services a sandboxed app needs to update; this one is not sandboxed.
+  rm -rf "$framework/Versions/B/XPCServices" "$framework/XPCServices"
+  # Inside out: what the framework holds, the framework, then the app.
+  sign "$framework/Versions/B/Autoupdate"
+  sign "$framework/Versions/B/Updater.app"
+  sign "$framework"
+fi
+sign --identifier "$id" "$app"
+codesign --verify --deep --strict --verbose=2 "$app"
+echo "built $app ($version, build $build)"
 
 if [ "${1:-}" = "--install" ]; then
   dest=$HOME/Applications/Tracklet.app

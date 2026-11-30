@@ -21,9 +21,21 @@
 	<key>CFBundleShortVersionString</key>
 	<string>__VERSION__</string>
 	<key>CFBundleVersion</key>
-	<string>__VERSION__</string>
+	<string>__BUILD__</string>
+	<!-- Updates (docs/mac-release.md). Used only by a bundle that holds Sparkle.framework. -->
+	<key>SUFeedURL</key>
+	<string>https://tracklet.tavren.app/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>RE+F1jc4HmEpyJu1Tu43olkejiWD3PYWMczRvf0XWT8=</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
+	<!-- What Sparkle, which updates the app, runs on. -->
 	<key>LSMinimumSystemVersion</key>
-	<string>11.0</string>
+	<string>12.0</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.productivity</string>
 	<key>LSMultipleInstancesProhibited</key>
