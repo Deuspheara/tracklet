@@ -1,5 +1,22 @@
 # Contributing
 
+## License of what you send
+
+Tracklet is source available under the [Business Source License](LICENSE) and also sold under
+commercial licenses ([COMMERCIAL.md](COMMERCIAL.md)). So that this stays possible, **by
+submitting a contribution you agree** that:
+
+- it is your own work, or you have the right to submit it, and you say so where parts are not;
+- you give Quentin Gaillardet a perpetual, worldwide, irrevocable, royalty-free right to use,
+  copy, modify, distribute and license it under any terms, commercial ones included, with the
+  patent rights needed for that;
+- it is published here under the license of this repository.
+
+You keep the copyright in your work. For anything large, open an issue first.
+
+Behaviour: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Security problems: [SECURITY.md](SECURITY.md),
+not a public issue.
+
 ## Set up
 `docs/DEVELOPMENT.md` lists the prerequisites. Then `just hooks` turns on the commit checks; they need
 [gitleaks](https://github.com/gitleaks/gitleaks) (`brew install gitleaks`).

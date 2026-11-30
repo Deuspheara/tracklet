@@ -44,7 +44,7 @@ pub struct Colors {
     pub text_secondary: Hsla,
     pub text_tertiary: Hsla,
     pub text_quaternary: Hsla,
-    /// Row ids, dates, chip text, section labels (measured brighter than tertiary in the ref).
+    /// Row ids, dates, chip text, section labels (brighter than tertiary).
     pub text_meta: Hsla,
     /// Highest-contrast ink (search result titles, strong titles): pure black in light, white in dark.
     pub text_strong: Hsla,
@@ -349,7 +349,7 @@ pub mod metrics {
     pub const SUB_ROW_H: f32 = 36.;
     /// Sidebar item height (px).
     pub const SIDEBAR_ITEM_H: f32 = 28.;
-    /// Vertical pitch of sidebar rows (28 high + 1.3 gap), measured from the ref.
+    /// Vertical pitch of sidebar rows (28 high + 1.3 gap).
     pub const SIDEBAR_PITCH: f32 = 29.3;
     /// Where an issue row's first glyph starts, and a group heading's under it: the checkbox and
     /// the heading's caret stand centred between the highlight's edge and that glyph.

@@ -32,8 +32,14 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$target/release/tracklet" "$app/Contents/MacOS/tracklet"
 cp packaging/macos/Tracklet.icns "$app/Contents/Resources/Tracklet.icns"
-# Licences of code we ship that ask for a copy.
-cp -R packaging/licenses "$app/Contents/Resources/licenses"
+# Licences of what we ship that ask for a copy: ours, the faces, the icons, the libraries.
+licences=$app/Contents/Resources/licenses
+cp -R packaging/licenses "$licences"
+cp LICENSE "$licences/tracklet-LICENSE.txt"
+cp assets/fonts/*-OFL.txt "$licences/"
+cp assets/icons/lucide/LICENSE "$licences/lucide-LICENSE.txt"
+python3 -I scripts/rust_licences.py desktop "$(rustc -vV | sed -n 's/^host: //p')" \
+  "$licences/rust-libraries.txt"
 plist=$app/Contents/Info.plist
 sed -e "s/__VERSION__/$version/g" -e "s/__BUILD__/$build/g" packaging/macos/Info.plist >"$plist"
 [ -z "${TRACKLET_FEED_URL:-}" ] || plutil -replace SUFeedURL -string "$TRACKLET_FEED_URL" "$plist"
