@@ -4,8 +4,12 @@
 //! Owns: `DEFAULT_SERVER`, `normalize`, `is_local`, `host_of`. Pure functions.
 //! Not allowed: gpui, state access.
 
-/// The development server of this machine.
-pub const DEFAULT_SERVER: &str = "http://localhost:8080";
+/// The server a person who names none signs in to: the development server of this machine,
+/// unless the build says otherwise (`scripts/mac_release.sh` names the hosted one).
+pub const DEFAULT_SERVER: &str = match option_env!("TRACKLET_DEFAULT_SERVER") {
+    Some(server) => server,
+    None => "http://localhost:8080",
+};
 
 /// Host (with port) of a normalised address.
 pub fn host_of(url: &str) -> &str {

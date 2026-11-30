@@ -112,12 +112,12 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `motion/tween.rs` (282) - Value tween element: eases a number toward a changing target and hands it to a builder.
 
 ## crates/desktop/src
-- `boot.rs` (168) - Process start-up helpers: tracing/OTLP export, the main window, the app menu and the wiring of
-- `cli.rs` (192) - Command line of the `tracklet` binary: what a list of arguments asks for, decided before
+- `boot.rs` (182) - Process start-up helpers: tracing/OTLP export, the main window, the app menu and the wiring of
+- `cli.rs` (204) - Command line of the `tracklet` binary: what a list of arguments asks for, decided before
 - `keymap.rs` (192) - Key bindings live in a JSON file the user can override:
-- `main.rs` (110) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
+- `main.rs` (117) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
 - `tests.rs` (403) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
-- `app/actions_defs.rs` (66) - Keyboard/menu action structs registered with gpui (`actions!` list).
+- `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
 - `app/mod.rs` (217) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
 - `app/actions/agent.rs` (277) - "Start an agent on this issue": which tool, in which folder, with what it is told.
 - `app/actions/comments.rs` (231) - Comments: submit the composer, reply threads, edit and delete own comments, fold threads.
@@ -609,13 +609,14 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/global_hotkey.rs` (166) - A system-wide shortcut (⌃⌥N) that starts a new issue while another app is in front, through
 - `services/launch_config.rs` (100) - Launch settings for an app started from Finder, where shell environment variables are absent:
 - `services/list_prefs.rs` (121) - Persisted layout of the issue lists and boards: collapsed groups per view, hidden and collapsed
-- `services/mod.rs` (30) - Side-effect adapters: HTTP account client, attachments upload/cache, desktop notifications, deep links,
+- `services/mod.rs` (31) - Side-effect adapters: HTTP account client, attachments upload/cache, desktop notifications, deep links,
 - `services/new_issue_link.rs` (146) - Links that open the composer filled in:
 - `services/open_requests.rs` (75) - Requests to open something, coming from outside the window: a `tracklet://` URL handed over by
 - `services/paths.rs` (180) - The user directories Tracklet keeps files in, and the one switch that moves all of them to a
-- `services/server_url.rs` (110) - The server address a person types: normalised, and refused when it would send the session
+- `services/server_url.rs` (114) - The server address a person types: normalised, and refused when it would send the session
 - `services/session_store.rs` (303) - The saved session of a profile: which server, account and workspace, and the session token.
 - `services/tls.rs` (42) - TLS set-up for https:// and wss:// servers: names the crypto provider for the whole process.
+- `services/updater.rs` (130) - Updates of the installed Mac app, through Sparkle: it reads the feed named in `Info.plist`,
 - `services/window_state.rs` (281) - Persisted shell state: window bounds, sidebar, last route, per-route list memory, favourites.
 - `services/attach/cache.rs` (262) - Preview images: header sniffing, decode, disk cache, presigned GET, open in the system viewer.
 - `services/attach/mod.rs` (21) - Attachments on the desktop: pick / drop / paste, presigned upload with progress, optimistic

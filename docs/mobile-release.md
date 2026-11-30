@@ -9,14 +9,18 @@ in the Apple and Google consoles, is done by the owner of the accounts.
    `apps/mobile/version.xcconfig`, and commit. Both apps read it.
 2. `just mobile-check`.
 3. Android: `scripts/mobile_release.sh android`, then upload the `.aab` to the Play Console
-   (internal testing first).
-4. iOS: `DEVELOPMENT_TEAM=<team> scripts/mobile_release.sh ios`, then upload the `.ipa` with
-   Transporter, or open the archive in Xcode and "Distribute App".
+   (internal testing first). The `.apk` beside it is the same build, to install by hand.
+4. iOS: `scripts/mobile_release.sh ios`, then upload the `.ipa` with Transporter, or open the
+   archive in Xcode and "Distribute App".
+
+Both are written to `apps/mobile/build/release/`.
 
 A server that stops understanding an old app says so with `MIN_IOS_APP` / `MIN_ANDROID_APP`
 (ADR 0024); raise them only for versions no longer installed from either store.
 
 ## Once, before the first release
+
+Settings of the Mac that builds are in `~/.tracklet/release.env`: `DEVELOPMENT_TEAM=<team>`.
 
 ### Apple
 
@@ -30,15 +34,21 @@ A server that stops understanding an old app says so with `MIN_IOS_APP` / `MIN_A
 ### Google
 
 - An app in the Play Console for `app.tavren.tracklet`, with Play App Signing.
-- An upload key, kept outside the repository and backed up:
+- An upload key, kept outside the repository, its password in the login keychain:
 
   ```sh
   keytool -genkeypair -v -keystore ~/.tracklet/upload.jks -alias upload \
     -keyalg RSA -keysize 4096 -validity 10000
   ```
 
-  The build reads `TRACKLET_KEYSTORE`, `TRACKLET_KEYSTORE_PASSWORD`, `TRACKLET_KEY_ALIAS` and
-  `TRACKLET_KEY_PASSWORD` from the environment.
+  ```sh
+  security add-generic-password -s tracklet-android-upload -a upload -w
+  ```
+
+  The release script finds both by those names. To keep them elsewhere, set `TRACKLET_KEYSTORE`,
+  `TRACKLET_KEYSTORE_PASSWORD`, `TRACKLET_KEY_ALIAS` and `TRACKLET_KEY_PASSWORD`.
+  **Back up** the file and its password in a password manager. With Play App Signing, Google can
+  replace a lost upload key, which takes a request in the Play Console.
 - For push, a Firebase project with the Android app `app.tavren.tracklet`: put its
   `google-services.json` in `apps/mobile/androidApp/` (or name it in `TRACKLET_FIREBASE`) before
   building, and give the server its service account (`deploy/README.md`).

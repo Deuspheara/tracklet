@@ -9,6 +9,7 @@ use crate::services::bundle;
 use crate::services::global_hotkey;
 use crate::services::notify;
 use crate::services::open_requests::{OpenRequest, Opener};
+use crate::services::updater;
 use crate::services::window_state::{MIN_WINDOW_H, MIN_WINDOW_W};
 use futures::StreamExt;
 use futures::channel::mpsc::UnboundedReceiver;
@@ -53,11 +54,17 @@ fn install_app_menu(cx: &mut App, opener: Opener) {
     cx.on_action(|_: &crate::app::Quit, cx| cx.quit());
     cx.on_action(move |_: &crate::app::NewIssueAnywhere, _| opener.compose());
     let new_issue = || MenuItem::action("New Issue", crate::app::NewIssueAnywhere);
-    cx.set_menus(vec![Menu::new("Tracklet").items([
-        new_issue(),
-        MenuItem::separator(),
-        MenuItem::action("Quit Tracklet", crate::app::Quit),
-    ])]);
+    let mut items = vec![new_issue(), MenuItem::separator()];
+    if updater::available() {
+        cx.on_action(|_: &crate::app::CheckForUpdates, _| updater::check_now());
+        items.push(MenuItem::action(
+            "Check for Updates…",
+            crate::app::CheckForUpdates,
+        ));
+        items.push(MenuItem::separator());
+    }
+    items.push(MenuItem::action("Quit Tracklet", crate::app::Quit));
+    cx.set_menus(vec![Menu::new("Tracklet").items(items)]);
     cx.set_dock_menu(vec![new_issue()]);
 }
 
@@ -122,6 +129,13 @@ pub fn open_main_window(
     ui::init(cx);
     ui::move_windows_for_real(cx);
     crate::keymap::install(cx);
+    // Before the menu, which offers a check only where there is an updater. Only an app bundle
+    // has one, so a plain binary and the tests never ask the network.
+    if bundle::is_bundled()
+        && let Err(e) = updater::start()
+    {
+        eprintln!("tracklet: no automatic updates: {e}");
+    }
     install_app_menu(cx, opener.clone());
     global_hotkey::install(opener.clone());
     if crate::screens::global_shortcut_wanted() {

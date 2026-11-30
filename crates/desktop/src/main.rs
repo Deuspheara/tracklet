@@ -64,6 +64,13 @@ fn main() {
     match cli::classify(&args) {
         Ok(cli::Mode::Help) => return println!("{}", cli::USAGE),
         Ok(cli::Mode::Version) => return println!("tracklet {}", env!("CARGO_PKG_VERSION")),
+        Ok(cli::Mode::UpdaterCheck) => match services::updater::start() {
+            Ok(()) => return println!("the updater starts"),
+            Err(e) => {
+                eprintln!("tracklet: {e}");
+                std::process::exit(1);
+            }
+        },
         Ok(cli::Mode::Gui | cli::Mode::Capture | cli::Mode::Bench) => {}
         Err(e) => {
             eprintln!("tracklet: {e}\n\n{}", cli::USAGE);

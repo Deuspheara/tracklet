@@ -26,3 +26,6 @@ CLAUDE.local.md
 google-services.json
 GoogleService-Info.plist
 local.properties
+
+# Sparkle, fetched by scripts/fetch_sparkle.sh
+/packaging/macos/vendor/

@@ -17,6 +17,8 @@ pub enum Mode {
     Bench,
     Help,
     Version,
+    /// Say whether the updater of this build starts, without a window.
+    UpdaterCheck,
 }
 
 /// Printed by `--help` and after an argument error.
@@ -26,6 +28,7 @@ Tracklet, a local-first issue tracker.
 Usage:
   tracklet                          open the app
   tracklet --help | --version
+  tracklet --updater-check          (a Mac release build: does its updater start?)
   tracklet --capture <out.png> [--route <r>] [--state <s>] [--fixture <f>]
            [--theme dark|light] [--size <W>x<H>] [--viewport <W>x<H>] [--scale <n>]
            [--accessibility <file>]                 (what macOS reads from the window)
@@ -58,6 +61,9 @@ pub fn classify<S: AsRef<str>>(args: &[S]) -> Result<Mode, String> {
     }
     if has(&["--version", "-V"]) {
         return Ok(Mode::Version);
+    }
+    if args.len() == 1 && has(&["--updater-check"]) {
+        return Ok(Mode::UpdaterCheck);
     }
     let mut output: Option<&str> = None;
     let mut describing: Option<&str> = None;
@@ -122,6 +128,12 @@ mod tests {
         assert_eq!(run(&["-V"]), Ok(Mode::Version));
         assert_eq!(run(&["--bogus", "--help"]), Ok(Mode::Help));
         assert_eq!(run(&["--capture", "a.png", "--version"]), Ok(Mode::Version));
+    }
+
+    #[test]
+    fn the_updater_check_stands_alone() {
+        assert_eq!(run(&["--updater-check"]), Ok(Mode::UpdaterCheck));
+        assert!(run(&["--updater-check", "--bogus"]).is_err());
     }
 
     #[test]

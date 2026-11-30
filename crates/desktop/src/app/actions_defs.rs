@@ -52,6 +52,7 @@ actions!(
         GoBack,
         NewTab,
         NewIssueAnywhere,
+        CheckForUpdates,
         CloseTab,
         NextTab,
         PreviousTab,

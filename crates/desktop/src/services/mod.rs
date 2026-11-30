@@ -4,7 +4,7 @@
 //! Owns: `agent` (starting a coding agent), `api_client`, `api_admin`, `api_ai`, `api_chats`, `api_github`, `api_webhooks`, `global_hotkey`, `attach/`,
 //! `notify/`, `deep_link`, `open_requests`, `bundle`,
 //! `launch_config`, `list_prefs`, `window_state`, `server_url`, `session_store`, `tls`, `paths`
-//! (user directories). Not allowed: rendering screens, harness imports.
+//! (user directories), `updater` (the Mac app's updates). Not allowed: rendering screens, harness imports.
 pub mod agent;
 pub mod api_admin;
 pub mod api_ai;
@@ -27,4 +27,5 @@ pub mod server_url;
 pub mod session_store;
 #[cfg(not(target_family = "wasm"))]
 pub mod tls;
+pub mod updater;
 pub mod window_state;
