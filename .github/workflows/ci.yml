@@ -6,6 +6,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # release.yml runs all of it on the commit it releases.
+  workflow_call:
+    secrets:
+      BLOCKED_WORDS:
+        required: false
 permissions:
   contents: read
 concurrency:

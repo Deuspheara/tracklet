@@ -1,0 +1,275 @@
+# A release (docs/releases.md). Push a tag like v0.2.0 or v0.2.0-beta.1: scripts/release.sh sets
+# the version, commits, tags and pushes. A tag with "-beta." becomes a GitHub pre-release and an
+# update on the beta channel.
+#
+#   ci        the whole of ci.yml on the tagged commit
+#   mac       signed and notarized: disk image, update, signed feed entry     (after approval)
+#   android   signed APK and bundle                                           (after approval)
+#   ios       TestFlight, once the repository variable RELEASE_IOS is `true`  (after approval)
+#   publish   the GitHub release, with provenance attestations
+#   feed      the Mac update feed, rebuilt from the releases (feed.yml)
+#
+# Nothing here reaches the server: the browser app and the server are deployed by hand.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_TOOLCHAIN: "1.100.0"
+  # Every Apple build must be signed by this team: a wrong certificate fails the release.
+  TRACKLET_TEAM_ID: 8VU9W93ZU6
+jobs:
+  tag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      beta: ${{ steps.version.outputs.beta }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: the tag is on main and names the version in the code
+        id: version
+        run: |
+          tag=$GITHUB_REF_NAME
+          grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$' <<<"$tag" ||
+            { echo "::error::$tag is not vX.Y.Z or vX.Y.Z-beta.N"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main ||
+            { echo "::error::the tagged commit is not on main"; exit 1; }
+          version=$(sed -n '/^\[workspace\.package\]/,/^\[workspace\.dependencies\]/s/^version *= *"\(.*\)"/\1/p' Cargo.toml)
+          [ "v$version" = "$tag" ] || { echo "::error::tag $tag but Cargo.toml says $version"; exit 1; }
+          case $version in *-*) beta=true ;; *) beta=false ;; esac
+          printf 'version=%s\nbeta=%s\n' "$version" "$beta" >>"$GITHUB_OUTPUT"
+
+  ci:
+    needs: tag
+    uses: ./.github/workflows/ci.yml
+    secrets:
+      BLOCKED_WORDS: ${{ secrets.BLOCKED_WORDS }}
+
+  mac:
+    needs: [tag, ci]
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    environment: release
+    timeout-minutes: 90
+    steps:
+      - name: the signing secrets are all there
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          missing=""
+          for name in MACOS_CERT_P12 MACOS_CERT_PASSWORD MACOS_SIGN_IDENTITY NOTARY_KEY_P8 \
+            NOTARY_KEY_ID NOTARY_ISSUER_ID SPARKLE_PRIVATE_KEY; do
+            [ -n "$(printenv "$name")" ] || missing="$missing $name"
+          done
+          [ -z "$missing" ] || { echo "::error::missing secrets:$missing"; exit 1; }
+      # No build cache in a release: it is built from the commit and nothing else.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      # The app is built with the newest SDK: it names parts of the newest macOS.
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with: { xcode-version: latest }
+      - name: the Metal compiler
+        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
+      - name: signing keys, in a keychain that goes with the job
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keychain=$RUNNER_TEMP/release.keychain-db
+          password=$(openssl rand -hex 24)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          base64 --decode <<<"$MACOS_CERT_P12" >"$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -f pkcs12 \
+            -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          # shellcheck disable=SC2046
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          # The notary's profile goes into the default keychain, which is now this one.
+          security default-keychain -s "$keychain"
+          base64 --decode <<<"$NOTARY_KEY_P8" >"$RUNNER_TEMP/notary.p8"
+          xcrun notarytool store-credentials tracklet-notary --key "$RUNNER_TEMP/notary.p8" \
+            --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID"
+          rm "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/notary.p8"
+          printf %s "$SPARKLE_PRIVATE_KEY" >"$RUNNER_TEMP/sparkle.key"
+      - name: build, sign and notarize
+        env:
+          TRACKLET_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          TRACKLET_SPARKLE_KEY_FILE: ${{ runner.temp }}/sparkle.key
+          TRACKLET_RELEASE_BASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.ref_name }}
+        run: scripts/mac_release.sh build
+      - name: remove the signing keys
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/release.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/sparkle.key" "$RUNNER_TEMP/notary.p8" "$RUNNER_TEMP/certificate.p12"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-mac
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            target/mac-release/*.dmg
+            target/mac-release/*.zip
+            target/mac-release/appcast-item.xml
+
+  android:
+    needs: [tag, ci]
+    runs-on: ubuntu-24.04
+    environment: release
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "21" }
+      - name: memory for the optimised build, and the build number
+        run: |
+          mkdir -p "$HOME/.gradle"
+          echo 'org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' >>"$HOME/.gradle/gradle.properties"
+          # The same number as the Mac's: the time of the commit, which only grows.
+          echo "TRACKLET_BUILD_NUMBER=$(git log -1 --format=%ct)" >>"$GITHUB_ENV"
+      - name: the upload key, and push if it is set up
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_GOOGLE_SERVICES: ${{ secrets.ANDROID_GOOGLE_SERVICES }}
+        run: |
+          [ -n "$ANDROID_KEYSTORE" ] || { echo "::error::missing secret ANDROID_KEYSTORE"; exit 1; }
+          umask 077
+          base64 --decode <<<"$ANDROID_KEYSTORE" >"$RUNNER_TEMP/upload.jks"
+          if [ -n "$ANDROID_GOOGLE_SERVICES" ]; then
+            printf %s "$ANDROID_GOOGLE_SERVICES" >apps/mobile/androidApp/google-services.json
+          fi
+      - name: signed bundle and APK
+        env:
+          TRACKLET_KEYSTORE: ${{ runner.temp }}/upload.jks
+          TRACKLET_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: scripts/mobile_release.sh android
+      - name: remove the upload key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks" apps/mobile/androidApp/google-services.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-android
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            apps/mobile/build/release/*.apk
+            apps/mobile/build/release/*.aab
+
+  ios:
+    needs: [tag, ci]
+    if: vars.RELEASE_IOS == 'true'
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    environment: release
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "21" }
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with: { xcode-version: latest }
+      - run: command -v xcodegen || brew install xcodegen
+      - name: the App Store Connect key, and the build number
+        env:
+          APPSTORE_KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
+        run: |
+          [ -n "$APPSTORE_KEY_P8" ] || { echo "::error::missing secret APPSTORE_KEY_P8"; exit 1; }
+          umask 077
+          base64 --decode <<<"$APPSTORE_KEY_P8" >"$RUNNER_TEMP/appstore.p8"
+          echo "TRACKLET_BUILD_NUMBER=$(git log -1 --format=%ct)" >>"$GITHUB_ENV"
+      - name: archive and send to TestFlight
+        env:
+          DEVELOPMENT_TEAM: ${{ env.TRACKLET_TEAM_ID }}
+          TRACKLET_APPSTORE_KEY: ${{ runner.temp }}/appstore.p8
+          TRACKLET_APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          TRACKLET_APPSTORE_ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
+          TRACKLET_IOS_UPLOAD: "1"
+        run: scripts/mobile_release.sh ios
+      - name: remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/appstore.p8"
+
+  publish:
+    needs: [tag, mac, android, ios]
+    # iOS may be switched off, which skips it.
+    if: >-
+      !cancelled() && needs.mac.result == 'success' && needs.android.result == 'success' &&
+      (needs.ios.result == 'success' || needs.ios.result == 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.tag.outputs.version }}
+      BETA: ${{ needs.tag.outputs.beta }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: release
+      - name: the files of the release
+        working-directory: release
+        run: |
+          # The bundle is for Google Play, and stays with the run: people install the APK.
+          rm -f ./*.aab
+          # Two names that stay the same from release to release, for links.
+          cp Tracklet-*.dmg Tracklet.dmg
+          cp Tracklet-*.apk Tracklet.apk
+          sha256sum Tracklet*.dmg Tracklet*.zip Tracklet*.apk >SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: where the files come from
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            release/*.dmg
+            release/*.zip
+            release/*.apk
+      - name: the GitHub release
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=(--verify-tag --generate-notes --title "Tracklet $VERSION")
+          if [ "$BETA" = true ]; then
+            flags+=(--prerelease --latest=false
+              --notes "A beta. Installed betas update themselves to newer betas and to the next stable version.")
+          fi
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" "${flags[@]}" \
+            Tracklet*.dmg Tracklet*.zip Tracklet*.apk appcast-item.xml SHA256SUMS.txt
+
+  feed:
+    needs: publish
+    # `publish` runs although iOS was skipped; without this, what follows it would be skipped too.
+    if: "!cancelled() && needs.publish.result == 'success'"
+    uses: ./.github/workflows/feed.yml
+    permissions:
+      contents: write

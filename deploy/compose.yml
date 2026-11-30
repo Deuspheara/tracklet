@@ -25,6 +25,9 @@ services:
       # Empty: a public certificate (Let's Encrypt). `tls internal`: a private one (local trials).
       CADDY_TLS: ${CADDY_TLS:-}
       S3_BUCKET: tracklet-files
+      # Where /download/ sends the update feed and the Mac app, when they are published elsewhere.
+      MAC_FEED_URL: ${MAC_FEED_URL:-}
+      MAC_DOWNLOAD_URL: ${MAC_DOWNLOAD_URL:-}
     ports:
       - "${BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:80"
       - "${BIND_ADDRESS:-0.0.0.0}:${HTTPS_PORT:-443}:443"

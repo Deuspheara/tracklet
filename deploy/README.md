@@ -377,6 +377,9 @@ echo "DOWNLOAD_DIR=$HOME/tracklet-download" >>~/tracklet/deploy/.env
 Then `./ctl.sh upgrade`. Each release is copied there from the Mac that built it:
 `scripts/mac_release.sh publish <ssh destination> [ssh options...]` (`docs/mac-release.md`).
 
+Releases built by CI are served by GitHub instead: set `MAC_FEED_URL` and `MAC_DOWNLOAD_URL`, and
+the same two addresses send people on (`docs/releases.md`, "Once, on the server").
+
 ## Push notifications
 
 The server tells the phone apps of new notifications within seconds, straight to Apple and to
