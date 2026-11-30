@@ -23,6 +23,9 @@ Keep pictures plain: no labels, buttons or other things laid over them.
 
 ## Where the pictures come from
 
+Pictures are cached for a week, by browsers and by the proxy in front of the server. A picture
+that changes under the same name needs a new `?v=` number wherever the pages name it.
+
 - Mac screens: the app's offscreen captures of its fixture data (made up), dark, at scale 2:
   `team`, `board` and `issue` (state `rich`) at 1280x800, `agent` (state `approval`) at 1180x780;
   turned into WebP at full size and 1280 wide with `cwebp`
