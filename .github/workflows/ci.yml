@@ -43,6 +43,7 @@ jobs:
       web: ${{ steps.changes.outputs.web }}
       mobile: ${{ steps.changes.outputs.mobile }}
       deps: ${{ steps.changes.outputs.deps }}
+      connectors: ${{ steps.changes.outputs.connectors }}
     env:
       BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
     steps:
@@ -263,8 +264,49 @@ jobs:
             apps/mobile/**/build/outputs/roborazzi
             apps/mobile/**/build/reports/tests
 
+  connectors:
+    needs: checks
+    if: needs.checks.outputs.connectors == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # Debug builds of the whole workspace do not fit beside the tools the runner ships with.
+      - name: make room on the disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup
+          df -h /
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: connectors
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: the development services
+        run: docker compose up -d --wait postgres
+      - name: sqlx-cli (kept in the cache)
+        run: command -v sqlx || cargo install sqlx-cli --version 0.9.1 --locked --no-default-features --features postgres,rustls
+      - name: the packages' dependencies
+        run: |
+          (cd apps/automations/zapier && npm ci)
+          (cd apps/automations/n8n && npm ci)
+      - name: Zapier and n8n against a real server
+        run: scripts/connectors_test.sh zapier n8n
+      - name: Make, the app as data
+        working-directory: apps/automations/make
+        run: npm test
+      - name: Zapier's structural validation, n8n's lint
+        run: |
+          (cd apps/automations/zapier && npm run validate)
+          (cd apps/automations/n8n && npx n8n-node lint)
+
   ci-ok:
-    needs: [secrets, checks, dependencies, server, desktop, web, web-e2e, android]
+    needs: [secrets, checks, dependencies, server, desktop, web, web-e2e, android, connectors]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2

@@ -155,13 +155,10 @@ impl Filter {
                 return false;
             }
         }
-        if action == "update"
+        // Only updates are asked what they changed.
+        !(action == "update"
             && !self.changed.is_empty()
-            && !changed.iter().any(|c| self.changed.contains(c))
-        {
-            return false;
-        }
-        true
+            && !changed.iter().any(|c| self.changed.contains(c)))
     }
 
     /// Whether `e` is kept.
