@@ -8,6 +8,10 @@
 # Settings come from the environment, or from ~/.tracklet/release.env. The upload key defaults to
 # ~/.tracklet/upload.jks, alias "upload", its password in the login keychain (item
 # "tracklet-android-upload"); TRACKLET_KEYSTORE and its three more name another.
+# TRACKLET_BUILD_NUMBER replaces the build number of version.xcconfig. For CI, an App Store
+# Connect API key (TRACKLET_APPSTORE_KEY, a .p8 file, with TRACKLET_APPSTORE_KEY_ID and
+# TRACKLET_APPSTORE_ISSUER) signs iOS without an account in Xcode, and TRACKLET_IOS_UPLOAD=1
+# sends the build to TestFlight instead of writing the .ipa.
 set -eu
 
 what=${1:?"say android, ios or check"}
@@ -47,7 +51,13 @@ upload_key() {
 
 setting() { sed -n "s/^$1 *= *//p" "$mobile/version.xcconfig"; }
 version=$(setting MARKETING_VERSION)
-build=$(setting CURRENT_PROJECT_VERSION)
+build=${TRACKLET_BUILD_NUMBER:-$(setting CURRENT_PROJECT_VERSION)}
+case $build in
+'' | *[!0-9]*)
+    echo "the build number must be digits, not '$build'" >&2
+    exit 1
+    ;;
+esac
 
 # What is uploaded must be a commit one can come back to.
 if [ "$what" != check ] && [ -n "$(git -C "$root" status --porcelain -- apps/mobile)" ]; then
@@ -68,7 +78,8 @@ archive() {
     xcodegen generate -q
     xcodebuild -project Tracklet.xcodeproj -scheme Tracklet -configuration Release \
         -destination 'generic/platform=iOS' -derivedDataPath ../build/ios-release \
-        -archivePath "$out/Tracklet-$version-$build.xcarchive" -quiet "$@" archive
+        -archivePath "$out/Tracklet-$version-$build.xcarchive" -quiet \
+        CURRENT_PROJECT_VERSION="$build" "$@" archive
 }
 
 case $what in
@@ -85,22 +96,30 @@ android)
     ;;
 ios)
     : "${DEVELOPMENT_TEAM:?the Apple developer team id}"
-    archive -allowProvisioningUpdates DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" CODE_SIGN_STYLE=Automatic
-    # "export" writes the .ipa here: uploading is done from Xcode or Transporter, by hand.
+    set -- -allowProvisioningUpdates
+    if [ -n "${TRACKLET_APPSTORE_KEY:-}" ]; then
+        set -- "$@" -authenticationKeyPath "$TRACKLET_APPSTORE_KEY" \
+            -authenticationKeyID "${TRACKLET_APPSTORE_KEY_ID:?the id of that key}" \
+            -authenticationKeyIssuerID "${TRACKLET_APPSTORE_ISSUER:?the issuer id}"
+    fi
+    archive "$@" DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" CODE_SIGN_STYLE=Automatic
+    # "export" writes the .ipa here, to upload from Xcode or Transporter; "upload" sends it.
+    destination=export
+    [ "${TRACKLET_IOS_UPLOAD:-}" != 1 ] || destination=upload
     options="$out/ExportOptions.plist"
     cat >"$options" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>method</key><string>app-store-connect</string>
-<key>destination</key><string>export</string>
+<key>destination</key><string>$destination</string>
 <key>teamID</key><string>$DEVELOPMENT_TEAM</string>
 <key>uploadSymbols</key><true/>
 </dict></plist>
 PLIST
     xcodebuild -exportArchive -archivePath "$out/Tracklet-$version-$build.xcarchive" \
-        -exportOptionsPlist "$options" -exportPath "$out/ios" -allowProvisioningUpdates -quiet
-    echo "iOS: $out/ios"
+        -exportOptionsPlist "$options" -exportPath "$out/ios" "$@" -quiet
+    echo "iOS ($destination): $out/ios"
     ;;
 check)
     unset TRACKLET_KEYSTORE

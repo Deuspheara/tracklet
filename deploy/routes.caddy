@@ -69,6 +69,19 @@
 			try_files {path} {path}.html
 			file_server
 		}
+		# Where releases are built elsewhere (.github/workflows/release.yml), installed apps and
+		# the download button keep their address here and are sent on. Each is off while its
+		# setting in .env is empty.
+		@feedElsewhere {
+			path /download/appcast.xml
+			expression `"{$MAC_FEED_URL}" != ""`
+		}
+		redir @feedElsewhere {$MAC_FEED_URL:/} 302
+		@imageElsewhere {
+			path /download /download/Tracklet.dmg
+			expression `"{$MAC_DOWNLOAD_URL}" != ""`
+		}
+		redir @imageElsewhere {$MAC_DOWNLOAD_URL:/} 302
 		# The Mac app and its update feed (scripts/mac_release.sh): static files from the
 		# directory mounted by compose.download.yml. Without it these paths answer 404.
 		redir /download /download/Tracklet.dmg

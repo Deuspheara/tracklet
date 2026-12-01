@@ -1,5 +1,8 @@
 # Releasing the Mac app
 
+Releases of the hosted app are built by CI ([releases](releases.md)). This page is what that job
+does, and how to do it from a Mac: for a server of your own, or to try a build.
+
 People download `https://tracklet.tavren.app/download/Tracklet.dmg`; installed copies find newer
 releases by themselves. The app is signed with the team's Developer ID, notarized by Apple and
 updated with [Sparkle](https://sparkle-project.org) (ADR 0026). Releases are built on a Mac with

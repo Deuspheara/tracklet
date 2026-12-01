@@ -58,4 +58,5 @@ security problem: [SECURITY.md](SECURITY.md).
 
 - [Developing Tracklet](docs/DEVELOPMENT.md): run it on your machine, commands and shortcuts.
 - [Contributing](CONTRIBUTING.md) and [architecture](docs/ARCHITECTURE.md).
-- Releasing the [Mac app](docs/mac-release.md) and the [phone apps](docs/mobile-release.md).
+- [Releases](docs/releases.md), and by hand: the [Mac app](docs/mac-release.md) and the
+  [phone apps](docs/mobile-release.md).

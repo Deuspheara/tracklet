@@ -5,29 +5,51 @@
 #   scripts/mac_release.sh build --unnotarized  the same without Apple's notary, to try the build;
 #                                               it cannot be published
 #   scripts/mac_release.sh publish <ssh destination> [ssh options...]
-#                                               copy what `build` made to the server
+#                                               copy what `build` made to a server of one's own
+#   scripts/mac_release.sh feed [item.xml...]   print the update feed holding those entries
+#
+# Releases of the hosted app are built by .github/workflows/release.yml (docs/releases.md). A
+# version like 0.2.0-beta.1 is an update on the beta channel.
 #
 # Settings come from the environment, or from ~/.tracklet/release.env:
 #   TRACKLET_SIGN_IDENTITY   "Developer ID Application: <name> (<team>)"
 #   TRACKLET_TEAM_ID         the team that must have signed
 #   TRACKLET_NOTARY_PROFILE  the notarytool keychain profile (default: tracklet-notary)
+#   TRACKLET_SPARKLE_KEY_FILE  the update key in a file, instead of the keychain's (CI)
+#   TRACKLET_RELEASE_BASE_URL  where the feed says the update is (default: beside the feed)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 die() { echo "mac_release: $*" >&2; exit 1; }
-usage() { sed -n '2,13p' "$0" >&2; exit 2; }
+usage() { sed -n '2,20p' "$0" >&2; exit 2; }
 
 settings=${TRACKLET_RELEASE_ENV:-$HOME/.tracklet/release.env}
 # shellcheck source=/dev/null
 [ ! -f "$settings" ] || . "$settings"
 
 out=${CARGO_TARGET_DIR:-target}/mac-release
-feed_url=$(sed -n '/<key>SUFeedURL<\/key>/{n;s/.*<string>\(.*\)<\/string>.*/\1/p;}' packaging/macos/Info.plist)
-base_url=${feed_url%/*}
-[ -n "$base_url" ] || die "no SUFeedURL in packaging/macos/Info.plist"
+plist_feed=$(sed -n '/<key>SUFeedURL<\/key>/{n;s/.*<string>\(.*\)<\/string>.*/\1/p;}' packaging/macos/Info.plist)
+[ -n "$plist_feed" ] || die "no SUFeedURL in packaging/macos/Info.plist"
+feed_url=$plist_feed
+base_url=${TRACKLET_RELEASE_BASE_URL:-${feed_url%/*}}
 
 # The build number a feed (read from stdin) offers.
 feed_build() { sed -n 's/.*<sparkle:version>\([0-9]*\)<\/sparkle:version>.*/\1/p' | head -n 1; }
+
+# The feed around the entries in the files named.
+feed() {
+  cat <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+<channel>
+<title>Tracklet</title>
+XML
+  local item
+  for item in "$@"; do
+    cat "$item" || die "cannot read $item"
+  done
+  printf '</channel>\n</rss>\n'
+}
 
 notarize() {
   local file=$1 result
@@ -60,11 +82,18 @@ build() {
   scripts/fetch_sparkle.sh
   local tools=packaging/macos/vendor/sparkle-bin
   local public in_plist
-  public=$("$tools/generate_keys" --account tracklet -p) ||
-    die "no update signing key in the keychain, see docs/mac-release.md"
+  local key=(--account tracklet)
+  if [ -n "${TRACKLET_SPARKLE_KEY_FILE:-}" ]; then
+    key=(--ed-key-file "$TRACKLET_SPARKLE_KEY_FILE")
+    public=$(swift scripts/ed25519_public.swift "$TRACKLET_SPARKLE_KEY_FILE") ||
+      die "cannot read the update key in $TRACKLET_SPARKLE_KEY_FILE"
+  else
+    public=$("$tools/generate_keys" --account tracklet -p) ||
+      die "no update signing key in the keychain, see docs/mac-release.md"
+  fi
   in_plist=$(plutil -extract SUPublicEDKey raw packaging/macos/Info.plist)
   [ "$public" = "$in_plist" ] ||
-    die "the keychain's update key is not the one in Info.plist: installed apps would refuse it"
+    die "the update key is not the one in Info.plist: installed apps would refuse it"
 
   local commit_time
   commit_time=$(git log -1 --format=%ct)
@@ -121,30 +150,29 @@ build() {
   # The update is the app itself, stapled, in a zip signed with the update key.
   ditto -c -k --keepParent "$app" "$out/$name.zip"
   local signature
-  signature=$("$tools/sign_update" --account tracklet "$out/$name.zip")
+  signature=$("$tools/sign_update" "${key[@]}" "$out/$name.zip")
   grep -q '^sparkle:edSignature="[^"]*" length="[0-9]*"$' <<<"$signature" ||
     die "unexpected answer from sign_update: $signature"
-  "$tools/sign_update" --account tracklet --verify "$out/$name.zip" \
+  "$tools/sign_update" "${key[@]}" --verify "$out/$name.zip" \
     "$(sed 's/^sparkle:edSignature="\([^"]*\)".*/\1/' <<<"$signature")" ||
     die "the update's signature does not verify"
 
-  cat >"$out/appcast.xml" <<XML
-<?xml version="1.0" encoding="utf-8"?>
-<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
-<channel>
-<title>Tracklet</title>
+  # Only apps that follow the betas see an entry of the beta channel.
+  local channel=
+  case $version in *-*) channel='<sparkle:channel>beta</sparkle:channel>' ;; esac
+  cat >"$out/appcast-item.xml" <<XML
 <item>
   <title>Tracklet $version</title>
   <pubDate>$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')</pubDate>
   <sparkle:version>$build_number</sparkle:version>
   <sparkle:shortVersionString>$version</sparkle:shortVersionString>
+  $channel
   <sparkle:minimumSystemVersion>$(plutil -extract LSMinimumSystemVersion raw packaging/macos/Info.plist)</sparkle:minimumSystemVersion>
   <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
   <enclosure url="$base_url/$name.zip" type="application/octet-stream" $signature/>
 </item>
-</channel>
-</rss>
 XML
+  feed "$out/appcast-item.xml" >"$out/appcast.xml"
   xmllint --noout "$out/appcast.xml"
   (cd "$out" && shasum -a 256 "$name.dmg" "$name.zip" >SHA256SUMS.txt)
   echo "$out: $name.dmg, $name.zip, appcast.xml${notary:+ (notarized)}"
@@ -197,5 +225,6 @@ publish() {
 case ${1:-} in
   build) shift; build "$@" ;;
   publish) shift; publish "$@" ;;
+  feed) shift; feed "$@" ;;
   *) usage ;;
 esac

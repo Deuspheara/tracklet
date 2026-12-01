@@ -1,0 +1,44 @@
+# The Mac update feed. Each release carries its signed entry (appcast-item.xml); this puts them
+# together as appcast.xml, kept on the release named `appcast`, where installed apps are sent
+# (docs/releases.md). release.yml runs it; run it by hand after editing or deleting a release.
+name: feed
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: feed
+  cancel-in-progress: false
+jobs:
+  feed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: every release's entry, in one feed
+        run: |
+          mkdir items
+          tags=$(gh release list -R "$GITHUB_REPOSITORY" --limit 100 --exclude-drafts \
+            --json tagName --jq '.[].tagName | select(startswith("v"))')
+          for tag in $tags; do
+            # A release made by hand may have no entry; one that has it must be readable.
+            if gh release view "$tag" -R "$GITHUB_REPOSITORY" --json assets \
+              --jq '.assets[].name' | grep -qx appcast-item.xml; then
+              gh release download "$tag" -R "$GITHUB_REPOSITORY" -p appcast-item.xml -O "items/$tag.xml"
+            fi
+          done
+          scripts/mac_release.sh feed items/*.xml >appcast.xml
+          python3 -c 'import xml.dom.minidom as m; d = m.parse("appcast.xml"); print(len(d.getElementsByTagName("item")), "update(s) in the feed")'
+      - name: publish it
+        run: |
+          gh release view appcast -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create appcast -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --prerelease --latest=false --title "Update feed" \
+              --notes "Read by installed Mac apps. Not a download."
+          gh release upload appcast -R "$GITHUB_REPOSITORY" appcast.xml --clobber
