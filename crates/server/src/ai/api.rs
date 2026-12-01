@@ -226,7 +226,7 @@ async fn decide(
     Json(body): Json<Decision>,
 ) -> ApiResult<Json<Decided>> {
     person(&st, &a, ws).await?;
-    if !a.scopes.write {
+    if !a.scopes.has(sync_server::Scope::Write) {
         return Err(ApiError::forbidden("this sign-in cannot write"));
     }
     let verdict = Verdict {
@@ -243,7 +243,7 @@ async fn undo(
     Path((ws, call)): Path<(Uuid, Uuid)>,
 ) -> ApiResult<Json<J>> {
     person(&st, &a, ws).await?;
-    if !a.scopes.write {
+    if !a.scopes.has(sync_server::Scope::Write) {
         return Err(ApiError::forbidden("this sign-in cannot write"));
     }
     calls::undo(&st, ws, call, a.account_id).await?;
@@ -265,7 +265,7 @@ async fn start_run(
     Json(body): Json<Ask>,
 ) -> ApiResult<Json<J>> {
     person(&st, &a, ws).await?;
-    if !a.scopes.write {
+    if !a.scopes.has(sync_server::Scope::Write) {
         return Err(ApiError::forbidden("this sign-in cannot write"));
     }
     let prompt = body.prompt.trim();
@@ -438,8 +438,8 @@ async fn call_tool(
         workspace: ws,
         on_behalf_of: a.account_id,
         grant: Grant {
-            read: a.scopes.read,
-            write: a.scopes.write,
+            read: a.scopes.has(sync_server::Scope::Read),
+            write: a.scopes.has(sync_server::Scope::Write),
         },
         run: None,
         token: Some(a.token_id),

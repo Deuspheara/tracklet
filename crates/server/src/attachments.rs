@@ -153,7 +153,7 @@ fn blobs(st: &AppState) -> ApiResult<Arc<Blobs>> {
 /// The team of `issue`, if `a` may attach files to it now.
 async fn writable_issue(st: &AppState, a: &Authed, ws: Uuid, issue: Uuid) -> ApiResult<Uuid> {
     let ctx = st.ctx_for(a, ws).await?;
-    if !ctx.scopes.write {
+    if !ctx.scopes.has(sync_server::Scope::Write) {
         return Err(ApiError::forbidden("token cannot write"));
     }
     let row = st
@@ -179,7 +179,7 @@ pub(crate) async fn readable_attachment(
     id: Uuid,
 ) -> ApiResult<(Row, String)> {
     let ctx = st.ctx_for(a, ws).await?;
-    if !ctx.scopes.read {
+    if !ctx.scopes.has(sync_server::Scope::Read) {
         return Err(ApiError::forbidden("token cannot read"));
     }
     let row = st
@@ -248,7 +248,7 @@ async fn presign(
 ) -> ApiResult<Json<J>> {
     // Authorise before saying anything about the file.
     let ctx = st.ctx_for(&a, b.workspace).await?;
-    if !ctx.scopes.write {
+    if !ctx.scopes.has(sync_server::Scope::Write) {
         return Err(ApiError::forbidden("token cannot write"));
     }
     check_limits(b.size, &b.content_type)?;

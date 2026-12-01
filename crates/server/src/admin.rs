@@ -64,7 +64,11 @@ pub(crate) async fn require_admin(
     write: bool,
 ) -> ApiResult<()> {
     let role = role_in(st, a, ws).await?;
-    let scoped = if write { a.scopes.write } else { a.scopes.read };
+    let scoped = if write {
+        a.scopes.has(sync_server::Scope::Write)
+    } else {
+        a.scopes.has(sync_server::Scope::Read)
+    };
     if role < ROLE_ADMIN || !scoped {
         return Err(ApiError::forbidden("admins only"));
     }
@@ -148,7 +152,7 @@ async fn list_tokens(
     Path(ws): Path<Uuid>,
 ) -> ApiResult<Json<J>> {
     let admin = role_in(&st, &a, ws).await? >= ROLE_ADMIN;
-    if !a.scopes.read {
+    if !a.scopes.has(sync_server::Scope::Read) {
         return Err(ApiError::forbidden("read scope required"));
     }
     let rows = sqlx::query!(
@@ -183,7 +187,7 @@ async fn revoke_token(
     Path((ws, id)): Path<(Uuid, Uuid)>,
 ) -> ApiResult<Json<J>> {
     let admin = role_in(&st, &a, ws).await? >= ROLE_ADMIN;
-    if !a.scopes.write {
+    if !a.scopes.has(sync_server::Scope::Write) {
         return Err(ApiError::forbidden("write scope required"));
     }
     // A token someone else owns is reported as missing to non-admins.

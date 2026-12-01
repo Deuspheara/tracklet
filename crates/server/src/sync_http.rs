@@ -328,7 +328,7 @@ async fn bootstrap(
     a: Authed,
     Query(q): Query<WsParam>,
 ) -> ApiResult<Response> {
-    if !a.scopes.read {
+    if !a.scopes.has(sync_server::Scope::Read) {
         return Err(ApiError::forbidden("read scope required"));
     }
     let schema = client_schema(q.schema)?;
