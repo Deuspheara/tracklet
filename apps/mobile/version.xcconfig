@@ -1,4 +1,4 @@
 // The released version of both apps: Xcode reads this file, and Gradle reads the same lines.
 // The version is what people see; the build number goes up with every upload.
-MARKETING_VERSION = 0.1.0
+MARKETING_VERSION = 0.2.0
 CURRENT_PROJECT_VERSION = 1
