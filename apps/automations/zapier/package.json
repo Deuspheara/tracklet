@@ -1,0 +1,19 @@
+{
+  "name": "tracklet-zapier",
+  "version": "1.0.0",
+  "description": "Tracklet on Zapier: triggers, actions and searches over the public API.",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "main": "index.js",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "validate": "zapier-platform validate --without-style"
+  },
+  "dependencies": {
+    "zapier-platform-core": "19.3.0"
+  },
+  "devDependencies": {
+    "zapier-platform-cli": "19.3.0"
+  }
+}
