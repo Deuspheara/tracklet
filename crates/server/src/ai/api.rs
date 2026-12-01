@@ -189,7 +189,7 @@ async fn overview(
             "batch": settings.limits.get(Limit::BatchRows),
             "limits": settings.listed(&st.cfg.ai_ceilings),
         },
-        "runs_unavailable": runs::unavailable(&st),
+        "runs_unavailable": runs::unavailable_to(&st, a.account_id).await?,
         "model": st.cfg.model.as_ref().map(|m| m.model.clone()),
         "approvals": waiting,
         "calls": calls,

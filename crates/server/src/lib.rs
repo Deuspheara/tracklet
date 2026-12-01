@@ -11,6 +11,7 @@ pub mod app_links;
 pub mod attachment_links;
 pub mod attachments;
 pub mod auth;
+pub mod billing;
 pub mod change_origins;
 pub mod config;
 pub mod erase;
