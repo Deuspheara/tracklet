@@ -63,7 +63,11 @@ impl Tracklet {
                 cx,
             ))
             .child(self.render_agent_preferences(cx))
-            .child(self.render_shortcut_preferences(cx));
+            .child(self.render_shortcut_preferences(cx))
+            // Only an app that updates itself has anything to choose.
+            .when(crate::services::updater::available(), |d| {
+                d.child(self.render_update_preferences(cx))
+            });
         self.render_settings_frame("Preferences", true, body.into_any_element(), cx)
     }
     /// The shortcut that works while another app is in front.
@@ -95,6 +99,32 @@ impl Tracklet {
             .child(card(vec![row.into_any_element()], cx))
     }
 
+    /// Which updates the app is offered.
+    fn render_update_preferences(&mut self, cx: &mut Context<Self>) -> gpui::Div {
+        let on = self.settings.prefs.follows_betas();
+        let switch = toggle("pref-beta-updates", on, false, cx)
+            .accessibility_label("Beta updates")
+            .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
+                crate::services::updater::follow_betas(!on);
+                this.settings_set_pref(|p| p.beta_updates = Some(!on), cx)
+            }));
+        let control = div()
+            .relative()
+            .when(ui::probes_enabled(), |d| {
+                d.child(ui::probe("pref-beta-updates".to_string()))
+            })
+            .child(switch);
+        let row = setting_row(
+            "Beta updates",
+            Some("Also install test versions of Tracklet as they are published"),
+            control.into_any_element(),
+            cx,
+        );
+        div()
+            .child(section_head("Updates", None, cx))
+            .child(card(vec![row.into_any_element()], cx))
+    }
+
     pub(crate) fn set_global_shortcut(&mut self, on: bool, cx: &mut Context<Self>) {
         if crate::services::global_hotkey::set_enabled(on) {
             self.settings_set_pref(|p| p.global_new_issue = on, cx);
@@ -103,6 +133,11 @@ impl Tracklet {
             cx.notify();
         }
     }
+}
+
+/// Whether updates include the betas, as last chosen (read before the updater starts).
+pub(crate) fn beta_updates_wanted() -> bool {
+    saved_prefs().unwrap_or_default().follows_betas()
 }
 
 /// Whether the saved preferences ask for the global shortcut (read before the window opens).

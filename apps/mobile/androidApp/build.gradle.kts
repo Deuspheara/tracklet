@@ -48,7 +48,9 @@ android {
         applicationId = "app.tavren.tracklet"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = versions.getValue("CURRENT_PROJECT_VERSION").toInt()
+        // CI numbers each of its builds; otherwise the file says.
+        versionCode = providers.environmentVariable("TRACKLET_BUILD_NUMBER")
+            .getOrElse(versions.getValue("CURRENT_PROJECT_VERSION")).toInt()
         versionName = versions.getValue("MARKETING_VERSION")
         listOf("FIREBASE_APP_ID", "FIREBASE_API_KEY", "FIREBASE_PROJECT_ID", "FIREBASE_SENDER_ID").forEach {
             buildConfigField("String", it, "\"${firebase[it].orEmpty()}\"")

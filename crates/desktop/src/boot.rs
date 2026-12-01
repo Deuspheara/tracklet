@@ -131,6 +131,7 @@ pub fn open_main_window(
     crate::keymap::install(cx);
     // Before the menu, which offers a check only where there is an updater. Only an app bundle
     // has one, so a plain binary and the tests never ask the network.
+    updater::follow_betas(crate::screens::beta_updates_wanted());
     if bundle::is_bundled()
         && let Err(e) = updater::start()
     {

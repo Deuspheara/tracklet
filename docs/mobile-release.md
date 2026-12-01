@@ -1,5 +1,8 @@
 # Releasing the phone apps
 
+CI builds the signed Android app, and sends iOS to TestFlight once set up ([releases](releases.md)).
+By hand:
+
 `scripts/mobile_release.sh` builds what is uploaded and uploads nothing. Uploading, and everything
 in the Apple and Google consoles, is done by the owner of the accounts.
 

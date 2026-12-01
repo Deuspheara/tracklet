@@ -233,6 +233,9 @@ test("an issue is worked on from the keyboard, the command menu and the right bu
   await page.getByRole("menuitem", { name: "Priority", exact: true }).hover();
   await page.getByRole("menuitem", { name: "High" }).click();
   await expect.poll(async () => (await now()).priority).toBe(2);
+  // Keys and the pointer are the menu's until it has closed, which a slow machine takes a
+  // moment to do.
+  await expect(page.getByRole("menu")).toHaveCount(0);
   // The cursor is on that row: Shift+E estimates it and E archives it.
   await row.hover();
   await page.keyboard.press("Shift+E");

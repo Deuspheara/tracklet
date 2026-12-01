@@ -40,7 +40,7 @@ pub use crate::screens::shared::remote::Remote;
 pub use agent_actions::AgentActions;
 pub use connect::ConnectSettings;
 pub use github::GithubSettings;
-pub(crate) use preferences::global_shortcut_wanted;
+pub(crate) use preferences::{beta_updates_wanted, global_shortcut_wanted};
 pub use prefs::*;
 pub use state::*;
 #[cfg(test)]

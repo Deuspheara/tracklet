@@ -112,7 +112,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `motion/tween.rs` (282) - Value tween element: eases a number toward a changing target and hands it to a builder.
 
 ## crates/desktop/src
-- `boot.rs` (182) - Process start-up helpers: tracing/OTLP export, the main window, the app menu and the wiring of
+- `boot.rs` (183) - Process start-up helpers: tracing/OTLP export, the main window, the app menu and the wiring of
 - `cli.rs` (204) - Command line of the `tracklet` binary: what a list of arguments asks for, decided before
 - `keymap.rs` (192) - Key bindings live in a JSON file the user can override:
 - `main.rs` (117) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
@@ -492,8 +492,8 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/mod.rs` (117) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, GitHub, webhooks) and the dialogs they share.
 - `screens/settings/nav.rs` (144) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
 - `screens/settings/notifications.rs` (148) - Notifications settings page: the desktop channel, email, and which kinds raise an alert.
-- `screens/settings/preferences.rs` (111) - Preferences settings page (appearance, behaviour toggles).
-- `screens/settings/prefs.rs` (170) - Local per-user preferences persisted to a JSON file (theme, notification toggles, sidebar).
+- `screens/settings/preferences.rs` (146) - Preferences settings page (appearance, behaviour toggles).
+- `screens/settings/prefs.rs` (179) - Local per-user preferences persisted to a JSON file (theme, notification toggles, sidebar).
 - `screens/settings/profile.rs` (106) - Profile settings page (name, avatar colour).
 - `screens/settings/remote.rs` (184) - Server-held settings lists (pending invitations, API tokens): loading state and the actions on
 - `screens/settings/state.rs` (315) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
@@ -616,7 +616,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/server_url.rs` (114) - The server address a person types: normalised, and refused when it would send the session
 - `services/session_store.rs` (303) - The saved session of a profile: which server, account and workspace, and the session token.
 - `services/tls.rs` (42) - TLS set-up for https:// and wss:// servers: names the crypto provider for the whole process.
-- `services/updater.rs` (130) - Updates of the installed Mac app, through Sparkle: it reads the feed named in `Info.plist`,
+- `services/updater.rs` (202) - Updates of the installed Mac app, through Sparkle: it reads the feed named in `Info.plist`,
 - `services/window_state.rs` (281) - Persisted shell state: window bounds, sidebar, last route, per-route list memory, favourites.
 - `services/attach/cache.rs` (262) - Preview images: header sniffing, decode, disk cache, presigned GET, open in the system viewer.
 - `services/attach/mod.rs` (21) - Attachments on the desktop: pick / drop / paste, presigned upload with progress, optimistic

@@ -161,6 +161,11 @@ mobile-e2e server="http://127.0.0.1:8080":
 mobile-release what="check":
     scripts/mobile_release.sh {{what}}
 
+# The iOS half of `mobile-check`, which CI runs on a Mac (the Android half runs on Linux).
+mobile-ios-check:
+    cd apps/mobile && ./gradlew iosSimulatorArm64Test
+    just mobile-ios
+
 # Format the mobile app's Kotlin.
 mobile-format:
     cd apps/mobile && ./gradlew ktlintFormat

@@ -31,9 +31,11 @@ Locally: `just lint`, `cargo test --workspace` (after `just up`), `just web-chec
 
 | Workflow | When | What |
 |---|---|---|
-| `ci` | pushes to `main`, pull requests | secret scan, formatting and rules, then the jobs of what changed: server, desktop, web, browser tests, Android, dependencies. `ci-ok` sums them up |
-| `macos` | by hand, or on phone changes when the repository variable `MACOS_CI` is `true` | iOS and phone screenshot tests; by hand also the journeys and accessibility audit |
+| `ci` | pushes to `main`, pull requests | secret scan, formatting and rules, then the jobs of what changed: server, desktop, web, browser tests, Android (tests and screen pictures included), dependencies. `ci-ok` sums them up |
+| `macos` | by hand, or on phone changes when the repository variable `MACOS_CI` is `true` | iOS tests and app build; by hand also the journeys and accessibility audit |
 | `weekly` | Mondays, by hand | dependency advisories, a long simulation |
+| `release` | `v*` tags; signing after approval | all of `ci`, then signed builds on a GitHub release ([docs/releases.md](docs/releases.md)) |
+| `feed` | after a release, by hand | the Mac update feed |
 
 Third-party actions are pinned to a commit and downloaded tools to a checksum
 (`scripts/ci/install.sh`).
