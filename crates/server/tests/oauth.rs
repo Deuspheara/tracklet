@@ -748,3 +748,39 @@ async fn a_platform_may_send_its_secret_in_the_body_and_join_scopes_with_commas(
     let (s, _) = refresh(&srv, &client, &text(&next["refresh_token"])).await;
     assert_eq!(s, 401, "a confidential client's refresh needs its secret");
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn refreshing_gives_an_assistant_no_new_write_allowance(pool: PgPool) {
+    let srv = serve(pool).await;
+    let (owner, ws, _) = acme(&srv).await;
+    let (s, reg) = srv
+        .call(
+            Method::POST,
+            "/oauth/register",
+            None,
+            Some(json!({"redirect_uris": ["http://127.0.0.1/cb"]})),
+        )
+        .await;
+    assert_eq!(s, 201, "{reg}");
+    let client = text(&reg["client_id"]);
+    let redirect = "http://127.0.0.1/cb";
+    let request = start(&srv, &client, redirect, "read write").await;
+    let code = consent(&srv, &owner, &request, &ws).await;
+    let first = exchange(&srv, &client, &code, redirect, None).await;
+    let mut access = text(&first["access_token"]);
+    let create = async |token: &str, title: String| {
+        let body = Some(json!({"workspace": ws, "input": {"team": "ENG", "title": title}}));
+        let path = "/api/v1/ai/tools/create_issue";
+        ok(&srv, Method::POST, path, token, body).await
+    };
+    // Five rows an hour go without asking (`run_rows`).
+    for n in 1..=5 {
+        let said = create(&access, format!("Allowed {n}")).await;
+        assert_eq!(said["status"], "done", "{said}");
+    }
+    let (s, next) = refresh(&srv, &client, &text(&first["refresh_token"])).await;
+    assert_eq!(s, 200, "{next}");
+    access = text(&next["access_token"]);
+    let said = create(&access, "One more".into()).await;
+    assert_eq!(said["status"], "waiting", "{said}");
+}
