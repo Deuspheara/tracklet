@@ -114,6 +114,8 @@ pub struct Config {
     pub model: Option<ModelConfig>,
     /// `AI_MAX_*`: the most a workspace can set each limit of its agents to (`ai::limits`).
     pub ai_ceilings: crate::ai::limits::Ceilings,
+    /// `BILLING`, `BILLING_MOCK_ACCOUNTS`: who may start agent runs (`billing`).
+    pub billing: crate::billing::BillingConfig,
     /// `OPERATOR_ALERT_EMAIL`: who is mailed when background work stops moving.
     pub alert_email: Option<String>,
     /// `READ_CACHE_MB`, in bytes: how much memory the web API's copies of workspaces may take.
@@ -463,6 +465,10 @@ impl Config {
                 model: var("AI_MODEL").unwrap_or_else(|| DEFAULT_MODEL.into()),
             }),
             ai_ceilings: crate::ai::limits::Ceilings::from_vars(&var),
+            billing: crate::billing::BillingConfig::read(
+                var("BILLING"),
+                var("BILLING_MOCK_ACCOUNTS"),
+            ),
             alert_email: var("OPERATOR_ALERT_EMAIL").map(|v| v.trim().to_string()),
             apns: var("APNS_KEY").map(|key| ApnsConfig {
                 key: decoded("APNS_KEY", &key),
@@ -514,6 +520,9 @@ impl Config {
         }
         if let Some(review) = &self.review {
             review.check()?;
+        }
+        if let crate::billing::BillingConfig::Invalid(why) = self.billing {
+            return Err(why.into());
         }
         if let Some(app) = &self.github_app {
             let set = [

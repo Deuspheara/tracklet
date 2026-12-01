@@ -117,6 +117,9 @@ services:
       AI_MAX_RUN_ROWS: ${AI_MAX_RUN_ROWS:-}
       AI_MAX_HOUR_ROWS: ${AI_MAX_HOUR_ROWS:-}
       AI_MAX_BATCH_ROWS: ${AI_MAX_BATCH_ROWS:-}
+      # Who may start agent runs (README.md, "Who may start runs").
+      BILLING: ${BILLING:-}
+      BILLING_MOCK_ACCOUNTS: ${BILLING_MOCK_ACCOUNTS:-}
     # `edge` gives the way out to the mail server.
     networks: [edge, backend]
     depends_on:
