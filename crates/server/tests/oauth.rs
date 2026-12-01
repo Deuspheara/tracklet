@@ -709,3 +709,42 @@ async fn mcp_says_where_to_sign_in_and_gates_an_assistant(pool: PgPool) {
     let r = rpc(Some(text(&agent["token"])), list).await;
     assert_eq!(r.status(), 200);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_platform_may_send_its_secret_in_the_body_and_join_scopes_with_commas(pool: PgPool) {
+    let srv = serve(pool).await;
+    let (owner, ws, _) = acme(&srv).await;
+    let redirect = "https://zapier.example.test/return/";
+    let (client, secret) =
+        server::oauth::clients::register_ours(&srv.state, "Zapier", &[redirect.into()])
+            .await
+            .unwrap();
+    let request = start(&srv, &client, redirect, "read,write,comment,webhooks").await;
+    let code = consent(&srv, &owner, &request, &ws).await;
+    // The secret and the verifier in the form, as a platform's declarative config sends them.
+    let form = [
+        ("grant_type", "authorization_code"),
+        ("code", code.as_str()),
+        ("redirect_uri", redirect),
+        ("code_verifier", VERIFIER),
+        ("client_id", client.as_str()),
+        ("client_secret", secret.as_str()),
+    ];
+    let (s, tokens) = token_call(&srv, &form, None).await;
+    assert_eq!(s, 200, "{tokens}");
+    assert_eq!(tokens["scope"], "read write comment webhooks");
+    let access = text(&tokens["access_token"]);
+    ok(&srv, Method::GET, "/api/v1/me", &access, None).await;
+    // Refreshing needs the secret too, and rotates the refresh token.
+    let again = [
+        ("grant_type", "refresh_token"),
+        ("refresh_token", tokens["refresh_token"].as_str().unwrap()),
+        ("client_id", client.as_str()),
+        ("client_secret", secret.as_str()),
+    ];
+    let (s, next) = token_call(&srv, &again, None).await;
+    assert_eq!(s, 200, "{next}");
+    assert_ne!(next["refresh_token"], tokens["refresh_token"]);
+    let (s, _) = refresh(&srv, &client, &text(&next["refresh_token"])).await;
+    assert_eq!(s, 401, "a confidential client's refresh needs its secret");
+}
