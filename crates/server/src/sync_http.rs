@@ -113,6 +113,8 @@ async fn run_gateway(sock: &mut WebSocket, st: &AppState, ws: Uuid) {
     };
     let (ctx, auth): (AuthCtx, Authed) = match async {
         let a = st.authenticate(token).await?;
+        // Connected apps use the public API, never the sync protocol.
+        a.allowed_at(&axum::http::Method::GET, "/sync/ws")?;
         let ctx = st.ctx_for(&a, ws).await?;
         Ok::<_, ApiError>((ctx, a))
     }

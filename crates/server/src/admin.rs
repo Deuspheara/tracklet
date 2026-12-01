@@ -53,6 +53,7 @@ pub(crate) async fn role_in_workspace(
         workspace_id: ws,
         scopes: sync_server::Scopes::FULL,
         system: false,
+        token: None,
     };
     Ok(st.engine.principal(&ctx).await?.role)
 }

@@ -24,6 +24,7 @@ pub(super) fn auth(ctx: &ActingContext) -> AuthCtx {
             (false, false) => Scopes::NONE,
         },
         system: false,
+        token: None,
     }
 }
 

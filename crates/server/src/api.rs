@@ -284,8 +284,18 @@ async fn get_issue(
 }
 
 pub(crate) async fn run(st: &AppState, ctx: &sync_server::AuthCtx, ops: Vec<Op>) -> ApiResult<i64> {
-    match st.engine.mutate(ctx, mk_tx(ops)).await? {
-        ServerMsg::Ack { sync_id, .. } => Ok(sync_id),
+    let tx = mk_tx(ops);
+    let tx_id = tx.tx_id;
+    if let Some(token) = ctx.token {
+        crate::change_origins::record(st, ctx.workspace_id, tx_id, token).await?;
+    }
+    match st.engine.mutate(ctx, tx).await? {
+        ServerMsg::Ack { sync_id, .. } => {
+            if ctx.token.is_some() {
+                crate::change_origins::settle(st, ctx.workspace_id, tx_id, sync_id).await?;
+            }
+            Ok(sync_id)
+        }
         ServerMsg::Nack { error, .. } => Err(ApiError(
             axum::http::StatusCode::UNPROCESSABLE_ENTITY,
             error,

@@ -429,7 +429,11 @@ async fn call_tool(
         .or(a.workspace_lock)
         .ok_or_else(|| ApiError::bad("`workspace` is required"))?;
     st.ctx_for(&a, ws).await?;
-    if !super::KEYED.contains(&tool.as_str()) {
+    // An AI assistant signed in by OAuth makes every change here, through the gate.
+    let assistant = a
+        .oauth_grant()
+        .is_some_and(|g| g.kind == crate::state::GrantKind::Assistant);
+    if !super::KEYED.contains(&tool.as_str()) && !assistant {
         return Err(ApiError::not_found("no such tool"));
     }
     let id = Uuid::now_v7();
@@ -443,6 +447,7 @@ async fn call_tool(
         },
         run: None,
         token: Some(a.token_id),
+        app_grant: a.oauth_grant().map(|g| g.id),
         tool,
         input: body.input,
         model_ref: None,

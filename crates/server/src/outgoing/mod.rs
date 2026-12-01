@@ -5,13 +5,14 @@
 //! stored as a delivery and sent from there (`send`).
 //! Owns: `run`, `prune`, `routes`, `EVENTS`. Tables: `webhooks`, `webhook_deliveries`.
 //! Not allowed: changing synced rows.
-mod address;
+pub(crate) mod address;
 mod admin;
 mod events;
 mod queue;
 mod send;
 
 pub use admin::routes;
+pub(crate) use send::pinned_client;
 
 use crate::state::AppState;
 use uuid::Uuid;

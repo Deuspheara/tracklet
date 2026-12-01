@@ -91,6 +91,7 @@ impl Link {
             token_hash: r.token_hash,
             workspace_lock: r.workspace_id,
             kind: r.kind,
+            grant: None,
         })
     }
 }

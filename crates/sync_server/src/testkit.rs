@@ -11,6 +11,7 @@ pub fn system_ctx(ws: Uuid, user: Uuid) -> AuthCtx {
         workspace_id: ws,
         scopes: Scopes::FULL,
         system: true,
+        token: None,
     }
 }
 pub fn user_ctx(ws: Uuid, user: Uuid) -> AuthCtx {
@@ -19,6 +20,7 @@ pub fn user_ctx(ws: Uuid, user: Uuid) -> AuthCtx {
         workspace_id: ws,
         scopes: Scopes::FULL,
         system: false,
+        token: None,
     }
 }
 

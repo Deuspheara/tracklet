@@ -26,6 +26,7 @@ pub(super) async fn admin_groups(
         workspace_id: ws,
         scopes: Scopes::FULL,
         system: false,
+        token: None,
     };
     let p = st.engine.principal(&ctx).await?;
     let admin = p.role.is_some_and(|r| r >= ROLE_ADMIN);
