@@ -108,6 +108,7 @@ pub(crate) async fn pending(
         workspace_id: ws,
         scopes: Scopes::FULL,
         system: false,
+        token: None,
     };
     // What they may read now, not when the notification was made.
     let may_read = st.engine.principal(&reader).await?.groups;

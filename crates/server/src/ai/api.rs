@@ -13,6 +13,7 @@ use super::privacy::{HIDDEN, Viewer};
 use super::runs;
 use super::settings::{self, Change, SaveError};
 use crate::admin::{require_admin, role_in_workspace};
+use crate::api_doc::ErrorBody;
 use crate::integrations::contract::agent;
 use crate::integrations::outbox::enqueue;
 use crate::{error::*, state::*};
@@ -26,6 +27,7 @@ use model::{ROLE_ADMIN, ROLE_MEMBER};
 use serde::Deserialize;
 use serde_json::{Value as J, json};
 use tools::Grant;
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 /// Rows of each list a page shows.
@@ -226,7 +228,7 @@ async fn decide(
     Json(body): Json<Decision>,
 ) -> ApiResult<Json<Decided>> {
     person(&st, &a, ws).await?;
-    if !a.scopes.write {
+    if !a.scopes.has(sync_server::Scope::Write) {
         return Err(ApiError::forbidden("this sign-in cannot write"));
     }
     let verdict = Verdict {
@@ -243,7 +245,7 @@ async fn undo(
     Path((ws, call)): Path<(Uuid, Uuid)>,
 ) -> ApiResult<Json<J>> {
     person(&st, &a, ws).await?;
-    if !a.scopes.write {
+    if !a.scopes.has(sync_server::Scope::Write) {
         return Err(ApiError::forbidden("this sign-in cannot write"));
     }
     calls::undo(&st, ws, call, a.account_id).await?;
@@ -265,7 +267,7 @@ async fn start_run(
     Json(body): Json<Ask>,
 ) -> ApiResult<Json<J>> {
     person(&st, &a, ws).await?;
-    if !a.scopes.write {
+    if !a.scopes.has(sync_server::Scope::Write) {
         return Err(ApiError::forbidden("this sign-in cannot write"));
     }
     let prompt = body.prompt.trim();
@@ -383,10 +385,12 @@ async fn cancel_run(
     Ok(Json(json!({ "cancelled": true })))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct ToolCall {
     #[serde(default)]
     workspace: Option<Uuid>,
+    /// The tool's arguments.
+    #[schema(value_type = Object)]
     input: J,
 }
 
@@ -418,6 +422,17 @@ async fn answer(
 }
 
 /// A tool called with an API key: it acts as the key's account, within the key's scopes.
+#[utoipa::path(
+    post, path = "/api/v1/ai/tools/{tool}", operation_id = "callTool", tag = "agents",
+    params(("tool" = String, Path, description = "The tool's name.")),
+    request_body = ToolCall,
+    responses((status = 200, description = "Where the call stands, with its `call` id; `approve_at` when it waits for a person.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such tool for this token.", body = ErrorBody),
+        (status = 409, description = "The call cannot go on in its state.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema.", body = ErrorBody),
+        (status = 503, description = "Worth another try; nothing was done.", body = ErrorBody))
+)]
 async fn call_tool(
     State(st): State<AppState>,
     a: Authed,
@@ -429,7 +444,11 @@ async fn call_tool(
         .or(a.workspace_lock)
         .ok_or_else(|| ApiError::bad("`workspace` is required"))?;
     st.ctx_for(&a, ws).await?;
-    if !super::KEYED.contains(&tool.as_str()) {
+    // An AI assistant signed in by OAuth makes every change here, through the gate.
+    let assistant = a
+        .oauth_grant()
+        .is_some_and(|g| g.kind == crate::state::GrantKind::Assistant);
+    if !super::KEYED.contains(&tool.as_str()) && !assistant {
         return Err(ApiError::not_found("no such tool"));
     }
     let id = Uuid::now_v7();
@@ -438,11 +457,12 @@ async fn call_tool(
         workspace: ws,
         on_behalf_of: a.account_id,
         grant: Grant {
-            read: a.scopes.read,
-            write: a.scopes.write,
+            read: a.scopes.has(sync_server::Scope::Read),
+            write: a.scopes.has(sync_server::Scope::Write),
         },
         run: None,
         token: Some(a.token_id),
+        app_grant: a.oauth_grant().map(|g| g.id),
         tool,
         input: body.input,
         model_ref: None,
@@ -451,13 +471,23 @@ async fn call_tool(
     answer(&st, ws, id, state).await
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 struct Of {
     #[serde(default)]
     workspace: Option<Uuid>,
 }
 
 /// Where a call of this key's account stands, after an approval for instance.
+#[utoipa::path(
+    get, path = "/api/v1/ai/calls/{id}", operation_id = "getToolCall", tag = "agents",
+    params(("id" = Uuid, Path, description = "The call id."), Of),
+    responses((status = 200, description = "Where the call stands, with its `call` id; `approve_at` when it waits for a person.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such call of this account.", body = ErrorBody),
+        (status = 409, description = "The call cannot go on in its state.", body = ErrorBody),
+        (status = 503, description = "Worth another try; nothing was done.", body = ErrorBody))
+)]
 async fn call_state(
     State(st): State<AppState>,
     a: Authed,

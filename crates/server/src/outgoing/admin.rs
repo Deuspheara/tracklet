@@ -42,7 +42,7 @@ async fn allow(st: &AppState, a: &Authed, ws: Uuid, write: bool) -> ApiResult<()
     Ok(())
 }
 
-fn server_key(st: &AppState) -> ApiResult<&str> {
+pub(super) fn server_key(st: &AppState) -> ApiResult<&str> {
     st.cfg.secret_key.as_deref().ok_or_else(|| {
         ApiError(
             StatusCode::CONFLICT,
@@ -60,7 +60,7 @@ fn checked_url(st: &AppState, url: &str) -> ApiResult<String> {
     Ok(url.into())
 }
 
-fn checked_events(events: &[String]) -> ApiResult<Vec<String>> {
+pub(super) fn checked_events(events: &[String]) -> ApiResult<Vec<String>> {
     let known: Vec<String> = EVENTS
         .iter()
         .filter(|e| events.iter().any(|w| w == *e))
@@ -93,7 +93,7 @@ async fn list(State(st): State<AppState>, a: Authed, Path(ws): Path<Uuid>) -> Ap
              WHERE d.webhook_id = w.id AND d.attempts > 0
              ORDER BY d.created_at DESC, d.sync_id DESC NULLS LAST LIMIT 1
          ) l ON true
-         WHERE w.workspace_id = $1
+         WHERE w.workspace_id = $1 AND w.kind = 'admin'
          ORDER BY w.created_at, w.id",
     )
     .bind(ws)
@@ -149,10 +149,12 @@ async fn add(
     let key = server_key(&st)?;
     let (url, events) = (checked_url(&st, &new.url)?, checked_events(&new.events)?);
     let user = st.ctx_for(&a, ws).await?.user_id;
-    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM webhooks WHERE workspace_id = $1")
-        .bind(ws)
-        .fetch_one(&st.pg)
-        .await?;
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM webhooks WHERE workspace_id = $1 AND kind = 'admin'",
+    )
+    .bind(ws)
+    .fetch_one(&st.pg)
+    .await?;
     if count >= MOST {
         return Err(ApiError::bad(format!(
             "a workspace has at most {MOST} webhooks"
@@ -215,7 +217,7 @@ async fn change(
              events = COALESCE($4, events),
              cursor = CASE WHEN $5 AND NOT enabled THEN $6 ELSE cursor END,
              enabled = COALESCE($5, enabled)
-         WHERE id = $1 AND workspace_id = $2",
+         WHERE id = $1 AND workspace_id = $2 AND kind = 'admin'",
     )
     .bind(id)
     .bind(ws)
@@ -238,11 +240,12 @@ async fn remove(
     Path((ws, id)): Path<(Uuid, Uuid)>,
 ) -> ApiResult<Json<J>> {
     allow(&st, &a, ws, true).await?;
-    let gone = sqlx::query("DELETE FROM webhooks WHERE id = $1 AND workspace_id = $2")
-        .bind(id)
-        .bind(ws)
-        .execute(&st.pg)
-        .await?;
+    let gone =
+        sqlx::query("DELETE FROM webhooks WHERE id = $1 AND workspace_id = $2 AND kind = 'admin'")
+            .bind(id)
+            .bind(ws)
+            .execute(&st.pg)
+            .await?;
     if gone.rows_affected() == 0 {
         return Err(unknown());
     }
@@ -260,7 +263,7 @@ async fn rotate(
     let key = server_key(&st)?;
     let salt = secret::new_salt();
     let done =
-        sqlx::query("UPDATE webhooks SET secret_salt = $3 WHERE id = $1 AND workspace_id = $2")
+        sqlx::query("UPDATE webhooks SET secret_salt = $3 WHERE id = $1 AND workspace_id = $2 AND kind = 'admin'")
             .bind(id)
             .bind(ws)
             .bind(&salt)
@@ -280,12 +283,14 @@ async fn test(
     Path((ws, id)): Path<(Uuid, Uuid)>,
 ) -> ApiResult<Json<J>> {
     allow(&st, &a, ws, true).await?;
-    let found = sqlx::query("SELECT enabled FROM webhooks WHERE id = $1 AND workspace_id = $2")
-        .bind(id)
-        .bind(ws)
-        .fetch_optional(&st.pg)
-        .await?
-        .ok_or_else(unknown)?;
+    let found = sqlx::query(
+        "SELECT enabled FROM webhooks WHERE id = $1 AND workspace_id = $2 AND kind = 'admin'",
+    )
+    .bind(id)
+    .bind(ws)
+    .fetch_optional(&st.pg)
+    .await?
+    .ok_or_else(unknown)?;
     if !found.get::<bool, _>("enabled") {
         return Err(ApiError::bad("turn the webhook on to test it"));
     }

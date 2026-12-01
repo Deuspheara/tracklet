@@ -11,7 +11,7 @@
 //! Not allowed: a write that skips the gate; the gate's rules (`tools`); workflows (the
 //! worker's).
 pub mod access;
-mod api;
+pub(crate) mod api;
 mod budget;
 pub mod calls;
 mod chats;

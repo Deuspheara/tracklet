@@ -56,6 +56,7 @@ fn settings_key(p: SettingsPage) -> &'static str {
         SettingsPage::Tokens => "tokens",
         SettingsPage::Github => "github",
         SettingsPage::Webhooks => "webhooks",
+        SettingsPage::ConnectedApps => "connected-apps",
     }
 }
 
@@ -106,6 +107,7 @@ pub fn parse_route_key(k: &str) -> Option<View> {
             "tokens" => SettingsPage::Tokens,
             "github" => SettingsPage::Github,
             "webhooks" => SettingsPage::Webhooks,
+            "connected-apps" => SettingsPage::ConnectedApps,
             _ => return None,
         }),
         _ => return None,

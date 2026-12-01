@@ -128,7 +128,12 @@ async fn only_a_token_gets_in_and_a_browser_page_never(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(anonymous.status(), 401);
-    assert_eq!(anonymous.headers()["www-authenticate"], "Bearer");
+    // A Bearer challenge that says where to sign in (RFC 9728).
+    let challenge = anonymous.headers()["www-authenticate"].to_str().unwrap();
+    assert!(
+        challenge.starts_with("Bearer resource_metadata=\""),
+        "{challenge}"
+    );
     let wrong = srv
         .request("/mcp/readonly", "tools/list", json!({}))
         .bearer_auth("nonsense")

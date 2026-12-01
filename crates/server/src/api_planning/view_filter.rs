@@ -9,6 +9,7 @@ use crate::error::*;
 use model::*;
 use serde::Deserialize;
 use serde_json::{Map, Value as J, json};
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 const STATUSES: [&str; 5] = ["backlog", "todo", "started", "done", "canceled"];
@@ -62,7 +63,7 @@ const COMPLETED: [(&str, &str); 4] = [
 ];
 
 /// One condition as asked for.
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub(super) struct Condition {
     field: String,
     /// "is" when omitted.
@@ -71,7 +72,7 @@ pub(super) struct Condition {
 }
 
 /// How a view lays its issues out, as asked for.
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, ToSchema)]
 pub(super) struct Show {
     pub group_by: Option<String>,
     pub order_by: Option<String>,

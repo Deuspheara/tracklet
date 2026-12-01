@@ -203,7 +203,8 @@ impl Tracklet {
             // Server actions close the dialog themselves once they succeeded.
             c @ (Confirm::RevokeInvite { .. }
             | Confirm::InviteLink { .. }
-            | Confirm::RevokeToken { .. }) => return self.run_remote_confirm(c, cx),
+            | Confirm::RevokeToken { .. }
+            | Confirm::DisconnectApp { .. }) => return self.run_remote_confirm(c, cx),
             Confirm::RotateGithubSecret => return self.create_github_secret(true, cx),
             Confirm::DisconnectGithub => return self.disconnect_github(cx),
             Confirm::DisconnectGithubApp { id, .. } => {

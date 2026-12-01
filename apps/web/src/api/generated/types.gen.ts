@@ -30,6 +30,25 @@ export type Activity = {
 };
 
 /**
+ * One change an app made.
+ */
+export type AppChange = {
+    /**
+     * `create`, `update`, `delete`, `archive` or `unarchive`.
+     */
+    action: string;
+    /**
+     * Ms since the epoch.
+     */
+    at: number;
+    /**
+     * What changed: `issue`, `comment`, `project`, …
+     */
+    model: string;
+    model_id: string;
+};
+
+/**
  * Each list newest first.
  */
 export type Archive = {
@@ -158,6 +177,97 @@ export type Column = 'title' | 'description' | 'status' | 'priority' | 'estimate
 
 export type CommentEdit = {
     lines: Array<Line>;
+};
+
+/**
+ * One app a person connected to one workspace.
+ */
+export type ConnectedApp = {
+    /**
+     * Changes it made in the last 30 days.
+     */
+    changes: number;
+    /**
+     * Ms since the epoch.
+     */
+    created_at: number;
+    /**
+     * Where its codes go (its redirect address's host); absent for an app on a device.
+     */
+    domain?: string | null;
+    /**
+     * The grant's id: what is revoked.
+     */
+    id: string;
+    /**
+     * `automation` (writes like a key) or `assistant` (writes wait for the agent rules).
+     */
+    kind: string;
+    last_used_at?: number | null;
+    name: string;
+    /**
+     * `ours`, `metadata` or `dynamic` (unverified).
+     */
+    registration: string;
+    scopes: Array<string>;
+    /**
+     * Webhook subscriptions it holds.
+     */
+    webhooks: number;
+    workspace_id: string;
+};
+
+export type ConsentAnswer = {
+    /**
+     * No more than asked; absent: what was asked.
+     */
+    scopes?: Array<string> | null;
+    workspace_id: string;
+};
+
+/**
+ * Where to send the browser next.
+ */
+export type ConsentDone = {
+    redirect_to: string;
+};
+
+/**
+ * What an app asks for, as the consent screen shows it.
+ */
+export type ConsentRequest = {
+    client_name: string;
+    /**
+     * The host of the app's metadata document, when it differs from `domain`.
+     */
+    document_host?: string | null;
+    /**
+     * Where the answer goes (the redirect address's host); absent for an app on this device.
+     */
+    domain?: string | null;
+    /**
+     * `automation` (writes like a key) or `assistant` (its writes follow the agent rules).
+     */
+    kind: string;
+    /**
+     * `read`, `comment`, `write`, `webhooks`.
+     */
+    scopes: Array<string>;
+    /**
+     * Registered by this server or published by the app itself; false for an app that
+     * registered itself, which nothing vouches for.
+     */
+    verified: boolean;
+    workspaces: Array<ConsentWorkspace>;
+};
+
+/**
+ * A workspace an app may be connected to.
+ */
+export type ConsentWorkspace = {
+    id: string;
+    name: string;
+    slug: string;
 };
 
 export type CreatedTeam = {
@@ -1384,6 +1494,67 @@ export type VerifyCodeResponses = {
 
 export type VerifyCodeResponse = VerifyCodeResponses[keyof VerifyCodeResponses];
 
+export type ListConnectedAppsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/web/connected-apps';
+};
+
+export type ListConnectedAppsErrors = {
+    401: ErrorBody;
+};
+
+export type ListConnectedAppsError = ListConnectedAppsErrors[keyof ListConnectedAppsErrors];
+
+export type ListConnectedAppsResponses = {
+    200: Array<ConnectedApp>;
+};
+
+export type ListConnectedAppsResponse = ListConnectedAppsResponses[keyof ListConnectedAppsResponses];
+
+export type RevokeConnectedAppData = {
+    body?: never;
+    path: {
+        app: string;
+    };
+    query?: never;
+    url: '/api/web/connected-apps/{app}';
+};
+
+export type RevokeConnectedAppErrors = {
+    404: ErrorBody;
+};
+
+export type RevokeConnectedAppError = RevokeConnectedAppErrors[keyof RevokeConnectedAppErrors];
+
+export type RevokeConnectedAppResponses = {
+    200: Done;
+};
+
+export type RevokeConnectedAppResponse = RevokeConnectedAppResponses[keyof RevokeConnectedAppResponses];
+
+export type ListConnectedAppChangesData = {
+    body?: never;
+    path: {
+        app: string;
+    };
+    query?: never;
+    url: '/api/web/connected-apps/{app}/changes';
+};
+
+export type ListConnectedAppChangesErrors = {
+    404: ErrorBody;
+};
+
+export type ListConnectedAppChangesError = ListConnectedAppChangesErrors[keyof ListConnectedAppChangesErrors];
+
+export type ListConnectedAppChangesResponses = {
+    200: Array<AppChange>;
+};
+
+export type ListConnectedAppChangesResponse = ListConnectedAppChangesResponses[keyof ListConnectedAppChangesResponses];
+
 export type ListDevicesData = {
     body?: never;
     path?: never;
@@ -1423,6 +1594,70 @@ export type RevokeDeviceResponses = {
 };
 
 export type RevokeDeviceResponse = RevokeDeviceResponses[keyof RevokeDeviceResponses];
+
+export type GetConsentRequestData = {
+    body?: never;
+    path: {
+        request: string;
+    };
+    query?: never;
+    url: '/api/web/oauth/requests/{request}';
+};
+
+export type GetConsentRequestErrors = {
+    404: ErrorBody;
+};
+
+export type GetConsentRequestError = GetConsentRequestErrors[keyof GetConsentRequestErrors];
+
+export type GetConsentRequestResponses = {
+    200: ConsentRequest;
+};
+
+export type GetConsentRequestResponse = GetConsentRequestResponses[keyof GetConsentRequestResponses];
+
+export type ApproveConsentRequestData = {
+    body: ConsentAnswer;
+    path: {
+        request: string;
+    };
+    query?: never;
+    url: '/api/web/oauth/requests/{request}/approve';
+};
+
+export type ApproveConsentRequestErrors = {
+    403: ErrorBody;
+    404: ErrorBody;
+};
+
+export type ApproveConsentRequestError = ApproveConsentRequestErrors[keyof ApproveConsentRequestErrors];
+
+export type ApproveConsentRequestResponses = {
+    200: ConsentDone;
+};
+
+export type ApproveConsentRequestResponse = ApproveConsentRequestResponses[keyof ApproveConsentRequestResponses];
+
+export type DenyConsentRequestData = {
+    body?: never;
+    path: {
+        request: string;
+    };
+    query?: never;
+    url: '/api/web/oauth/requests/{request}/deny';
+};
+
+export type DenyConsentRequestErrors = {
+    404: ErrorBody;
+};
+
+export type DenyConsentRequestError = DenyConsentRequestErrors[keyof DenyConsentRequestErrors];
+
+export type DenyConsentRequestResponses = {
+    200: ConsentDone;
+};
+
+export type DenyConsentRequestResponse = DenyConsentRequestResponses[keyof DenyConsentRequestResponses];
 
 export type ForgetPushData = {
     body?: never;

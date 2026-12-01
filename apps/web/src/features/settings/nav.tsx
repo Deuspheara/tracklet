@@ -1,6 +1,7 @@
 /** The settings sidebar, which takes the place of the app's one. */
 import { Link } from "@tanstack/react-router";
 import {
+  AppWindow,
   ArrowDownUp,
   Bell,
   Bot,
@@ -29,6 +30,7 @@ const PERSONAL = [
   { to: "/$slug/settings/notifications", label: "Notifications", icon: Bell },
   { to: "/$slug/settings/connect", label: "Connect agents", icon: Plug },
   { to: "/$slug/settings/agents", label: "Agent actions", icon: Bot },
+  { to: "/$slug/settings/connected-apps", label: "Connected apps", icon: AppWindow },
 ] as const;
 
 const ISSUES = [

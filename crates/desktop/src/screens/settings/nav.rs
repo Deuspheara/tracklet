@@ -61,6 +61,7 @@ impl Tracklet {
                     SettingsPage::Notifications,
                     SettingsPage::Connect,
                     SettingsPage::AgentActions,
+                    SettingsPage::ConnectedApps,
                 ],
             ),
             (

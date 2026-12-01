@@ -328,6 +328,7 @@ fn context(auth: &Authed, ws: Uuid) -> AuthCtx {
         workspace_id: ws,
         scopes: auth.scopes,
         system: false,
+        token: None,
     }
 }
 

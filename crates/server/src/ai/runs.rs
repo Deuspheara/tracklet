@@ -427,6 +427,7 @@ pub async fn model_turn(st: &AppState, run: Uuid) -> Result<Turn, RunError> {
                 },
                 run: Some(run),
                 token: None,
+                app_grant: None,
                 tool: tool.to_string(),
                 input: block["input"].clone(),
                 model_ref: Some(reference.to_string()),
