@@ -107,6 +107,7 @@ async fn main() -> anyhow::Result<()> {
         return server::operator::run(&st, &args[at..]).await;
     }
 
+    server::billing::reconcile(&st).await?;
     server::reindex::run_once(&st).await?;
     server::review::close(&st).await?;
 

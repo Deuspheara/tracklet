@@ -72,6 +72,7 @@ pub(crate) async fn account_for_email(st: &AppState, email: &str) -> ApiResult<(
     let r = sqlx::query!("SELECT id, name FROM accounts WHERE email = $1", email)
         .fetch_one(&st.pg)
         .await?;
+    crate::billing::account_made(st, r.id, &email).await?;
     Ok((r.id, r.name))
 }
 
