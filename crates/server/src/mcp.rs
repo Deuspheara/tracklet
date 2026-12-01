@@ -1,11 +1,15 @@
 //! The MCP server over Streamable HTTP: `/mcp`, and `/mcp/readonly` with the reading tools
-//! only. A request needs an agent or personal API token as its bearer; every tool call is then
-//! made on this server's own API with that token, so permissions, scopes and rate limits are
-//! exactly those of the API. `?workspace=<id>` picks the workspace for tokens not pinned to one.
+//! only. A request needs an agent or personal API token, or an OAuth access token, as its bearer;
+//! every tool call is then made on this server's own API with that token, so permissions, scopes
+//! and rate limits are exactly those of the API. An AI assistant's OAuth token is gated: its
+//! writing tools go through the agent gate. Without a token the answer names where to sign in. `?workspace=<id>` picks the workspace for tokens not pinned to one.
 //!
 //! Owns: `with_mcp`. Entry point: `router` (`lib.rs`). Depends on: the `mcp` crate (tools).
 //! Invariant: nothing is kept between requests, so any instance can answer any of them.
-use crate::{error::ApiError, state::AppState};
+use crate::{
+    error::ApiError,
+    state::{AppState, GrantKind},
+};
 use ::mcp::{Api, ApiReply, ApiRequest, Open, Remote, Tracklet};
 use axum::{
     Router,
@@ -76,18 +80,31 @@ fn bearer(headers: &HeaderMap) -> Option<&str> {
         .filter(|t| !t.is_empty())
 }
 
+/// Marks a request whose writes go through the agent gate (an AI assistant's OAuth token).
+#[derive(Clone, Copy)]
+struct Gated;
+
 /// Refuse a request without a valid token before it reaches the protocol, so a client learns at
-/// once that it needs one.
-async fn signed_in(State(st): State<AppState>, request: Request, next: Next) -> Response {
+/// once that it needs one and where to get it (RFC 9728).
+async fn signed_in(State(st): State<AppState>, mut request: Request, next: Next) -> Response {
     let checked = match bearer(request.headers()) {
-        Some(token) => st.authenticate(token).await.map(|_| ()),
+        Some(token) => st.authenticate(token).await,
         None => Err(ApiError::unauthorized()),
     };
     match checked {
-        Ok(()) => next.run(request).await,
+        Ok(a) => {
+            if a.oauth_grant()
+                .is_some_and(|g| g.kind == GrantKind::Assistant)
+            {
+                request.extensions_mut().insert(Gated);
+            }
+            next.run(request).await
+        }
         Err(e) => {
+            let unauthorized = e.0 == axum::http::StatusCode::UNAUTHORIZED;
             let mut response = e.into_response();
-            if let Ok(value) = "Bearer".parse() {
+            let challenge = crate::oauth::metadata::mcp_challenge(&st.cfg.public_url);
+            if let (true, Ok(value)) = (unauthorized, challenge.parse()) {
                 response
                     .headers_mut()
                     .insert(header::WWW_AUTHENTICATE, value);
@@ -121,11 +138,13 @@ fn open(api: Router) -> Open {
                 .find(|(k, _)| k == "workspace")
                 .map(|(_, v)| v.into_owned())
         });
+        let gated = parts.extensions.get::<Gated>().is_some();
         let api = InProcess {
             api: api.clone(),
             token,
         };
-        Ok(Tracklet::new(Arc::new(api), workspace))
+        let tracklet = Tracklet::new(Arc::new(api), workspace);
+        Ok(if gated { tracklet.gated() } else { tracklet })
     })
 }
 

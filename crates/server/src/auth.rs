@@ -329,7 +329,7 @@ async fn invite(
 ) -> ApiResult<Json<Json_>> {
     let ctx = st.ctx_for(&a, ws).await?;
     let p = st.engine.principal(&ctx).await?;
-    if p.role.unwrap_or(0) < ROLE_ADMIN || !a.scopes.write {
+    if p.role.unwrap_or(0) < ROLE_ADMIN || !a.scopes.has(sync_server::Scope::Write) {
         return Err(ApiError::forbidden("admins only"));
     }
     let bad = || ApiError::bad("invalid email or role");
@@ -471,23 +471,15 @@ async fn create_agent(
 ) -> ApiResult<Json<Json_>> {
     let ctx = st.ctx_for(&a, ws).await?;
     let p = st.engine.principal(&ctx).await?;
-    if p.role.unwrap_or(0) < ROLE_ADMIN || !a.scopes.write {
+    if p.role.unwrap_or(0) < ROLE_ADMIN || !a.scopes.has(sync_server::Scope::Write) {
         return Err(ApiError::forbidden("admins only"));
     }
     if b.name.trim().is_empty() || b.name.len() > 60 {
         return Err(ApiError::bad("invalid name"));
     }
     let scopes = Scopes::parse(&b.scopes);
-    let scope_text = [
-        (scopes.read, "read"),
-        (scopes.write, "write"),
-        (scopes.comment, "comment"),
-    ]
-    .iter()
-    .filter(|x| x.0)
-    .map(|x| x.1)
-    .collect::<Vec<_>>()
-    .join(" ");
+    // Agents hold the content scopes only.
+    let scope_text = scopes.and(Scopes::FULL).to_text();
     let (id, token) = add_agent(&st, ws, a.account_id, &b.name, &b.team_ids, &scope_text).await?;
     Ok(Json(json!({ "agent_id": id, "token": token })))
 }

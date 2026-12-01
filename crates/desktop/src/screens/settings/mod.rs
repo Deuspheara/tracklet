@@ -17,6 +17,7 @@ mod agent_actions;
 mod agents;
 mod capture;
 mod connect;
+mod connected_apps;
 mod dialogs;
 mod email;
 mod github;
@@ -110,6 +111,7 @@ impl Tracklet {
             SettingsPage::Teams => self.render_teams_page(cx),
             SettingsPage::Members => self.render_members_page(cx),
             SettingsPage::Tokens => self.render_tokens_page(cx),
+            SettingsPage::ConnectedApps => self.render_connected_apps_page(cx),
             SettingsPage::Github => self.render_github_page(cx),
             SettingsPage::Webhooks => self.render_webhooks_page(cx),
         }

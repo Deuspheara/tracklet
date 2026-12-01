@@ -24,6 +24,7 @@ mod cache;
 mod changes;
 mod client;
 mod common;
+mod connected_apps;
 mod cycles;
 mod devices;
 mod directory;
@@ -99,6 +100,7 @@ fn api() -> OpenApiRouter<AppState> {
         .merge(session::routes())
         .merge(shell::routes())
         .merge(devices::routes())
+        .merge(connected_apps::routes())
         .merge(push::routes())
         .merge(directory::routes())
         .merge(issues::routes())

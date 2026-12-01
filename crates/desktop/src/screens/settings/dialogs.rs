@@ -238,6 +238,15 @@ impl Tracklet {
                     false,
                 )
             }
+            Confirm::DisconnectApp { name, .. } => (
+                "Disconnect app",
+                format!(
+                    "\u{201c}{name}\u{201d} stops at once: its access ends and its webhooks are \
+                     removed. To use it again, connect it from the app."
+                ),
+                "Disconnect",
+                false,
+            ),
             Confirm::RevokeToken { name, agent, .. } => (
                 "Revoke token",
                 format!(

@@ -10,6 +10,7 @@ pub mod api_admin;
 pub mod api_ai;
 pub mod api_chats;
 pub mod api_client;
+pub mod api_connected_apps;
 pub mod api_github;
 pub mod api_github_app;
 pub mod api_webhooks;

@@ -18,12 +18,13 @@ pub(super) fn auth(ctx: &ActingContext) -> AuthCtx {
     AuthCtx {
         user_id: ctx.on_behalf_of,
         workspace_id: ctx.workspace,
-        scopes: Scopes {
-            read: ctx.grant.read,
-            write: ctx.grant.write,
-            comment: ctx.grant.write,
+        scopes: match (ctx.grant.read, ctx.grant.write) {
+            (_, true) => Scopes::FULL,
+            (true, false) => Scopes::READ_ONLY,
+            (false, false) => Scopes::NONE,
         },
         system: false,
+        token: None,
     }
 }
 

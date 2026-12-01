@@ -111,6 +111,7 @@ impl Srv {
             workspace_id: ws,
             scopes: sync_server::Scopes::FULL,
             system: false,
+            token: None,
         };
         let r = self
             .st
@@ -299,6 +300,7 @@ async fn upload_round_trip_and_authz(pool: PgPool) {
         workspace_id: ws_id,
         scopes: sync_server::Scopes::FULL,
         system: false,
+        token: None,
     };
     let op = Op::Insert {
         model: ModelKind::IssueRelation,
@@ -647,6 +649,7 @@ async fn a_link_allows_exactly_what_was_signed(pool: PgPool) {
         workspace_id: s.ws,
         scopes: sync_server::Scopes::FULL,
         system: false,
+        token: None,
     };
     let delete = Op::Delete {
         model: ModelKind::Attachment,

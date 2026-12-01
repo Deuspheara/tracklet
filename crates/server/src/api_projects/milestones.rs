@@ -2,6 +2,7 @@
 //! Entry point: `routes` (merged by the parent); `milestone_json` for project replies.
 use super::{resolve_project, valid_name};
 use crate::api::{View, run, view};
+use crate::api_doc::ErrorBody;
 use crate::api_planning::{context, date_value, find, format_day};
 use crate::{error::*, state::*};
 use axum::{
@@ -13,6 +14,7 @@ use model::*;
 use protocol::*;
 use serde::Deserialize;
 use serde_json::{Value as J, json};
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 pub(super) fn routes() -> Router<AppState> {
@@ -40,7 +42,7 @@ fn milestone<'a>(v: &'a View, project: Option<&str>, wanted: &str) -> ApiResult<
     })
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct NewMilestone {
     workspace: Option<Uuid>,
     /// Project name or id.
@@ -51,6 +53,13 @@ struct NewMilestone {
     target_date: Option<String>,
 }
 
+#[utoipa::path(
+    post, path = "/api/v1/milestones", operation_id = "createMilestone", tag = "projects",
+    request_body = NewMilestone,
+    responses((status = 200, description = "The new milestone.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON, an unknown project or a value not understood.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn create(
     State(st): State<AppState>,
     a: Authed,
@@ -90,7 +99,7 @@ async fn create(
     Ok(Json(milestone_json(m)))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct MilestonePatch {
     workspace: Option<Uuid>,
     /// Where to look for a milestone named rather than identified.
@@ -102,6 +111,15 @@ struct MilestonePatch {
     completed: Option<bool>,
 }
 
+#[utoipa::path(
+    patch, path = "/api/v1/milestones/{id}", operation_id = "updateMilestone", tag = "projects",
+    params(("id" = String, Path, description = "Milestone name or id.")),
+    request_body = MilestonePatch,
+    responses((status = 200, description = "The changed milestone.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such milestone.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn update(
     State(st): State<AppState>,
     a: Authed,
@@ -147,13 +165,22 @@ async fn update(
     Ok(Json(milestone_json(m)))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 struct Where {
     workspace: Option<Uuid>,
     project: Option<String>,
 }
 
 /// Delete a milestone; its issues stay in the project.
+#[utoipa::path(
+    delete, path = "/api/v1/milestones/{id}", operation_id = "deleteMilestone", tag = "projects",
+    params(("id" = String, Path, description = "Milestone name or id."), Where),
+    responses((status = 200, description = "The `deleted` milestone's id.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such milestone.", body = ErrorBody),
+        (status = 422, description = "The change was refused.", body = ErrorBody))
+)]
 async fn remove(
     State(st): State<AppState>,
     a: Authed,

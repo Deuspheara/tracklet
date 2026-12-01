@@ -43,11 +43,21 @@ struct Hook {
 
 /// A client that can only reach what `url` was checked to be.
 async fn client(url: &str, allow_private: bool) -> Result<(reqwest::Client, url::Url), String> {
+    pinned_client(url, allow_private, TIMEOUT).await
+}
+
+/// A client that can only reach what `url` was checked to be (`address::check`, then each
+/// address its name resolves to), follows no redirect and uses no proxy.
+pub(crate) async fn pinned_client(
+    url: &str,
+    allow_private: bool,
+    timeout: Duration,
+) -> Result<(reqwest::Client, url::Url), String> {
     let url = address::check(url, allow_private)?;
     let mut make = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .no_proxy()
-        .timeout(TIMEOUT);
+        .timeout(timeout);
     if let (false, Some(url::Host::Domain(name))) = (allow_private, url.host()) {
         let port = url.port_or_known_default().unwrap_or(443);
         let found: Vec<SocketAddr> = tokio::net::lookup_host((name, port))
@@ -96,16 +106,35 @@ async fn attempt(st: &AppState, id: Uuid, hook: &Hook, d: &Due) -> Result<u16, S
 
 /// Send one webhook's claimed deliveries until one fails; the rest wait for its retry.
 async fn send_to(st: &AppState, id: Uuid, mut due: Vec<Due>, now_ms: i64) -> sqlx::Result<usize> {
-    let found = sqlx::query("SELECT workspace_id, url, secret_salt FROM webhooks WHERE id = $1")
-        .bind(id)
-        .fetch_optional(&st.pg)
-        .await?;
+    let found = sqlx::query(
+        "SELECT workspace_id, url, secret_salt, kind, created_by FROM webhooks WHERE id = $1",
+    )
+    .bind(id)
+    .fetch_optional(&st.pg)
+    .await?;
     let Some(row) = found else { return Ok(0) };
     let hook = Hook {
         workspace: row.get("workspace_id"),
         url: row.get("url"),
         salt: row.get("secret_salt"),
     };
+    // What was queued for a subscription is not sent once its owner left the workspace.
+    let owner: Uuid = row.get("created_by");
+    let subscription = row.get::<String, _>("kind") != "admin";
+    if subscription
+        && !super::queue::member(st, hook.workspace, owner)
+            .await
+            .unwrap_or(false)
+    {
+        for d in &due {
+            sqlx::query("UPDATE webhook_deliveries SET next_at = NULL, outcome = $2 WHERE id = $1")
+                .bind(d.id)
+                .bind("its owner left the workspace")
+                .execute(&st.pg)
+                .await?;
+        }
+        return Ok(0);
+    }
     due.sort_by_key(|d| d.order);
     let mut accepted = 0;
     let mut held_until = None;

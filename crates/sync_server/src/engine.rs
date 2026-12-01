@@ -66,6 +66,9 @@ pub struct AuthCtx {
     pub workspace_id: Uuid,
     pub scopes: Scopes,
     pub system: bool,
+    /// The API token (`api_tokens.id`) the change is sent with, when it is a key's or an app's
+    /// rather than the person's own session: the server records it as the change's origin.
+    pub token: Option<Uuid>,
 }
 
 #[derive(Debug, thiserror::Error)]

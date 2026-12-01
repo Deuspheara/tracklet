@@ -4,6 +4,7 @@
 //! Owns: `routes`. Entry point: `routes` (merged by the parent).
 use super::{context, find, live, word};
 use crate::api::{View, Ws, resolve_team, run, view};
+use crate::api_doc::ErrorBody;
 use crate::api_projects::valid_name;
 use crate::{error::*, state::*};
 use axum::{
@@ -16,6 +17,7 @@ use protocol::Op;
 use serde::Deserialize;
 use serde_json::{Value as J, json};
 use sync_server::AuthCtx;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 const KINDS: [&str; 3] = ["columns", "trend", "number"];
@@ -31,7 +33,7 @@ pub(super) fn routes() -> Router<AppState> {
 }
 
 /// One chart as asked for. At most one of `team`, `project` and `view` narrows it.
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, ToSchema)]
 struct Tile {
     kind: Option<String>,
     measure: Option<String>,
@@ -162,6 +164,12 @@ async fn reply(st: &AppState, ctx: &AuthCtx, id: Uuid) -> ApiResult<Json<J>> {
     Ok(Json(dashboard_json(&v, row)))
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/dashboards", operation_id = "listDashboards", tag = "dashboards",
+    params(Ws),
+    responses((status = 200, description = "`dashboards`, by name, with their charts.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody))
+)]
 async fn dashboards(
     State(st): State<AppState>,
     a: Authed,
@@ -174,13 +182,22 @@ async fn dashboards(
     Ok(Json(json!({ "dashboards": out })))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
+#[schema(as = DashboardFields)]
 struct Asked {
     workspace: Option<Uuid>,
     name: Option<String>,
     tiles: Option<Vec<Tile>>,
 }
 
+#[utoipa::path(
+    post, path = "/api/v1/dashboards", operation_id = "createDashboard", tag = "dashboards",
+    request_body = Asked,
+    responses((status = 200, description = "The new dashboard.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such team, project or view for a chart.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn create(State(st): State<AppState>, a: Authed, Json(b): Json<Asked>) -> ApiResult<Json<J>> {
     let (ctx, v) = context(&st, &a, b.workspace).await?;
     let id = Uuid::now_v7();
@@ -200,6 +217,15 @@ async fn create(State(st): State<AppState>, a: Authed, Json(b): Json<Asked>) -> 
     reply(&st, &ctx, id).await
 }
 
+#[utoipa::path(
+    patch, path = "/api/v1/dashboards/{id}", operation_id = "updateDashboard", tag = "dashboards",
+    params(("id" = String, Path, description = "Dashboard name or id.")),
+    request_body = Asked,
+    responses((status = 200, description = "The changed dashboard.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON, a value not understood, or nothing to change.", body = ErrorBody),
+        (status = 404, description = "No such dashboard, or no such team, project or view for a chart.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn update(
     State(st): State<AppState>,
     a: Authed,
@@ -227,6 +253,14 @@ async fn update(
     reply(&st, &ctx, id).await
 }
 
+#[utoipa::path(
+    delete, path = "/api/v1/dashboards/{id}", operation_id = "deleteDashboard", tag = "dashboards",
+    params(("id" = String, Path, description = "Dashboard name or id."), Ws),
+    responses((status = 200, description = "The `deleted` dashboard's id.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such dashboard.", body = ErrorBody),
+        (status = 422, description = "The change was refused.", body = ErrorBody))
+)]
 async fn remove(
     State(st): State<AppState>,
     a: Authed,

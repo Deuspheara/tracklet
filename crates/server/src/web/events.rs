@@ -292,6 +292,7 @@ impl Listener {
                 workspace_id: self.workspace,
                 scopes: self.auth.scopes,
                 system: false,
+                token: None,
             };
             let before = std::mem::replace(
                 &mut self.principal,

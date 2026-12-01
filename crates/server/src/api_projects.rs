@@ -1,10 +1,11 @@
 //! Public JSON API for planning rows: projects and labels (and, in `milestones` and
 //! `initiatives`, those), plus the name-or-id lookups issue writes use for them. Entry points: `routes`,
 //! `resolve_project`, `resolve_labels`, `milestone_op`.
-mod initiatives;
-mod milestones;
+pub(crate) mod initiatives;
+pub(crate) mod milestones;
 
 use crate::api::{View, Ws, resolve_team, resolve_ws, run, view};
+use crate::api_doc::ErrorBody;
 use crate::api_planning::format_day;
 use crate::{error::*, state::*};
 use axum::{
@@ -16,6 +17,7 @@ use model::*;
 use protocol::*;
 use serde::Deserialize;
 use serde_json::{Value as J, json};
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 /// `Project.state` values by API name (the same numbers the desktop shows).
@@ -167,6 +169,12 @@ pub(crate) fn project_json(v: &View, p: &Row) -> J {
     })
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/projects", operation_id = "listProjects", tag = "projects",
+    params(Ws),
+    responses((status = 200, description = "`projects` that are not archived, with their milestones and issue counts.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody))
+)]
 async fn projects(
     State(st): State<AppState>,
     a: Authed,
@@ -182,19 +190,28 @@ async fn projects(
     Ok(Json(json!({ "projects": out })))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct NewProject {
     workspace: Option<Uuid>,
     name: String,
     #[serde(default)]
     summary: String,
-    /// One of `STATUSES`; planned when omitted.
+    /// `backlog`, `planned`, `in_progress`, `completed` or `canceled` (`STATUSES`); planned
+    /// when omitted.
     status: Option<String>,
     color: Option<String>,
     /// Team key or id the project belongs to.
     team: Option<String>,
 }
 
+#[utoipa::path(
+    post, path = "/api/v1/projects", operation_id = "createProject", tag = "projects",
+    request_body = NewProject,
+    responses((status = 200, description = "The new project.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such team.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn create_project(
     State(st): State<AppState>,
     a: Authed,
@@ -253,13 +270,20 @@ async fn create_project(
     Ok(Json(project_json(&v, p)))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct NewLabel {
     workspace: Option<Uuid>,
     name: String,
     color: Option<String>,
 }
 
+#[utoipa::path(
+    post, path = "/api/v1/labels/new", operation_id = "createLabel", tag = "workspace",
+    request_body = NewLabel,
+    responses((status = 200, description = "The new label.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON or a value not understood.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn create_label(
     State(st): State<AppState>,
     a: Authed,
