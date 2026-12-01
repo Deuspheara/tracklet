@@ -78,16 +78,24 @@ fn kind_of(model: ModelKind) -> Option<&'static str> {
     }
 }
 
+/// The issue each trash entry stands for, built once when an action does not name its issue.
+pub type TrashIndex = Option<HashMap<Uuid, Uuid>>;
+
 /// What the action is about. Moving an issue to the trash, or back, changes the issue.
-fn subject(view: &View, a: &SyncAction) -> Option<(ModelKind, Uuid, bool)> {
+fn subject(view: &View, a: &SyncAction, index: &mut TrashIndex) -> Option<(ModelKind, Uuid, bool)> {
     if a.model != ModelKind::IssueTrash {
         return kind_of(a.model).map(|_| (a.model, a.model_id, false));
     }
     let named = a.data.get("issue_id").and_then(Value::as_id);
     let issue = named.or_else(|| {
-        view.of(ModelKind::Issue)
-            .map(|i| i.id)
-            .find(|i| issue_trash_id(*i) == a.model_id)
+        index
+            .get_or_insert_with(|| {
+                view.of(ModelKind::Issue)
+                    .map(|i| (issue_trash_id(i.id), i.id))
+                    .collect()
+            })
+            .get(&a.model_id)
+            .copied()
     })?;
     Some((ModelKind::Issue, issue, true))
 }
@@ -165,12 +173,24 @@ pub fn events(
     wanted: &[String],
     origins: &HashMap<Uuid, Origin>,
 ) -> Vec<Event> {
+    events_with(view, actions, groups, wanted, origins, &mut None)
+}
+
+/// `events`, sharing the trash index between calls over the same view.
+pub fn events_with(
+    view: &View,
+    actions: &[SyncAction],
+    groups: &[Uuid],
+    wanted: &[String],
+    origins: &HashMap<Uuid, Origin>,
+    index: &mut TrashIndex,
+) -> Vec<Event> {
     let mut changes: HashMap<(ModelKind, Uuid), Change> = HashMap::new();
     for a in actions {
         if !a.groups.iter().any(|g| groups.contains(g)) {
             continue;
         }
-        let Some((model, id, trash)) = subject(view, a) else {
+        let Some((model, id, trash)) = subject(view, a, index) else {
             continue;
         };
         let c = changes.entry((model, id)).or_default();

@@ -73,7 +73,7 @@ fn split(o: Origin) -> (Option<Uuid>, Option<Uuid>) {
 }
 
 /// A list of words, or one string of words separated by commas: what a no-code tool sends for a
-/// field that may hold several values and may be empty.
+/// field that may hold several values and may be empty. Blank words are left out.
 #[derive(Deserialize, ToSchema, Default)]
 #[serde(untagged)]
 enum Words {
@@ -93,7 +93,12 @@ impl Words {
                 .filter(|w| !w.is_empty())
                 .map(str::to_string)
                 .collect(),
-            Words::Many(v) => v.clone(),
+            Words::Many(v) => v
+                .iter()
+                .map(|w| w.trim())
+                .filter(|w| !w.is_empty())
+                .map(str::to_string)
+                .collect(),
         }
     }
 }
@@ -346,9 +351,10 @@ const LOG_WINDOW: i64 = 2_000;
 
 /// `GET /api/v1/triggers/{event}`: the latest issues, comments or projects as deliveries of a
 /// subscription would carry them, newest first: what a platform polls, or shows as a sample,
-/// when it cannot be called. `action=create` (the default) lists the newest items; `action=update`
-/// lists the latest changes of existing ones, each its own item (an `id` made from the item and
-/// the change, so a poller does not take two changes of one item for one).
+/// when it cannot be called. `action=create` (the default) lists the newest items, not the
+/// archived; `action=update` lists the latest changes of existing ones, one item per change
+/// (transaction) with an `id` made from the item and the change, as a delivery would tell them:
+/// those of trashed or archived items too, and `changed` says what that change changed.
 #[utoipa::path(
     get, path = "/api/v1/triggers/{event}", operation_id = "listTriggerSamples", tag = "webhooks",
     params(("event" = String, Path, description = "`issue`, `comment` or `project`."), Latest),
@@ -467,18 +473,35 @@ async fn updated(
         .await
         .map_err(ApiError::internal)?
         .into_iter()
-        // What was made in this stretch is told as an update too: it was changed after.
-        .filter(|a| a.action != protocol::Action::Insert)
+        // What was made in this stretch is told as an update too, if it was changed after: only
+        // the making of the item itself is left out. Moving an issue to the trash makes a row too,
+        // and is a change of the issue.
+        .filter(|a| a.action != protocol::Action::Insert || a.model == ModelKind::IssueTrash)
         .collect();
     let txs: Vec<Uuid> = actions.iter().map(|a| a.tx_id).collect();
     let origins = crate::change_origins::of_transactions(st, ws, &txs).await?;
-    let mut happened = super::events::events(
-        seen,
-        &actions,
-        &principal.groups,
-        &[kind.to_string()],
-        &origins,
-    );
+    // One transaction at a time, so an item changed twice is two items, each saying what that
+    // change changed (the delivery queue gets the same from its cursors).
+    let mut by_tx: Vec<(Uuid, Vec<protocol::SyncAction>)> = vec![];
+    for a in actions {
+        match by_tx.iter_mut().find(|(tx, _)| *tx == a.tx_id) {
+            Some((_, list)) => list.push(a),
+            None => by_tx.push((a.tx_id, vec![a])),
+        }
+    }
+    let wanted = [kind.to_string()];
+    let mut trash = None;
+    let mut happened: Vec<super::events::Event> = vec![];
+    for (_, list) in &by_tx {
+        happened.extend(super::events::events_with(
+            seen,
+            list,
+            &principal.groups,
+            &wanted,
+            &origins,
+            &mut trash,
+        ));
+    }
     happened.retain(|e| e.action == "update" && filter.allows_event(e));
     happened.sort_by_key(|e| std::cmp::Reverse(e.sync_id));
     Ok(happened

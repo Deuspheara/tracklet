@@ -76,6 +76,15 @@ impl Filter {
                 "unknown action `{bad}`: `actions` takes create, update or remove"
             )));
         }
+        // A removed item has no team or status left to filter by.
+        if !actions.is_empty()
+            && actions.iter().all(|a| a == "remove")
+            && (team.is_some() || !states.is_empty() || !statuses.is_empty())
+        {
+            return Err(ApiError::bad(
+                "a removed item has no team or status: `remove` alone cannot be filtered by them",
+            ));
+        }
         let states = words("state", states)?;
         if !states.is_empty() && !events.iter().any(|e| e == "issue" || e == "comment") {
             return Err(ApiError::bad(
@@ -88,7 +97,7 @@ impl Filter {
                     || w.str("name").eq_ignore_ascii_case(s)
             });
             if !known {
-                return Err(ApiError::bad(format!("no such status: {s}")));
+                return Err(ApiError::bad(format!("no such workflow status: {s}")));
             }
         }
         let statuses = words("status", statuses)?

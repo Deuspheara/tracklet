@@ -37,14 +37,16 @@ gone (ADR 0024).
   update is kept only when it changed one of these fields: `state_id` makes "only when the status
   changes"). They narrow what `events` and `team` already did; empty means all. Each may be a list
   or one string of words separated by commas, because no-code tools send either. `state` needs
-  `issue` or `comment` among the events and `status` needs `project`, so a filter never silently
-  matches nothing. The team narrows issues and their comments; projects belong to the workspace
+  `issue` or `comment` among the events and `status` needs `project`, and `remove` alone cannot be
+  filtered by team or status (a removed item has none), so a filter never silently matches nothing. The team narrows issues and their comments; projects belong to the workspace
   (before, a team filter dropped project events altogether).
 - **Updated items in the polling lists** (`GET /api/v1/triggers/{event}?action=update`): read from
-  the end of the change log (at most 2,000 changes), one item per issue, comment or project, in the
-  shape of a delivery with an `id` made from the item and its last change, so a poller does not
-  take two changes of one item for one. The lists take the same filters (`state`, `status`,
-  `changed`, `team`). `action=create`, the default, is what the list always was.
+  the end of the change log (at most 2,000 changes) with the caller's own view, one item per
+  change (transaction) of an issue, comment or project, in the shape of a delivery, with an `id`
+  made from the item and the change so a poller does not take two changes of one item for one, and
+  a `changed` that says what that change changed. Moving an issue to the trash is a change
+  (`deleted`). The lists take the same filters (`state`, `status`, `changed`, `team`); a status is
+  the item's now, as for a hook. `action=create`, the default, is what the list always was.
 - **`GET /api/v1/me`**: the person, the workspace and the scopes a token acts with: what a
   connection shows and tests itself with.
 - **`GET /api/v1/statuses`**: each workflow status name once, whatever the teams.

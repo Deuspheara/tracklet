@@ -3966,7 +3966,7 @@
         "tags": [
           "webhooks"
         ],
-        "summary": "`GET /api/v1/triggers/{event}`: the latest issues, comments or projects as deliveries of a\nsubscription would carry them, newest first: what a platform polls, or shows as a sample,\nwhen it cannot be called. `action=create` (the default) lists the newest items; `action=update`\nlists the latest changes of existing ones, each its own item (an `id` made from the item and\nthe change, so a poller does not take two changes of one item for one).",
+        "summary": "`GET /api/v1/triggers/{event}`: the latest issues, comments or projects as deliveries of a\nsubscription would carry them, newest first: what a platform polls, or shows as a sample,\nwhen it cannot be called. `action=create` (the default) lists the newest items, not the\narchived; `action=update` lists the latest changes of existing ones, one item per change\n(transaction) with an `id` made from the item and the change, as a delivery would tell them:\nthose of trashed or archived items too, and `changed` says what that change changed.",
         "operationId": "listTriggerSamples",
         "parameters": [
           {
@@ -5752,7 +5752,7 @@
             }
           }
         ],
-        "description": "A list of words, or one string of words separated by commas: what a no-code tool sends for a\nfield that may hold several values and may be empty."
+        "description": "A list of words, or one string of words separated by commas: what a no-code tool sends for a\nfield that may hold several values and may be empty. Blank words are left out."
       }
     },
     "securitySchemes": {

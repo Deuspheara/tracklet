@@ -396,15 +396,35 @@ async fn the_polling_list_of_updates_has_one_item_per_change_and_filters(pool: P
     )
     .await;
     let items = all["items"].as_array().unwrap();
-    // One item per issue (its changes in a row are one event), newest first.
-    assert_eq!(items.len(), 2, "{all}");
+    // One item per change (a transaction), newest first: three changes, three items.
+    assert_eq!(items.len(), 3, "{all}");
     assert_eq!(items[0]["data"]["identifier"], "ENG-2");
     assert!(
         items
             .iter()
             .all(|i| i["action"] == "update" && i["version"] == 1)
     );
-    assert_ne!(items[0]["id"], items[1]["id"]);
+    let ids: std::collections::HashSet<_> = items.iter().map(|i| text(&i["id"])).collect();
+    assert_eq!(ids.len(), 3, "each change has its own id");
+    // What each change changed, not what all of them did to the item.
+    assert!(
+        items[1]["changed"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("state_id"))
+    );
+    assert!(
+        !items[1]["changed"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("title"))
+    );
+    assert!(
+        !items[2]["changed"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("state_id"))
+    );
     for key in [
         "sync_id",
         "actor_id",
@@ -430,8 +450,15 @@ async fn the_polling_list_of_updates_has_one_item_per_change_and_filters(pool: P
         None,
     )
     .await;
-    assert_eq!(done["items"].as_array().unwrap().len(), 1);
-    assert_eq!(done["items"][0]["data"]["identifier"], "ENG-1");
+    // The status is the item's now, as for a hook: both changes of ENG-1, which is in Done.
+    assert_eq!(done["items"].as_array().unwrap().len(), 2);
+    assert!(
+        done["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|i| i["data"]["identifier"] == "ENG-1")
+    );
     let moved = ok(
         &srv,
         Method::GET,
@@ -440,7 +467,7 @@ async fn the_polling_list_of_updates_has_one_item_per_change_and_filters(pool: P
         None,
     )
     .await;
-    assert_eq!(moved["items"].as_array().unwrap().len(), 1);
+    assert_eq!(moved["items"].as_array().unwrap().len(), 1, "{moved}");
 
     // The default is still the newest items, and a state narrows that too.
     let made = ok(
@@ -478,6 +505,17 @@ async fn the_polling_list_of_updates_has_one_item_per_change_and_filters(pool: P
     .await;
     assert_eq!(later["items"][0]["data"]["identifier"], "ENG-1");
     assert_ne!(text(&later["items"][0]["id"]), before);
+    // A later edit of the same item does not make the move count again.
+    let moved_again = ok(
+        &srv,
+        Method::GET,
+        "/api/v1/triggers/issue?action=update&changed=state_id",
+        &a.key,
+        None,
+    )
+    .await;
+    assert_eq!(moved_again["items"].as_array().unwrap().len(), 1);
+    assert_eq!(moved_again["items"][0]["id"], moved["items"][0]["id"]);
 
     // A key hears what others did to it; its own changes are in the list but say so.
     patch(&srv, &a, "ENG-2", json!({"priority": 3, "workspace": a.ws})).await;
@@ -577,6 +615,21 @@ async fn an_address_that_says_gone_ends_its_subscription(pool: PgPool) {
     assert_eq!(kinds, ["admin"]);
     let listed = ok(&srv, Method::GET, "/api/v1/webhooks", &a.key, None).await;
     assert!(listed["webhooks"].as_array().unwrap().is_empty());
+    // What was waiting for it went with it.
+    let waiting: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM webhook_deliveries d WHERE NOT EXISTS
+         (SELECT 1 FROM webhooks w WHERE w.id = d.webhook_id)",
+    )
+    .fetch_one(&srv.state.pg)
+    .await
+    .unwrap();
+    assert_eq!(waiting, 0);
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM webhook_deliveries")
+        .fetch_one(&srv.state.pg)
+        .await
+        .unwrap();
+    // Only the admin webhook's own delivery is left.
+    assert_eq!(count, 1);
 }
 
 #[sqlx::test(migrations = "../../migrations")]
@@ -603,4 +656,193 @@ async fn the_operator_registers_and_lists_a_platforms_client(pool: PgPool) {
     // A name and no address is a usage error.
     let none: Vec<String> = ["--oauth-client", "Nameless"].map(String::from).into();
     assert!(server::operator::run(st, &none).await.is_err());
+}
+
+/// A team of workspace `ws`, made in the web app as its owner.
+async fn team(srv: &Srv, ws: &str, email: &str, name: &str, key: &str) {
+    let signed_in = srv
+        .http
+        .post(format!("{}/api/web/auth/dev", srv.base))
+        .header("x-tracklet-web", "1")
+        .json(&json!({ "email": email }))
+        .send()
+        .await
+        .unwrap();
+    let cookie = signed_in.headers()["set-cookie"]
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .to_string();
+    let made = srv
+        .http
+        .post(format!("{}/api/web/workspaces/{ws}/teams", srv.base))
+        .header("cookie", cookie)
+        .header("x-tracklet-web", "1")
+        .json(&json!({"name": name, "key": key}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(made.status(), 200);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_update_list_shows_only_what_the_caller_reads(pool: PgPool) {
+    let srv = serve(pool).await;
+    let a = acme(&srv).await;
+    team(&srv, &a.ws, "owner@example.test", "Ops", "OPS").await;
+    // A guest of the first team only, with a key that may read.
+    let eng: String = {
+        let teams = ok(&srv, Method::GET, "/api/v1/teams", &a.key, None).await;
+        let eng = teams["teams"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|t| t["key"] == "ENG")
+            .unwrap();
+        text(&eng["id"])
+    };
+    let invited = ok(
+        &srv,
+        Method::POST,
+        &format!("/workspaces/{}/invitations", a.ws),
+        &a.owner,
+        Some(json!({"email": "guest@example.test", "role": 0, "team_id": eng})),
+    )
+    .await;
+    let (_, login) = srv
+        .call(
+            Method::POST,
+            "/auth/dev-login",
+            None,
+            Some(json!({"email": "guest@example.test"})),
+        )
+        .await;
+    let guest = text(&login["session_token"]);
+    ok(
+        &srv,
+        Method::POST,
+        "/invitations/accept",
+        &guest,
+        Some(json!({"token": invited["token"]})),
+    )
+    .await;
+    let key = ok(
+        &srv,
+        Method::POST,
+        &format!("/workspaces/{}/tokens", a.ws),
+        &guest,
+        Some(json!({"name": "guest", "scopes": "read webhooks"})),
+    )
+    .await;
+    let key = text(&key["token"]);
+
+    for team in ["ENG", "OPS"] {
+        let body = json!({"team": team, "title": format!("{team} issue"), "workspace": a.ws});
+        ok(&srv, Method::POST, "/api/v1/issues", &a.owner, Some(body)).await;
+    }
+    for id in ["ENG-1", "OPS-1"] {
+        patch(&srv, &a, id, json!({"priority": 2, "workspace": a.ws})).await;
+        let body = json!({"body": format!("note on {id}"), "workspace": a.ws});
+        ok(
+            &srv,
+            Method::POST,
+            &format!("/api/v1/issues/{id}/comments"),
+            &a.owner,
+            Some(body),
+        )
+        .await;
+    }
+    // The owner sees both; the guest the issue and the comment of its team only.
+    let both = ok(
+        &srv,
+        Method::GET,
+        "/api/v1/triggers/issue?action=update",
+        &a.key,
+        None,
+    )
+    .await;
+    assert_eq!(both["items"].as_array().unwrap().len(), 2);
+    let mine = ok(
+        &srv,
+        Method::GET,
+        "/api/v1/triggers/issue?action=update",
+        &key,
+        None,
+    )
+    .await;
+    let titles: Vec<String> = mine["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| text(&i["data"]["title"]))
+        .collect();
+    assert_eq!(titles, ["ENG issue"]);
+    let comments = ok(&srv, Method::GET, "/api/v1/triggers/comment", &key, None).await;
+    assert_eq!(comments["items"].as_array().unwrap().len(), 1);
+    assert_eq!(comments["items"][0]["data"]["body"], "note on ENG-1");
+    // A team it cannot see answers like a team that is not there.
+    let ops = ok(&srv, Method::GET, "/api/v1/teams", &a.key, None).await;
+    let ops = ops["teams"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["key"] == "OPS")
+        .unwrap();
+    let hidden = ok(
+        &srv,
+        Method::GET,
+        &format!(
+            "/api/v1/triggers/issue?action=update&team={}",
+            text(&ops["id"])
+        ),
+        &key,
+        None,
+    )
+    .await;
+    assert!(hidden["items"].as_array().unwrap().is_empty());
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn trashed_issues_are_told_as_updates_and_removed_ones_are_not(pool: PgPool) {
+    let srv = serve(pool).await;
+    let a = acme(&srv).await;
+    let body = json!({"team": "ENG", "title": "Gone soon", "workspace": a.ws});
+    ok(&srv, Method::POST, "/api/v1/issues", &a.owner, Some(body)).await;
+    ok(
+        &srv,
+        Method::POST,
+        "/api/v1/issues/ENG-1/trash",
+        &a.owner,
+        Some(json!({"workspace": a.ws})),
+    )
+    .await;
+    let list = ok(
+        &srv,
+        Method::GET,
+        "/api/v1/triggers/issue?action=update",
+        &a.key,
+        None,
+    )
+    .await;
+    let item = &list["items"][0];
+    assert_eq!(item["action"], "update");
+    assert_eq!(item["data"]["deleted"], true);
+    assert!(
+        item["changed"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("deleted"))
+    );
+    // Being trashed is not being made: the default list still has it when it is not archived.
+    let by_state = ok(
+        &srv,
+        Method::GET,
+        "/api/v1/triggers/issue?action=update&state=Done",
+        &a.key,
+        None,
+    )
+    .await;
+    assert!(by_state["items"].as_array().unwrap().is_empty());
 }
