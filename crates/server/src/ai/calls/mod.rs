@@ -35,6 +35,8 @@ pub struct NewCall {
     pub grant: Grant,
     pub run: Option<Uuid>,
     pub token: Option<Uuid>,
+    /// The connected app (OAuth grant) the call is made by.
+    pub app_grant: Option<Uuid>,
     pub tool: String,
     pub input: J,
     pub model_ref: Option<String>,
@@ -147,8 +149,8 @@ pub async fn record(tx: &mut PgConnection, call: &NewCall) -> sqlx::Result<()> {
     sqlx::query!(
         "INSERT INTO ai_tool_calls
              (id, workspace_id, run_id, token_id, on_behalf_of, may_read, may_write, tool, input,
-              input_hash, model_ref)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+              input_hash, model_ref, grant_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          ON CONFLICT (id) DO NOTHING",
         call.id,
         call.workspace,
@@ -160,7 +162,8 @@ pub async fn record(tx: &mut PgConnection, call: &NewCall) -> sqlx::Result<()> {
         call.tool,
         call.input,
         input_hash(&call.tool, &call.input),
-        call.model_ref
+        call.model_ref,
+        call.app_grant
     )
     .execute(tx)
     .await?;

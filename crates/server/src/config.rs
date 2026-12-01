@@ -139,6 +139,12 @@ pub struct Config {
     /// `WEBHOOK_ALLOW_PRIVATE`: let outgoing webhooks call plain HTTP and addresses of the
     /// server's own networks.
     pub webhook_allow_private: bool,
+    /// `OAUTH_DYNAMIC_REGISTRATION` (on unless `0` or `false`): AI assistants may register
+    /// themselves as OAuth clients (RFC 7591).
+    pub oauth_dynamic_registration: bool,
+    /// Fetch Client ID Metadata Documents from private addresses. Tests only: never read from
+    /// the environment.
+    pub oauth_fetch_private: bool,
 }
 
 /// The model agents run on.
@@ -475,6 +481,9 @@ impl Config {
             webhook_public_url: var("WEBHOOK_PUBLIC_URL")
                 .map(|u| u.trim_end_matches('/').to_string()),
             webhook_allow_private: flag(var("WEBHOOK_ALLOW_PRIVATE")),
+            oauth_dynamic_registration: !var("OAUTH_DYNAMIC_REGISTRATION")
+                .is_some_and(|v| v == "0" || v == "false"),
+            oauth_fetch_private: false,
             apple_apps: list(var("APPLE_APP_IDS")),
             android_apps: android_apps(&list(var("ANDROID_APP_CERTS"))),
         }

@@ -3,6 +3,7 @@ pub mod admin;
 pub mod ai;
 pub mod api;
 pub mod api_agent;
+pub mod api_doc;
 pub mod api_issue_fields;
 pub mod api_planning;
 pub mod api_projects;
@@ -10,6 +11,7 @@ pub mod app_links;
 pub mod attachment_links;
 pub mod attachments;
 pub mod auth;
+pub mod change_origins;
 pub mod config;
 pub mod erase;
 pub mod error;
@@ -23,6 +25,7 @@ pub mod mail_html;
 pub mod mcp;
 pub mod measure;
 pub mod notify_mail;
+pub mod oauth;
 pub mod operator;
 pub mod outgoing;
 pub mod public_pages;
@@ -70,7 +73,8 @@ pub fn router(st: AppState) -> Router {
         .merge(api_agent::routes())
         .merge(api_planning::routes())
         .merge(github::routes())
-        .merge(outgoing::routes());
+        .merge(outgoing::routes())
+        .merge(oauth::routes());
     crate::mcp::with_mcp(api, st.clone())
         .layer(CorsLayer::permissive())
         // Merged after the CORS layer: the browser app is served from this origin and signs in

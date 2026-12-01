@@ -104,7 +104,7 @@ async fn scenario(store: Arc<dyn Store>) {
             .is_err()
     );
     let mut reader = owner.clone();
-    reader.scopes.write = false;
+    reader.scopes = reader.scopes.without(sync_server::Scope::Write);
     assert!(
         e.check_update(&reader, ModelKind::Issue, issue)
             .await

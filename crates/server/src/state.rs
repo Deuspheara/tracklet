@@ -54,12 +54,86 @@ pub struct Authed {
     pub kind: String,
     /// Public id of the token row (what Settings lists and revokes).
     pub token_id: Uuid,
+    /// The OAuth grant behind the token: an access token's, or the grant a gate run acts for.
+    pub grant: Option<GrantRef>,
+}
+
+/// An OAuth grant, as far as a request needs it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GrantRef {
+    pub id: Uuid,
+    pub kind: GrantKind,
+}
+
+/// What a grant is for (ADR 0027).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GrantKind {
+    /// An automation platform: writes like a personal key.
+    Automation,
+    /// An AI assistant: reads, and writes only through the agent gate.
+    Assistant,
+}
+
+impl GrantKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            GrantKind::Automation => "automation",
+            GrantKind::Assistant => "assistant",
+        }
+    }
+
+    /// As stored; anything else is the narrower kind.
+    pub fn stored(text: &str) -> GrantKind {
+        match text {
+            "automation" => GrantKind::Automation,
+            _ => GrantKind::Assistant,
+        }
+    }
+}
+
+/// The kind of an OAuth access token's row in `api_tokens`.
+pub const OAUTH_TOKEN: &str = "oauth";
+
+/// Whether an OAuth access token of a `kind` grant may call `method path` (`path` is the
+/// route's pattern when known). Decided here once, not by each route: everything outside these
+/// answers 403, so a grant cannot open the WebSocket, mint keys or invitations, or write around
+/// the gate.
+pub fn oauth_allows(kind: GrantKind, method: &axum::http::Method, path: &str) -> bool {
+    use axum::http::Method;
+    if path == "/mcp" || path == "/mcp/readonly" {
+        return true;
+    }
+    let Some(rest) = path.strip_prefix("/api/v1/") else {
+        return false;
+    };
+    let reading = *method == Method::GET || *method == Method::HEAD;
+    match kind {
+        GrantKind::Automation => true,
+        GrantKind::Assistant => {
+            reading || (*method == Method::POST && rest.starts_with("ai/tools/"))
+        }
+    }
 }
 
 impl Authed {
     /// Personal and agent tokens can be revoked from Settings while a connection is open.
     pub fn is_api_token(&self) -> bool {
         self.kind != "session"
+    }
+
+    /// An OAuth access token's grant.
+    pub fn oauth_grant(&self) -> Option<GrantRef> {
+        self.grant.filter(|_| self.kind == OAUTH_TOKEN)
+    }
+
+    /// Refuses an OAuth access token outside what its grant may call (`oauth_allows`).
+    pub fn allowed_at(&self, method: &axum::http::Method, path: &str) -> ApiResult<()> {
+        match self.oauth_grant() {
+            Some(g) if !oauth_allows(g.kind, method, path) => Err(ApiError::forbidden(
+                "this connected app may not use this address",
+            )),
+            _ => Ok(()),
+        }
     }
 
     /// Refuses a sign-in that is limited to one workspace (the review account's): it makes and
@@ -78,15 +152,30 @@ impl AppState {
     pub async fn authenticate(&self, token: &str) -> ApiResult<Authed> {
         let h = hash_token(token);
         let r = sqlx::query!(
-            r#"SELECT id, account_id, workspace_id, kind, scopes,
-                      (last_used_at IS NULL OR last_used_at < now() - interval '1 minute') AS "stale!"
-               FROM api_tokens WHERE token_hash = $1 AND (expires_at IS NULL OR expires_at > now())"#,
+            r#"SELECT t.id, t.account_id, t.workspace_id, t.kind, t.scopes, t.grant_id,
+                      g.kind AS "grant_kind?",
+                      (t.last_used_at IS NULL OR t.last_used_at < now() - interval '1 minute') AS "stale!"
+               FROM api_tokens t LEFT JOIN oauth_grants g ON g.id = t.grant_id
+               WHERE t.token_hash = $1 AND (t.expires_at IS NULL OR t.expires_at > now())"#,
             h
         )
             .fetch_optional(&self.pg)
             .await?
             .ok_or_else(ApiError::unauthorized)?;
-        if !self.limiter.allow(&h) {
+        let grant = match (r.grant_id, r.grant_kind.as_deref()) {
+            (Some(id), Some(kind)) => Some(GrantRef {
+                id,
+                kind: GrantKind::stored(kind),
+            }),
+            // A token naming a grant that is gone is gone with it.
+            (Some(_), None) => return Err(ApiError::unauthorized()),
+            _ => None,
+        };
+        let limiter_key = match grant {
+            Some(g) => [b"grant:".as_slice(), g.id.as_bytes()].concat(),
+            None => h.clone(),
+        };
+        if !self.limiter.allow(&limiter_key) {
             return Err(ApiError(
                 axum::http::StatusCode::TOO_MANY_REQUESTS,
                 "rate limit exceeded".into(),
@@ -105,8 +194,15 @@ impl AppState {
             )
             .execute(&self.pg)
             .await?;
+            if let Some(g) = grant {
+                sqlx::query("UPDATE oauth_grants SET last_used_at = now() WHERE id = $1")
+                    .bind(g.id)
+                    .execute(&self.pg)
+                    .await?;
+            }
         }
         Ok(Authed {
+            grant,
             token_id: r.id,
             account_id: r.account_id,
             scopes: Scopes::parse(&r.scopes),
@@ -138,6 +234,8 @@ impl AppState {
             workspace_id: ws,
             scopes: a.scopes,
             system: false,
+            // Sessions are the person themself; a key's or grant's changes are recorded as such.
+            token: a.is_api_token().then_some(a.token_id),
         };
         let p = self.engine.principal(&ctx).await?;
         if p.role.is_none() {
@@ -156,6 +254,51 @@ impl FromRequestParts<AppState> for Authed {
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.strip_prefix("Bearer "))
             .ok_or_else(ApiError::unauthorized)?;
-        state.authenticate(token).await
+        let a = state.authenticate(token).await?;
+        let path = parts
+            .extensions
+            .get::<axum::extract::MatchedPath>()
+            .map(|m| m.as_str().to_string())
+            .unwrap_or_else(|| parts.uri.path().to_string());
+        a.allowed_at(&parts.method, &path)?;
+        Ok(a)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::Method;
+
+    #[test]
+    fn oauth_tokens_reach_the_public_api_and_mcp_only() {
+        for kind in [GrantKind::Automation, GrantKind::Assistant] {
+            assert!(oauth_allows(kind, &Method::POST, "/mcp"));
+            assert!(oauth_allows(kind, &Method::GET, "/api/v1/issues"));
+            for (m, p) in [
+                (Method::GET, "/sync/ws/{ws}"),
+                (Method::POST, "/workspaces/{id}/agents"),
+                (Method::POST, "/workspaces/{id}/tokens"),
+                (Method::POST, "/workspaces/{id}/invitations"),
+                (Method::POST, "/invitations/accept"),
+                (Method::POST, "/workspaces"),
+                (Method::GET, "/me"),
+                (Method::GET, "/api/web/session"),
+                (Method::POST, "/api/attachments/{ws}"),
+                (Method::GET, "/workspaces/{id}/webhooks"),
+            ] {
+                assert!(!oauth_allows(kind, &m, p), "{kind:?} {m} {p}");
+            }
+        }
+        let a = GrantKind::Automation;
+        assert!(oauth_allows(a, &Method::POST, "/api/v1/issues"));
+        assert!(oauth_allows(a, &Method::POST, "/api/v1/webhooks"));
+        let s = GrantKind::Assistant;
+        assert!(!oauth_allows(s, &Method::POST, "/api/v1/issues"));
+        assert!(!oauth_allows(s, &Method::PATCH, "/api/v1/issues/{id}"));
+        assert!(!oauth_allows(s, &Method::DELETE, "/api/v1/webhooks/{id}"));
+        assert!(!oauth_allows(s, &Method::POST, "/api/v1/webhooks"));
+        assert!(oauth_allows(s, &Method::POST, "/api/v1/ai/tools/{tool}"));
+        assert!(oauth_allows(s, &Method::GET, "/api/v1/ai/calls/{id}"));
     }
 }

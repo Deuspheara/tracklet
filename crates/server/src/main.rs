@@ -2,7 +2,8 @@
 //!
 //! Flags: `--healthcheck` (container healthcheck), `--migrate-only`,
 //! `--send-test-email <address>` (check the SMTP settings), `--schema-hash` (the data model this
-//! build serves, used by `deploy/test/drill.py`), `--openapi` (the web API's description), `--record-types` (its row types),
+//! build serves, used by `deploy/test/drill.py`), `--openapi` (the web API's description),
+//! `--record-types` (its row types), `--openapi-v1` (the public API's description),
 //! `--repair-integrity` (`repair`),
 //! `--adopt-workspace`, `--agent-token`, `--erase-account` and `--restart-syncs` (`operator`).
 use bus::{Bus, MemoryBus, NatsBus};
@@ -24,6 +25,10 @@ async fn main() -> anyhow::Result<()> {
     }
     if std::env::args().any(|a| a == "--openapi") {
         print!("{}", server::web::openapi_json());
+        return Ok(());
+    }
+    if std::env::args().any(|a| a == "--openapi-v1") {
+        print!("{}", server::api_doc::openapi_v1_json());
         return Ok(());
     }
     if std::env::args().any(|a| a == "--record-types") {

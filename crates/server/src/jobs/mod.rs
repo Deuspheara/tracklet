@@ -108,6 +108,12 @@ async fn maintenance(st: AppState) {
     if let Err(e) = crate::ai::prune(&st.pg).await {
         tracing::warn!(?e, "closing old approvals and runs' messages failed");
     }
+    if let Err(e) = crate::change_origins::prune(&st.pg).await {
+        tracing::warn!(?e, "pruning change origins failed");
+    }
+    if let Err(e) = crate::oauth::prune(&st.pg).await {
+        tracing::warn!(?e, "pruning expired OAuth requests and tokens failed");
+    }
     for ws in st.store.list_workspaces().await.unwrap_or_default() {
         match st.engine.run_automations(ws).await {
             Ok(done) if done != Default::default() => {

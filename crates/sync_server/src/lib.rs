@@ -8,7 +8,7 @@ pub mod session;
 pub mod store;
 pub mod testkit;
 
-pub use authz::{Principal, Scopes};
+pub use authz::{Principal, Scope, Scopes};
 pub use engine::*;
 pub use memory::MemStore;
 pub use pg::PgStore;

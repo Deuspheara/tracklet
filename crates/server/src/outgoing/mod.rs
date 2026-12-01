@@ -1,17 +1,25 @@
-//! Outgoing webhooks: an admin registers an address, and the server posts a signed JSON event
+//! Outgoing webhooks: an admin registers an address (or a key or connected app subscribes one,
+//! `subscriptions`), and the server posts a signed JSON event
 //! there whenever an issue, a comment or a project changes, retrying what is not accepted.
 //!
 //! Changes are read from the workspace's log (`queue`), so none is lost to a restart; each is
 //! stored as a delivery and sent from there (`send`).
 //! Owns: `run`, `prune`, `routes`, `EVENTS`. Tables: `webhooks`, `webhook_deliveries`.
 //! Not allowed: changing synced rows.
-mod address;
+pub(crate) mod address;
 mod admin;
 mod events;
 mod queue;
 mod send;
+pub(crate) mod subscriptions;
 
-pub use admin::routes;
+pub use admin::routes as admin_routes;
+
+/// The admin page's webhooks and the public API's subscriptions.
+pub fn routes() -> axum::Router<AppState> {
+    admin_routes().merge(subscriptions::routes())
+}
+pub(crate) use send::pinned_client;
 
 use crate::state::AppState;
 use uuid::Uuid;

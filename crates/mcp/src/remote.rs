@@ -1,15 +1,17 @@
 //! The same tools served to many callers at once (a server's `/mcp` endpoint): each request
 //! builds a `Tracklet` for its own token. The read-only variant offers and accepts the reading
-//! tools alone.
+//! tools alone. A gated caller (an AI assistant signed in by OAuth) has every other tool called
+//! through the server's agent gate.
 //! Owns: `Remote`, `READING`. Entry points: the server's `/mcp` routes.
 use crate::Tracklet;
 use rmcp::handler::server::tool::ToolCallContext;
 use rmcp::model::{
-    CallToolRequestParams, CallToolResponse, ListToolsResult, PaginatedRequestParams, ServerConfig,
-    Tool,
+    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ListToolsResult,
+    PaginatedRequestParams, ServerConfig, Tool,
 };
 use rmcp::service::RequestContext;
 use rmcp::{ErrorData, RoleServer, ServerHandler};
+use serde_json::Value;
 use std::sync::Arc;
 
 /// The tools that change nothing.
@@ -30,6 +32,9 @@ pub const READING: [&str; 15] = [
     "get_document",
     "list_initiative_updates",
 ];
+
+/// Tools that already go through the agent gate, or only ask where a gated call stands.
+const GATE: [&str; 2] = ["link_pr_to_issue", "get_action"];
 
 /// Makes the `Tracklet` of one request from what came with it.
 pub type Open =
@@ -86,6 +91,14 @@ impl ServerHandler for Remote {
             ));
         }
         let caller = (self.open)(&context)?;
+        if caller.is_gated()
+            && !READING.contains(&request.name.as_ref())
+            && !GATE.contains(&request.name.as_ref())
+        {
+            let arguments = Value::Object(request.arguments.unwrap_or_default());
+            let answer = caller.call_gated(&request.name, arguments).await?;
+            return Ok(CallToolResult::success(vec![ContentBlock::text(answer)]).into());
+        }
         let call = ToolCallContext::new(&caller, request, context);
         Tracklet::all_tools().call(call).await
     }

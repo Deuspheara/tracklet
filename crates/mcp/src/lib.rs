@@ -46,6 +46,8 @@ pub use reqwest::Method;
 pub struct Tracklet {
     api: Arc<dyn Api>,
     workspace: Option<String>,
+    /// Every change goes through the server's agent gate (an AI assistant signed in by OAuth).
+    gated: bool,
 }
 
 /// The fields that were given, as a request body.
@@ -67,7 +69,36 @@ fn segment(text: &str) -> String {
 
 impl Tracklet {
     pub fn new(api: Arc<dyn Api>, workspace: Option<String>) -> Self {
-        Tracklet { api, workspace }
+        Tracklet {
+            api,
+            workspace,
+            gated: false,
+        }
+    }
+
+    /// The same, with every writing tool called through the server's agent gate
+    /// (`/api/v1/ai/tools/{tool}`): previewed, counted, approved when needed, undoable.
+    pub fn gated(mut self) -> Self {
+        self.gated = true;
+        self
+    }
+
+    /// Whether writing tools go through the agent gate.
+    pub fn is_gated(&self) -> bool {
+        self.gated
+    }
+
+    /// Call `tool` with `arguments` through the agent gate: the answer says whether it was
+    /// done, waits for a person, or was refused.
+    pub async fn call_gated(&self, tool: &str, arguments: Value) -> Result<String, ErrorData> {
+        let path = format!("/api/v1/ai/tools/{}", segment(tool));
+        self.call(
+            reqwest::Method::POST,
+            &path,
+            Some(json!({ "input": arguments })),
+            &[],
+        )
+        .await
     }
 
     pub fn from_env() -> anyhow::Result<Self> {

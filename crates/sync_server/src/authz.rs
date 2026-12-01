@@ -5,30 +5,93 @@
 use model::*;
 use uuid::Uuid;
 
+/// One permission a token can hold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Scopes {
-    pub read: bool,
-    pub write: bool,
-    pub comment: bool,
+pub enum Scope {
+    Read,
+    Write,
+    Comment,
+    /// Subscribe to webhooks (`/api/v1/webhooks`).
+    Webhooks,
 }
-impl Scopes {
-    pub const FULL: Scopes = Scopes {
-        read: true,
-        write: true,
-        comment: true,
-    };
-    pub const READ_ONLY: Scopes = Scopes {
-        read: true,
-        write: false,
-        comment: false,
-    };
-    pub fn parse(s: &str) -> Scopes {
-        let has = |x: &str| s.split([' ', ',']).any(|p| p == x);
-        Scopes {
-            read: has("read") || has("write"),
-            write: has("write"),
-            comment: has("comment") || has("write"),
+
+impl Scope {
+    /// Every scope, in the order they are written.
+    pub const ALL: [Scope; 4] = [Scope::Read, Scope::Write, Scope::Comment, Scope::Webhooks];
+
+    /// As stored and as asked for in OAuth.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Scope::Read => "read",
+            Scope::Write => "write",
+            Scope::Comment => "comment",
+            Scope::Webhooks => "webhooks",
         }
+    }
+
+    fn bit(self) -> u8 {
+        1 << (self as u8)
+    }
+}
+
+/// The set of scopes a token holds. `write` implies `read` and `comment`; `webhooks` implies
+/// `read`. Unknown words are ignored, so stored text keeps its meaning.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
+pub struct Scopes(u8);
+
+impl Scopes {
+    pub const FULL: Scopes = Scopes(0b0111);
+    pub const READ_ONLY: Scopes = Scopes(0b0001);
+    pub const NONE: Scopes = Scopes(0);
+
+    pub fn parse(s: &str) -> Scopes {
+        let mut out = Scopes::NONE;
+        for word in s.split([' ', ',']) {
+            if let Some(scope) = Scope::ALL.into_iter().find(|x| x.as_str() == word) {
+                out = out.with(scope);
+            }
+        }
+        out
+    }
+
+    /// This set with `scope` and what it implies.
+    pub const fn with(self, scope: Scope) -> Scopes {
+        let add = match scope {
+            Scope::Read => 0b0001,
+            Scope::Write => 0b0111,
+            Scope::Comment => 0b0100,
+            Scope::Webhooks => 0b1001,
+        };
+        Scopes(self.0 | add)
+    }
+
+    /// This set without `scope` (what it implied stays).
+    pub fn without(self, scope: Scope) -> Scopes {
+        Scopes(self.0 & !scope.bit())
+    }
+
+    pub fn has(self, scope: Scope) -> bool {
+        self.0 & scope.bit() != 0
+    }
+
+    /// Every scope of this set is in `other`.
+    pub fn within(self, other: Scopes) -> bool {
+        self.0 & !other.0 == 0
+    }
+
+    /// The scopes in both.
+    pub fn and(self, other: Scopes) -> Scopes {
+        Scopes(self.0 & other.0)
+    }
+
+    /// Space separated, in a fixed order: what is stored.
+    pub fn to_text(self) -> String {
+        Scope::ALL
+            .into_iter()
+            .filter(|s| self.has(*s))
+            .map(Scope::as_str)
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 }
 
@@ -82,7 +145,7 @@ pub fn groups_from_memberships(
 }
 
 pub fn can_read(p: &Principal, row_groups: &[Uuid]) -> bool {
-    p.scopes.read && (p.system || row_groups.iter().any(|g| p.groups.contains(g)))
+    p.scopes.has(Scope::Read) && (p.system || row_groups.iter().any(|g| p.groups.contains(g)))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -112,7 +175,7 @@ pub fn can_write(
     let Some(role) = p.role else {
         return deny("not a member of this workspace");
     };
-    if !p.scopes.read {
+    if !p.scopes.has(Scope::Read) {
         return deny("token lacks read scope");
     }
     // Reactions are commenting: a comment-scoped token (and a guest) may react.
@@ -124,10 +187,10 @@ pub fn can_write(
             | ModelKind::DocumentSubscription
     );
     if is_comment {
-        if !(p.scopes.write || p.scopes.comment) {
+        if !(p.scopes.has(Scope::Write) || p.scopes.has(Scope::Comment)) {
             return deny("token lacks comment scope");
         }
-    } else if !p.scopes.write {
+    } else if !p.scopes.has(Scope::Write) {
         return deny("token lacks write scope");
     }
     let admin = role >= ROLE_ADMIN;
@@ -302,5 +365,28 @@ pub fn can_write(
                 deny("guests are read-only (except comments)")
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod scope_tests {
+    use super::*;
+
+    #[test]
+    fn scopes_keep_what_stored_text_meant() {
+        let full = Scopes::parse("read write comment");
+        assert_eq!(full, Scopes::FULL);
+        assert_eq!(Scopes::parse("write"), Scopes::FULL);
+        assert_eq!(Scopes::parse("read"), Scopes::READ_ONLY);
+        let c = Scopes::parse("comment");
+        assert!(c.has(Scope::Comment) && !c.has(Scope::Read) && !c.has(Scope::Write));
+        assert_eq!(Scopes::parse("nonsense"), Scopes::NONE);
+        let w = Scopes::parse("webhooks");
+        assert!(w.has(Scope::Webhooks) && w.has(Scope::Read) && !w.has(Scope::Write));
+        assert!(!Scopes::FULL.has(Scope::Webhooks));
+        assert_eq!(Scopes::parse("read,write").to_text(), "read write comment");
+        assert_eq!(Scopes::parse(&w.to_text()), w);
+        assert!(Scopes::READ_ONLY.within(Scopes::FULL));
+        assert!(!w.within(Scopes::FULL));
     }
 }

@@ -4,6 +4,7 @@
 //! Entry point: `routes` (merged by the parent).
 use super::{context, find, format_day, live, parse_day};
 use crate::api::{View, Ws, resolve_team, run, view};
+use crate::api_doc::ErrorBody;
 use crate::api_projects::valid_name;
 use crate::{error::*, state::*};
 use axum::{
@@ -15,6 +16,7 @@ use model::*;
 use protocol::Op;
 use serde::Deserialize;
 use serde_json::{Value as J, json};
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 const DAY_MS: i64 = 86_400_000;
@@ -89,12 +91,20 @@ async fn reply(st: &AppState, ctx: &sync_server::AuthCtx, id: Uuid) -> ApiResult
     Ok(Json(cycle_json(&v, c, st.engine.clock.now_ms())))
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, IntoParams)]
+#[into_params(parameter_in = Query)]
 struct CycleQuery {
     workspace: Option<Uuid>,
     team: Option<String>,
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/cycles", operation_id = "listCycles", tag = "cycles",
+    params(CycleQuery),
+    responses((status = 200, description = "`cycles`, by team and start.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such team.", body = ErrorBody))
+)]
 async fn cycles(
     State(st): State<AppState>,
     a: Authed,
@@ -158,7 +168,7 @@ fn describe(v: &View, team: Uuid, cycle: Uuid, text: &str) -> ApiResult<Op> {
     })
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct NewCycle {
     workspace: Option<Uuid>,
     team: String,
@@ -170,6 +180,14 @@ struct NewCycle {
     ends: String,
 }
 
+#[utoipa::path(
+    post, path = "/api/v1/cycles", operation_id = "createCycle", tag = "cycles",
+    request_body = NewCycle,
+    responses((status = 200, description = "The new cycle.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON, a bad date or an overlap with another cycle.", body = ErrorBody),
+        (status = 404, description = "No such team.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn create(
     State(st): State<AppState>,
     a: Authed,
@@ -203,7 +221,7 @@ async fn create(
     reply(&st, &ctx, id).await
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct CyclePatch {
     workspace: Option<Uuid>,
     name: Option<String>,
@@ -212,6 +230,15 @@ struct CyclePatch {
     ends: Option<String>,
 }
 
+#[utoipa::path(
+    patch, path = "/api/v1/cycles/{id}", operation_id = "updateCycle", tag = "cycles",
+    params(("id" = String, Path, description = "Cycle name or id.")),
+    request_body = CyclePatch,
+    responses((status = 200, description = "The changed cycle.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON, a bad date, an overlap, or nothing to change.", body = ErrorBody),
+        (status = 404, description = "No such cycle.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn update(
     State(st): State<AppState>,
     a: Authed,
@@ -254,6 +281,14 @@ async fn update(
 }
 
 /// Delete a cycle; its issues stay, outside any cycle.
+#[utoipa::path(
+    delete, path = "/api/v1/cycles/{id}", operation_id = "deleteCycle", tag = "cycles",
+    params(("id" = String, Path, description = "Cycle name or id."), Ws),
+    responses((status = 200, description = "The `deleted` cycle's id.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such cycle.", body = ErrorBody),
+        (status = 422, description = "The change was refused.", body = ErrorBody))
+)]
 async fn remove(
     State(st): State<AppState>,
     a: Authed,

@@ -199,14 +199,21 @@ impl WorkspaceTool {
         } else {
             "read"
         };
+        // The key or connected app the call was made with: what the run key writes is theirs
+        // (`change_origins`). A revoked app's grant is gone, and its call cannot act.
         sqlx::query!(
             "INSERT INTO api_tokens
-                 (token_hash, account_id, workspace_id, kind, scopes, name, expires_at)
-             VALUES ($1, $2, $3, 'run', $4, 'agent run', now() + interval '5 minutes')",
+                 (token_hash, account_id, workspace_id, kind, scopes, name, expires_at,
+                  grant_id, origin_token)
+             SELECT $1, $2, $3, 'run', $4, 'agent run', now() + interval '5 minutes',
+                    c.grant_id, CASE WHEN c.grant_id IS NULL THEN c.token_id END
+             FROM (SELECT $5::uuid AS id) wanted
+             LEFT JOIN ai_tool_calls c ON c.id = wanted.id",
             hash,
             ctx.on_behalf_of,
             ctx.workspace,
-            scopes
+            scopes,
+            ctx.call
         )
         .execute(&self.st.pg)
         .await

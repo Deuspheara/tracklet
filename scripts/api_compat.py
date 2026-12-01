@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Fail when the web API stops understanding what installed apps already know (ADR 0024).
+"""Fail when an API stops understanding what its callers already know (ADR 0024, ADR 0027).
 
-    scripts/api_compat.py --base <git ref>     compare apps/web/openapi.json with that commit's
+    scripts/api_compat.py --base <git ref>     compare each description with that commit's
     scripts/api_compat.py --self-test          check the rules themselves
+
+The descriptions: apps/web/openapi.json (`/api/web`, what installed apps call) and
+docs/api/v1.openapi.json (`/api/v1`, what agents, scripts and connected apps call). One that the
+base commit does not have yet has nothing to keep.
 
 Breaking, in what an app sends: an operation or parameter that is gone, one that became required,
 a body field that is gone or newly required, a narrower type, an accepted value that is gone.
@@ -10,7 +14,8 @@ Breaking, in what it receives: an operation, status or field that is gone, a fie
 always sent or now possibly null, a type it has not seen. Adding is not breaking: apps ignore
 fields and values they do not know.
 
-A deliberate retirement is written, one finding per line, in scripts/api_retired.txt.
+A deliberate retirement is written, one finding per line, in scripts/api_retired.txt: as printed
+for apps/web/openapi.json, and prefixed with "docs/api/v1.openapi.json: " for the public API.
 """
 from __future__ import annotations
 
@@ -22,6 +27,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DESCRIPTION = "apps/web/openapi.json"
+PUBLIC = "docs/api/v1.openapi.json"
+# Each description, and what goes before its findings (in scripts/api_retired.txt too).
+DESCRIPTIONS = ((DESCRIPTION, ""), (PUBLIC, f"{PUBLIC}: "))
 RETIRED = ROOT / "scripts" / "api_retired.txt"
 METHODS = ("get", "put", "post", "delete", "patch", "head", "options")
 
@@ -263,7 +271,7 @@ def self_test() -> None:
     print("api_compat: the rules hold")
 
 
-def described_at(ref: str) -> dict | None:
+def described_at(ref: str, description: str) -> dict | None:
     resolved = subprocess.run(
         ["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
         cwd=ROOT,
@@ -273,7 +281,7 @@ def described_at(ref: str) -> dict | None:
     if resolved.returncode != 0:
         sys.exit(f"api_compat: no commit {ref!r}")
     shown = subprocess.run(
-        ["git", "show", f"{resolved.stdout.strip()}:{DESCRIPTION}"],
+        ["git", "show", f"{resolved.stdout.strip()}:{description}"],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -294,11 +302,6 @@ def main() -> None:
         parser.error("--base is needed")
     # A branch pushed for the first time names no commit before it.
     ref = "HEAD^" if set(args.base) == {"0"} else args.base
-    old = described_at(ref)
-    if old is None:
-        print(f"api_compat: {ref} has no {DESCRIPTION}: nothing to keep")
-        return
-    new = json.loads((ROOT / DESCRIPTION).read_text())
     retired = set()
     if RETIRED.exists():
         retired = {
@@ -306,13 +309,24 @@ def main() -> None:
             for line in RETIRED.read_text().splitlines()
             if line.strip() and not line.startswith("#")
         }
-    breaking = [line for line in compare(old, new) if line not in retired]
-    if breaking:
-        print(f"api_compat: breaks apps built against {ref} (docs/adr/0024):")
-        for line in breaking:
-            print(f"  {line}")
+    failed = False
+    for description, prefix in DESCRIPTIONS:
+        old = described_at(ref, description)
+        if old is None:
+            print(f"api_compat: {ref} has no {description}: nothing to keep")
+            continue
+        new = json.loads((ROOT / description).read_text())
+        found = [prefix + line for line in compare(old, new)]
+        breaking = [line for line in found if line not in retired]
+        if breaking:
+            failed = True
+            print(f"api_compat: {description} breaks callers built against {ref} (docs/adr/0024):")
+            for line in breaking:
+                print(f"  {line}")
+        else:
+            print(f"api_compat: {description}: nothing its callers know is gone since {ref}")
+    if failed:
         sys.exit(1)
-    print(f"api_compat: nothing installed apps know is gone since {ref}")
 
 
 if __name__ == "__main__":

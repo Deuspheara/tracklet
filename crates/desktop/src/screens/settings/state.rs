@@ -5,6 +5,7 @@
 //! Depends on: `prefs`, `remote`.
 use super::*;
 use crate::services::api_admin::{ApiTokenInfo, PendingInvite};
+use crate::services::api_connected_apps::ConnectedApp;
 use crate::services::api_github::{GithubWebhook, RuleSlot};
 use crate::services::api_webhooks::WebhookSecret;
 
@@ -53,6 +54,11 @@ pub enum Confirm {
     /// Replace a webhook's signing secret.
     RotateWebhookSecret(Uuid),
     DeleteWebhook(Uuid),
+    /// End a connected app's access and webhooks.
+    DisconnectApp {
+        id: Uuid,
+        name: String,
+    },
 }
 
 /// `Dialog` variants.
@@ -162,6 +168,8 @@ pub struct SettingsState {
     /// Pending invitations of the workspace (admins).
     pub invites: Remote<PendingInvite>,
     pub tokens: Remote<ApiTokenInfo>,
+    /// The apps the person connected to this workspace.
+    pub connected_apps: Remote<ConnectedApp>,
     pub github: GithubSettings,
     pub connect: ConnectSettings,
     pub webhooks: WebhookSettings,
@@ -216,6 +224,7 @@ impl SettingsState {
             error: None,
             invites: Default::default(),
             tokens: Default::default(),
+            connected_apps: Default::default(),
             github: Default::default(),
             connect: Default::default(),
             webhooks: Default::default(),
@@ -287,6 +296,7 @@ impl SettingsPage {
             SettingsPage::Tokens => "API tokens",
             SettingsPage::Github => "GitHub",
             SettingsPage::Webhooks => "Webhooks",
+            SettingsPage::ConnectedApps => "Connected apps",
         }
     }
     /// Icon.
@@ -305,6 +315,7 @@ impl SettingsPage {
             SettingsPage::Tokens => "code",
             SettingsPage::Github => "github",
             SettingsPage::Webhooks => "send",
+            SettingsPage::ConnectedApps => "external-link",
         }
     }
 }

@@ -5,6 +5,7 @@
 //! Not allowed: IO.
 use crate::api::{View, identifier, issue_json};
 use crate::api_projects::project_json;
+use crate::change_origins::Origin;
 use model::*;
 use protocol::{Action, SyncAction};
 use serde_json::{Value as J, json};
@@ -24,6 +25,26 @@ pub struct Event {
     /// Fields an update changed.
     pub changed: Vec<String>,
     pub data: J,
+    /// Where each change it covers came from (`None`: a person, not a key or app).
+    pub origins: Vec<Option<Origin>>,
+    /// The team of the issue it is about (a comment's issue's), to filter by.
+    pub team: Option<Uuid>,
+}
+
+impl Event {
+    /// Whether every change it covers came from `origin`: nothing its own app needs to hear.
+    pub fn only_from(&self, origin: Origin) -> bool {
+        !self.origins.is_empty() && self.origins.iter().all(|o| *o == Some(origin))
+    }
+
+    /// What made its last change, without naming it: `grant`, `key` or `person`.
+    pub fn origin_kind(&self) -> &'static str {
+        match self.origins.last() {
+            Some(Some(Origin::Grant(_))) => "grant",
+            Some(Some(Origin::Key(_))) => "key",
+            _ => "person",
+        }
+    }
 }
 
 #[derive(Default)]
@@ -34,6 +55,7 @@ struct Change {
     created: bool,
     removed: bool,
     changed: BTreeSet<String>,
+    origins: Vec<Option<Origin>>,
 }
 
 fn kind_of(model: ModelKind) -> Option<&'static str> {
@@ -79,7 +101,21 @@ fn comment_json(view: &View, c: &Row) -> J {
     })
 }
 
-fn data(view: &View, model: ModelKind, id: Uuid) -> Option<J> {
+/// The team an event about `model` `id` belongs to.
+fn team_of(view: &View, model: ModelKind, id: Uuid) -> Option<Uuid> {
+    let row = view.get(model, id)?;
+    match model {
+        ModelKind::Issue => row.id_field("team_id"),
+        ModelKind::Comment => {
+            let issue = view.get(ModelKind::Issue, row.id_field("issue_id")?)?;
+            issue.id_field("team_id")
+        }
+        _ => None,
+    }
+}
+
+/// The item as an event carries it.
+pub fn data(view: &View, model: ModelKind, id: Uuid) -> Option<J> {
     let row = view.get(model, id)?;
     Some(match model {
         ModelKind::Issue => {
@@ -94,12 +130,14 @@ fn data(view: &View, model: ModelKind, id: Uuid) -> Option<J> {
 }
 
 /// The events of `actions` that someone reading `groups` may be told about, of the `wanted`
-/// kinds, in the order they last changed. `view` is what that reader sees now.
+/// kinds, in the order they last changed. `view` is what that reader sees now; `origins` says
+/// which transactions a key or app sent.
 pub fn events(
     view: &View,
     actions: &[SyncAction],
     groups: &[Uuid],
     wanted: &[String],
+    origins: &HashMap<Uuid, Origin>,
 ) -> Vec<Event> {
     let mut changes: HashMap<(ModelKind, Uuid), Change> = HashMap::new();
     for a in actions {
@@ -111,6 +149,7 @@ pub fn events(
         };
         let c = changes.entry((model, id)).or_default();
         (c.sync_id, c.actor, c.at) = (a.sync_id, a.actor_id, a.ts);
+        c.origins.push(origins.get(&a.tx_id).copied());
         match a.action {
             _ if trash => _ = c.changed.insert("deleted".into()),
             Action::Insert => (c.created, c.removed) = (true, false),
@@ -148,6 +187,8 @@ pub fn events(
                     vec![]
                 },
                 data,
+                origins: c.origins,
+                team: team_of(view, model, id),
             })
         })
         .collect();

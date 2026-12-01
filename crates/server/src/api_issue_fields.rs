@@ -9,6 +9,7 @@ use model::*;
 use serde::{Deserialize, Deserializer};
 use serde_json::{Value as J, json};
 use std::collections::HashSet;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 /// A field that was sent, even as `null`: "clear it" is not "leave it".
@@ -21,7 +22,7 @@ where
 }
 
 /// The planning fields of an issue write; "none" clears one.
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, ToSchema)]
 pub(crate) struct Planning {
     estimate: Option<NumberOrNone>,
     /// `YYYY-MM-DD` or "none".

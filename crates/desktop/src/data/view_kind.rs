@@ -83,4 +83,6 @@ pub enum SettingsPage {
     Tokens,
     Github,
     Webhooks,
+    /// Apps the person connected by OAuth, and disconnecting one.
+    ConnectedApps,
 }
