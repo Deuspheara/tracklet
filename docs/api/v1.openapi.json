@@ -1966,6 +1966,15 @@
             }
           },
           {
+            "name": "title",
+            "in": "query",
+            "description": "Only issues with exactly this title (ignoring case and surrounding spaces).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "state",
             "in": "query",
             "required": false,
@@ -3022,6 +3031,47 @@
         }
       }
     },
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "Who the token acts as and where: what a connection shows (\"Ada in Acme\") and tests with.",
+        "operationId": "whoAmI",
+        "responses": {
+          "200": {
+            "description": "The `user`, the `workspaces` the token may use (one when it is kept to one), its `scopes` and `kind` (`oauth`, `personal` or `agent`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token may not do this: another workspace, not a member, a missing scope or permission, or an address its grant may not use.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/delegated": {
       "get": {
         "tags": [
@@ -3786,6 +3836,69 @@
         }
       }
     },
+    "/api/v1/statuses": {
+      "get": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "The workflow statuses by name, each once however many teams have it: a name means that status\nin every team, so a form can offer one list whatever the team.",
+        "operationId": "listStatuses",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "query",
+            "description": "The workspace; a token kept to one workspace may leave it out.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`statuses`: each name once, with its `kind` and the `teams` (keys) that have it, in the order of the first team that has it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A missing workspace or a value not understood.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token may not do this: another workspace, not a member, a missing scope or permission, or an address its grant may not use.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/teams": {
       "get": {
         "tags": [
@@ -3853,7 +3966,7 @@
         "tags": [
           "webhooks"
         ],
-        "summary": "`GET /api/v1/triggers/{event}`: the latest issues, comments or projects as `create`\ndeliveries of a subscription would carry them, newest first: what a platform polls, or shows\nas a sample, when it cannot be called.",
+        "summary": "`GET /api/v1/triggers/{event}`: the latest issues, comments or projects as deliveries of a\nsubscription would carry them, newest first: what a platform polls, or shows as a sample,\nwhen it cannot be called. `action=create` (the default) lists the newest items, not the\narchived; `action=update` lists the latest changes of existing ones, one item per change\n(transaction) with an `id` made from the item and the change, as a delivery would tell them:\nthose of trashed or archived items too, and `changed` says what that change changed.",
         "operationId": "listTriggerSamples",
         "parameters": [
           {
@@ -3877,16 +3990,53 @@
           {
             "name": "team",
             "in": "query",
+            "description": "Only the issues (and their comments) of this team.",
             "required": false,
             "schema": {
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "description": "`create` (the default: the newest items) or `update` (the latest changes of existing\nones, from the change log).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "description": "Workflow states of issues and comments, by id or name, separated by commas.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Project statuses, separated by commas.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "changed",
+            "in": "query",
+            "description": "Of updates, only those that changed one of these fields, separated by commas.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "The latest `items`, newest first, shaped as `create` deliveries.",
+            "description": "The latest `items`, newest first, shaped as deliveries.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5274,11 +5424,27 @@
           "events"
         ],
         "properties": {
+          "actions": {
+            "$ref": "#/components/schemas/Words",
+            "description": "Only these: `create`, `update` and/or `remove`. All when empty. A list, or words\nseparated by commas."
+          },
+          "changed": {
+            "$ref": "#/components/schemas/Words",
+            "description": "Of updates, only those that changed one of these fields (`state_id`, `priority`, …)."
+          },
           "events": {
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "state": {
+            "$ref": "#/components/schemas/Words",
+            "description": "Only issues (and comments on issues) in these workflow states, by id or name."
+          },
+          "status": {
+            "$ref": "#/components/schemas/Words",
+            "description": "Only projects with these statuses (`backlog`, `planned`, `in_progress`, `completed`,\n`canceled`)."
           },
           "team": {
             "type": [
@@ -5569,6 +5735,24 @@
             }
           }
         ]
+      },
+      "Words": {
+        "oneOf": [
+          {
+            "type": "null",
+            "default": null
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "A list of words, or one string of words separated by commas: what a no-code tool sends for a\nfield that may hold several values and may be empty. Blank words are left out."
       }
     },
     "securitySchemes": {

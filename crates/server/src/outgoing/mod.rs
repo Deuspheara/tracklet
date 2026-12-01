@@ -9,6 +9,7 @@
 pub(crate) mod address;
 mod admin;
 mod events;
+pub(crate) mod filter;
 mod queue;
 mod send;
 pub(crate) mod subscriptions;

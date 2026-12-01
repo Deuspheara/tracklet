@@ -10,7 +10,9 @@
 //! imports such a file instead of reading the source;
 //! `--erase-account <email> [--apply]` erases a person who asked for it (`erase`), saying what
 //! would go until given `--apply`;
-//! `--restart-syncs` ends every connection's workflow and has it start again, after a restore.
+//! `--restart-syncs` ends every connection's workflow and has it start again, after a restore;
+//! `--oauth-client <name> <redirect>...` registers an automation platform's OAuth client (its
+//! id and secret are printed once) and `--oauth-clients` lists them, secrets never.
 //!
 //! Owns: `run`. Entry point: called by `main`. Not allowed: serving requests.
 use crate::auth::{add_agent, issue_agent_token};
@@ -30,6 +32,8 @@ pub const IMPORT: &str = "--import";
 pub const ERASE: &str = "--erase-account";
 pub const REVIEW: &str = "--review-workspace";
 pub const RESTART_SYNCS: &str = "--restart-syncs";
+pub const OAUTH_CLIENT: &str = "--oauth-client";
+pub const OAUTH_CLIENTS: &str = "--oauth-clients";
 const USAGE: &str = "usage: server --adopt-workspace --into <slug> [--from <slug>] [--apply]\n\
                      \x20      server --agent-token <slug> <name>\n\
                      \x20      server --format-markdown <slug> [--apply]\n\
@@ -37,7 +41,9 @@ const USAGE: &str = "usage: server --adopt-workspace --into <slug> [--from <slug
                      \x20      server --import github <slug> <owner/repo> --team <KEY> [...]\n\
                      \x20      server --erase-account <email> [--apply]\n\
                      \x20      server --review-workspace\n\
-                     \x20      server --restart-syncs";
+                     \x20      server --restart-syncs\n\
+                     \x20      server --oauth-client <name> <redirect address>...\n\
+                     \x20      server --oauth-clients";
 
 /// Run the operator command in `args`.
 pub async fn run(st: &AppState, args: &[String]) -> anyhow::Result<()> {
@@ -71,6 +77,22 @@ pub async fn run(st: &AppState, args: &[String]) -> anyhow::Result<()> {
                 _ => anyhow::bail!(USAGE),
             };
             for line in erase_account(st, email, apply).await? {
+                println!("{line}");
+            }
+        }
+        Some(OAUTH_CLIENT) => {
+            let [_, name, redirects @ ..] = args else {
+                anyhow::bail!(USAGE)
+            };
+            if redirects.is_empty() {
+                anyhow::bail!(USAGE);
+            }
+            let (id, secret) = crate::oauth::clients::register_ours(st, name, redirects).await?;
+            println!("OAUTH_CLIENT_ID={id}\nOAUTH_CLIENT_SECRET={secret}");
+            eprintln!("The secret is shown once; only its hash is kept.");
+        }
+        Some(OAUTH_CLIENTS) => {
+            for line in crate::oauth::clients::list_ours(st).await? {
                 println!("{line}");
             }
         }
