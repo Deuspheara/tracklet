@@ -183,7 +183,9 @@ labels, projects. ADR 0024's rules apply to it.
   tokens never loop back) every writing or removing tool is called as
   `POST /api/v1/ai/tools/{tool}`, which runs the workspace tools pipeline (preview, limits,
   approvals, undo), and the route rule above refuses any other write from such a token.
-  `Policy.unasked` is not extended to them. An **automation** grant writes like a personal key.
+  `Policy.unasked` is not extended to them. The rows an assistant may write without asking are
+  counted per grant, so a refresh gives no new allowance. An **automation** grant writes like a
+  personal key.
 
 ## Consequences
 
