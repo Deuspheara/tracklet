@@ -1,7 +1,7 @@
 //! A stretch of the change log as webhook events: one per issue, comment or project that
 //! changed, however many writes it took, with the row as it is now.
 //!
-//! Owns: `Event`, `events`.
+//! Owns: `Event`, `Facts`, `facts`, `events`.
 //! Not allowed: IO.
 use crate::api::{View, identifier, issue_json};
 use crate::api_projects::project_json;
@@ -27,8 +27,19 @@ pub struct Event {
     pub data: J,
     /// Where each change it covers came from (`None`: a person, not a key or app).
     pub origins: Vec<Option<Origin>>,
-    /// The team of the issue it is about (a comment's issue's), to filter by.
+    /// What a subscription may filter by: the team, status or project status it is about.
+    pub facts: Facts,
+}
+
+/// What an event is about, as of now: the team and workflow state of the issue (a comment's
+/// issue's), or the status of the project. Empty for what no longer exists.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Facts {
     pub team: Option<Uuid>,
+    /// The issue's workflow state: its id and name.
+    pub state: Option<(Uuid, String)>,
+    /// The project's status, as the API names it (`in_progress`).
+    pub status: Option<&'static str>,
 }
 
 impl Event {
@@ -101,16 +112,31 @@ fn comment_json(view: &View, c: &Row) -> J {
     })
 }
 
-/// The team an event about `model` `id` belongs to.
-fn team_of(view: &View, model: ModelKind, id: Uuid) -> Option<Uuid> {
-    let row = view.get(model, id)?;
+/// What the `model` row `id` is about, as `view` has it now.
+pub fn facts(view: &View, model: ModelKind, id: Uuid) -> Facts {
+    let Some(row) = view.get(model, id) else {
+        return Facts::default();
+    };
+    let of_issue = |issue: &Row| Facts {
+        team: issue.id_field("team_id"),
+        state: issue
+            .id_field("state_id")
+            .and_then(|s| view.get(ModelKind::WorkflowState, s))
+            .map(|s| (s.id, s.str("name").to_string())),
+        status: None,
+    };
     match model {
-        ModelKind::Issue => row.id_field("team_id"),
-        ModelKind::Comment => {
-            let issue = view.get(ModelKind::Issue, row.id_field("issue_id")?)?;
-            issue.id_field("team_id")
-        }
-        _ => None,
+        ModelKind::Issue => of_issue(row),
+        ModelKind::Comment => row
+            .id_field("issue_id")
+            .and_then(|i| view.get(ModelKind::Issue, i))
+            .map(of_issue)
+            .unwrap_or_default(),
+        ModelKind::Project => Facts {
+            status: Some(crate::api_projects::status_name(row.int("state"))),
+            ..Facts::default()
+        },
+        _ => Facts::default(),
     }
 }
 
@@ -188,7 +214,7 @@ pub fn events(
                 },
                 data,
                 origins: c.origins,
-                team: team_of(view, model, id),
+                facts: facts(view, model, id),
             })
         })
         .collect();

@@ -1966,6 +1966,15 @@
             }
           },
           {
+            "name": "title",
+            "in": "query",
+            "description": "Only issues with exactly this title (ignoring case and surrounding spaces).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "state",
             "in": "query",
             "required": false,
@@ -3022,6 +3031,47 @@
         }
       }
     },
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "Who the token acts as and where: what a connection shows (\"Ada in Acme\") and tests with.",
+        "operationId": "whoAmI",
+        "responses": {
+          "200": {
+            "description": "The `user`, the `workspaces` the token may use (one when it is kept to one), its `scopes` and `kind` (`oauth`, `personal` or `agent`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token may not do this: another workspace, not a member, a missing scope or permission, or an address its grant may not use.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/delegated": {
       "get": {
         "tags": [
@@ -3853,7 +3903,7 @@
         "tags": [
           "webhooks"
         ],
-        "summary": "`GET /api/v1/triggers/{event}`: the latest issues, comments or projects as `create`\ndeliveries of a subscription would carry them, newest first: what a platform polls, or shows\nas a sample, when it cannot be called.",
+        "summary": "`GET /api/v1/triggers/{event}`: the latest issues, comments or projects as deliveries of a\nsubscription would carry them, newest first: what a platform polls, or shows as a sample,\nwhen it cannot be called. `action=create` (the default) lists the newest items; `action=update`\nlists the latest changes of existing ones, each its own item (an `id` made from the item and\nthe change, so a poller does not take two changes of one item for one).",
         "operationId": "listTriggerSamples",
         "parameters": [
           {
@@ -3877,16 +3927,53 @@
           {
             "name": "team",
             "in": "query",
+            "description": "Only the issues (and their comments) of this team.",
             "required": false,
             "schema": {
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "description": "`create` (the default: the newest items) or `update` (the latest changes of existing\nones, from the change log).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "description": "Workflow states of issues and comments, by id or name, separated by commas.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Project statuses, separated by commas.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "changed",
+            "in": "query",
+            "description": "Of updates, only those that changed one of these fields, separated by commas.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "The latest `items`, newest first, shaped as `create` deliveries.",
+            "description": "The latest `items`, newest first, shaped as deliveries.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5274,11 +5361,39 @@
           "events"
         ],
         "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only these: `create`, `update` and/or `remove`. All when empty."
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Of updates, only those that changed one of these fields (`state_id`, `priority`, …)."
+          },
           "events": {
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "state": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only issues (and comments on issues) in these workflow states, by id or name."
+          },
+          "status": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only projects with these statuses (`backlog`, `planned`, `in_progress`, `completed`,\n`canceled`)."
           },
           "team": {
             "type": [

@@ -37,6 +37,7 @@ pub struct ErrorBody {
         crate::api::update_issue,
         crate::api::add_comment,
         crate::api::move_state,
+        crate::api::me,
         crate::api::delegated,
         crate::api_agent::add_relation,
         crate::api_agent::remove_relation,

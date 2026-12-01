@@ -28,6 +28,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/v1/issues/{id}", get(get_issue).patch(update_issue))
         .route("/api/v1/issues/{id}/comments", post(add_comment))
         .route("/api/v1/issues/{id}/state", post(move_state))
+        .route("/api/v1/me", get(me))
         .route("/api/v1/me/delegated", get(delegated))
         .merge(crate::attachments::routes())
 }
@@ -182,6 +183,8 @@ async fn members(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> 
 pub struct SearchQuery {
     pub workspace: Option<Uuid>,
     pub q: Option<String>,
+    /// Only issues with exactly this title (ignoring case and surrounding spaces).
+    pub title: Option<String>,
     pub state: Option<String>,
     pub assignee: Option<Uuid>,
     pub team: Option<String>,
@@ -255,6 +258,11 @@ async fn search_issues(
             })
         })
         .filter(|r| narrowed(r))
+        .filter(|r| {
+            q.title
+                .as_deref()
+                .is_none_or(|t| r.str("title").trim().eq_ignore_ascii_case(t.trim()))
+        })
         .filter(|r| needle.as_deref().is_none_or(|n| mentions(&v, r, n)))
         .collect();
     hits.sort_by(|a, b| {
@@ -707,6 +715,40 @@ async fn add_comment(
     )
     .await?;
     Ok(Json(json!({ "id": cid })))
+}
+
+/// Who the token acts as and where: what a connection shows ("Ada in Acme") and tests with.
+#[utoipa::path(
+    get, path = "/api/v1/me", operation_id = "whoAmI", tag = "workspace",
+    responses((status = 200, description = "The `user`, the `workspaces` the token may use (one when it is kept to one), its `scopes` and `kind` (`oauth`, `personal` or `agent`).", body = Object))
+)]
+async fn me(State(st): State<AppState>, a: Authed) -> ApiResult<Json<J>> {
+    let user = sqlx::query!(
+        "SELECT id, name, email FROM accounts WHERE id = $1",
+        a.account_id
+    )
+    .fetch_one(&st.pg)
+    .await?;
+    let workspaces = sqlx::query!(
+        r#"SELECT w.workspace_id AS "id!", w.slug AS "slug!", w.name AS "name!"
+           FROM workspaces_index w JOIN workspace_members m ON m.workspace_id = w.workspace_id
+           WHERE m.account_id = $1 AND ($2::uuid IS NULL OR w.workspace_id = $2)
+           ORDER BY w.name"#,
+        a.account_id,
+        a.workspace_lock
+    )
+    .fetch_all(&st.pg)
+    .await?;
+    let workspaces: Vec<J> = workspaces
+        .iter()
+        .map(|w| json!({"id": w.id, "slug": w.slug, "name": w.name}))
+        .collect();
+    Ok(Json(json!({
+        "user": {"id": user.id, "name": user.name, "email": user.email},
+        "workspaces": workspaces,
+        "scopes": a.scopes.to_text().split(' ').filter(|w| !w.is_empty()).collect::<Vec<_>>(),
+        "kind": a.kind,
+    })))
 }
 
 #[utoipa::path(
