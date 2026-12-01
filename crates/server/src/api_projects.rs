@@ -21,7 +21,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 /// `Project.state` values by API name (the same numbers the desktop shows).
-const STATUSES: [(&str, i64); 5] = [
+pub(crate) const STATUSES: [(&str, i64); 5] = [
     ("backlog", 4),
     ("planned", 0),
     ("in_progress", 1),
@@ -108,7 +108,7 @@ pub(crate) fn milestone_op(
     })
 }
 
-fn status_name(state: i64) -> &'static str {
+pub(crate) fn status_name(state: i64) -> &'static str {
     STATUSES
         .iter()
         .find(|s| s.1 == state)

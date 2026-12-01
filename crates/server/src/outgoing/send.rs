@@ -3,6 +3,7 @@
 //! after the last wait.
 //!
 //! Owns: `deliver`, `BACKOFF_MS`. Tables: `webhooks`, `webhook_deliveries`.
+//! A subscription's address that answers 410 Gone ends the subscription.
 //! Not allowed: following a redirect, reading an answer's body, logging a secret.
 use super::address;
 use crate::state::AppState;
@@ -148,6 +149,16 @@ async fn send_to(st: &AppState, id: Uuid, mut due: Vec<Due>, now_ms: i64) -> sql
             continue;
         }
         let result = attempt(st, id, &hook, &d).await;
+        // "Gone" is how a platform says nobody listens any more (REST hooks): a subscription
+        // ends with it, so it neither retries for a day nor counts against the caps. An admin's
+        // webhook is only ever removed by an admin.
+        if subscription && matches!(result, Ok(410)) {
+            sqlx::query("DELETE FROM webhooks WHERE id = $1 AND kind = 'subscription'")
+                .bind(id)
+                .execute(&st.pg)
+                .await?;
+            return Ok(accepted);
+        }
         let ok = matches!(result, Ok(200..=299));
         let outcome = result.map_or_else(|why| why, |status| format!("HTTP {status}"));
         let wait = BACKOFF_MS.get(d.attempts as usize);

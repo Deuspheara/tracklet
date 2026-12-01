@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Which parts of the repository a change touches, so CI runs only their jobs. Prints `name=true|false`
-# lines (server, desktop, web, mobile, deps). Without a usable base, everything is true.
+# lines (server, desktop, web, mobile, deps, connectors). Without a usable base, everything is true.
 # Usage: scripts/ci/changes.sh <base commit>     or, to test the rules: ... --files < list-of-paths
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-server=false desktop=false web=false mobile=false deps=false
-all() { server=true desktop=true web=true mobile=true deps=true; }
+server=false desktop=false web=false mobile=false deps=false connectors=false
+all() { server=true desktop=true web=true mobile=true deps=true connectors=true; }
 if [ "${1:-}" = --files ]; then
   files=$(cat)
 elif [ -n "${1:-}" ] && git cat-file -e "$1^{commit}" 2>/dev/null; then
@@ -20,6 +20,11 @@ while IFS= read -r f; do
   case $f in
     apps/web/openapi.json | assets/* | crates/ui/src/theme.rs | crates/model/src/entities.rs | \
       crates/server/src/web/issues/display.rs | justfile) mobile=true ;;
+  esac
+  # The automation packages, and what they are tested against: the public API and the server.
+  case $f in
+    apps/automations/* | scripts/connectors_test.sh | docs/api/v1.openapi.json | crates/server/* | \
+      migrations/*) connectors=true ;;
   esac
   case $f in
     .github/* | scripts/ci/*) all ;;
@@ -41,4 +46,5 @@ while IFS= read -r f; do
       scripts/qa_sweep.sh) desktop=true ;;
   esac
 done <<<"$files"
-printf '%s=%s\n' server "$server" desktop "$desktop" web "$web" mobile "$mobile" deps "$deps"
+printf '%s=%s\n' server "$server" desktop "$desktop" web "$web" mobile "$mobile" deps "$deps" \
+  connectors "$connectors"
