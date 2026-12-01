@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT workspace_id, on_behalf_of, may_read, may_write, run_id, token_id, tool, input,\n                preview, status, result, problem\n         FROM ai_tool_calls WHERE id = $1",
+  "query": "SELECT workspace_id, on_behalf_of, may_read, may_write, run_id, token_id, grant_id,\n                tool, input, preview, status, result, problem\n         FROM ai_tool_calls WHERE id = $1",
   "describe": {
     "columns": [
       {
@@ -71,6 +71,17 @@
       },
       {
         "ordinal": 6,
+        "name": "grant_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "ai_tool_calls",
+            "name": "grant_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
         "name": "tool",
         "type_info": "Text",
         "origin": {
@@ -81,7 +92,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "input",
         "type_info": "Jsonb",
         "origin": {
@@ -92,7 +103,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "preview",
         "type_info": "Jsonb",
         "origin": {
@@ -103,7 +114,7 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 10,
         "name": "status",
         "type_info": "Text",
         "origin": {
@@ -114,7 +125,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 11,
         "name": "result",
         "type_info": "Jsonb",
         "origin": {
@@ -125,7 +136,7 @@
         }
       },
       {
-        "ordinal": 11,
+        "ordinal": 12,
         "name": "problem",
         "type_info": "Text",
         "origin": {
@@ -148,6 +159,7 @@
       false,
       true,
       true,
+      true,
       false,
       false,
       true,
@@ -156,5 +168,5 @@
       true
     ]
   },
-  "hash": "0a45dabf08eaffa13af26d95a02ef6a3895f12980fb0d83e549cc52aafa7c4e1"
+  "hash": "96e30d6314d97258fca30200a9f63ff94ea99b937d61e1b8263b0f0806dd5a75"
 }
