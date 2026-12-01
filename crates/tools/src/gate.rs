@@ -13,7 +13,7 @@ use uuid::Uuid;
 /// Rows an agent may write without asking.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
-    /// In one run (over MCP: with one key in the window).
+    /// In one run (over MCP: with one key or connected app in the window).
     pub per_run: u32,
     /// For one person in one workspace in the window (an hour).
     pub per_window: u32,

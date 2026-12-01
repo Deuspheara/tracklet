@@ -94,20 +94,25 @@ pub(super) async fn gate(st: &AppState, call: &Call, preview: &Preview) -> Resul
     if still != "proposed" {
         return Ok(());
     }
-    // A run counts all it wrote; a key without a run, what it wrote in the hour.
+    // A run counts all it wrote; a key without a run, what it wrote in the hour. A connected
+    // app is counted by its grant: its tokens are replaced at every refresh.
     let counted = sqlx::query!(
         r#"SELECT
-             coalesce(sum(rows) FILTER (WHERE created_at > now() - interval '1 hour'), 0)
+             coalesce(sum(w.rows) FILTER (WHERE w.created_at > now() - interval '1 hour'), 0)
                  AS "window!",
-             coalesce(sum(rows) FILTER (WHERE
-                 CASE WHEN $3::uuid IS NOT NULL THEN run_id = $3
-                      ELSE token_id = $4 AND created_at > now() - interval '1 hour' END), 0)
+             coalesce(sum(w.rows) FILTER (WHERE
+                 CASE WHEN $3::uuid IS NOT NULL THEN w.run_id = $3
+                      WHEN $5::uuid IS NOT NULL
+                          THEN c.grant_id = $5 AND w.created_at > now() - interval '1 hour'
+                      ELSE w.token_id = $4 AND w.created_at > now() - interval '1 hour' END), 0)
                  AS "run!"
-           FROM ai_writes WHERE workspace_id = $1 AND user_id = $2"#,
+           FROM ai_writes w LEFT JOIN ai_tool_calls c ON c.id = w.call_id
+           WHERE w.workspace_id = $1 AND w.user_id = $2"#,
         call.workspace,
         call.on_behalf_of,
         call.run,
-        call.token
+        call.token,
+        call.app_grant
     )
     .fetch_one(&mut *tx)
     .await?;

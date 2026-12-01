@@ -95,6 +95,8 @@ struct Call {
     grant: Grant,
     run: Option<Uuid>,
     token: Option<Uuid>,
+    /// The connected app (OAuth grant) the call is made by.
+    app_grant: Option<Uuid>,
     tool: String,
     input: J,
     preview: Option<Preview>,
@@ -117,8 +119,8 @@ impl Call {
 
 async fn load(st: &AppState, id: Uuid) -> Result<Call, CallError> {
     let r = sqlx::query!(
-        "SELECT workspace_id, on_behalf_of, may_read, may_write, run_id, token_id, tool, input,
-                preview, status, result, problem
+        "SELECT workspace_id, on_behalf_of, may_read, may_write, run_id, token_id, grant_id,
+                tool, input, preview, status, result, problem
          FROM ai_tool_calls WHERE id = $1",
         id
     )
@@ -135,6 +137,7 @@ async fn load(st: &AppState, id: Uuid) -> Result<Call, CallError> {
         },
         run: r.run_id,
         token: r.token_id,
+        app_grant: r.grant_id,
         tool: r.tool,
         input: r.input,
         preview: r.preview.and_then(|p| serde_json::from_value(p).ok()),

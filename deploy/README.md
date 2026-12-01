@@ -72,7 +72,7 @@ GITHUB_APP_CLIENT_SECRET=<client secret>
 ## Agents
 Agents act through one gate, whichever way they come: each action is previewed, checked against
 the rights of the person it acts for, logged, and can be undone where Tracklet wrote it. Without
-approval an agent changes at most 5 rows in a run (or with one key in an hour) and 20 an hour for
+approval an agent changes at most 5 rows in a run (or with one key or connected app in an hour) and 20 an hour for
 one person; anything that leaves Tracklet, such as a comment on GitHub, always waits. People
 decide in the web app, Settings, **Agent actions**, where admins can also switch agents off or
 require approval for every change.
