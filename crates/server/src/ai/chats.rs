@@ -49,7 +49,8 @@ pub(super) async fn list(
         .collect();
     Ok(Json(json!({
         "chats": chats,
-        "unavailable": runs::unavailable(&st)
+        "unavailable": runs::unavailable_to(&st, a.account_id)
+            .await?
             .or_else(|| (!settings.enabled).then(|| tools::Refusal::Off.words())),
         "limits": settings.listed(&st.cfg.ai_ceilings),
     })))

@@ -14,6 +14,7 @@ use super::budget::{self, Stop};
 use super::calls::{self, CallError, CallState, NewCall};
 use super::limits::Limit;
 use super::model::{self, ModelError, Request};
+use crate::billing;
 use crate::integrations::contract::{CallStep, Turn, agent};
 use crate::integrations::outbox::enqueue;
 use crate::state::AppState;
@@ -68,6 +69,15 @@ pub fn unavailable(st: &AppState) -> Option<&'static str> {
     }
 }
 
+/// Why `account` cannot start a run: the server runs none, or the account's plan includes none.
+pub async fn unavailable_to(st: &AppState, account: Uuid) -> sqlx::Result<Option<&'static str>> {
+    if let Some(why) = unavailable(st) {
+        return Ok(Some(why));
+    }
+    let entitled = billing::agent_runs(st, account).await?;
+    Ok((!entitled).then_some(billing::NOT_ENTITLED))
+}
+
 /// Record a run `by` asked for and have its workflow started. `chat` names the first run of a
 /// conversation of theirs that this one goes on with.
 pub async fn create(
@@ -79,6 +89,9 @@ pub async fn create(
 ) -> Result<Uuid, CallError> {
     if let Some(why) = unavailable(st) {
         return Err(CallError::Conflict(why.into()));
+    }
+    if !billing::agent_runs(st, by).await? {
+        return Err(CallError::Forbidden(billing::NOT_ENTITLED.into()));
     }
     let model = st.cfg.model.as_ref().map(|m| m.model.clone());
     let id = Uuid::now_v7();
@@ -304,6 +317,10 @@ pub async fn model_turn(st: &AppState, run: Uuid) -> Result<Turn, RunError> {
     let settings = super::settings::load(st, r.workspace_id).await?;
     if !settings.enabled {
         return over(End::Failed(tools::Refusal::Off.words())).await;
+    }
+    // Asked before every turn: a run does not go on spending once the plan is gone.
+    if !billing::agent_runs(st, r.created_by).await? {
+        return over(End::Failed(billing::NOT_ENTITLED)).await;
     }
     budget::start_clock(&st.pg, run).await?;
     let used = budget::used(&st.pg, run).await?;

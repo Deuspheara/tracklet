@@ -88,6 +88,23 @@ MCP alike. An admin sets it in Settings, **Agent actions** (or `PUT
 - **Agent runs** started in the web app need Temporal (above) and `ANTHROPIC_API_KEY` in `.env`.
   What a run reads (issues, pull request titles and descriptions) is sent to Anthropic.
 
+**Who may start runs.** Runs spend your `ANTHROPIC_API_KEY`. With `BILLING` unset, every member
+of every workspace can start them, so set it on a server others can sign up to. There is no
+payment provider yet; `mock` stands in for one:
+
+```
+BILLING=mock
+BILLING_MOCK_ACCOUNTS=you@example.com
+```
+
+Only the accounts of those addresses (separated by commas) can then start runs, in any workspace
+they are a member of. Everyone else is told their account has no plan that includes agent runs,
+in the web and desktop apps. The check is also made before every request to the model, so a run
+whose account lost the plan stops. The server applies the list when it starts: after a change,
+`./ctl.sh upgrade` (or restart server and worker). `BILLING=mock` with no address lets nobody
+start a run; anything else that cannot be read stops the server. Agents connected over MCP use
+their owner's own model and are not affected.
+
 **Limits.** An admin sets them per workspace in Settings, **Agent actions** (or `PUT
 /workspaces/{id}/ai/settings`, `limits`, by the names below), up to the maximum you set in
 `.env`. A maximum you leave unset is the default, so a workspace can then only tighten it. Set

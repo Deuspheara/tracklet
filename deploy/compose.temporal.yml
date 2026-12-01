@@ -114,6 +114,9 @@ services:
       AI_MAX_RUN_ROWS: ${AI_MAX_RUN_ROWS:-}
       AI_MAX_HOUR_ROWS: ${AI_MAX_HOUR_ROWS:-}
       AI_MAX_BATCH_ROWS: ${AI_MAX_BATCH_ROWS:-}
+      # Who may start agent runs (README.md, "Who may start runs").
+      BILLING: ${BILLING:-}
+      BILLING_MOCK_ACCOUNTS: ${BILLING_MOCK_ACCOUNTS:-}
     mem_limit: ${WORKER_MEMORY:-256m}
     # `edge` gives the way out to GitHub and the Claude API.
     networks: [edge, backend]
