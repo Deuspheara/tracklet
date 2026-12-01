@@ -269,6 +269,112 @@
         }
       }
     },
+    "/api/web/connected-apps": {
+      "get": {
+        "summary": "The apps you connected, in every workspace, newest first.",
+        "operationId": "listConnectedApps",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConnectedApp"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/connected-apps/{app}": {
+      "delete": {
+        "summary": "Disconnect an app: its tokens and webhook subscriptions end at once.",
+        "operationId": "revokeConnectedApp",
+        "parameters": [
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/connected-apps/{app}/changes": {
+      "get": {
+        "summary": "The latest changes one of your connected apps made, newest first.",
+        "operationId": "listConnectedAppChanges",
+        "parameters": [
+          {
+            "name": "app",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AppChange"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/web/devices": {
       "get": {
         "summary": "Your sessions that have not ended, the latest used first.",
@@ -319,6 +425,133 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/oauth/requests/{request}": {
+      "get": {
+        "summary": "What an app that is connecting asks for, and where it may be connected.",
+        "operationId": "getConsentRequest",
+        "parameters": [
+          {
+            "name": "request",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRequest"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/oauth/requests/{request}/approve": {
+      "post": {
+        "summary": "Connect the app to one workspace: the browser then goes back to it with a code.",
+        "operationId": "approveConsentRequest",
+        "parameters": [
+          {
+            "name": "request",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentDone"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/oauth/requests/{request}/deny": {
+      "post": {
+        "summary": "Refuse the app: the browser goes back to it with the refusal.",
+        "operationId": "denyConsentRequest",
+        "parameters": [
+          {
+            "name": "request",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentDone"
                 }
               }
             }
@@ -3641,6 +3874,35 @@
           }
         }
       },
+      "AppChange": {
+        "type": "object",
+        "description": "One change an app made.",
+        "required": [
+          "model",
+          "model_id",
+          "action",
+          "at"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "`create`, `update`, `delete`, `archive` or `unarchive`."
+          },
+          "at": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Ms since the epoch."
+          },
+          "model": {
+            "type": "string",
+            "description": "What changed: `issue`, `comment`, `project`, …"
+          },
+          "model_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "Archive": {
         "type": "object",
         "description": "Each list newest first.",
@@ -3935,6 +4197,184 @@
             "items": {
               "$ref": "#/components/schemas/Line"
             }
+          }
+        }
+      },
+      "ConnectedApp": {
+        "type": "object",
+        "description": "One app a person connected to one workspace.",
+        "required": [
+          "id",
+          "name",
+          "registration",
+          "kind",
+          "workspace_id",
+          "scopes",
+          "created_at",
+          "changes",
+          "webhooks"
+        ],
+        "properties": {
+          "changes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Changes it made in the last 30 days."
+          },
+          "created_at": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Ms since the epoch."
+          },
+          "domain": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where its codes go (its redirect address's host); absent for an app on a device."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The grant's id: what is revoked."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`automation` (writes like a key) or `assistant` (writes wait for the agent rules)."
+          },
+          "last_used_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "registration": {
+            "type": "string",
+            "description": "`ours`, `metadata` or `dynamic` (unverified)."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "webhooks": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Webhook subscriptions it holds."
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ConsentAnswer": {
+        "type": "object",
+        "required": [
+          "workspace_id"
+        ],
+        "properties": {
+          "scopes": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "No more than asked; absent: what was asked."
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ConsentDone": {
+        "type": "object",
+        "description": "Where to send the browser next.",
+        "required": [
+          "redirect_to"
+        ],
+        "properties": {
+          "redirect_to": {
+            "type": "string"
+          }
+        }
+      },
+      "ConsentRequest": {
+        "type": "object",
+        "description": "What an app asks for, as the consent screen shows it.",
+        "required": [
+          "client_name",
+          "verified",
+          "kind",
+          "scopes",
+          "workspaces"
+        ],
+        "properties": {
+          "client_name": {
+            "type": "string"
+          },
+          "document_host": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The host of the app's metadata document, when it differs from `domain`."
+          },
+          "domain": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the answer goes (the redirect address's host); absent for an app on this device."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`automation` (writes like a key) or `assistant` (its writes follow the agent rules)."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`read`, `comment`, `write`, `webhooks`."
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "Registered by this server or published by the app itself; false for an app that\nregistered itself, which nothing vouches for."
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentWorkspace"
+            }
+          }
+        }
+      },
+      "ConsentWorkspace": {
+        "type": "object",
+        "description": "A workspace an app may be connected to.",
+        "required": [
+          "id",
+          "slug",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
           }
         }
       },

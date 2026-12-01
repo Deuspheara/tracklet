@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { addComment, addRelation, announcePresence, archiveNotification, authOptions, createIssue, createTeam, deleteComment, devSignIn, downloadAttachment, duplicateIssue, editComment, exportIssues, followLink, forgetPush, getActivity, getArchive, getDirectory, getInbox, getInsights, getIssue, getProgress, getPush, getPushPreferences, getSession, getShell, importIssues, layoutDiagram, linesToMarkdown, listChanges, listCycles, listDevices, listIssues, listManyRecords, listProjects, listRecords, listTriage, markdownToLines, markInboxRead, markNotification, type Options, peekLink, placeSubIssue, rankIssue, registerPush, removeRelation, repeatIssue, requestCode, restoreIssue, revokeDevice, rollOverCycle, saveDescription, setPushPreferences, signOut, snoozeNotification, startCycle, toggleReaction, trashIssue, triageIssue, updateIssue, verifyCode, writeRecords } from '../sdk.gen';
-import type { AddCommentData, AddCommentError, AddCommentResponse, AddRelationData, AddRelationError, AddRelationResponse, AnnouncePresenceData, AnnouncePresenceError, AnnouncePresenceResponse, ArchiveNotificationData, ArchiveNotificationError, ArchiveNotificationResponse, AuthOptionsData, AuthOptionsResponse, CreateIssueData, CreateIssueError, CreateIssueResponse, CreateTeamData, CreateTeamError, CreateTeamResponse, DeleteCommentData, DeleteCommentError, DeleteCommentResponse, DevSignInData, DevSignInError, DevSignInResponse, DownloadAttachmentData, DownloadAttachmentError, DuplicateIssueData, DuplicateIssueError, DuplicateIssueResponse, EditCommentData, EditCommentError, EditCommentResponse, ExportIssuesData, ExportIssuesError, ExportIssuesResponse, FollowLinkData, FollowLinkError, FollowLinkResponse, ForgetPushData, ForgetPushError, ForgetPushResponse, GetActivityData, GetActivityError, GetActivityResponse, GetArchiveData, GetArchiveError, GetArchiveResponse, GetDirectoryData, GetDirectoryError, GetDirectoryResponse, GetInboxData, GetInboxError, GetInboxResponse, GetInsightsData, GetInsightsError, GetInsightsResponse, GetIssueData, GetIssueError, GetIssueResponse, GetProgressData, GetProgressError, GetProgressResponse, GetPushData, GetPushError, GetPushPreferencesData, GetPushPreferencesError, GetPushPreferencesResponse, GetPushResponse, GetSessionData, GetSessionError, GetSessionResponse, GetShellData, GetShellError, GetShellResponse, ImportIssuesData, ImportIssuesError, ImportIssuesResponse, LayoutDiagramData, LayoutDiagramError, LayoutDiagramResponse, LinesToMarkdownData, LinesToMarkdownError, LinesToMarkdownResponse, ListChangesData, ListChangesError, ListChangesResponse, ListCyclesData, ListCyclesError, ListCyclesResponse, ListDevicesData, ListDevicesError, ListDevicesResponse, ListIssuesData, ListIssuesError, ListIssuesResponse, ListManyRecordsData, ListManyRecordsError, ListManyRecordsResponse, ListProjectsData, ListProjectsError, ListProjectsResponse, ListRecordsData, ListRecordsError, ListRecordsResponse, ListTriageData, ListTriageError, ListTriageResponse, MarkdownToLinesData, MarkdownToLinesError, MarkdownToLinesResponse, MarkInboxReadData, MarkInboxReadError, MarkInboxReadResponse, MarkNotificationData, MarkNotificationError, MarkNotificationResponse, PeekLinkData, PeekLinkError, PeekLinkResponse, PlaceSubIssueData, PlaceSubIssueError, PlaceSubIssueResponse, RankIssueData, RankIssueError, RankIssueResponse, RegisterPushData, RegisterPushError, RegisterPushResponse, RemoveRelationData, RemoveRelationError, RemoveRelationResponse, RepeatIssueData, RepeatIssueError, RepeatIssueResponse, RequestCodeData, RequestCodeError, RequestCodeResponse, RestoreIssueData, RestoreIssueError, RestoreIssueResponse, RevokeDeviceData, RevokeDeviceError, RevokeDeviceResponse, RollOverCycleData, RollOverCycleError, RollOverCycleResponse, SaveDescriptionData, SaveDescriptionError, SaveDescriptionResponse, SetPushPreferencesData, SetPushPreferencesError, SetPushPreferencesResponse, SignOutData, SignOutError, SignOutResponse, SnoozeNotificationData, SnoozeNotificationError, SnoozeNotificationResponse, StartCycleData, StartCycleError, StartCycleResponse, ToggleReactionData, ToggleReactionError, ToggleReactionResponse, TrashIssueData, TrashIssueError, TrashIssueResponse, TriageIssueData, TriageIssueError, TriageIssueResponse, UpdateIssueData, UpdateIssueError, UpdateIssueResponse, VerifyCodeData, VerifyCodeError, VerifyCodeResponse, WriteRecordsData, WriteRecordsError, WriteRecordsResponse } from '../types.gen';
+import { addComment, addRelation, announcePresence, approveConsentRequest, archiveNotification, authOptions, createIssue, createTeam, deleteComment, denyConsentRequest, devSignIn, downloadAttachment, duplicateIssue, editComment, exportIssues, followLink, forgetPush, getActivity, getArchive, getConsentRequest, getDirectory, getInbox, getInsights, getIssue, getProgress, getPush, getPushPreferences, getSession, getShell, importIssues, layoutDiagram, linesToMarkdown, listChanges, listConnectedAppChanges, listConnectedApps, listCycles, listDevices, listIssues, listManyRecords, listProjects, listRecords, listTriage, markdownToLines, markInboxRead, markNotification, type Options, peekLink, placeSubIssue, rankIssue, registerPush, removeRelation, repeatIssue, requestCode, restoreIssue, revokeConnectedApp, revokeDevice, rollOverCycle, saveDescription, setPushPreferences, signOut, snoozeNotification, startCycle, toggleReaction, trashIssue, triageIssue, updateIssue, verifyCode, writeRecords } from '../sdk.gen';
+import type { AddCommentData, AddCommentError, AddCommentResponse, AddRelationData, AddRelationError, AddRelationResponse, AnnouncePresenceData, AnnouncePresenceError, AnnouncePresenceResponse, ApproveConsentRequestData, ApproveConsentRequestError, ApproveConsentRequestResponse, ArchiveNotificationData, ArchiveNotificationError, ArchiveNotificationResponse, AuthOptionsData, AuthOptionsResponse, CreateIssueData, CreateIssueError, CreateIssueResponse, CreateTeamData, CreateTeamError, CreateTeamResponse, DeleteCommentData, DeleteCommentError, DeleteCommentResponse, DenyConsentRequestData, DenyConsentRequestError, DenyConsentRequestResponse, DevSignInData, DevSignInError, DevSignInResponse, DownloadAttachmentData, DownloadAttachmentError, DuplicateIssueData, DuplicateIssueError, DuplicateIssueResponse, EditCommentData, EditCommentError, EditCommentResponse, ExportIssuesData, ExportIssuesError, ExportIssuesResponse, FollowLinkData, FollowLinkError, FollowLinkResponse, ForgetPushData, ForgetPushError, ForgetPushResponse, GetActivityData, GetActivityError, GetActivityResponse, GetArchiveData, GetArchiveError, GetArchiveResponse, GetConsentRequestData, GetConsentRequestError, GetConsentRequestResponse, GetDirectoryData, GetDirectoryError, GetDirectoryResponse, GetInboxData, GetInboxError, GetInboxResponse, GetInsightsData, GetInsightsError, GetInsightsResponse, GetIssueData, GetIssueError, GetIssueResponse, GetProgressData, GetProgressError, GetProgressResponse, GetPushData, GetPushError, GetPushPreferencesData, GetPushPreferencesError, GetPushPreferencesResponse, GetPushResponse, GetSessionData, GetSessionError, GetSessionResponse, GetShellData, GetShellError, GetShellResponse, ImportIssuesData, ImportIssuesError, ImportIssuesResponse, LayoutDiagramData, LayoutDiagramError, LayoutDiagramResponse, LinesToMarkdownData, LinesToMarkdownError, LinesToMarkdownResponse, ListChangesData, ListChangesError, ListChangesResponse, ListConnectedAppChangesData, ListConnectedAppChangesError, ListConnectedAppChangesResponse, ListConnectedAppsData, ListConnectedAppsError, ListConnectedAppsResponse, ListCyclesData, ListCyclesError, ListCyclesResponse, ListDevicesData, ListDevicesError, ListDevicesResponse, ListIssuesData, ListIssuesError, ListIssuesResponse, ListManyRecordsData, ListManyRecordsError, ListManyRecordsResponse, ListProjectsData, ListProjectsError, ListProjectsResponse, ListRecordsData, ListRecordsError, ListRecordsResponse, ListTriageData, ListTriageError, ListTriageResponse, MarkdownToLinesData, MarkdownToLinesError, MarkdownToLinesResponse, MarkInboxReadData, MarkInboxReadError, MarkInboxReadResponse, MarkNotificationData, MarkNotificationError, MarkNotificationResponse, PeekLinkData, PeekLinkError, PeekLinkResponse, PlaceSubIssueData, PlaceSubIssueError, PlaceSubIssueResponse, RankIssueData, RankIssueError, RankIssueResponse, RegisterPushData, RegisterPushError, RegisterPushResponse, RemoveRelationData, RemoveRelationError, RemoveRelationResponse, RepeatIssueData, RepeatIssueError, RepeatIssueResponse, RequestCodeData, RequestCodeError, RequestCodeResponse, RestoreIssueData, RestoreIssueError, RestoreIssueResponse, RevokeConnectedAppData, RevokeConnectedAppError, RevokeConnectedAppResponse, RevokeDeviceData, RevokeDeviceError, RevokeDeviceResponse, RollOverCycleData, RollOverCycleError, RollOverCycleResponse, SaveDescriptionData, SaveDescriptionError, SaveDescriptionResponse, SetPushPreferencesData, SetPushPreferencesError, SetPushPreferencesResponse, SignOutData, SignOutError, SignOutResponse, SnoozeNotificationData, SnoozeNotificationError, SnoozeNotificationResponse, StartCycleData, StartCycleError, StartCycleResponse, ToggleReactionData, ToggleReactionError, ToggleReactionResponse, TrashIssueData, TrashIssueError, TrashIssueResponse, TriageIssueData, TriageIssueError, TriageIssueResponse, UpdateIssueData, UpdateIssueError, UpdateIssueResponse, VerifyCodeData, VerifyCodeError, VerifyCodeResponse, WriteRecordsData, WriteRecordsError, WriteRecordsResponse } from '../types.gen';
 
 /**
  * Development shortcut (`DEV_AUTH=1`): sign in without email.
@@ -159,6 +159,59 @@ export const verifyCodeMutation = (options?: Partial<Options<VerifyCodeData>>): 
     return mutationOptions;
 };
 
+export const listConnectedAppsQueryKey = (options?: Options<ListConnectedAppsData>) => createQueryKey('listConnectedApps', options);
+
+/**
+ * The apps you connected, in every workspace, newest first.
+ */
+export const listConnectedAppsOptions = (options?: Options<ListConnectedAppsData>) => queryOptions<ListConnectedAppsResponse, ListConnectedAppsError, ListConnectedAppsResponse, ReturnType<typeof listConnectedAppsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listConnectedApps({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listConnectedAppsQueryKey(options)
+});
+
+/**
+ * Disconnect an app: its tokens and webhook subscriptions end at once.
+ */
+export const revokeConnectedAppMutation = (options?: Partial<Options<RevokeConnectedAppData>>): UseMutationOptions<RevokeConnectedAppResponse, RevokeConnectedAppError, Options<RevokeConnectedAppData>> => {
+    const mutationOptions: UseMutationOptions<RevokeConnectedAppResponse, RevokeConnectedAppError, Options<RevokeConnectedAppData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await revokeConnectedApp({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listConnectedAppChangesQueryKey = (options: Options<ListConnectedAppChangesData>) => createQueryKey('listConnectedAppChanges', options);
+
+/**
+ * The latest changes one of your connected apps made, newest first.
+ */
+export const listConnectedAppChangesOptions = (options: Options<ListConnectedAppChangesData>) => queryOptions<ListConnectedAppChangesResponse, ListConnectedAppChangesError, ListConnectedAppChangesResponse, ReturnType<typeof listConnectedAppChangesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listConnectedAppChanges({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listConnectedAppChangesQueryKey(options)
+});
+
 export const listDevicesQueryKey = (options?: Options<ListDevicesData>) => createQueryKey('listDevices', options);
 
 /**
@@ -184,6 +237,58 @@ export const revokeDeviceMutation = (options?: Partial<Options<RevokeDeviceData>
     const mutationOptions: UseMutationOptions<RevokeDeviceResponse, RevokeDeviceError, Options<RevokeDeviceData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await revokeDevice({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getConsentRequestQueryKey = (options: Options<GetConsentRequestData>) => createQueryKey('getConsentRequest', options);
+
+/**
+ * What an app that is connecting asks for, and where it may be connected.
+ */
+export const getConsentRequestOptions = (options: Options<GetConsentRequestData>) => queryOptions<GetConsentRequestResponse, GetConsentRequestError, GetConsentRequestResponse, ReturnType<typeof getConsentRequestQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getConsentRequest({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getConsentRequestQueryKey(options)
+});
+
+/**
+ * Connect the app to one workspace: the browser then goes back to it with a code.
+ */
+export const approveConsentRequestMutation = (options?: Partial<Options<ApproveConsentRequestData>>): UseMutationOptions<ApproveConsentRequestResponse, ApproveConsentRequestError, Options<ApproveConsentRequestData>> => {
+    const mutationOptions: UseMutationOptions<ApproveConsentRequestResponse, ApproveConsentRequestError, Options<ApproveConsentRequestData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await approveConsentRequest({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Refuse the app: the browser goes back to it with the refusal.
+ */
+export const denyConsentRequestMutation = (options?: Partial<Options<DenyConsentRequestData>>): UseMutationOptions<DenyConsentRequestResponse, DenyConsentRequestError, Options<DenyConsentRequestData>> => {
+    const mutationOptions: UseMutationOptions<DenyConsentRequestResponse, DenyConsentRequestError, Options<DenyConsentRequestData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await denyConsentRequest({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

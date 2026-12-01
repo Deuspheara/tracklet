@@ -228,7 +228,8 @@ async fn by_refresh(
     let mut tx = st.pg.begin().await.map_err(OAuthError::internal)?;
     let found: Option<(Uuid, Uuid, String, bool, bool, bool)> = sqlx::query_as(
         "SELECT r.grant_id, r.family_id, g.client_id, r.used_at IS NOT NULL,
-                r.used_at > now() - make_interval(secs => $2), r.expires_at > now()
+                coalesce(r.used_at > now() - make_interval(secs => $2), false),
+                r.expires_at > now()
          FROM oauth_refresh r JOIN oauth_grants g ON g.id = r.grant_id
          WHERE r.token_hash = $1 FOR UPDATE OF r",
     )

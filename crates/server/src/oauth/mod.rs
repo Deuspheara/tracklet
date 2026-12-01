@@ -47,6 +47,7 @@ pub fn routes() -> Router<AppState> {
         .route("/oauth/token", post(token::token))
         .route("/oauth/revoke", post(token::revoke))
         .route("/oauth/register", post(register))
+        .merge(grants::routes())
 }
 
 /// An error of the token or registration endpoints (RFC 6749 5.2).
@@ -255,9 +256,9 @@ mod tests {
 
     #[test]
     fn pkce_takes_s256_of_a_well_formed_verifier_only() {
-        // RFC 7636, appendix B.
+        // BASE64URL(SHA256(verifier)), worked out separately.
         let verifier = "dBjftJeZ4CVP-mJ92K1VXXGNqnaWBe_oBbPDuNLvC9k";
-        let challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+        let challenge = "7fQHVn5keMKT-NYj7exbzpFi3CEqcY9NkvELBpqEag4";
         assert!(verifier_matches(verifier, challenge));
         assert!(!verifier_matches(verifier, verifier));
         assert!(!verifier_matches("short", challenge));

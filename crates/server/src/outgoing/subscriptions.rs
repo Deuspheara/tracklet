@@ -1,0 +1,296 @@
+//! REST hooks of the public API (ADR 0027): a member whose key or connected app holds the
+//! `webhooks` scope subscribes an address to issue, comment or project events, delivered with
+//! the member's own view; and the polling lists whose items have the same shape as a delivery.
+//!
+//! Owns: `GET|POST /api/v1/webhooks`, `DELETE /api/v1/webhooks/{id}`,
+//! `GET /api/v1/triggers/{event}`. Tables: `webhooks` (kind `subscription`).
+//! Not allowed: seeing or removing another key's or app's subscriptions; a private address
+//! unless the server allows them and the subscriber administers the workspace.
+use super::admin::{checked_events, server_key};
+use super::{EVENTS, address, secret_of};
+use crate::api::{Ws, resolve_ws, view};
+use crate::change_origins::Origin;
+use crate::error::*;
+use crate::github::secret;
+use crate::state::{AppState, Authed};
+use axum::{
+    Json, Router,
+    extract::{Path, Query, State},
+    routing::{delete, get},
+};
+use model::*;
+use serde::Deserialize;
+use serde_json::{Value as J, json};
+use sqlx::Row as _;
+use sync_server::{Scope, Store};
+use uuid::Uuid;
+
+/// Most subscriptions one key or app holds.
+const PER_OWNER: i64 = 25;
+/// Most subscriptions one person holds in a workspace.
+const PER_PERSON: i64 = 100;
+/// Most subscriptions in a workspace.
+const PER_WORKSPACE: i64 = 500;
+/// Items a polling list answers.
+const LATEST: usize = 50;
+
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/api/v1/webhooks", get(list).post(subscribe))
+        .route("/api/v1/webhooks/{id}", delete(unsubscribe))
+        .route("/api/v1/triggers/{event}", get(latest))
+}
+
+/// What owns a subscription made with `a`: its app, or else its key.
+fn owner_of(a: &Authed) -> ApiResult<Origin> {
+    if let Some(g) = a.oauth_grant() {
+        return Ok(Origin::Grant(g.id));
+    }
+    if a.kind == "personal" || a.kind == "agent" {
+        return Ok(Origin::Key(a.token_id));
+    }
+    Err(ApiError::forbidden(
+        "subscribe with an API key or a connected app",
+    ))
+}
+
+fn needs_scope(a: &Authed) -> ApiResult<()> {
+    if !a.scopes.has(Scope::Webhooks) {
+        return Err(ApiError::forbidden("the `webhooks` scope is required"));
+    }
+    Ok(())
+}
+
+fn split(o: Origin) -> (Option<Uuid>, Option<Uuid>) {
+    match o {
+        Origin::Grant(g) => (Some(g), None),
+        Origin::Key(k) => (None, Some(k)),
+    }
+}
+
+#[derive(Deserialize)]
+struct New {
+    #[serde(alias = "target_url")]
+    url: String,
+    events: Vec<String>,
+    /// Only the issues (and their comments) of this team.
+    #[serde(default)]
+    team: Option<Uuid>,
+    #[serde(default)]
+    workspace: Option<Uuid>,
+}
+
+/// `POST /api/v1/webhooks`: subscribe an address. It hears of changes made from now on.
+async fn subscribe(
+    State(st): State<AppState>,
+    a: Authed,
+    Json(new): Json<New>,
+) -> ApiResult<Json<J>> {
+    needs_scope(&a)?;
+    let owner = owner_of(&a)?;
+    let ws = resolve_ws(
+        &a,
+        &Ws {
+            workspace: new.workspace,
+        },
+    )?;
+    let ctx = st.ctx_for(&a, ws).await?;
+    let key = server_key(&st)?;
+    let role = st.engine.principal(&ctx).await?.role.unwrap_or(0);
+    let private_ok = st.cfg.webhook_allow_private && role >= ROLE_ADMIN;
+    let url = address::check(new.url.trim(), private_ok).map_err(ApiError::bad)?;
+    let events = checked_events(&new.events)?;
+    if let Some(team) = new.team {
+        let seen = view(&st, &ctx).await?;
+        seen.get(ModelKind::Team, team)
+            .ok_or_else(|| ApiError::bad("no such team"))?;
+    }
+    let (grant, token) = split(owner);
+    let counts = sqlx::query(
+        "SELECT
+             count(*) FILTER (WHERE grant_id IS NOT DISTINCT FROM $2 AND token_id IS NOT DISTINCT FROM $3) AS own,
+             count(*) FILTER (WHERE created_by = $4) AS person,
+             count(*) AS everyone
+         FROM webhooks WHERE workspace_id = $1 AND kind = 'subscription'",
+    )
+    .bind(ws)
+    .bind(grant)
+    .bind(token)
+    .bind(a.account_id)
+    .fetch_one(&st.pg)
+    .await?;
+    let full = counts.get::<i64, _>("own") >= PER_OWNER
+        || counts.get::<i64, _>("person") >= PER_PERSON
+        || counts.get::<i64, _>("everyone") >= PER_WORKSPACE;
+    if full {
+        return Err(ApiError::bad(format!(
+            "at most {PER_OWNER} subscriptions per key or app, {PER_PERSON} per person and \
+             {PER_WORKSPACE} per workspace"
+        )));
+    }
+    let (id, salt) = (Uuid::now_v7(), secret::new_salt());
+    let from = st
+        .store
+        .last_sync_id(ws)
+        .await
+        .map_err(ApiError::internal)?;
+    let created = st.engine.clock.now_ms();
+    sqlx::query(
+        "INSERT INTO webhooks
+             (id, workspace_id, url, events, secret_salt, created_by, created_at, cursor, kind,
+              grant_id, token_id, team_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'subscription', $9, $10, $11)",
+    )
+    .bind(id)
+    .bind(ws)
+    .bind(url.as_str())
+    .bind(&events)
+    .bind(&salt)
+    .bind(a.account_id)
+    .bind(created)
+    .bind(from)
+    .bind(grant)
+    .bind(token)
+    .bind(new.team)
+    .execute(&st.pg)
+    .await?;
+    Ok(Json(json!({
+        "id": id,
+        "url": url.as_str(),
+        "events": events,
+        "team": new.team,
+        "workspace_id": ws,
+        "created_at": created,
+        "secret": secret_of(key, ws, id, &salt),
+    })))
+}
+
+/// `GET /api/v1/webhooks`: this key's or app's subscriptions.
+async fn list(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> ApiResult<Json<J>> {
+    needs_scope(&a)?;
+    let (grant, token) = split(owner_of(&a)?);
+    let ws = resolve_ws(&a, &q)?;
+    st.ctx_for(&a, ws).await?;
+    let rows = sqlx::query(
+        "SELECT id, url, events, team_id, created_at FROM webhooks
+         WHERE workspace_id = $1 AND kind = 'subscription'
+           AND grant_id IS NOT DISTINCT FROM $2 AND token_id IS NOT DISTINCT FROM $3
+         ORDER BY created_at, id",
+    )
+    .bind(ws)
+    .bind(grant)
+    .bind(token)
+    .fetch_all(&st.pg)
+    .await?;
+    let hooks: Vec<J> = rows
+        .iter()
+        .map(|r| {
+            json!({
+                "id": r.get::<Uuid, _>("id"),
+                "url": r.get::<String, _>("url"),
+                "events": r.get::<Vec<String>, _>("events"),
+                "team": r.get::<Option<Uuid>, _>("team_id"),
+                "created_at": r.get::<i64, _>("created_at"),
+            })
+        })
+        .collect();
+    Ok(Json(json!({ "webhooks": hooks })))
+}
+
+/// `DELETE /api/v1/webhooks/{id}`: one of this key's or app's subscriptions.
+async fn unsubscribe(
+    State(st): State<AppState>,
+    a: Authed,
+    Path(id): Path<Uuid>,
+) -> ApiResult<Json<J>> {
+    needs_scope(&a)?;
+    let (grant, token) = split(owner_of(&a)?);
+    let gone = sqlx::query(
+        "DELETE FROM webhooks WHERE id = $1 AND kind = 'subscription'
+           AND grant_id IS NOT DISTINCT FROM $2 AND token_id IS NOT DISTINCT FROM $3",
+    )
+    .bind(id)
+    .bind(grant)
+    .bind(token)
+    .execute(&st.pg)
+    .await?;
+    if gone.rows_affected() == 0 {
+        return Err(ApiError::not_found("no such webhook"));
+    }
+    Ok(Json(json!({ "deleted": true })))
+}
+
+#[derive(Deserialize)]
+struct Latest {
+    #[serde(default)]
+    workspace: Option<Uuid>,
+    #[serde(default)]
+    team: Option<Uuid>,
+}
+
+/// `GET /api/v1/triggers/{event}`: the latest issues, comments or projects as `create`
+/// deliveries of a subscription would carry them, newest first: what a platform polls, or shows
+/// as a sample, when it cannot be called.
+async fn latest(
+    State(st): State<AppState>,
+    a: Authed,
+    Path(event): Path<String>,
+    Query(q): Query<Latest>,
+) -> ApiResult<Json<J>> {
+    let kind = EVENTS
+        .into_iter()
+        .find(|e| *e == event)
+        .ok_or_else(|| ApiError::not_found("no such event: issue, comment or project"))?;
+    let ws = resolve_ws(
+        &a,
+        &Ws {
+            workspace: q.workspace,
+        },
+    )?;
+    let ctx = st.ctx_for(&a, ws).await?;
+    let seen = view(&st, &ctx).await?;
+    let model = match kind {
+        "issue" => ModelKind::Issue,
+        "comment" => ModelKind::Comment,
+        _ => ModelKind::Project,
+    };
+    let in_team = |r: &Row| match (q.team, model) {
+        (None, _) => true,
+        (Some(t), ModelKind::Issue) => r.id_field("team_id") == Some(t),
+        (Some(t), ModelKind::Comment) => r
+            .id_field("issue_id")
+            .and_then(|i| seen.get(ModelKind::Issue, i))
+            .is_some_and(|i| i.id_field("team_id") == Some(t)),
+        (Some(_), _) => true,
+    };
+    let mut rows: Vec<&Row> = seen
+        .of(model)
+        .filter(|r| {
+            r.get("archived_at")
+                .is_none_or(|v| matches!(v, Value::Null))
+        })
+        .filter(|r| in_team(r))
+        .collect();
+    rows.sort_by_key(|r| std::cmp::Reverse((r.int("created_at"), r.id)));
+    let items: Vec<J> = rows
+        .into_iter()
+        .take(LATEST)
+        .filter_map(|r| {
+            let data = super::events::data(&seen, model, r.id)?;
+            Some(json!({
+                "id": r.id,
+                "version": super::queue::VERSION,
+                "event": kind,
+                "action": "create",
+                "workspace_id": ws,
+                "sync_id": null,
+                "actor_id": r.id_field("creator_id").or(r.id_field("author_id")),
+                "origin": null,
+                "created_at": r.int("created_at"),
+                "changed": [],
+                "data": data,
+            }))
+        })
+        .collect();
+    Ok(Json(json!({ "items": items })))
+}

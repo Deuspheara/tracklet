@@ -59,7 +59,8 @@ not by each route:
 Everything else answers 403 to an OAuth token: the WebSocket and `/sync/*`, creating workspaces,
 accepting or sending invitations, agents and keys, the admin routes, attachments, `/api/web`.
 So no grant can mint a credential that outlives it, and an assistant cannot write around the gate.
-A test walks every route of the router with each kind.
+Tests check the rule for each kind on the routes that mint credentials, the WebSocket, the admin
+routes and writes (`state.rs`, `tests/oauth.rs`).
 
 - **Refresh rotation in families.** A code starts a family; each refresh claims the old token
   atomically (`UPDATE … SET used_at = now() WHERE hash = $1 AND used_at IS NULL RETURNING`),

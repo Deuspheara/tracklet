@@ -312,7 +312,12 @@ async fn fetch_document(st: &AppState, id: &str) -> Result<(String, Vec<String>)
         }
         body.extend_from_slice(&chunk);
     }
-    let doc: Document = serde_json::from_slice(&body).map_err(|_| ())?;
+    check_document(id, &body)
+}
+
+/// The name and redirect addresses of the metadata document `body` fetched from `id`.
+fn check_document(id: &str, body: &[u8]) -> Result<(String, Vec<String>), ()> {
+    let doc: Document = serde_json::from_slice(body).map_err(|_| ())?;
     // Byte for byte: the document must say it is the client at this address.
     let public = doc
         .token_endpoint_auth_method
@@ -473,6 +478,37 @@ mod tests {
         );
         assert_eq!(shown_domain("http://127.0.0.1:4000/cb"), None);
         assert_eq!(shown_domain("com.example.app:/cb"), None);
+    }
+
+    #[test]
+    fn a_document_must_name_itself_and_be_public() {
+        let id = "https://app.example/oauth/client.json";
+        let doc = |j: serde_json::Value| check_document(id, j.to_string().as_bytes());
+        let good = doc(serde_json::json!({
+            "client_id": id, "client_name": "App\u{0007} name",
+            "redirect_uris": ["https://app.example/cb"],
+        }));
+        assert_eq!(
+            good,
+            Ok((
+                "App name".to_string(),
+                vec!["https://app.example/cb".to_string()]
+            ))
+        );
+        let unnamed =
+            doc(serde_json::json!({"client_id": id, "redirect_uris": ["http://127.0.0.1/cb"]}));
+        assert_eq!(unnamed.unwrap().0, "app.example");
+        for bad in [
+            serde_json::json!({"client_id": "https://other.example/c.json", "redirect_uris": ["https://a.example/cb"]}),
+            serde_json::json!({"client_id": format!("{id}/"), "redirect_uris": ["https://a.example/cb"]}),
+            serde_json::json!({"client_id": id, "redirect_uris": []}),
+            serde_json::json!({"client_id": id, "redirect_uris": ["javascript:x"]}),
+            serde_json::json!({"client_id": id, "redirect_uris": ["https://a.example/cb"],
+                "token_endpoint_auth_method": "private_key_jwt"}),
+        ] {
+            assert!(doc(bad.clone()).is_err(), "{bad}");
+        }
+        assert!(check_document(id, b"not json").is_err());
     }
 
     #[test]

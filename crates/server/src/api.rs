@@ -21,6 +21,7 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/v1/teams", get(teams))
         .route("/api/v1/labels", get(labels))
+        .route("/api/v1/members", get(members))
         .route("/api/v1/issues", get(search_issues).post(create_issue))
         .route("/api/v1/issues/{id}", get(get_issue).patch(update_issue))
         .route("/api/v1/issues/{id}/comments", post(add_comment))
@@ -135,6 +136,23 @@ async fn labels(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> A
     let v = view(&st, &ctx).await?;
     let out: Vec<J> = v.of(ModelKind::Label).map(|l| json!({"id": l.id, "name": l.str("name"), "color": l.str("color"), "team_id": l.id_field("team_id")})).collect();
     Ok(Json(json!({ "labels": out })))
+}
+
+/// The workspace's members (people and agents) the caller can see: to choose an assignee.
+async fn members(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> ApiResult<Json<J>> {
+    let ctx = st.ctx_for(&a, resolve_ws(&a, &q)?).await?;
+    let v = view(&st, &ctx).await?;
+    let mut out: Vec<J> = v
+        .of(ModelKind::User)
+        .map(|u| {
+            json!({
+                "id": u.id, "name": u.str("name"), "email": u.str("email"),
+                "is_agent": u.int("kind") == USER_AGENT,
+            })
+        })
+        .collect();
+    out.sort_by(|x, y| x["name"].as_str().cmp(&y["name"].as_str()));
+    Ok(Json(json!({ "members": out })))
 }
 
 #[derive(Deserialize, Default)]

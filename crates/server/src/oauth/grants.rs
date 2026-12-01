@@ -167,3 +167,42 @@ pub async fn changes(
             .collect(),
     ))
 }
+
+/// The desktop app's routes (sessions only): `GET /me/connected-apps`,
+/// `DELETE /me/connected-apps/{id}`.
+pub fn routes() -> axum::Router<AppState> {
+    use axum::routing::{delete, get};
+    axum::Router::new()
+        .route("/me/connected-apps", get(list_mine))
+        .route("/me/connected-apps/{id}", delete(revoke_mine))
+}
+
+fn signed_in(a: &crate::state::Authed) -> crate::error::ApiResult<()> {
+    if a.kind != "session" {
+        return Err(crate::error::ApiError::forbidden(
+            "sign in to manage connected apps",
+        ));
+    }
+    Ok(())
+}
+
+async fn list_mine(
+    axum::extract::State(st): axum::extract::State<AppState>,
+    a: crate::state::Authed,
+) -> crate::error::ApiResult<axum::Json<serde_json::Value>> {
+    signed_in(&a)?;
+    let apps = list(&st, a.account_id, a.workspace_lock).await?;
+    Ok(axum::Json(serde_json::json!({ "apps": apps })))
+}
+
+async fn revoke_mine(
+    axum::extract::State(st): axum::extract::State<AppState>,
+    a: crate::state::Authed,
+    axum::extract::Path(id): axum::extract::Path<Uuid>,
+) -> crate::error::ApiResult<axum::Json<serde_json::Value>> {
+    signed_in(&a)?;
+    if !super::revoke_grant(&st, a.account_id, id).await? {
+        return Err(crate::error::ApiError::not_found("no such app"));
+    }
+    Ok(axum::Json(serde_json::json!({ "revoked": true })))
+}
