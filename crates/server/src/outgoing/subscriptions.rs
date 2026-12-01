@@ -72,6 +72,32 @@ fn split(o: Origin) -> (Option<Uuid>, Option<Uuid>) {
     }
 }
 
+/// A list of words, or one string of words separated by commas: what a no-code tool sends for a
+/// field that may hold several values and may be empty.
+#[derive(Deserialize, ToSchema, Default)]
+#[serde(untagged)]
+enum Words {
+    #[default]
+    None,
+    One(String),
+    Many(Vec<String>),
+}
+
+impl Words {
+    fn list(&self) -> Vec<String> {
+        match self {
+            Words::None => vec![],
+            Words::One(s) => s
+                .split(',')
+                .map(str::trim)
+                .filter(|w| !w.is_empty())
+                .map(str::to_string)
+                .collect(),
+            Words::Many(v) => v.clone(),
+        }
+    }
+}
+
 #[derive(Deserialize, ToSchema)]
 #[schema(as = NewWebhook)]
 struct New {
@@ -81,19 +107,20 @@ struct New {
     /// Only the issues (and their comments) of this team.
     #[serde(default)]
     team: Option<Uuid>,
-    /// Only these: `create`, `update` and/or `remove`. All when empty.
+    /// Only these: `create`, `update` and/or `remove`. All when empty. A list, or words
+    /// separated by commas.
     #[serde(default)]
-    actions: Vec<String>,
+    actions: Words,
     /// Only issues (and comments on issues) in these workflow states, by id or name.
     #[serde(default)]
-    state: Vec<String>,
+    state: Words,
     /// Only projects with these statuses (`backlog`, `planned`, `in_progress`, `completed`,
     /// `canceled`).
     #[serde(default)]
-    status: Vec<String>,
+    status: Words,
     /// Of updates, only those that changed one of these fields (`state_id`, `priority`, …).
     #[serde(default)]
-    changed: Vec<String>,
+    changed: Words,
     #[serde(default)]
     workspace: Option<Uuid>,
 }
@@ -134,10 +161,10 @@ async fn subscribe(
         &seen,
         &events,
         new.team,
-        &new.actions,
-        &new.state,
-        &new.status,
-        &new.changed,
+        &new.actions.list(),
+        &new.state.list(),
+        &new.status.list(),
+        &new.changed.list(),
     )?;
     let (grant, token) = split(owner);
     let counts = sqlx::query(

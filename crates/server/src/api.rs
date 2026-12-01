@@ -23,6 +23,7 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/v1/teams", get(teams))
         .route("/api/v1/labels", get(labels))
+        .route("/api/v1/statuses", get(statuses))
         .route("/api/v1/members", get(members))
         .route("/api/v1/issues", get(search_issues).post(create_issue))
         .route("/api/v1/issues/{id}", get(get_issue).patch(update_issue))
@@ -140,6 +141,49 @@ async fn teams(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> Ap
         })
         .collect();
     Ok(Json(json!({ "teams": out })))
+}
+
+/// The workflow statuses by name, each once however many teams have it: a name means that status
+/// in every team, so a form can offer one list whatever the team.
+#[utoipa::path(
+    get, path = "/api/v1/statuses", operation_id = "listStatuses", tag = "workspace",
+    params(Ws),
+    responses((status = 200, description = "`statuses`: each name once, with its `kind` and the `teams` (keys) that have it, in the order of the first team that has it.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody))
+)]
+async fn statuses(
+    State(st): State<AppState>,
+    a: Authed,
+    Query(q): Query<Ws>,
+) -> ApiResult<Json<J>> {
+    let ctx = st.ctx_for(&a, resolve_ws(&a, &q)?).await?;
+    let v = view(&st, &ctx).await?;
+    let mut teams: Vec<&Row> = v.of(ModelKind::Team).collect();
+    teams.sort_by_key(|t| (t.str("key").to_string(), t.id));
+    let mut out: Vec<(String, J)> = vec![];
+    for team in teams {
+        let mut states: Vec<&Row> = v
+            .of(ModelKind::WorkflowState)
+            .filter(|s| s.id_field("team_id") == Some(team.id))
+            .collect();
+        states.sort_by_key(|s| (s.str("position").to_string(), s.id));
+        for s in states {
+            let name = s.str("name").to_string();
+            let key = name.to_lowercase();
+            match out.iter_mut().find(|(k, _)| *k == key) {
+                Some((_, j)) => j["teams"]
+                    .as_array_mut()
+                    .expect("built as an array")
+                    .push(json!(team.str("key"))),
+                None => out.push((
+                    key,
+                    json!({"name": name, "kind": s.int("kind"), "teams": [team.str("key")]}),
+                )),
+            }
+        }
+    }
+    let statuses: Vec<J> = out.into_iter().map(|(_, j)| j).collect();
+    Ok(Json(json!({ "statuses": statuses })))
 }
 
 #[utoipa::path(

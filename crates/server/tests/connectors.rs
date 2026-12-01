@@ -250,6 +250,72 @@ async fn a_subscription_hears_what_it_asked_for_and_nothing_else(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn a_no_code_tool_may_send_words_as_a_string_and_statuses_are_listed_by_name(pool: PgPool) {
+    let srv = serve(pool).await;
+    let a = acme(&srv).await;
+    // A string of words with commas, and an empty string, are lists and no list.
+    let hook = ok(
+        &srv,
+        Method::POST,
+        "/api/v1/webhooks",
+        &a.key,
+        Some(json!({
+            "url": "http://127.0.0.1:9/in", "events": ["issue"],
+            "actions": "create, update", "state": "Done", "status": "", "changed": ""
+        })),
+    )
+    .await;
+    assert_eq!(hook["actions"], json!(["create", "update"]));
+    assert_eq!(hook["state"], json!(["Done"]));
+    assert_eq!(hook["status"], json!([]));
+    assert_eq!(hook["changed"], json!([]));
+
+    // A second team with a status of the same name, and one of its own.
+    let signed_in = srv
+        .http
+        .post(format!("{}/api/web/auth/dev", srv.base))
+        .header("x-tracklet-web", "1")
+        .json(&json!({"email": "owner@example.test"}))
+        .send()
+        .await
+        .unwrap();
+    let cookie = signed_in.headers()["set-cookie"]
+        .to_str()
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .to_string();
+    let made = srv
+        .http
+        .post(format!("{}/api/web/workspaces/{}/teams", srv.base, a.ws))
+        .header("cookie", cookie)
+        .header("x-tracklet-web", "1")
+        .json(&json!({"name": "Ops", "key": "OPS"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(made.status(), 200);
+    let listed = ok(&srv, Method::GET, "/api/v1/statuses", &a.key, None).await;
+    let names: Vec<String> = listed["statuses"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| text(&s["name"]))
+        .collect();
+    assert!(names.contains(&"Done".to_string()));
+    let unique: std::collections::HashSet<_> = names.iter().map(|n| n.to_lowercase()).collect();
+    assert_eq!(unique.len(), names.len(), "each name once: {names:?}");
+    let done = listed["statuses"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["name"] == "Done")
+        .unwrap();
+    assert_eq!(done["teams"], json!(["ENG", "OPS"]));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn filters_that_make_no_sense_are_refused(pool: PgPool) {
     let srv = serve(pool).await;
     let a = acme(&srv).await;

@@ -3836,6 +3836,69 @@
         }
       }
     },
+    "/api/v1/statuses": {
+      "get": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "The workflow statuses by name, each once however many teams have it: a name means that status\nin every team, so a form can offer one list whatever the team.",
+        "operationId": "listStatuses",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "query",
+            "description": "The workspace; a token kept to one workspace may leave it out.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`statuses`: each name once, with its `kind` and the `teams` (keys) that have it, in the order of the first team that has it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A missing workspace or a value not understood.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token may not do this: another workspace, not a member, a missing scope or permission, or an address its grant may not use.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/teams": {
       "get": {
         "tags": [
@@ -5362,17 +5425,11 @@
         ],
         "properties": {
           "actions": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Only these: `create`, `update` and/or `remove`. All when empty."
+            "$ref": "#/components/schemas/Words",
+            "description": "Only these: `create`, `update` and/or `remove`. All when empty. A list, or words\nseparated by commas."
           },
           "changed": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
+            "$ref": "#/components/schemas/Words",
             "description": "Of updates, only those that changed one of these fields (`state_id`, `priority`, …)."
           },
           "events": {
@@ -5382,17 +5439,11 @@
             }
           },
           "state": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
+            "$ref": "#/components/schemas/Words",
             "description": "Only issues (and comments on issues) in these workflow states, by id or name."
           },
           "status": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
+            "$ref": "#/components/schemas/Words",
             "description": "Only projects with these statuses (`backlog`, `planned`, `in_progress`, `completed`,\n`canceled`)."
           },
           "team": {
@@ -5684,6 +5735,24 @@
             }
           }
         ]
+      },
+      "Words": {
+        "oneOf": [
+          {
+            "type": "null",
+            "default": null
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "A list of words, or one string of words separated by commas: what a no-code tool sends for a\nfield that may hold several values and may be empty."
       }
     },
     "securitySchemes": {

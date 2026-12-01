@@ -30,6 +30,7 @@ pub struct ErrorBody {
     paths(
         crate::api::teams,
         crate::api::labels,
+        crate::api::statuses,
         crate::api::members,
         crate::api::search_issues,
         crate::api::create_issue,
