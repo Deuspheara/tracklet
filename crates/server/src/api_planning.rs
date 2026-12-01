@@ -4,11 +4,11 @@
 //! Owns: `routes`, the lookups and value forms shared by the public API (`find`, `person`,
 //! `parse_day`, `format_day`, `date_value`, `word`). Entry point: `routes` (merged by `lib.rs`).
 //! Depends on: `api` (view, writes), the same pipeline and permissions.
-mod cycles;
-mod dashboards;
-mod documents;
+pub(crate) mod cycles;
+pub(crate) mod dashboards;
+pub(crate) mod documents;
 mod view_filter;
-mod views;
+pub(crate) mod views;
 
 pub(crate) use cycles::cycle_id;
 
@@ -18,6 +18,7 @@ use axum::Router;
 use model::*;
 use serde::Deserialize;
 use sync_server::AuthCtx;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 pub fn routes() -> Router<AppState> {
@@ -111,7 +112,7 @@ pub(crate) fn date_value(text: &str) -> ApiResult<Value> {
 }
 
 /// A whole number or the word "none", as a field that can be cleared is sent.
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 #[serde(untagged)]
 pub(crate) enum NumberOrNone {
     Number(i64),

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, account_id, workspace_id, kind, scopes,\n                      (last_used_at IS NULL OR last_used_at < now() - interval '1 minute') AS \"stale!\"\n               FROM api_tokens WHERE token_hash = $1 AND (expires_at IS NULL OR expires_at > now())",
+  "query": "SELECT t.id, t.account_id, t.workspace_id, t.kind, t.scopes, t.grant_id,\n                      g.kind AS \"grant_kind?\",\n                      (t.last_used_at IS NULL OR t.last_used_at < now() - interval '1 minute') AS \"stale!\"\n               FROM api_tokens t LEFT JOIN oauth_grants g ON g.id = t.grant_id\n               WHERE t.token_hash = $1 AND (t.expires_at IS NULL OR t.expires_at > now())",
   "describe": {
     "columns": [
       {
@@ -60,6 +60,28 @@
       },
       {
         "ordinal": 5,
+        "name": "grant_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "api_tokens",
+            "name": "grant_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "grant_kind?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "oauth_grants",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
         "name": "stale!",
         "type_info": "Bool",
         "origin": "Expression"
@@ -76,8 +98,10 @@
       true,
       false,
       false,
+      true,
+      true,
       null
     ]
   },
-  "hash": "b445bd9c57590358a54262bb88c68a86622a99722d54c7e7176b2210a60177df"
+  "hash": "cf4b94b638086c2a018349af8be9785cf34b5273fc208bc82e417cb2412eb63d"
 }

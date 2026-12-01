@@ -4,6 +4,7 @@
 use super::view_filter::{Condition, Show, clause, display_json, display_shown, shown};
 use super::{context, find};
 use crate::api::{View, Ws, resolve_team, run, view};
+use crate::api_doc::ErrorBody;
 use crate::api_projects::valid_name;
 use crate::{error::*, state::*};
 use axum::{
@@ -16,6 +17,7 @@ use protocol::Op;
 use serde::Deserialize;
 use serde_json::{Value as J, json};
 use sync_server::AuthCtx;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 /// Longest a stored filter may be, in bytes.
@@ -68,6 +70,12 @@ async fn reply(st: &AppState, ctx: &AuthCtx, id: Uuid) -> ApiResult<Json<J>> {
     Ok(Json(view_json(&v, row)))
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/views", operation_id = "listViews", tag = "views",
+    params(Ws),
+    responses((status = 200, description = "`views`, by name.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody))
+)]
 async fn views(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> ApiResult<Json<J>> {
     let (_, v) = context(&st, &a, q.workspace).await?;
     let mut found: Vec<&Row> = v.of(ModelKind::View).collect();
@@ -76,7 +84,8 @@ async fn views(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> Ap
     Ok(Json(json!({ "views": out })))
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, ToSchema)]
+#[schema(as = ViewFields)]
 struct Asked {
     workspace: Option<Uuid>,
     name: Option<String>,
@@ -135,6 +144,14 @@ fn filter_text(
     Ok(text)
 }
 
+#[utoipa::path(
+    post, path = "/api/v1/views", operation_id = "createView", tag = "views",
+    request_body = Asked,
+    responses((status = 200, description = "The new view.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such team.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn create(State(st): State<AppState>, a: Authed, Json(b): Json<Asked>) -> ApiResult<Json<J>> {
     let (ctx, v) = context(&st, &a, b.workspace).await?;
     let name = valid_name(b.name.as_deref().unwrap_or(""))?;
@@ -159,6 +176,15 @@ async fn create(State(st): State<AppState>, a: Authed, Json(b): Json<Asked>) -> 
     reply(&st, &ctx, id).await
 }
 
+#[utoipa::path(
+    patch, path = "/api/v1/views/{id}", operation_id = "updateView", tag = "views",
+    params(("id" = String, Path, description = "View name or id.")),
+    request_body = Asked,
+    responses((status = 200, description = "The changed view.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such view or team.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn update(
     State(st): State<AppState>,
     a: Authed,
@@ -190,6 +216,14 @@ async fn update(
     reply(&st, &ctx, id).await
 }
 
+#[utoipa::path(
+    delete, path = "/api/v1/views/{id}", operation_id = "deleteView", tag = "views",
+    params(("id" = String, Path, description = "View name or id."), Ws),
+    responses((status = 200, description = "The `deleted` view's id.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such view.", body = ErrorBody),
+        (status = 422, description = "The change was refused.", body = ErrorBody))
+)]
 async fn remove(
     State(st): State<AppState>,
     a: Authed,

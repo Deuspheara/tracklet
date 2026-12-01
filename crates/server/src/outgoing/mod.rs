@@ -11,7 +11,7 @@ mod admin;
 mod events;
 mod queue;
 mod send;
-mod subscriptions;
+pub(crate) mod subscriptions;
 
 pub use admin::routes as admin_routes;
 

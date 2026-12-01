@@ -1,5 +1,6 @@
 //! Public JSON API (used by agents and the MCP server). Every write goes through the same
 //! mutation pipeline as the desktop client, so permissions, history and notifications apply.
+use crate::api_doc::ErrorBody;
 use crate::api_issue_fields::{Narrow, Planning, brief, present};
 use crate::api_planning::format_day;
 use crate::api_projects::{milestone_op, resolve_labels, resolve_project};
@@ -15,6 +16,7 @@ use serde::Deserialize;
 use serde_json::{Value as J, json};
 use sync_server::Store;
 use sync_server::transaction as mk_tx;
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 pub fn routes() -> Router<AppState> {
@@ -30,8 +32,10 @@ pub fn routes() -> Router<AppState> {
         .merge(crate::attachments::routes())
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct Ws {
+    /// The workspace; a token kept to one workspace may leave it out.
     pub workspace: Option<Uuid>,
 }
 
@@ -118,6 +122,12 @@ pub(crate) fn issue_json(v: &View, r: &Row) -> J {
     })
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/teams", operation_id = "listTeams", tag = "workspace",
+    params(Ws),
+    responses((status = 200, description = "`teams`, each with its workflow `states`.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody))
+)]
 async fn teams(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> ApiResult<Json<J>> {
     let ctx = st.ctx_for(&a, resolve_ws(&a, &q)?).await?;
     let v = view(&st, &ctx).await?;
@@ -131,6 +141,12 @@ async fn teams(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> Ap
     Ok(Json(json!({ "teams": out })))
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/labels", operation_id = "listLabels", tag = "workspace",
+    params(Ws),
+    responses((status = 200, description = "`labels`.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody))
+)]
 async fn labels(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> ApiResult<Json<J>> {
     let ctx = st.ctx_for(&a, resolve_ws(&a, &q)?).await?;
     let v = view(&st, &ctx).await?;
@@ -139,6 +155,12 @@ async fn labels(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> A
 }
 
 /// The workspace's members (people and agents) the caller can see: to choose an assignee.
+#[utoipa::path(
+    get, path = "/api/v1/members", operation_id = "listMembers", tag = "workspace",
+    params(Ws),
+    responses((status = 200, description = "`members`, people and agents, by name.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody))
+)]
 async fn members(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> ApiResult<Json<J>> {
     let ctx = st.ctx_for(&a, resolve_ws(&a, &q)?).await?;
     let v = view(&st, &ctx).await?;
@@ -155,7 +177,8 @@ async fn members(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> 
     Ok(Json(json!({ "members": out })))
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct SearchQuery {
     pub workspace: Option<Uuid>,
     pub q: Option<String>,
@@ -184,6 +207,12 @@ fn mentions(v: &View, issue: &Row, needle: &str) -> bool {
             .any(|c| c.id_field("issue_id") == Some(issue.id) && says(c, "body"))
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/issues", operation_id = "searchIssues", tag = "issues",
+    params(SearchQuery),
+    responses((status = 200, description = "`issues` (newest first, at most `limit`) and `total`.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody))
+)]
 async fn search_issues(
     State(st): State<AppState>,
     a: Authed,
@@ -274,6 +303,13 @@ fn resolve_state(v: &View, team: Uuid, s: &str) -> Option<Uuid> {
         .map(|r| r.id)
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/issues/{id}", operation_id = "getIssue", tag = "issues",
+    params(("id" = String, Path, description = "Issue id or identifier, such as ENG-12."), Ws),
+    responses((status = 200, description = "The issue with its comments, relations, attachments and sub-issues.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such issue.", body = ErrorBody))
+)]
 async fn get_issue(
     State(st): State<AppState>,
     a: Authed,
@@ -326,7 +362,7 @@ fn now_ms(st: &AppState) -> i64 {
     st.engine.clock.now_ms()
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct NewIssue {
     pub workspace: Option<Uuid>,
     pub team: String,
@@ -349,6 +385,14 @@ pub struct NewIssue {
     planning: Planning,
 }
 
+#[utoipa::path(
+    post, path = "/api/v1/issues", operation_id = "createIssue", tag = "issues",
+    request_body = NewIssue,
+    responses((status = 200, description = "The new issue.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such team.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn create_issue(
     State(st): State<AppState>,
     a: Authed,
@@ -440,7 +484,8 @@ async fn create_issue(
     Ok(Json(issue_json(&v, r)))
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, ToSchema)]
+#[schema(as = IssuePatch)]
 pub struct Patch {
     pub workspace: Option<Uuid>,
     pub title: Option<String>,
@@ -462,6 +507,15 @@ pub struct Patch {
     planning: Planning,
 }
 
+#[utoipa::path(
+    patch, path = "/api/v1/issues/{id}", operation_id = "updateIssue", tag = "issues",
+    params(("id" = String, Path, description = "Issue id or identifier, such as ENG-12.")),
+    request_body = Patch,
+    responses((status = 200, description = "The changed issue.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such issue.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn update_issue(
     State(st): State<AppState>,
     a: Authed,
@@ -561,12 +615,21 @@ async fn update_issue(
     )))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct StateBody {
     pub workspace: Option<Uuid>,
     pub state: String,
 }
 
+#[utoipa::path(
+    post, path = "/api/v1/issues/{id}/state", operation_id = "moveIssueState", tag = "issues",
+    params(("id" = String, Path, description = "Issue id or identifier, such as ENG-12.")),
+    request_body = StateBody,
+    responses((status = 200, description = "The changed issue.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such issue.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn move_state(
     State(st): State<AppState>,
     a: Authed,
@@ -586,12 +649,21 @@ async fn move_state(
     .await
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 pub struct CommentBody {
     pub workspace: Option<Uuid>,
     pub body: String,
 }
 
+#[utoipa::path(
+    post, path = "/api/v1/issues/{id}/comments", operation_id = "addComment", tag = "issues",
+    params(("id" = String, Path, description = "Issue id or identifier, such as ENG-12.")),
+    request_body = CommentBody,
+    responses((status = 200, description = "The new comment's `id`.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such issue.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn add_comment(
     State(st): State<AppState>,
     a: Authed,
@@ -637,6 +709,12 @@ async fn add_comment(
     Ok(Json(json!({ "id": cid })))
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/me/delegated", operation_id = "listDelegatedIssues", tag = "issues",
+    params(Ws),
+    responses((status = 200, description = "`issues` delegated to the caller and not done or canceled.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody))
+)]
 async fn delegated(
     State(st): State<AppState>,
     a: Authed,

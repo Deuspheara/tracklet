@@ -9,6 +9,7 @@
 use super::admin::{checked_events, server_key};
 use super::{EVENTS, address, secret_of};
 use crate::api::{Ws, resolve_ws, view};
+use crate::api_doc::ErrorBody;
 use crate::change_origins::Origin;
 use crate::error::*;
 use crate::github::secret;
@@ -23,6 +24,7 @@ use serde::Deserialize;
 use serde_json::{Value as J, json};
 use sqlx::Row as _;
 use sync_server::{Scope, Store};
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 /// Most subscriptions one key or app holds.
@@ -68,7 +70,8 @@ fn split(o: Origin) -> (Option<Uuid>, Option<Uuid>) {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
+#[schema(as = NewWebhook)]
 struct New {
     #[serde(alias = "target_url")]
     url: String,
@@ -81,6 +84,13 @@ struct New {
 }
 
 /// `POST /api/v1/webhooks`: subscribe an address. It hears of changes made from now on.
+#[utoipa::path(
+    post, path = "/api/v1/webhooks", operation_id = "subscribeWebhook", tag = "webhooks",
+    request_body = New,
+    responses((status = 200, description = "The subscription, with the `secret` its deliveries are signed with (shown once).", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON, a refused address, an unknown event or team, or too many subscriptions.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema.", body = ErrorBody))
+)]
 async fn subscribe(
     State(st): State<AppState>,
     a: Authed,
@@ -166,6 +176,12 @@ async fn subscribe(
 }
 
 /// `GET /api/v1/webhooks`: this key's or app's subscriptions.
+#[utoipa::path(
+    get, path = "/api/v1/webhooks", operation_id = "listWebhooks", tag = "webhooks",
+    params(Ws),
+    responses((status = 200, description = "This key's or app's `webhooks`.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody))
+)]
 async fn list(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> ApiResult<Json<J>> {
     needs_scope(&a)?;
     let (grant, token) = split(owner_of(&a)?);
@@ -198,6 +214,12 @@ async fn list(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> Api
 }
 
 /// `DELETE /api/v1/webhooks/{id}`: one of this key's or app's subscriptions.
+#[utoipa::path(
+    delete, path = "/api/v1/webhooks/{id}", operation_id = "unsubscribeWebhook", tag = "webhooks",
+    params(("id" = Uuid, Path, description = "The subscription id.")),
+    responses((status = 200, description = "`deleted`.", body = Object),
+        (status = 404, description = "No such subscription of this key or app.", body = ErrorBody))
+)]
 async fn unsubscribe(
     State(st): State<AppState>,
     a: Authed,
@@ -220,7 +242,8 @@ async fn unsubscribe(
     Ok(Json(json!({ "deleted": true })))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 struct Latest {
     #[serde(default)]
     workspace: Option<Uuid>,
@@ -231,6 +254,13 @@ struct Latest {
 /// `GET /api/v1/triggers/{event}`: the latest issues, comments or projects as `create`
 /// deliveries of a subscription would carry them, newest first: what a platform polls, or shows
 /// as a sample, when it cannot be called.
+#[utoipa::path(
+    get, path = "/api/v1/triggers/{event}", operation_id = "listTriggerSamples", tag = "webhooks",
+    params(("event" = String, Path, description = "`issue`, `comment` or `project`."), Latest),
+    responses((status = 200, description = "The latest `items`, newest first, shaped as `create` deliveries.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such event.", body = ErrorBody))
+)]
 async fn latest(
     State(st): State<AppState>,
     a: Authed,

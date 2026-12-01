@@ -3,6 +3,7 @@
 //! Owns: `routes`. Entry point: `routes` (merged by the parent).
 use super::{context, find, live};
 use crate::api::{View, Ws, identifier, resolve_issue, resolve_team, run, view};
+use crate::api_doc::ErrorBody;
 use crate::{error::*, state::*};
 use axum::{
     Json, Router,
@@ -14,6 +15,7 @@ use protocol::Op;
 use serde::Deserialize;
 use serde_json::{Value as J, json};
 use sync_server::AuthCtx;
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 pub(super) fn routes() -> Router<AppState> {
@@ -71,7 +73,8 @@ async fn reply(st: &AppState, ctx: &AuthCtx, id: Uuid) -> ApiResult<Json<J>> {
     Ok(Json(full(&v, d)))
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, IntoParams)]
+#[into_params(parameter_in = Query)]
 struct DocumentQuery {
     workspace: Option<Uuid>,
     /// Text to look for in titles and content.
@@ -80,6 +83,13 @@ struct DocumentQuery {
     project: Option<String>,
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/documents", operation_id = "listDocuments", tag = "documents",
+    params(DocumentQuery),
+    responses((status = 200, description = "`documents` that are not archived, by title, without their text.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such team or project.", body = ErrorBody))
+)]
 async fn documents(
     State(st): State<AppState>,
     a: Authed,
@@ -113,6 +123,13 @@ async fn documents(
     Ok(Json(json!({ "documents": out })))
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/documents/{id}", operation_id = "getDocument", tag = "documents",
+    params(("id" = String, Path, description = "Document title or id; an archived one by id only."), Ws),
+    responses((status = 200, description = "The document with its markdown `content`.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such document.", body = ErrorBody))
+)]
 async fn read(
     State(st): State<AppState>,
     a: Authed,
@@ -123,7 +140,7 @@ async fn read(
     Ok(Json(full(&v, document(&v, &id)?)))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct NewDocument {
     workspace: Option<Uuid>,
     title: String,
@@ -137,6 +154,14 @@ struct NewDocument {
     template: bool,
 }
 
+#[utoipa::path(
+    post, path = "/api/v1/documents", operation_id = "createDocument", tag = "documents",
+    request_body = NewDocument,
+    responses((status = 200, description = "The new document.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such team, project or issue.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn create(
     State(st): State<AppState>,
     a: Authed,
@@ -193,7 +218,7 @@ async fn create(
     reply(&st, &ctx, id).await
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct DocumentPatch {
     workspace: Option<Uuid>,
     title: Option<String>,
@@ -203,6 +228,15 @@ struct DocumentPatch {
     project: Option<String>,
 }
 
+#[utoipa::path(
+    patch, path = "/api/v1/documents/{id}", operation_id = "updateDocument", tag = "documents",
+    params(("id" = String, Path, description = "Document title or id.")),
+    request_body = DocumentPatch,
+    responses((status = 200, description = "The document.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such document or project.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn update(
     State(st): State<AppState>,
     a: Authed,
@@ -255,7 +289,8 @@ async fn update(
     reply(&st, &ctx, d.id).await
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
+#[schema(as = DocumentArchiving)]
 struct Putting {
     workspace: Option<Uuid>,
     /// Bring it back instead.
@@ -263,6 +298,15 @@ struct Putting {
     restore: bool,
 }
 
+#[utoipa::path(
+    post, path = "/api/v1/documents/{id}/archive", operation_id = "archiveDocument", tag = "documents",
+    params(("id" = String, Path, description = "Document title or id.")),
+    request_body = Putting,
+    responses((status = 200, description = "The document.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such document.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn archive(
     State(st): State<AppState>,
     a: Authed,

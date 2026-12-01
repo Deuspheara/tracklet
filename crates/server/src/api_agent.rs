@@ -4,6 +4,7 @@
 //! Owns: `routes`, `relations_json`, `attachments_json`. Entry point: `routes`
 //! (merged by `lib.rs`). Depends on: `api` (view, writes), the same pipeline and permissions.
 use crate::api::{View, Ws, issue_json, resolve_issue, resolve_ws, run, view};
+use crate::api_doc::ErrorBody;
 use crate::api_planning::{context, date_value, live, person};
 use crate::api_projects::{resolve_project, status_value, valid_name};
 use crate::{error::*, state::*};
@@ -19,6 +20,7 @@ use protocol::Op;
 use serde::Deserialize;
 use serde_json::{Value as J, json};
 use sync_server::AuthCtx;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 /// Largest file returned in a reply.
@@ -113,7 +115,7 @@ fn duplicate_state(v: &View, issue: &Row) -> Option<Uuid> {
     (Some(to) != now).then_some(to)
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct NewRelation {
     workspace: Option<Uuid>,
     /// `blocks`, `blocked_by`, `related` or `duplicate_of`.
@@ -122,6 +124,15 @@ struct NewRelation {
     other: String,
 }
 
+#[utoipa::path(
+    post, path = "/api/v1/issues/{id}/relations", operation_id = "addRelation", tag = "issues",
+    params(("id" = String, Path, description = "Issue id or identifier, such as ENG-12.")),
+    request_body = NewRelation,
+    responses((status = 200, description = "The issue with its relations.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such issue.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn add_relation(
     State(st): State<AppState>,
     a: Authed,
@@ -178,6 +189,14 @@ async fn add_relation(
     reply(&st, &ctx, this.id).await
 }
 
+#[utoipa::path(
+    delete, path = "/api/v1/issues/{id}/relations/{other}", operation_id = "removeRelation", tag = "issues",
+    params(("id" = String, Path, description = "Issue id or identifier, such as ENG-12."), ("other" = String, Path, description = "The other issue's id or identifier."), Ws),
+    responses((status = 200, description = "The issue with its relations.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such issue, or the two are not related.", body = ErrorBody),
+        (status = 422, description = "The change was refused.", body = ErrorBody))
+)]
 async fn remove_relation(
     State(st): State<AppState>,
     a: Authed,
@@ -206,7 +225,8 @@ async fn remove_relation(
 
 // ---------- archive and delete ----------
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, ToSchema)]
+#[schema(as = IssueArchiving)]
 struct Putting {
     workspace: Option<Uuid>,
     /// Bring it back instead.
@@ -232,6 +252,15 @@ fn restore_ops(v: &View, issue: Uuid) -> Vec<Op> {
     ops
 }
 
+#[utoipa::path(
+    post, path = "/api/v1/issues/{id}/archive", operation_id = "archiveIssue", tag = "issues",
+    params(("id" = String, Path, description = "Issue id or identifier, such as ENG-12.")),
+    request_body = Putting,
+    responses((status = 200, description = "The issue.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such issue.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn archive(
     State(st): State<AppState>,
     a: Authed,
@@ -253,6 +282,15 @@ async fn archive(
 }
 
 /// Delete an issue as the app does: restorable for `TRASH_DAYS` days.
+#[utoipa::path(
+    post, path = "/api/v1/issues/{id}/trash", operation_id = "trashIssue", tag = "issues",
+    params(("id" = String, Path, description = "Issue id or identifier, such as ENG-12.")),
+    request_body = Putting,
+    responses((status = 200, description = "The issue.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such issue.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn trash(
     State(st): State<AppState>,
     a: Authed,
@@ -290,7 +328,7 @@ async fn trash(
 
 // ---------- projects ----------
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct ProjectPatch {
     workspace: Option<Uuid>,
     name: Option<String>,
@@ -303,6 +341,15 @@ struct ProjectPatch {
     lead_id: Option<String>,
 }
 
+#[utoipa::path(
+    patch, path = "/api/v1/projects/{id}", operation_id = "updateProject", tag = "projects",
+    params(("id" = String, Path, description = "Project name or id.")),
+    request_body = ProjectPatch,
+    responses((status = 200, description = "The changed project.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON, an unknown project or a value not understood.", body = ErrorBody),
+        (status = 404, description = "No such lead.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn update_project(
     State(st): State<AppState>,
     a: Authed,
@@ -370,6 +417,12 @@ pub(crate) fn update_json(v: &View, u: &Row) -> J {
     })
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/projects/{id}/updates", operation_id = "listProjectUpdates", tag = "projects",
+    params(("id" = String, Path, description = "Project name or id."), Ws),
+    responses((status = 200, description = "The project's `updates`, newest first.", body = Object),
+        (status = 400, description = "A missing workspace or an unknown project.", body = ErrorBody))
+)]
 async fn project_updates(
     State(st): State<AppState>,
     a: Authed,
@@ -387,7 +440,8 @@ async fn project_updates(
     Ok(Json(json!({ "updates": out })))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
+#[schema(as = NewProjectUpdate)]
 struct NewUpdate {
     workspace: Option<Uuid>,
     /// `on_track`, `at_risk` or `off_track`.
@@ -395,6 +449,14 @@ struct NewUpdate {
     body: String,
 }
 
+#[utoipa::path(
+    post, path = "/api/v1/projects/{id}/updates", operation_id = "postProjectUpdate", tag = "projects",
+    params(("id" = String, Path, description = "Project name or id.")),
+    request_body = NewUpdate,
+    responses((status = 200, description = "The new update's `id`.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON, an unknown project or a value not understood.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn post_update(
     State(st): State<AppState>,
     a: Authed,
@@ -456,6 +518,13 @@ pub(crate) fn attachments_json(v: &View, issue: Uuid) -> J {
 }
 
 /// One file with its content: `text` for textual types, `base64` for the others.
+#[utoipa::path(
+    get, path = "/api/v1/attachments/{id}", operation_id = "readAttachment", tag = "issues",
+    params(("id" = Uuid, Path, description = "Attachment id."), Ws),
+    responses((status = 200, description = "The file's `filename`, `content_type` and `size`, with `text` and `truncated` for a textual type, else `base64`.", body = Object),
+        (status = 400, description = "A missing workspace, or a file larger than 5 MB.", body = ErrorBody),
+        (status = 404, description = "No such attachment, or no stored file.", body = ErrorBody))
+)]
 async fn read_attachment(
     State(st): State<AppState>,
     a: Authed,

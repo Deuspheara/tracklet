@@ -3,6 +3,7 @@ pub mod admin;
 pub mod ai;
 pub mod api;
 pub mod api_agent;
+pub mod api_doc;
 pub mod api_issue_fields;
 pub mod api_planning;
 pub mod api_projects;

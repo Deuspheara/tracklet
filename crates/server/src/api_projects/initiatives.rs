@@ -4,6 +4,7 @@
 use super::{resolve_project, valid_name};
 use crate::api::{View, Ws, resolve_ws, run, view};
 use crate::api_agent::{HEALTH, update_json};
+use crate::api_doc::ErrorBody;
 use crate::api_planning::{context, date_value, format_day, person};
 use crate::{error::*, state::*};
 use axum::{
@@ -15,6 +16,7 @@ use model::*;
 use protocol::*;
 use serde::Deserialize;
 use serde_json::{Value as J, json};
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 /// `Initiative.status` values by API name.
@@ -136,6 +138,12 @@ fn initiative_json(v: &View, i: &Row) -> J {
     })
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/initiatives", operation_id = "listInitiatives", tag = "initiatives",
+    params(Ws),
+    responses((status = 200, description = "`initiatives`.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody))
+)]
 async fn initiatives(
     State(st): State<AppState>,
     a: Authed,
@@ -165,7 +173,7 @@ fn membership(initiative: Uuid, project: Uuid) -> Op {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct NewInitiative {
     workspace: Option<Uuid>,
     name: String,
@@ -173,7 +181,8 @@ struct NewInitiative {
     summary: String,
     #[serde(default)]
     description: String,
-    /// One of `STATUSES`; planned when omitted.
+    /// `planned`, `active`, `completed`, `proposed` or `canceled` (`STATUSES`); planned when
+    /// omitted.
     status: Option<String>,
     owner_id: Option<Uuid>,
     /// Project names or ids.
@@ -181,10 +190,17 @@ struct NewInitiative {
     projects: Vec<String>,
     /// Name or id of the initiative this one sits under.
     parent: Option<String>,
-    /// One of `PRIORITIES`; none when omitted.
+    /// `none`, `urgent`, `high`, `medium` or `low` (`PRIORITIES`); none when omitted.
     priority: Option<String>,
 }
 
+#[utoipa::path(
+    post, path = "/api/v1/initiatives", operation_id = "createInitiative", tag = "initiatives",
+    request_body = NewInitiative,
+    responses((status = 200, description = "The new initiative.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON, an unknown project or initiative, or a value not understood.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn create(
     State(st): State<AppState>,
     a: Authed,
@@ -257,7 +273,7 @@ async fn create(
     Ok(Json(initiative_json(&v, i)))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct Membership {
     workspace: Option<Uuid>,
     /// Initiative name or id.
@@ -266,6 +282,13 @@ struct Membership {
     project: String,
 }
 
+#[utoipa::path(
+    post, path = "/api/v1/initiatives/projects", operation_id = "addInitiativeProject", tag = "initiatives",
+    request_body = Membership,
+    responses((status = 200, description = "The initiative.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON, or an unknown initiative or project.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn add_project(
     State(st): State<AppState>,
     a: Authed,
@@ -295,13 +318,13 @@ async fn reply(st: &AppState, ctx: &sync_server::AuthCtx, id: Uuid) -> ApiResult
     Ok(Json(initiative_json(&v, i)))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
 struct InitiativePatch {
     workspace: Option<Uuid>,
     name: Option<String>,
     summary: Option<String>,
     description: Option<String>,
-    /// One of `STATUSES`.
+    /// `planned`, `active`, `completed`, `proposed` or `canceled` (`STATUSES`).
     status: Option<String>,
     /// "me", a user's name or id, or "none".
     owner: Option<String>,
@@ -309,7 +332,7 @@ struct InitiativePatch {
     target_date: Option<String>,
     /// Name or id of the initiative to sit under, or "none".
     parent: Option<String>,
-    /// One of `PRIORITIES`.
+    /// `none`, `urgent`, `high`, `medium` or `low` (`PRIORITIES`).
     priority: Option<String>,
 }
 
@@ -339,6 +362,15 @@ fn plan_op(v: &View, initiative: Uuid, fields: Fields) -> Op {
     }
 }
 
+#[utoipa::path(
+    patch, path = "/api/v1/initiatives/{id}", operation_id = "updateInitiative", tag = "initiatives",
+    params(("id" = String, Path, description = "Initiative name or id.")),
+    request_body = InitiativePatch,
+    responses((status = 200, description = "The changed initiative.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON, an unknown initiative, a value not understood or nothing to change.", body = ErrorBody),
+        (status = 404, description = "No such owner.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn update(
     State(st): State<AppState>,
     a: Authed,
@@ -405,6 +437,14 @@ async fn update(
     reply(&st, &ctx, id).await
 }
 
+#[utoipa::path(
+    delete, path = "/api/v1/initiatives/{id}/projects/{project}", operation_id = "removeInitiativeProject", tag = "initiatives",
+    params(("id" = String, Path, description = "Initiative name or id."), ("project" = String, Path, description = "Project name or id."), Ws),
+    responses((status = 200, description = "The initiative.", body = Object),
+        (status = 400, description = "A missing workspace, or an unknown initiative or project.", body = ErrorBody),
+        (status = 404, description = "The project is not in the initiative.", body = ErrorBody),
+        (status = 422, description = "The change was refused.", body = ErrorBody))
+)]
 async fn remove_project(
     State(st): State<AppState>,
     a: Authed,
@@ -425,6 +465,12 @@ async fn remove_project(
     reply(&st, &ctx, initiative).await
 }
 
+#[utoipa::path(
+    get, path = "/api/v1/initiatives/{id}/updates", operation_id = "listInitiativeUpdates", tag = "initiatives",
+    params(("id" = String, Path, description = "Initiative name or id."), Ws),
+    responses((status = 200, description = "The initiative's `updates`, newest first.", body = Object),
+        (status = 400, description = "A missing workspace or an unknown initiative.", body = ErrorBody))
+)]
 async fn updates(
     State(st): State<AppState>,
     a: Authed,
@@ -442,7 +488,8 @@ async fn updates(
     Ok(Json(json!({ "updates": out })))
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, ToSchema)]
+#[schema(as = NewInitiativeUpdate)]
 struct NewUpdate {
     workspace: Option<Uuid>,
     /// `on_track`, `at_risk` or `off_track`.
@@ -450,6 +497,14 @@ struct NewUpdate {
     body: String,
 }
 
+#[utoipa::path(
+    post, path = "/api/v1/initiatives/{id}/updates", operation_id = "postInitiativeUpdate", tag = "initiatives",
+    params(("id" = String, Path, description = "Initiative name or id.")),
+    request_body = NewUpdate,
+    responses((status = 200, description = "The new update's `id`.", body = Object),
+        (status = 400, description = "A missing workspace, malformed JSON, an unknown initiative or a value not understood.", body = ErrorBody),
+        (status = 422, description = "The body does not match the schema, or the change was refused.", body = ErrorBody))
+)]
 async fn post_update(
     State(st): State<AppState>,
     a: Authed,

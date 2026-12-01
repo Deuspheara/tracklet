@@ -185,16 +185,19 @@ fn checked_redirects(uris: &[String]) -> Result<Vec<String>, &'static str> {
     Ok(uris.to_vec())
 }
 
+/// A client row: registration, name, redirects, grant kind, secret hash, failed, fresh.
+type StoredRow = (
+    String,
+    String,
+    Vec<String>,
+    String,
+    Option<Vec<u8>>,
+    bool,
+    bool,
+);
+
 async fn stored(st: &AppState, id: &str) -> sqlx::Result<Option<(Client, bool, bool)>> {
-    let row: Option<(
-        String,
-        String,
-        Vec<String>,
-        String,
-        Option<Vec<u8>>,
-        bool,
-        bool,
-    )> = sqlx::query_as(
+    let row: Option<StoredRow> = sqlx::query_as(
         "SELECT registration, name, redirect_uris, grant_kind, secret_hash, failed,
                     coalesce(fetched_at > now() - make_interval(hours => $2), true)
              FROM oauth_clients WHERE client_id = $1",
