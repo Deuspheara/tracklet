@@ -125,9 +125,14 @@ pub fn verifier_matches(verifier: &str, challenge: &str) -> bool {
     shaped && computed == challenge
 }
 
-/// The scopes `asked` (space separated) names, or why not. Nothing asked is `read`.
+/// The scopes `asked` names, or why not. Nothing asked is `read`. Space separated (RFC 6749);
+/// commas are taken too, because some platforms join a list of scopes with them.
 pub fn asked_scopes(asked: Option<&str>) -> Result<Scopes, &'static str> {
-    let words: Vec<&str> = asked.unwrap_or("").split_whitespace().collect();
+    let words: Vec<&str> = asked
+        .unwrap_or("")
+        .split(|c: char| c.is_whitespace() || c == ',')
+        .filter(|w| !w.is_empty())
+        .collect();
     if words.is_empty() {
         return Ok(Scopes::READ_ONLY);
     }

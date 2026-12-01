@@ -2,7 +2,7 @@
 //! address of a Client ID Metadata Document, and clients that registered themselves (RFC 7591).
 //! Also the rules for redirect addresses and the domain the consent screen names.
 //!
-//! Owns: `Client`, `find`, `register_ours`, `register_dynamic`, `redirect_ok`, `redirect_matches`,
+//! Owns: `Client`, `find`, `register_ours`, `list_ours`, `register_dynamic`, `redirect_ok`, `redirect_matches`,
 //! `shown_domain`. Table: `oauth_clients`.
 //! Not allowed: fetching a document from a private address (whatever `WEBHOOK_ALLOW_PRIVATE`
 //! says); a client that names its own grant kind.
@@ -413,6 +413,20 @@ pub async fn register_ours(
     .execute(&st.pg)
     .await?;
     Ok((id, secret))
+}
+
+/// One line per client of ours: id, name, redirect addresses. Never a secret.
+pub async fn list_ours(st: &AppState) -> anyhow::Result<Vec<String>> {
+    let rows: Vec<(String, String, Vec<String>)> = sqlx::query_as(
+        "SELECT client_id, name, redirect_uris FROM oauth_clients
+         WHERE registration = 'ours' ORDER BY created_at",
+    )
+    .fetch_all(&st.pg)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(id, name, redirects)| format!("{id}\t{name}\t{}", redirects.join(" ")))
+        .collect())
 }
 
 #[cfg(test)]

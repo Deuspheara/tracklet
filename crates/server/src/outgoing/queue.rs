@@ -8,8 +8,9 @@
 //! out to their webhooks. A subscription hears nothing whose changes all came from its own app or
 //! key.
 //!
-//! Owns: `collect`, `admin_groups`. Tables: `webhooks`, `webhook_deliveries`.
+//! Owns: `collect`, `admin_groups`, `body`. Tables: `webhooks`, `webhook_deliveries`.
 use super::events::{Event, events};
+use super::filter::Filter;
 use crate::api::view;
 use crate::change_origins::{self, Origin};
 use crate::state::AppState;
@@ -64,14 +65,15 @@ struct Hook {
     owner: Uuid,
     wanted: Vec<String>,
     cursor: i64,
-    team: Option<Uuid>,
+    filter: Filter,
     /// The app or key that owns a subscription.
     own: Option<Origin>,
 }
 
 pub(super) async fn collect(st: &AppState, ws: Uuid, now_ms: i64) -> anyhow::Result<usize> {
     let rows = sqlx::query(
-        "SELECT id, kind, events, created_by, cursor, team_id, grant_id, token_id FROM webhooks
+        "SELECT id, kind, events, created_by, cursor, team_id, grant_id, token_id,
+                actions, states, statuses, changed FROM webhooks
          WHERE workspace_id = $1 AND enabled",
     )
     .bind(ws)
@@ -89,7 +91,13 @@ pub(super) async fn collect(st: &AppState, ws: Uuid, now_ms: i64) -> anyhow::Res
                 owner: h.get("created_by"),
                 wanted: h.get("events"),
                 cursor: h.get("cursor"),
-                team: h.get("team_id"),
+                filter: Filter {
+                    actions: h.get("actions"),
+                    team: h.get("team_id"),
+                    states: h.get("states"),
+                    statuses: h.get("statuses"),
+                    changed: h.get("changed"),
+                },
                 own: grant.map(Origin::Grant).or(token.map(Origin::Key)),
             }
         })
@@ -174,7 +182,7 @@ async fn store(
     let mut queued = 0;
     for e in happened {
         let kept = hook.wanted.iter().any(|w| w == e.kind)
-            && hook.team.is_none_or(|t| e.team == Some(t))
+            && hook.filter.allows_event(e)
             && !hook.own.is_some_and(|o| e.only_from(o));
         if !kept {
             continue;

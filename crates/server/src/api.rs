@@ -23,11 +23,13 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/v1/teams", get(teams))
         .route("/api/v1/labels", get(labels))
+        .route("/api/v1/statuses", get(statuses))
         .route("/api/v1/members", get(members))
         .route("/api/v1/issues", get(search_issues).post(create_issue))
         .route("/api/v1/issues/{id}", get(get_issue).patch(update_issue))
         .route("/api/v1/issues/{id}/comments", post(add_comment))
         .route("/api/v1/issues/{id}/state", post(move_state))
+        .route("/api/v1/me", get(me))
         .route("/api/v1/me/delegated", get(delegated))
         .merge(crate::attachments::routes())
 }
@@ -141,6 +143,49 @@ async fn teams(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> Ap
     Ok(Json(json!({ "teams": out })))
 }
 
+/// The workflow statuses by name, each once however many teams have it: a name means that status
+/// in every team, so a form can offer one list whatever the team.
+#[utoipa::path(
+    get, path = "/api/v1/statuses", operation_id = "listStatuses", tag = "workspace",
+    params(Ws),
+    responses((status = 200, description = "`statuses`: each name once, with its `kind` and the `teams` (keys) that have it, in the order of the first team that has it.", body = Object),
+        (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody))
+)]
+async fn statuses(
+    State(st): State<AppState>,
+    a: Authed,
+    Query(q): Query<Ws>,
+) -> ApiResult<Json<J>> {
+    let ctx = st.ctx_for(&a, resolve_ws(&a, &q)?).await?;
+    let v = view(&st, &ctx).await?;
+    let mut teams: Vec<&Row> = v.of(ModelKind::Team).collect();
+    teams.sort_by_key(|t| (t.str("key").to_string(), t.id));
+    let mut out: Vec<(String, J)> = vec![];
+    for team in teams {
+        let mut states: Vec<&Row> = v
+            .of(ModelKind::WorkflowState)
+            .filter(|s| s.id_field("team_id") == Some(team.id))
+            .collect();
+        states.sort_by_key(|s| (s.str("position").to_string(), s.id));
+        for s in states {
+            let name = s.str("name").to_string();
+            let key = name.to_lowercase();
+            match out.iter_mut().find(|(k, _)| *k == key) {
+                Some((_, j)) => j["teams"]
+                    .as_array_mut()
+                    .expect("built as an array")
+                    .push(json!(team.str("key"))),
+                None => out.push((
+                    key,
+                    json!({"name": name, "kind": s.int("kind"), "teams": [team.str("key")]}),
+                )),
+            }
+        }
+    }
+    let statuses: Vec<J> = out.into_iter().map(|(_, j)| j).collect();
+    Ok(Json(json!({ "statuses": statuses })))
+}
+
 #[utoipa::path(
     get, path = "/api/v1/labels", operation_id = "listLabels", tag = "workspace",
     params(Ws),
@@ -182,6 +227,8 @@ async fn members(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> 
 pub struct SearchQuery {
     pub workspace: Option<Uuid>,
     pub q: Option<String>,
+    /// Only issues with exactly this title (ignoring case and surrounding spaces).
+    pub title: Option<String>,
     pub state: Option<String>,
     pub assignee: Option<Uuid>,
     pub team: Option<String>,
@@ -255,6 +302,11 @@ async fn search_issues(
             })
         })
         .filter(|r| narrowed(r))
+        .filter(|r| {
+            q.title
+                .as_deref()
+                .is_none_or(|t| r.str("title").trim().eq_ignore_ascii_case(t.trim()))
+        })
         .filter(|r| needle.as_deref().is_none_or(|n| mentions(&v, r, n)))
         .collect();
     hits.sort_by(|a, b| {
@@ -707,6 +759,40 @@ async fn add_comment(
     )
     .await?;
     Ok(Json(json!({ "id": cid })))
+}
+
+/// Who the token acts as and where: what a connection shows ("Ada in Acme") and tests with.
+#[utoipa::path(
+    get, path = "/api/v1/me", operation_id = "whoAmI", tag = "workspace",
+    responses((status = 200, description = "The `user`, the `workspaces` the token may use (one when it is kept to one), its `scopes` and `kind` (`oauth`, `personal` or `agent`).", body = Object))
+)]
+async fn me(State(st): State<AppState>, a: Authed) -> ApiResult<Json<J>> {
+    let user = sqlx::query!(
+        "SELECT id, name, email FROM accounts WHERE id = $1",
+        a.account_id
+    )
+    .fetch_one(&st.pg)
+    .await?;
+    let workspaces = sqlx::query!(
+        r#"SELECT w.workspace_id AS "id!", w.slug AS "slug!", w.name AS "name!"
+           FROM workspaces_index w JOIN workspace_members m ON m.workspace_id = w.workspace_id
+           WHERE m.account_id = $1 AND ($2::uuid IS NULL OR w.workspace_id = $2)
+           ORDER BY w.name"#,
+        a.account_id,
+        a.workspace_lock
+    )
+    .fetch_all(&st.pg)
+    .await?;
+    let workspaces: Vec<J> = workspaces
+        .iter()
+        .map(|w| json!({"id": w.id, "slug": w.slug, "name": w.name}))
+        .collect();
+    Ok(Json(json!({
+        "user": {"id": user.id, "name": user.name, "email": user.email},
+        "workspaces": workspaces,
+        "scopes": a.scopes.to_text().split(' ').filter(|w| !w.is_empty()).collect::<Vec<_>>(),
+        "kind": a.kind,
+    })))
 }
 
 #[utoipa::path(

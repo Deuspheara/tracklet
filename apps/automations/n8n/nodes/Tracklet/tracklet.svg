@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="824" height="824" viewBox="100 100 824 824">
+<!-- Tracklet app icon "Lanes": work moving forward. -->
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#757ae6"/><stop offset="1" stop-color="#4a4fc4"/></linearGradient></defs>
+<rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
+<rect x="102" y="102" width="820" height="820" rx="184" fill="none" stroke="#fff" stroke-opacity="0.12" stroke-width="4"/>
+<g fill="#fff"><rect x="272" y="320" width="480" height="96" rx="48" fill-opacity="1"/><rect x="272" y="464" width="360" height="96" rx="48" fill-opacity="0.72"/><rect x="272" y="608" width="232" height="96" rx="48" fill-opacity="0.46"/><circle cx="656" cy="656" r="72"/></g>
+</svg>

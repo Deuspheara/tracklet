@@ -5,7 +5,8 @@
 //! build serves, used by `deploy/test/drill.py`), `--openapi` (the web API's description),
 //! `--record-types` (its row types), `--openapi-v1` (the public API's description),
 //! `--repair-integrity` (`repair`),
-//! `--adopt-workspace`, `--agent-token`, `--erase-account` and `--restart-syncs` (`operator`).
+//! `--adopt-workspace`, `--agent-token`, `--erase-account`, `--restart-syncs`, `--oauth-client`
+//! and `--oauth-clients` (`operator`).
 use bus::{Bus, MemoryBus, NatsBus};
 use server::{build_state, config::Config, mail, router, webhook_router};
 use std::net::SocketAddr;
@@ -101,6 +102,8 @@ async fn main() -> anyhow::Result<()> {
             server::operator::ERASE,
             server::operator::REVIEW,
             server::operator::RESTART_SYNCS,
+            server::operator::OAUTH_CLIENT,
+            server::operator::OAUTH_CLIENTS,
         ]
         .contains(&a.as_str())
     }) {
