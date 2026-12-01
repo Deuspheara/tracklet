@@ -1,6 +1,6 @@
 {
   "name": "tracklet-zapier",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Tracklet on Zapier: triggers, actions and searches over the public API.",
   "private": true,
   "license": "AGPL-3.0-or-later",
