@@ -1,4 +1,4 @@
-//! Server-held settings lists (pending invitations, API tokens): loading state and the actions on
+//! Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
 //! them. These are not synced entities, so the server answer is the truth: nothing is optimistic.
 //!
 //! Owns: `settings_load_remote`, revoke / new-link actions, accepting an invite link.
@@ -21,6 +21,7 @@ impl Tracklet {
             }
             SettingsPage::AgentActions => self.load_agent_actions(cx),
             SettingsPage::Webhooks => self.load_webhooks(cx),
+            SettingsPage::ConnectedApps => self.load_connected_apps(cx),
             _ => {}
         }
     }
@@ -77,6 +78,10 @@ impl Tracklet {
                 let f = api.revoke_token(*id);
                 futures::future::FutureExt::boxed(async move { f.await.map(|_| None) })
             }
+            Confirm::DisconnectApp { id, .. } => {
+                let f = api.disconnect_app(*id);
+                futures::future::FutureExt::boxed(async move { f.await.map(|_| None) })
+            }
             _ => return,
         };
         self.settings.busy = true;
@@ -120,6 +125,10 @@ impl Tracklet {
                     Confirm::RevokeToken { id, .. } => {
                         self.settings.tokens.remove(|t| t.id == *id);
                         self.settings_toast("Token revoked");
+                    }
+                    Confirm::DisconnectApp { id, .. } => {
+                        self.settings.connected_apps.remove(|a| a.id == *id);
+                        self.settings_toast("App disconnected");
                     }
                     _ => {}
                 }

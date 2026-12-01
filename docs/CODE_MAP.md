@@ -181,7 +181,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/state/overlay.rs` (12) - Which overlay is open.
 - `app/state/palette.rs` (141) - Command palette data: `PaletteCmd`, `PaletteItem`.
 - `app/state/picker.rs` (294) - Picker popover state: `PickerKind`, `Opt`, `Picker`.
-- `app/state/route_key.rs` (146) - Stable strings for views: what the per-route memory, the persisted last route and the pinned
+- `app/state/route_key.rs` (148) - Stable strings for views: what the per-route memory, the persisted last route and the pinned
 - `app/state/tabs.rs` (222) - The tabs of the window, each with its own back / forward history. The history of the tab
 - `app/state/toast_clock.rs` (134) - Toast ages, which stand still while the pointer is on a toast, and which toasts have been
 - `data/activity.rs` (183) - When each issue last changed and how long it has had its status, from the server's
@@ -212,7 +212,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/text_merge.rs` (169) - Three-way merge of a plain-text edit: what the user changed in an editor, replayed on top of
 - `data/trash.rs` (26) - Deleted issues: an archived issue with an `IssueTrash` mark, restorable for `TRASH_DAYS` days
 - `data/triage.rs` (33) - A team's triage queue as the app reads it (rules and waiting issues are in `Lookup`).
-- `data/view_kind.rs` (86) - The top-level `View` enum (which page is showing) and `SettingsPage`.
+- `data/view_kind.rs` (88) - The top-level `View` enum (which page is showing) and `SettingsPage`.
 - `data/view_scope.rs` (54) - Saved-view scope (personal / team / workspace) and the sidebar row shape.
 - `data/csv_import/mod.rs` (154) - Importing issues from a table: which column feeds which property, and the plan of what would
 - `data/csv_import/plan.rs` (371) - The dry run: from a table and a column mapping to the issues and labels an import would
@@ -484,19 +484,20 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/search/results.rs` (322) - Search results: hit lookup, result rows, highlighting and selection.
 - `screens/search/state.rs` (92) - Search screen state: tabs, hits (with the words of matching comments) and the `SearchUi` input
 - `screens/search/tests.rs` (21) - Unit tests for the search query parser.
-- `screens/settings/actions.rs` (293) - Settings mutations shared by all pages: navigation, seeding, prefs, submit/confirm, workspace/profile saves.
+- `screens/settings/actions.rs` (294) - Settings mutations shared by all pages: navigation, seeding, prefs, submit/confirm, workspace/profile saves.
 - `screens/settings/agents.rs` (89) - The "Coding agents" part of Preferences: which tools, their standing instructions and each
-- `screens/settings/capture.rs` (230) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
-- `screens/settings/dialogs.rs` (272) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
+- `screens/settings/capture.rs` (234) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
+- `screens/settings/connected_apps.rs` (260) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
+- `screens/settings/dialogs.rs` (281) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
 - `screens/settings/email.rs` (117) - The email part of the Notifications page: on or off, as they come or gathered, and which
-- `screens/settings/mod.rs` (117) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, GitHub, webhooks) and the dialogs they share.
-- `screens/settings/nav.rs` (144) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
+- `screens/settings/mod.rs` (119) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, GitHub, webhooks) and the dialogs they share.
+- `screens/settings/nav.rs` (145) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
 - `screens/settings/notifications.rs` (148) - Notifications settings page: the desktop channel, email, and which kinds raise an alert.
 - `screens/settings/preferences.rs` (146) - Preferences settings page (appearance, behaviour toggles).
 - `screens/settings/prefs.rs` (179) - Local per-user preferences persisted to a JSON file (theme, notification toggles, sidebar).
 - `screens/settings/profile.rs` (106) - Profile settings page (name, avatar colour).
-- `screens/settings/remote.rs` (184) - Server-held settings lists (pending invitations, API tokens): loading state and the actions on
-- `screens/settings/state.rs` (315) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
+- `screens/settings/remote.rs` (193) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
+- `screens/settings/state.rs` (326) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
 - `screens/settings/templates.rs` (210) - Issue templates page: the workspace's templates and each team's, to write, use, duplicate
 - `screens/settings/tokens.rs` (417) - API tokens settings page with the create-token and secret dialogs.
 - `screens/settings/widgets.rs` (155) - Shared form helpers for settings pages.
@@ -564,7 +565,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/shared/row_flash.rs` (59) - Row feedback overlay: a short dip-and-return on the destination row, optionally with a highlight.
 - `screens/shared/status_time.rs` (67) - The hover on a status: how long the issue has had each status it has been in.
 - `screens/shared/team_badge.rs` (36) - The mark of a team: its icon, or its initial, in its colour on nothing.
-- `screens/shared/titles.rs` (263) - Window/pane title of the current view.
+- `screens/shared/titles.rs` (264) - Window/pane title of the current view.
 - `screens/shell/active.rs` (130) - Which sidebar row stands for the page showing: exactly one row is lit on every route.
 - `screens/shell/capture.rs` (136) - Capture-only states of the shell (`just capture <route> <theme> <state>`): collapsed / resizing
 - `screens/shell/entity_menu.rs` (169) - Context menu of a saved view (sidebar row) or a project (list row): favourite star plus the
@@ -601,6 +602,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/api_ai.rs` (426) - The agent endpoints (`crates/server/src/ai/api.rs`): what waits for a person, what agents
 - `services/api_chats.rs` (290) - Chats with the agent (`crates/server/src/ai/chats.rs`): the person's past chats, one chat with
 - `services/api_client.rs` (223) - Small HTTP client for the server's account-level endpoints that are not part of sync:
+- `services/api_connected_apps.rs` (122) - The apps a person connected by OAuth (`crates/server/src/oauth/grants.rs`): the list of this
 - `services/api_github.rs` (228) - The GitHub integration endpoints (`crates/server/src/github/admin.rs`): the connection and its
 - `services/api_github_app.rs` (158) - The GitHub App's endpoints (`crates/server/src/integrations/connect.rs`): the connections,
 - `services/api_webhooks.rs` (219) - The outgoing webhook endpoints (`crates/server/src/outgoing/admin.rs`): the registered
@@ -609,7 +611,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/global_hotkey.rs` (166) - A system-wide shortcut (⌃⌥N) that starts a new issue while another app is in front, through
 - `services/launch_config.rs` (100) - Launch settings for an app started from Finder, where shell environment variables are absent:
 - `services/list_prefs.rs` (121) - Persisted layout of the issue lists and boards: collapsed groups per view, hidden and collapsed
-- `services/mod.rs` (31) - Side-effect adapters: HTTP account client, attachments upload/cache, desktop notifications, deep links,
+- `services/mod.rs` (32) - Side-effect adapters: HTTP account client, attachments upload/cache, desktop notifications, deep links,
 - `services/new_issue_link.rs` (146) - Links that open the composer filled in:
 - `services/open_requests.rs` (75) - Requests to open something, coming from outside the window: a `tracklet://` URL handed over by
 - `services/paths.rs` (180) - The user directories Tracklet keeps files in, and the one switch that moves all of them to a

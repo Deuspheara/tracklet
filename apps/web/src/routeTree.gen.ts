@@ -28,6 +28,7 @@ import { Route as SlugProjectsRouteImport } from './routes/$slug/projects'
 import { Route as SlugPulseRouteImport } from './routes/$slug/pulse'
 import { Route as SlugSearchRouteImport } from './routes/$slug/search'
 import { Route as SlugViewsRouteImport } from './routes/$slug/views'
+import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
 import { Route as OpenIdentifierRouteImport } from './routes/open.$identifier'
 import { Route as SlugCycleIdRouteImport } from './routes/$slug/cycle.$id'
 import { Route as SlugDashboardIdRouteImport } from './routes/$slug/dashboard.$id'
@@ -39,6 +40,7 @@ import { Route as SlugSettingsIndexRouteImport } from './routes/$slug/settings.i
 import { Route as SlugSettingsAgentsRouteImport } from './routes/$slug/settings.agents'
 import { Route as SlugSettingsBillingRouteImport } from './routes/$slug/settings.billing'
 import { Route as SlugSettingsConnectRouteImport } from './routes/$slug/settings.connect'
+import { Route as SlugSettingsConnectedAppsRouteImport } from './routes/$slug/settings.connected-apps'
 import { Route as SlugSettingsGithubRouteImport } from './routes/$slug/settings.github'
 import { Route as SlugSettingsImportRouteImport } from './routes/$slug/settings.import'
 import { Route as SlugSettingsLabelsRouteImport } from './routes/$slug/settings.labels'
@@ -154,6 +156,11 @@ const SlugViewsRoute = SlugViewsRouteImport.update({
   path: '/views',
   getParentRoute: () => SlugRouteRoute,
 } as any)
+const OauthConsentRoute = OauthConsentRouteImport.update({
+  id: '/oauth/consent',
+  path: '/oauth/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OpenIdentifierRoute = OpenIdentifierRouteImport.update({
   id: '/open/$identifier',
   path: '/open/$identifier',
@@ -209,6 +216,12 @@ const SlugSettingsConnectRoute = SlugSettingsConnectRouteImport.update({
   path: '/settings/connect',
   getParentRoute: () => SlugRouteRoute,
 } as any)
+const SlugSettingsConnectedAppsRoute =
+  SlugSettingsConnectedAppsRouteImport.update({
+    id: '/settings/connected-apps',
+    path: '/settings/connected-apps',
+    getParentRoute: () => SlugRouteRoute,
+  } as any)
 const SlugSettingsGithubRoute = SlugSettingsGithubRouteImport.update({
   id: '/settings/github',
   path: '/settings/github',
@@ -326,6 +339,7 @@ export interface FileRoutesByFullPath {
   '/$slug/pulse': typeof SlugPulseRoute
   '/$slug/search': typeof SlugSearchRoute
   '/$slug/views': typeof SlugViewsRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/open/$identifier': typeof OpenIdentifierRoute
   '/$slug/cycle/$id': typeof SlugCycleIdRoute
   '/$slug/dashboard/$id': typeof SlugDashboardIdRoute
@@ -336,6 +350,7 @@ export interface FileRoutesByFullPath {
   '/$slug/settings/agents': typeof SlugSettingsAgentsRoute
   '/$slug/settings/billing': typeof SlugSettingsBillingRoute
   '/$slug/settings/connect': typeof SlugSettingsConnectRoute
+  '/$slug/settings/connected-apps': typeof SlugSettingsConnectedAppsRoute
   '/$slug/settings/github': typeof SlugSettingsGithubRoute
   '/$slug/settings/import': typeof SlugSettingsImportRoute
   '/$slug/settings/labels': typeof SlugSettingsLabelsRoute
@@ -377,6 +392,7 @@ export interface FileRoutesByTo {
   '/$slug/pulse': typeof SlugPulseRoute
   '/$slug/search': typeof SlugSearchRoute
   '/$slug/views': typeof SlugViewsRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/open/$identifier': typeof OpenIdentifierRoute
   '/$slug/cycle/$id': typeof SlugCycleIdRoute
   '/$slug/dashboard/$id': typeof SlugDashboardIdRoute
@@ -387,6 +403,7 @@ export interface FileRoutesByTo {
   '/$slug/settings/agents': typeof SlugSettingsAgentsRoute
   '/$slug/settings/billing': typeof SlugSettingsBillingRoute
   '/$slug/settings/connect': typeof SlugSettingsConnectRoute
+  '/$slug/settings/connected-apps': typeof SlugSettingsConnectedAppsRoute
   '/$slug/settings/github': typeof SlugSettingsGithubRoute
   '/$slug/settings/import': typeof SlugSettingsImportRoute
   '/$slug/settings/labels': typeof SlugSettingsLabelsRoute
@@ -429,6 +446,7 @@ export interface FileRoutesById {
   '/$slug/pulse': typeof SlugPulseRoute
   '/$slug/search': typeof SlugSearchRoute
   '/$slug/views': typeof SlugViewsRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/open/$identifier': typeof OpenIdentifierRoute
   '/$slug/cycle/$id': typeof SlugCycleIdRoute
   '/$slug/dashboard/$id': typeof SlugDashboardIdRoute
@@ -439,6 +457,7 @@ export interface FileRoutesById {
   '/$slug/settings/agents': typeof SlugSettingsAgentsRoute
   '/$slug/settings/billing': typeof SlugSettingsBillingRoute
   '/$slug/settings/connect': typeof SlugSettingsConnectRoute
+  '/$slug/settings/connected-apps': typeof SlugSettingsConnectedAppsRoute
   '/$slug/settings/github': typeof SlugSettingsGithubRoute
   '/$slug/settings/import': typeof SlugSettingsImportRoute
   '/$slug/settings/labels': typeof SlugSettingsLabelsRoute
@@ -482,6 +501,7 @@ export interface FileRouteTypes {
     | '/$slug/pulse'
     | '/$slug/search'
     | '/$slug/views'
+    | '/oauth/consent'
     | '/open/$identifier'
     | '/$slug/cycle/$id'
     | '/$slug/dashboard/$id'
@@ -492,6 +512,7 @@ export interface FileRouteTypes {
     | '/$slug/settings/agents'
     | '/$slug/settings/billing'
     | '/$slug/settings/connect'
+    | '/$slug/settings/connected-apps'
     | '/$slug/settings/github'
     | '/$slug/settings/import'
     | '/$slug/settings/labels'
@@ -533,6 +554,7 @@ export interface FileRouteTypes {
     | '/$slug/pulse'
     | '/$slug/search'
     | '/$slug/views'
+    | '/oauth/consent'
     | '/open/$identifier'
     | '/$slug/cycle/$id'
     | '/$slug/dashboard/$id'
@@ -543,6 +565,7 @@ export interface FileRouteTypes {
     | '/$slug/settings/agents'
     | '/$slug/settings/billing'
     | '/$slug/settings/connect'
+    | '/$slug/settings/connected-apps'
     | '/$slug/settings/github'
     | '/$slug/settings/import'
     | '/$slug/settings/labels'
@@ -584,6 +607,7 @@ export interface FileRouteTypes {
     | '/$slug/pulse'
     | '/$slug/search'
     | '/$slug/views'
+    | '/oauth/consent'
     | '/open/$identifier'
     | '/$slug/cycle/$id'
     | '/$slug/dashboard/$id'
@@ -594,6 +618,7 @@ export interface FileRouteTypes {
     | '/$slug/settings/agents'
     | '/$slug/settings/billing'
     | '/$slug/settings/connect'
+    | '/$slug/settings/connected-apps'
     | '/$slug/settings/github'
     | '/$slug/settings/import'
     | '/$slug/settings/labels'
@@ -623,6 +648,7 @@ export interface RootRouteChildren {
   LinkRoute: typeof LinkRoute
   NewWorkspaceRoute: typeof NewWorkspaceRoute
   SignInRoute: typeof SignInRoute
+  OauthConsentRoute: typeof OauthConsentRoute
   OpenIdentifierRoute: typeof OpenIdentifierRoute
 }
 
@@ -761,6 +787,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SlugViewsRouteImport
       parentRoute: typeof SlugRouteRoute
     }
+    '/oauth/consent': {
+      id: '/oauth/consent'
+      path: '/oauth/consent'
+      fullPath: '/oauth/consent'
+      preLoaderRoute: typeof OauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/open/$identifier': {
       id: '/open/$identifier'
       path: '/open/$identifier'
@@ -836,6 +869,13 @@ declare module '@tanstack/react-router' {
       path: '/settings/connect'
       fullPath: '/$slug/settings/connect'
       preLoaderRoute: typeof SlugSettingsConnectRouteImport
+      parentRoute: typeof SlugRouteRoute
+    }
+    '/$slug/settings/connected-apps': {
+      id: '/$slug/settings/connected-apps'
+      path: '/settings/connected-apps'
+      fullPath: '/$slug/settings/connected-apps'
+      preLoaderRoute: typeof SlugSettingsConnectedAppsRouteImport
       parentRoute: typeof SlugRouteRoute
     }
     '/$slug/settings/github': {
@@ -997,6 +1037,7 @@ interface SlugRouteRouteChildren {
   SlugSettingsAgentsRoute: typeof SlugSettingsAgentsRoute
   SlugSettingsBillingRoute: typeof SlugSettingsBillingRoute
   SlugSettingsConnectRoute: typeof SlugSettingsConnectRoute
+  SlugSettingsConnectedAppsRoute: typeof SlugSettingsConnectedAppsRoute
   SlugSettingsGithubRoute: typeof SlugSettingsGithubRoute
   SlugSettingsImportRoute: typeof SlugSettingsImportRoute
   SlugSettingsLabelsRoute: typeof SlugSettingsLabelsRoute
@@ -1042,6 +1083,7 @@ const SlugRouteRouteChildren: SlugRouteRouteChildren = {
   SlugSettingsAgentsRoute: SlugSettingsAgentsRoute,
   SlugSettingsBillingRoute: SlugSettingsBillingRoute,
   SlugSettingsConnectRoute: SlugSettingsConnectRoute,
+  SlugSettingsConnectedAppsRoute: SlugSettingsConnectedAppsRoute,
   SlugSettingsGithubRoute: SlugSettingsGithubRoute,
   SlugSettingsImportRoute: SlugSettingsImportRoute,
   SlugSettingsLabelsRoute: SlugSettingsLabelsRoute,
@@ -1075,6 +1117,7 @@ const rootRouteChildren: RootRouteChildren = {
   LinkRoute: LinkRoute,
   NewWorkspaceRoute: NewWorkspaceRoute,
   SignInRoute: SignInRoute,
+  OauthConsentRoute: OauthConsentRoute,
   OpenIdentifierRoute: OpenIdentifierRoute,
 }
 export const routeTree = rootRouteImport
