@@ -1,16 +1,18 @@
 //! Applying what a connection's deliveries said, and reconciling it with the provider: what the
-//! sync workflow's two activities do. Every write goes through the sync engine as the GitHub
-//! actor (`github::apply`), so it is safe to run again.
+//! sync workflow's two activities do, for any connector with the sync ability. What is read is
+//! applied by the connector's applier (`Applier`); GitHub's writes go through the sync engine as
+//! the GitHub actor (`github::apply`), so it is safe to run again.
 //!
 //! Owns: `apply_events`, `reconcile`, `read_again`, `prune`, `SyncError`. Tables: `connections`,
 //! `connection_streams`, `connector_events`, `sync_dead_letters`.
 //! Not allowed: deciding what a pull request means (`github::plan`) or calling a provider other
 //! than through `ConnectorGateway`.
+use super::Applier;
 use super::contract::{SyncOutcome, sync};
 use super::schedule::Facts;
 use crate::github::payload::{self, Event};
 use crate::state::AppState;
-use connectors::{ConnectionRef, ConnectorError, ConnectorGateway, Cursor, Provider, Stream};
+use connectors::{ConnectionRef, ConnectorError, Cursor, Provider, Stream, SyncSource};
 use std::time::Duration;
 use uuid::Uuid;
 
@@ -39,13 +41,21 @@ fn failed(e: impl std::fmt::Display) -> SyncError {
 
 struct Connection {
     workspace: Uuid,
+    provider: String,
     external_id: String,
     revoked: bool,
 }
 
+impl Connection {
+    /// How its connector's items are applied; a connector this server no longer knows has none.
+    fn applier(&self, st: &AppState) -> Option<Applier> {
+        st.integrations.get(&self.provider).map(|e| e.applier)
+    }
+}
+
 async fn load(st: &AppState, id: Uuid) -> Result<Option<Connection>, SyncError> {
     let found = sqlx::query!(
-        r#"SELECT workspace_id, external_id, revoked_at IS NOT NULL AS "revoked!"
+        r#"SELECT workspace_id, provider, external_id, revoked_at IS NOT NULL AS "revoked!"
            FROM connections WHERE id = $1"#,
         id
     )
@@ -54,6 +64,7 @@ async fn load(st: &AppState, id: Uuid) -> Result<Option<Connection>, SyncError> 
     .map_err(failed)?;
     Ok(found.map(|c| Connection {
         workspace: c.workspace_id,
+        provider: c.provider,
         external_id: c.external_id,
         revoked: c.revoked,
     }))
@@ -188,14 +199,23 @@ async fn waiting(st: &AppState, id: Uuid, c: &Connection, ran: &mut Ran) -> Resu
         if rows.is_empty() {
             return Ok(());
         }
+        let applier = c.applier(st);
         for row in rows {
-            match payload::parse(&row.kind, row.body.as_deref().unwrap_or_default()) {
-                Ok(event @ (Event::Pull(_) | Event::Push(_))) => {
-                    ran.news = true;
-                    ran.changed |= apply(st, c.workspace, &event).await?;
-                }
-                Ok(Event::Ping | Event::Ignored(_)) => {}
-                Err(problem) => {
+            let body = row.body.as_deref().unwrap_or_default();
+            match applier {
+                Some(Applier::CodeLinks) => match payload::parse(&row.kind, body) {
+                    Ok(event @ (Event::Pull(_) | Event::Push(_))) => {
+                        ran.news = true;
+                        ran.changed |= apply(st, c.workspace, &event).await?;
+                    }
+                    Ok(Event::Ping | Event::Ignored(_)) => {}
+                    Err(problem) => {
+                        dead_letter(st, id, &format!("delivery {}", row.id), problem).await?;
+                    }
+                },
+                Some(Applier::ListOnly) => {}
+                None => {
+                    let problem = "no connector on this server applies it";
                     dead_letter(st, id, &format!("delivery {}", row.id), problem).await?;
                 }
             }
@@ -275,10 +295,10 @@ async fn save(st: &AppState, id: Uuid, stream: &str, at: &Cursor) -> Result<(), 
     Ok(())
 }
 
-/// Read one repository's changes and apply them.
+/// Read one stream's changes and apply them.
 async fn read(
     st: &AppState,
-    github: &dyn ConnectorGateway,
+    source: &dyn SyncSource,
     id: Uuid,
     c: &Connection,
     r: &ConnectionRef,
@@ -286,7 +306,7 @@ async fn read(
     ran: &mut Ran,
 ) -> Result<(), Stop> {
     let at = cursor(st, id, &stream.0).await.map_err(Stop::Error)?;
-    let check = github.check(r, stream, &at).await.map_err(stop)?;
+    let check = source.check(r, stream, &at).await.map_err(stop)?;
     if !check.changed {
         if check.tag != at.tag {
             let kept = Cursor {
@@ -297,9 +317,13 @@ async fn read(
         }
         return Ok(());
     }
-    let page = github.changes(r, stream, &at).await.map_err(stop)?;
+    let page = source.changes(r, stream, &at).await.map_err(stop)?;
     let late = st.cfg.sync_times.late_after.as_millis() as i64;
-    for item in &page.items {
+    let items = match c.applier(st) {
+        Some(Applier::CodeLinks) => page.items.as_slice(),
+        _ => &[],
+    };
+    for item in items {
         match payload::listed_pull(&stream.0, item) {
             Ok(event) => {
                 let Event::Pull(pull) = &event else { continue };
@@ -324,18 +348,23 @@ async fn read(
 }
 
 async fn compare(st: &AppState, id: Uuid, c: &Connection, ran: &mut Ran) -> Result<(), Stop> {
-    let Some(github) = st.integrations.github.clone() else {
-        return Err(Stop::Error(failed("the server has no GitHub App settings")));
+    let source = st
+        .integrations
+        .get(&c.provider)
+        .and_then(|e| e.connector.sync.clone());
+    let Some(source) = source else {
+        let why = format!("the server has no settings to read {}", c.provider);
+        return Err(Stop::Error(failed(why)));
     };
     // Deliveries first: what they announced must not pass for lost.
     waiting(st, id, c, ran).await.map_err(Stop::Error)?;
     let r = ConnectionRef {
-        provider: Provider::Github,
+        provider: Provider::new(c.provider.clone()),
         external_id: c.external_id.clone(),
     };
-    let streams = github.streams(&r).await.map_err(stop)?;
+    let streams = source.streams(&r).await.map_err(stop)?;
     for stream in &streams {
-        match read(st, github.as_ref(), id, c, &r, stream, ran).await {
+        match read(st, source.as_ref(), id, c, &r, stream, ran).await {
             Ok(()) | Err(Stop::Skip) => {}
             Err(other) => return Err(other),
         }

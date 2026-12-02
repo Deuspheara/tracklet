@@ -1,14 +1,16 @@
 //! The settings of a workspace's connections (owners and admins signed in as themselves) and the
-//! connect flow: the person is sent to GitHub with a value that works once, and what the browser
-//! brings back is checked with GitHub before anything is kept.
+//! connect flow: the person is sent to the provider with a value that works once, and what the
+//! browser brings back is checked with the provider before anything is kept. Any registered
+//! connector, named in the address; `github` keeps the addresses and answers it always had.
 //!
-//! Owns: `GET /workspaces/{id}/integrations/github`, `POST .../connect`,
+//! Owns: `GET /workspaces/{id}/integrations/{provider}`, `POST .../connect`,
 //! `POST .../{connection}/sync`, `DELETE .../{connection}`,
-//! `GET /api/web/integrations/github/callback`. Tables: `connections`, `connect_states`.
+//! `GET /api/web/integrations/{provider}/callback`. Tables: `connections`, `connect_states`.
 //! Not allowed: keeping anything the browser claims, or a person's token.
 use super::contract::sync;
 use super::outbox::enqueue_sync;
 use super::schedule::{Facts, Health};
+use super::{Applier, Entry};
 use crate::web::WebAuth;
 use crate::{admin::require_admin, error::*, state::*};
 use axum::{
@@ -18,9 +20,9 @@ use axum::{
     response::{IntoResponse, Redirect, Response},
     routing::{delete, get, post},
 };
-use connectors::{ConnectReturn, ConnectionRef, ConnectorError, ConnectorGateway, Provider};
-use serde::Deserialize;
+use connectors::{Connect, ConnectionRef, ConnectorError, Provider, Returned};
 use serde_json::{Value as J, json};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -31,24 +33,27 @@ const DELAYED_AFTER_SECS: i64 = 60;
 
 pub fn admin_routes() -> Router<AppState> {
     Router::new()
-        .route("/workspaces/{id}/integrations/github", get(status))
-        .route("/workspaces/{id}/integrations/github/connect", post(begin))
+        .route("/workspaces/{id}/integrations/{provider}", get(status))
         .route(
-            "/workspaces/{id}/integrations/github/{connection}/sync",
+            "/workspaces/{id}/integrations/{provider}/connect",
+            post(begin),
+        )
+        .route(
+            "/workspaces/{id}/integrations/{provider}/{connection}/sync",
             post(sync_now),
         )
         .route(
-            "/workspaces/{id}/integrations/github/{connection}",
+            "/workspaces/{id}/integrations/{provider}/{connection}",
             delete(disconnect),
         )
 }
 
 pub fn browser_routes() -> Router<AppState> {
-    Router::new().route("/api/web/integrations/github/callback", get(callback))
+    Router::new().route("/api/web/integrations/{provider}/callback", get(callback))
 }
 
 /// A person who administers the workspace: tokens made for scripts and agents may not.
-async fn allow(st: &AppState, a: &Authed, ws: Uuid, write: bool) -> ApiResult<()> {
+pub(super) async fn allow(st: &AppState, a: &Authed, ws: Uuid, write: bool) -> ApiResult<()> {
     require_admin(st, a, ws, write).await?;
     if a.is_api_token() {
         return Err(ApiError::forbidden("sign in to manage connections"));
@@ -56,16 +61,25 @@ async fn allow(st: &AppState, a: &Authed, ws: Uuid, write: bool) -> ApiResult<()
     Ok(())
 }
 
-fn github(st: &AppState) -> ApiResult<Arc<dyn ConnectorGateway>> {
-    st.integrations.github.clone().ok_or_else(|| {
-        ApiError(
-            StatusCode::CONFLICT,
-            "this server has no GitHub App (see deploy/README.md)".into(),
-        )
+/// How the connector signs in here, or why it cannot.
+fn connecting(entry: &Entry) -> ApiResult<Arc<dyn Connect>> {
+    entry.connector.connect.clone().ok_or_else(|| {
+        let name = entry.connector.description().name;
+        let why = if entry.connector.id() == Provider::Github.name() {
+            "this server has no GitHub App (see deploy/README.md)".to_string()
+        } else {
+            format!("this server has no settings for {name}")
+        };
+        ApiError(StatusCode::CONFLICT, why)
     })
 }
 
-async fn status(State(st): State<AppState>, a: Authed, Path(ws): Path<Uuid>) -> ApiResult<Json<J>> {
+async fn status(
+    State(st): State<AppState>,
+    a: Authed,
+    Path((ws, provider)): Path<(Uuid, String)>,
+) -> ApiResult<Json<J>> {
+    let entry = st.integrations.find(&provider)?;
     allow(&st, &a, ws, false).await?;
     let rows = sqlx::query!(
         r#"SELECT id, account, problem,
@@ -81,19 +95,22 @@ async fn status(State(st): State<AppState>, a: Authed, Path(ws): Path<Uuid>) -> 
                   ARRAY(SELECT stream FROM connection_streams s
                         WHERE s.connection_id = c.id ORDER BY stream) AS "repositories!"
            FROM connections c
-           WHERE workspace_id = $1 AND provider = 'github'
+           WHERE workspace_id = $1 AND provider = $2
            ORDER BY created_at"#,
-        ws
+        ws,
+        provider
     )
     .fetch_all(&st.pg)
     .await?;
     let delayed = sqlx::query_scalar!(
         r#"SELECT (extract(epoch FROM min(o.created_at)) * 1000)::bigint AS "since?"
            FROM workflow_outbox o
-           WHERE o.workflow_id IN (SELECT 'sync/' || id FROM connections WHERE workspace_id = $1)
+           WHERE o.workflow_id IN (SELECT 'sync/' || id FROM connections
+                                   WHERE workspace_id = $1 AND provider = $3)
              AND o.created_at < now() - make_interval(secs => $2)"#,
         ws,
-        DELAYED_AFTER_SECS as f64
+        DELAYED_AFTER_SECS as f64,
+        provider
     )
     .fetch_one(&st.pg)
     .await?;
@@ -126,84 +143,97 @@ async fn status(State(st): State<AppState>, a: Authed, Path(ws): Path<Uuid>) -> 
             })
         })
         .collect();
-    let teams = if connections.is_empty() {
+    let teams = if connections.is_empty() || entry.applier != Applier::CodeLinks {
         vec![]
     } else {
         crate::github::teams_with_rules(&st, ws).await?
     };
+    let described = entry.connector.description();
+    let choices = if described.resources.as_ref().is_some_and(|r| r.per_team) {
+        super::resources::choices(&st, ws, &provider).await?
+    } else {
+        vec![]
+    };
     Ok(Json(json!({
-        "configured": st.integrations.github.is_some(),
+        "configured": entry.connector.configured(),
         "background": st.integrations.temporal.is_some(),
         "connections": connections,
         "delayed_since": delayed,
         "teams": teams,
+        "connector": described,
+        "choices": choices,
+        "resources": super::resources::known(&st, ws, &provider).await?,
     })))
 }
 
 /// Where to send the person, with the value that must come back.
-async fn begin(State(st): State<AppState>, a: Authed, Path(ws): Path<Uuid>) -> ApiResult<Json<J>> {
+async fn begin(
+    State(st): State<AppState>,
+    a: Authed,
+    Path((ws, provider)): Path<(Uuid, String)>,
+) -> ApiResult<Json<J>> {
+    let entry = st.integrations.find(&provider)?;
     allow(&st, &a, ws, true).await?;
-    let github = github(&st)?;
+    let connect = connecting(entry)?;
     let state = new_token("ghc");
     sqlx::query!("DELETE FROM connect_states WHERE expires_at < now()")
         .execute(&st.pg)
         .await?;
     sqlx::query!(
         "INSERT INTO connect_states (state_hash, workspace_id, account_id, provider, expires_at)
-         VALUES ($1, $2, $3, 'github', now() + make_interval(mins => $4))",
+         VALUES ($1, $2, $3, $5, now() + make_interval(mins => $4))",
         hash_token(&state),
         ws,
         a.account_id,
-        STATE_MINUTES
+        STATE_MINUTES,
+        provider
     )
     .execute(&st.pg)
     .await?;
-    let url = github.begin_connect(&state).map_err(ApiError::internal)?;
+    let url = connect.begin_connect(&state).map_err(ApiError::internal)?;
     Ok(Json(json!({ "url": url })))
 }
 
-#[derive(Deserialize)]
-struct Back {
-    #[serde(default)]
-    code: String,
-    #[serde(default)]
-    installation_id: String,
-    #[serde(default)]
-    state: String,
-    #[serde(default)]
-    setup_action: String,
-}
-
-/// Back to the settings page of `slug`, saying how it went.
-fn settings(st: &AppState, slug: &str, outcome: &str, say: &str) -> Response {
+/// Back to the connector's settings page of `slug`, saying how it went: its own page when it has
+/// one (`/settings/github`), else the connection screen.
+fn settings(st: &AppState, entry: &Entry, slug: &str, outcome: &str, say: &str) -> Response {
     let say: String = url::form_urlencoded::byte_serialize(say.as_bytes()).collect();
     let base = &st.cfg.public_url;
+    let page = match entry.connector.description().page {
+        Some(page) => page.to_string(),
+        None => format!("connections/{}", entry.connector.id()),
+    };
     Redirect::to(&format!(
-        "{base}/app/{slug}/settings/github?{outcome}={say}"
+        "{base}/app/{slug}/settings/{page}?{outcome}={say}"
     ))
     .into_response()
 }
 
-/// GitHub sends the browser here after the person agreed.
+/// The provider sends the browser here after the person agreed.
 async fn callback(
     State(st): State<AppState>,
+    Path(provider): Path<String>,
     session: ApiResult<WebAuth>,
-    Query(back): Query<Back>,
+    Query(query): Query<BTreeMap<String, String>>,
 ) -> ApiResult<Response> {
+    let entry = st.integrations.find(&provider)?;
     let WebAuth(a) = session.map_err(|_| {
         ApiError(
             StatusCode::UNAUTHORIZED,
             "sign in to Tracklet in this browser, then connect again from Settings".into(),
         )
     })?;
-    let github = github(&st)?;
-    // The value works once, for the person it was made for, for a few minutes.
+    let connect = connecting(entry)?;
+    let state = query.get("state").map(String::as_str).unwrap_or_default();
+    // The value works once, for the person it was made for, for a few minutes, and only comes
+    // back through the connector it was made for.
     let began = sqlx::query!(
         "DELETE FROM connect_states
-         WHERE state_hash = $1 AND account_id = $2 AND provider = 'github' AND expires_at > now()
+         WHERE state_hash = $1 AND account_id = $2 AND provider = $3 AND expires_at > now()
          RETURNING workspace_id",
-        hash_token(&back.state),
-        a.account_id
+        hash_token(state),
+        a.account_id,
+        provider
     )
     .fetch_optional(&st.pg)
     .await?
@@ -218,30 +248,31 @@ async fn callback(
     .fetch_optional(&st.pg)
     .await?
     .ok_or_else(|| ApiError::not_found("no such workspace"))?;
-    if back.setup_action == "request" {
-        let say = "GitHub asked the organization's owner to approve: connect again afterwards";
-        return Ok(settings(&st, &slug, "problem", say));
-    }
-    let returned = ConnectReturn {
-        code: back.code,
-        claimed_id: back.installation_id,
+    let returned = match connect.read_return(&query) {
+        Returned::Back(back) => back,
+        Returned::Waiting(say) => return Ok(settings(&st, entry, &slug, "problem", &say)),
     };
-    let connected = match github.finish_connect(&returned).await {
+    let name = entry.connector.description().name;
+    let connected = match connect.finish_connect(&returned).await {
         Ok(connected) => connected,
         Err(e @ (ConnectorError::Refused(_) | ConnectorError::NotFound)) => {
-            tracing::warn!(%ws, account = %a.account_id, error = %e, "connect refused");
-            return Ok(settings(&st, &slug, "problem", &e.to_string()));
+            tracing::warn!(%ws, account = %a.account_id, %provider, error = %e, "connect refused");
+            return Ok(settings(&st, entry, &slug, "problem", &e.to_string()));
         }
         Err(e) => {
-            tracing::warn!(%ws, error = %e, "connect failed");
-            let say = "GitHub could not be asked: try again in a moment";
-            return Ok(settings(&st, &slug, "problem", say));
+            tracing::warn!(%ws, %provider, error = %e, "connect failed");
+            let say = format!("{name} could not be asked: try again in a moment");
+            return Ok(settings(&st, entry, &slug, "problem", &say));
         }
     };
+    // A connector answers only for itself.
+    if connected.connection.provider.name() != provider {
+        return Err(ApiError::internal("a connector answered for another"));
+    }
     let mut tx = st.pg.begin().await?;
     let kept = sqlx::query_scalar!(
         "INSERT INTO connections (id, workspace_id, provider, external_id, account, created_by)
-         VALUES ($1, $2, 'github', $3, $4, $5)
+         VALUES ($1, $2, $6, $3, $4, $5)
          ON CONFLICT (provider, external_id) DO UPDATE
              SET account = $4, revoked_at = NULL
              WHERE connections.workspace_id = $2
@@ -250,18 +281,21 @@ async fn callback(
         ws,
         connected.connection.external_id,
         connected.account,
-        a.account_id
+        a.account_id,
+        provider
     )
     .fetch_optional(&mut *tx)
     .await?;
     let Some(id) = kept else {
         let say = "that installation is connected to another workspace";
-        return Ok(settings(&st, &slug, "problem", say));
+        return Ok(settings(&st, entry, &slug, "problem", say));
     };
-    enqueue_sync(&mut tx, id, sync::SYNC_NOW).await?;
+    if entry.connector.sync.is_some() {
+        enqueue_sync(&mut tx, id, sync::SYNC_NOW).await?;
+    }
     tx.commit().await?;
-    tracing::info!(%ws, account = %a.account_id, connection = %id, "GitHub App connected");
-    Ok(settings(&st, &slug, "connected", &connected.account))
+    tracing::info!(%ws, account = %a.account_id, connection = %id, %provider, "connected");
+    Ok(settings(&st, entry, &slug, "connected", &connected.account))
 }
 
 fn missing() -> ApiError {
@@ -271,14 +305,16 @@ fn missing() -> ApiError {
 async fn sync_now(
     State(st): State<AppState>,
     a: Authed,
-    Path((ws, connection)): Path<(Uuid, Uuid)>,
+    Path((ws, provider, connection)): Path<(Uuid, String, Uuid)>,
 ) -> ApiResult<Json<J>> {
+    st.integrations.find(&provider)?;
     allow(&st, &a, ws, true).await?;
     let mut tx = st.pg.begin().await?;
     sqlx::query_scalar!(
-        "SELECT id FROM connections WHERE id = $1 AND workspace_id = $2",
+        "SELECT id FROM connections WHERE id = $1 AND workspace_id = $2 AND provider = $3",
         connection,
-        ws
+        ws,
+        provider
     )
     .fetch_optional(&mut *tx)
     .await?
@@ -292,31 +328,34 @@ async fn sync_now(
 async fn disconnect(
     State(st): State<AppState>,
     a: Authed,
-    Path((ws, connection)): Path<(Uuid, Uuid)>,
+    Path((ws, provider, connection)): Path<(Uuid, String, Uuid)>,
 ) -> ApiResult<Json<J>> {
+    let entry = st.integrations.find(&provider)?;
     allow(&st, &a, ws, true).await?;
     let external_id = sqlx::query_scalar!(
-        "SELECT external_id FROM connections WHERE id = $1 AND workspace_id = $2",
+        "SELECT external_id FROM connections WHERE id = $1 AND workspace_id = $2 AND provider = $3",
         connection,
-        ws
+        ws,
+        provider
     )
     .fetch_optional(&st.pg)
     .await?
     .ok_or_else(missing)?;
-    // GitHub is asked first: while it cannot be reached the connection stays, to be tried again.
-    // Without an app on this server there is nobody to ask.
-    if let Some(github) = &st.integrations.github {
+    // The provider is asked first: while it cannot be reached the connection stays, to be tried
+    // again. Without its settings on this server there is nobody to ask.
+    if let Some(connect) = &entry.connector.connect {
         let r = ConnectionRef {
-            provider: Provider::Github,
+            provider: Provider::new(provider.clone()),
             external_id,
         };
-        match github.disconnect(&r).await {
+        match connect.disconnect(&r).await {
             Ok(()) | Err(ConnectorError::Revoked | ConnectorError::NotFound) => {}
             Err(e) => {
-                tracing::warn!(%ws, error = %e, "could not remove the app");
+                tracing::warn!(%ws, %provider, error = %e, "could not remove the app");
+                let name = entry.connector.description().name;
                 return Err(ApiError(
                     StatusCode::BAD_GATEWAY,
-                    "GitHub could not be asked to remove the app: try again".into(),
+                    format!("{name} could not be asked to remove the app: try again"),
                 ));
             }
         }
@@ -327,6 +366,6 @@ async fn disconnect(
         .execute(&mut *tx)
         .await?;
     tx.commit().await?;
-    tracing::info!(%ws, account = %a.account_id, %connection, "GitHub App disconnected");
+    tracing::info!(%ws, account = %a.account_id, %connection, %provider, "disconnected");
     Ok(Json(json!({ "disconnected": true })))
 }

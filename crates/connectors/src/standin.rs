@@ -105,10 +105,11 @@ impl SyncSource for StandIn {
         Ok(RESOURCES.iter().map(|r| Stream((*r).into())).collect())
     }
 
-    async fn check(&self, _: &ConnectionRef, _: &Stream, at: &Cursor) -> Result<Check> {
+    /// Nothing ever changes; the tag marks the stream as read once.
+    async fn check(&self, _: &ConnectionRef, _: &Stream, _: &Cursor) -> Result<Check> {
         Ok(Check {
             changed: false,
-            tag: at.tag.clone(),
+            tag: Some("unchanged".into()),
         })
     }
 

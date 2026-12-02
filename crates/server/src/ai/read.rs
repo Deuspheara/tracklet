@@ -124,16 +124,17 @@ pub(super) async fn pull(
             named.repo
         ))
     };
-    let github = st.integrations.github.clone().ok_or_else(none)?;
+    let github = st.integrations.github().sync.clone().ok_or_else(none)?;
     let connections = sqlx::query!(
         r#"SELECT c.id, c.external_id,
                   (SELECT s.stream FROM connection_streams s
                    WHERE s.connection_id = c.id AND lower(s.stream) = lower($2)) AS "stream?"
            FROM connections c
-           WHERE c.workspace_id = $1 AND c.provider = 'github' AND c.revoked_at IS NULL
+           WHERE c.workspace_id = $1 AND c.provider = $3 AND c.revoked_at IS NULL
            ORDER BY c.created_at"#,
         ws,
-        named.repo
+        named.repo,
+        Provider::Github.name()
     )
     .fetch_all(&st.pg)
     .await

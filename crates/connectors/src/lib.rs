@@ -221,6 +221,10 @@ pub trait SyncSource: Send + Sync {
 
 /// Checking the provider's deliveries.
 pub trait Webhook: Send + Sync {
+    /// The header that carries a delivery's signature.
+    fn signature_header(&self) -> &'static str;
+    /// The header that names a delivery's kind of event.
+    fn kind_header(&self) -> &'static str;
     /// Check a delivery's signature over its exact bytes and say what it is about.
     fn verify_webhook(&self, kind: &str, signature: &str, body: &[u8]) -> Result<ConnectorEvent>;
     /// What a verified delivery asks of its connection.

@@ -144,6 +144,14 @@ impl Write for GitHubApp {
 }
 
 impl Webhook for GitHubApp {
+    fn signature_header(&self) -> &'static str {
+        "x-hub-signature-256"
+    }
+
+    fn kind_header(&self) -> &'static str {
+        "x-github-event"
+    }
+
     fn verify_webhook(&self, kind: &str, signature: &str, body: &[u8]) -> Result<ConnectorEvent> {
         webhook::verify(&self.settings.webhook_secret, kind, signature, body)
     }
