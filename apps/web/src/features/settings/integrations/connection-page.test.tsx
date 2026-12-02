@@ -1,0 +1,175 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { InWorkspace, testClient } from "@/test/render";
+import { ConnectionPage } from "./connection-page";
+import { ConnectionsPage } from "./connections-page";
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({
+    children,
+    to,
+    params,
+    className,
+  }: {
+    children: ReactNode;
+    to: string;
+    params?: Record<string, string>;
+    className?: string;
+  }) => (
+    <a
+      className={className}
+      href={to.replace("$slug", "acme").replace("$provider", params?.provider ?? "")}
+    >
+      {children}
+    </a>
+  ),
+}));
+vi.mock("@/features/shell/page-header", () => ({ PageHeader: () => null }));
+
+/** The stand-in, as the server describes it: no screen code knows it. */
+const standin = {
+  id: "standin",
+  name: "Stand-in",
+  summary: "A connector with no outside service, to try connections with.",
+  sign_in: "none",
+  abilities: ["connect", "sync"],
+  events: [],
+  resources: { one: "resource", many: "resources", url: null, per_team: true },
+  settings: ["CONNECTOR_STAND_IN"],
+  link_hosts: [],
+  page: null,
+  webhook_path: null,
+};
+const github = {
+  ...standin,
+  id: "github",
+  name: "GitHub",
+  summary: "Pull requests link to issues.",
+  abilities: [],
+  resources: {
+    one: "repository",
+    many: "repositories",
+    url: "https://github.com/{}",
+    per_team: true,
+  },
+  settings: ["GITHUB_APP_ID"],
+  page: "github",
+};
+const status = {
+  configured: true,
+  background: true,
+  delayed_since: null,
+  connections: [
+    {
+      id: "c1",
+      account: "Stand-in account",
+      created_at: 0,
+      revoked: false,
+      health: "unproven",
+      synced_at: Date.now() - 60_000,
+      next_sync_at: null,
+      changed_at: null,
+      problem: null,
+      repositories: ["alpha", "beta"],
+    },
+  ],
+  teams: [],
+  connector: standin,
+  choices: [
+    { id: "t1", name: "Eng", key: "ENG", resources: null },
+    { id: "t2", name: "Ops", key: "OPS", resources: ["alpha"] },
+  ],
+  resources: ["alpha", "beta"],
+};
+
+/** Answer GETs with `answer` and remember every request. */
+function server(answer: unknown) {
+  const asked: { what: string; body?: unknown }[] = [];
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    const what = `${init?.method} ${new URL(url).pathname}`;
+    asked.push({ what, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+    const body = init?.method === "GET" ? answer : { url: "https://x.test/" };
+    return new Response(JSON.stringify(body), { status: 200 });
+  });
+  return asked;
+}
+
+const inWorkspace = (children: ReactNode) =>
+  render(<InWorkspace client={testClient()}>{children}</InWorkspace>);
+
+describe("ConnectionsPage", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("lists every connector the server describes", async () => {
+    server({
+      background: true,
+      connectors: [
+        { connector: github, configured: false, connections: 0, revoked: 0 },
+        { connector: standin, configured: true, connections: 1, revoked: 0 },
+      ],
+    });
+    inWorkspace(<ConnectionsPage />);
+    const link = await screen.findByRole("link", { name: /Stand-in/ });
+    expect(link).toHaveAttribute("href", "/acme/settings/connections/standin");
+    expect(link).toHaveTextContent("Connected");
+    expect(screen.getByRole("link", { name: /GitHub/ })).toHaveTextContent(
+      "Not set up on this server",
+    );
+  });
+});
+
+describe("ConnectionPage", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("draws a connector it has never seen from its description", async () => {
+    const asked = server(status);
+    inWorkspace(<ConnectionPage provider="standin" />);
+    expect(await screen.findByText("Stand-in account")).toBeVisible();
+    expect(screen.getByText(/2 resources · read 1min ago/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Resources" }));
+    expect(screen.getByRole("list", { name: "Resources of Stand-in account" })).toHaveTextContent(
+      "alphabeta",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Sync now" }));
+    await vi.waitFor(() =>
+      expect(asked.some((a) => a.what.endsWith("/integrations/standin/c1/sync"))).toBe(true),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Connect another account" }));
+    await vi.waitFor(() =>
+      expect(asked.some((a) => a.what.endsWith("/integrations/standin/connect"))).toBe(true),
+    );
+  });
+
+  it("lets each team choose its resources", async () => {
+    const asked = server(status);
+    inWorkspace(<ConnectionPage provider="standin" />);
+    const all = await screen.findByRole("switch", { name: "All resources for Eng" });
+    expect(all).toBeChecked();
+    await userEvent.click(all);
+    await vi.waitFor(() => {
+      const put = asked.find((a) => a.what.endsWith("/integrations/standin/teams/t1/resources"));
+      expect(put?.body).toEqual({ resources: [] });
+    });
+    const ops = screen.getByRole("group", { name: "Ops resources" });
+    const boxes = ops.querySelectorAll("input");
+    expect([...boxes].map((b) => b.checked)).toEqual([true, false]);
+    await userEvent.click(boxes[1] as HTMLInputElement);
+    await vi.waitFor(() => {
+      const put = asked.find((a) => a.what.endsWith("/teams/t2/resources"));
+      expect(put?.body).toEqual({ resources: ["alpha", "beta"] });
+    });
+  });
+
+  it("points GitHub to its own page", async () => {
+    server({ ...status, configured: false, connector: github, connections: [] });
+    inWorkspace(<ConnectionPage provider="github" />);
+    expect(await screen.findByRole("link", { name: "its own page" })).toHaveAttribute(
+      "href",
+      "/acme/settings/github",
+    );
+    expect(screen.getByText(/not set up for GitHub \(it needs GITHUB_APP_ID\)/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Connect/ })).toBeNull();
+  });
+});

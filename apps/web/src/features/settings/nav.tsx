@@ -4,6 +4,7 @@ import {
   AppWindow,
   ArrowDownUp,
   Bell,
+  Blocks,
   Bot,
   Building2,
   ChevronLeft,
@@ -44,6 +45,7 @@ const ADMINISTRATION = [
   { to: "/$slug/settings/teams", label: "Teams", icon: Users, admin: false },
   { to: "/$slug/settings/members", label: "Members", icon: UserPlus, admin: false },
   { to: "/$slug/settings/tokens", label: "API tokens", icon: Code, admin: false },
+  { to: "/$slug/settings/connections", label: "Connections", icon: Blocks, admin: true },
   { to: "/$slug/settings/github", label: "GitHub", icon: GitBranch, admin: true },
   { to: "/$slug/settings/webhooks", label: "Webhooks", icon: Webhook, admin: true },
 ] as const;
