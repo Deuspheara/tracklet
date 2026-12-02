@@ -1,29 +1,51 @@
 //! What workflows and the server need from an outside product, whoever does the work: sign-in,
 //! asking what changed, reading it, writing, and checking its webhooks
-//! (the integrations design).
+//! (the integrations design, ADR 0030).
 //!
-//! Owns: `ConnectorGateway` and the types it speaks in, `ConnectorError`.
-//! Parts: `github` (a GitHub App called directly), `fake` (a stand-in for tests).
+//! Owns: the abilities (`Connect`, `SyncSource`, `Webhook`, `Write`; `ConnectorGateway` is all four),
+//! the types they speak in, `ConnectorError`.
+//! Parts: `describe` (what a connector is, for screens), `registry` (a connector and its
+//! abilities), `github` (a GitHub App called directly), `standin` (a connector with no outside
+//! service), `fake` (a stand-in GitHub for tests).
 //! Not allowed: product rules (what a pull request means for an issue), storage, workflows.
+pub mod describe;
 #[cfg(feature = "fake")]
 pub mod fake;
 pub mod github;
+mod registry;
+pub mod standin;
+
+pub use describe::{Ability, Description, Resources, SignIn};
+pub use registry::Registered;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::time::Duration;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Provider {
-    Github,
+/// Which connector: its id, as stored in `connections.provider` and used in addresses.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Provider(pub Cow<'static, str>);
+
+#[allow(non_upper_case_globals)]
+impl Provider {
+    pub const Github: Provider = Provider(Cow::Borrowed("github"));
+    pub const StandIn: Provider = Provider(Cow::Borrowed("standin"));
+
+    pub fn new(id: impl Into<String>) -> Self {
+        Provider(Cow::Owned(id.into()))
+    }
+
+    pub fn name(&self) -> &str {
+        &self.0
+    }
 }
 
-impl Provider {
-    pub fn name(self) -> &'static str {
-        match self {
-            Provider::Github => "github",
-        }
+impl std::fmt::Display for Provider {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
     }
 }
 
@@ -35,7 +57,7 @@ pub struct ConnectionRef {
 }
 
 /// What came back from the provider after the person agreed. Nothing in it is trusted.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ConnectReturn {
     /// Proves who agreed; exchanged once.
     pub code: String,
@@ -139,13 +161,49 @@ pub enum ConnectorError {
 
 pub type Result<T> = std::result::Result<T, ConnectorError>;
 
+/// What the browser brought back, read by the connector that sent it out.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Returned {
+    /// Something to check with the provider.
+    Back(ConnectReturn),
+    /// Nothing to check yet: someone else must agree first. Says what to tell the person.
+    Waiting(String),
+}
+
+/// What a verified delivery asks of its connection.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Meaning {
+    /// Keep it, to be applied.
+    Store,
+    /// The provider withdrew or suspended the connection.
+    Revoke,
+    /// The provider gave it back.
+    Restore,
+    /// Nothing that is used.
+    Ignore,
+}
+
+/// Sign-in: sending the person to the provider and checking what comes back.
 #[async_trait]
-pub trait ConnectorGateway: Send + Sync {
+pub trait Connect: Send + Sync {
     /// Where to send the person; `state` comes back with them.
     fn begin_connect(&self, state: &str) -> Result<String>;
+    /// The query the provider sent the browser back with. `state` is read by the server.
+    fn read_return(&self, query: &BTreeMap<String, String>) -> Returned {
+        let get = |k: &str| query.get(k).cloned().unwrap_or_default();
+        Returned::Back(ConnectReturn {
+            code: get("code"),
+            claimed_id: get("id"),
+        })
+    }
     /// What came back, checked with the provider: nothing from the browser is taken on trust.
     async fn finish_connect(&self, back: &ConnectReturn) -> Result<Connected>;
     async fn disconnect(&self, c: &ConnectionRef) -> Result<()>;
+}
+
+/// Reading what changed.
+#[async_trait]
+pub trait SyncSource: Send + Sync {
     /// The streams this connection can read.
     async fn streams(&self, c: &ConnectionRef) -> Result<Vec<Stream>>;
     /// Cheap: is anything newer than the cursor?
@@ -159,8 +217,24 @@ pub trait ConnectorGateway: Send + Sync {
         stream: &Stream,
         number: i64,
     ) -> Result<serde_json::Value>;
-    /// Do `op` once under `key`: if it was done before, answer what it made then.
-    async fn write(&self, c: &ConnectionRef, op: &ProviderOp, key: &EffectKey) -> Result<Receipt>;
+}
+
+/// Checking the provider's deliveries.
+pub trait Webhook: Send + Sync {
     /// Check a delivery's signature over its exact bytes and say what it is about.
     fn verify_webhook(&self, kind: &str, signature: &str, body: &[u8]) -> Result<ConnectorEvent>;
+    /// What a verified delivery asks of its connection.
+    fn meaning(&self, event: &ConnectorEvent) -> Meaning;
 }
+
+/// Doing something at the provider.
+#[async_trait]
+pub trait Write: Send + Sync {
+    /// Do `op` once under `key`: if it was done before, answer what it made then.
+    async fn write(&self, c: &ConnectionRef, op: &ProviderOp, key: &EffectKey) -> Result<Receipt>;
+}
+
+/// A connector with every ability, as GitHub's is.
+pub trait ConnectorGateway: Connect + SyncSource + Webhook + Write {}
+
+impl<T: Connect + SyncSource + Webhook + Write> ConnectorGateway for T {}
