@@ -349,7 +349,8 @@ async fn set_team(
     .await?;
     if newly {
         // The app's connections look again at what is open: the team's issues were passed by.
-        crate::integrations::sync::read_again(&st, ws).await?;
+        let github = connectors::Provider::Github;
+        crate::integrations::sync::read_again(&st, ws, github.name()).await?;
     }
     Ok(Json(json!({
         "id": team, "enabled": enabled,

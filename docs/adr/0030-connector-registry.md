@@ -67,8 +67,12 @@ A new server-only table, `team_resources` (migration 0020), holds for a team and
 resources the team takes; a team with no row takes all of them, which is today's behaviour, so
 nothing changes until someone chooses. For GitHub the resources are repositories: a pull request,
 branch or commit of a repository a team did not choose neither links nor moves that team's issues,
-whichever way it arrived (the app or the older per-repository webhook). Names compare without
-case, as GitHub's do. Choosing is for admins signed in as themselves, like the rest of the page.
+whichever way it arrived (the app or the older per-repository webhook). Each connector's choices
+are its own: the filter reads the choices of the connector the event came through. Names compare
+without case, as GitHub's do. Choosing is for admins signed in as themselves, like the rest of the
+page. An agent asked to link a pull request (`link_pr_to_issue`) is not filtered: it acts on a
+person's explicit request and already ignored team rules; later deliveries still do not move that
+team's issues.
 
 ### Screens
 

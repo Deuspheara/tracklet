@@ -166,7 +166,8 @@ enum Work<'a> {
 }
 
 /// Apply `event` to workspace `ws`.
-pub async fn apply(st: &AppState, ws: Uuid, event: &Event) -> ApiResult<Outcome> {
+/// `provider` is the connector the event came through: its teams' choices of repositories apply.
+pub async fn apply(st: &AppState, ws: Uuid, provider: &str, event: &Event) -> ApiResult<Outcome> {
     let mut rules = team_rules(st, ws).await?;
     // Teams that chose their repositories hear only of those (ADR 0030); the rest hear of all.
     let repo = match event {
@@ -175,8 +176,7 @@ pub async fn apply(st: &AppState, ws: Uuid, event: &Event) -> ApiResult<Outcome>
         Event::Ping | Event::Ignored(_) => None,
     };
     if let Some(repo) = repo {
-        let github = connectors::Provider::Github;
-        let left_out = teams_left_out(&st.pg, ws, github.name(), repo).await?;
+        let left_out = teams_left_out(&st.pg, ws, provider, repo).await?;
         rules.retain(|team, _| !left_out.contains(team));
     }
     if rules.is_empty() {

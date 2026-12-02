@@ -174,8 +174,8 @@ async fn dead_letter(st: &AppState, id: Uuid, what: &str, problem: &str) -> Resu
 }
 
 /// Apply one parsed event and say whether anything was written.
-async fn apply(st: &AppState, ws: Uuid, event: &Event) -> Result<bool, SyncError> {
-    let done = crate::github::apply_locked(st, ws, event)
+async fn apply(st: &AppState, c: &Connection, event: &Event) -> Result<bool, SyncError> {
+    let done = crate::github::apply_locked(st, c.workspace, &c.provider, event)
         .await
         .map_err(|e| SyncError::Failed(e.1))?;
     if done.written > 0 {
@@ -206,7 +206,7 @@ async fn waiting(st: &AppState, id: Uuid, c: &Connection, ran: &mut Ran) -> Resu
                 Some(Applier::CodeLinks) => match payload::parse(&row.kind, body) {
                     Ok(event @ (Event::Pull(_) | Event::Push(_))) => {
                         ran.news = true;
-                        ran.changed |= apply(st, c.workspace, &event).await?;
+                        ran.changed |= apply(st, c, &event).await?;
                     }
                     Ok(Event::Ping | Event::Ignored(_)) => {}
                     Err(problem) => {
@@ -328,7 +328,7 @@ async fn read(
             Ok(event) => {
                 let Event::Pull(pull) = &event else { continue };
                 let old = st.engine.clock.now_ms() - pull.updated_at > late;
-                if apply(st, c.workspace, &event).await.map_err(Stop::Error)? {
+                if apply(st, c, &event).await.map_err(Stop::Error)? {
                     ran.changed = true;
                     // Before the first read there were no deliveries to miss.
                     ran.unannounced |= old && at.since.is_some();
@@ -412,13 +412,15 @@ pub async fn reconcile(st: &AppState, id: Uuid) -> Result<SyncOutcome, SyncError
     }
 }
 
-/// Forget how far the workspace's connections have read and have them read again: what is open
-/// is applied to teams that were not enabled before.
-pub async fn read_again(st: &AppState, ws: Uuid) -> sqlx::Result<()> {
+/// Forget how far the workspace's connections of `provider` have read and have them read again:
+/// what is open is applied to teams that were not enabled before.
+pub async fn read_again(st: &AppState, ws: Uuid, provider: &str) -> sqlx::Result<()> {
     let mut tx = st.pg.begin().await?;
     let connections = sqlx::query_scalar!(
-        "SELECT id FROM connections WHERE workspace_id = $1 AND revoked_at IS NULL",
-        ws
+        "SELECT id FROM connections
+         WHERE workspace_id = $1 AND provider = $2 AND revoked_at IS NULL",
+        ws,
+        provider
     )
     .fetch_all(&mut *tx)
     .await?;

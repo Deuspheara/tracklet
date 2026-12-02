@@ -189,6 +189,8 @@ pub trait Connect: Send + Sync {
     /// Where to send the person; `state` comes back with them.
     fn begin_connect(&self, state: &str) -> Result<String>;
     /// The query the provider sent the browser back with. `state` is read by the server.
+    /// Everything in it is a claim: `finish_connect` must confirm the code and the id with the
+    /// provider before anything is kept (the default takes `code` and `id` as they came).
     fn read_return(&self, query: &BTreeMap<String, String>) -> Returned {
         let get = |k: &str| query.get(k).cloned().unwrap_or_default();
         Returned::Back(ConnectReturn {

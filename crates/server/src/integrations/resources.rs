@@ -135,8 +135,8 @@ async fn choose(
     Path((ws, provider, team)): Path<(Uuid, String, Uuid)>,
     Json(body): Json<J>,
 ) -> ApiResult<Json<J>> {
-    let entry = st.integrations.find(&provider)?;
     allow(&st, &a, ws, true).await?;
+    let entry = st.integrations.find(&provider)?;
     let per_team = entry
         .connector
         .description()
@@ -181,7 +181,7 @@ async fn choose(
     }
     // What is open is read again, so that resources a team just took are applied to it.
     if entry.applier == Applier::CodeLinks {
-        super::sync::read_again(&st, ws).await?;
+        super::sync::read_again(&st, ws, &provider).await?;
     }
     tracing::info!(%ws, %provider, %team, account = %a.account_id, "team resources chosen");
     Ok(Json(json!({ "team": team, "resources": names })))

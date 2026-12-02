@@ -79,8 +79,8 @@ async fn status(
     a: Authed,
     Path((ws, provider)): Path<(Uuid, String)>,
 ) -> ApiResult<Json<J>> {
-    let entry = st.integrations.find(&provider)?;
     allow(&st, &a, ws, false).await?;
+    let entry = st.integrations.find(&provider)?;
     let rows = sqlx::query!(
         r#"SELECT id, account, problem,
                   revoked_at IS NOT NULL AS "revoked!",
@@ -172,8 +172,8 @@ async fn begin(
     a: Authed,
     Path((ws, provider)): Path<(Uuid, String)>,
 ) -> ApiResult<Json<J>> {
-    let entry = st.integrations.find(&provider)?;
     allow(&st, &a, ws, true).await?;
+    let entry = st.integrations.find(&provider)?;
     let connect = connecting(entry)?;
     let state = new_token("ghc");
     sqlx::query!("DELETE FROM connect_states WHERE expires_at < now()")
@@ -307,8 +307,8 @@ async fn sync_now(
     a: Authed,
     Path((ws, provider, connection)): Path<(Uuid, String, Uuid)>,
 ) -> ApiResult<Json<J>> {
-    st.integrations.find(&provider)?;
     allow(&st, &a, ws, true).await?;
+    st.integrations.find(&provider)?;
     let mut tx = st.pg.begin().await?;
     sqlx::query_scalar!(
         "SELECT id FROM connections WHERE id = $1 AND workspace_id = $2 AND provider = $3",
@@ -330,8 +330,8 @@ async fn disconnect(
     a: Authed,
     Path((ws, provider, connection)): Path<(Uuid, String, Uuid)>,
 ) -> ApiResult<Json<J>> {
-    let entry = st.integrations.find(&provider)?;
     allow(&st, &a, ws, true).await?;
+    let entry = st.integrations.find(&provider)?;
     let external_id = sqlx::query_scalar!(
         "SELECT external_id FROM connections WHERE id = $1 AND workspace_id = $2 AND provider = $3",
         connection,
