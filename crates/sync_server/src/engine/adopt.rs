@@ -8,8 +8,8 @@
 //! Owns: `Adoption`, `AdoptReport`, `Engine::adopt`. Entry point: `server --adopt-workspace`.
 use super::{Engine, EngineError};
 use model::{
-    ModelKind, NS, ROLE_GUEST, ROLE_OWNER, Row, Value, automation_actor_id, github_actor_id,
-    reaction_id, role_group,
+    CONNECTOR_ACTORS, ModelKind, NS, ROLE_GUEST, ROLE_OWNER, Row, Value, automation_actor_id,
+    connector_actor_id, reaction_id, role_group,
 };
 use std::collections::{BTreeMap, HashMap};
 use uuid::Uuid;
@@ -41,9 +41,14 @@ fn derived(name: String) -> Uuid {
 fn id_map(ws: Uuid, a: &Adoption) -> HashMap<Uuid, Uuid> {
     let mut ids = HashMap::from([
         (a.source, ws),
-        (github_actor_id(a.source), github_actor_id(ws)),
         (automation_actor_id(a.source), automation_actor_id(ws)),
     ]);
+    for (provider, _) in CONNECTOR_ACTORS {
+        ids.insert(
+            connector_actor_id(a.source, provider),
+            connector_actor_id(ws, provider),
+        );
+    }
     for role in ROLE_GUEST..=ROLE_OWNER {
         ids.insert(role_group(a.source, role), role_group(ws, role));
     }

@@ -285,7 +285,7 @@ impl Work<'_> {
         // System operations (seeding, invitations) never notify, except what the GitHub
         // integration and the automations do; neither does self-assignment.
         let quiet = self.p.system
-            && self.p.user_id != github_actor_id(self.ws)
+            && !is_connector_actor(self.ws, self.p.user_id)
             && self.p.user_id != automation_actor_id(self.ws);
         if quiet || user == self.p.user_id || user.is_nil() {
             return Ok(());
@@ -733,6 +733,7 @@ impl Work<'_> {
                                 | ModelKind::IssueMilestone
                                 | ModelKind::Reaction
                                 | ModelKind::GitLink
+                                | ModelKind::ExternalLink
                                 | ModelKind::IssueActivity
                                 | ModelKind::IssueTrash
                                 | ModelKind::IssueTriage

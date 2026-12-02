@@ -13,7 +13,7 @@ impl Work<'_> {
     /// integration, or not a member of it. Seeding, imports and moves by the server are not.
     async fn files_from_outside(&mut self, team: Uuid) -> Result<bool, Reject> {
         if self.p.system {
-            return Ok(self.p.user_id == github_actor_id(self.ws));
+            return Ok(is_connector_actor(self.ws, self.p.user_id));
         }
         let user = self.tx.get(ModelKind::User, self.p.user_id).await?;
         let agent = user.is_some_and(|u| u.int("kind") == USER_AGENT);

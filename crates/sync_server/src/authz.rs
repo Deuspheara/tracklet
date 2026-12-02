@@ -209,6 +209,7 @@ pub fn can_write(
         ModelKind::IssueHistory => deny("history is server-generated"),
         ModelKind::DocumentVersion => deny("versions are server-generated"),
         ModelKind::GitLink => deny("pull request links come from GitHub"),
+        ModelKind::ExternalLink => deny("these links come from a connector"),
         ModelKind::IssueActivity => deny("issue activity is server-generated"),
         ModelKind::Workspace => {
             if admin {
