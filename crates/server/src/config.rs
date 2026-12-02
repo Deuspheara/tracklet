@@ -104,6 +104,17 @@ pub struct Config {
     pub secret_key: Option<String>,
     /// `GITHUB_APP_*`: the GitHub App connections are made through. `None` without them.
     pub github_app: Option<connectors::github::Settings>,
+    /// `TOKEN_VAULT_KEYS_FILE` (or `TOKEN_VAULT_KEYS` itself, for development): the token vault's
+    /// versioned keys (ADR 0031). `None`: connectors that keep tokens are not configured.
+    pub vault_keys: Option<crate::vault::VaultKeys>,
+    /// Why the vault keys could not be read, refused by `validate`.
+    pub vault_problem: Option<String>,
+    /// `GITLAB_URL`, `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET`: the GitLab application
+    /// connections are made through. `None` without them.
+    pub gitlab: Option<GitLabConfig>,
+    /// `IMPORT_ALLOW_PRIVATE`: let imports call the server's own networks (tests and
+    /// self-hosted trackers on a private network). Off.
+    pub import_allow_private: bool,
     /// `CONNECTOR_STAND_IN=1`: also offer the stand-in connector, which reaches nothing outside
     /// (tests, captures and trials; ADR 0030). Off by default.
     pub stand_in: bool,
@@ -181,6 +192,59 @@ pub struct TemporalConfig {
     pub namespace: String,
     /// `TEMPORAL_TASK_QUEUE`: the queue server and worker meet on (tests use their own).
     pub task_queue: String,
+}
+
+/// The server's GitLab application (ADR 0031).
+#[derive(Clone)]
+pub struct GitLabConfig {
+    /// `GITLAB_URL`: the instance, `https://gitlab.com` by default.
+    pub url: String,
+    pub client_id: String,
+    pub client_secret: String,
+    /// `GITLAB_UNSIGNED_HOOKS=1`: take hook deliveries without a signature (GitLab before 19).
+    pub unsigned_hooks: bool,
+}
+
+impl std::fmt::Debug for GitLabConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("GitLabConfig")
+            .field("url", &self.url)
+            .field("client_id", &self.client_id)
+            .finish_non_exhaustive()
+    }
+}
+
+fn gitlab(var: &impl Fn(&str) -> Option<String>) -> Option<GitLabConfig> {
+    if var("GITLAB_CLIENT_ID").is_none() && var("GITLAB_CLIENT_SECRET").is_none() {
+        return None;
+    }
+    Some(GitLabConfig {
+        url: var("GITLAB_URL")
+            .unwrap_or_else(|| "https://gitlab.com".into())
+            .trim_end_matches('/')
+            .to_string(),
+        client_id: var("GITLAB_CLIENT_ID").unwrap_or_default(),
+        client_secret: var("GITLAB_CLIENT_SECRET").unwrap_or_default(),
+        unsigned_hooks: var("GITLAB_UNSIGNED_HOOKS").is_some_and(|v| v.trim() == "1"),
+    })
+}
+
+/// The vault's keys: from the file `TOKEN_VAULT_KEYS_FILE` names, else `TOKEN_VAULT_KEYS`.
+fn vault_keys(
+    var: &impl Fn(&str) -> Option<String>,
+) -> (Option<crate::vault::VaultKeys>, Option<String>) {
+    let text = match var("TOKEN_VAULT_KEYS_FILE") {
+        Some(path) => match std::fs::read_to_string(&path) {
+            Ok(text) => Some(text),
+            Err(_) => return (None, Some("TOKEN_VAULT_KEYS_FILE cannot be read".into())),
+        },
+        None => var("TOKEN_VAULT_KEYS"),
+    };
+    match text.map(|t| crate::vault::VaultKeys::parse(&t)) {
+        None => (None, None),
+        Some(Ok(keys)) => (Some(keys), None),
+        Some(Err(why)) => (None, Some(format!("TOKEN_VAULT_KEYS: {why}"))),
+    }
 }
 
 /// The app's settings from `GITHUB_APP_*`; `None` unless any of them is set.
@@ -369,6 +433,7 @@ impl Config {
     pub fn from_vars(get: impl Fn(&str) -> Option<String>) -> Config {
         let var = |k: &str| get(k).filter(|v| !v.is_empty());
         let dev_auth = flag(var("DEV_AUTH"));
+        let vault = vault_keys(&var);
         let smtp_port: u16 = parse_num(var("SMTP_PORT"), 1025);
         let default_bind = if dev_auth {
             "127.0.0.1:8080"
@@ -451,6 +516,10 @@ impl Config {
             secret_key: var("SECRET_KEY"),
             github_app: github_app(&var),
             stand_in: var("CONNECTOR_STAND_IN").is_some_and(|v| v.trim() == "1"),
+            vault_keys: vault.0,
+            vault_problem: vault.1,
+            gitlab: gitlab(&var),
+            import_allow_private: flag(var("IMPORT_ALLOW_PRIVATE")),
             temporal: var("TEMPORAL_ADDRESS").map(|address| TemporalConfig {
                 address,
                 namespace: var("TEMPORAL_NAMESPACE").unwrap_or_else(|| "tracklet".into()),
@@ -539,6 +608,27 @@ impl Config {
             ];
             if set.iter().any(|v| v.is_empty()) {
                 return Err("set all six GITHUB_APP_ settings (the key in base64), or none".into());
+            }
+        }
+        if let Some(why) = &self.vault_problem {
+            return Err(why.clone());
+        }
+        if let Some(gitlab) = &self.gitlab {
+            if gitlab.client_id.is_empty() || gitlab.client_secret.is_empty() {
+                return Err(
+                    "set both GITLAB_CLIENT_ID and GITLAB_CLIENT_SECRET, or neither".into(),
+                );
+            }
+            if self.vault_keys.is_none() || self.secret_key.is_none() {
+                return Err(
+                    "GitLab keeps tokens: set TOKEN_VAULT_KEYS_FILE and SECRET_KEY too".into(),
+                );
+            }
+            let parsed = url::Url::parse(&gitlab.url).ok();
+            if !parsed.is_some_and(|u| matches!(u.scheme(), "https" | "http") && u.path() == "/") {
+                return Err(
+                    "GITLAB_URL must be the instance's address, such as https://gitlab.com".into(),
+                );
             }
         }
         if self.smtp.username.is_some() != self.smtp.password.is_some() {

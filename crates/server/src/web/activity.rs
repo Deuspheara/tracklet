@@ -60,7 +60,7 @@ async fn my_activity(ws: Workspace) -> Json<Vec<Event>> {
         .into_iter()
         .flat_map(|model| ws.rows(model))
         // What GitHub did is told on the issue; the statuses it moved are listed here.
-        .filter(|r| r.str("field") != GIT_HISTORY_FIELD)
+        .filter(|r| r.str("field") != GIT_HISTORY_FIELD && r.str("field") != EXTERNAL_HISTORY_FIELD)
         .filter_map(|r| Some((r.int("created_at"), r, on(r)?)))
         .collect();
     found.sort_by_key(|(at, r, _)| std::cmp::Reverse((*at, r.id)));

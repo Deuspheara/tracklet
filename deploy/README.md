@@ -69,6 +69,38 @@ GITHUB_APP_CLIENT_SECRET=<client secret>
 4. In Tracklet's web app: Settings, GitHub, **Connect an account**, choose the repositories, then
    enable the teams GitHub may move.
 
+## GitLab
+Connections read merge requests with a person's GitLab sign-in, kept in the token vault (next
+section), and add one webhook per project for themselves. Statuses move by the same team rules as
+GitHub's (Settings, GitHub). One GitLab instance per server: gitlab.com, or your own.
+
+1. In GitLab: Edit profile (or a group), Applications, **Add new application**.
+   - Redirect URI: `https://<domain>/api/web/integrations/gitlab/callback`.
+   - Confidential: yes. Scope: **api** (no narrower scope can add project webhooks).
+2. In `.env`, then `./ctl.sh upgrade`:
+```sh
+GITLAB_URL=https://gitlab.com          # or your instance's address
+GITLAB_CLIENT_ID=<Application ID>
+GITLAB_CLIENT_SECRET=<Secret>
+TOKEN_VAULT_KEYS_FILE=/run/tracklet-secrets/vault.keys
+```
+3. In Tracklet's web app: Settings, Connections, GitLab, **Connect an account**. A person connects
+   the projects they maintain; webhooks need GitLab 19 or later to be signed (older self-managed
+   instances: `GITLAB_UNSIGNED_HOOKS=1`, which trusts the hook's token alone).
+
+## The token vault
+Tokens that connectors keep (GitLab's) are sealed with AES-256-GCM under the vault's own keys,
+which are never in `.env` (copied by `pull_backups.sh`) or in a backup; backups leave the tokens
+out, so after a restore those connections ask to be connected again.
+```sh
+mkdir -p deploy/secrets
+echo "1:$(openssl rand -base64 32)" > deploy/secrets/vault.keys
+sudo chown 65532 deploy/secrets/vault.keys && sudo chmod 0400 deploy/secrets/vault.keys
+```
+To change the key, add a line `2:<new key>` above the first, restart, then
+`./ctl.sh compose run --rm --no-deps -T server --vault-reseal` and remove the old line. Losing the
+file only means connecting again. Keep a copy apart from the backups if you want to avoid that.
+
 ## Agents
 Agents act through one gate, whichever way they come: each action is previewed, checked against
 the rights of the person it acts for, logged, and can be undone where Tracklet wrote it. Without
@@ -276,6 +308,9 @@ GITHUB_TOKEN=<token, for private repositories> ./ctl.sh compose run --rm --no-de
 - Issues are numbered anew in their old order; each description ends with a link to where it came
   from. Running again adds only what is new and changes nothing that is already there.
 - `--save <file>` keeps what was read and `--from <file>` imports it (with a mounted volume).
+- Jira (Cloud or Data Center) is imported from the web app instead: Settings, Import, by an admin,
+  with an API token or Jira's CSV export; people come in as above. The token is
+  used for that run only and never kept.
 
 ## GitHub
 Branches, pull requests and commits show on the issues they name and move them. Set it up in the

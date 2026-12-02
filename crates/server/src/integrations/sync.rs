@@ -10,7 +10,7 @@
 use super::Applier;
 use super::contract::{SyncOutcome, sync};
 use super::schedule::Facts;
-use crate::github::payload::{self, Event};
+use crate::github::payload::{Event, Forge};
 use crate::state::AppState;
 use connectors::{ConnectionRef, ConnectorError, Cursor, Provider, Stream, SyncSource};
 use std::time::Duration;
@@ -44,6 +44,8 @@ struct Connection {
     provider: String,
     external_id: String,
     revoked: bool,
+    /// It keeps tokens, and the person they belong to is no longer in the workspace.
+    orphaned: bool,
 }
 
 impl Connection {
@@ -55,8 +57,12 @@ impl Connection {
 
 async fn load(st: &AppState, id: Uuid) -> Result<Option<Connection>, SyncError> {
     let found = sqlx::query!(
-        r#"SELECT workspace_id, provider, external_id, revoked_at IS NOT NULL AS "revoked!"
-           FROM connections WHERE id = $1"#,
+        r#"SELECT workspace_id, provider, external_id, revoked_at IS NOT NULL AS "revoked!",
+                  (EXISTS (SELECT 1 FROM connector_tokens t WHERE t.connection_id = c.id)
+                   AND NOT EXISTS (SELECT 1 FROM workspace_members m
+                                   WHERE m.workspace_id = c.workspace_id
+                                     AND m.account_id = c.created_by)) AS "orphaned!"
+           FROM connections c WHERE id = $1"#,
         id
     )
     .fetch_optional(&st.pg)
@@ -67,7 +73,18 @@ async fn load(st: &AppState, id: Uuid) -> Result<Option<Connection>, SyncError> 
         provider: c.provider,
         external_id: c.external_id,
         revoked: c.revoked,
+        orphaned: c.orphaned,
     }))
+}
+
+/// A token belongs to the person who granted it: once they left, it is given back (ADR 0031).
+async fn orphaned(st: &AppState, id: Uuid, c: &Connection) -> Result<bool, SyncError> {
+    if !c.orphaned {
+        return Ok(false);
+    }
+    let why = "the person who connected it left the workspace: connect again";
+    super::connect::release(st, id, why).await.map_err(failed)?;
+    Ok(true)
 }
 
 /// What a run changed, noted on the connection.
@@ -173,6 +190,21 @@ async fn dead_letter(st: &AppState, id: Uuid, what: &str, problem: &str) -> Resu
     Ok(())
 }
 
+/// How the payloads of `provider` read: its forge, with the address its links point to. Links
+/// are always `https://` on the instance's host: issues show no other kind of address.
+fn forge(st: &AppState, provider: &str) -> Forge {
+    if provider == Provider::Gitlab.name() {
+        let base = st.cfg.gitlab.as_ref().map(|g| g.url.clone());
+        let base = base.unwrap_or_else(|| "https://gitlab.com".into());
+        let host = base
+            .strip_prefix("https://")
+            .or_else(|| base.strip_prefix("http://"))
+            .unwrap_or(&base);
+        return Forge::GitLab(format!("https://{}", host.trim_end_matches('/')));
+    }
+    Forge::GitHub
+}
+
 /// Apply one parsed event and say whether anything was written.
 async fn apply(st: &AppState, c: &Connection, event: &Event) -> Result<bool, SyncError> {
     let done = crate::github::apply_locked(st, c.workspace, &c.provider, event)
@@ -203,7 +235,7 @@ async fn waiting(st: &AppState, id: Uuid, c: &Connection, ran: &mut Ran) -> Resu
         for row in rows {
             let body = row.body.as_deref().unwrap_or_default();
             match applier {
-                Some(Applier::CodeLinks) => match payload::parse(&row.kind, body) {
+                Some(Applier::CodeLinks) => match forge(st, &c.provider).parse(&row.kind, body) {
                     Ok(event @ (Event::Pull(_) | Event::Push(_))) => {
                         ran.news = true;
                         ran.changed |= apply(st, c, &event).await?;
@@ -235,7 +267,7 @@ pub async fn apply_events(st: &AppState, id: Uuid) -> Result<SyncOutcome, SyncEr
     let Some(c) = load(st, id).await? else {
         return Ok(SyncOutcome::Gone);
     };
-    if c.revoked {
+    if c.revoked || orphaned(st, id, &c).await? {
         return Ok(SyncOutcome::Revoked);
     }
     let mut ran = Ran::default();
@@ -323,8 +355,9 @@ async fn read(
         Some(Applier::CodeLinks) => page.items.as_slice(),
         _ => &[],
     };
+    let forge = forge(st, &c.provider);
     for item in items {
-        match payload::listed_pull(&stream.0, item) {
+        match forge.listed(&stream.0, item) {
             Ok(event) => {
                 let Event::Pull(pull) = &event else { continue };
                 let old = st.engine.clock.now_ms() - pull.updated_at > late;
@@ -335,7 +368,14 @@ async fn read(
                 }
             }
             Err(problem) => {
-                let what = format!("{}#{}", stream.0, item["number"]);
+                let what = format!(
+                    "{}#{}",
+                    stream.0,
+                    item["number"]
+                        .as_i64()
+                        .or(item["iid"].as_i64())
+                        .unwrap_or(0)
+                );
                 dead_letter(st, id, &what, problem)
                     .await
                     .map_err(Stop::Error)?;
@@ -358,11 +398,10 @@ async fn compare(st: &AppState, id: Uuid, c: &Connection, ran: &mut Ran) -> Resu
     };
     // Deliveries first: what they announced must not pass for lost.
     waiting(st, id, c, ran).await.map_err(Stop::Error)?;
-    let r = ConnectionRef {
-        provider: Provider::new(c.provider.clone()),
-        external_id: c.external_id.clone(),
-    };
+    let r = ConnectionRef::new(Provider::new(c.provider.clone()), c.external_id.clone()).local(id);
     let streams = source.streams(&r).await.map_err(stop)?;
+    // Hooks are kept up to date at each reconciliation: added, or repaired when turned off.
+    source.watch(&r, &streams).await.map_err(stop)?;
     for stream in &streams {
         match read(st, source.as_ref(), id, c, &r, stream, ran).await {
             Ok(()) | Err(Stop::Skip) => {}
@@ -387,7 +426,7 @@ pub async fn reconcile(st: &AppState, id: Uuid) -> Result<SyncOutcome, SyncError
     let Some(c) = load(st, id).await? else {
         return Ok(SyncOutcome::Gone);
     };
-    if c.revoked {
+    if c.revoked || orphaned(st, id, &c).await? {
         return Ok(SyncOutcome::Revoked);
     }
     let mut ran = Ran::default();
@@ -436,11 +475,14 @@ pub async fn read_again(st: &AppState, ws: Uuid, provider: &str) -> sqlx::Result
     tx.commit().await
 }
 
-/// Forget applied deliveries after the replay window, and old dead letters.
+/// Forget applied deliveries after the replay window, deliveries a revoked connection never
+/// applied, and old dead letters.
 pub async fn prune(pg: &sqlx::PgPool) -> sqlx::Result<()> {
     sqlx::query!(
         "DELETE FROM connector_events
-         WHERE applied_at < now() - make_interval(days => $1)",
+         WHERE applied_at < now() - make_interval(days => $1)
+            OR (applied_at IS NULL AND received_at < now() - make_interval(days => $1)
+                AND connection_id IN (SELECT id FROM connections WHERE revoked_at IS NOT NULL))",
         KEPT_DAYS
     )
     .execute(pg)

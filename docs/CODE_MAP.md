@@ -190,7 +190,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/display.rs` (455) - List display options (grouping, ordering, visible properties) and the flat list `Item` rows.
 - `data/documents.rs` (136) - Documents as the screens read them.
 - `data/drafts.rs` (33) - A saved draft of a new issue, as the composer writes and reads it.
-- `data/facts.rs` (119) - What some filters need to know about an issue that is not on its row: its milestone,
+- `data/facts.rs` (121) - What some filters need to know about an issue that is not on its row: its milestone,
 - `data/filter.rs` (346) - Filter vocabulary: fields, operators, values and the single clause a filter chip shows.
 - `data/filter_match.rs` (207) - Which issues a clause holds for, and the values of the relation and date filters.
 - `data/filter_set.rs` (291) - The filter of a list: its clauses and nested groups, the single-valued keys the tab pills

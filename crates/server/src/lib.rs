@@ -42,6 +42,7 @@ pub mod state;
 pub mod sync_http;
 pub mod telemetry;
 pub mod throttle;
+pub mod vault;
 pub mod web;
 
 use axum::{Router, extract::State, http::StatusCode, routing::get};
@@ -148,7 +149,7 @@ pub fn state_from_pool(
     let blobs = snapshots::blobs_from(&cfg);
     let limiter = Arc::new(ratelimit::RateLimiter::new(cfg.rate_limit_per_sec));
     let web = Arc::new(web::WebState::new(cfg.read_cache_bytes));
-    let integrations = Arc::new(integrations::Integrations::new(&cfg)?);
+    let integrations = Arc::new(integrations::Integrations::new(&cfg, pg.clone())?);
     Ok(AppState {
         cfg: Arc::new(cfg),
         pg,

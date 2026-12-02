@@ -14,10 +14,7 @@ async fn app() -> (FakeGitHub, GitHubApp, ConnectionRef, u64) {
     let fake = FakeGitHub::start().await.unwrap();
     let id = fake.install("ada", "acme", &[REPO]);
     let app = GitHubApp::new(fake.settings()).unwrap();
-    let c = ConnectionRef {
-        provider: Provider::Github,
-        external_id: id.to_string(),
-    };
+    let c = ConnectionRef::new(Provider::Github, id.to_string());
     (fake, app, c, id)
 }
 
@@ -25,6 +22,7 @@ fn back(code: String, id: u64) -> ConnectReturn {
     ConnectReturn {
         code,
         claimed_id: id.to_string(),
+        ..Default::default()
     }
 }
 
@@ -32,7 +30,7 @@ fn back(code: String, id: u64) -> ConnectReturn {
 async fn connecting_takes_nothing_from_the_browser_on_trust() {
     let (fake, app, c, id) = app().await;
     let other = fake.install("mallory", "mallory", &["mallory/app"]);
-    let url = app.begin_connect("s1 &x").unwrap();
+    let url = app.begin_connect("s1 &x", "v").unwrap();
     assert!(
         url.contains("/apps/tracklet-test/installations/new?state=s1+%26x"),
         "{url}"
@@ -55,6 +53,7 @@ async fn connecting_takes_nothing_from_the_browser_on_trust() {
     let forged = ConnectReturn {
         code: fake.code_for("ada"),
         claimed_id: "1/../2".into(),
+        ..Default::default()
     };
     refused(app.finish_connect(&forged).await);
     fake.suspend(id, true);
@@ -201,10 +200,7 @@ async fn the_key_as_github_gives_it_is_read() {
         STANDARD.encode(inner)
     );
     let app = GitHubApp::new(settings.clone()).unwrap();
-    let c = ConnectionRef {
-        provider: Provider::Github,
-        external_id: id.to_string(),
-    };
+    let c = ConnectionRef::new(Provider::Github, id.to_string());
     assert_eq!(app.streams(&c).await.unwrap().len(), 1);
     settings.private_key = "nonsense".into();
     assert!(GitHubApp::new(settings).is_err());

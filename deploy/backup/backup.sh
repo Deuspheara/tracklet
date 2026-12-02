@@ -15,7 +15,8 @@ rm -rf "$work"
 mkdir -p "$work"
 
 # The database first: every object it refers to was stored before its row was written.
-pg_dump --format=custom --file="$work/db.dump"
+# Without the token vault's rows (ADR 0031): no backup holds a token, sealed or not.
+pg_dump --format=custom --exclude-table-data=connector_tokens --file="$work/db.dump"
 pg_restore --list "$work/db.dump" >/dev/null
 (cd "$work" && sha256sum db.dump >db.dump.sha256)
 

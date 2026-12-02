@@ -53,6 +53,8 @@ services:
     user: "65532:65532"
     read_only: true
     cap_drop: [ALL]
+    # The token vault's keys (README.md, "The token vault"): kept out of .env and backups.
+    volumes: ["./secrets:/run/tracklet-secrets:ro"]
     environment:
       <<: *store
       DATABASE_URL: postgres://tracklet:${POSTGRES_PASSWORD:?run ./ctl.sh init}@postgres:5432/tracklet
@@ -104,6 +106,12 @@ services:
       GITHUB_APP_WEBHOOK_SECRET: ${GITHUB_APP_WEBHOOK_SECRET:-}
       GITHUB_APP_CLIENT_ID: ${GITHUB_APP_CLIENT_ID:-}
       GITHUB_APP_CLIENT_SECRET: ${GITHUB_APP_CLIENT_SECRET:-}
+      # GitLab (README.md, "GitLab"); its tokens need the vault's keys, read from a file.
+      GITLAB_URL: ${GITLAB_URL:-}
+      GITLAB_CLIENT_ID: ${GITLAB_CLIENT_ID:-}
+      GITLAB_CLIENT_SECRET: ${GITLAB_CLIENT_SECRET:-}
+      GITLAB_UNSIGNED_HOOKS: ${GITLAB_UNSIGNED_HOOKS:-}
+      TOKEN_VAULT_KEYS_FILE: ${TOKEN_VAULT_KEYS_FILE:-}
       SYNC_FLOOR_SECS: ${SYNC_FLOOR_SECS:-}
       OPERATOR_ALERT_EMAIL: ${OPERATOR_ALERT_EMAIL:-}
       # Agent runs (README.md, "Agents"); without the key there are none.

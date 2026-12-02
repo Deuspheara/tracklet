@@ -172,6 +172,8 @@ pub struct IssueAttachment {
 #[derive(Serialize, ToSchema)]
 pub struct CodeLink {
     pub id: Uuid,
+    /// Where it is: `github`, `gitlab`.
+    pub provider: String,
     /// 0 pull request, 1 branch, 2 commit.
     pub kind: i64,
     /// 0 open, 1 draft, 2 merged, 3 closed.

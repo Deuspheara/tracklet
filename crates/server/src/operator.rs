@@ -11,6 +11,7 @@
 //! `--erase-account <email> [--apply]` erases a person who asked for it (`erase`), saying what
 //! would go until given `--apply`;
 //! `--restart-syncs` ends every connection's workflow and has it start again, after a restore;
+//! `--vault-reseal` seals every kept token again under the vault's newest key (ADR 0031);
 //! `--oauth-client <name> <redirect>...` registers an automation platform's OAuth client (its
 //! id and secret are printed once) and `--oauth-clients` lists them, secrets never.
 //!
@@ -34,6 +35,7 @@ pub const REVIEW: &str = "--review-workspace";
 pub const RESTART_SYNCS: &str = "--restart-syncs";
 pub const OAUTH_CLIENT: &str = "--oauth-client";
 pub const OAUTH_CLIENTS: &str = "--oauth-clients";
+pub const VAULT_RESEAL: &str = "--vault-reseal";
 const USAGE: &str = "usage: server --adopt-workspace --into <slug> [--from <slug>] [--apply]\n\
                      \x20      server --agent-token <slug> <name>\n\
                      \x20      server --format-markdown <slug> [--apply]\n\
@@ -42,6 +44,7 @@ const USAGE: &str = "usage: server --adopt-workspace --into <slug> [--from <slug
                      \x20      server --erase-account <email> [--apply]\n\
                      \x20      server --review-workspace\n\
                      \x20      server --restart-syncs\n\
+                     \x20      server --vault-reseal\n\
                      \x20      server --oauth-client <name> <redirect address>...\n\
                      \x20      server --oauth-clients";
 
@@ -95,6 +98,18 @@ pub async fn run(st: &AppState, args: &[String]) -> anyhow::Result<()> {
             for line in crate::oauth::clients::list_ours(st).await? {
                 println!("{line}");
             }
+        }
+        Some(VAULT_RESEAL) => {
+            let keys = st
+                .cfg
+                .vault_keys
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("set TOKEN_VAULT_KEYS_FILE first"))?;
+            let done = crate::vault::reseal_all(&st.pg, keys).await?;
+            println!(
+                "{done} connections' tokens sealed under key {}",
+                keys.current()
+            );
         }
         Some(RESTART_SYNCS) => {
             let restarted = crate::integrations::outbox::restart_syncs(st).await?;

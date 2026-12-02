@@ -33,11 +33,15 @@ const AT_ONCE: usize = 12;
 const PER_ADDRESS: f64 = 30.0;
 /// Correctly signed deliveries per second of one hook (bursts of twice that).
 const PER_HOOK: f64 = 20.0;
+/// Deliveries per second from one address that many customers share (gitlab.com), checked before
+/// the cheap verification; each verified connection then has `PER_HOOK`.
+const PER_SHARED_ADDRESS: f64 = 1000.0;
 
 /// Limits shared by all deliveries of this process.
 pub struct Guard {
     slots: Arc<Semaphore>,
     addresses: RateLimiter,
+    shared_addresses: RateLimiter,
     hooks: RateLimiter,
     /// One delivery per workspace at a time in this process, so that waiting ones hold no
     /// database connection.
@@ -46,8 +50,17 @@ pub struct Guard {
 
 impl Guard {
     /// Whether `address` may send another delivery now.
-    pub(crate) fn allow_address(&self, address: &str) -> bool {
+    /// `shared`: the sender is one many customers deliver from.
+    pub(crate) fn allow_address(&self, address: &str, shared: bool) -> bool {
+        if shared {
+            return self.shared_addresses.allow(address.as_bytes());
+        }
         self.addresses.allow(address.as_bytes())
+    }
+
+    /// Whether one verified connection (or hook) may deliver again now.
+    pub(crate) fn allow_hook(&self, key: &[u8]) -> bool {
+        self.hooks.allow(key)
     }
 
     /// Room to hold one more delivery in memory, while the answer lives.
@@ -66,6 +79,7 @@ impl Default for Guard {
         Guard {
             slots: Arc::new(Semaphore::new(AT_ONCE)),
             addresses: RateLimiter::new(PER_ADDRESS),
+            shared_addresses: RateLimiter::new(PER_SHARED_ADDRESS),
             hooks: RateLimiter::new(PER_HOOK),
             turns: Default::default(),
         }
