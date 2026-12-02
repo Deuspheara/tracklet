@@ -81,6 +81,8 @@ pub enum SettingsPage {
     Teams,
     Members,
     Tokens,
+    /// Every connector the server knows, and one connector's screen (ADR 0030).
+    Connections,
     Github,
     Webhooks,
     /// Apps the person connected by OAuth, and disconnecting one.

@@ -75,6 +75,7 @@ impl Tracklet {
                     SettingsPage::Teams,
                     SettingsPage::Members,
                     SettingsPage::Tokens,
+                    SettingsPage::Connections,
                     SettingsPage::Github,
                     SettingsPage::Webhooks,
                 ],

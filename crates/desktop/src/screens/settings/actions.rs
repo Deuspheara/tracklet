@@ -210,6 +210,9 @@ impl Tracklet {
             Confirm::DisconnectGithubApp { id, .. } => {
                 return self.disconnect_github_app(id, cx);
             }
+            Confirm::DisconnectConnection { provider, id, .. } => {
+                return self.disconnect_connection(provider, id, cx);
+            }
             Confirm::RotateWebhookSecret(id) => return self.replace_webhook_secret(id, cx),
             Confirm::DeleteWebhook(id) => return self.remove_webhook(id, cx),
         }

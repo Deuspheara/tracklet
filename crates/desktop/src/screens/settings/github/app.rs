@@ -1,7 +1,8 @@
 //! The GitHub App on the GitHub page: connect an account, how each connection is doing, the
 //! repositories it reads, sync now and disconnect.
 //!
-//! Owns: `render_github_app`.
+//! Owns: `render_github_app`, and the words any connection is shown with (`standing`,
+//! `summary_in`), which the connections pages share.
 //! Entry points: called by `render_github_page`.
 //! Depends on: `services::api_github_app`, `widgets`.
 use super::super::*;
@@ -13,7 +14,7 @@ const ABOUT: &str = "Pull requests are read from the repositories you choose, ev
                      delivery is lost.";
 
 /// What a connection is doing, the worst thing first, and whether that is trouble.
-fn standing(c: &Connection) -> (&'static str, bool) {
+pub(crate) fn standing(c: &Connection) -> (&'static str, bool) {
     if c.revoked {
         ("Access removed", true)
     } else if c.problem.is_some() {
@@ -27,7 +28,7 @@ fn standing(c: &Connection) -> (&'static str, bool) {
     }
 }
 
-fn ago(at_ms: i64) -> String {
+pub(crate) fn ago(at_ms: i64) -> String {
     match crate::data::ago(at_ms).as_str() {
         "now" => "just now".into(),
         a => format!("{a} ago"),
@@ -36,6 +37,11 @@ fn ago(at_ms: i64) -> String {
 
 /// The line under a connection: what it reads and when.
 fn summary(c: &Connection, now_ms: i64) -> String {
+    summary_in(c, now_ms, ("repository", "repositories"))
+}
+
+/// The same, in a connector's words for what it reads: (one, several).
+pub(crate) fn summary_in(c: &Connection, now_ms: i64, words: (&str, &str)) -> String {
     if c.revoked {
         return "Connect again to give Tracklet access.".into();
     }
@@ -43,11 +49,7 @@ fn summary(c: &Connection, now_ms: i64) -> String {
         return "Not read yet.".into();
     };
     let count = c.repositories.len();
-    let unit = if count == 1 {
-        "repository"
-    } else {
-        "repositories"
-    };
+    let unit = if count == 1 { words.0 } else { words.1 };
     let mut parts = vec![format!("{count} {unit}"), format!("read {}", ago(synced))];
     if let Some(changed) = c.changed_at {
         parts.push(format!("last change {}", ago(changed)));
