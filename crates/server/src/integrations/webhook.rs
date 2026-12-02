@@ -86,6 +86,11 @@ async fn receive(
     }
     let signature = text(&headers, hook.signature_header())
         .ok_or_else(|| refuse(StatusCode::UNAUTHORIZED, "the delivery is not signed"))?;
+    // What the headers alone prove is checked before a slot is taken and the body read.
+    let header = |name: &str| text(&headers, name).map(str::to_string);
+    if let Err(e) = hook.precheck(&header) {
+        return Err(refuse(StatusCode::UNAUTHORIZED, &e.to_string()));
+    }
     let large = || refuse(StatusCode::PAYLOAD_TOO_LARGE, "the delivery is too large");
     let max = crate::github::MAX_BODY;
     let declared =
@@ -107,7 +112,6 @@ async fn receive(
         })?
         .map_err(|_| large())?;
     let _ = signature;
-    let header = |name: &str| text(&headers, name).map(str::to_string);
     let event = match hook.verify_delivery(&header, &bytes) {
         Ok(event) => event,
         Err(ConnectorError::Refused(why)) => {

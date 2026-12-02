@@ -192,7 +192,12 @@ async fn start_jira(
             }
         };
         let done = match bundle {
-            Ok(bundle) => {
+            Ok(mut bundle) => {
+                // An admin chose the source: nothing it says may write in an existing member's
+                // name, so people never match members by the email it gives.
+                for person in &mut bundle.people {
+                    person.email = None;
+                }
                 let issues = bundle.issues.len() as i32;
                 match tokio::time::timeout(
                     limits.time,

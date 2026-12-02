@@ -433,13 +433,27 @@ pub async fn reconcile(st: &AppState, id: Uuid) -> Result<SyncOutcome, SyncError
     match compare(st, id, &c, &mut ran).await {
         Ok(()) | Err(Stop::Skip) => finished(st, id, &ran, true).await,
         Err(Stop::Revoked) => {
-            sqlx::query!(
-                "UPDATE connections SET revoked_at = now() WHERE id = $1",
+            // Tokens a provider refuses are given back and erased (ADR 0031); an app's
+            // connection (GitHub) keeps none.
+            let held = sqlx::query_scalar!(
+                r#"SELECT EXISTS (SELECT 1 FROM connector_tokens WHERE connection_id = $1) AS "held!""#,
                 id
             )
-            .execute(&st.pg)
+            .fetch_one(&st.pg)
             .await
             .map_err(failed)?;
+            if held {
+                let why = "the provider refused the connection: connect again";
+                super::connect::release(st, id, why).await.map_err(failed)?;
+            } else {
+                sqlx::query!(
+                    "UPDATE connections SET revoked_at = now() WHERE id = $1",
+                    id
+                )
+                .execute(&st.pg)
+                .await
+                .map_err(failed)?;
+            }
             Ok(SyncOutcome::Revoked)
         }
         Err(Stop::Error(e)) => {

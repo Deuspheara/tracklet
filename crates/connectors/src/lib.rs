@@ -288,6 +288,10 @@ pub trait Webhook: Send + Sync {
         })?;
         self.verify_webhook(&kind, &signature, body)
     }
+    /// What can be checked from the headers alone, before the body is read (GitLab's token).
+    fn precheck(&self, _header: &dyn Fn(&str) -> Option<String>) -> Result<()> {
+        Ok(())
+    }
     /// Deliveries come from addresses many customers share (gitlab.com): limit them per verified
     /// connection, not per address, and answer `410 Gone` for a connection nobody has, so that
     /// the provider turns that hook off.

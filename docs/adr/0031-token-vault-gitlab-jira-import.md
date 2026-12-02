@@ -120,7 +120,8 @@ connection's workspace.
 
 ### 3. GitLab as a registry connector (`connectors::gitlab`)
 
-A description, the four abilities, and the server's code-links applier:
+A description, three abilities (connect, sync, webhook; no writes yet), and the server's
+code-links applier:
 
 - **Resources:** the projects the person can maintain (`min_access_level=40`, needed for
   webhooks), named by their path (`group/sub/project`); per-team choice as for repositories.
@@ -150,7 +151,8 @@ A description, the four abilities, and the server's code-links applier:
 - **What it means for issues:** the same rules as GitHub. Merge requests and pushes are read into
   the same `PullRequest`/`Push` shapes (with their forge), named issues are found the same way
   (`refs`), and the same `Plan` decides links and moves, with the workspace's code-review rules
-  (today stored as `github_team_rules`, now read by both connectors). Link addresses are built from
+  (today stored as `github_team_rules`, now read by both connectors, and editable once either is
+  connected). Link addresses are built from
   `GITLAB_URL`, the checked project path and number, never copied from a body. Draft, ready, merged, closed
   and from-a-fork behave as for GitHub. Pinned links, edits and late deliveries too.
 - **Rate limits:** GitLab's 429 and `RateLimit-Reset` become `RateLimited`, as GitHub's do.
@@ -195,13 +197,17 @@ so running it again adds only what is new):
   Errors and the report carry statuses, never answer bodies.
 - **What comes in:** the project as a team (its key), statuses by category (to do, in progress,
   done), issues with summary, description (as text), priority, labels, assignee, reporter,
-  parent, due date, created date, comments; people as members without accounts, matched by email
-  where Jira gives one. At most 10,000 issues, 100 comments an issue and 100 KB a
+  parent, due date, created date, comments; people as members without accounts. A run started
+  from the apps never matches people to members by the email the source gives: an admin chooses
+  the source, and it must not write in an existing member's name (the operator's `--import`
+  still matches). At most 10,000 issues, 100 comments an issue and 100 KB a
   description in a run, and a time limit.
 - **Admin-only web page**, signed in as oneself (no API keys, no OAuth grants: it creates members),
   under Settings → Import: start a run, then follow it (state, counts, the report). One run at a
-  time per workspace (a partial unique index, so replicas agree), two on the server at once; runs
-  left running by a stopped server are marked failed at start. A run is a server task recorded in a server-only table `import_runs` (who,
+  time per workspace (a partial unique index, so replicas agree), two on the server at once, ten
+  starts an hour per person; a run still marked running an hour on (its server stopped) is
+  marked failed when runs are next listed or started. Answers are read in chunks, 16 MB each and
+  256 MB a run at most, and each page is turned into the import's shape as it arrives. A run is a server task recorded in a server-only table `import_runs` (who,
   when, source kind and project key, state, report), never the token.
 
 ### 6. Addresses
@@ -217,10 +223,11 @@ Added only:
 
 ### 7. Web and desktop
 
-GitLab appears on the existing Connections list and screen (no screen code of its own); the
-generic screen gains a line saying that statuses move by the code-review rules on the GitHub page.
-Issue pages show GitLab links beside GitHub's. The import page is on the web only; the desktop
-opens it in the browser.
+GitLab appears on the existing Connections list and screen (no screen code of its own). On the
+web, the generic screen of a code connector without a page of its own also shows the team rules
+(the same as GitHub's). Issue pages show GitLab links beside GitHub's (`app!12`), and their
+activity under GitLab's name. The Jira import is a section of the web's Import page, for admins;
+the desktop has no import screen.
 
 ## Review taken in
 
@@ -233,6 +240,19 @@ check and nothing of the body before it; `created_by` on reconnect; instance in 
 hooks deduplicated and repaired; a separate private-address switch for imports; a stored random
 PKCE verifier; length-prefixed associated data. Not taken: hooks only on projects a team chose
 (the default is every project, and the per-team filter already keeps the rest from moving issues).
+
+## Second review (of the code) taken in
+
+A second independent review, of the diff, found no token leak and no verification bypass. Taken
+in: every write of a connection's tokens (refresh, reconnect, revoke, release) holds the
+connection's lock, and a refresh writes only over the generation it refreshed, so a refresh
+cannot bring back tokens just erased or overwrite a reconnect's; a row that does not open is
+revoked without waiting on a lock its caller holds; a connection the provider refuses is released
+(tokens revoked at the provider and erased), not only marked; a hook of another workspace's
+connection on the same project is left alone (only this connection's duplicates go); GitLab's
+token is checked from the headers before a delivery's body is read; a revoked connection that is
+connected again gets a new id; Jira answers are bounded as they stream, keys are checked, and a
+repeated paging token stops the run; web-started imports do not match people by email.
 
 ## Consequences
 
@@ -248,4 +268,6 @@ PKCE verifier; length-prefixed associated data. Not taken: hooks only on project
   until someone asks, as one server per instance works today.
 - Real accounts: the GitLab application on gitlab.com and test accounts on GitLab and Jira are
   the owner's to make; this phase is proven against stand-ins.
+- The desktop's generic connection screen does not show the team rules; they are set on the web
+  (or on the desktop's GitHub page when GitHub is connected).
 - The import from a Jira full backup (XML), and Jira attachments.

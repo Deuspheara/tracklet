@@ -118,6 +118,16 @@ fn signed(key: &[u8; 32], id: &str, at: &str, body: &[u8], header: &str) -> bool
     })
 }
 
+/// The connection and project a delivery's token names, checked: what may be learnt before its
+/// body is read.
+pub(crate) fn precheck(s: &super::Settings, header: &dyn Fn(&str) -> Option<String>) -> Result<()> {
+    let wrong = || ConnectorError::Refused("the delivery's secret does not match".into());
+    let token = header("x-gitlab-token").ok_or_else(wrong)?;
+    let (local, project) = claims(&token).ok_or_else(wrong)?;
+    let expected = hook_token(s.hook_key.expose(), local, project);
+    verify_slices_are_equal(token.as_bytes(), expected.as_bytes()).map_err(|_| wrong())
+}
+
 /// Check a delivery: its token, then (unless the server takes unsigned hooks) its signature and
 /// time; only then is the body read, for its kind and to check it is about the token's project.
 pub(crate) fn verify(
@@ -211,21 +221,23 @@ impl GitLab {
         }
     }
 
-    /// One working hook of this connection on `project`; others of Tracklet removed.
+    /// One working hook of this connection on `project`: its duplicates and a disabled one are
+    /// removed. Hooks of other connections (other workspaces may watch the same project) are left
+    /// alone; one of a connection that is gone is answered `410` and GitLab turns it off.
     async fn watch_project(&self, c: &ConnectionRef, local: &str, project: u64) -> Result<()> {
         let mut kept = false;
         for hook in self.hooks_of(c, project).await? {
             let (Some(url), Some(id)) = (hook["url"].as_str(), hook["id"].as_u64()) else {
                 continue;
             };
-            let Some(owner) = tracklet_hook(&self.settings.hook_url, url) else {
+            if tracklet_hook(&self.settings.hook_url, url) != Some(local) {
                 continue;
-            };
+            }
             let disabled = hook["alert_status"]
                 .as_str()
                 .is_some_and(|s| s != "executable")
                 || !hook["disabled_until"].is_null();
-            if owner == local && !kept && !disabled {
+            if !kept && !disabled {
                 kept = true;
                 continue;
             }

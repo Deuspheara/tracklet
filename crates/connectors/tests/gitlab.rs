@@ -237,8 +237,22 @@ async fn one_signed_hook_per_project_and_connection() {
     let unsigned = |name: &str| header(name).filter(|_| name != "webhook-signature");
     assert!(s.gitlab.verify_delivery(&unsigned, &d.body).is_err());
 
-    // Another connection's hook on the same project is Tracklet's too, and it is replaced.
+    // Another workspace's connection watching the same project keeps its own hook.
+    const OTHER: &str = "0190f5c2-1111-7aaa-8bbb-00000000000b";
+    let held = s.vault.rows.lock()[LOCAL].clone();
+    s.vault.rows.lock().insert(OTHER.into(), held);
+    let other = s.c.clone().local(OTHER);
+    s.gitlab.watch(&other, &streams).await.unwrap();
+    s.gitlab.watch(&s.c, &streams).await.unwrap();
+    assert_eq!(s.fake.hooks(s.project).len(), 2);
+
     s.gitlab.disconnect(&s.c).await.unwrap();
-    assert!(s.fake.hooks(s.project).is_empty());
-    assert!(!s.fake.granted(s.user), "the tokens were revoked");
+    assert_eq!(
+        s.fake.hooks(s.project),
+        vec![(format!("{HOOKS}?c={OTHER}"), false)]
+    );
+    assert!(
+        s.vault.rows.lock().contains_key(OTHER) && !s.fake.granted(s.user),
+        "the tokens were revoked"
+    );
 }

@@ -190,6 +190,10 @@ impl Webhook for GitLab {
         hooks::verify(&self.settings, header, body, hooks::now_secs())
     }
 
+    fn precheck(&self, header: &dyn Fn(&str) -> Option<String>) -> Result<()> {
+        hooks::precheck(&self.settings, header)
+    }
+
     fn meaning(&self, event: &ConnectorEvent) -> Meaning {
         match event.kind.as_str() {
             "merge_request" | "push" => Meaning::Store,

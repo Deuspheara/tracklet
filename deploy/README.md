@@ -86,7 +86,8 @@ TOKEN_VAULT_KEYS_FILE=/run/tracklet-secrets/vault.keys
 ```
 3. In Tracklet's web app: Settings, Connections, GitLab, **Connect an account**. A person connects
    the projects they maintain; webhooks need GitLab 19 or later to be signed (older self-managed
-   instances: `GITLAB_UNSIGNED_HOOKS=1`, which trusts the hook's token alone).
+   instances: `GITLAB_UNSIGNED_HOOKS=1`, which trusts the hook's token alone and cannot tell a
+   replayed delivery from a new one once it is older than 30 days).
 
 ## The token vault
 Tokens that connectors keep (GitLab's) are sealed with AES-256-GCM under the vault's own keys,

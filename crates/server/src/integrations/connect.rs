@@ -296,6 +296,24 @@ async fn callback(
         (_, keys) => keys.clone(),
     };
     let mut tx = st.pg.begin().await?;
+    // A connector that keeps tokens starts a revoked connection afresh, under a new id: hooks
+    // made for the old one never verify again (ADR 0031).
+    if connected.tokens.is_some() {
+        let old = sqlx::query_scalar!(
+            "DELETE FROM connections
+             WHERE provider = $1 AND external_id = $2 AND workspace_id = $3
+               AND revoked_at IS NOT NULL
+             RETURNING id",
+            provider,
+            connected.connection.external_id,
+            ws
+        )
+        .fetch_optional(&mut *tx)
+        .await?;
+        if let Some(old) = old {
+            enqueue_sync(&mut tx, old, sync::STOP).await?;
+        }
+    }
     // Reconnecting makes the person who signed in the one the tokens belong to.
     let kept = sqlx::query_scalar!(
         "INSERT INTO connections (id, workspace_id, provider, external_id, account, created_by)
@@ -324,10 +342,10 @@ async fn callback(
     // What a reconnect replaces is given back once the new pair is kept.
     let mut replaced = None;
     if let (Some(tokens), Some(keys)) = (&connected.tokens, &vault) {
-        if let Some(held) = &st.integrations.vault {
-            let r = ConnectionRef::new(Provider::new(provider.clone()), "").local(id);
-            replaced = connectors::TokenStore::read(held.as_ref(), &r).await.ok();
-        }
+        // Under the tokens' lock: a refresh running now finishes first, and what it kept is
+        // the pair replaced.
+        crate::vault::lock(&mut tx, id).await?;
+        replaced = crate::vault::held_in(&mut tx, keys, id, &provider).await?;
         crate::vault::store(&mut tx, keys, id, &provider, tokens)
             .await
             .map_err(ApiError::internal)?;
@@ -337,7 +355,7 @@ async fn callback(
     }
     tx.commit().await?;
     if let Some(old) = replaced {
-        let _ = connect.release_tokens(&old.tokens).await;
+        let _ = connect.release_tokens(&old).await;
     }
     tracing::info!(%ws, account = %a.account_id, connection = %id, %provider, "connected");
     Ok(settings(&st, entry, &slug, "connected", &connected.account))
@@ -413,8 +431,9 @@ async fn disconnect(
 }
 
 /// Let go of a connection whose person can no longer hold it (they left the workspace or were
-/// erased): its hooks removed and tokens revoked at the provider, best effort, then its tokens
-/// erased and the connection marked revoked, saying `why`.
+/// erased), or that the provider refuses: its hooks removed and tokens revoked at the provider,
+/// best effort, then its tokens erased and the connection marked revoked, saying `why`. All of it
+/// under the tokens' lock, so that no refresh brings them back.
 pub async fn release(st: &AppState, connection: Uuid, why: &str) -> sqlx::Result<()> {
     let found = sqlx::query!(
         "SELECT provider, external_id FROM connections WHERE id = $1",
@@ -423,6 +442,8 @@ pub async fn release(st: &AppState, connection: Uuid, why: &str) -> sqlx::Result
     .fetch_optional(&st.pg)
     .await?;
     let Some(found) = found else { return Ok(()) };
+    let mut tx = st.pg.begin().await?;
+    crate::vault::lock(&mut tx, connection).await?;
     let connect = st
         .integrations
         .get(&found.provider)
@@ -434,8 +455,7 @@ pub async fn release(st: &AppState, connection: Uuid, why: &str) -> sqlx::Result
             tracing::warn!(%connection, error = %e, "the provider could not be told");
         }
     }
-    crate::vault::revoke(&st.pg, connection, why).await?;
-    let mut tx = st.pg.begin().await?;
+    crate::vault::revoke_in(&mut tx, connection, why).await?;
     enqueue_sync(&mut tx, connection, sync::SYNC_NOW).await?;
     tx.commit().await?;
     tracing::info!(%connection, provider = %found.provider, why, "connection released");

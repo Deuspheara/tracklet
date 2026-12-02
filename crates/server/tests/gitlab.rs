@@ -402,8 +402,8 @@ async fn a_withdrawn_grant_revokes_the_connection(pool: PgPool) {
         "{outcome:?}"
     );
     assert_eq!(rig.count("SELECT count(*) FROM connector_tokens").await, 0);
-    // Connecting again brings it back, as the same connection.
+    // Connecting again starts afresh, under a new id: hooks of the old one never verify again.
     let again = rig.connect(&rig.owner.clone(), rig.user).await;
-    assert_eq!(again, connection);
+    assert_ne!(again, connection);
     assert_eq!(rig.count("SELECT count(*) FROM connector_tokens").await, 1);
 }

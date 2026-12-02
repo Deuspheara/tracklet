@@ -4,7 +4,12 @@
 //! spent once however many replicas ask; a refused grant erases the tokens and revokes the
 //! connection. Connectors reach it through `connectors::TokenStore`, bound to one connection.
 //!
-//! Owns: `VaultKeys`, `Vault`, `store`, `release`, `reseal_all`. Tables: `connector_tokens`.
+//! Every write of a connection's tokens holds its lock (`lock`): a refresh, a reconnect, a revoke
+//! and `integrations::release` never cross, so a refresh cannot bring back tokens just erased or
+//! overwrite a pair a reconnect just kept.
+//!
+//! Owns: `VaultKeys`, `Vault`, `lock`, `store`, `held_in`, `revoke`, `revoke_in`, `reseal_all`.
+//! Tables: `connector_tokens`.
 //! Not allowed: a token in a log line, an error, an answer or a Temporal payload; resealing outside
 //! the lock (a plain read could write back a refresh token already spent).
 use async_trait::async_trait;
@@ -170,6 +175,43 @@ pub fn open(
     })
 }
 
+/// Take the lock of `connection`'s tokens for the rest of `tx`.
+pub async fn lock(tx: &mut sqlx::PgConnection, connection: Uuid) -> sqlx::Result<()> {
+    sqlx::query!(
+        r#"SELECT pg_advisory_xact_lock(hashtextextended('vault:' || $1::text, 0))::text AS "locked""#,
+        connection.to_string()
+    )
+    .fetch_one(tx)
+    .await?;
+    Ok(())
+}
+
+/// The tokens `connection` holds now, read in `tx` (whose caller holds the lock), with no side
+/// effect: `None` when it has none or they do not open.
+pub async fn held_in(
+    tx: &mut sqlx::PgConnection,
+    keys: &VaultKeys,
+    connection: Uuid,
+    provider: &str,
+) -> sqlx::Result<Option<Tokens>> {
+    let found = sqlx::query!(
+        r#"SELECT key_version, nonce, sealed,
+                  (extract(epoch FROM expires_at) * 1000)::bigint AS "expires?"
+           FROM connector_tokens WHERE connection_id = $1"#,
+        connection
+    )
+    .fetch_optional(tx)
+    .await?;
+    Ok(found.and_then(|f| {
+        let sealed = Sealed {
+            version: f.key_version,
+            nonce: f.nonce,
+            sealed: f.sealed,
+        };
+        open(keys, connection, provider, &sealed, f.expires)
+    }))
+}
+
 /// Keep `tokens` for `connection`, replacing what it had.
 pub async fn store(
     tx: &mut sqlx::PgConnection,
@@ -253,33 +295,43 @@ impl Vault {
         }))
     }
 
-    /// Open `row`, or give up on it: a row that no key opens asks for a new sign-in.
-    async fn opened(&self, connection: Uuid, provider: &str, row: Row) -> connectors::Result<Held> {
+    /// Open `row`; `None` when no key opens it.
+    fn opened(&self, connection: Uuid, provider: &str, row: Row) -> Option<Held> {
         let sealed = Sealed {
             version: row.version,
             nonce: row.nonce,
             sealed: row.sealed,
         };
-        match open(&self.keys, connection, provider, &sealed, row.expires) {
-            Some(tokens) => Ok(Held {
-                tokens,
-                generation: row.generation,
-            }),
-            None => {
-                tracing::error!(%connection, version = row.version, "vault row does not open");
-                let why = "the stored sign-in cannot be read: connect again";
-                if let Err(e) = revoke(&self.pg, connection, why).await {
-                    tracing::warn!(%connection, error = %e, "could not revoke");
-                }
-                Err(ConnectorError::Revoked)
-            }
-        }
+        let tokens = open(&self.keys, connection, provider, &sealed, row.expires)?;
+        Some(Held {
+            tokens,
+            generation: row.generation,
+        })
     }
 }
 
-/// Erase a connection's tokens and mark it revoked, saying why.
+/// A row that no key opens asks for a new sign-in.
+const UNREADABLE: &str = "the stored sign-in cannot be read: connect again";
+
+/// Erase a connection's tokens and mark it revoked, saying why, under its lock.
 pub async fn revoke(pg: &PgPool, connection: Uuid, why: &str) -> sqlx::Result<()> {
     let mut tx = pg.begin().await?;
+    // Never waits long: whoever holds the lock (a release) is erasing the tokens already.
+    sqlx::query("SELECT set_config('lock_timeout', $1, true)")
+        .bind(LOCK_TIMEOUT)
+        .execute(&mut *tx)
+        .await?;
+    lock(&mut tx, connection).await?;
+    revoke_in(&mut tx, connection, why).await?;
+    tx.commit().await
+}
+
+/// The same, in `tx`, whose caller holds the lock.
+pub async fn revoke_in(
+    tx: &mut sqlx::PgConnection,
+    connection: Uuid,
+    why: &str,
+) -> sqlx::Result<()> {
     sqlx::query!(
         "DELETE FROM connector_tokens WHERE connection_id = $1",
         connection
@@ -293,7 +345,7 @@ pub async fn revoke(pg: &PgPool, connection: Uuid, why: &str) -> sqlx::Result<()
     )
     .execute(&mut *tx)
     .await?;
-    tx.commit().await
+    Ok(())
 }
 
 #[async_trait]
@@ -306,7 +358,17 @@ impl TokenStore for Vault {
             .await
             .map_err(unavailable)?
         {
-            Some(row) => self.opened(connection, c.provider.name(), row).await,
+            Some(row) => match self.opened(connection, c.provider.name(), row) {
+                Some(held) => Ok(held),
+                None => {
+                    tracing::error!(%connection, "a vault row does not open");
+                    drop(conn);
+                    revoke(&self.pg, connection, UNREADABLE)
+                        .await
+                        .map_err(unavailable)?;
+                    Err(ConnectorError::Revoked)
+                }
+            },
             None => Err(ConnectorError::Revoked),
         }
     }
@@ -332,13 +394,7 @@ impl TokenStore for Vault {
                 .await
                 .map_err(unavailable)?;
         }
-        let locked = sqlx::query!(
-            r#"SELECT pg_advisory_xact_lock(hashtextextended('vault:' || $1::text, 0))::text AS "locked""#,
-            connection.to_string()
-        )
-        .fetch_one(&mut *tx)
-        .await;
-        if locked.is_err() {
+        if lock(&mut tx, connection).await.is_err() {
             // Someone else is refreshing: what they store is read once they are done.
             drop(tx);
             return self.read(c).await;
@@ -351,15 +407,41 @@ impl TokenStore for Vault {
             return Err(ConnectorError::Revoked);
         };
         let generation = row.generation;
-        let held = self.opened(connection, provider, row).await?;
+        let Some(held) = self.opened(connection, provider, row) else {
+            tracing::error!(%connection, "a vault row does not open");
+            revoke_in(&mut tx, connection, UNREADABLE)
+                .await
+                .map_err(unavailable)?;
+            tx.commit().await.map_err(unavailable)?;
+            return Err(ConnectorError::Revoked);
+        };
         if generation != stale {
             return Ok(held);
         }
         match how.refresh(&held.tokens).await {
             Ok(tokens) => {
-                store(&mut tx, &self.keys, connection, provider, &tokens)
-                    .await
-                    .map_err(unavailable)?;
+                // Only over the pair that was refreshed: under the lock nothing else wrote it,
+                // and a connection released meanwhile has no row left to update.
+                let s = seal(&self.keys, connection, provider, &tokens).map_err(unavailable)?;
+                let written = sqlx::query!(
+                    "UPDATE connector_tokens SET key_version = $3, nonce = $4, sealed = $5,
+                         expires_at = to_timestamp($6::float8 / 1000), generation = generation + 1,
+                         refreshed_at = now()
+                     WHERE connection_id = $1 AND generation = $2",
+                    connection,
+                    generation,
+                    s.version,
+                    s.nonce,
+                    s.sealed,
+                    tokens.expires_at_ms.map(|ms| ms as f64)
+                )
+                .execute(&mut *tx)
+                .await
+                .map_err(unavailable)?;
+                if written.rows_affected() == 0 {
+                    tracing::warn!(%connection, "refreshed tokens had no row left to keep them");
+                    return Err(ConnectorError::Revoked);
+                }
                 if let Err(e) = tx.commit().await {
                     // The provider rotated the token; this one is lost if the commit did not land.
                     tracing::error!(%connection, error = %e, "refreshed tokens may be lost in flight");
@@ -371,15 +453,12 @@ impl TokenStore for Vault {
                 })
             }
             Err(ConnectorError::Revoked) => {
-                drop(tx);
                 tracing::info!(%connection, %provider, "the provider refused the grant");
-                revoke(
-                    &self.pg,
-                    connection,
-                    "the sign-in was withdrawn: connect again",
-                )
-                .await
-                .map_err(unavailable)?;
+                let why = "the sign-in was withdrawn: connect again";
+                revoke_in(&mut tx, connection, why)
+                    .await
+                    .map_err(unavailable)?;
+                tx.commit().await.map_err(unavailable)?;
                 Err(ConnectorError::Revoked)
             }
             Err(e) => Err(e),
@@ -399,12 +478,7 @@ pub async fn reseal_all(pg: &PgPool, keys: &VaultKeys) -> anyhow::Result<usize> 
     let mut done = 0;
     for r in rows {
         let mut tx = pg.begin().await?;
-        sqlx::query!(
-            r#"SELECT pg_advisory_xact_lock(hashtextextended('vault:' || $1::text, 0))::text AS "locked""#,
-            r.connection_id.to_string()
-        )
-        .fetch_one(&mut *tx)
-        .await?;
+        lock(&mut tx, r.connection_id).await?;
         let found = sqlx::query!(
             r#"SELECT key_version, nonce, sealed,
                       (extract(epoch FROM expires_at) * 1000)::bigint AS "expires?"

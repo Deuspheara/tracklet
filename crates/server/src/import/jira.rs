@@ -265,7 +265,13 @@ struct Client {
     credentials: Credentials,
     started: Instant,
     limits: Limits,
+    /// Bytes read so far in this run.
+    read: std::sync::atomic::AtomicUsize,
 }
+
+/// The largest answer read, and the most read in one run.
+const MAX_ANSWER: usize = 16 << 20;
+const MAX_RUN_BYTES: usize = 256 << 20;
 
 impl Client {
     async fn get(&self, path: &str, query: &[(&str, String)]) -> anyhow::Result<Option<J>> {
@@ -300,12 +306,24 @@ impl Client {
         if !status.is_success() {
             bail!("Jira answered {status}");
         }
-        let body = response
-            .bytes()
+        // Read as it comes, and stopped at the limits: the site is anybody's.
+        let mut response = response;
+        let mut body = vec![];
+        while let Some(chunk) = response
+            .chunk()
             .await
-            .map_err(|e| anyhow::anyhow!("Jira's answer broke off: {}", e.without_url()))?;
-        if body.len() > 32 << 20 {
-            bail!("Jira's answer is too large");
+            .map_err(|e| anyhow::anyhow!("Jira's answer broke off: {}", e.without_url()))?
+        {
+            body.extend_from_slice(&chunk);
+            let total = self
+                .read
+                .fetch_add(chunk.len(), std::sync::atomic::Ordering::Relaxed);
+            if body.len() > MAX_ANSWER {
+                bail!("Jira's answer is too large");
+            }
+            if total + chunk.len() > MAX_RUN_BYTES {
+                bail!("Jira sent more than an import reads");
+            }
         }
         Ok(Some(
             serde_json::from_slice(&body).context("Jira did not answer in JSON")?,
@@ -314,10 +332,12 @@ impl Client {
 
     /// Every issue of the project, oldest first: Cloud's `search/jql` with page tokens, else
     /// Data Center's `search` with offsets.
-    async fn issues(&self, project: &str) -> anyhow::Result<Vec<J>> {
+    /// Each issue handed to `each` as soon as its page is read; answers how many.
+    async fn issues(&self, project: &str, mut each: impl FnMut(&J)) -> anyhow::Result<usize> {
         let jql = format!("project = \"{project}\" ORDER BY created ASC");
-        let mut out: Vec<J> = vec![];
+        let mut count = 0;
         let mut token: Option<String> = None;
+        let mut seen = std::collections::HashSet::new();
         let mut cloud = true;
         loop {
             let mut query = vec![
@@ -331,41 +351,46 @@ impl Client {
                 }
                 match self.get("/rest/api/2/search/jql", &query).await? {
                     Some(found) => found,
-                    None if out.is_empty() => {
+                    None if count == 0 => {
                         cloud = false;
                         continue;
                     }
                     None => bail!("Jira stopped answering the search"),
                 }
             } else {
-                query.push(("startAt", out.len().to_string()));
+                query.push(("startAt", count.to_string()));
                 self.get("/rest/api/2/search", &query)
                     .await?
                     .context("this is not a Jira site")?
             };
-            let page = found["issues"].as_array().cloned().unwrap_or_default();
+            let page = found["issues"]
+                .as_array()
+                .map(Vec::as_slice)
+                .unwrap_or_default();
             let empty = page.is_empty();
-            out.extend(page);
-            if out.len() > self.limits.issues {
+            count += page.len();
+            page.iter().for_each(&mut each);
+            if count > self.limits.issues {
                 bail!("the project has more than {} issues", self.limits.issues);
             }
             if empty {
                 break;
             }
             if cloud {
-                let next = found["nextPageToken"].as_str().map(str::to_string);
-                if found["isLast"].as_bool() == Some(true) || next.is_none() || next == token {
+                let next = found["nextPageToken"].as_str().map(|t| cut(t, 2000));
+                let again = next.as_ref().is_some_and(|t| !seen.insert(t.clone()));
+                if found["isLast"].as_bool() == Some(true) || next.is_none() || again {
                     break;
                 }
                 token = next;
             } else {
                 let total = found["total"].as_u64().unwrap_or(0) as usize;
-                if out.len() >= total {
+                if count >= total {
                     break;
                 }
             }
         }
-        Ok(out)
+        Ok(count)
     }
 }
 
@@ -398,6 +423,7 @@ pub async fn fetch(
         credentials,
         started: Instant::now(),
         limits,
+        read: Default::default(),
     };
     let about = client
         .get(&format!("/rest/api/2/project/{project}"), &[])
@@ -415,63 +441,74 @@ pub async fn fetch(
     let mut people = People::default();
     let mut states = States::default();
     let mut labels: BTreeMap<String, ()> = BTreeMap::new();
-    for i in client.issues(&project).await? {
-        let f = &i["fields"];
-        let key = text(&i["key"]);
-        let Some(id) = i["id"].as_str().map(str::to_string) else {
-            continue;
-        };
-        let state = states.add(
-            &text(&f["status"]["name"]),
-            &text(&f["status"]["statusCategory"]["key"]),
-        );
-        let mut comments = vec![];
-        for c in f["comment"]["comments"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .take(limits.comments)
-        {
-            comments.push(Comment {
-                id: text(&c["id"]),
-                author: people.api(&c["author"]),
-                body: cut(&text(&c["body"]), limits.description),
-                created: api_time(&text(&c["created"])),
-                parent: None,
+    let prefix = format!("{project}-");
+    client
+        .issues(&project, |i| {
+            let f = &i["fields"];
+            let key = text(&i["key"]);
+            // `KEY-12` of this project only: it becomes the issue's name and address.
+            let numbered = key.strip_prefix(&prefix).is_some_and(|n| {
+                !n.is_empty() && n.len() <= 12 && n.bytes().all(|b| b.is_ascii_digit())
             });
-        }
-        let issue_labels: Vec<String> = f["labels"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|l| l.as_str())
-            .map(|l| cut(l, 100))
-            .collect();
-        for l in &issue_labels {
-            labels.insert(l.clone(), ());
-        }
-        out.issues.push(Issue {
-            id,
-            url: format!("{base}/browse/{key}"),
-            number: number_of(&key),
-            identifier: key,
-            team: project.clone(),
-            title: cut(&text(&f["summary"]), 1000),
-            body: cut(&text(&f["description"]), limits.description),
-            state,
-            priority: priority_of(&text(&f["priority"]["name"])),
-            due: f["duedate"].as_str().map(str::to_string),
-            assignee: people.api(&f["assignee"]),
-            creator: people
-                .api(&f["reporter"])
-                .or_else(|| people.api(&f["creator"])),
-            labels: issue_labels,
-            parent: f["parent"]["id"].as_str().map(str::to_string),
-            created: api_time(&text(&f["created"])),
-            comments,
-            ..Default::default()
-        });
-    }
+            let id = i["id"]
+                .as_str()
+                .filter(|id| id.len() <= 40)
+                .map(str::to_string);
+            let (true, Some(id)) = (numbered, id) else {
+                return;
+            };
+            let state = states.add(
+                &text(&f["status"]["name"]),
+                &text(&f["status"]["statusCategory"]["key"]),
+            );
+            let mut comments = vec![];
+            for c in f["comment"]["comments"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .take(limits.comments)
+            {
+                comments.push(Comment {
+                    id: text(&c["id"]),
+                    author: people.api(&c["author"]),
+                    body: cut(&text(&c["body"]), limits.description),
+                    created: api_time(&text(&c["created"])),
+                    parent: None,
+                });
+            }
+            let issue_labels: Vec<String> = f["labels"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|l| l.as_str())
+                .map(|l| cut(l, 100))
+                .collect();
+            for l in &issue_labels {
+                labels.insert(l.clone(), ());
+            }
+            out.issues.push(Issue {
+                id,
+                url: format!("{base}/browse/{key}"),
+                number: number_of(&key),
+                identifier: key,
+                team: project.clone(),
+                title: cut(&text(&f["summary"]), 1000),
+                body: cut(&text(&f["description"]), limits.description),
+                state,
+                priority: priority_of(&text(&f["priority"]["name"])),
+                due: f["duedate"].as_str().map(str::to_string),
+                assignee: people.api(&f["assignee"]),
+                creator: people
+                    .api(&f["reporter"])
+                    .or_else(|| people.api(&f["creator"])),
+                labels: issue_labels,
+                parent: f["parent"]["id"].as_str().map(str::to_string),
+                created: api_time(&text(&f["created"])),
+                comments,
+                ..Default::default()
+            });
+        })
+        .await?;
     finish(&mut out, people, states, labels, &project);
     Ok(out)
 }
