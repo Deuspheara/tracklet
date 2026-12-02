@@ -16,6 +16,7 @@ impl Tracklet {
         self.sync.want(ModelKind::IssueHistory, "issue_id", id);
         self.sync.want(ModelKind::Reaction, "issue_id", id);
         self.sync.want(ModelKind::GitLink, "issue_id", id);
+        self.sync.want(ModelKind::ExternalLink, "issue_id", id);
         self.sync.send_presence(Some(id), false, None);
         let (title_text, desc_snapshot) = self.sync.read(|c| {
             let r = c.pool.get(ModelKind::Issue, id);

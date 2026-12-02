@@ -167,6 +167,13 @@ impl Tracklet {
         let actor = r.id_field("actor_id").unwrap_or_default();
         let u = l.users.get(&actor);
         let github = actor == l.github;
+        let mark = if github {
+            Some("github")
+        } else if actor == l.gitlab {
+            Some("gitlab")
+        } else {
+            None
+        };
         let name = l.user_name(actor);
         let is_agent = u.is_some_and(|u| u.is_agent);
         let field = r.str("field").to_string();
@@ -242,9 +249,11 @@ impl Tracklet {
         };
         let plain = |s: String| div().child(s).into_any_element();
         let tertiary = t.colors.text_tertiary;
-        let lead_avatar = actor_lead(github, &name, is_agent, tertiary);
+        let lead_avatar = actor_lead(mark, &name, is_agent, tertiary);
         let (lead, what): (AnyElement, AnyElement) = match field.as_str() {
-            GIT_HISTORY_FIELD => (lead_avatar, plain(git_event_text(from_v, to_v))),
+            GIT_HISTORY_FIELD | EXTERNAL_HISTORY_FIELD => {
+                (lead_avatar, plain(git_event_text(from_v, to_v)))
+            }
             "project_id" => {
                 let color = to_v
                     .and_then(|v| Uuid::parse_str(v).ok())

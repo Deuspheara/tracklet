@@ -26,6 +26,10 @@ pub static ICONS: &[(&str, &[u8])] = &[
         include_bytes!("../../../../assets/icons/lucide/building-2.svg"),
     ),
     (
+        "icons/camera.svg",
+        include_bytes!("../../../../assets/icons/lucide/camera.svg"),
+    ),
+    (
         "icons/chart-line.svg",
         include_bytes!("../../../../assets/icons/lucide/chart-line.svg"),
     ),
@@ -100,6 +104,10 @@ pub static ICONS: &[(&str, &[u8])] = &[
     (
         "icons/github.svg",
         include_bytes!("../../../../assets/icons/lucide/github.svg"),
+    ),
+    (
+        "icons/gitlab.svg",
+        include_bytes!("../../../../assets/icons/lucide/gitlab.svg"),
     ),
     (
         "icons/hash.svg",

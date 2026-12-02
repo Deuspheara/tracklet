@@ -17,8 +17,15 @@ describe("gitState", () => {
   });
 });
 
-const link = (id: string, kind: number, reference: string, number = 0): CodeLink => ({
+const link = (
+  id: string,
+  kind: number,
+  reference: string,
+  number = 0,
+  provider = "github",
+): CodeLink => ({
   id,
+  provider,
   kind,
   state: 0,
   repo: "acme/app",
@@ -39,6 +46,12 @@ describe("linked code", () => {
     ];
     expect(orderLinks(links).map((l) => l.id)).toEqual(["newer", "older", "loose", "commit"]);
     expect(links.map(gitShort)).toEqual(["0123456", "app", "app#1", "app", "app#2"]);
+  });
+  it("words GitLab's merge requests its way, and keeps its branches apart from GitHub's", () => {
+    const merge = link("merge", 0, "fix", 7, "gitlab");
+    expect(gitShort(merge)).toBe("app!7");
+    const github = link("branch", 1, "fix");
+    expect(orderLinks([github, merge]).map((l) => l.id)).toEqual(["merge", "branch"]);
   });
   it("has a picture for each way it can stand", () => {
     expect([0, 1, 2, 3].map((state) => gitIcon(0, state))).toEqual([

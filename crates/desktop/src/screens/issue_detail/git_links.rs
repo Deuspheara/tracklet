@@ -1,10 +1,12 @@
-//! GitHub section of the issue detail: the pull requests, branches and commits that name the
-//! issue, with their state and a way to open them; and the wording of their activity.
+//! Code section of the issue detail: the pull requests (GitLab's merge requests), branches and
+//! commits that name the issue, with their state and a way to open them; and the wording of their
+//! activity.
 //!
 //! Owns: `GitRow`, `git_rows`, `git_event_text`, `Tracklet::{render_git_links, open_git_link}`.
 //! Entry points: `render_git_links` (called from `issue_detail::render_issue_detail`).
-//! Depends on: the synced `GitLink` rows (written by the server only).
-//! Not allowed: opening any address that is not a plain `https://github.com` page.
+//! Depends on: the synced `GitLink` and `ExternalLink` rows (written by the server only).
+//! Not allowed: opening any address that is not a plain `https://` page (GitHub's only on
+//! `github.com`).
 use super::*;
 use gpui::{Div, SharedString};
 use sync_client::Pool;
@@ -12,6 +14,8 @@ use sync_client::Pool;
 /// One link as shown on the open issue.
 pub(crate) struct GitRow {
     pub id: Uuid,
+    /// `github`, or the connector of an `ExternalLink` (`gitlab`).
+    pub provider: String,
     pub kind: i64,
     pub state: i64,
     pub repo: String,
@@ -26,6 +30,7 @@ impl GitRow {
     fn short(&self) -> String {
         let repo = self.repo.rsplit('/').next().unwrap_or(&self.repo);
         match self.kind {
+            GIT_PULL_REQUEST if self.provider == "gitlab" => format!("{repo}!{}", self.number),
             GIT_PULL_REQUEST => format!("{repo}#{}", self.number),
             GIT_COMMIT => self.reference.chars().take(7).collect(),
             _ => repo.to_string(),
@@ -68,11 +73,17 @@ impl GitRow {
 /// The links of `issue`: pull requests first (newest on top), then branches that have no pull
 /// request yet, then commits.
 pub(crate) fn git_rows(pool: &Pool, issue: Uuid) -> Vec<GitRow> {
-    let mut rows: Vec<(i64, GitRow)> = pool
-        .by_index(ModelKind::GitLink, "issue_id", issue)
+    let github = pool.by_index(ModelKind::GitLink, "issue_id", issue);
+    let others = pool.by_index(ModelKind::ExternalLink, "issue_id", issue);
+    let mut rows: Vec<(i64, GitRow)> = github
+        .chain(others)
         .map(|r| {
             let row = GitRow {
                 id: r.id,
+                provider: match r.model {
+                    ModelKind::GitLink => "github".to_string(),
+                    _ => r.str("provider").to_string(),
+                },
                 kind: r.int("kind"),
                 state: r.int("state"),
                 repo: r.str("repo").to_string(),
@@ -84,16 +95,16 @@ pub(crate) fn git_rows(pool: &Pool, issue: Uuid) -> Vec<GitRow> {
             (r.int("created_at"), row)
         })
         .collect();
-    let pulled: Vec<(String, String)> = rows
+    let pulled: Vec<(String, String, String)> = rows
         .iter()
         .filter(|(_, r)| r.kind == GIT_PULL_REQUEST)
-        .map(|(_, r)| (r.repo.clone(), r.reference.clone()))
+        .map(|(_, r)| (r.provider.clone(), r.repo.clone(), r.reference.clone()))
         .collect();
     rows.retain(|(_, r)| {
         r.kind != GIT_BRANCH
             || !pulled
                 .iter()
-                .any(|(a, b)| *a == r.repo && *b == r.reference)
+                .any(|(p, a, b)| *p == r.provider && *a == r.repo && *b == r.reference)
     });
     let order = |kind: i64| match kind {
         GIT_PULL_REQUEST => 0,
@@ -104,12 +115,21 @@ pub(crate) fn git_rows(pool: &Pool, issue: Uuid) -> Vec<GitRow> {
     rows.into_iter().map(|(_, r)| r).collect()
 }
 
-/// The picture in front of an activity line: GitHub's mark, else the actor's avatar.
-pub(crate) fn actor_lead(github: bool, name: &str, agent: bool, tint: Hsla) -> AnyElement {
-    if github {
-        icon("github", 16., tint).into_any_element()
-    } else {
-        avatar(name, agent, 16.).into_any_element()
+/// The picture in front of an activity line: a connector's mark (`github`, `gitlab`), else the
+/// actor's avatar.
+pub(crate) fn actor_lead(mark: Option<&str>, name: &str, agent: bool, tint: Hsla) -> AnyElement {
+    match mark {
+        Some(mark) => icon(mark, 16., tint).into_any_element(),
+        None => avatar(name, agent, 16.).into_any_element(),
+    }
+}
+
+/// The name a provider's links are shown under.
+fn provider_name(provider: &str) -> &'static str {
+    match provider {
+        "github" => "GitHub",
+        "gitlab" => "GitLab",
+        _ => "the provider",
     }
 }
 
@@ -134,14 +154,24 @@ pub(crate) fn git_event_text(event: Option<&str>, link: Option<&str>) -> String 
 }
 
 impl Tracklet {
-    /// Open a link in the browser. Rows come from the server, which only builds GitHub
-    /// addresses; anything else is refused here too.
+    /// Open a GitHub link in the browser: only a plain `https://github.com` page.
     pub(crate) fn open_git_link(&mut self, url: &str, cx: &mut Context<Self>) {
-        if is_github_url(url) {
+        self.open_code_link("github", url, cx);
+    }
+
+    /// Open a link of `provider` in the browser. Rows come from the server, which builds GitHub's
+    /// on `github.com` and others' as plain `https://` addresses of the connector's instance;
+    /// anything else is refused here too.
+    pub(crate) fn open_code_link(&mut self, provider: &str, url: &str, cx: &mut Context<Self>) {
+        let plain = match provider {
+            "github" => is_github_url(url),
+            _ => is_external_url(url),
+        };
+        if plain {
             cx.open_url(url);
         } else {
             self.toasts.push((
-                "Not opened: this is not a GitHub address".into(),
+                "Not opened: this is not a plain web address".into(),
                 web_time::Instant::now(),
             ));
             cx.notify();
@@ -154,6 +184,12 @@ impl Tracklet {
         if rows.is_empty() {
             return div();
         }
+        // Named after its provider when there is one; "Code" when GitHub and GitLab both link.
+        let one = rows.iter().all(|r| r.provider == rows[0].provider);
+        let (mark, title) = match rows[0].provider.as_str() {
+            p @ ("github" | "gitlab") if one => (p, provider_name(p)),
+            _ => ("git-merge", "Code"),
+        };
         let header = div()
             .mt(px(10.))
             .h(px(36.))
@@ -166,8 +202,8 @@ impl Tracklet {
             .text_size(t.text.small)
             .font_weight(FontWeight(500.))
             .text_color(t.colors.text_tertiary)
-            .child(icon("github", 12., t.colors.text_quaternary))
-            .child("GitHub")
+            .child(icon(mark, 12., t.colors.text_quaternary))
+            .child(title)
             .child(
                 div()
                     .text_color(t.colors.text_quaternary)
@@ -176,8 +212,11 @@ impl Tracklet {
         let list = rows.into_iter().enumerate().map(|(i, r)| {
             let group: SharedString = format!("git-{i}").into();
             let (url, copied) = (r.url.clone(), r.url.clone());
+            let provider = r.provider.clone();
             let tone = r.tone(&t);
-            let tip: SharedString = format!("Open on GitHub: {}", r.repo).into();
+            let tip: SharedString =
+                format!("Open on {}: {}", provider_name(&r.provider), r.repo).into();
+            let copied_words = format!("{} link copied", provider_name(&r.provider));
             div()
                 .id(("git-row", i))
                 .pressable(r.title.clone())
@@ -199,9 +238,9 @@ impl Tracklet {
                 .tooltip_with_shortcut(tip, None)
                 .text_size(t.text.body)
                 .text_color(t.colors.text)
-                .on_click(
-                    cx.listener(move |this, _: &ClickEvent, _, cx| this.open_git_link(&url, cx)),
-                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.open_code_link(&provider, &url, cx)
+                }))
                 .child(icon(r.icon(), 14., tone))
                 .child(
                     div()
@@ -235,7 +274,7 @@ impl Tracklet {
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                             cx.stop_propagation();
                             cx.write_to_clipboard(gpui::ClipboardItem::new_string(copied.clone()));
-                            this.settings_toast("GitHub link copied");
+                            this.settings_toast(copied_words.clone());
                             cx.notify();
                         })),
                 )
