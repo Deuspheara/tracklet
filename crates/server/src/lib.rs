@@ -67,6 +67,7 @@ pub fn router(st: AppState) -> Router {
         .merge(admin::routes())
         .merge(sync_http::routes())
         .merge(integrations::routes())
+        .merge(import::runs::routes())
         .merge(integrations::browser_routes())
         .merge(ai::routes())
         .merge(ai::public_routes())
