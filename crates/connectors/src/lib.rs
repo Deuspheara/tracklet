@@ -6,8 +6,9 @@
 //! the types they speak in, `ConnectorError`.
 //! Parts: `describe` (what a connector is, for screens), `registry` (a connector and its
 //! abilities), `tokens` (`Secret`, `Tokens` and the vault's interface, ADR 0031), `github` (a
-//! GitHub App called directly), `gitlab` (GitLab over OAuth), `standin` (a connector with no
-//! outside service), `fake` (stand-ins for GitHub and GitLab, for tests).
+//! GitHub App called directly), `gitlab` (GitLab over OAuth), `slack` and `sentry` (ADR 0032),
+//! `standin` (a connector with no outside service), `fake` (stand-ins for GitHub, GitLab, Slack
+//! and Sentry, for tests).
 //! Not allowed: product rules (what a pull request means for an issue), storage, workflows.
 pub mod describe;
 #[cfg(feature = "fake")]
@@ -15,6 +16,8 @@ pub mod fake;
 pub mod github;
 pub mod gitlab;
 mod registry;
+pub mod sentry;
+pub mod slack;
 pub mod standin;
 pub mod tokens;
 
@@ -38,6 +41,8 @@ impl Provider {
     pub const Github: Provider = Provider(Cow::Borrowed("github"));
     pub const StandIn: Provider = Provider(Cow::Borrowed("standin"));
     pub const Gitlab: Provider = Provider(Cow::Borrowed("gitlab"));
+    pub const Slack: Provider = Provider(Cow::Borrowed("slack"));
+    pub const Sentry: Provider = Provider(Cow::Borrowed("sentry"));
 
     pub fn new(id: impl Into<String>) -> Self {
         Provider(Cow::Owned(id.into()))
@@ -234,6 +239,11 @@ pub trait Connect: Send + Sync {
     /// What came back, checked with the provider: nothing from the browser is taken on trust.
     async fn finish_connect(&self, back: &ConnectReturn) -> Result<Connected>;
     async fn disconnect(&self, c: &ConnectionRef) -> Result<()>;
+    /// Told once the connection is kept (its tokens in the vault): Sentry's install is verified
+    /// only then. A failure leaves the connection kept.
+    async fn confirm(&self, _c: &ConnectionRef) -> Result<()> {
+        Ok(())
+    }
     /// Give back tokens that will not be kept: the sign-in was refused after the provider
     /// answered, or a reconnect replaced them. Best effort.
     async fn release_tokens(&self, _tokens: &Tokens) -> Result<()> {
@@ -261,6 +271,10 @@ pub trait SyncSource: Send + Sync {
     /// project, repaired when disabled). Called at each reconciliation, after `streams`.
     async fn watch(&self, _c: &ConnectionRef, _streams: &[Stream]) -> Result<()> {
         Ok(())
+    }
+    /// Names to show for streams whose id is not one (Slack's channels), as last listed.
+    async fn labels(&self, _c: &ConnectionRef) -> BTreeMap<String, String> {
+        BTreeMap::new()
     }
 }
 
