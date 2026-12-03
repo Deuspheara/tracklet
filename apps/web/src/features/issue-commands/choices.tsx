@@ -1,9 +1,10 @@
 /** What each choice offers for the issues at hand, and what choosing does. */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Clock, Diamond, Link2, Repeat, Target } from "lucide-react";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { CalendarDays, Clock, Diamond, Layers, Link2, Repeat, Target } from "lucide-react";
 import { toast } from "sonner";
 import type { IssuePatch, IssueSummary } from "@/api/generated";
-import { repeatIssueMutation } from "@/api/generated/@tanstack/react-query.gen";
+import { moveIssueMutation, repeatIssueMutation } from "@/api/generated/@tanstack/react-query.gen";
 import { put, remove, useRecords, useWrite } from "@/api/records";
 import { patched } from "@/features/issues/patch";
 import {
@@ -59,6 +60,19 @@ const CADENCES: [number, number][] = [
   [3, 1],
 ];
 
+/** What a move writes again: the issue, its relations and what hangs off it. */
+const MOVED = [
+  "issue",
+  "issue_relation",
+  "issue_milestone",
+  "issue_history",
+  "comment",
+  "reaction",
+  "attachment",
+  "git_link",
+  "external_link",
+];
+
 const DUE_WORDS = ["today", "tomorrow", "next week", "next month"];
 
 /** The value every issue shares, as the choice that is ticked. */
@@ -68,7 +82,9 @@ function shared(issues: IssueSummary[], of: (i: IssueSummary) => string): string
 }
 
 export function useChoices(pick: ListPick, issues: IssueSummary[]): Choices {
-  const { directory, lookups, id: ws, me } = useWorkspace();
+  const { directory, lookups, id: ws, slug, me } = useWorkspace();
+  const navigate = useNavigate();
+  const path = useRouterState({ select: (state) => state.location.pathname });
   const client = useQueryClient();
   const { change, changeEach } = useIssueChanges();
   const { send } = useWrite();
@@ -102,6 +118,24 @@ export function useChoices(pick: ListPick, issues: IssueSummary[]): Choices {
       const models = ["issue", "recurring_issue"];
       return invalidate(client, ws, staleReads(models), models);
     },
+  });
+
+  const move = useMutation({
+    ...moveIssueMutation(),
+    onSuccess: (moved, { path: { issue } }) => {
+      const to = lookups.teams.get(moved.team_id);
+      toast.success(`Moved to ${to?.name ?? "the team"} as ${moved.identifier}`);
+      // The page of the issue moved shows it where it is now.
+      const was = issues.find((i) => i.id === issue);
+      if (was && decodeURIComponent(path).endsWith(`/issue/${was.identifier}`)) {
+        void navigate({
+          to: "/$slug/issue/$identifier",
+          params: { slug, identifier: moved.identifier },
+          replace: true,
+        });
+      }
+    },
+    onSettled: () => invalidate(client, ws, staleReads(MOVED), MOVED),
   });
 
   /** The same patch for all. */
@@ -309,6 +343,23 @@ export function useChoices(pick: ListPick, issues: IssueSummary[]): Choices {
           const [unit = 0, every = 1] = id.split(":").map(Number);
           if (first) {
             repeat.mutate({ path: { ws, issue: first.id }, body: { unit, every, today: now } });
+          }
+          return undefined;
+        },
+      };
+    case "team":
+      return {
+        title: "Move to team",
+        placeholder: "Move to team...",
+        options: directory.teams.map((t) => ({
+          id: t.id,
+          label: `${t.key}  ${t.name}`,
+          icon: <Layers size={14} />,
+        })),
+        selected: teamId ? [teamId] : [],
+        choose: (id) => {
+          if (first && id !== first.team_id) {
+            move.mutate({ path: { ws, issue: first.id }, body: { team_id: id } });
           }
           return undefined;
         },

@@ -855,6 +855,64 @@ async fn issues_are_related_nested_and_copied(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn an_issue_moves_to_another_team_with_what_hangs_off_it(pool: PgPool) {
+    let srv = serve(pool).await;
+    let (s, alan, design) = two_teams(&srv).await;
+    let (one, two) = (s.issue("Moving", 2).await, s.issue("Stays", 0).await);
+    let path = |issue: &J| format!("{}/issues/{}", s.base, text(&issue["id"]));
+    let child = s
+        .ada
+        .send(
+            Method::POST,
+            &format!("{}/issues", s.base),
+            json!({ "team_id": s.team, "title": "Part", "parent_id": one["id"] }),
+        )
+        .await;
+    s.ada
+        .send(
+            Method::POST,
+            &format!("{}/comments", path(&one)),
+            json!({ "lines": [{ "kind": "paragraph", "spans": [{ "text": "Kept" }] }] }),
+        )
+        .await;
+    s.ada
+        .send(
+            Method::POST,
+            &format!("{}/relations", path(&one)),
+            json!({ "kind": "blocked_by", "other": two["identifier"] }),
+        )
+        .await;
+    let to = |team: &str| Some(json!({ "team_id": team }));
+    let moving = format!("{}/move", path(&one));
+
+    // Not into a team one cannot read, nor into the one it is in.
+    let (status, answer) = alan.call(Method::POST, &moving, to(&design)).await;
+    assert_eq!(status, 404, "{answer}");
+    let (status, answer) = s.ada.call(Method::POST, &moving, to(&s.team)).await;
+    assert_eq!(status, 400, "{answer}");
+
+    let moved = s
+        .ada
+        .send(Method::POST, &moving, json!({ "team_id": design }))
+        .await;
+    assert_eq!(moved["team_id"], json!(design));
+    assert!(text(&moved["identifier"]).starts_with("DES-"), "{moved}");
+    assert_eq!(moved["title"], "Moving");
+    assert_eq!(moved["priority"], 2);
+    let detail = s.ada.get(&path(&moved)).await;
+    assert_eq!(
+        detail["comments"][0]["lines"][0]["spans"][0]["text"],
+        "Kept"
+    );
+    assert_eq!(detail["children"][0]["id"], child["id"]);
+    assert_eq!(detail["relations"][0]["kind"], "blocked_by");
+    let other_side = s.ada.get(&path(&two)).await;
+    assert_eq!(other_side["relations"][0]["kind"], "blocks");
+    let (status, answer) = s.ada.call(Method::GET, &path(&one), None).await;
+    assert_eq!(status, 404, "{answer}");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn cycles_are_listed_with_their_progress(pool: PgPool) {
     let srv = serve(pool).await;
     let s = seeded(&srv).await;
