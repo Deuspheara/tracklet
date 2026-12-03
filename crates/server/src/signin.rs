@@ -7,8 +7,11 @@
 //! The code's form depends on who asks (`Requester`). Phones and browsers get six digits, which
 //! their keyboards offer straight from the mail; six digits are only 20 bits, so guesses of that
 //! form are also counted per address over a whole day. The desktop app takes eight characters.
+//! A mail has a purpose (`magic_links.purpose`): signing in, or confirming that the signed-in
+//! person deletes their account (`request_erase_code`, a code and no link). Neither is accepted
+//! for the other.
 //! Owns: the `/auth/magic-link`, `/auth/verify`, `/auth/peek` and `/auth/sign-out` routes,
-//! `prune`. Depends on: `auth` (accounts, sessions), `mail`, `throttle`, `review` (the one
+//! `request_erase_code`, `redeem_erase_code`, `prune`. Depends on: `auth` (accounts, sessions), `mail`, `throttle`, `review` (the one
 //! address that has a fixed code instead of mails).
 use crate::{
     auth::{account_for_email, normalize_email, start_session},
@@ -35,6 +38,10 @@ const CODE_LEN: usize = 8;
 /// Length of the code phones and browsers get.
 const DIGITS: usize = 6;
 const DAY_SECS: u32 = 24 * 60 * 60;
+/// `magic_links.purpose` of a mail that signs in.
+const SIGN_IN: &str = "sign_in";
+/// `magic_links.purpose` of a code that confirms deleting the signed-in account (TRK-172).
+const ERASE: &str = "erase";
 
 /// Which app asks for a sign-in mail: it decides the code's form, the wording of the mail and
 /// where its link leads.
@@ -183,8 +190,9 @@ pub(crate) async fn request_link(
     let mut tx = st.pg.begin().await?;
     sqlx::query!(
         r#"UPDATE magic_links SET used_at = now()
-           WHERE email = $1 AND used_at IS NULL AND token_hash NOT IN (
+           WHERE email = $1 AND used_at IS NULL AND purpose = 'sign_in' AND token_hash NOT IN (
                SELECT token_hash FROM magic_links WHERE email = $1 AND used_at IS NULL
+                 AND purpose = 'sign_in'
                ORDER BY created_at DESC LIMIT $2)"#,
         email,
         LIVE_PER_EMAIL - 1
@@ -261,14 +269,14 @@ pub(crate) async fn redeem(st: &AppState, ip: &str, b: VerifyBody) -> ApiResult<
                     review::admit(st, &email).await?;
                     email
                 }
-                _ => spend_code(&st.pg, &email, &code).await?,
+                _ => spend_code(&st.pg, &email, &code, SIGN_IN).await?,
             }
         }
         _ => return Err(ApiError::bad("send a token, or an email and a code")),
     };
-    // Signing in uses up every other mail of the address.
+    // Signing in uses up every other sign-in mail of the address.
     sqlx::query!(
-        "UPDATE magic_links SET used_at = now() WHERE email = $1 AND used_at IS NULL",
+        "UPDATE magic_links SET used_at = now() WHERE email = $1 AND used_at IS NULL AND purpose = 'sign_in'",
         email
     )
     .execute(&st.pg)
@@ -278,7 +286,7 @@ pub(crate) async fn redeem(st: &AppState, ip: &str, b: VerifyBody) -> ApiResult<
 
 async fn spend_token(pg: &PgPool, token: &str) -> ApiResult<String> {
     sqlx::query_scalar!(
-        "UPDATE magic_links SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING email",
+        "UPDATE magic_links SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() AND purpose = 'sign_in' RETURNING email",
         hash_token(token)
     )
     .fetch_optional(pg)
@@ -286,16 +294,18 @@ async fn spend_token(pg: &PgPool, token: &str) -> ApiResult<String> {
     .ok_or_else(invalid)
 }
 
-async fn spend_code(pg: &PgPool, email: &str, typed: &str) -> ApiResult<String> {
+async fn spend_code(pg: &PgPool, email: &str, typed: &str, purpose: &str) -> ApiResult<String> {
     let code = normalize_code(typed).ok_or_else(invalid)?;
     // The attempt is counted before the code is compared: the row lock serialises concurrent
     // guesses, so no burst gets more than `MAX_ATTEMPTS` comparisons per code.
     let open = sqlx::query!(
         r#"UPDATE magic_links SET attempts = attempts + 1
            WHERE email = $1 AND used_at IS NULL AND expires_at > now() AND attempts < $2
+             AND purpose = $3
            RETURNING token_hash, code_hash"#,
         email,
-        MAX_ATTEMPTS
+        MAX_ATTEMPTS,
+        purpose
     )
     .fetch_all(pg)
     .await?;
@@ -333,7 +343,7 @@ pub(crate) async fn peek(
     )
     .await?;
     let email = sqlx::query_scalar!(
-        "SELECT email FROM magic_links WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()",
+        "SELECT email FROM magic_links WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() AND purpose = 'sign_in'",
         hash_token(b.token.trim())
     )
     .fetch_optional(&st.pg)
@@ -382,6 +392,92 @@ pub(crate) async fn end_session_of(st: &AppState, account: Uuid, session: Uuid) 
         st.hub.publish_revoked(ws, session).await;
     }
     Ok(true)
+}
+
+/// Mail the signed-in person at `email` a code that confirms deleting their account. It has no
+/// link: nothing in the mail does anything by being opened or followed. Only the newest such code
+/// works. The review address takes its fixed code instead, and is mailed nothing.
+pub(crate) async fn request_erase_code(st: &AppState, ip: &str, email: &str) -> ApiResult<()> {
+    let limits = st.cfg.auth_limits;
+    throttle::allow(st, &format!("erase-mail:ip:{ip}"), limits.mail_per_ip).await?;
+    throttle::allow(
+        st,
+        &throttle::email_bucket("erase-mail", email),
+        limits.mail_per_email,
+    )
+    .await?;
+    if review::is_address(st, email) {
+        return Ok(());
+    }
+    // Six digits: the person is in a browser or a phone, whose keyboards offer them from the mail.
+    let code = new_code(Requester::Web);
+    let mut tx = st.pg.begin().await?;
+    sqlx::query!(
+        "UPDATE magic_links SET used_at = now() WHERE email = $1 AND used_at IS NULL AND purpose = 'erase'",
+        email
+    )
+    .execute(&mut *tx)
+    .await?;
+    // The row's key is a token nobody is given.
+    sqlx::query!(
+        "INSERT INTO magic_links (token_hash, code_hash, email, expires_at, purpose)
+         VALUES ($1, $2, $3, now() + make_interval(mins => $4), $5)",
+        hash_token(&new_token("ml")),
+        hash_code(email, &code),
+        email,
+        EXPIRY_MINUTES as i32,
+        ERASE
+    )
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    let message = mail::erase_message(&st.cfg.public_url, &code, EXPIRY_MINUTES);
+    let mailer = st.mailer.clone();
+    let to = email.to_string();
+    tokio::spawn(async move {
+        if let Err(e) = mailer.send(&to, message).await {
+            tracing::error!(error = %e, "account deletion mail could not be sent");
+        }
+    });
+    Ok(())
+}
+
+/// Spend a code mailed by `request_erase_code` to `email`, within the same limits as a sign-in
+/// code. A sign-in code is refused here, as a deletion code is refused at sign-in.
+pub(crate) async fn redeem_erase_code(
+    st: &AppState,
+    ip: &str,
+    email: &str,
+    typed: &str,
+) -> ApiResult<()> {
+    let limits = st.cfg.auth_limits;
+    throttle::allow(st, &format!("verify:ip:{ip}"), limits.verify_per_ip).await?;
+    throttle::allow(
+        st,
+        &throttle::email_bucket("erase-verify", email),
+        limits.verify_per_email,
+    )
+    .await?;
+    throttle::allow_per(
+        st,
+        &throttle::email_bucket("digits", email),
+        limits.digit_guesses_per_day,
+        DAY_SECS,
+    )
+    .await?;
+    match normalize_code(typed) {
+        Some(code) if review::is_code(st, email, &code) => {}
+        _ => {
+            spend_code(&st.pg, email, typed, ERASE).await?;
+        }
+    }
+    sqlx::query!(
+        "UPDATE magic_links SET used_at = now() WHERE email = $1 AND used_at IS NULL AND purpose = 'erase'",
+        email
+    )
+    .execute(&st.pg)
+    .await?;
+    Ok(())
 }
 
 /// Delete what has expired: sign-in mails and counters older than a day, dead sessions.

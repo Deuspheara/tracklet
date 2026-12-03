@@ -3,8 +3,94 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { addComment, addRelation, announcePresence, approveConsentRequest, archiveNotification, authOptions, createIssue, createTeam, deleteComment, denyConsentRequest, devSignIn, downloadAttachment, duplicateIssue, editComment, exportIssues, followLink, forgetPush, getActivity, getArchive, getConsentRequest, getDirectory, getInbox, getInsights, getIssue, getProgress, getPush, getPushPreferences, getSession, getShell, importIssues, layoutDiagram, linesToMarkdown, listChanges, listConnectedAppChanges, listConnectedApps, listCycles, listDevices, listIssues, listManyRecords, listProjects, listRecords, listTriage, markdownToLines, markInboxRead, markNotification, type Options, peekLink, placeSubIssue, rankIssue, registerPush, removeChatLink, removeRelation, repeatIssue, requestCode, restoreIssue, revokeConnectedApp, revokeDevice, rollOverCycle, saveDescription, setPushPreferences, signOut, snoozeNotification, startChatLink, startCycle, toggleReaction, trashIssue, triageIssue, updateIssue, verifyCode, writeRecords } from '../sdk.gen';
-import type { AddCommentData, AddCommentError, AddCommentResponse, AddRelationData, AddRelationError, AddRelationResponse, AnnouncePresenceData, AnnouncePresenceError, AnnouncePresenceResponse, ApproveConsentRequestData, ApproveConsentRequestError, ApproveConsentRequestResponse, ArchiveNotificationData, ArchiveNotificationError, ArchiveNotificationResponse, AuthOptionsData, AuthOptionsResponse, CreateIssueData, CreateIssueError, CreateIssueResponse, CreateTeamData, CreateTeamError, CreateTeamResponse, DeleteCommentData, DeleteCommentError, DeleteCommentResponse, DenyConsentRequestData, DenyConsentRequestError, DenyConsentRequestResponse, DevSignInData, DevSignInError, DevSignInResponse, DownloadAttachmentData, DownloadAttachmentError, DuplicateIssueData, DuplicateIssueError, DuplicateIssueResponse, EditCommentData, EditCommentError, EditCommentResponse, ExportIssuesData, ExportIssuesError, ExportIssuesResponse, FollowLinkData, FollowLinkError, FollowLinkResponse, ForgetPushData, ForgetPushError, ForgetPushResponse, GetActivityData, GetActivityError, GetActivityResponse, GetArchiveData, GetArchiveError, GetArchiveResponse, GetConsentRequestData, GetConsentRequestError, GetConsentRequestResponse, GetDirectoryData, GetDirectoryError, GetDirectoryResponse, GetInboxData, GetInboxError, GetInboxResponse, GetInsightsData, GetInsightsError, GetInsightsResponse, GetIssueData, GetIssueError, GetIssueResponse, GetProgressData, GetProgressError, GetProgressResponse, GetPushData, GetPushError, GetPushPreferencesData, GetPushPreferencesError, GetPushPreferencesResponse, GetPushResponse, GetSessionData, GetSessionError, GetSessionResponse, GetShellData, GetShellError, GetShellResponse, ImportIssuesData, ImportIssuesError, ImportIssuesResponse, LayoutDiagramData, LayoutDiagramError, LayoutDiagramResponse, LinesToMarkdownData, LinesToMarkdownError, LinesToMarkdownResponse, ListChangesData, ListChangesError, ListChangesResponse, ListConnectedAppChangesData, ListConnectedAppChangesError, ListConnectedAppChangesResponse, ListConnectedAppsData, ListConnectedAppsError, ListConnectedAppsResponse, ListCyclesData, ListCyclesError, ListCyclesResponse, ListDevicesData, ListDevicesError, ListDevicesResponse, ListIssuesData, ListIssuesError, ListIssuesResponse, ListManyRecordsData, ListManyRecordsError, ListManyRecordsResponse, ListProjectsData, ListProjectsError, ListProjectsResponse, ListRecordsData, ListRecordsError, ListRecordsResponse, ListTriageData, ListTriageError, ListTriageResponse, MarkdownToLinesData, MarkdownToLinesError, MarkdownToLinesResponse, MarkInboxReadData, MarkInboxReadError, MarkInboxReadResponse, MarkNotificationData, MarkNotificationError, MarkNotificationResponse, PeekLinkData, PeekLinkError, PeekLinkResponse, PlaceSubIssueData, PlaceSubIssueError, PlaceSubIssueResponse, RankIssueData, RankIssueError, RankIssueResponse, RegisterPushData, RegisterPushError, RegisterPushResponse, RemoveChatLinkData, RemoveChatLinkError, RemoveChatLinkResponse, RemoveRelationData, RemoveRelationError, RemoveRelationResponse, RepeatIssueData, RepeatIssueError, RepeatIssueResponse, RequestCodeData, RequestCodeError, RequestCodeResponse, RestoreIssueData, RestoreIssueError, RestoreIssueResponse, RevokeConnectedAppData, RevokeConnectedAppError, RevokeConnectedAppResponse, RevokeDeviceData, RevokeDeviceError, RevokeDeviceResponse, RollOverCycleData, RollOverCycleError, RollOverCycleResponse, SaveDescriptionData, SaveDescriptionError, SaveDescriptionResponse, SetPushPreferencesData, SetPushPreferencesError, SetPushPreferencesResponse, SignOutData, SignOutError, SignOutResponse, SnoozeNotificationData, SnoozeNotificationError, SnoozeNotificationResponse, StartChatLinkData, StartChatLinkError, StartChatLinkResponse, StartCycleData, StartCycleError, StartCycleResponse, ToggleReactionData, ToggleReactionError, ToggleReactionResponse, TrashIssueData, TrashIssueError, TrashIssueResponse, TriageIssueData, TriageIssueError, TriageIssueResponse, UpdateIssueData, UpdateIssueError, UpdateIssueResponse, VerifyCodeData, VerifyCodeError, VerifyCodeResponse, WriteRecordsData, WriteRecordsError, WriteRecordsResponse } from '../types.gen';
+import { addComment, addRelation, announcePresence, approveConsentRequest, archiveNotification, authOptions, createIssue, createTeam, deleteAccount, deleteComment, denyConsentRequest, devSignIn, downloadAttachment, duplicateIssue, editComment, exportIssues, followLink, forgetPush, getAccountDeletion, getActivity, getArchive, getConsentRequest, getDirectory, getInbox, getInsights, getIssue, getProgress, getPush, getPushPreferences, getSession, getShell, importIssues, layoutDiagram, linesToMarkdown, listChanges, listConnectedAppChanges, listConnectedApps, listCycles, listDevices, listIssues, listManyRecords, listProjects, listRecords, listTriage, markdownToLines, markInboxRead, markNotification, type Options, peekLink, placeSubIssue, rankIssue, registerPush, removeChatLink, removeRelation, repeatIssue, requestAccountDeletionCode, requestCode, restoreIssue, revokeConnectedApp, revokeDevice, rollOverCycle, saveDescription, setPushPreferences, signOut, snoozeNotification, startChatLink, startCycle, toggleReaction, trashIssue, triageIssue, updateIssue, verifyCode, writeRecords } from '../sdk.gen';
+import type { AddCommentData, AddCommentError, AddCommentResponse, AddRelationData, AddRelationError, AddRelationResponse, AnnouncePresenceData, AnnouncePresenceError, AnnouncePresenceResponse, ApproveConsentRequestData, ApproveConsentRequestError, ApproveConsentRequestResponse, ArchiveNotificationData, ArchiveNotificationError, ArchiveNotificationResponse, AuthOptionsData, AuthOptionsResponse, CreateIssueData, CreateIssueError, CreateIssueResponse, CreateTeamData, CreateTeamError, CreateTeamResponse, DeleteAccountData, DeleteAccountError, DeleteAccountResponse, DeleteCommentData, DeleteCommentError, DeleteCommentResponse, DenyConsentRequestData, DenyConsentRequestError, DenyConsentRequestResponse, DevSignInData, DevSignInError, DevSignInResponse, DownloadAttachmentData, DownloadAttachmentError, DuplicateIssueData, DuplicateIssueError, DuplicateIssueResponse, EditCommentData, EditCommentError, EditCommentResponse, ExportIssuesData, ExportIssuesError, ExportIssuesResponse, FollowLinkData, FollowLinkError, FollowLinkResponse, ForgetPushData, ForgetPushError, ForgetPushResponse, GetAccountDeletionData, GetAccountDeletionError, GetAccountDeletionResponse, GetActivityData, GetActivityError, GetActivityResponse, GetArchiveData, GetArchiveError, GetArchiveResponse, GetConsentRequestData, GetConsentRequestError, GetConsentRequestResponse, GetDirectoryData, GetDirectoryError, GetDirectoryResponse, GetInboxData, GetInboxError, GetInboxResponse, GetInsightsData, GetInsightsError, GetInsightsResponse, GetIssueData, GetIssueError, GetIssueResponse, GetProgressData, GetProgressError, GetProgressResponse, GetPushData, GetPushError, GetPushPreferencesData, GetPushPreferencesError, GetPushPreferencesResponse, GetPushResponse, GetSessionData, GetSessionError, GetSessionResponse, GetShellData, GetShellError, GetShellResponse, ImportIssuesData, ImportIssuesError, ImportIssuesResponse, LayoutDiagramData, LayoutDiagramError, LayoutDiagramResponse, LinesToMarkdownData, LinesToMarkdownError, LinesToMarkdownResponse, ListChangesData, ListChangesError, ListChangesResponse, ListConnectedAppChangesData, ListConnectedAppChangesError, ListConnectedAppChangesResponse, ListConnectedAppsData, ListConnectedAppsError, ListConnectedAppsResponse, ListCyclesData, ListCyclesError, ListCyclesResponse, ListDevicesData, ListDevicesError, ListDevicesResponse, ListIssuesData, ListIssuesError, ListIssuesResponse, ListManyRecordsData, ListManyRecordsError, ListManyRecordsResponse, ListProjectsData, ListProjectsError, ListProjectsResponse, ListRecordsData, ListRecordsError, ListRecordsResponse, ListTriageData, ListTriageError, ListTriageResponse, MarkdownToLinesData, MarkdownToLinesError, MarkdownToLinesResponse, MarkInboxReadData, MarkInboxReadError, MarkInboxReadResponse, MarkNotificationData, MarkNotificationError, MarkNotificationResponse, PeekLinkData, PeekLinkError, PeekLinkResponse, PlaceSubIssueData, PlaceSubIssueError, PlaceSubIssueResponse, RankIssueData, RankIssueError, RankIssueResponse, RegisterPushData, RegisterPushError, RegisterPushResponse, RemoveChatLinkData, RemoveChatLinkError, RemoveChatLinkResponse, RemoveRelationData, RemoveRelationError, RemoveRelationResponse, RepeatIssueData, RepeatIssueError, RepeatIssueResponse, RequestAccountDeletionCodeData, RequestAccountDeletionCodeError, RequestAccountDeletionCodeResponse, RequestCodeData, RequestCodeError, RequestCodeResponse, RestoreIssueData, RestoreIssueError, RestoreIssueResponse, RevokeConnectedAppData, RevokeConnectedAppError, RevokeConnectedAppResponse, RevokeDeviceData, RevokeDeviceError, RevokeDeviceResponse, RollOverCycleData, RollOverCycleError, RollOverCycleResponse, SaveDescriptionData, SaveDescriptionError, SaveDescriptionResponse, SetPushPreferencesData, SetPushPreferencesError, SetPushPreferencesResponse, SignOutData, SignOutError, SignOutResponse, SnoozeNotificationData, SnoozeNotificationError, SnoozeNotificationResponse, StartChatLinkData, StartChatLinkError, StartChatLinkResponse, StartCycleData, StartCycleError, StartCycleResponse, ToggleReactionData, ToggleReactionError, ToggleReactionResponse, TrashIssueData, TrashIssueError, TrashIssueResponse, TriageIssueData, TriageIssueError, TriageIssueResponse, UpdateIssueData, UpdateIssueError, UpdateIssueResponse, VerifyCodeData, VerifyCodeError, VerifyCodeResponse, WriteRecordsData, WriteRecordsError, WriteRecordsResponse } from '../types.gen';
+
+export type QueryKey<TOptions extends Options> = [
+    Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
+        _id: string;
+        _infinite?: boolean;
+        tags?: ReadonlyArray<string>;
+    }
+];
+
+const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions, infinite?: boolean, tags?: ReadonlyArray<string>): [
+    QueryKey<TOptions>[0]
+] => {
+    const params: QueryKey<TOptions>[0] = { _id: id, baseUrl: options?.baseUrl || (options?.client ?? client).getConfig().baseUrl } as QueryKey<TOptions>[0];
+    if (infinite) {
+        params._infinite = infinite;
+    }
+    if (tags) {
+        params.tags = tags;
+    }
+    if (options?.body) {
+        params.body = options.body;
+    }
+    if (options?.headers) {
+        params.headers = options.headers;
+    }
+    if (options?.path) {
+        params.path = options.path;
+    }
+    if (options?.query) {
+        params.query = options.query;
+    }
+    return [params];
+};
+
+export const getAccountDeletionQueryKey = (options?: Options<GetAccountDeletionData>) => createQueryKey('getAccountDeletion', options);
+
+/**
+ * What deleting my account would do. Changes nothing.
+ */
+export const getAccountDeletionOptions = (options?: Options<GetAccountDeletionData>) => queryOptions<GetAccountDeletionResponse, GetAccountDeletionError, GetAccountDeletionResponse, ReturnType<typeof getAccountDeletionQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getAccountDeletion({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getAccountDeletionQueryKey(options)
+});
+
+/**
+ * Delete my account, with the mailed code. Signs out everywhere; what I wrote stays under
+ * `deleted_name`.
+ */
+export const deleteAccountMutation = (options?: Partial<Options<DeleteAccountData>>): UseMutationOptions<DeleteAccountResponse, DeleteAccountError, Options<DeleteAccountData>> => {
+    const mutationOptions: UseMutationOptions<DeleteAccountResponse, DeleteAccountError, Options<DeleteAccountData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteAccount({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Mail a code to the account's own address that confirms deleting it.
+ */
+export const requestAccountDeletionCodeMutation = (options?: Partial<Options<RequestAccountDeletionCodeData>>): UseMutationOptions<RequestAccountDeletionCodeResponse, RequestAccountDeletionCodeError, Options<RequestAccountDeletionCodeData>> => {
+    const mutationOptions: UseMutationOptions<RequestAccountDeletionCodeResponse, RequestAccountDeletionCodeError, Options<RequestAccountDeletionCodeData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await requestAccountDeletionCode({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 /**
  * Development shortcut (`DEV_AUTH=1`): sign in without email.
@@ -55,39 +141,6 @@ export const followLinkMutation = (options?: Partial<Options<FollowLinkData>>): 
         }
     };
     return mutationOptions;
-};
-
-export type QueryKey<TOptions extends Options> = [
-    Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
-        _id: string;
-        _infinite?: boolean;
-        tags?: ReadonlyArray<string>;
-    }
-];
-
-const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions, infinite?: boolean, tags?: ReadonlyArray<string>): [
-    QueryKey<TOptions>[0]
-] => {
-    const params: QueryKey<TOptions>[0] = { _id: id, baseUrl: options?.baseUrl || (options?.client ?? client).getConfig().baseUrl } as QueryKey<TOptions>[0];
-    if (infinite) {
-        params._infinite = infinite;
-    }
-    if (tags) {
-        params.tags = tags;
-    }
-    if (options?.body) {
-        params.body = options.body;
-    }
-    if (options?.headers) {
-        params.headers = options.headers;
-    }
-    if (options?.path) {
-        params.path = options.path;
-    }
-    if (options?.query) {
-        params.query = options.query;
-    }
-    return [params];
 };
 
 export const authOptionsQueryKey = (options?: Options<AuthOptionsData>) => createQueryKey('authOptions', options);

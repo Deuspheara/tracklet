@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE magic_links SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING email",
+  "query": "UPDATE magic_links SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() AND purpose = 'sign_in' RETURNING email",
   "describe": {
     "columns": [
       {
@@ -24,5 +24,5 @@
       false
     ]
   },
-  "hash": "c65ac69db1d03130e011ce0eb692d0e6acc82b8542531c15de0f19b1c48f876f"
+  "hash": "db1e3a93e35f926f032566e8a7027d292074ee7945f089e39aba05baf17f28f6"
 }

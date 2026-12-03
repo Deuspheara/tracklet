@@ -10,6 +10,155 @@
     "version": "1"
   },
   "paths": {
+    "/api/web/account/deletion": {
+      "get": {
+        "summary": "What deleting my account would do. Changes nothing.",
+        "operationId": "getAccountDeletion",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Delete my account, with the mailed code. Signs out everywhere; what I wrote stays under\n`deleted_name`.",
+        "operationId": "deleteAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionRefused"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/account/deletion/code": {
+      "post": {
+        "summary": "Mail a code to the account's own address that confirms deleting it.",
+        "operationId": "requestAccountDeletionCode",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/web/auth/dev": {
       "post": {
         "summary": "Development shortcut (`DEV_AUTH=1`): sign in without email.",
@@ -4662,6 +4811,78 @@
           }
         }
       },
+      "DeleteRequest": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The code mailed by `requestAccountDeletionCode`."
+          },
+          "delete_workspaces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Exactly the workspaces the preview says go with the account (`deleted_with_you`)."
+          }
+        }
+      },
+      "DeletionPreview": {
+        "type": "object",
+        "required": [
+          "email",
+          "workspaces",
+          "goes",
+          "deleted_name",
+          "workspace_deletion_supported"
+        ],
+        "properties": {
+          "deleted_name": {
+            "type": "string",
+            "description": "The name what they wrote is shown under afterwards."
+          },
+          "email": {
+            "type": "string"
+          },
+          "goes": {
+            "$ref": "#/components/schemas/Goes"
+          },
+          "workspace_deletion_supported": {
+            "type": "boolean",
+            "description": "Whether a workspace can go with its only member yet; until then such an account is\nrefused with `workspace_deletion_unsupported`."
+          },
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceOutcome"
+            }
+          }
+        }
+      },
+      "DeletionRefused": {
+        "type": "object",
+        "required": [
+          "error",
+          "reason",
+          "preview"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/DeletionPreview",
+            "description": "What deleting would do now."
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Refusal"
+          }
+        }
+      },
       "Description": {
         "type": "object",
         "required": [
@@ -5111,6 +5332,38 @@
           },
           "issue": {
             "$ref": "#/components/schemas/IssueLink"
+          }
+        }
+      },
+      "Goes": {
+        "type": "object",
+        "description": "What goes beside the workspaces' rows.",
+        "required": [
+          "sessions",
+          "devices",
+          "api_keys",
+          "connected_apps"
+        ],
+        "properties": {
+          "api_keys": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Personal API keys."
+          },
+          "connected_apps": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Apps connected over OAuth."
+          },
+          "devices": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Phones registered for push."
+          },
+          "sessions": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Signed-in browsers and apps, this one included."
           }
         }
       },
@@ -6245,6 +6498,15 @@
           }
         }
       },
+      "Outcome": {
+        "type": "string",
+        "description": "What deleting the account does to one workspace.",
+        "enum": [
+          "leave",
+          "handover_needed",
+          "deleted_with_you"
+        ]
+      },
       "Part": {
         "type": "object",
         "required": [
@@ -6753,6 +7015,16 @@
           }
         }
       },
+      "Refusal": {
+        "type": "string",
+        "description": "Why a deletion was refused, and what holds now.",
+        "enum": [
+          "handover_needed",
+          "preview_changed",
+          "workspace_deletion_unsupported",
+          "in_progress"
+        ]
+      },
       "Relation": {
         "type": "object",
         "required": [
@@ -7169,6 +7441,42 @@
             "description": "0 backlog, 1 todo, 2 started, 3 done, 4 canceled."
           },
           "name": {
+            "type": "string"
+          }
+        }
+      },
+      "WorkspaceOutcome": {
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "outcome",
+          "other_members",
+          "personal_rows"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "other_members": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The other people in it (agents do not count)."
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome"
+          },
+          "personal_rows": {
+            "type": "integer",
+            "description": "Their own rows there that go: notifications, favorites, drafts, private views...",
+            "minimum": 0
+          },
+          "slug": {
             "type": "string"
           }
         }
