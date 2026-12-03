@@ -14,6 +14,7 @@ pub mod api_connected_apps;
 pub mod api_connectors;
 pub mod api_github;
 pub mod api_github_app;
+pub mod api_slack;
 pub mod api_webhooks;
 pub mod attach;
 pub mod bundle;

@@ -10,7 +10,7 @@
 //! a token anywhere but `Settings::url`.
 mod auth;
 mod hooks;
-mod http;
+pub(crate) mod http;
 mod projects;
 
 pub use hooks::{hook_token, signing_key};
@@ -246,6 +246,7 @@ pub fn description() -> Description {
             many: "projects",
             url: Some("https://gitlab.com/{}"),
             per_team: true,
+            default_all: true,
         }),
         settings: vec![
             "GITLAB_CLIENT_ID",
@@ -255,5 +256,6 @@ pub fn description() -> Description {
         link_hosts: vec!["gitlab.com"],
         page: None,
         webhook_path: Some("/webhooks/connectors/gitlab"),
+        personal_grant: true,
     }
 }

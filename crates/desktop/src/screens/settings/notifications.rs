@@ -125,6 +125,7 @@ impl Tracklet {
                 cx,
             ))
             .child(self.render_email_notifications(cx))
+            .children(self.render_slack_notifications(cx))
             .child(
                 section_head(
                     "Alerts",

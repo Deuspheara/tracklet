@@ -61,7 +61,11 @@ pub(super) async fn member(st: &AppState, ws: Uuid, user: Uuid) -> anyhow::Resul
 
 struct Hook {
     id: Uuid,
+    /// Hears only while its creator administers: an admin's webhook, and the rows that post
+    /// through a connection (`chat`, `sentry`: ADR 0032).
     admin: bool,
+    /// `admin`, `subscription`, `chat` or `sentry`.
+    kind: String,
     owner: Uuid,
     wanted: Vec<String>,
     cursor: i64,
@@ -87,7 +91,11 @@ pub(super) async fn collect(st: &AppState, ws: Uuid, now_ms: i64) -> anyhow::Res
             let token: Option<Uuid> = h.get("token_id");
             Hook {
                 id: h.get("id"),
-                admin: h.get::<String, _>("kind") == "admin",
+                admin: matches!(
+                    h.get::<String, _>("kind").as_str(),
+                    "admin" | "chat" | "sentry"
+                ),
+                kind: h.get("kind"),
                 owner: h.get("created_by"),
                 wanted: h.get("events"),
                 cursor: h.get("cursor"),
@@ -184,7 +192,9 @@ async fn store(
         let kept = hook.wanted.iter().any(|w| w == e.kind)
             && hook.filter.allows_event(e)
             && !hook.own.is_some_and(|o| e.only_from(o));
-        if !kept {
+        // What Sentry itself changed is not told back to it.
+        let echo = hook.kind == "sentry" && e.actor == model::connector_actor_id(ws, "sentry");
+        if !kept || echo {
             continue;
         }
         let delivery = Uuid::now_v7();
@@ -198,7 +208,17 @@ async fn store(
         .bind(hook.id)
         .bind(e.sync_id)
         .bind(e.kind)
-        .bind(body(delivery, ws, e).to_string())
+        .bind(match hook.kind.as_str() {
+            // Read again when sent: only what names the issue is kept.
+            "chat" | "sentry" => json!({
+                "issue": e.data["id"],
+                "action": e.action,
+                "changed": e.changed,
+                "actor": e.actor,
+            })
+            .to_string(),
+            _ => body(delivery, ws, e).to_string(),
+        })
         .bind(now_ms)
         .execute(&mut *tx)
         .await?;

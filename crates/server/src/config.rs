@@ -112,6 +112,12 @@ pub struct Config {
     /// `GITLAB_URL`, `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET`: the GitLab application
     /// connections are made through. `None` without them.
     pub gitlab: Option<GitLabConfig>,
+    /// `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET`, `SLACK_APP_ID`: the Slack
+    /// app (ADR 0032). `None` without them.
+    pub slack: Option<SlackConfig>,
+    /// `SENTRY_URL`, `SENTRY_CLIENT_ID`, `SENTRY_CLIENT_SECRET`, `SENTRY_APP_SLUG`: the Sentry
+    /// integration (ADR 0032). `None` without them.
+    pub sentry: Option<SentryConfig>,
     /// `IMPORT_ALLOW_PRIVATE`: let imports call the server's own networks (tests and
     /// self-hosted trackers on a private network). Off.
     pub import_allow_private: bool,
@@ -226,6 +232,93 @@ fn gitlab(var: &impl Fn(&str) -> Option<String>) -> Option<GitLabConfig> {
         client_id: var("GITLAB_CLIENT_ID").unwrap_or_default(),
         client_secret: var("GITLAB_CLIENT_SECRET").unwrap_or_default(),
         unsigned_hooks: var("GITLAB_UNSIGNED_HOOKS").is_some_and(|v| v.trim() == "1"),
+    })
+}
+
+/// The server's Slack app (ADR 0032).
+#[derive(Clone)]
+pub struct SlackConfig {
+    pub client_id: String,
+    pub client_secret: String,
+    pub signing_secret: String,
+    pub app_id: String,
+    /// `SLACK_API_URL`, `SLACK_WEB_URL`: a stand-in's addresses, taken only with
+    /// `CONNECTOR_STAND_IN=1`; Slack's own otherwise.
+    pub api_url: String,
+    pub web_url: String,
+}
+
+impl std::fmt::Debug for SlackConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SlackConfig")
+            .field("client_id", &self.client_id)
+            .field("app_id", &self.app_id)
+            .field("api_url", &self.api_url)
+            .finish_non_exhaustive()
+    }
+}
+
+fn slack(var: &impl Fn(&str) -> Option<String>, stand_in: bool) -> Option<SlackConfig> {
+    let id = var("SLACK_CLIENT_ID")?;
+    let address = |k: &str, default: &str| {
+        var(k)
+            .filter(|_| stand_in)
+            .unwrap_or_else(|| default.into())
+    };
+    Some(SlackConfig {
+        client_id: id,
+        client_secret: var("SLACK_CLIENT_SECRET").unwrap_or_default(),
+        signing_secret: var("SLACK_SIGNING_SECRET").unwrap_or_default(),
+        app_id: var("SLACK_APP_ID").unwrap_or_default(),
+        api_url: address("SLACK_API_URL", "https://slack.com/api"),
+        web_url: address("SLACK_WEB_URL", "https://slack.com"),
+    })
+}
+
+/// The server's Sentry integration (ADR 0032).
+#[derive(Clone)]
+pub struct SentryConfig {
+    /// `SENTRY_URL`: `https://sentry.io` by default, or a self-hosted Sentry.
+    pub url: String,
+    pub client_id: String,
+    pub client_secret: String,
+    pub slug: String,
+    /// Where people see Sentry's issues, when not `url` (tests: a stand-in over plain HTTP).
+    pub link_url: Option<String>,
+    /// `SENTRY_REGION_URLS`: the data regions' addresses, separated by commas; empty: sentry.io's
+    /// US and EU regions for sentry.io, else `url` itself (ADR 0032).
+    pub regions: Vec<String>,
+}
+
+impl std::fmt::Debug for SentryConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SentryConfig")
+            .field("url", &self.url)
+            .field("client_id", &self.client_id)
+            .field("slug", &self.slug)
+            .finish_non_exhaustive()
+    }
+}
+
+fn sentry(var: &impl Fn(&str) -> Option<String>) -> Option<SentryConfig> {
+    let id = var("SENTRY_CLIENT_ID")?;
+    Some(SentryConfig {
+        url: var("SENTRY_URL")
+            .unwrap_or_else(|| "https://sentry.io".into())
+            .trim_end_matches('/')
+            .to_string(),
+        client_id: id,
+        client_secret: var("SENTRY_CLIENT_SECRET").unwrap_or_default(),
+        slug: var("SENTRY_APP_SLUG").unwrap_or_default(),
+        link_url: None,
+        regions: var("SENTRY_REGION_URLS")
+            .map(|v| {
+                v.split(',')
+                    .map(|r| r.trim().to_string())
+                    .filter(|r| !r.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default(),
     })
 }
 
@@ -519,6 +612,11 @@ impl Config {
             vault_keys: vault.0,
             vault_problem: vault.1,
             gitlab: gitlab(&var),
+            slack: slack(
+                &var,
+                var("CONNECTOR_STAND_IN").is_some_and(|v| v.trim() == "1"),
+            ),
+            sentry: sentry(&var),
             import_allow_private: flag(var("IMPORT_ALLOW_PRIVATE")),
             temporal: var("TEMPORAL_ADDRESS").map(|address| TemporalConfig {
                 address,

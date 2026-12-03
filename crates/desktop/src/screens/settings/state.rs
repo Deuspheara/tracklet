@@ -178,6 +178,8 @@ pub struct SettingsState {
     pub tokens: Remote<ApiTokenInfo>,
     /// The apps the person connected to this workspace.
     pub connected_apps: Remote<ConnectedApp>,
+    /// The person's own Slack link (Notifications page); `None` until read or when unknown.
+    pub slack: Option<crate::services::api_slack::SlackMine>,
     pub github: GithubSettings,
     pub connections: ConnectionsSettings,
     pub connect: ConnectSettings,
@@ -234,6 +236,7 @@ impl SettingsState {
             invites: Default::default(),
             tokens: Default::default(),
             connected_apps: Default::default(),
+            slack: None,
             github: Default::default(),
             connections: Default::default(),
             connect: Default::default(),

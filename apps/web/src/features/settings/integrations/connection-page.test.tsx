@@ -162,6 +162,39 @@ describe("ConnectionPage", () => {
     });
   });
 
+  it("offers Slack's channels by name, none until a team chooses", async () => {
+    const slack = {
+      ...standin,
+      id: "slack",
+      name: "Slack",
+      resources: {
+        one: "channel",
+        many: "channels",
+        url: null,
+        per_team: true,
+        default_all: false,
+      },
+    };
+    const asked = server({
+      ...status,
+      connector: slack,
+      choices: [{ id: "t1", name: "Eng", key: "ENG", resources: null }],
+      resources: ["C0ENG", "C0OPS"],
+      labels: { C0ENG: "eng", C0OPS: "ops" },
+    });
+    inWorkspace(<ConnectionPage provider="slack" />);
+    const eng = await screen.findByRole("group", { name: "Eng channels" });
+    expect(screen.queryByRole("switch", { name: "All channels for Eng" })).toBeNull();
+    expect(eng).toHaveTextContent("#eng#ops");
+    expect(screen.getByText(/takes none unless you choose/)).toBeVisible();
+    expect(screen.getByText(/Everyone in a chosen channel reads/)).toBeVisible();
+    await userEvent.click(eng.querySelectorAll("input")[0] as HTMLInputElement);
+    await vi.waitFor(() => {
+      const put = asked.find((a) => a.what.endsWith("/integrations/slack/teams/t1/resources"));
+      expect(put?.body).toEqual({ resources: ["C0ENG"] });
+    });
+  });
+
   it("points GitHub to its own page", async () => {
     server({ ...status, configured: false, connector: github, connections: [] });
     inWorkspace(<ConnectionPage provider="github" />);

@@ -1,0 +1,59 @@
+{
+  "_metadata": { "major_version": 1, "minor_version": 1 },
+  "display_information": {
+    "name": "Tracklet",
+    "description": "Issues from messages, previews of Tracklet links, team news in channels.",
+    "background_color": "#1f2125"
+  },
+  "features": {
+    "bot_user": { "display_name": "Tracklet", "always_online": false },
+    "slash_commands": [
+      {
+        "command": "/tracklet",
+        "url": "https://tracklet.example.com/webhooks/slack/commands",
+        "description": "See an issue, or create one",
+        "usage_hint": "ENG-12 | new [title] | link | help",
+        "should_escape": false
+      }
+    ],
+    "shortcuts": [
+      {
+        "name": "Create a Tracklet issue",
+        "type": "message",
+        "callback_id": "tracklet_issue_from_message",
+        "description": "Create an issue from this message"
+      }
+    ],
+    "unfurl_domains": ["tracklet.example.com"]
+  },
+  "oauth_config": {
+    "redirect_urls": [
+      "https://tracklet.example.com/api/web/integrations/slack/callback",
+      "https://tracklet.example.com/api/web/integrations/slack/identity/callback"
+    ],
+    "scopes": {
+      "bot": [
+        "commands",
+        "chat:write",
+        "chat:write.public",
+        "links:read",
+        "links:write",
+        "channels:read"
+      ],
+      "user": ["openid", "profile"]
+    }
+  },
+  "settings": {
+    "event_subscriptions": {
+      "request_url": "https://tracklet.example.com/webhooks/slack/events",
+      "bot_events": ["link_shared", "app_uninstalled", "tokens_revoked"]
+    },
+    "interactivity": {
+      "is_enabled": true,
+      "request_url": "https://tracklet.example.com/webhooks/slack/interactions"
+    },
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": false,
+    "token_rotation_enabled": true
+  }
+}

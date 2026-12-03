@@ -421,7 +421,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/issue_detail/comment_card.rs` (243) - One comment of the activity feed: author header with hover actions, rich body, reply thread controls.
 - `screens/issue_detail/composer.rs` (111) - Comment composer at the end of the issue's activity.
 - `screens/issue_detail/content.rs` (183) - Scrolling content column of the issue detail: title, description, attachments, sub-issues, activity.
-- `screens/issue_detail/git_links.rs` (323) - Code section of the issue detail: the pull requests (GitLab's merge requests), branches and
+- `screens/issue_detail/git_links.rs` (330) - Code section of the issue detail: the pull requests (GitLab's merge requests), branches and
 - `screens/issue_detail/mod.rs` (143) - Issue detail pane: orchestrates the content column, composer and properties rail (its bar is
 - `screens/issue_detail/properties_panel.rs` (588) - Properties rail of the issue detail (status, priority, assignee, labels, project, cycle, due date).
 - `screens/issue_detail/relations.rs` (151) - Relations section of the issue detail: blocks / blocked by / related / duplicate rows with remove.
@@ -486,18 +486,19 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/search/tests.rs` (21) - Unit tests for the search query parser.
 - `screens/settings/actions.rs` (297) - Settings mutations shared by all pages: navigation, seeding, prefs, submit/confirm, workspace/profile saves.
 - `screens/settings/agents.rs` (89) - The "Coding agents" part of Preferences: which tools, their standing instructions and each
-- `screens/settings/capture.rs` (238) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
+- `screens/settings/capture.rs` (248) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
 - `screens/settings/connected_apps.rs` (260) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
 - `screens/settings/dialogs.rs` (289) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
 - `screens/settings/email.rs` (117) - The email part of the Notifications page: on or off, as they come or gathered, and which
-- `screens/settings/mod.rs` (122) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks) and the dialogs they share.
+- `screens/settings/mod.rs` (123) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks) and the dialogs they share.
 - `screens/settings/nav.rs` (146) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
-- `screens/settings/notifications.rs` (148) - Notifications settings page: the desktop channel, email, and which kinds raise an alert.
+- `screens/settings/notifications.rs` (149) - Notifications settings page: the desktop channel, email, and which kinds raise an alert.
 - `screens/settings/preferences.rs` (146) - Preferences settings page (appearance, behaviour toggles).
 - `screens/settings/prefs.rs` (179) - Local per-user preferences persisted to a JSON file (theme, notification toggles, sidebar).
 - `screens/settings/profile.rs` (106) - Profile settings page (name, avatar colour).
-- `screens/settings/remote.rs` (194) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
-- `screens/settings/state.rs` (338) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
+- `screens/settings/remote.rs` (195) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
+- `screens/settings/slack.rs` (137) - The Slack part of the Notifications page (ADR 0032): link your own Slack account in the
+- `screens/settings/state.rs` (341) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
 - `screens/settings/templates.rs` (210) - Issue templates page: the workspace's templates and each team's, to write, use, duplicate
 - `screens/settings/tokens.rs` (417) - API tokens settings page with the create-token and secret dialogs.
 - `screens/settings/widgets.rs` (155) - Shared form helpers for settings pages.
@@ -514,10 +515,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/connect/state.rs` (40) - State of the "Connect agents" page: the tool shown, what the key may do and the key just made.
 - `screens/settings/connections/account.rs` (236) - The accounts of the open connector: connect another, and one row per connection with its
 - `screens/settings/connections/actions.rs` (227) - What the connections pages do: load the list, open a connector, connect it in the browser,
-- `screens/settings/connections/capture.rs` (151) - Capture-only seeding of the connections pages: the list, and the stand-in's and GitLab's
+- `screens/settings/connections/capture.rs` (199) - Capture-only seeding of the connections pages: the list, and the stand-in's, GitLab's and
 - `screens/settings/connections/mod.rs` (246) - The connections pages (ADR 0030): every connector the server knows, and one connector's
 - `screens/settings/connections/state.rs` (42) - State of the connections pages: the list of connectors, which one is open, and what the
-- `screens/settings/connections/teams.rs` (121) - Which of the open connector's resources each team takes: all of them (the default), or the
+- `screens/settings/connections/teams.rs` (139) - Which of the open connector's resources each team takes: all of them (the default), or the
 - `screens/settings/github/actions.rs` (271) - What the GitHub page does: load, connect, a new secret, disconnect and the team rules, and
 - `screens/settings/github/app.rs` (307) - The GitHub App on the GitHub page: connect an account, how each connection is doing, the
 - `screens/settings/github/capture.rs` (138) - Capture-only server answers and open states of the GitHub page
@@ -609,16 +610,17 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/api_chats.rs` (290) - Chats with the agent (`crates/server/src/ai/chats.rs`): the person's past chats, one chat with
 - `services/api_client.rs` (223) - Small HTTP client for the server's account-level endpoints that are not part of sync:
 - `services/api_connected_apps.rs` (122) - The apps a person connected by OAuth (`crates/server/src/oauth/grants.rs`): the list of this
-- `services/api_connectors.rs` (259) - The connector registry's endpoints (`crates/server/src/integrations`, ADR 0030): every
+- `services/api_connectors.rs` (300) - The connector registry's endpoints (`crates/server/src/integrations`, ADR 0030): every
 - `services/api_github.rs` (228) - The GitHub integration endpoints (`crates/server/src/github/admin.rs`): the connection and its
 - `services/api_github_app.rs` (158) - The GitHub App's endpoints (`crates/server/src/integrations/connect.rs`): the connections,
+- `services/api_slack.rs` (102) - A person's own Slack settings (`crates/server/src/integrations/slack/link.rs`, ADR 0032):
 - `services/api_webhooks.rs` (219) - The outgoing webhook endpoints (`crates/server/src/outgoing/admin.rs`): the registered
 - `services/bundle.rs` (40) - Whether this process runs from a macOS app bundle (`Tracklet.app`) or as a plain binary.
 - `services/deep_link.rs` (383) - Deep links (`tracklet://issue/ENG-12`, `tracklet://team-projects/ENG`,
 - `services/global_hotkey.rs` (166) - A system-wide shortcut (⌃⌥N) that starts a new issue while another app is in front, through
 - `services/launch_config.rs` (100) - Launch settings for an app started from Finder, where shell environment variables are absent:
 - `services/list_prefs.rs` (121) - Persisted layout of the issue lists and boards: collapsed groups per view, hidden and collapsed
-- `services/mod.rs` (33) - Side-effect adapters: HTTP account client, attachments upload/cache, desktop notifications, deep links,
+- `services/mod.rs` (34) - Side-effect adapters: HTTP account client, attachments upload/cache, desktop notifications, deep links,
 - `services/new_issue_link.rs` (146) - Links that open the composer filled in:
 - `services/open_requests.rs` (75) - Requests to open something, coming from outside the window: a `tracklet://` URL handed over by
 - `services/paths.rs` (180) - The user directories Tracklet keeps files in, and the one switch that moves all of them to a
@@ -792,7 +794,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · ListView.kt` (44) - What a list's headings are.
 - `core:model · commonMain · Live.kt` (27) - Rows that changed on the server, as far as it can list them.
 - `core:model · commonMain · Media.kt` (39) - A step of a project that issues are grouped towards.
-- `core:model · commonMain · Push.kt` (27) - Notifications pushed to the phone.
+- `core:model · commonMain · Push.kt` (41) - Notifications pushed to the phone.
 - `core:model · commonMain · Settings.kt` (40) - What a person chooses for themself.
 - `core:model · commonMain · SharedContent.kt` (28) - What another app hands to Tracklet to make an issue of.
 - `core:model · commonMain · Text.kt` (47) - What a line of rich text is.
@@ -810,7 +812,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:network · commonMain · WireEvents.kt` (77) - The event stream of `/api/web`: Server-Sent Events and what they carry.
 - `core:network · commonMain · WireInbox.kt` (48) - The inbox as `/api/web` writes it.
 - `core:network · commonMain · WireIssues.kt` (314) - Issues, their pages and their text as `/api/web` writes them.
-- `core:network · commonMain · WirePush.kt` (21) - Push registration and preferences as `/api/web` writes them.
+- `core:network · commonMain · WirePush.kt` (44) - Push registration and preferences as `/api/web` writes them.
 - `core:network · commonMain · WireShortcuts.kt` (37) - What a person keeps at hand, as the server's `favorite` rows.
 - `core:network · commonMain · WireViews.kt` (44) - How a list is laid out and narrowed, in the JSON `/api/web` shares with saved views.
 - `core:network · iosMain · Platform.ios.kt` (18)
@@ -821,7 +823,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · IssueSections.kt` (101) - Issues under their headings, as every list of the apps shows them.
 - `core:presentation · commonMain · ListLabels.kt` (66) - How the choices and kinds of lists, projects and notifications are called.
 - `core:presentation · commonMain · MarkupEditing.kt` (54) - What the editor does to the words being typed.
-- `core:presentation · commonMain · PageWords.kt` (91) - What an issue's page, its editors and a project's page offer and how they say it.
+- `core:presentation · commonMain · PageWords.kt` (100) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
 - `core:presentation · commonMain · TextBlocks.kt` (88) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (12) - What a text shows that is not in it. The app provides it; without it, names stand in.
@@ -871,7 +873,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:search · androidMain · SearchScreen.kt` (262) - Issues by their identifier or their words; projects, views and teams by their names.
 - `feature:search · commonMain · SearchModule.kt` (8)
 - `feature:search · commonMain · SearchViewModel.kt` (189) - How long typing must pause before the server is asked.
-- `feature:settings · androidMain · Pages.kt` (255) - What each page of the settings lists.
+- `feature:settings · androidMain · Pages.kt` (274) - What each page of the settings lists.
 - `feature:settings · androidMain · Rows.kt` (167) - The kinds of line the settings are made of.
 - `feature:settings · androidMain · SettingsScreen.kt` (172) - Everything the settings can ask for.
 - `feature:settings · commonMain · SettingsModule.kt` (8)
@@ -904,7 +906,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/NewIssue.swift` (228) - The new issue sheet: close, team and create over a title and a description.
 - `iosApp/Tracklet/Screens/Project.swift` (200) - A project: how it stands, what was written about it, and its issues.
 - `iosApp/Tracklet/Screens/Search.swift` (94) - Issues by their identifier or their words; projects, views and teams by their names.
-- `iosApp/Tracklet/Screens/Settings.swift` (350) - The settings, in the system's sheet.
+- `iosApp/Tracklet/Screens/Settings.swift` (373) - The settings, in the system's sheet.
 - `iosApp/Tracklet/Screens/SignIn.swift` (266) - Signing in: a welcome, the address, the code from the mail, and the question about a link
 - `iosApp/Tracklet/Shell/MainTabs.swift` (225) - The system tab bar: three places, the switcher, and search on its own.
 - `iosApp/Tracklet/Shell/Messages.swift` (74) - What is said over whatever screen is shown: that the server would not take a change, which has

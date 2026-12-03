@@ -40,6 +40,11 @@ struct Hook {
     workspace: Uuid,
     url: String,
     salt: Vec<u8>,
+    /// `admin`, `subscription`, `chat` or `sentry`.
+    kind: String,
+    connection: Option<Uuid>,
+    /// The team a `chat` row posts the news of.
+    team: Option<Uuid>,
 }
 
 /// A client that can only reach what `url` was checked to be.
@@ -75,6 +80,29 @@ pub(crate) async fn pinned_client(
 
 /// One attempt: the status the address answered with, or why there was none.
 async fn attempt(st: &AppState, id: Uuid, hook: &Hook, d: &Due) -> Result<u16, String> {
+    // Rows that post through a connection have senders of their own and no address.
+    match hook.kind.as_str() {
+        "chat" | "sentry" => {
+            let body: serde_json::Value =
+                serde_json::from_str(&d.body).map_err(|_| "not a delivery".to_string())?;
+            return if hook.kind == "chat" {
+                crate::integrations::slack::notify::deliver(
+                    st,
+                    hook.workspace,
+                    hook.connection,
+                    hook.team,
+                    &hook.url,
+                    &body,
+                )
+                .await
+            } else {
+                crate::integrations::sentry::deliver(st, hook.workspace, hook.connection, &body)
+                    .await
+            };
+        }
+        "admin" | "subscription" => {}
+        _ => return Err("unknown kind of webhook".into()),
+    }
     let key = st
         .cfg
         .secret_key
@@ -108,7 +136,8 @@ async fn attempt(st: &AppState, id: Uuid, hook: &Hook, d: &Due) -> Result<u16, S
 /// Send one webhook's claimed deliveries until one fails; the rest wait for its retry.
 async fn send_to(st: &AppState, id: Uuid, mut due: Vec<Due>, now_ms: i64) -> sqlx::Result<usize> {
     let found = sqlx::query(
-        "SELECT workspace_id, url, secret_salt, kind, created_by FROM webhooks WHERE id = $1",
+        "SELECT workspace_id, url, secret_salt, kind, created_by, connection_id, team_id
+         FROM webhooks WHERE id = $1",
     )
     .bind(id)
     .fetch_optional(&st.pg)
@@ -118,10 +147,30 @@ async fn send_to(st: &AppState, id: Uuid, mut due: Vec<Due>, now_ms: i64) -> sql
         workspace: row.get("workspace_id"),
         url: row.get("url"),
         salt: row.get("secret_salt"),
+        kind: row.get("kind"),
+        connection: row.get("connection_id"),
+        team: row.get("team_id"),
     };
     // What was queued for a subscription is not sent once its owner left the workspace.
     let owner: Uuid = row.get("created_by");
-    let subscription = row.get::<String, _>("kind") != "admin";
+    let subscription = hook.kind == "subscription";
+    // A row that posts through a connection is sent only while its admin administers.
+    if matches!(hook.kind.as_str(), "chat" | "sentry")
+        && super::queue::admin_groups(st, hook.workspace, owner)
+            .await
+            .ok()
+            .flatten()
+            .is_none()
+    {
+        for d in &due {
+            sqlx::query("UPDATE webhook_deliveries SET next_at = NULL, outcome = $2 WHERE id = $1")
+                .bind(d.id)
+                .bind("whoever chose it no longer administers the workspace")
+                .execute(&st.pg)
+                .await?;
+        }
+        return Ok(0);
+    }
     if subscription
         && !super::queue::member(st, hook.workspace, owner)
             .await

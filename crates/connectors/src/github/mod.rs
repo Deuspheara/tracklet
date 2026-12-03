@@ -181,6 +181,7 @@ pub fn description() -> Description {
             many: "repositories",
             url: Some("https://github.com/{}"),
             per_team: true,
+            default_all: true,
         }),
         settings: vec![
             "GITHUB_APP_ID",
@@ -193,5 +194,6 @@ pub fn description() -> Description {
         link_hosts: vec!["github.com"],
         page: Some("github"),
         webhook_path: Some("/webhooks/github-app"),
+        personal_grant: false,
     }
 }

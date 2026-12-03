@@ -41,8 +41,11 @@ pub struct Resources {
     pub many: &'static str,
     /// Where one is seen at the provider; `{}` stands for its name.
     pub url: Option<&'static str>,
-    /// Teams may each choose among them (default: all).
+    /// Teams may each choose among them.
     pub per_team: bool,
+    /// A team that chose nothing takes all of them (repositories); otherwise none (Slack's
+    /// channels, Sentry's projects: ADR 0032).
+    pub default_all: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -65,4 +68,7 @@ pub struct Description {
     pub page: Option<&'static str>,
     /// Where its webhook is delivered, when it has one.
     pub webhook_path: Option<&'static str>,
+    /// Its tokens are the grant of the person who connected (GitLab): they go when that person
+    /// leaves. Not so for an installation's tokens (Slack, Sentry: ADR 0032).
+    pub personal_grant: bool,
 }

@@ -58,6 +58,13 @@ fn text<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
     headers.get(name)?.to_str().ok()
 }
 
+async fn holds_tokens(st: &AppState, connection: uuid::Uuid) -> sqlx::Result<bool> {
+    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM connector_tokens WHERE connection_id = $1)")
+        .bind(connection)
+        .fetch_one(&st.pg)
+        .await
+}
+
 async fn receive(
     State(st): State<AppState>,
     provider: &str,
@@ -171,6 +178,14 @@ async fn receive(
     .execute(&mut *tx)
     .await?;
     match hook.meaning(&event) {
+        Meaning::Revoke if holds_tokens(&st, connection).await? => {
+            // Tokens the provider withdrew are erased with the connection's release
+            // (Sentry's `installation.deleted`; ADR 0032).
+            tx.commit().await?;
+            let why = "the provider removed the connection: connect again";
+            super::connect::release(&st, connection, why).await?;
+            return Ok((StatusCode::ACCEPTED, Json(json!({ "accepted": true }))));
+        }
         meaning @ (Meaning::Revoke | Meaning::Restore) => {
             let revoked = meaning == Meaning::Revoke;
             sqlx::query!(

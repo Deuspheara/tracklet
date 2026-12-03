@@ -183,6 +183,7 @@ private struct NotificationsPage: View {
     var body: some View {
         Form {
             phone
+            slack
             if let mail = state.mail {
                 Section {
                     Toggle(isOn: Binding(get: { mail.enabled }, set: { _ in model.mail(prefs: toggled(mail, enabled: true)) })) {
@@ -224,6 +225,28 @@ private struct NotificationsPage: View {
             digest: digest ? !mail.digest : mail.digest,
             kinds: mail.kinds
         )
+    }
+
+    /// What reaches the person in Slack, once Slack is connected to the workspace.
+    @ViewBuilder
+    private var slack: some View {
+        if let pushed = state.pushed, let slack = pushed.slack {
+            Section(SlackWords.shared.TITLE) {
+                if slack.linked {
+                    Toggle(isOn: Binding(
+                        get: { slack.on },
+                        set: { _ in model.pushed(prefs: pushed.doCopy(kinds: pushed.kinds, slack: slack.switched())) }
+                    )) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(SlackWords.shared.SWITCH)
+                            Text(SlackWords.shared.linked(account: slack.account)).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                } else {
+                    Text(SlackWords.shared.UNLINKED).foregroundStyle(.secondary)
+                }
+            }
+        }
     }
 
     /// What this phone is told at once, on a server that pushes.
