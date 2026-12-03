@@ -1,4 +1,5 @@
 // The released version of both apps: Xcode reads this file, and Gradle reads the same lines.
-// The version is what people see; the build number goes up with every upload.
+// The version is what people see. The build number here is for development builds: what is
+// uploaded takes the time of its commit (scripts/mobile_release.sh), which only grows.
 MARKETING_VERSION = 0.2.0
 CURRENT_PROJECT_VERSION = 1
