@@ -317,10 +317,8 @@ test("an issue moves to another team and keeps its comments", async ({ page }) =
   await expect(page.getByText(`${tag} said`)).toBeVisible();
 
   await menu(page, "Move to team…");
-  await page
-    .getByRole("dialog", { name: "Move to team" })
-    .getByRole("option", { name: new RegExp(`^${other.key}\\s`) })
-    .click();
+  await expect(page.getByRole("combobox", { name: "Move to team" })).toBeFocused();
+  await page.getByRole("option", { name: new RegExp(`^${other.key}\\s`) }).click();
   await expect(page).toHaveURL(new RegExp(`/demo/issue/${other.key}-\\d+$`));
   await expect(page.getByText(`${tag} said`)).toBeVisible();
   await expect(page.getByText(tag, { exact: true }).first()).toBeVisible();
