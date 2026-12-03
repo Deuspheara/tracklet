@@ -448,7 +448,8 @@ impl LinkPullRequest {
         let github = self
             .st
             .integrations
-            .github
+            .github()
+            .write
             .clone()
             .ok_or_else(|| unavailable("no GitHub App"))?;
         let op = ProviderOp::Comment {

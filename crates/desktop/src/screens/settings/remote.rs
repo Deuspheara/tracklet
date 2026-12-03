@@ -15,6 +15,7 @@ impl Tracklet {
                 self.load_invitations(cx)
             }
             SettingsPage::Tokens => self.load_tokens(cx),
+            SettingsPage::Connections => self.load_connectors(cx),
             SettingsPage::Github => {
                 self.load_github(cx);
                 self.load_github_app(cx);

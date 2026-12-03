@@ -203,7 +203,8 @@ async fn receive(
             if seen {
                 return Ok(Json(json!({ "ok": true, "duplicate": true })));
             }
-            let done = apply::apply(&st, ws, &event).await?;
+            let github = connectors::Provider::Github;
+            let done = apply::apply(&st, ws, github.name(), &event).await?;
             // Recorded only now: a delivery that failed can be sent again.
             let recorded = sqlx::query!(
                 "INSERT INTO github_deliveries (workspace_id, body_hash)

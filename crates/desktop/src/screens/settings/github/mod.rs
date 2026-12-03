@@ -10,7 +10,7 @@
 use super::*;
 
 mod actions;
-mod app;
+pub(crate) mod app;
 mod capture;
 mod dialog;
 mod setup;

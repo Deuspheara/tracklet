@@ -1,0 +1,133 @@
+/** One connection of any connector: its standing, what it reads, sync now, connect again, remove. */
+import { cn } from "cn";
+import { ChevronRight } from "lucide-react";
+import { useState } from "react";
+import { errorMessage } from "@/api/errors";
+import { ConfirmButton } from "@/components/tracklet/form";
+import { Row } from "@/components/tracklet/page";
+import { Button } from "@/components/ui/button";
+import { useWorkspace } from "@/features/workspace/context";
+import { done, useAdminAction } from "../admin-api";
+import { type Connection, standing, summary, type Tone, type Words } from "./github-app-status";
+
+const TONES: Record<Tone, string> = {
+  good: "text-fg-secondary",
+  quiet: "text-fg-tertiary",
+  bad: "text-danger",
+};
+
+/** How a connector shows its connections. */
+export type Shown = {
+  /** Its id, in addresses. */
+  provider: string;
+  /** Its name, in sentences. */
+  name: string;
+  words: Words;
+  /** Where one resource is seen at the provider; `{}` stands for its name. */
+  url: string | null;
+  /** Whether it reads on its own, so that a sync can be asked for. */
+  syncs: boolean;
+};
+
+const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
+export function ConnectionRow({
+  connection,
+  shown,
+  reconnect,
+  connecting,
+}: {
+  connection: Connection;
+  shown: Shown;
+  /** Connect again, where the server can. */
+  reconnect?: () => void;
+  connecting: boolean;
+}) {
+  const { id: ws } = useWorkspace();
+  const [listed, setListed] = useState(false);
+  const path = `/workspaces/${ws}/integrations/${encodeURIComponent(shown.provider)}/${connection.id}`;
+  const sync = useAdminAction(ws, () => done("POST", `${path}/sync`));
+  const disconnect = useAdminAction(ws, () => done("DELETE", path));
+  const { label, tone } = standing(connection);
+  const failed = sync.error ?? disconnect.error;
+  const resources = connection.repositories;
+  return (
+    <Row>
+      <div className="min-w-0 flex-1 basis-64">
+        <p className="font-medium text-fg">
+          {connection.account} <span className={cn("text-xs", TONES[tone])}>{label}</span>
+        </p>
+        <p className="text-xs text-fg-tertiary">{summary(connection, Date.now(), shown.words)}</p>
+        {resources.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={listed}
+            onClick={() => setListed(!listed)}
+            className="-ml-1 flex items-center gap-1 rounded-md px-1 text-xs text-fg-tertiary hover:bg-row-hover hover:text-fg"
+          >
+            <ChevronRight size={12} className={cn(listed && "rotate-90")} aria-hidden />
+            {capital(shown.words.many)}
+          </button>
+        )}
+        {connection.problem && <p className="text-xs text-danger">{connection.problem}</p>}
+        {failed && (
+          <p role="alert" className="text-xs text-danger">
+            {errorMessage(failed)}
+          </p>
+        )}
+      </div>
+      {connection.revoked
+        ? reconnect && (
+            <Button variant="outline" size="sm" disabled={connecting} onClick={reconnect}>
+              Connect again
+            </Button>
+          )
+        : shown.syncs && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={sync.isPending}
+              onClick={() => sync.mutate(undefined)}
+            >
+              Sync now
+            </Button>
+          )}
+      <ConfirmButton
+        title={`Disconnect ${connection.account}?`}
+        description={`The app is removed from the account on ${shown.name}. Links already on issues stay.`}
+        confirm="Disconnect"
+        onConfirm={() => disconnect.mutate(undefined)}
+        trigger={(open) => (
+          <Button variant="destructive" size="sm" onClick={open}>
+            Disconnect
+          </Button>
+        )}
+      />
+      {listed && (
+        <ul
+          aria-label={`${capital(shown.words.many)} of ${connection.account}`}
+          className="flex w-full flex-col border-t border-subtle pt-1"
+        >
+          {resources.map((resource) => (
+            <li key={resource}>
+              {shown.url ? (
+                <a
+                  href={shown.url.replace("{}", resource)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block rounded-md px-1 py-1 font-mono text-xs text-fg-secondary hover:bg-row-hover"
+                >
+                  {resource}
+                </a>
+              ) : (
+                <span className="block px-1 py-1 font-mono text-xs text-fg-secondary">
+                  {resource}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Row>
+  );
+}

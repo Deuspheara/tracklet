@@ -223,6 +223,14 @@ impl Tracklet {
                 "Disconnect",
                 false,
             ),
+            Confirm::DisconnectConnection { account, name, .. } => (
+                "Disconnect account",
+                format!(
+                    "Tracklet\u{2019}s access to {account} on {name} is removed. Links already on issues stay."
+                ),
+                "Disconnect",
+                false,
+            ),
             Confirm::RotateWebhookSecret(_) => (
                 "New signing secret",
                 "What is sent from now on is signed with the new secret: give it to the receiver.".to_string(),

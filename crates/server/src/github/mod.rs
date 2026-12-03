@@ -42,12 +42,13 @@ pub(crate) async fn lock(
 pub(crate) async fn apply_locked(
     st: &AppState,
     ws: Uuid,
+    provider: &str,
     event: &payload::Event,
 ) -> ApiResult<apply::Outcome> {
     let turn = st.webhooks.turn(ws);
     let _turn = turn.lock().await;
     let lock = lock(&st.pg, ws).await?;
-    let done = apply::apply(st, ws, event).await?;
+    let done = apply::apply(st, ws, provider, event).await?;
     lock.commit().await?;
     Ok(done)
 }

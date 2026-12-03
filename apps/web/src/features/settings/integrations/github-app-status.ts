@@ -1,4 +1,4 @@
-/** What a connection of the GitHub App is doing, in words. */
+/** What a connection is doing, in words: GitHub's, or any connector's. */
 import type { z } from "zod";
 import { ago, until } from "@/lib/dates";
 import type { githubApp } from "../admin-api";
@@ -15,13 +15,18 @@ export function standing(c: Connection): { label: string; tone: Tone } {
   return { label: "No deliveries lately", tone: "quiet" };
 }
 
+/** How a connector names what it reads. */
+export type Words = { one: string; many: string };
+
+const REPOSITORIES: Words = { one: "repository", many: "repositories" };
+
 /** The line under a connection: what it reads and when. */
-export function summary(c: Connection, now = Date.now()): string {
+export function summary(c: Connection, now = Date.now(), words: Words = REPOSITORIES): string {
   if (c.revoked) return "Connect again to give Tracklet access.";
   if (c.synced_at === null) return "Not read yet.";
   const count = c.repositories.length;
   const parts = [
-    `${count} ${count === 1 ? "repository" : "repositories"}`,
+    `${count} ${count === 1 ? words.one : words.many}`,
     `read ${ago(c.synced_at, now)}`,
   ];
   if (c.changed_at !== null) parts.push(`last change ${ago(c.changed_at, now)}`);

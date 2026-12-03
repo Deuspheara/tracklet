@@ -51,6 +51,14 @@ pub enum Confirm {
         id: Uuid,
         account: String,
     },
+    /// Remove a connection of any connector.
+    DisconnectConnection {
+        provider: String,
+        /// The connector's name, to say.
+        name: String,
+        id: Uuid,
+        account: String,
+    },
     /// Replace a webhook's signing secret.
     RotateWebhookSecret(Uuid),
     DeleteWebhook(Uuid),
@@ -171,6 +179,7 @@ pub struct SettingsState {
     /// The apps the person connected to this workspace.
     pub connected_apps: Remote<ConnectedApp>,
     pub github: GithubSettings,
+    pub connections: ConnectionsSettings,
     pub connect: ConnectSettings,
     pub webhooks: WebhookSettings,
     pub agents: AgentActions,
@@ -226,6 +235,7 @@ impl SettingsState {
             tokens: Default::default(),
             connected_apps: Default::default(),
             github: Default::default(),
+            connections: Default::default(),
             connect: Default::default(),
             webhooks: Default::default(),
             agents: Default::default(),
@@ -294,6 +304,7 @@ impl SettingsPage {
             SettingsPage::Teams => "Teams",
             SettingsPage::Members => "Members",
             SettingsPage::Tokens => "API tokens",
+            SettingsPage::Connections => "Connections",
             SettingsPage::Github => "GitHub",
             SettingsPage::Webhooks => "Webhooks",
             SettingsPage::ConnectedApps => "Connected apps",
@@ -313,6 +324,7 @@ impl SettingsPage {
             SettingsPage::Teams => "users",
             SettingsPage::Members => "user-plus",
             SettingsPage::Tokens => "code",
+            SettingsPage::Connections => "link",
             SettingsPage::Github => "github",
             SettingsPage::Webhooks => "send",
             SettingsPage::ConnectedApps => "external-link",

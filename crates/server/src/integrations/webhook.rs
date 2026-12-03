@@ -1,12 +1,14 @@
-//! `POST /webhooks/github-app`: the app's one webhook. In order: rate limit per address, content
-//! type and size, a bounded read, the signature over the exact bytes, then the delivery is stored
-//! with the signal that has it applied, and answered at once.
+//! `POST /webhooks/connectors/{provider}`: a connector's one webhook (`/webhooks/github-app` is
+//! GitHub's, as it always was). In order: rate limit per address, content type and size, a bounded
+//! read, the signature over the exact bytes, then the delivery is stored with the signal that has
+//! it applied, and answered at once.
 //!
-//! Owns: the route. Tables: `connector_events`, `connections` (what deliveries say of them).
+//! Owns: the routes. Tables: `connector_events`, `connections` (what deliveries say of them).
 //! Not allowed: applying anything here, or answering with anything about a workspace.
 use super::contract::sync;
 use super::outbox::enqueue_sync;
 use crate::{error::*, state::*, throttle::ClientIp};
+use axum::extract::Path;
 use axum::{
     Json, Router,
     body::Body,
@@ -14,7 +16,7 @@ use axum::{
     http::{HeaderMap, StatusCode, header},
     routing::post,
 };
-use connectors::ConnectorError;
+use connectors::{ConnectorError, Meaning, Provider};
 use serde_json::{Value as J, json};
 use sha2::{Digest, Sha256};
 use std::time::Duration;
@@ -22,7 +24,28 @@ use std::time::Duration;
 const READ_TIMEOUT: Duration = Duration::from_secs(8);
 
 pub fn routes() -> Router<AppState> {
-    Router::new().route("/webhooks/github-app", post(receive))
+    Router::new()
+        .route("/webhooks/github-app", post(github_app))
+        .route("/webhooks/connectors/{provider}", post(by_connector))
+}
+
+async fn github_app(
+    st: State<AppState>,
+    address: ClientIp,
+    headers: HeaderMap,
+    body: Body,
+) -> ApiResult<(StatusCode, Json<J>)> {
+    receive(st, Provider::Github.name(), address, headers, body).await
+}
+
+async fn by_connector(
+    st: State<AppState>,
+    Path(provider): Path<String>,
+    address: ClientIp,
+    headers: HeaderMap,
+    body: Body,
+) -> ApiResult<(StatusCode, Json<J>)> {
+    receive(st, &provider, address, headers, body).await
 }
 
 fn refuse(status: StatusCode, why: &str) -> ApiError {
@@ -35,6 +58,7 @@ fn text<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
 
 async fn receive(
     State(st): State<AppState>,
+    provider: &str,
     ClientIp(address): ClientIp,
     headers: HeaderMap,
     body: Body,
@@ -42,7 +66,11 @@ async fn receive(
     if !st.webhooks.allow_address(&address) {
         return Err(refuse(StatusCode::TOO_MANY_REQUESTS, "too many deliveries"));
     }
-    let Some(github) = &st.integrations.github else {
+    let Some(hook) = st
+        .integrations
+        .get(provider)
+        .and_then(|e| e.connector.webhook.clone())
+    else {
         return Err(ApiError::not_found("no such webhook"));
     };
     let json_body = text(&headers, header::CONTENT_TYPE.as_str())
@@ -53,7 +81,7 @@ async fn receive(
             "set the webhook's content type to application/json",
         ));
     }
-    let signature = text(&headers, "x-hub-signature-256")
+    let signature = text(&headers, hook.signature_header())
         .ok_or_else(|| refuse(StatusCode::UNAUTHORIZED, "the delivery is not signed"))?;
     let large = || refuse(StatusCode::PAYLOAD_TOO_LARGE, "the delivery is too large");
     let max = crate::github::MAX_BODY;
@@ -75,9 +103,10 @@ async fn receive(
             )
         })?
         .map_err(|_| large())?;
-    let kind = text(&headers, "x-github-event")
-        .ok_or_else(|| ApiError::bad("the X-GitHub-Event header is missing"))?;
-    let event = match github.verify_webhook(kind, signature, &bytes) {
+    let kind_header = hook.kind_header();
+    let kind = text(&headers, kind_header)
+        .ok_or_else(|| ApiError::bad(format!("the {kind_header} header is missing")))?;
+    let event = match hook.verify_webhook(kind, signature, &bytes) {
         Ok(event) => event,
         Err(ConnectorError::Refused(why)) => {
             // A wrong secret, or a stranger: nothing in the body can be believed, so the
@@ -88,11 +117,12 @@ async fn receive(
         Err(e) => return Err(ApiError::bad(e.to_string())),
     };
     let ignored = |why: &str| Ok((StatusCode::ACCEPTED, Json(json!({ "ignored": why }))));
-    let Some(external_id) = event.external_id else {
+    let Some(external_id) = event.external_id.clone() else {
         return ignored("it names no installation");
     };
     let found = sqlx::query_scalar!(
-        "SELECT id FROM connections WHERE provider = 'github' AND external_id = $1",
+        "SELECT id FROM connections WHERE provider = $1 AND external_id = $2",
+        provider,
         external_id
     )
     .fetch_optional(&st.pg)
@@ -107,9 +137,9 @@ async fn receive(
     )
     .execute(&mut *tx)
     .await?;
-    match (event.kind.as_str(), event.action.as_deref()) {
-        ("installation", Some(action @ ("deleted" | "suspend" | "unsuspend"))) => {
-            let revoked = action != "unsuspend";
+    match hook.meaning(&event) {
+        meaning @ (Meaning::Revoke | Meaning::Restore) => {
+            let revoked = meaning == Meaning::Revoke;
             sqlx::query!(
                 "UPDATE connections SET revoked_at = CASE WHEN $2 THEN now() END WHERE id = $1",
                 connection,
@@ -120,7 +150,7 @@ async fn receive(
             // The workflow looks and finds the connection revoked, or back.
             enqueue_sync(&mut tx, connection, sync::SYNC_NOW).await?;
         }
-        ("pull_request" | "push", _) => {
+        Meaning::Store => {
             // The signature covers only the body, so that is what identifies a delivery.
             let hash = Sha256::digest(&bytes).to_vec();
             let stored = sqlx::query!(
@@ -139,7 +169,7 @@ async fn receive(
             }
             enqueue_sync(&mut tx, connection, sync::EVENT).await?;
         }
-        _ => {
+        Meaning::Ignore => {
             tx.commit().await?;
             return ignored("this event is not used");
         }

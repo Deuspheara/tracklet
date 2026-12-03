@@ -41,6 +41,7 @@ import { Route as SlugSettingsAgentsRouteImport } from './routes/$slug/settings.
 import { Route as SlugSettingsBillingRouteImport } from './routes/$slug/settings.billing'
 import { Route as SlugSettingsConnectRouteImport } from './routes/$slug/settings.connect'
 import { Route as SlugSettingsConnectedAppsRouteImport } from './routes/$slug/settings.connected-apps'
+import { Route as SlugSettingsConnectionsRouteImport } from './routes/$slug/settings.connections'
 import { Route as SlugSettingsGithubRouteImport } from './routes/$slug/settings.github'
 import { Route as SlugSettingsImportRouteImport } from './routes/$slug/settings.import'
 import { Route as SlugSettingsLabelsRouteImport } from './routes/$slug/settings.labels'
@@ -56,6 +57,7 @@ import { Route as SlugSettingsWorkspaceRouteImport } from './routes/$slug/settin
 import { Route as SlugTeamKeyRouteImport } from './routes/$slug/team.$key'
 import { Route as SlugViewIdRouteImport } from './routes/$slug/view.$id'
 import { Route as SlugProjectIdOverviewRouteImport } from './routes/$slug/project.$id_.overview'
+import { Route as SlugSettingsConnectionsProviderRouteImport } from './routes/$slug/settings.connections_.$provider'
 import { Route as SlugSettingsTeamsKeyRouteImport } from './routes/$slug/settings.teams_.$key'
 import { Route as SlugTeamKeyArchiveRouteImport } from './routes/$slug/team.$key_.archive'
 import { Route as SlugTeamKeyCyclesRouteImport } from './routes/$slug/team.$key_.cycles'
@@ -222,6 +224,11 @@ const SlugSettingsConnectedAppsRoute =
     path: '/settings/connected-apps',
     getParentRoute: () => SlugRouteRoute,
   } as any)
+const SlugSettingsConnectionsRoute = SlugSettingsConnectionsRouteImport.update({
+  id: '/settings/connections',
+  path: '/settings/connections',
+  getParentRoute: () => SlugRouteRoute,
+} as any)
 const SlugSettingsGithubRoute = SlugSettingsGithubRouteImport.update({
   id: '/settings/github',
   path: '/settings/github',
@@ -298,6 +305,12 @@ const SlugProjectIdOverviewRoute = SlugProjectIdOverviewRouteImport.update({
   path: '/project/$id/overview',
   getParentRoute: () => SlugRouteRoute,
 } as any)
+const SlugSettingsConnectionsProviderRoute =
+  SlugSettingsConnectionsProviderRouteImport.update({
+    id: '/settings/connections_/$provider',
+    path: '/settings/connections/$provider',
+    getParentRoute: () => SlugRouteRoute,
+  } as any)
 const SlugSettingsTeamsKeyRoute = SlugSettingsTeamsKeyRouteImport.update({
   id: '/settings/teams_/$key',
   path: '/settings/teams/$key',
@@ -351,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/$slug/settings/billing': typeof SlugSettingsBillingRoute
   '/$slug/settings/connect': typeof SlugSettingsConnectRoute
   '/$slug/settings/connected-apps': typeof SlugSettingsConnectedAppsRoute
+  '/$slug/settings/connections': typeof SlugSettingsConnectionsRoute
   '/$slug/settings/github': typeof SlugSettingsGithubRoute
   '/$slug/settings/import': typeof SlugSettingsImportRoute
   '/$slug/settings/labels': typeof SlugSettingsLabelsRoute
@@ -367,6 +381,7 @@ export interface FileRoutesByFullPath {
   '/$slug/view/$id': typeof SlugViewIdRoute
   '/$slug/settings/': typeof SlugSettingsIndexRoute
   '/$slug/project/$id/overview': typeof SlugProjectIdOverviewRoute
+  '/$slug/settings/connections/$provider': typeof SlugSettingsConnectionsProviderRoute
   '/$slug/settings/teams/$key': typeof SlugSettingsTeamsKeyRoute
   '/$slug/team/$key/archive': typeof SlugTeamKeyArchiveRoute
   '/$slug/team/$key/cycles': typeof SlugTeamKeyCyclesRoute
@@ -404,6 +419,7 @@ export interface FileRoutesByTo {
   '/$slug/settings/billing': typeof SlugSettingsBillingRoute
   '/$slug/settings/connect': typeof SlugSettingsConnectRoute
   '/$slug/settings/connected-apps': typeof SlugSettingsConnectedAppsRoute
+  '/$slug/settings/connections': typeof SlugSettingsConnectionsRoute
   '/$slug/settings/github': typeof SlugSettingsGithubRoute
   '/$slug/settings/import': typeof SlugSettingsImportRoute
   '/$slug/settings/labels': typeof SlugSettingsLabelsRoute
@@ -420,6 +436,7 @@ export interface FileRoutesByTo {
   '/$slug/view/$id': typeof SlugViewIdRoute
   '/$slug/settings': typeof SlugSettingsIndexRoute
   '/$slug/project/$id/overview': typeof SlugProjectIdOverviewRoute
+  '/$slug/settings/connections/$provider': typeof SlugSettingsConnectionsProviderRoute
   '/$slug/settings/teams/$key': typeof SlugSettingsTeamsKeyRoute
   '/$slug/team/$key/archive': typeof SlugTeamKeyArchiveRoute
   '/$slug/team/$key/cycles': typeof SlugTeamKeyCyclesRoute
@@ -458,6 +475,7 @@ export interface FileRoutesById {
   '/$slug/settings/billing': typeof SlugSettingsBillingRoute
   '/$slug/settings/connect': typeof SlugSettingsConnectRoute
   '/$slug/settings/connected-apps': typeof SlugSettingsConnectedAppsRoute
+  '/$slug/settings/connections': typeof SlugSettingsConnectionsRoute
   '/$slug/settings/github': typeof SlugSettingsGithubRoute
   '/$slug/settings/import': typeof SlugSettingsImportRoute
   '/$slug/settings/labels': typeof SlugSettingsLabelsRoute
@@ -474,6 +492,7 @@ export interface FileRoutesById {
   '/$slug/view/$id': typeof SlugViewIdRoute
   '/$slug/settings/': typeof SlugSettingsIndexRoute
   '/$slug/project/$id_/overview': typeof SlugProjectIdOverviewRoute
+  '/$slug/settings/connections_/$provider': typeof SlugSettingsConnectionsProviderRoute
   '/$slug/settings/teams_/$key': typeof SlugSettingsTeamsKeyRoute
   '/$slug/team/$key_/archive': typeof SlugTeamKeyArchiveRoute
   '/$slug/team/$key_/cycles': typeof SlugTeamKeyCyclesRoute
@@ -513,6 +532,7 @@ export interface FileRouteTypes {
     | '/$slug/settings/billing'
     | '/$slug/settings/connect'
     | '/$slug/settings/connected-apps'
+    | '/$slug/settings/connections'
     | '/$slug/settings/github'
     | '/$slug/settings/import'
     | '/$slug/settings/labels'
@@ -529,6 +549,7 @@ export interface FileRouteTypes {
     | '/$slug/view/$id'
     | '/$slug/settings/'
     | '/$slug/project/$id/overview'
+    | '/$slug/settings/connections/$provider'
     | '/$slug/settings/teams/$key'
     | '/$slug/team/$key/archive'
     | '/$slug/team/$key/cycles'
@@ -566,6 +587,7 @@ export interface FileRouteTypes {
     | '/$slug/settings/billing'
     | '/$slug/settings/connect'
     | '/$slug/settings/connected-apps'
+    | '/$slug/settings/connections'
     | '/$slug/settings/github'
     | '/$slug/settings/import'
     | '/$slug/settings/labels'
@@ -582,6 +604,7 @@ export interface FileRouteTypes {
     | '/$slug/view/$id'
     | '/$slug/settings'
     | '/$slug/project/$id/overview'
+    | '/$slug/settings/connections/$provider'
     | '/$slug/settings/teams/$key'
     | '/$slug/team/$key/archive'
     | '/$slug/team/$key/cycles'
@@ -619,6 +642,7 @@ export interface FileRouteTypes {
     | '/$slug/settings/billing'
     | '/$slug/settings/connect'
     | '/$slug/settings/connected-apps'
+    | '/$slug/settings/connections'
     | '/$slug/settings/github'
     | '/$slug/settings/import'
     | '/$slug/settings/labels'
@@ -635,6 +659,7 @@ export interface FileRouteTypes {
     | '/$slug/view/$id'
     | '/$slug/settings/'
     | '/$slug/project/$id_/overview'
+    | '/$slug/settings/connections_/$provider'
     | '/$slug/settings/teams_/$key'
     | '/$slug/team/$key_/archive'
     | '/$slug/team/$key_/cycles'
@@ -878,6 +903,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SlugSettingsConnectedAppsRouteImport
       parentRoute: typeof SlugRouteRoute
     }
+    '/$slug/settings/connections': {
+      id: '/$slug/settings/connections'
+      path: '/settings/connections'
+      fullPath: '/$slug/settings/connections'
+      preLoaderRoute: typeof SlugSettingsConnectionsRouteImport
+      parentRoute: typeof SlugRouteRoute
+    }
     '/$slug/settings/github': {
       id: '/$slug/settings/github'
       path: '/settings/github'
@@ -983,6 +1015,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SlugProjectIdOverviewRouteImport
       parentRoute: typeof SlugRouteRoute
     }
+    '/$slug/settings/connections_/$provider': {
+      id: '/$slug/settings/connections_/$provider'
+      path: '/settings/connections/$provider'
+      fullPath: '/$slug/settings/connections/$provider'
+      preLoaderRoute: typeof SlugSettingsConnectionsProviderRouteImport
+      parentRoute: typeof SlugRouteRoute
+    }
     '/$slug/settings/teams_/$key': {
       id: '/$slug/settings/teams_/$key'
       path: '/settings/teams/$key'
@@ -1038,6 +1077,7 @@ interface SlugRouteRouteChildren {
   SlugSettingsBillingRoute: typeof SlugSettingsBillingRoute
   SlugSettingsConnectRoute: typeof SlugSettingsConnectRoute
   SlugSettingsConnectedAppsRoute: typeof SlugSettingsConnectedAppsRoute
+  SlugSettingsConnectionsRoute: typeof SlugSettingsConnectionsRoute
   SlugSettingsGithubRoute: typeof SlugSettingsGithubRoute
   SlugSettingsImportRoute: typeof SlugSettingsImportRoute
   SlugSettingsLabelsRoute: typeof SlugSettingsLabelsRoute
@@ -1054,6 +1094,7 @@ interface SlugRouteRouteChildren {
   SlugViewIdRoute: typeof SlugViewIdRoute
   SlugSettingsIndexRoute: typeof SlugSettingsIndexRoute
   SlugProjectIdOverviewRoute: typeof SlugProjectIdOverviewRoute
+  SlugSettingsConnectionsProviderRoute: typeof SlugSettingsConnectionsProviderRoute
   SlugSettingsTeamsKeyRoute: typeof SlugSettingsTeamsKeyRoute
   SlugTeamKeyArchiveRoute: typeof SlugTeamKeyArchiveRoute
   SlugTeamKeyCyclesRoute: typeof SlugTeamKeyCyclesRoute
@@ -1084,6 +1125,7 @@ const SlugRouteRouteChildren: SlugRouteRouteChildren = {
   SlugSettingsBillingRoute: SlugSettingsBillingRoute,
   SlugSettingsConnectRoute: SlugSettingsConnectRoute,
   SlugSettingsConnectedAppsRoute: SlugSettingsConnectedAppsRoute,
+  SlugSettingsConnectionsRoute: SlugSettingsConnectionsRoute,
   SlugSettingsGithubRoute: SlugSettingsGithubRoute,
   SlugSettingsImportRoute: SlugSettingsImportRoute,
   SlugSettingsLabelsRoute: SlugSettingsLabelsRoute,
@@ -1100,6 +1142,7 @@ const SlugRouteRouteChildren: SlugRouteRouteChildren = {
   SlugViewIdRoute: SlugViewIdRoute,
   SlugSettingsIndexRoute: SlugSettingsIndexRoute,
   SlugProjectIdOverviewRoute: SlugProjectIdOverviewRoute,
+  SlugSettingsConnectionsProviderRoute: SlugSettingsConnectionsProviderRoute,
   SlugSettingsTeamsKeyRoute: SlugSettingsTeamsKeyRoute,
   SlugTeamKeyArchiveRoute: SlugTeamKeyArchiveRoute,
   SlugTeamKeyCyclesRoute: SlugTeamKeyCyclesRoute,
