@@ -16,15 +16,21 @@ const api = process.env.TRACKLET_API ?? "http://127.0.0.1:8080";
 const git = (...args: string[]) =>
   execFileSync("git", args, { cwd: here("."), encoding: "utf8" }).trim();
 
-/** `tracklet-web@<workspace version>+<commit time in Unix seconds>` (docs/sentry.md). */
+/**
+ * `tracklet-web@<workspace version>+<build>` (docs/sentry.md): the build is
+ * `TRACKLET_BUILD_NUMBER`, else the commit time in Unix seconds.
+ */
 function releaseName(): string {
   const cargo = readFileSync(here("../../Cargo.toml"), "utf8");
   const version = /\[workspace\.package\][^[]*?^version = "([^"]+)"/m.exec(cargo)?.[1] ?? "0.0.0";
-  let build = "0";
-  try {
-    build = git("log", "-1", "--format=%ct");
-  } catch {
-    // Not a checkout: a build of its own.
+  let build = process.env.TRACKLET_BUILD_NUMBER;
+  if (!build) {
+    try {
+      build = git("log", "-1", "--format=%ct");
+    } catch {
+      // Not a checkout: a build of its own.
+      build = "0";
+    }
   }
   return `tracklet-web@${version}+${build}`;
 }

@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "@/api/errors";
 import {
   browserContexts,
-  clean,
   HANDLED_RATE,
   type Judge,
   judge,
   kindOf,
   PER_KIND_PER_HOUR,
   type Place,
+  prepare,
   Throttle,
 } from "./filter";
 
@@ -72,9 +72,9 @@ function raw(handled: boolean, value = "Cannot read 'title' of ada@example.test"
   };
 }
 
-describe("clean", () => {
+describe("prepare", () => {
   it("keeps only what a report may say", () => {
-    const out = clean(raw(false), place);
+    const out = prepare(raw(false), place);
     expect(out).toEqual({
       type: undefined,
       event_id: "e1",
@@ -114,7 +114,7 @@ describe("clean", () => {
   });
 
   it("leaves nothing personal anywhere in the report", () => {
-    const text = JSON.stringify(clean(raw(true), place));
+    const text = JSON.stringify(prepare(raw(true), place));
     for (const secret of ["ada@", "Salary", "Layoffs", "acme", "ENG-12", "secret-token", "abc"]) {
       expect(text).not.toContain(secret);
     }
@@ -163,8 +163,8 @@ describe("judge", () => {
   });
 
   it("tells kinds apart by type and position, not by personal text", () => {
-    const a = clean(raw(false, "for ada@example.test"), place);
-    const b = clean(raw(false, "for bob@example.test"), place);
+    const a = prepare(raw(false, "for ada@example.test"), place);
+    const b = prepare(raw(false, "for bob@example.test"), place);
     expect(kindOf(a)).toBe(kindOf(b));
   });
 });

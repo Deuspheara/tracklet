@@ -4,11 +4,12 @@
  *
  * A report is rebuilt from an allowlist, not trimmed: what the SDK adds later stays out unless
  * named here. Its address is the screen's route pattern (`/app/$slug/issue/$identifier`), never
- * the address in the bar, whose hash may hold a sign-in link.
+ * the address in the bar, whose hash may hold a sign-in link. Texts are masked first by the rules
+ * every reporter shares (`scrub.ts`).
  */
 import type { ErrorEvent, Exception, StackFrame } from "@sentry/react";
 import { ApiError } from "@/api/errors";
-import { scrub } from "./scrub";
+import { scrubEvent } from "./scrub";
 
 /** Share of handled errors sent; unhandled ones are all sent. */
 export const HANDLED_RATE = 0.25;
@@ -50,7 +51,7 @@ export interface Judge {
 export function judge(event: ErrorEvent, original: unknown, j: Judge): ErrorEvent | null {
   if (!worthReporting(original)) return null;
   if (!sampled(event, j.random())) return null;
-  const out = clean(event, j.place());
+  const out = prepare(event, j.place());
   return j.throttle.allow(kindOf(out), j.now()) ? out : null;
 }
 
@@ -88,7 +89,10 @@ export class Throttle {
   }
 }
 
-/** The report as it may leave: only the fields named here, text scrubbed. */
+/** The report as it may leave: the shared rules, then the browser app's allowlist. */
+export const prepare = (event: ErrorEvent, place: Place) => clean(scrubEvent(event), place);
+
+/** Only the fields named here. Texts are scrubbed before (`prepare`). */
 export function clean(event: ErrorEvent, place: Place): ErrorEvent {
   const out: ErrorEvent = {
     type: undefined,
@@ -106,7 +110,7 @@ export function clean(event: ErrorEvent, place: Place): ErrorEvent {
     debug_meta: event.debug_meta,
     breadcrumbs: [],
   };
-  if (event.message !== undefined) out.message = scrub(event.message);
+  if (event.message !== undefined) out.message = event.message;
   if (event.exception?.values) {
     out.exception = { values: event.exception.values.map(cleanException) };
   }
@@ -115,7 +119,7 @@ export function clean(event: ErrorEvent, place: Place): ErrorEvent {
 
 function cleanException(e: Exception): Exception {
   const out: Exception = { type: e.type };
-  if (e.value !== undefined) out.value = scrub(e.value);
+  if (e.value !== undefined) out.value = e.value;
   if (e.mechanism) out.mechanism = { type: e.mechanism.type, handled: e.mechanism.handled };
   const frames = e.stacktrace?.frames;
   if (frames) out.stacktrace = { frames: frames.map(cleanFrame) };

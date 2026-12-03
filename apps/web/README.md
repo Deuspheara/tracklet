@@ -120,8 +120,8 @@ of a kind per tab an hour.
 What a report holds (`filter.ts`, tested in `filter.test.ts`): it is rebuilt from an allowlist.
 The address is the screen's route pattern (`/app/$slug/issue/$identifier`), never the address
 bar, whose hash may hold a sign-in link. Messages are masked by the rules every Tracklet reporter
-shares (`scrub.ts`, proved by `crates/telemetry/tests/scrub_cases.json`): addresses, tokens, ids,
-codes and quoted text. Stack frames keep file, function and position; the browser and system
+shares (`docs/sentry.md`; `scrub.ts`, proved by `crates/telemetry/tests/scrub_cases.json`):
+addresses, tokens, secrets, URL queries and quoted text. Stack frames keep file, function and position; the browser and system
 keep their names and major versions. No breadcrumbs, user, cookies, headers, request data,
 sessions, tracing or replay.
 

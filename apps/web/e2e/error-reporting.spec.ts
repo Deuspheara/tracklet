@@ -35,7 +35,7 @@ test("a report leaves with the screen's pattern and nothing personal", async ({ 
   const sent = page.waitForRequest(sentTo);
   await page.evaluate(() => {
     setTimeout(() => {
-      throw new TypeError('Lost "Salary review" of ada@example.test, code 482913');
+      throw new TypeError('Lost "Salary review" of ada@example.test, key tl_0123456789abcdefGHIJ');
     });
   });
   const request = await sent;
@@ -44,14 +44,14 @@ test("a report leaves with the screen's pattern and nothing personal", async ({ 
   await expect.poll(() => reports.length).toBe(1);
 
   expect(report).toContain('"url":"http://127.0.0.1:4173/$slug/issue/$identifier"');
-  expect(report).toContain('Lost \\"[text]\\" of [email], code [number]');
+  expect(report).toContain('Lost \\"[text]\\" of [email], key [token]');
   expect(report).toContain('"handled":false');
   expect(report).toContain('"environment":"e2e"');
   expect(report).toMatch(/"release":"tracklet-web@[^"+]+\+\d+"/);
   for (const secret of [
     "ada@",
     "Salary",
-    "482913",
+    "tl_0123",
     issue.identifier,
     "/demo/",
     "secret",
