@@ -117,6 +117,9 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
             }
             DangerRow(label, TrackletIcons.LogOut, actions.signOut)
         }
+        item(key = "delete-account") {
+            ValueRow("Delete account", "", Trail.Deeper) { actions.go(SettingsPage.DeleteAccount) }
+        }
         failure(state)
         item(key = "version") {
             Text(

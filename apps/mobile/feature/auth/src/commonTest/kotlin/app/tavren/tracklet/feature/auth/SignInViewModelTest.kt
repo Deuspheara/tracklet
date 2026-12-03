@@ -48,6 +48,14 @@ class SignInViewModelTest {
     }
 
     @Test
+    fun aDeletedAccountIsSaidOnceOnTheWelcome() = test {
+        session.parting = "Your account was deleted."
+
+        assertEquals("Your account was deleted.", model().state.value.notice)
+        assertNull(model().state.value.notice)
+    }
+
+    @Test
     fun theSixthDigitSignsIn() = test {
         val model = model()
         model.askForACode()
@@ -203,5 +211,8 @@ private class FakeSession : SessionRepository {
     override suspend fun restore() = error("not used")
     override suspend fun devSignIn(server: String, email: String) = error("not used")
     override suspend fun signOut() = error("not used")
+    override suspend fun forgetDeleted() = error("not used")
+    var parting: String? = null
+    override fun farewell(): String? = parting.also { parting = null }
     override fun expired() = error("not used")
 }

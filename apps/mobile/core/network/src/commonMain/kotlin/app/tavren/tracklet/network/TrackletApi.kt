@@ -1,5 +1,7 @@
 package app.tavren.tracklet.network
 
+import app.tavren.tracklet.model.DeletionAnswer
+import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.Description
 import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.Diagram
@@ -73,6 +75,18 @@ interface AccountApi {
 
     /** Sign one of those out. */
     suspend fun signOutDevice(id: String)
+
+    /** What deleting the account would do. Changes nothing. */
+    suspend fun accountDeletion(): DeletionPreview
+
+    /** Mail the six digits that confirm deleting the account to its own address. */
+    suspend fun requestDeletionCode()
+
+    /**
+     * Delete the account with the mailed `code`, and with it exactly the workspaces it is the only
+     * member of. Afterwards no session of it works, this one included.
+     */
+    suspend fun deleteAccount(code: String, workspaces: List<String>): DeletionAnswer
 }
 
 /**

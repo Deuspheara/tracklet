@@ -1,6 +1,8 @@
 package app.tavren.tracklet.network
 
 import app.tavren.tracklet.model.AppInfo
+import app.tavren.tracklet.model.DeletionAnswer
+import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.Description
 import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.Diagram
@@ -187,6 +189,29 @@ class KtorTrackletApi(
 
     override suspend fun signOutDevice(id: String) {
         call { delete(url("devices/$id")) }
+    }
+
+    override suspend fun accountDeletion(): DeletionPreview = call {
+        get(url("account/deletion"))
+    }.read<DeletionPreviewDto>().toModel()
+
+    override suspend fun requestDeletionCode() {
+        call { post(url("account/deletion/code")) }
+    }
+
+    override suspend fun deleteAccount(code: String, workspaces: List<String>): DeletionAnswer {
+        val response = reaching {
+            client.post(url("account/deletion")) { json(DeleteAccountBody(code.trim(), workspaces)) }
+        }
+        heard(response)
+        if (response.status == HttpStatusCode.Conflict) {
+            val refused = response.read<DeletionRefusedAnswer>()
+            return DeletionAnswer.Refused(refused.refusal(), refused.preview.toModel())
+        }
+        if (!response.status.isSuccess()) throw TrackletException(failureOf(response))
+        // The server has ended every session of the account, this one too.
+        sessionSecret = null
+        return DeletionAnswer.Deleted
     }
 
     override fun events(workspace: String, after: Long?): Flow<LiveEvent> = channelFlow {
