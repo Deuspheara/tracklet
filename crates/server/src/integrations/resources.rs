@@ -82,6 +82,39 @@ pub(crate) async fn known(st: &AppState, ws: Uuid, provider: &str) -> ApiResult<
     .await?)
 }
 
+/// Names to show for resources whose id is not one (Slack's channels), by id.
+pub(crate) async fn labels(
+    st: &AppState,
+    ws: Uuid,
+    provider: &str,
+) -> ApiResult<std::collections::BTreeMap<String, String>> {
+    let rows: Vec<(String, String)> = sqlx::query_as(
+        "SELECT DISTINCT ON (s.stream) s.stream, s.label FROM connection_streams s
+         JOIN connections c ON c.id = s.connection_id
+         WHERE c.workspace_id = $1 AND c.provider = $2 AND s.label IS NOT NULL
+         ORDER BY s.stream",
+    )
+    .bind(ws)
+    .bind(provider)
+    .fetch_all(&st.pg)
+    .await?;
+    Ok(rows.into_iter().collect())
+}
+
+/// The resources the workspace's live connections of `provider` read now.
+async fn listed(st: &AppState, ws: Uuid, provider: &str) -> ApiResult<HashSet<String>> {
+    let rows: Vec<String> = sqlx::query_scalar(
+        "SELECT s.stream FROM connection_streams s
+         JOIN connections c ON c.id = s.connection_id
+         WHERE c.workspace_id = $1 AND c.provider = $2 AND c.revoked_at IS NULL",
+    )
+    .bind(ws)
+    .bind(provider)
+    .fetch_all(&st.pg)
+    .await?;
+    Ok(rows.into_iter().collect())
+}
+
 /// The teams that chose resources of `provider` and left `resource` out.
 pub(crate) async fn teams_left_out(
     pg: &sqlx::PgPool,
@@ -151,6 +184,23 @@ async fn choose(
     if st.store.get(ws, ModelKind::Team, team).await?.is_none() {
         return Err(ApiError::not_found("team not found"));
     }
+    let default_all = entry
+        .connector
+        .description()
+        .resources
+        .is_some_and(|r| r.default_all);
+    // Where a team takes none until it chooses (Slack's channels, Sentry's projects: ADR 0032),
+    // only what the connection lists now may be chosen: a name typed in, or a channel renamed
+    // or made in Slack, never redirects a team's news.
+    if !default_all && let Some(chosen) = &names {
+        let known = listed(&st, ws, &provider).await?;
+        // Exactly as listed: Slack's ids are upper case, and `c123` would never post.
+        if let Some(stray) = chosen.iter().find(|n| !known.contains(n.as_str())) {
+            return Err(ApiError::bad(format!(
+                "`{stray}` is not one this connection lists"
+            )));
+        }
+    }
     match &names {
         None => {
             sqlx::query!(
@@ -182,6 +232,11 @@ async fn choose(
     // What is open is read again, so that resources a team just took are applied to it.
     if entry.applier == Applier::CodeLinks {
         super::sync::read_again(&st, ws, &provider).await?;
+    }
+    // A team's Slack channels are where its news is posted, seen with this admin's eyes.
+    if provider == connectors::Provider::Slack.name() {
+        let ids = names.clone().unwrap_or_default();
+        super::slack::notify::routes_changed(&st, ws, team, &ids, a.account_id).await?;
     }
     tracing::info!(%ws, %provider, %team, account = %a.account_id, "team resources chosen");
     Ok(Json(json!({ "team": team, "resources": names })))

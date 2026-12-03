@@ -21,6 +21,8 @@ mod listing;
 pub mod outbox;
 pub(crate) mod resources;
 mod schedule;
+pub mod sentry;
+pub mod slack;
 pub mod sync;
 mod webhook;
 
@@ -43,6 +45,9 @@ pub enum Applier {
     CodeLinks,
     /// Nothing is applied: the connector's streams are only listed.
     ListOnly,
+    /// Sentry's deliveries: the Sentry issue is read again and the Tracklet issue made from it
+    /// follows its status (ADR 0032).
+    SentryIssues,
 }
 
 /// One connector on this server.
@@ -58,6 +63,12 @@ pub struct Integrations {
     pub temporal: Option<outbox::Temporal>,
     /// Where tokens are kept, when the server has the vault's keys (ADR 0031).
     pub vault: Option<std::sync::Arc<crate::vault::Vault>>,
+    /// Slack, with what only it does (posting, previews, forms), when configured.
+    pub slack: Option<std::sync::Arc<connectors::slack::Slack>>,
+    /// The signing secret Slack's requests are checked with.
+    pub slack_signing: Option<connectors::Secret>,
+    /// Sentry, with what only it does (statuses, issue links), when configured.
+    pub sentry: Option<std::sync::Arc<connectors::sentry::Sentry>>,
 }
 
 impl Integrations {
@@ -103,6 +114,71 @@ impl Integrations {
             _ => Registered::bare(connectors::gitlab::description()),
         };
         add(gitlab, Applier::CodeLinks);
+        let store = |v: &std::sync::Arc<crate::vault::Vault>| {
+            let s: std::sync::Arc<dyn connectors::TokenStore> = v.clone();
+            s
+        };
+        let mut slack_handle = None;
+        let slack = match (&cfg.slack, &vault) {
+            (Some(c), Some(vault)) => {
+                anyhow::ensure!(
+                    !c.client_secret.is_empty() && !c.signing_secret.is_empty(),
+                    "SLACK_CLIENT_SECRET and SLACK_SIGNING_SECRET are needed with SLACK_CLIENT_ID"
+                );
+                let settings = connectors::slack::Settings {
+                    api_url: c.api_url.clone(),
+                    web_url: c.web_url.clone(),
+                    client_id: c.client_id.clone(),
+                    client_secret: connectors::Secret::new(c.client_secret.clone()),
+                    app_id: c.app_id.clone(),
+                    callback: format!("{}/api/web/integrations/slack/callback", cfg.public_url),
+                    identity_callback: format!(
+                        "{}/api/web/integrations/slack/identity/callback",
+                        cfg.public_url
+                    ),
+                };
+                let slack = std::sync::Arc::new(
+                    connectors::slack::Slack::new(settings, store(vault))
+                        .map_err(|e| anyhow::anyhow!("SLACK_*: {e}"))?,
+                );
+                slack_handle = Some(slack.clone());
+                let mut r = Registered::bare(connectors::slack::description());
+                r.connect = Some(slack.clone());
+                r.sync = Some(slack);
+                r
+            }
+            _ => Registered::bare(connectors::slack::description()),
+        };
+        add(slack, Applier::ListOnly);
+        let mut sentry_handle = None;
+        let sentry = match (&cfg.sentry, &vault) {
+            (Some(c), Some(vault)) => {
+                anyhow::ensure!(
+                    !c.client_secret.is_empty(),
+                    "SENTRY_CLIENT_SECRET is needed with SENTRY_CLIENT_ID"
+                );
+                let settings = connectors::sentry::Settings {
+                    url: c.url.clone(),
+                    client_id: c.client_id.clone(),
+                    client_secret: connectors::Secret::new(c.client_secret.clone()),
+                    slug: c.slug.clone(),
+                    link_url: c.link_url.clone(),
+                    regions: c.regions.clone(),
+                };
+                let sentry = std::sync::Arc::new(
+                    connectors::sentry::Sentry::new(settings, store(vault))
+                        .map_err(|e| anyhow::anyhow!("SENTRY_*: {e}"))?,
+                );
+                sentry_handle = Some(sentry.clone());
+                let mut r = Registered::bare(connectors::sentry::description());
+                r.connect = Some(sentry.clone());
+                r.sync = Some(sentry.clone());
+                r.webhook = Some(sentry);
+                r
+            }
+            _ => Registered::bare(connectors::sentry::description()),
+        };
+        add(sentry, Applier::SentryIssues);
         if cfg.stand_in {
             let id = Provider::StandIn;
             let callback = format!("{}/api/web/integrations/{id}/callback", cfg.public_url);
@@ -112,6 +188,12 @@ impl Integrations {
             connectors,
             temporal: cfg.temporal.as_ref().map(outbox::Temporal::new),
             vault,
+            slack_signing: slack_handle
+                .as_ref()
+                .and(cfg.slack.as_ref())
+                .map(|c| connectors::Secret::new(c.signing_secret.clone())),
+            slack: slack_handle,
+            sentry: sentry_handle,
         })
     }
 
@@ -134,6 +216,8 @@ impl Integrations {
 /// The webhooks of connectors: the part that may face the internet.
 pub fn webhook_routes() -> Router<AppState> {
     webhook::routes()
+        .merge(slack::routes())
+        .merge(sentry::routes())
 }
 
 /// Settings of a workspace's connections (the old API's shape, like the other settings).
@@ -141,11 +225,12 @@ pub fn admin_routes() -> Router<AppState> {
     connect::admin_routes()
         .merge(listing::routes())
         .merge(resources::routes())
+        .merge(slack::link::person_routes())
 }
 
 /// Where the provider sends the browser back to.
 pub fn browser_routes() -> Router<AppState> {
-    connect::browser_routes()
+    connect::browser_routes().merge(slack::browser_routes())
 }
 
 /// Settings and webhook together.

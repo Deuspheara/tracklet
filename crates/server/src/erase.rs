@@ -177,14 +177,24 @@ pub async fn erase(st: &AppState, plan: &Plan) -> anyhow::Result<()> {
     }
     // The tokens they granted to connectors are theirs: given back at the provider and erased
     // (ADR 0031). Their connections stay, revoked, for someone to connect again.
-    let granted = sqlx::query_scalar!(
-        "SELECT c.id FROM connections c JOIN connector_tokens t ON t.connection_id = c.id
+    let granted = sqlx::query!(
+        "SELECT c.id, c.provider FROM connections c JOIN connector_tokens t ON t.connection_id = c.id
          WHERE c.created_by = $1",
         account
     )
     .fetch_all(&st.pg)
     .await?;
-    for connection in granted {
+    // An installation's tokens (Slack, Sentry) are the installation's, not theirs (ADR 0032).
+    let personal = |provider: &str| {
+        st.integrations
+            .get(provider)
+            .is_none_or(|e| e.connector.description().personal_grant)
+    };
+    for connection in granted
+        .into_iter()
+        .filter(|c| personal(&c.provider))
+        .map(|c| c.id)
+    {
         let why = "the person who connected it was removed: connect again";
         crate::integrations::release(st, connection, why).await?;
     }
@@ -193,6 +203,15 @@ pub async fn erase(st: &AppState, plan: &Plan) -> anyhow::Result<()> {
         .await?;
     let mut tx = st.pg.begin().await?;
     sqlx::query!("DELETE FROM push_prefs WHERE user_id = $1", account)
+        .execute(&mut *tx)
+        .await?;
+    // Their links to chat accounts and what they had sent there.
+    sqlx::query("DELETE FROM chat_identities WHERE account_id = $1")
+        .bind(account)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("DELETE FROM chat_prefs WHERE user_id = $1")
+        .bind(account)
         .execute(&mut *tx)
         .await?;
     sqlx::query!("DELETE FROM email_cursors WHERE user_id = $1", account)

@@ -79,6 +79,15 @@ fun projectDates(project: ProjectInfo, today: Long = today()): String? {
 /** A kind of notification a person can choose to hear of: what it is called and when it comes. */
 data class NoticeChoice(val kind: NoticeKind, val title: String, val detail: String)
 
+/** How the settings speak of Slack (ADR 0032). */
+object SlackWords {
+    const val TITLE = "Slack"
+    const val SWITCH = "Notifications in Slack"
+    const val UNLINKED = "Link your Slack account on the web or in the desktop app to be told there too."
+
+    fun linked(account: String?): String = account?.let { "Linked as $it" } ?: "Linked"
+}
+
 /** The kinds the settings offer, by mail and on the phone. */
 val noticeChoices = listOf(
     NoticeChoice(NoticeKind.Assigned, "Assignments", "An issue is assigned to you."),

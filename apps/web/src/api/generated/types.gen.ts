@@ -133,6 +133,39 @@ export type ChangeEvent = {
     resync: boolean;
 };
 
+export type ChatLink = {
+    /**
+     * Where to send the browser to sign in to the chat product.
+     */
+    url: string;
+};
+
+/**
+ * A person's own notifications in one chat product.
+ */
+export type ChatPreference = {
+    /**
+     * Their name there, when linked.
+     */
+    account?: string | null;
+    /**
+     * The product is connected to this workspace, so a person can link their account.
+     */
+    available?: boolean;
+    /**
+     * Which notifications are sent: bit `n` for the kind the inbox numbers `n`.
+     */
+    kinds: number;
+    /**
+     * This person linked their account: messages go to them.
+     */
+    linked?: boolean;
+    /**
+     * `slack`.
+     */
+    provider: string;
+};
+
 /**
  * A pull request, branch or commit that names the issue.
  */
@@ -1036,6 +1069,11 @@ export type PushPlatform = 'ios' | 'android';
 
 export type PushPreferences = {
     /**
+     * What is sent to each chat product this workspace is connected to. Always answered;
+     * optional when written (left out, nothing of it changes).
+     */
+    chat?: Array<ChatPreference> | null;
+    /**
      * Which notifications are pushed: bit `n` for the kind the inbox numbers `n`.
      */
     kinds: number;
@@ -1862,6 +1900,53 @@ export type ListChangesResponses = {
 };
 
 export type ListChangesResponse = ListChangesResponses[keyof ListChangesResponses];
+
+export type RemoveChatLinkData = {
+    body?: never;
+    path: {
+        ws: string;
+        provider: string;
+    };
+    query?: never;
+    url: '/api/web/workspaces/{ws}/chat-link/{provider}';
+};
+
+export type RemoveChatLinkErrors = {
+    401: ErrorBody;
+    404: ErrorBody;
+};
+
+export type RemoveChatLinkError = RemoveChatLinkErrors[keyof RemoveChatLinkErrors];
+
+export type RemoveChatLinkResponses = {
+    200: Done;
+};
+
+export type RemoveChatLinkResponse = RemoveChatLinkResponses[keyof RemoveChatLinkResponses];
+
+export type StartChatLinkData = {
+    body?: never;
+    path: {
+        ws: string;
+        provider: string;
+    };
+    query?: never;
+    url: '/api/web/workspaces/{ws}/chat-link/{provider}';
+};
+
+export type StartChatLinkErrors = {
+    401: ErrorBody;
+    404: ErrorBody;
+    409: ErrorBody;
+};
+
+export type StartChatLinkError = StartChatLinkErrors[keyof StartChatLinkErrors];
+
+export type StartChatLinkResponses = {
+    200: ChatLink;
+};
+
+export type StartChatLinkResponse = StartChatLinkResponses[keyof StartChatLinkResponses];
 
 export type ListCyclesData = {
     body?: never;

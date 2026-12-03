@@ -1,6 +1,7 @@
 //! The server's periodic jobs, each run by one replica at a time (`leader`): snapshots and
 //! compaction, pruning, automations and recurring issues (every 10 minutes), reminders and
-//! notification mails (every minute), phone pushes (10 s), outgoing webhooks (5 s), handing
+//! notification mails (every minute), phone pushes and Slack messages (10 s), outgoing webhooks
+//! (5 s), handing
 //! signals to Temporal (2 s) and telling the operator what stopped (every minute).
 //!
 //! Owns: the loops and their periods. Entry points: `spawn`, `every`, `Leader`.
@@ -65,6 +66,13 @@ pub fn spawn(st: &AppState, senders: Senders) {
             move || dispatch(s.clone()),
         ));
     }
+    // Linked people hear of their inbox in Slack within seconds.
+    if st.integrations.slack.is_some() {
+        let s = st.clone();
+        tokio::spawn(every(leader.clone(), Job::Chat, seconds(10), move || {
+            chat(s.clone())
+        }));
+    }
     let (s, started) = (st.clone(), std::time::Instant::now());
     tokio::spawn(every(leader, Job::Alerts, minutes(1), move || {
         alerts(s.clone(), started)
@@ -104,6 +112,9 @@ async fn maintenance(st: AppState) {
     }
     if let Err(e) = crate::integrations::sync::prune(&st.pg).await {
         tracing::warn!(?e, "pruning old deliveries failed");
+    }
+    if let Err(e) = crate::integrations::slack::prune(&st.pg).await {
+        tracing::warn!(?e, "pruning Slack's request records failed");
     }
     if let Err(e) = crate::ai::prune(&st.pg).await {
         tracing::warn!(?e, "closing old approvals and runs' messages failed");
@@ -150,6 +161,14 @@ async fn push(st: AppState, senders: Arc<Senders>) {
     for ws in st.store.list_workspaces().await.unwrap_or_default() {
         if let Err(e) = crate::push::run(&st, senders.as_ref(), ws, now_ms()).await {
             tracing::warn!(?e, %ws, "push notifications failed");
+        }
+    }
+}
+
+async fn chat(st: AppState) {
+    for ws in st.store.list_workspaces().await.unwrap_or_default() {
+        if let Err(e) = crate::integrations::slack::notify::run(&st, ws, now_ms()).await {
+            tracing::warn!(?e, %ws, "Slack messages failed");
         }
     }
 }

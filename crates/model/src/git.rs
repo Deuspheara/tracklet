@@ -14,6 +14,9 @@ use uuid::Uuid;
 pub const GIT_PULL_REQUEST: i64 = 0;
 pub const GIT_BRANCH: i64 = 1;
 pub const GIT_COMMIT: i64 = 2;
+/// `ExternalLink.kind` only: an issue at another product (a Sentry issue, ADR 0032). Its `state` is
+/// `GIT_OPEN` (unresolved) or `GIT_CLOSED` (resolved).
+pub const EXTERNAL_ISSUE: i64 = 3;
 // GitLink.state. A branch or a commit is `OPEN` until it reaches the default branch (`MERGED`).
 pub const GIT_OPEN: i64 = 0;
 pub const GIT_DRAFT: i64 = 1;
@@ -35,8 +38,11 @@ pub const MAX_GIT_URL: usize = 1024;
 /// sent only to builds that know `ExternalLink`.
 pub const EXTERNAL_HISTORY_FIELD: &str = "external";
 /// The connectors that write issue activity, with the names it is shown under.
-pub const CONNECTOR_ACTORS: [(&str, &str); 2] =
-    [("github", GITHUB_ACTOR_NAME), ("gitlab", "GitLab")];
+pub const CONNECTOR_ACTORS: [(&str, &str); 3] = [
+    ("github", GITHUB_ACTOR_NAME),
+    ("gitlab", "GitLab"),
+    ("sentry", "Sentry"),
+];
 pub const MAX_EXTERNAL_PROVIDER: usize = 40;
 
 /// The actor of everything the GitHub integration does in workspace `ws`. It is no member and has
@@ -147,7 +153,7 @@ pub(crate) fn broken_rule(kind: ModelKind, fields: &Fields, insert: bool) -> Opt
             .and_then(Value::as_int)
             .is_some_and(|v| !(0..=max).contains(&v))
     };
-    if outside("kind", GIT_COMMIT) {
+    if outside("kind", if external { EXTERNAL_ISSUE } else { GIT_COMMIT }) {
         return Some("unknown link kind");
     }
     if outside("state", GIT_CLOSED) {
@@ -280,6 +286,10 @@ mod tests {
         assert!(bad(|l| l.provider = "Git Lab".into()));
         assert!(bad(|l| l.id = git_link_id(l.issue_id, l.source_id)));
         assert!(bad(|l| l.state = 9));
+        assert!(bad(|l| l.kind = EXTERNAL_ISSUE + 1));
+        let mut sentry = l.clone();
+        sentry.kind = EXTERNAL_ISSUE;
+        validate_fields(ModelKind::ExternalLink, &sentry.to_fields(), true).unwrap();
         assert_eq!(connector_actor_id(ws, "github"), github_actor_id(ws));
         assert_eq!(
             connector_actor_name(ws, connector_actor_id(ws, "gitlab")),

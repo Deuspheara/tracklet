@@ -220,7 +220,7 @@ impl Tracklet {
                         .font_family(ui::FONT_MONO)
                         .text_size(t.text.small)
                         .text_color(t.colors.text_secondary)
-                        .child(r.clone())
+                        .child(s.shown(r))
                 }))
         });
         div()

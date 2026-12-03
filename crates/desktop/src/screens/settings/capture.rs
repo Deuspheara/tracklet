@@ -54,6 +54,16 @@ impl Tracklet {
         if page == SettingsPage::ConnectedApps {
             self.connected_apps_capture(state);
         }
+        // `slack` and `slack-linked`: the Slack part of the Notifications page.
+        if page == SettingsPage::Notifications && matches!(state, Some("slack" | "slack-linked")) {
+            let linked = state == Some("slack-linked");
+            self.settings.slack = Some(crate::services::api_slack::SlackMine {
+                available: true,
+                linked,
+                account: linked.then(|| "Ada Lovelace".to_string()),
+                kinds: if linked { -1 } else { i64::MAX },
+            });
+        }
         if page == SettingsPage::AgentActions {
             self.agent_actions_capture(state, window, cx);
         }

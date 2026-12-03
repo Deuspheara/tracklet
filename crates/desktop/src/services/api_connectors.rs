@@ -24,6 +24,8 @@ pub struct ConnectorInfo {
     pub resources: Option<(String, String)>,
     /// Teams may choose among its resources.
     pub per_team: bool,
+    /// A team that chose nothing takes all of them; otherwise none (Slack, Sentry: ADR 0032).
+    pub default_all: bool,
     /// The server's settings that turn it on.
     pub settings: Vec<String>,
     /// A settings page of its own (`github`).
@@ -71,6 +73,18 @@ pub struct ConnectorStatus {
     pub choices: Vec<TeamChoice>,
     /// Every resource read or chosen.
     pub resources: Vec<String>,
+    /// Names to show for resources whose id is not one (Slack's channels), by id.
+    pub labels: std::collections::BTreeMap<String, String>,
+}
+
+impl ConnectorStatus {
+    /// How a resource is shown: a channel by its name, anything else as it is.
+    pub fn shown(&self, resource: &str) -> String {
+        match self.labels.get(resource) {
+            Some(name) => format!("#{name}"),
+            None => resource.to_string(),
+        }
+    }
 }
 
 fn strings(v: &Value) -> Vec<String> {
@@ -95,6 +109,8 @@ pub(crate) fn parse_info(v: &Value) -> Option<ConnectorInfo> {
             .zip(resources["many"].as_str())
             .map(|(one, many)| (one.into(), many.into())),
         per_team: resources["per_team"].as_bool().unwrap_or(false),
+        // Servers before ADR 0032 only had connectors that take all by default.
+        default_all: resources["default_all"].as_bool().unwrap_or(true),
         settings: strings(&v["settings"]),
         page: v["page"].as_str().map(Into::into),
     })
@@ -141,6 +157,14 @@ fn parse_status(v: &Value) -> Option<ConnectorStatus> {
             })
             .unwrap_or_default(),
         resources: strings(&v["resources"]),
+        labels: v["labels"]
+            .as_object()
+            .map(|m| {
+                m.iter()
+                    .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string())))
+                    .collect()
+            })
+            .unwrap_or_default(),
     })
 }
 
@@ -255,5 +279,22 @@ mod tests {
         assert_eq!(status.choices[1].resources, Some(vec!["alpha".to_string()]));
         assert_eq!(status.info.words().1, "resources");
         assert!(parse_status(&json!({"configured": true})).is_none());
+        assert!(status.info.default_all);
+        let mut slack = status_json_with_labels();
+        slack["connector"]["resources"]["default_all"] = json!(false);
+        let slack = parse_status(&slack).unwrap();
+        assert!(!slack.info.default_all);
+        assert_eq!(slack.shown("C1"), "#eng");
+        assert_eq!(slack.shown("C2"), "C2");
+    }
+
+    fn status_json_with_labels() -> Value {
+        json!({
+            "configured": true, "background": false, "delayed_since": null,
+            "connections": [], "teams": [],
+            "connector": {"id": "slack", "name": "Slack", "abilities": [],
+                          "resources": {"one": "channel", "many": "channels", "per_team": true}},
+            "choices": [], "resources": ["C1", "C2"], "labels": {"C1": "eng"},
+        })
     }
 }
