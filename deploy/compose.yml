@@ -49,7 +49,14 @@ services:
   server:
     <<: *service
     image: ${TRACKLET_IMAGE:-tracklet-server}:${TRACKLET_VERSION:-local}
-    build: { context: .., dockerfile: Dockerfile }
+    # The image keeps what Sentry events name (docs/sentry.md), so an older image restored by
+    # `ctl.sh restore --version` still names its own release.
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        TRACKLET_BUILD: ${TRACKLET_BUILD:-}
+        TRACKLET_COMMIT: ${TRACKLET_VERSION:-}
     user: "65532:65532"
     read_only: true
     cap_drop: [ALL]
@@ -120,6 +127,7 @@ services:
       SENTRY_CLIENT_SECRET: ${SENTRY_CLIENT_SECRET:-}
       SENTRY_APP_SLUG: ${SENTRY_APP_SLUG:-}
       SENTRY_REGION_URLS: ${SENTRY_REGION_URLS:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
       TOKEN_VAULT_KEYS_FILE: ${TOKEN_VAULT_KEYS_FILE:-}
       SYNC_FLOOR_SECS: ${SYNC_FLOOR_SECS:-}
       OPERATOR_ALERT_EMAIL: ${OPERATOR_ALERT_EMAIL:-}
