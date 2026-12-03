@@ -4,7 +4,8 @@
 #
 #   ci        the whole of ci.yml on the tagged commit
 #   mac       signed and notarized: disk image, update, signed feed entry     (after approval)
-#   android   signed APK and bundle                                           (after approval)
+#   android   signed APK and bundle; the bundle to Play internal testing once the repository
+#             variable RELEASE_PLAY is `true`                                 (after approval)
 #   ios       TestFlight, once the repository variable RELEASE_IOS is `true`  (after approval)
 #   publish   the GitHub release, with provenance attestations
 #   feed      the Mac update feed, rebuilt from the releases (feed.yml)
@@ -227,6 +228,23 @@ jobs:
           [ -x "$RUNNER_TEMP/sentry/sentry-cli" ] || scripts/sentry_release.sh install "$RUNNER_TEMP/sentry"
           SENTRY_CLI=$RUNNER_TEMP/sentry/sentry-cli scripts/sentry_release.sh symbols android \
             apps/mobile/androidApp/build/outputs/mapping/release/mapping.txt
+      # Kept on the run first, so that a refusal by Play leaves the bundle to upload by hand.
+      - name: the Play service account
+        if: vars.RELEASE_PLAY == 'true'
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ] || { echo "::error::missing secret PLAY_SERVICE_ACCOUNT_JSON"; exit 1; }
+      - name: send the bundle to Play internal testing
+        if: vars.RELEASE_PLAY == 'true'
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: app.tavren.tracklet
+          releaseFiles: apps/mobile/build/release/*.aab
+          track: internal
+          # "draft" while the app has never been published: Play refuses "completed" then.
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
 
   ios:
     needs: [tag, ci]
