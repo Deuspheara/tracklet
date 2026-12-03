@@ -50,7 +50,8 @@ Tracklet server must send nothing to us.
    `ctl.sh restore --version` still names its own release. `deploy/ship.sh` writes the time to
    `deploy/BUILD` next to `deploy/VERSION`.
 5. **Stacks without uploads.** The image is built with a `server` Cargo profile (`release` with
-   `debug = "line-tables-only"`): the SDK reads function, file and line inside the process.
+   `debug = "line-tables-only"` for our crates, none for dependencies): the SDK reads function,
+   file and line inside the process. Dependencies' frames keep their function names only.
    Release CI never builds the server (it is built on the host, `deploy/ctl.sh`), so debug files
    uploaded from CI would not match; uploading from the host would need a Sentry token there.
    No token, no `sentry-cli` for the server.
@@ -67,6 +68,10 @@ Tracklet server must send nothing to us.
   could still pass. A privacy page, when one exists, lists Sentry (EU region).
 - A process that keeps crashing and restarting gets a fresh throttle each time: the per-key rate
   limit in Sentry (TRK-188) is the guard for that.
-- The image grows by the line tables, and the first build after this change rebuilds every
-  dependency.
+- The image grows from 181 MB to 494 MB (measured 2026-12-04; each binary about 230 MB instead
+  of 70), and the first build after this change rebuilds every dependency. Line tables of every
+  dependency made it 860 MB. Compressing the debug sections (236 MB) was rejected: the reporter
+  unpacks them on the heap at the first report, and a container limited to 128 MB was killed
+  (the worker's limit is 256 MB); uncompressed, a report works under 48 MB. `ctl.sh` keeps one
+  image per version, so old ones need pruning on a small disk.
 - The `telemetry` crate gains a `sentry` feature; the desktop and bench builds leave it off.
