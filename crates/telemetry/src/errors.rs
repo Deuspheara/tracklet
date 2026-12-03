@@ -3,12 +3,15 @@
 //!
 //! Sent: `error!` events and panics, nothing else (no breadcrumbs, spans, sessions, logs or
 //! request data). Every event goes through `before_send`, which first applies the throttle (10
-//! events of one kind and 60 in all per hour, per process) and then `scrub`: it keeps the
-//! message, the exception and the stack, removes request, user, extra, fields and tags, and masks
-//! what could be personal or secret (`mask`; cases in `tests/scrub_cases.json`, shared with the
-//! browser app).
+//! events of one kind and 60 in all per hour, per process) and then `scrub`, the rules of
+//! docs/sentry.md ("What leaves a device"): it keeps the message, the exception and the stack,
+//! removes request, user, extra, breadcrumbs, the server name and all but a few contexts, and masks
+//! what could be personal or secret in texts and tag values (`mask`). One table of cases,
+//! `tests/scrub_cases.json`, holds this filter and the browser app's to the same rules.
+//! The release, environment and commit come from `release` (shared with the apps' builds).
 //!
 //! Owns: `Settings`, `Source`, `init`, `layer`, `send_test`, `scrub`, `mask`, `Throttle`.
+use crate::release::Release;
 use regex::{Captures, Regex};
 use sentry::protocol::{Context, Event, Value};
 use std::borrow::Cow;
@@ -26,33 +29,39 @@ pub const PER_PROCESS: u32 = 60;
 pub const WINDOW: Duration = Duration::from_secs(3600);
 /// Kinds remembered at once; a new kind past this is dropped until a window ends.
 const MAX_KINDS: usize = 256;
-/// The contexts kept: the machine and the place in our code, never the event's fields.
-const KEPT_CONTEXTS: [&str; 5] = ["os", "rust", "device", "trace", LOCATION];
-/// Where the tracing layer puts the event's file and line.
+/// The contexts kept (docs/sentry.md): the machine and the program, never the event's fields.
+/// The Rust SDK names its runtime context `rust`.
+const KEPT_CONTEXTS: [&str; 5] = ["os", "runtime", "rust", "device", "app"];
+/// Where the tracing layer puts the event's file and line: read by `kind`, then removed.
 const LOCATION: &str = "Rust Tracing Location";
-/// Where the tracing layer puts the event's fields; only `error` is kept, masked.
+/// Where the tracing layer puts the event's fields: only `error` is kept, masked, at the end of
+/// the message.
 const FIELDS: &str = "Rust Tracing Fields";
 
 /// The settings, read from the environment like the rest of the server's.
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct Settings {
     /// `SENTRY_DSN`.
     pub dsn: String,
-    /// `SENTRY_ENVIRONMENT`; `production` when unset.
-    pub environment: Option<String>,
-    /// `TRACKLET_BUILD`, the commit's time in Unix seconds (baked into the image).
-    pub build: Option<String>,
-    /// `TRACKLET_COMMIT`, the commit's 12-character hash (baked into the image).
-    pub commit: Option<String>,
+    /// The release, environment and commit (`TRACKLET_BUILD`, `SENTRY_ENVIRONMENT` and
+    /// `TRACKLET_COMMIT`, the first and last baked into the image).
+    pub release: Release,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            dsn: String::new(),
+            release: Release::server(|_| None),
+        }
+    }
 }
 
 /// The DSN stays out of logs.
 impl std::fmt::Debug for Settings {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Settings")
-            .field("environment", &self.environment)
-            .field("build", &self.build)
-            .field("commit", &self.commit)
+            .field("release", &self.release)
             .finish_non_exhaustive()
     }
 }
@@ -67,10 +76,7 @@ impl Settings {
         };
         Some(Settings {
             dsn: var("SENTRY_DSN")?,
-            environment: var("SENTRY_ENVIRONMENT"),
-            // Digits only: it becomes part of the release's name.
-            build: var("TRACKLET_BUILD").filter(|b| b.bytes().all(|c| c.is_ascii_digit())),
-            commit: var("TRACKLET_COMMIT").filter(|c| c != "local"),
+            release: Release::server(var),
         })
     }
 
@@ -86,21 +92,10 @@ impl Settings {
 /// Who is reporting.
 #[derive(Clone, Copy, Debug)]
 pub struct Source {
-    /// The release's surface: `tracklet-<surface>@<version>+<build>`.
-    pub surface: &'static str,
-    /// The process, sent as the server name (never the host's name).
+    /// The process, sent as the `component` tag (the server name, the host's, is never sent).
     pub component: &'static str,
     /// The crates whose frames are ours, for grouping and for the throttle's kind of a panic.
     pub in_app: &'static [&'static str],
-}
-
-/// The release's name: `tracklet-<surface>@<workspace version>+<build>`.
-pub fn release(surface: &str, build: Option<&str>) -> String {
-    let version = env!("CARGO_PKG_VERSION");
-    match build {
-        Some(build) => format!("tracklet-{surface}@{version}+{build}"),
-        None => format!("tracklet-{surface}@{version}"),
-    }
 }
 
 /// Start reporting. Call before the async runtime starts (Sentry's order) and keep the guard
@@ -109,13 +104,12 @@ pub fn release(surface: &str, build: Option<&str>) -> String {
 pub fn init(settings: &Settings, source: Source) -> Option<sentry::ClientInitGuard> {
     let dsn = settings.dsn.parse().ok()?;
     let throttle = Arc::new(Mutex::new(Throttle::default()));
-    let commit = settings.commit.clone();
+    let commit = settings.release.commit.clone();
+    let component = source.component;
     let mut options = sentry::ClientOptions::default();
     options.dsn = Some(dsn);
-    options.release = Some(release(source.surface, settings.build.as_deref()).into());
-    let environment = settings.environment.as_deref().unwrap_or("production");
-    options.environment = Some(environment.to_string().into());
-    options.server_name = Some(source.component.into());
+    options.release = Some(settings.release.name.clone().into());
+    options.environment = Some(settings.release.environment.clone().into());
     options.in_app_include = source.in_app.to_vec();
     options.send_default_pii = false;
     // The stack of the `error!` call: frames hold code only.
@@ -123,12 +117,17 @@ pub fn init(settings: &Settings, source: Source) -> Option<sentry::ClientInitGua
     options.max_breadcrumbs = 0;
     options.before_breadcrumb = Some(Arc::new(|_| None));
     options.auto_session_tracking = false;
-    options.before_send = Some(Arc::new(move |event| {
+    options.before_send = Some(Arc::new(move |mut event| {
+        // A panic while the lock was held must not stop every report after it.
         let allowed = throttle
             .lock()
-            .map(|mut t| t.allow(&kind(&event), Instant::now()))
-            .unwrap_or(false);
-        allowed.then(|| scrub(event, commit.as_deref()))
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .allow(&kind(&event), Instant::now());
+        if !allowed {
+            return None;
+        }
+        event.tags.insert("component".into(), component.into());
+        Some(scrub(event, commit.as_deref()))
     }));
     let guard = sentry::init(options);
     // Around Sentry's panic hook (set by `init`): note where the panic happened, for `kind`.
@@ -235,18 +234,36 @@ impl Throttle {
     }
 }
 
-/// Keep what helps fix the error, remove or mask the rest. `commit` becomes the one tag.
+/// Keep what helps fix the error, remove or mask the rest (docs/sentry.md). `commit` is added as
+/// a tag; the values of the other tags are masked.
 pub fn scrub(mut event: Event<'static>, commit: Option<&str>) -> Event<'static> {
     event.request = None;
     event.user = None;
     event.extra.clear();
     event.modules.clear();
     event.breadcrumbs.values.clear();
+    event.server_name = None;
     event.transaction = None;
     event.culprit = None;
-    event.tags.clear();
+    for value in event.tags.values_mut() {
+        *value = mask(value);
+    }
     if let Some(commit) = commit {
         event.tags.insert("commit".into(), commit.into());
+    }
+    // The `error` field of an `error!` call says what failed: it joins the message.
+    let error = match event.contexts.get(FIELDS) {
+        Some(Context::Other(fields)) => fields
+            .get("error")
+            .and_then(Value::as_str)
+            .map(String::from),
+        _ => None,
+    };
+    if let Some(error) = error {
+        event.message = Some(match event.message.take() {
+            Some(message) => format!("{message}: {error}"),
+            None => error,
+        });
     }
     event.message = event.message.as_deref().map(mask);
     if let Some(entry) = &mut event.logentry {
@@ -258,16 +275,15 @@ pub fn scrub(mut event: Event<'static>, commit: Option<&str>) -> Event<'static> 
             }
         }
     }
-    let error = match event.contexts.get(FIELDS) {
-        Some(Context::Other(fields)) => fields.get("error").and_then(Value::as_str).map(mask),
-        _ => None,
-    };
     event
         .contexts
         .retain(|name, _| KEPT_CONTEXTS.contains(&name.as_str()));
-    if let Some(error) = error {
-        let fields = [("error".to_string(), Value::String(error))].into();
-        event.contexts.insert(FIELDS.into(), Context::Other(fields));
+    match event.contexts.get_mut("device") {
+        Some(Context::Device(device)) => device.name = None,
+        Some(Context::Other(device)) => {
+            device.remove("name");
+        }
+        _ => {}
     }
     for exception in &mut event.exception.values {
         exception.value = exception.value.as_deref().map(mask);
@@ -300,9 +316,8 @@ fn clean_frames(stack: &mut sentry::protocol::Stacktrace) {
 static URL_USERINFO: LazyLock<Regex> =
     LazyLock::new(|| re(r"(?i)\b([a-z][a-z0-9+.\-]*://)[^\s/@:]+:[^\s/@]*@"));
 static URL_QUERY: LazyLock<Regex> =
-    LazyLock::new(|| re(r#"(?i)\b([a-z][a-z0-9+.\-]*://[^\s?#"'<>]*)\?[^\s#"'<>]*"#));
-static BEARER: LazyLock<Regex> =
-    LazyLock::new(|| re(r"(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=\-]{8,}"));
+    LazyLock::new(|| re(r#"(?i)\b([a-z][a-z0-9+.\-]*://[^\s?#"'<>]*)[?#][^\s"'<>]*"#));
+static BEARER: LazyLock<Regex> = LazyLock::new(|| re(r"(?i)\b(bearer|basic)\s+\S+"));
 static SECRET_VALUE: LazyLock<Regex> = LazyLock::new(|| {
     re(
         r#"(?i)\b([a-z_\-]*(?:token|secret|password|passwd|pwd|apikey|api_key|key|signature|sig|code|auth|authorization|credential|session|cookie)s?)=[^\s&,;"'<>)]+"#,
@@ -310,9 +325,12 @@ static SECRET_VALUE: LazyLock<Regex> = LazyLock::new(|| {
 });
 static KNOWN_TOKEN: LazyLock<Regex> = LazyLock::new(|| {
     re(concat!(
-        r"\b(?:gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|glpat-[A-Za-z0-9_\-]{16,}",
+        // Tracklet's own: `tl…_`, agents, personal keys, invitations, sign-in mails, Slack and
+        // GitHub connections.
+        r"\b(?:(?:tl[a-z]*|agt|pat|inv|ml|slk|ghc)_[A-Za-z0-9_\-]{16,}",
+        r"|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|glpat-[A-Za-z0-9_\-]{16,}",
         r"|xox[abeprs]-[A-Za-z0-9\-]{8,}|sntry[su]_[A-Za-z0-9+/=_\-]{16,}|sk-ant-[A-Za-z0-9_\-]{16,}",
-        r"|eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]*)",
+        r"|eyJ[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+)",
     ))
 });
 static EMAIL: LazyLock<Regex> =
@@ -322,50 +340,111 @@ static IPV6: LazyLock<Regex> =
     LazyLock::new(|| re(r"\b(?:[0-9A-Fa-f]{1,4}:){3,7}[0-9A-Fa-f]{1,4}\b"));
 static PG_DETAIL: LazyLock<Regex> = LazyLock::new(|| re(r"\(([^()\n]*)\)=\([^()\n]*\)"));
 static DOUBLE_QUOTED: LazyLock<Regex> = LazyLock::new(|| re(r#""[^"\n]+""#));
-static SINGLE_QUOTED: LazyLock<Regex> = LazyLock::new(|| re(r"(^|[^A-Za-z0-9])'[^'\n]+'"));
-static LONG_RUN: LazyLock<Regex> = LazyLock::new(|| re(r"[A-Za-z0-9_\-]{24,}"));
+static CURLY_DOUBLE: LazyLock<Regex> = LazyLock::new(|| re("\u{201c}[^\u{201d}\n]+\u{201d}"));
+static GUILLEMETS: LazyLock<Regex> = LazyLock::new(|| re("\u{ab}[^\u{bb}\n]+\u{bb}"));
+// The closing ’ is also the apostrophe: one followed by a letter (don’t) is inside the text.
+static CURLY_SINGLE: LazyLock<Regex> =
+    LazyLock::new(|| re("\u{2018}(?:[^\u{2019}\n]|\u{2019}[\\p{L}\\p{N}])+\u{2019}"));
+static LONG_RUN: LazyLock<Regex> = LazyLock::new(|| re(r"[A-Za-z0-9+/=_\-]{32,}"));
 static UUID: LazyLock<Regex> = LazyLock::new(|| {
-    re(r"^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$")
+    re(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}")
 });
 
 fn re(pattern: &str) -> Regex {
     Regex::new(pattern).expect("a valid pattern")
 }
 
-/// Mask what could be personal or secret in a text, in this order: a URL's password and query,
-/// `Bearer`/`Basic` credentials, `name=value` secrets, known token shapes, email and IP
-/// addresses, Postgres key details, quoted text (often what a person typed), then long
-/// random-looking strings with letters and digits (Tracklet's tokens; UUIDs stay, as ids).
+/// Mask what could be personal or secret in a text (docs/sentry.md, "Masked"), in this order: a
+/// URL's credentials, query and fragment, `Bearer`/`Basic` credentials, `name=value` secrets,
+/// known token shapes, email and IP addresses, Postgres key details, quoted text (often what a
+/// person typed), then runs of 32 or more hex or base64 characters with a digit. UUIDs stay, as
+/// ids; text between backticks stays, as names from the code.
 pub fn mask(text: &str) -> String {
-    let t = URL_USERINFO.replace_all(text, "${1}[redacted]@");
-    let t = URL_QUERY.replace_all(&t, "${1}?[redacted]");
+    let t = URL_USERINFO.replace_all(text, "${1}[secret]@");
+    let t = URL_QUERY.replace_all(&t, "${1}?[query]");
     let t = BEARER.replace_all(&t, "${1} [token]");
     let t = SECRET_VALUE.replace_all(&t, "${1}=[token]");
     let t = KNOWN_TOKEN.replace_all(&t, "[token]");
     let t = EMAIL.replace_all(&t, "[email]");
     let t = IPV4.replace_all(&t, "[ip]");
     let t = IPV6.replace_all(&t, "[ip]");
-    let t = PG_DETAIL.replace_all(&t, "(${1})=([redacted])");
-    let t = DOUBLE_QUOTED.replace_all(&t, "\"[redacted]\"");
-    let t = SINGLE_QUOTED.replace_all(&t, "${1}'[redacted]'");
-    let t = LONG_RUN.replace_all(&t, |c: &Captures| {
-        let run = &c[0];
-        let letters = run.bytes().any(|b| b.is_ascii_alphabetic());
-        let digits = run.bytes().any(|b| b.is_ascii_digit());
-        if UUID.is_match(run) || !(letters && digits) {
-            Cow::Owned(run.to_string())
-        } else {
-            Cow::Borrowed("[token]")
-        }
-    });
+    let t = PG_DETAIL.replace_all(&t, "(${1})=([text])");
+    let t = DOUBLE_QUOTED.replace_all(&t, "\"[text]\"");
+    let t = CURLY_DOUBLE.replace_all(&t, "\u{201c}[text]\u{201d}");
+    let t = GUILLEMETS.replace_all(&t, "\u{ab}[text]\u{bb}");
+    let t = CURLY_SINGLE.replace_all(&t, "\u{2018}[text]\u{2019}");
+    let t = single_quoted(&t);
+    let t = LONG_RUN.replace_all(&t, |c: &Captures| long_run(&c[0]));
     t.into_owned()
+}
+
+/// `'…'` on one line whose quotes do not touch a letter or digit outside: an apostrophe inside a
+/// word (can't) is not a quote.
+fn single_quoted(text: &str) -> Cow<'_, str> {
+    let word = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
+    let mut out = String::new();
+    let mut done = 0;
+    let mut from = 0;
+    while let Some(open) = text[from..].find('\'').map(|i| from + i) {
+        from = open + 1;
+        if word(text[..open].chars().next_back()) {
+            continue;
+        }
+        // The first quote after it that ends a word, on the same line.
+        let rest = &text[open + 1..];
+        let line = rest.find('\n').map_or(rest, |end| &rest[..end]);
+        let close = line
+            .match_indices('\'')
+            .map(|(i, _)| open + 1 + i)
+            .find(|&i| i > open + 1 && !word(text[i + 1..].chars().next()));
+        if let Some(close) = close {
+            out.push_str(&text[done..open]);
+            out.push_str("'[text]'");
+            done = close + 1;
+            from = close + 1;
+        }
+    }
+    if done == 0 {
+        return Cow::Borrowed(text);
+    }
+    out.push_str(&text[done..]);
+    Cow::Owned(out)
+}
+
+/// A run of hex or base64 characters: each piece between UUIDs, less the separators at its ends
+/// (`/`, `-`, `_`), is a secret when it is 32 or more characters with a digit (a run without one
+/// is a name from the code).
+fn long_run(run: &str) -> String {
+    let mut out = String::with_capacity(run.len());
+    let mut at = 0;
+    for uuid in UUID.find_iter(run) {
+        push_piece(&mut out, &run[at..uuid.start()]);
+        out.push_str(uuid.as_str());
+        at = uuid.end();
+    }
+    push_piece(&mut out, &run[at..]);
+    out
+}
+
+fn push_piece(out: &mut String, piece: &str) {
+    let separator = |c: char| matches!(c, '/' | '-' | '_');
+    let core = piece.trim_matches(separator);
+    if core.len() >= 32 && core.bytes().any(|b| b.is_ascii_digit()) {
+        let start = piece.len() - piece.trim_start_matches(separator).len();
+        out.push_str(&piece[..start]);
+        out.push_str("[secret]");
+        out.push_str(&piece[start + core.len()..]);
+    } else {
+        out.push_str(piece);
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use sentry::protocol::{
-        Breadcrumb, Exception, Frame, LogEntry, Map, Mechanism, Request, Stacktrace, User,
+        Breadcrumb, DeviceContext, Exception, Frame, LogEntry, Map, Mechanism, Request, Stacktrace,
+        User,
     };
 
     fn location(file: &str, line: u64) -> Context {
@@ -375,7 +454,7 @@ mod tests {
     }
 
     #[test]
-    fn scrub_removes_request_user_extra_fields_and_tags() {
+    fn scrub_removes_request_user_extra_and_masks_the_rest() {
         let mut event = Event {
             message: Some("sync of ada@example.com failed".into()),
             logentry: Some(LogEntry {
@@ -390,12 +469,14 @@ mod tests {
                 email: Some("ada@example.com".into()),
                 ..Default::default()
             }),
-            server_name: Some("server".into()),
+            server_name: Some("host-1".into()),
             ..Default::default()
         };
         event.extra.insert("body".into(), "secret".into());
         event.modules.insert("serde".into(), "1".into());
-        event.tags.insert("route".into(), "/x".into());
+        event
+            .tags
+            .insert("route".into(), "/x?email=ada@example.com".into());
         event.breadcrumbs.values.push(Breadcrumb::default());
         event
             .contexts
@@ -413,6 +494,14 @@ mod tests {
         event
             .contexts
             .insert("app".into(), Context::Other(Map::new()));
+        event.contexts.insert(
+            "device".into(),
+            Context::Device(Box::new(DeviceContext {
+                name: Some("Ada's laptop".into()),
+                arch: Some("arm64".into()),
+                ..Default::default()
+            })),
+        );
         event.exception.values.push(Exception {
             ty: "panic".into(),
             value: Some("index out of range for \"Hello world\"".into()),
@@ -431,33 +520,36 @@ mod tests {
         let event = scrub(event, Some("f8da4873c9a7"));
         assert!(event.request.is_none());
         assert!(event.user.is_none());
+        assert!(event.server_name.is_none());
         assert!(event.extra.is_empty());
         assert!(event.modules.is_empty());
         assert!(event.breadcrumbs.values.is_empty());
         assert_eq!(
             event.tags,
-            [("commit".to_string(), "f8da4873c9a7".to_string())].into()
+            [
+                ("commit".to_string(), "f8da4873c9a7".to_string()),
+                ("route".to_string(), "/x?email=[email]".to_string()),
+            ]
+            .into()
         );
-        assert_eq!(event.message.as_deref(), Some("sync of [email] failed"));
+        assert_eq!(
+            event.message.as_deref(),
+            Some("sync of [email] failed: no user '[text]' with [email]")
+        );
         let entry = event.logentry.unwrap();
         assert_eq!(entry.message, "token=[token] for [email]");
         assert_eq!(entry.params, vec![Value::from("[email]"), Value::from(3)]);
         let names: Vec<&str> = event.contexts.keys().map(String::as_str).collect();
-        assert_eq!(names, [FIELDS, LOCATION]);
-        let Some(Context::Other(fields)) = event.contexts.get(FIELDS) else {
-            panic!("fields kept")
+        assert_eq!(names, ["app", "device"]);
+        let Some(Context::Device(device)) = event.contexts.get("device") else {
+            panic!("device kept")
         };
-        assert_eq!(
-            fields,
-            &Map::from([(
-                "error".to_string(),
-                Value::from("no user '[redacted]' with [email]")
-            )])
-        );
+        assert!(device.name.is_none());
+        assert_eq!(device.arch.as_deref(), Some("arm64"));
         let exception = &event.exception.values[0];
         assert_eq!(
             exception.value.as_deref(),
-            Some("index out of range for \"[redacted]\"")
+            Some("index out of range for \"[text]\"")
         );
         let frame = &exception.stacktrace.as_ref().unwrap().frames[0];
         assert!(frame.vars.is_empty() && frame.context_line.is_none());
@@ -469,10 +561,49 @@ mod tests {
     }
 
     #[test]
-    fn scrub_without_commit_has_no_tags() {
+    fn scrub_without_commit_adds_no_tag() {
         let mut event = Event::default();
         event.tags.insert("a".into(), "b".into());
-        assert!(scrub(event, None).tags.is_empty());
+        assert_eq!(
+            scrub(event, None).tags,
+            [("a".to_string(), "b".to_string())].into()
+        );
+    }
+
+    #[test]
+    fn the_error_field_alone_becomes_the_message() {
+        let mut event = Event::default();
+        event.contexts.insert(
+            FIELDS.into(),
+            Context::Other([("error".into(), "pool timed out".into())].into()),
+        );
+        assert_eq!(
+            scrub(event, None).message.as_deref(),
+            Some("pool timed out")
+        );
+    }
+
+    #[test]
+    fn mask_keeps_uuids_and_apostrophes() {
+        let id = "0b6e3c1a-5d2f-4c8e-9a71-3f2d4e5b6c7d";
+        assert_eq!(
+            mask(&format!("issue {id} gone")),
+            format!("issue {id} gone")
+        );
+        assert_eq!(
+            mask(&format!("/w/{id}/a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8")),
+            format!("/w/{id}/[secret]")
+        );
+        assert_eq!(mask("don't 'x' it's"), "don't '[text]' it's");
+        assert_eq!(mask("'a' 'b'"), "'[text]' '[text]'");
+        assert_eq!(
+            mask("\u{2018}don\u{2019}t do\u{2019} isn\u{2019}t"),
+            "\u{2018}[text]\u{2019} isn\u{2019}t"
+        );
+        assert_eq!(
+            mask("ExtremelyLongTypeNameWithoutAnyDigitsInIt"),
+            "ExtremelyLongTypeNameWithoutAnyDigitsInIt"
+        );
     }
 
     #[test]
@@ -544,8 +675,10 @@ mod tests {
         })
         .unwrap();
         assert!(s.check().is_ok());
-        assert_eq!(s.build.as_deref(), Some("1796332537"));
-        assert!(s.commit.is_none() && s.environment.is_none());
+        let v = env!("CARGO_PKG_VERSION");
+        assert_eq!(s.release.name, format!("tracklet-server@{v}+1796332537"));
+        assert_eq!(s.release.environment, "production");
+        assert!(s.release.commit.is_none(), "not a commit");
         assert!(
             !format!("{s:?}").contains("key@"),
             "the DSN stays out of logs"
@@ -555,22 +688,5 @@ mod tests {
             ..Default::default()
         };
         assert!(bad.check().is_err());
-        let odd = Settings::read(|k| match k {
-            "SENTRY_DSN" => Some("x".into()),
-            "TRACKLET_BUILD" => Some("12a".into()),
-            _ => None,
-        })
-        .unwrap();
-        assert!(odd.build.is_none(), "digits only");
-    }
-
-    #[test]
-    fn release_names_surface_version_and_build() {
-        let v = env!("CARGO_PKG_VERSION");
-        assert_eq!(
-            release("server", Some("1796332537")),
-            format!("tracklet-server@{v}+1796332537")
-        );
-        assert_eq!(release("server", None), format!("tracklet-server@{v}"));
     }
 }

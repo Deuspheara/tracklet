@@ -50,7 +50,6 @@ pub fn request_done<B>(response: &Response<B>, _: Duration, span: &Span) {
 /// `tracklet-server`, for both; the crates whose frames are ours.
 pub fn report_source(component: &'static str) -> errors::Source {
     errors::Source {
-        surface: "server",
         component,
         in_app: &[
             "server",

@@ -29,22 +29,23 @@ Tracklet server must send nothing to us.
      panic's file and line (noted by a hook around Sentry's: inlined stack frames lose their
      crate's name), or else the event's type.
    - Removed: `request`, `user`, `extra`, `modules`, breadcrumbs, `transaction`, `culprit`,
-     every tag (then `commit` is added), every context but `os`, `rust`, `device`, `trace` and
-     the tracing location (our file and line), the event's tracing fields except `error`, and
-     frames' variables and source lines.
-   - Masked, in the message, the log entry, exception values and the `error` field
-     (`errors::mask`): a URL's password and query, `Bearer`/`Basic` credentials, `name=value`
-     secrets (token, secret, password, key, code, signature, …), known token shapes (GitHub,
-     GitLab, Slack, Sentry, Anthropic, JWT), email and IP addresses, Postgres
-     `Key (column)=(value)` details, quoted text (`"…"`, `'…'`: usually what a person typed),
-     then any run of 24 or more letters, digits, `_` or `-` with both letters and digits
-     (Tracklet's own tokens). UUIDs stay: they are ids, and needed to find the record. The
-     event is masked, never dropped, so the error is still seen.
+     the server name, every context but `os`, `runtime`/`rust`, `device` (without its name) and
+     `app`, the event's tracing fields (the `error` field is first added to the message:
+     `<message>: <error>`), and frames' variables and source lines. Tags stay with masked
+     values; `commit` and `component` (`server` or `worker`) are added.
+   - Masked, in the message, the log entry, exception values and tag values (`errors::mask`),
+     the rules and placeholders of docs/sentry.md ("Masked"), the same in every surface: a URL's
+     credentials, query and fragment, `Bearer`/`Basic` credentials, `name=value` secrets,
+     Tracklet's own and providers' token shapes, JWTs, email and IP addresses, Postgres
+     `Key (column)=(value)` details, quoted text (usually what a person typed), then any run of
+     32 or more hex or base64 characters with a digit. UUIDs stay: they are ids, and needed to
+     find the record. The event is masked, never dropped, so the error is still seen.
    - The masking cases are one file, `crates/telemetry/tests/scrub_cases.json`, read by the Rust
      tests and by the browser app's, so the two filters agree.
 4. **Names.** Release `tracklet-server@<workspace version>+<commit time in Unix seconds>`, the
-   same build number the apps use; tag `commit` with the 12-character hash; server name `server`
-   or `worker` (never the host's name); environment `SENTRY_ENVIRONMENT`, default `production`
+   same build number the apps use (`telemetry::release`, shared with the apps' builds); tag
+   `commit` with the 12-character hash; tag `component`, `server` or `worker` (the server name,
+   the host's, is never sent); environment `SENTRY_ENVIRONMENT`, default `production`
    (production stays `production` even on a beta version). `deploy/ctl.sh` passes the commit's
    time and hash as build arguments, so they are baked into the image and an image restored by
    `ctl.sh restore --version` still names its own release. `deploy/ship.sh` writes the time to

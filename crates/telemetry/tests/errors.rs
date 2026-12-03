@@ -1,23 +1,65 @@
 //! Error reports end to end: the cases shared with the browser app (`scrub_cases.json`), and
 //! what actually leaves the process, read by a stand-in for Sentry's ingest endpoint.
+use serde_json::Value;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
 use telemetry::errors::{self, PER_KIND, Settings, Source};
+use telemetry::release::Release;
 use tracing_subscriber::layer::SubscriberExt;
 
+/// Keys the SDK's event always has, whatever went in: left out of the comparison.
+const ADDED_BY_THE_SDK: [&str; 4] = ["event_id", "timestamp", "level", "platform"];
+
+/// What `scrub` returns, as JSON, without what the SDK adds on its own (those keys when the case
+/// did not give them, and the `type` of typed contexts) and with the level it leaves out.
+fn normalized(mut out: Value, given: &Value) -> Value {
+    if let Value::Object(map) = &mut out {
+        for key in ADDED_BY_THE_SDK {
+            if given.get(key).is_none() {
+                map.remove(key);
+            }
+        }
+        // `error` is the default level, which the SDK leaves out.
+        if given.get("level").is_some() {
+            map.entry("level").or_insert_with(|| "error".into());
+        }
+        if let Some(Value::Object(contexts)) = map.get_mut("contexts") {
+            for context in contexts.values_mut() {
+                if let Value::Object(c) = context {
+                    c.remove("type");
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The expected event without `logentry.formatted`, which the Rust SDK does not have (it sends
+/// `message` and `params`).
+fn without_formatted(mut event: Value) -> Value {
+    if let Some(Value::Object(entry)) = event.get_mut("logentry") {
+        entry.remove("formatted");
+    }
+    event
+}
+
 #[test]
-fn masking_follows_the_shared_cases() {
-    let cases: serde_json::Value =
-        serde_json::from_str(include_str!("scrub_cases.json")).expect("valid JSON");
+fn scrubbing_follows_the_shared_cases() {
+    let cases: Value = serde_json::from_str(include_str!("scrub_cases.json")).expect("valid JSON");
     let cases = cases["cases"].as_array().expect("a list of cases");
-    assert!(cases.len() >= 20);
+    assert!(cases.len() >= 30);
     let mut wrong = Vec::new();
     for case in cases {
-        let (name, input, output) = (&case["name"], &case["input"], &case["output"]);
-        let got = errors::mask(input.as_str().expect("input"));
-        if got != output.as_str().expect("output") {
-            wrong.push(format!("{name}: got {got:?}, want {output}"));
+        let name = &case["name"];
+        let given = without_formatted(case["event"].clone());
+        let event: sentry::protocol::Event<'static> =
+            serde_json::from_value(given.clone()).expect("an event");
+        let out = serde_json::to_value(errors::scrub(event, None)).expect("JSON");
+        let got = normalized(out, &given);
+        let want = without_formatted(case["expected"].clone());
+        if got != want {
+            wrong.push(format!("{name}:\n  got  {got}\n  want {want}"));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
@@ -73,12 +115,13 @@ fn only_errors_and_panics_leave_and_they_are_scrubbed() {
     let (port, bodies) = fake_ingest();
     let settings = Settings {
         dsn: format!("http://public@127.0.0.1:{port}/1"),
-        environment: None,
-        build: Some("1796332537".into()),
-        commit: Some("f8da4873c9a7".into()),
+        release: Release::server(|name| match name {
+            "TRACKLET_BUILD" => Some("1796332537".into()),
+            "TRACKLET_COMMIT" => Some("f8da4873c9a7".into()),
+            _ => None,
+        }),
     };
     let source = Source {
-        surface: "server",
         component: "worker",
         in_app: &["errors"],
     };
@@ -136,12 +179,14 @@ fn only_errors_and_panics_leave_and_they_are_scrubbed() {
     let sync = event("sync failed");
     assert_eq!(
         sync["message"],
-        "sync failed with [token] for \"[redacted]\""
+        "sync failed with [token] for \"[text]\": no account for [email]"
     );
-    let fields = &sync["contexts"]["Rust Tracing Fields"];
-    assert_eq!(fields["error"], "no account for [email]");
-    assert!(fields.get("title").is_none(), "only the error field stays");
-    assert_eq!(sync["server_name"], "worker");
+    assert!(sync["contexts"].get("Rust Tracing Fields").is_none());
+    assert!(sync["contexts"].get("Rust Tracing Location").is_none());
+    assert!(
+        sync.get("server_name").is_none(),
+        "the host's name stays home"
+    );
     assert_eq!(sync["environment"], "production");
     assert_eq!(
         sync["release"],
@@ -149,7 +194,7 @@ fn only_errors_and_panics_leave_and_they_are_scrubbed() {
     );
     assert_eq!(
         sync["tags"],
-        serde_json::json!({ "commit": "f8da4873c9a7" })
+        serde_json::json!({ "commit": "f8da4873c9a7", "component": "worker" })
     );
     // `error` is the default level, left out of the event.
     assert!(sync["level"].is_null() || sync["level"] == "error");
@@ -157,7 +202,7 @@ fn only_errors_and_panics_leave_and_they_are_scrubbed() {
     let exception = &panic["exception"]["values"][0];
     assert_eq!(
         exception["value"],
-        "could not parse \"[redacted]\" sent by [email]"
+        "could not parse \"[text]\" sent by [email]"
     );
     assert!(exception["stacktrace"]["frames"].as_array().is_some());
 }
