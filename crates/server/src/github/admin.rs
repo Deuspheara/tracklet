@@ -131,13 +131,24 @@ pub(super) async fn teams_with_rules(st: &AppState, ws: Uuid) -> ApiResult<Vec<J
 }
 
 /// Whether the workspace has a way in from GitHub: the webhook, or a connection of the app.
+/// The connectors whose links move issues by these rules: GitHub's and GitLab's (ADR 0031).
+fn code_link_providers(st: &AppState) -> Vec<String> {
+    st.integrations
+        .connectors
+        .iter()
+        .filter(|(_, e)| e.applier == crate::integrations::Applier::CodeLinks)
+        .map(|(id, _)| id.clone())
+        .collect()
+}
+
+/// Whether the workspace has anything these rules serve: the webhook, or a code connection.
 async fn reachable(st: &AppState, ws: Uuid) -> ApiResult<bool> {
     Ok(sqlx::query_scalar!(
         r#"SELECT EXISTS(SELECT 1 FROM github_integrations WHERE workspace_id = $1)
                OR EXISTS(SELECT 1 FROM connections
-                         WHERE workspace_id = $1 AND provider = $2) AS "yes!""#,
+                         WHERE workspace_id = $1 AND provider = ANY($2)) AS "yes!""#,
         ws,
-        connectors::Provider::Github.name()
+        &code_link_providers(st)
     )
     .fetch_one(&st.pg)
     .await?)
@@ -348,9 +359,10 @@ async fn set_team(
     .execute(&st.pg)
     .await?;
     if newly {
-        // The app's connections look again at what is open: the team's issues were passed by.
-        let github = connectors::Provider::Github;
-        crate::integrations::sync::read_again(&st, ws, github.name()).await?;
+        // Code connections look again at what is open: the team's issues were passed by.
+        for provider in code_link_providers(&st) {
+            crate::integrations::sync::read_again(&st, ws, &provider).await?;
+        }
     }
     Ok(Json(json!({
         "id": team, "enabled": enabled,

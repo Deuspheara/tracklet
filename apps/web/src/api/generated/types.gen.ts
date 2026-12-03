@@ -146,6 +146,10 @@ export type CodeLink = {
      * The pull request's number; 0 for a branch or a commit.
      */
     number: number;
+    /**
+     * Where it is: `github`, `gitlab`.
+     */
+    provider: string;
     reference: string;
     /**
      * `owner/name`.

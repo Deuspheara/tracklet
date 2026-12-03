@@ -84,6 +84,8 @@ impl Facts {
         }
         for (model, flag) in [
             (ModelKind::GitLink, LINK_GITHUB),
+            // GitLab's merge requests count as pull requests.
+            (ModelKind::ExternalLink, LINK_GITHUB),
             (ModelKind::Attachment, LINK_FILE),
         ] {
             for r in pool.all(model) {

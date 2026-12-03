@@ -28,6 +28,7 @@ pub(super) fn never_changes(kind: ModelKind, field: &str) -> bool {
         | K::IssueTriage
         | K::Reaction => field == "issue_id",
         K::GitLink => matches!(field, "issue_id" | "source_id" | "kind"),
+        K::ExternalLink => matches!(field, "issue_id" | "source_id" | "kind" | "provider"),
         // Server-generated: a recipient only marks it read.
         K::Notification => field != "read_at",
         // `user_id` decides who sees these rows; handing one over would plant it on someone.
@@ -71,7 +72,7 @@ impl Work<'_> {
         self.p.system
             && model == ModelKind::IssueHistory
             && field == "actor_id"
-            && id == github_actor_id(self.ws)
+            && is_connector_actor(self.ws, id)
     }
 
     /// Check the references of a row about to be written. `fields` is the whole new row, `old`
@@ -124,6 +125,7 @@ impl Work<'_> {
             | ModelKind::IssueMilestone
             | ModelKind::Reaction
             | ModelKind::GitLink
+            | ModelKind::ExternalLink
             | ModelKind::IssueActivity
             | ModelKind::IssueTrash
             | ModelKind::IssueTriage

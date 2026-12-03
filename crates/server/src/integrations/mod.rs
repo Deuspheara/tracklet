@@ -1,13 +1,14 @@
 //! Connections to outside products: connecting them, receiving their webhooks, handing the work
 //! to Temporal, and applying what changed. Every connector is found in one registry by its id
 //! (ADR 0030); routes take the connector from the address.
-//! Everything works without Temporal and without a GitHub App: connections are then off, and the
-//! rest of the server is as before.
+//! Everything works without Temporal, a GitHub App or GitLab's settings: connections are then off,
+//! and the rest of the server is as before. Tokens of OAuth connectors are kept in the vault
+//! (`crate::vault`, ADR 0031).
 //!
-//! Owns: `Integrations`, `Entry`, `Applier`, `routes`, `webhook_routes`, `admin_routes`,
+//! Owns: `Integrations`, `Entry`, `Applier`, `release`, `routes`, `webhook_routes`, `admin_routes`,
 //! `browser_routes`, `SyncTimes`. Tables: `connections`, `connection_streams`, `connect_states`,
 //! `connector_events`, `workflow_outbox`, `sync_dead_letters`, `service_heartbeats`,
-//! `operator_alerts`, `team_resources`.
+//! `operator_alerts`, `team_resources`, `connector_tokens` (through `vault`).
 //! Parts: `contract` (what server and worker agree on), `connect` (settings and the connect
 //! flow), `listing` (the list of connectors), `resources` (each team's choice), `webhook`,
 //! `outbox` (to Temporal), `sync` (applying), `schedule` (how often), `alerts` (telling the
@@ -23,6 +24,7 @@ mod schedule;
 pub mod sync;
 mod webhook;
 
+pub use connect::{allow, release};
 pub use schedule::{Facts, Health, SyncTimes};
 
 use crate::config::Config;
@@ -30,13 +32,14 @@ use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
 use axum::Router;
 use axum::http::StatusCode;
-use connectors::{Provider, Registered, github::GitHubApp, standin::StandIn};
+use connectors::{Provider, Registered, github::GitHubApp, gitlab::GitLab, standin::StandIn};
 use std::collections::BTreeMap;
 
 /// How the server applies what a connector reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Applier {
-    /// Pull requests and pushes become code links that move issues (`crate::github`).
+    /// Pull requests (merge requests) and pushes become code links that move issues, by the
+    /// workspace's code-review rules (`crate::github`): GitHub and GitLab.
     CodeLinks,
     /// Nothing is applied: the connector's streams are only listed.
     ListOnly,
@@ -53,11 +56,17 @@ pub struct Integrations {
     /// By id, in the order the screens list them.
     pub connectors: BTreeMap<String, Entry>,
     pub temporal: Option<outbox::Temporal>,
+    /// Where tokens are kept, when the server has the vault's keys (ADR 0031).
+    pub vault: Option<std::sync::Arc<crate::vault::Vault>>,
 }
 
 impl Integrations {
-    /// Fails when the GitHub App's key cannot be read.
-    pub fn new(cfg: &Config) -> anyhow::Result<Self> {
+    /// Fails when the GitHub App's key or GitLab's address cannot be read.
+    pub fn new(cfg: &Config, pg: sqlx::PgPool) -> anyhow::Result<Self> {
+        let vault = cfg
+            .vault_keys
+            .clone()
+            .map(|keys| std::sync::Arc::new(crate::vault::Vault::new(pg, keys)));
         let github = match &cfg.github_app {
             Some(settings) => {
                 let app = GitHubApp::new(settings.clone())
@@ -73,6 +82,27 @@ impl Integrations {
             connectors.insert(id, Entry { connector, applier });
         };
         add(github, Applier::CodeLinks);
+        let gitlab = match (&cfg.gitlab, &vault, &cfg.secret_key) {
+            (Some(g), Some(vault), Some(key)) => {
+                let id = Provider::Gitlab;
+                let hooks = cfg.webhook_public_url.as_deref().unwrap_or(&cfg.public_url);
+                let settings = connectors::gitlab::Settings {
+                    url: g.url.clone(),
+                    client_id: g.client_id.clone(),
+                    client_secret: connectors::Secret::new(g.client_secret.clone()),
+                    callback: format!("{}/api/web/integrations/{id}/callback", cfg.public_url),
+                    hook_url: format!("{hooks}/webhooks/connectors/{id}"),
+                    hook_key: connectors::Secret::new(key.clone()),
+                    unsigned_hooks: g.unsigned_hooks,
+                };
+                let store: std::sync::Arc<dyn connectors::TokenStore> = vault.clone();
+                let gitlab =
+                    GitLab::new(settings, store).map_err(|e| anyhow::anyhow!("GITLAB_URL: {e}"))?;
+                connectors::gitlab::registered(gitlab)
+            }
+            _ => Registered::bare(connectors::gitlab::description()),
+        };
+        add(gitlab, Applier::CodeLinks);
         if cfg.stand_in {
             let id = Provider::StandIn;
             let callback = format!("{}/api/web/integrations/{id}/callback", cfg.public_url);
@@ -81,6 +111,7 @@ impl Integrations {
         Ok(Self {
             connectors,
             temporal: cfg.temporal.as_ref().map(outbox::Temporal::new),
+            vault,
         })
     }
 

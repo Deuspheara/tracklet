@@ -3,10 +3,15 @@
 //! browser brings back is checked with the provider before anything is kept. Any registered
 //! connector, named in the address; `github` keeps the addresses and answers it always had.
 //!
+//! Connectors that sign in with OAuth hand over tokens: they go to the vault in the transaction
+//! that keeps the connection (ADR 0031), and each flow has its own PKCE verifier, kept with its
+//! state.
+//!
 //! Owns: `GET /workspaces/{id}/integrations/{provider}`, `POST .../connect`,
 //! `POST .../{connection}/sync`, `DELETE .../{connection}`,
-//! `GET /api/web/integrations/{provider}/callback`. Tables: `connections`, `connect_states`.
-//! Not allowed: keeping anything the browser claims, or a person's token.
+//! `GET /api/web/integrations/{provider}/callback`, `release`. Tables: `connections`,
+//! `connect_states`, `connector_tokens` (through `vault`).
+//! Not allowed: keeping anything the browser claims, or a token anywhere but the vault.
 use super::contract::sync;
 use super::outbox::enqueue_sync;
 use super::schedule::{Facts, Health};
@@ -20,7 +25,7 @@ use axum::{
     response::{IntoResponse, Redirect, Response},
     routing::{delete, get, post},
 };
-use connectors::{Connect, ConnectionRef, ConnectorError, Provider, Returned};
+use connectors::{Connect, ConnectReturn, ConnectionRef, ConnectorError, Provider, Returned};
 use serde_json::{Value as J, json};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -53,7 +58,7 @@ pub fn browser_routes() -> Router<AppState> {
 }
 
 /// A person who administers the workspace: tokens made for scripts and agents may not.
-pub(super) async fn allow(st: &AppState, a: &Authed, ws: Uuid, write: bool) -> ApiResult<()> {
+pub async fn allow(st: &AppState, a: &Authed, ws: Uuid, write: bool) -> ApiResult<()> {
     require_admin(st, a, ws, write).await?;
     if a.is_api_token() {
         return Err(ApiError::forbidden("sign in to manage connections"));
@@ -92,6 +97,7 @@ async fn status(
                   (extract(epoch FROM changed_at) * 1000)::bigint AS "changed?",
                   (extract(epoch FROM synced_at) * 1000)::bigint AS "synced?",
                   (extract(epoch FROM next_sync_at) * 1000)::bigint AS "next?",
+                  EXISTS (SELECT 1 FROM connector_tokens t WHERE t.connection_id = c.id) AS "tokens!",
                   ARRAY(SELECT stream FROM connection_streams s
                         WHERE s.connection_id = c.id ORDER BY stream) AS "repositories!"
            FROM connections c
@@ -140,6 +146,7 @@ async fn status(
                 "changed_at": c.changed,
                 "problem": c.problem,
                 "repositories": c.repositories,
+                "tokens": c.tokens,
             })
         })
         .collect();
@@ -176,21 +183,26 @@ async fn begin(
     let entry = st.integrations.find(&provider)?;
     let connect = connecting(entry)?;
     let state = new_token("ghc");
+    // 32 random bytes, written as PKCE asks (43 characters).
+    let verifier = new_token("v").split_off(2);
     sqlx::query!("DELETE FROM connect_states WHERE expires_at < now()")
         .execute(&st.pg)
         .await?;
     sqlx::query!(
-        "INSERT INTO connect_states (state_hash, workspace_id, account_id, provider, expires_at)
-         VALUES ($1, $2, $3, $5, now() + make_interval(mins => $4))",
+        "INSERT INTO connect_states (state_hash, workspace_id, account_id, provider, expires_at, verifier)
+         VALUES ($1, $2, $3, $5, now() + make_interval(mins => $4), $6)",
         hash_token(&state),
         ws,
         a.account_id,
         STATE_MINUTES,
-        provider
+        provider,
+        verifier
     )
     .execute(&st.pg)
     .await?;
-    let url = connect.begin_connect(&state).map_err(ApiError::internal)?;
+    let url = connect
+        .begin_connect(&state, &verifier)
+        .map_err(ApiError::internal)?;
     Ok(Json(json!({ "url": url })))
 }
 
@@ -230,7 +242,7 @@ async fn callback(
     let began = sqlx::query!(
         "DELETE FROM connect_states
          WHERE state_hash = $1 AND account_id = $2 AND provider = $3 AND expires_at > now()
-         RETURNING workspace_id",
+         RETURNING workspace_id, verifier",
         hash_token(state),
         a.account_id,
         provider
@@ -249,7 +261,10 @@ async fn callback(
     .await?
     .ok_or_else(|| ApiError::not_found("no such workspace"))?;
     let returned = match connect.read_return(&query) {
-        Returned::Back(back) => back,
+        Returned::Back(back) => ConnectReturn {
+            verifier: began.verifier.unwrap_or_default(),
+            ..back
+        },
         Returned::Waiting(say) => return Ok(settings(&st, entry, &slug, "problem", &say)),
     };
     let name = entry.connector.description().name;
@@ -269,12 +284,42 @@ async fn callback(
     if connected.connection.provider.name() != provider {
         return Err(ApiError::internal("a connector answered for another"));
     }
+    // Tokens are kept only with the vault's keys; a connector that hands some over needs them.
+    let vault = match (&connected.tokens, &st.cfg.vault_keys) {
+        (Some(_), None) => {
+            if let Some(t) = &connected.tokens {
+                let _ = connect.release_tokens(t).await;
+            }
+            let say = "this server has no token vault (TOKEN_VAULT_KEYS_FILE)";
+            return Ok(settings(&st, entry, &slug, "problem", say));
+        }
+        (_, keys) => keys.clone(),
+    };
     let mut tx = st.pg.begin().await?;
+    // A connector that keeps tokens starts a revoked connection afresh, under a new id: hooks
+    // made for the old one never verify again (ADR 0031).
+    if connected.tokens.is_some() {
+        let old = sqlx::query_scalar!(
+            "DELETE FROM connections
+             WHERE provider = $1 AND external_id = $2 AND workspace_id = $3
+               AND revoked_at IS NOT NULL
+             RETURNING id",
+            provider,
+            connected.connection.external_id,
+            ws
+        )
+        .fetch_optional(&mut *tx)
+        .await?;
+        if let Some(old) = old {
+            enqueue_sync(&mut tx, old, sync::STOP).await?;
+        }
+    }
+    // Reconnecting makes the person who signed in the one the tokens belong to.
     let kept = sqlx::query_scalar!(
         "INSERT INTO connections (id, workspace_id, provider, external_id, account, created_by)
          VALUES ($1, $2, $6, $3, $4, $5)
          ON CONFLICT (provider, external_id) DO UPDATE
-             SET account = $4, revoked_at = NULL
+             SET account = $4, revoked_at = NULL, problem = NULL, created_by = $5
              WHERE connections.workspace_id = $2
          RETURNING id",
         Uuid::now_v7(),
@@ -287,13 +332,31 @@ async fn callback(
     .fetch_optional(&mut *tx)
     .await?;
     let Some(id) = kept else {
-        let say = "that installation is connected to another workspace";
+        drop(tx);
+        if let Some(t) = &connected.tokens {
+            let _ = connect.release_tokens(t).await;
+        }
+        let say = "that account is connected to another workspace";
         return Ok(settings(&st, entry, &slug, "problem", say));
     };
+    // What a reconnect replaces is given back once the new pair is kept.
+    let mut replaced = None;
+    if let (Some(tokens), Some(keys)) = (&connected.tokens, &vault) {
+        // Under the tokens' lock: a refresh running now finishes first, and what it kept is
+        // the pair replaced.
+        crate::vault::lock(&mut tx, id).await?;
+        replaced = crate::vault::held_in(&mut tx, keys, id, &provider).await?;
+        crate::vault::store(&mut tx, keys, id, &provider, tokens)
+            .await
+            .map_err(ApiError::internal)?;
+    }
     if entry.connector.sync.is_some() {
         enqueue_sync(&mut tx, id, sync::SYNC_NOW).await?;
     }
     tx.commit().await?;
+    if let Some(old) = replaced {
+        let _ = connect.release_tokens(&old).await;
+    }
     tracing::info!(%ws, account = %a.account_id, connection = %id, %provider, "connected");
     Ok(settings(&st, entry, &slug, "connected", &connected.account))
 }
@@ -344,10 +407,7 @@ async fn disconnect(
     // The provider is asked first: while it cannot be reached the connection stays, to be tried
     // again. Without its settings on this server there is nobody to ask.
     if let Some(connect) = &entry.connector.connect {
-        let r = ConnectionRef {
-            provider: Provider::new(provider.clone()),
-            external_id,
-        };
+        let r = ConnectionRef::new(Provider::new(provider.clone()), external_id).local(connection);
         match connect.disconnect(&r).await {
             Ok(()) | Err(ConnectorError::Revoked | ConnectorError::NotFound) => {}
             Err(e) => {
@@ -368,4 +428,36 @@ async fn disconnect(
     tx.commit().await?;
     tracing::info!(%ws, account = %a.account_id, %connection, %provider, "disconnected");
     Ok(Json(json!({ "disconnected": true })))
+}
+
+/// Let go of a connection whose person can no longer hold it (they left the workspace or were
+/// erased), or that the provider refuses: its hooks removed and tokens revoked at the provider,
+/// best effort, then its tokens erased and the connection marked revoked, saying `why`. All of it
+/// under the tokens' lock, so that no refresh brings them back.
+pub async fn release(st: &AppState, connection: Uuid, why: &str) -> sqlx::Result<()> {
+    let found = sqlx::query!(
+        "SELECT provider, external_id FROM connections WHERE id = $1",
+        connection
+    )
+    .fetch_optional(&st.pg)
+    .await?;
+    let Some(found) = found else { return Ok(()) };
+    let mut tx = st.pg.begin().await?;
+    crate::vault::lock(&mut tx, connection).await?;
+    let connect = st
+        .integrations
+        .get(&found.provider)
+        .and_then(|e| e.connector.connect.clone());
+    if let Some(connect) = connect {
+        let r = ConnectionRef::new(Provider::new(found.provider.clone()), found.external_id)
+            .local(connection);
+        if let Err(e) = connect.disconnect(&r).await {
+            tracing::warn!(%connection, error = %e, "the provider could not be told");
+        }
+    }
+    crate::vault::revoke_in(&mut tx, connection, why).await?;
+    enqueue_sync(&mut tx, connection, sync::SYNC_NOW).await?;
+    tx.commit().await?;
+    tracing::info!(%connection, provider = %found.provider, why, "connection released");
+    Ok(())
 }

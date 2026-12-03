@@ -47,6 +47,7 @@ impl Tracklet {
                         | ModelKind::Attachment
                         | ModelKind::Reaction
                         | ModelKind::GitLink
+                        | ModelKind::ExternalLink
                         | ModelKind::IssueActivity
                         | ModelKind::DocumentVersion
                         | ModelKind::DocumentComment
@@ -104,6 +105,7 @@ impl Tracklet {
                         | ModelKind::Comment
                         | ModelKind::Attachment
                         | ModelKind::GitLink
+                        | ModelKind::ExternalLink
                         | ModelKind::Notification
                 )
             };
@@ -179,6 +181,7 @@ impl Tracklet {
                     ModelKind::Comment,
                     ModelKind::Attachment,
                     ModelKind::GitLink,
+                    ModelKind::ExternalLink,
                 ] {
                     self.sync.want(model, "issue_id", id);
                 }

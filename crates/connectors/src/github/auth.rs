@@ -177,16 +177,14 @@ impl GitHubApp {
             ));
         }
         Ok(Connected {
-            connection: ConnectionRef {
-                provider: Provider::Github,
-                external_id: claimed.to_string(),
-            },
+            connection: ConnectionRef::new(Provider::Github, claimed.to_string()),
             account: found["account"]["login"]
                 .as_str()
                 .unwrap_or("GitHub")
                 .chars()
                 .take(100)
                 .collect(),
+            tokens: None,
         })
     }
 

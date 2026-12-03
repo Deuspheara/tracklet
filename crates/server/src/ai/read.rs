@@ -140,10 +140,7 @@ pub(super) async fn pull(
     .await
     .map_err(unavailable)?;
     for c in connections {
-        let provider = ConnectionRef {
-            provider: Provider::Github,
-            external_id: c.external_id,
-        };
+        let provider = ConnectionRef::new(Provider::Github, c.external_id).local(c.id);
         // Not read yet: ask GitHub what the connection reaches.
         let repo = match c.stream {
             Some(repo) => repo,

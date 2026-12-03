@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE connections SET revoked_at = coalesce(revoked_at, now()), problem = $2 WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fcd0dc7928333ccabaea6eec16283750447b8c516cf682665cb92ba5dcaa36d2"
+}

@@ -4,7 +4,8 @@
 //! What goes: the account, every session, API key and registered phone of it, sign-in mails and
 //! invitations to its address, its agent runs, and in each workspace the memberships, the rows only they could
 //! read (notifications, favorites, drafts, reminders, mail and document settings), their private
-//! views and their push choices. What stays: what they wrote where others read it, under the name
+//! views and their push choices, and the tokens they granted to connectors (given back at the
+//! provider, then erased). What stays: what they wrote where others read it, under the name
 //! `DELETED_NAME` with no address. A workspace is never left without an owner: the only owner of
 //! one is refused. The change log keeps what it recorded until it is compacted.
 //!
@@ -173,6 +174,19 @@ pub async fn erase(st: &AppState, plan: &Plan) -> anyhow::Result<()> {
         )
         .execute(&st.pg)
         .await?;
+    }
+    // The tokens they granted to connectors are theirs: given back at the provider and erased
+    // (ADR 0031). Their connections stay, revoked, for someone to connect again.
+    let granted = sqlx::query_scalar!(
+        "SELECT c.id FROM connections c JOIN connector_tokens t ON t.connection_id = c.id
+         WHERE c.created_by = $1",
+        account
+    )
+    .fetch_all(&st.pg)
+    .await?;
+    for connection in granted {
+        let why = "the person who connected it was removed: connect again";
+        crate::integrations::release(st, connection, why).await?;
     }
     let tokens = sqlx::query_scalar!("SELECT id FROM api_tokens WHERE account_id = $1", account)
         .fetch_all(&st.pg)

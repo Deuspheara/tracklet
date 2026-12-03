@@ -79,7 +79,7 @@ impl GitHubApp {
 
 #[async_trait]
 impl Connect for GitHubApp {
-    fn begin_connect(&self, state: &str) -> Result<String> {
+    fn begin_connect(&self, state: &str, _verifier: &str) -> Result<String> {
         let base = format!(
             "{}/apps/{}/installations/new",
             self.settings.web_url, self.settings.slug
@@ -100,6 +100,7 @@ impl Connect for GitHubApp {
         Returned::Back(ConnectReturn {
             code: get("code"),
             claimed_id: get("installation_id"),
+            ..Default::default()
         })
     }
 

@@ -483,6 +483,24 @@ export interface FavoriteRecord {
   created_at: number;
 }
 
+export interface ExternalLinkRecord {
+  id: string;
+  team_id: string;
+  issue_id: string;
+  source_id: string;
+  provider: string;
+  kind: number;
+  repo: string;
+  number: number;
+  reference: string;
+  title: string;
+  url: string;
+  state: number;
+  closing: boolean;
+  created_at: number;
+  source_updated_at: number;
+}
+
 /** Row types by the name the API knows them by. */
 export interface Records {
   workspace: WorkspaceRecord;
@@ -537,4 +555,5 @@ export interface Records {
   team_profile: TeamProfileRecord;
   cycle_archive: CycleArchiveRecord;
   favorite: FavoriteRecord;
+  external_link: ExternalLinkRecord;
 }

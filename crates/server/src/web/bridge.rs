@@ -22,6 +22,7 @@ pub fn routes(st: AppState) -> Router<AppState> {
         .merge(crate::admin::routes())
         .merge(crate::github::admin_routes())
         .merge(crate::integrations::admin_routes())
+        .merge(crate::import::runs::routes())
         .merge(crate::ai::routes())
         .merge(crate::outgoing::routes())
         .merge(crate::attachments::presign_routes())
