@@ -118,6 +118,14 @@ pub struct Config {
     /// `SENTRY_URL`, `SENTRY_CLIENT_ID`, `SENTRY_CLIENT_SECRET`, `SENTRY_APP_SLUG`: the Sentry
     /// integration (ADR 0032). `None` without them.
     pub sentry: Option<SentryConfig>,
+    /// `SENTRY_WEB_DSN`: where the browser app reports its errors, through this server
+    /// (`web::errors`). `None`: the app reports nothing.
+    pub web_dsn: Option<WebDsn>,
+    /// Why `SENTRY_WEB_DSN` could not be read, refused by `validate`.
+    pub web_dsn_problem: Option<String>,
+    /// `SENTRY_ENVIRONMENT`: the environment reports are filed under; `production` by default,
+    /// whatever the version (a beta on the production server is `production`).
+    pub sentry_environment: String,
     /// `IMPORT_ALLOW_PRIVATE`: let imports call the server's own networks (tests and
     /// self-hosted trackers on a private network). Off.
     pub import_allow_private: bool,
@@ -320,6 +328,42 @@ fn sentry(var: &impl Fn(&str) -> Option<String>) -> Option<SentryConfig> {
             })
             .unwrap_or_default(),
     })
+}
+
+/// A Sentry project's DSN, and where its reports are posted (Sentry's envelope endpoint).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WebDsn {
+    /// As given: `https://<key>@<host>/<project>`. The page knows it too; it is no secret.
+    pub dsn: String,
+    /// `https://<host>/api/<project>/envelope/?sentry_key=<key>&sentry_version=7`.
+    pub envelope_url: String,
+}
+
+impl WebDsn {
+    pub fn parse(dsn: &str) -> Result<WebDsn, String> {
+        let bad =
+            || "SENTRY_WEB_DSN is not a Sentry DSN (https://<key>@<host>/<project>)".to_string();
+        let url = url::Url::parse(dsn.trim()).map_err(|_| bad())?;
+        let key = url.username();
+        let host = url.host_str().ok_or_else(bad)?;
+        let path = url.path().trim_end_matches('/');
+        let (prefix, project) = path.rsplit_once('/').ok_or_else(bad)?;
+        let scheme = url.scheme();
+        if key.is_empty()
+            || !matches!(scheme, "http" | "https")
+            || project.is_empty()
+            || !project.bytes().all(|b| b.is_ascii_digit())
+        {
+            return Err(bad());
+        }
+        let port = url.port().map(|p| format!(":{p}")).unwrap_or_default();
+        Ok(WebDsn {
+            dsn: dsn.trim().to_string(),
+            envelope_url: format!(
+                "{scheme}://{host}{port}{prefix}/api/{project}/envelope/?sentry_key={key}&sentry_version=7"
+            ),
+        })
+    }
 }
 
 /// The vault's keys: from the file `TOKEN_VAULT_KEYS_FILE` names, else `TOKEN_VAULT_KEYS`.
@@ -527,6 +571,7 @@ impl Config {
         let var = |k: &str| get(k).filter(|v| !v.is_empty());
         let dev_auth = flag(var("DEV_AUTH"));
         let vault = vault_keys(&var);
+        let web_dsn = var("SENTRY_WEB_DSN").map(|v| WebDsn::parse(&v));
         let smtp_port: u16 = parse_num(var("SMTP_PORT"), 1025);
         let default_bind = if dev_auth {
             "127.0.0.1:8080"
@@ -617,6 +662,11 @@ impl Config {
                 var("CONNECTOR_STAND_IN").is_some_and(|v| v.trim() == "1"),
             ),
             sentry: sentry(&var),
+            web_dsn_problem: web_dsn.clone().and_then(Result::err),
+            web_dsn: web_dsn.and_then(Result::ok),
+            sentry_environment: var("SENTRY_ENVIRONMENT")
+                .map(|v| v.trim().to_string())
+                .unwrap_or_else(|| "production".into()),
             import_allow_private: flag(var("IMPORT_ALLOW_PRIVATE")),
             temporal: var("TEMPORAL_ADDRESS").map(|address| TemporalConfig {
                 address,
@@ -709,6 +759,9 @@ impl Config {
             }
         }
         if let Some(why) = &self.vault_problem {
+            return Err(why.clone());
+        }
+        if let Some(why) = &self.web_dsn_problem {
             return Err(why.clone());
         }
         if let Some(gitlab) = &self.gitlab {
@@ -896,5 +949,33 @@ mod tests {
             let refused = with(Some(code), Some("demo")).validate();
             assert!(refused.is_err(), "{code}");
         }
+    }
+
+    #[test]
+    fn the_web_dsn_gives_its_envelope_address() {
+        let dsn = WebDsn::parse("https://abc123@o42.ingest.de.sentry.io/4507").unwrap();
+        assert_eq!(
+            dsn.envelope_url,
+            "https://o42.ingest.de.sentry.io/api/4507/envelope/?sentry_key=abc123&sentry_version=7"
+        );
+        let local = WebDsn::parse("http://k@127.0.0.1:9000/sentry/7/").unwrap();
+        assert_eq!(
+            local.envelope_url,
+            "http://127.0.0.1:9000/sentry/api/7/envelope/?sentry_key=k&sentry_version=7"
+        );
+        for bad in [
+            "o42.ingest.sentry.io/4507",
+            "https://o42.ingest.sentry.io/4507",
+            "https://k@o42.ingest.sentry.io/",
+            "https://k@o42.ingest.sentry.io/web",
+            "ftp://k@host/1",
+        ] {
+            assert!(WebDsn::parse(bad).is_err(), "{bad}");
+        }
+        let refused = config(&[("SENTRY_WEB_DSN", "nonsense")]).validate();
+        assert!(refused.is_err());
+        let on = config(&[("SENTRY_WEB_DSN", "https://k@host/1")]);
+        assert!(on.web_dsn.is_some());
+        assert_eq!(on.sentry_environment, "production");
     }
 }

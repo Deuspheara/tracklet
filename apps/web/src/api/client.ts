@@ -8,7 +8,7 @@ import { CURSOR_HEADER, heard, reflect } from "./freshness";
 import { client } from "./generated/client.gen";
 
 /** Marks requests as the app's own; the server refuses writes without it. */
-const APP_HEADER = "x-tracklet-web";
+export const APP_HEADER = "x-tracklet-web";
 
 export function configureApi(baseUrl: string = window.location.origin) {
   client.setConfig({ baseUrl, headers: { [APP_HEADER]: "1" }, credentials: "same-origin" });

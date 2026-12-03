@@ -105,6 +105,30 @@ spans. `features/editor/document.ts` converts them to the editor's document and 
 loss. A description is saved shortly after typing stops, naming the version it started from; if
 someone else changed it meanwhile the server refuses and the page asks which text to keep.
 
+## Error reports
+
+`features/error-reporting`. At start the page asks the server where to report
+(`/api/web/error-reporting`); a server without `SENTRY_WEB_DSN` says nowhere, and the Sentry SDK
+is then never loaded. Otherwise reports go to this server (`/api/web/errors`), which passes them
+on to its project, so the page still talks only to its own origin.
+
+What is sent: uncaught errors and rejections, a screen that could not be shown (the root
+`errorComponent`), and a quarter of the errors the query cache catches that are not `ApiError`
+(refusals and lost connections are never sent; the server reports its own failures). At most ten
+of a kind per tab an hour.
+
+What a report holds (`filter.ts`, tested in `filter.test.ts`): it is rebuilt from an allowlist.
+The address is the screen's route pattern (`/app/$slug/issue/$identifier`), never the address
+bar, whose hash may hold a sign-in link. Messages are masked by the rules every Tracklet reporter
+shares (`scrub.ts`, proved by `crates/telemetry/tests/scrub_cases.json`): addresses, tokens, ids,
+codes and quoted text. Stack frames keep file, function and position; the browser and system
+keep their names and major versions. No breadcrumbs, user, cookies, headers, request data,
+sessions, tracing or replay.
+
+The release is `tracklet-web@<workspace version>+<commit time>`. Source maps are made and
+uploaded only when the build has `SENTRY_AUTH_TOKEN` (`deploy/README.md`, "Error reports of the
+browser app"); none is served.
+
 ## Deploying
 
 `deploy/ship_app.sh` builds the app for `/app/` (`bun run build:server`) and copies it to the

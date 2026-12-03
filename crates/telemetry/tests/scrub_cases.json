@@ -1,0 +1,33 @@
+{
+  "about": "What every Sentry reporter does to a message or exception value before it leaves (docs/sentry.md). Read by the server's filter tests (Rust) and the web app's (apps/web/src/features/error-reporting/scrub.test.ts). The rules apply in this order: query strings and fragments of URLs, email addresses, bearer tokens, JWTs, UUIDs, long tokens (24 or more of A-Z a-z 0-9 _ - + = with at least one letter and one digit), runs of 6 or more digits, then quoted text. A single quote opens only when not preceded by a letter or digit and closes only when not followed by one, so apostrophes stay. Last, text longer than max_chars characters (Unicode scalar values) is cut to max_chars - 1 and ends with an ellipsis.",
+  "max_chars": 200,
+  "cases": [
+    { "name": "plain text stays", "input": "Cannot read properties of undefined", "output": "Cannot read properties of undefined" },
+    { "name": "apostrophes stay", "input": "can't render: doesn't exist", "output": "can't render: doesn't exist" },
+    { "name": "email", "input": "no account for ada.lovelace+test@example.co.uk here", "output": "no account for [email] here" },
+    { "name": "email in brackets", "input": "<ada@example.test>", "output": "<[email]>" },
+    { "name": "bearer token", "input": "header was Bearer tk_live.abc-DEF_123 then", "output": "header was Bearer [token] then" },
+    { "name": "bearer any case", "input": "authorization: bearer abc", "output": "authorization: bearer [token]" },
+    { "name": "jwt", "input": "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl expired", "output": "token [token] expired" },
+    { "name": "uuid", "input": "issue 0192f1c4-7d1e-7a3b-9c2d-0e1f2a3b4c5d not found", "output": "issue [id] not found" },
+    { "name": "uppercase uuid", "input": "0192F1C4-7D1E-7A3B-9C2D-0E1F2A3B4C5D", "output": "[id]" },
+    { "name": "long token", "input": "session tl_3q2+7wAbCdEfGhIjKlMnOpQrStUv expired", "output": "session [token] expired" },
+    { "name": "long word without digits stays", "input": "useWorkspaceSubscriptionsProvider failed", "output": "useWorkspaceSubscriptionsProvider failed" },
+    { "name": "hashed asset name stays", "input": "at /app/assets/index-BNfH38jT.js:1:2345", "output": "at /app/assets/index-BNfH38jT.js:1:2345" },
+    { "name": "six digit code", "input": "code 482913 refused", "output": "code [number] refused" },
+    { "name": "short numbers stay", "input": "line 12345 of 99", "output": "line 12345 of 99" },
+    { "name": "url query and fragment", "input": "GET https://tracklet.example/app/sign-in?next=/acme&code=1#link=abc failed", "output": "GET https://tracklet.example/app/sign-in?[query] failed" },
+    { "name": "url fragment only", "input": "at https://tracklet.example/app/#token=xyz", "output": "at https://tracklet.example/app/?[query]" },
+    { "name": "url without query stays", "input": "https://tracklet.example/api/web/session", "output": "https://tracklet.example/api/web/session" },
+    { "name": "double quotes", "input": "Invalid content for node paragraph: \"Salary review for Ada\"", "output": "Invalid content for node paragraph: \"[text]\"" },
+    { "name": "single quotes", "input": "Cannot read properties of undefined (reading 'title')", "output": "Cannot read properties of undefined (reading '[text]')" },
+    { "name": "curly quotes", "input": "title “Plan B” and ‘draft’", "output": "title “[text]” and ‘[text]’" },
+    { "name": "backticks", "input": "unknown mark `secret`", "output": "unknown mark `[text]`" },
+    { "name": "json", "input": "{\"title\":\"Layoffs list\",\"n\":3}", "output": "{\"[text]\":\"[text]\",\"[text]\":3}" },
+    { "name": "empty quotes stay", "input": "expected \"\" here", "output": "expected \"\" here" },
+    { "name": "email inside quotes", "input": "member \"ada@example.test\" left", "output": "member \"[text]\" left" },
+    { "name": "several rules", "input": "user ada@example.test opened 0192f1c4-7d1e-7a3b-9c2d-0e1f2a3b4c5d with code 123456", "output": "user [email] opened [id] with code [number]" },
+    { "name": "long text is cut", "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "output": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa…" },
+    { "name": "exactly the limit stays", "input": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "output": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }
+  ]
+}
