@@ -407,7 +407,7 @@ class KtorTrackletApi(
         call { get(url("workspaces/$workspace/push-preferences")) }.read<PushPrefsBody>().toModel()
 
     override suspend fun setPushPrefs(workspace: String, prefs: PushPrefs) {
-        call { put(url("workspaces/$workspace/push-preferences")) { json(PushPrefsBody(prefs.kinds)) } }
+        call { put(url("workspaces/$workspace/push-preferences")) { json(PushPrefsBody.of(prefs)) } }
     }
 
     override suspend fun inbox(workspace: String): Inbox = call {

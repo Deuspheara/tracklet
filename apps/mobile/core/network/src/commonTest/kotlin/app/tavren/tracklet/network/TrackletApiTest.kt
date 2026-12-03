@@ -79,6 +79,29 @@ class TrackletApiTest {
             "workspaces":[{"id":"w","name":"Demo","slug":"demo"}]}"""
 
     @Test
+    fun slackIsReadWithPushAndSentBackAsItWas() = runTest {
+        val api = api {
+            json(
+                """{"kinds":3,"chat":[{"provider":"slack","available":true,"linked":true,
+                    "account":"Ada","kinds":9223372036854775807},
+                    {"provider":"teams","available":true,"linked":false,"kinds":0}]}"""
+            )
+        }
+        val prefs = api.pushPrefs("w")
+        val slack = checkNotNull(prefs.slack)
+        assertEquals(true, slack.linked && slack.on)
+        api.setPushPrefs("w", prefs.copy(slack = slack.switched()))
+        val sent = (requests.last().body as io.ktor.http.content.TextContent).text
+        assertEquals("""{"kinds":3,"chat":[{"provider":"slack","kinds":0}]}""", sent)
+        // A server before Slack says nothing of it, and nothing is sent of it.
+        val old = api { json("""{"kinds":3}""") }
+        val none = old.pushPrefs("w")
+        assertNull(none.slack)
+        old.setPushPrefs("w", none)
+        assertEquals("""{"kinds":3}""", (requests.last().body as io.ktor.http.content.TextContent).text)
+    }
+
+    @Test
     fun theSessionCookieAndTheAppHeaderAreSentAfterSigningIn() = runTest {
         val api = api { request ->
             if (request.url.encodedPath.endsWith("verify")) {

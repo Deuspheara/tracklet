@@ -170,6 +170,7 @@ async fn status(
         "connector": described,
         "choices": choices,
         "resources": super::resources::known(&st, ws, &provider).await?,
+        "labels": super::resources::labels(&st, ws, &provider).await?,
     })))
 }
 
@@ -295,10 +296,29 @@ async fn callback(
         }
         (_, keys) => keys.clone(),
     };
+    // One Slack workspace per Tracklet workspace: channels and people are kept per connection,
+    // and a second would leave half of them to the wrong token (ADR 0032).
+    if provider == Provider::Slack.name() {
+        let other: Option<String> = sqlx::query_scalar(
+            "SELECT external_id FROM connections
+             WHERE workspace_id = $1 AND provider = $2 AND external_id <> $3 LIMIT 1",
+        )
+        .bind(ws)
+        .bind(&provider)
+        .bind(&connected.connection.external_id)
+        .fetch_optional(&st.pg)
+        .await?;
+        if other.is_some() {
+            let say = "another Slack workspace is connected: disconnect it first";
+            return Ok(settings(&st, entry, &slug, "problem", say));
+        }
+    }
+    let personal = entry.connector.description().personal_grant;
     let mut tx = st.pg.begin().await?;
-    // A connector that keeps tokens starts a revoked connection afresh, under a new id: hooks
-    // made for the old one never verify again (ADR 0031).
-    if connected.tokens.is_some() {
+    // A connector that keeps a person's tokens starts a revoked connection afresh, under a new
+    // id: hooks made for the old one never verify again (ADR 0031). An installation's connection
+    // (Slack, Sentry) keeps its id, so its channels, linked people and links stay (ADR 0032).
+    if connected.tokens.is_some() && personal {
         let old = sqlx::query_scalar!(
             "DELETE FROM connections
              WHERE provider = $1 AND external_id = $2 AND workspace_id = $3
@@ -356,6 +376,18 @@ async fn callback(
     tx.commit().await?;
     if let Some(old) = replaced {
         let _ = connect.release_tokens(&old).await;
+    }
+    let kept = ConnectionRef::new(
+        connected.connection.provider.clone(),
+        &connected.connection.external_id,
+    )
+    .local(id)
+    .account(connected.account.clone());
+    if let Err(e) = connect.confirm(&kept).await {
+        tracing::warn!(%ws, %provider, error = %e, "the provider was not told the connection is kept");
+    }
+    if provider == Provider::Sentry.name() {
+        super::sentry::connected(&st, ws, id, a.account_id).await?;
     }
     tracing::info!(%ws, account = %a.account_id, connection = %id, %provider, "connected");
     Ok(settings(&st, entry, &slug, "connected", &connected.account))

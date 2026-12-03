@@ -1,9 +1,14 @@
-/** How the pull requests, branches and commits of an issue read, as the desktop words them. Pure. */
+/**
+ * How the pull requests, branches, commits and other products' issues (Sentry's) of an issue
+ * read, as the desktop words them. Pure.
+ */
 import type { CodeLink } from "@/api/generated";
 
 const PULL_REQUEST = 0;
 const BRANCH = 1;
 const COMMIT = 2;
+/** An issue at another product: a Sentry issue (ADR 0032). Open is unresolved, closed resolved. */
+const ISSUE = 3;
 const DRAFT = 1;
 const MERGED = 2;
 const CLOSED = 3;
@@ -15,6 +20,11 @@ export interface GitState {
 }
 
 export function gitState(kind: number, state: number): GitState {
+  if (kind === ISSUE) {
+    return state === CLOSED
+      ? { label: "Resolved", color: "text-brand" }
+      : { label: "Unresolved", color: "text-danger" };
+  }
   const color =
     state === MERGED
       ? "text-brand"
@@ -38,10 +48,18 @@ export function gitState(kind: number, state: number): GitState {
   return { label: "Branch", color };
 }
 
-export type GitIcon = "pull-request" | "draft" | "merged" | "closed" | "commit" | "branch";
+export type GitIcon =
+  | "pull-request"
+  | "draft"
+  | "merged"
+  | "closed"
+  | "commit"
+  | "branch"
+  | "issue";
 
 /** The picture in front of a link. */
 export function gitIcon(kind: number, state: number): GitIcon {
+  if (kind === ISSUE) return "issue";
   if (kind === COMMIT) return "commit";
   if (kind !== PULL_REQUEST) return "branch";
   if (state === DRAFT) return "draft";
@@ -53,6 +71,7 @@ export function gitIcon(kind: number, state: number): GitIcon {
 export function gitShort({ kind, repo, number, reference, provider }: CodeLink): string {
   const name = repo.slice(repo.lastIndexOf("/") + 1);
   if (kind === PULL_REQUEST) return `${name}${provider === "gitlab" ? "!" : "#"}${number}`;
+  if (kind === ISSUE) return reference || `${name}#${number}`;
   return kind === COMMIT ? reference.slice(0, 7) : name;
 }
 

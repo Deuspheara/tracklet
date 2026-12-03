@@ -30,6 +30,7 @@ mod preferences;
 mod prefs;
 mod profile;
 mod remote;
+mod slack;
 mod state;
 mod teams;
 mod templates;

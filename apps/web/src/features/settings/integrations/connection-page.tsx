@@ -43,6 +43,7 @@ export function ConnectionPage({
         words: described.resources ?? { one: "resource", many: "resources" },
         url: described.resources?.url ?? null,
         syncs: described.abilities.includes("sync"),
+        labels: status?.labels,
       }
     : null;
 
@@ -141,6 +142,9 @@ export function ConnectionPage({
               provider={provider}
               words={described.resources}
               known={status.resources}
+              labels={status.labels}
+              defaultAll={described.resources.default_all}
+              audience={described.id === "slack"}
               teams={status.choices}
             />
           )}

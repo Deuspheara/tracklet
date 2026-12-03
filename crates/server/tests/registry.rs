@@ -102,7 +102,9 @@ async fn the_list_shows_github_and_gitlab_always_and_the_stand_in_when_asked(poo
         .iter()
         .map(|c| c["connector"]["id"].as_str().unwrap())
         .collect();
-    assert_eq!(ids, ["github", "gitlab"]);
+    assert_eq!(ids, ["github", "gitlab", "sentry", "slack"]);
+    // Slack and Sentry without their settings: known, not configured (ADR 0032).
+    assert_eq!(j["connectors"][3]["configured"], false);
     // GitLab without its settings: known, nothing it can do (ADR 0031).
     assert_eq!(j["connectors"][1]["configured"], false);
     assert_eq!(j["connectors"][1]["connector"]["sign_in"], "oauth");
@@ -128,7 +130,7 @@ async fn the_list_shows_github_and_gitlab_always_and_the_stand_in_when_asked(poo
 
     let rig = self::rig(pool, true).await;
     let (_, j) = rig.as_owner(Method::GET, "/connectors", None).await;
-    let standin = &j["connectors"][2];
+    let standin = &j["connectors"][4];
     assert_eq!(standin["connector"]["id"], "standin");
     assert_eq!(standin["configured"], true);
     assert_eq!(
@@ -221,7 +223,7 @@ async fn the_stand_in_connects_lists_and_disconnects_through_the_shared_routes(p
         .await;
     assert_eq!(github["connections"], json!([]));
     let (_, list) = rig.as_owner(Method::GET, "/connectors", None).await;
-    assert_eq!(list["connectors"][2]["connections"], 1);
+    assert_eq!(list["connectors"][4]["connections"], 1);
 
     // Disconnected through its own address only.
     let tail = format!("/integrations/github/{connection}");

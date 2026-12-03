@@ -25,6 +25,7 @@ import app.tavren.tracklet.designsystem.bottomClearance
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.PushStatus
+import app.tavren.tracklet.presentation.SlackWords
 import app.tavren.tracklet.presentation.ago
 import app.tavren.tracklet.presentation.message
 import app.tavren.tracklet.presentation.noticeChoices
@@ -156,11 +157,29 @@ private fun LazyListScope.phone(state: SettingsState, actions: SettingsActions) 
     divider("phone")
 }
 
+/** What reaches the person in Slack, once Slack is connected to the workspace. */
+private fun LazyListScope.slack(state: SettingsState, actions: SettingsActions) {
+    val pushed = state.pushed ?: return
+    val slack = pushed.slack ?: return
+    note("slack", SlackWords.TITLE)
+    if (slack.linked) {
+        item(key = "slack-on") {
+            SwitchRow(SlackWords.SWITCH, SlackWords.linked(slack.account), slack.on) {
+                actions.pushed(pushed.copy(slack = slack.switched()))
+            }
+        }
+    } else {
+        note("slack-unlinked", SlackWords.UNLINKED)
+    }
+    divider("slack")
+}
+
 /** The mail choices are the web's: what arrives in the inbox that is also mailed. */
 @Composable
 internal fun NotificationsPage(state: SettingsState, actions: SettingsActions) {
     Page {
         phone(state, actions)
+        slack(state, actions)
         val mail = state.mail
         if (mail == null) {
             val failure = state.failure

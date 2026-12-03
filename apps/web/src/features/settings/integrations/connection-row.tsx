@@ -27,6 +27,8 @@ export type Shown = {
   url: string | null;
   /** Whether it reads on its own, so that a sync can be asked for. */
   syncs: boolean;
+  /** Names to show for resources whose id is not one (Slack's channels). */
+  labels?: Record<string, string>;
 };
 
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
@@ -117,11 +119,11 @@ export function ConnectionRow({
                   rel="noreferrer"
                   className="block rounded-md px-1 py-1 font-mono text-xs text-fg-secondary hover:bg-row-hover"
                 >
-                  {resource}
+                  {shown.labels?.[resource] ? `#${shown.labels[resource]}` : resource}
                 </a>
               ) : (
                 <span className="block px-1 py-1 font-mono text-xs text-fg-secondary">
-                  {resource}
+                  {shown.labels?.[resource] ? `#${shown.labels[resource]}` : resource}
                 </span>
               )}
             </li>

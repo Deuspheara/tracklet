@@ -28,6 +28,8 @@ pub enum Job {
     Dispatch = 5,
     /// Telling the operator what stopped.
     Alerts = 6,
+    /// People's own notifications sent to Slack (ADR 0032).
+    Chat = 7,
 }
 
 impl Job {
@@ -39,6 +41,7 @@ impl Job {
             Job::Webhooks => "webhooks",
             Job::Dispatch => "dispatch",
             Job::Alerts => "alerts",
+            Job::Chat => "chat",
         }
     }
 }

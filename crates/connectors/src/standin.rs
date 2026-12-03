@@ -39,11 +39,13 @@ impl StandIn {
                 many: "resources",
                 url: None,
                 per_team: true,
+                default_all: true,
             }),
             settings: vec!["CONNECTOR_STAND_IN"],
             link_hosts: vec![],
             page: None,
             webhook_path: None,
+            personal_grant: false,
         }
     }
 

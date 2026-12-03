@@ -2,10 +2,12 @@
 //! webhooks to try the whole connection without an account. Tests change its state and make it
 //! misbehave.
 //!
-//! Owns: `FakeGitHub`, `Pull`, `Delivery`. Parts: `gitlab` (the same for GitLab).
+//! Owns: `FakeGitHub`, `Pull`, `Delivery`. Parts: `gitlab`, `slack`, `sentry` (the same for them).
 //! Not allowed: use outside tests and local trials: it accepts what GitHub would not.
 mod api;
 pub mod gitlab;
+pub mod sentry;
+pub mod slack;
 mod time;
 
 use crate::github::{Settings, webhook};
