@@ -1,6 +1,7 @@
 /** What hangs off an issue: sub-issues, relations, files and code. */
 import { cn } from "cn";
 import {
+  Bug,
   GitBranch,
   GitCommitHorizontal,
   GitMerge,
@@ -25,6 +26,7 @@ const GIT_ICONS = {
   closed: GitPullRequestClosed,
   commit: GitCommitHorizontal,
   branch: GitBranch,
+  issue: Bug,
 };
 
 export function RelatedSections({

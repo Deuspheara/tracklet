@@ -4,6 +4,7 @@ import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/features/workspace/context";
 import { DEFAULT_KINDS, EMAIL_KINDS, hasKind, toggleKind } from "./email-kinds";
 import { SettingsPage } from "./settings-page";
+import { SlackSection } from "./slack-section";
 
 export function NotificationsPage() {
   const { me, session } = useWorkspace();
@@ -63,6 +64,7 @@ export function NotificationsPage() {
           ))}
         </List>
       </Section>
+      <SlackSection />
     </SettingsPage>
   );
 }

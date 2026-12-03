@@ -91,6 +91,8 @@ export const connectorDescription = z.object({
       /** Where one is seen at the provider; `{}` stands for its name. */
       url: z.string().nullable(),
       per_team: z.boolean(),
+      /** A team that chose nothing takes all of them; otherwise none (Slack, Sentry). */
+      default_all: z.boolean().default(true),
     })
     .nullable(),
   settings: z.array(z.string()),
@@ -127,6 +129,8 @@ export const connection = githubApp.extend({
   ),
   /** Every resource read or chosen. */
   resources: z.array(z.string()),
+  /** Names to show for resources whose id is not one (Slack's channels), by id. */
+  labels: z.record(z.string(), z.string()).default({}),
 });
 
 export const webhooks = z.object({

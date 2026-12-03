@@ -949,6 +949,121 @@
         }
       }
     },
+    "/api/web/workspaces/{ws}/chat-link/{provider}": {
+      "post": {
+        "summary": "Start linking your account of a chat product (`slack`): sign in there in the browser.",
+        "operationId": "startChatLink",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatLink"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Unlink your account of a chat product (`slack`): nothing is sent there any more.",
+        "operationId": "removeChatLink",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "provider",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/web/workspaces/{ws}/cycles": {
       "get": {
         "summary": "The cycles of a team that are not archived, oldest first.",
@@ -4080,6 +4195,52 @@
           }
         }
       },
+      "ChatLink": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Where to send the browser to sign in to the chat product."
+          }
+        }
+      },
+      "ChatPreference": {
+        "type": "object",
+        "description": "A person's own notifications in one chat product.",
+        "required": [
+          "provider",
+          "kinds"
+        ],
+        "properties": {
+          "account": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Their name there, when linked."
+          },
+          "available": {
+            "type": "boolean",
+            "description": "The product is connected to this workspace, so a person can link their account."
+          },
+          "kinds": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Which notifications are sent: bit `n` for the kind the inbox numbers `n`."
+          },
+          "linked": {
+            "type": "boolean",
+            "description": "This person linked their account: messages go to them."
+          },
+          "provider": {
+            "type": "string",
+            "description": "`slack`."
+          }
+        }
+      },
       "CodeLink": {
         "type": "object",
         "description": "A pull request, branch or commit that names the issue.",
@@ -6388,6 +6549,16 @@
           "kinds"
         ],
         "properties": {
+          "chat": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ChatPreference"
+            },
+            "description": "What is sent to each chat product this workspace is connected to. Always answered;\noptional when written (left out, nothing of it changes)."
+          },
           "kinds": {
             "type": "integer",
             "format": "int64",

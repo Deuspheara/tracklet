@@ -2,6 +2,16 @@ import { describe, expect, it } from "vitest";
 import type { CodeLink } from "@/api/generated";
 import { gitIcon, gitShort, gitState, orderLinks } from "./git-state";
 
+describe("a Sentry issue", () => {
+  it("reads as resolved or not, by its short id", () => {
+    expect(gitState(3, 3).label).toBe("Resolved");
+    expect(gitState(3, 0).label).toBe("Unresolved");
+    expect(gitIcon(3, 0)).toBe("issue");
+    const link = { kind: 3, repo: "api", number: 101, reference: "API-1A", provider: "sentry" };
+    expect(gitShort(link as CodeLink)).toBe("API-1A");
+  });
+});
+
 describe("gitState", () => {
   it("words a pull request, a commit and a branch as the desktop does", () => {
     expect([0, 1, 2, 3].map((state) => gitState(0, state).label)).toEqual([
