@@ -30,6 +30,8 @@ impl GitRow {
     fn short(&self) -> String {
         let repo = self.repo.rsplit('/').next().unwrap_or(&self.repo);
         match self.kind {
+            EXTERNAL_ISSUE if !self.reference.is_empty() => self.reference.clone(),
+            EXTERNAL_ISSUE => format!("{repo}#{}", self.number),
             GIT_PULL_REQUEST if self.provider == "gitlab" => format!("{repo}!{}", self.number),
             GIT_PULL_REQUEST => format!("{repo}#{}", self.number),
             GIT_COMMIT => self.reference.chars().take(7).collect(),
@@ -39,6 +41,8 @@ impl GitRow {
 
     fn state_label(&self) -> &'static str {
         match (self.kind, self.state) {
+            (EXTERNAL_ISSUE, GIT_CLOSED) => "Resolved",
+            (EXTERNAL_ISSUE, _) => "Unresolved",
             (GIT_PULL_REQUEST, GIT_DRAFT) => "Draft",
             (GIT_PULL_REQUEST, GIT_MERGED) => "Merged",
             (GIT_PULL_REQUEST, GIT_CLOSED) => "Closed",
@@ -51,6 +55,7 @@ impl GitRow {
 
     fn icon(&self) -> &'static str {
         match (self.kind, self.state) {
+            (EXTERNAL_ISSUE, _) => "triangle-alert",
             (GIT_PULL_REQUEST, GIT_DRAFT) => "git-pull-request-draft",
             (GIT_PULL_REQUEST, GIT_MERGED) => "git-merge",
             (GIT_PULL_REQUEST, GIT_CLOSED) => "git-pull-request-closed",
@@ -62,6 +67,8 @@ impl GitRow {
 
     fn tone(&self, t: &Theme) -> Hsla {
         match (self.kind, self.state) {
+            (EXTERNAL_ISSUE, GIT_CLOSED) => t.colors.accent,
+            (EXTERNAL_ISSUE, _) => t.colors.danger,
             (_, GIT_MERGED) => t.colors.accent,
             (_, GIT_CLOSED) => t.colors.danger,
             (GIT_PULL_REQUEST, GIT_OPEN) => t.colors.ok,

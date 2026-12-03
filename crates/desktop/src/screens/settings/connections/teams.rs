@@ -28,9 +28,19 @@ impl Tracklet {
         s: &ConnectorStatus,
         cx: &mut Context<Self>,
     ) -> Div {
-        let (_, many) = s.info.words();
-        let hint =
-            format!("Which {many} each team takes. A team takes all of them unless you choose.");
+        let (one, many) = s.info.words();
+        let rule = if s.info.default_all {
+            "A team takes all of them unless you choose."
+        } else {
+            "A team takes none unless you choose."
+        };
+        // Everyone in a Slack channel reads what is posted there.
+        let who = if s.info.id == "slack" {
+            format!(" Everyone in a chosen {one} reads the titles of that team's issues.")
+        } else {
+            String::new()
+        };
+        let hint = format!("Which {many} each team takes. {rule}{who}");
         let cards: Vec<AnyElement> = s
             .choices
             .iter()
@@ -54,26 +64,33 @@ impl Tracklet {
         cx: &mut Context<Self>,
     ) -> Div {
         let id = team.id;
-        let all = team.resources.is_none();
+        // Where a team takes none until it chooses, there is no "all" to switch to.
+        let default_all = s.info.default_all;
+        let all = default_all && team.resources.is_none();
         let switch = toggle(eid("connector-team", id), all, false, cx)
             .accessibility_label(format!("All {many} for {}", team.name))
             .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
                 this.choose_team_resources(id, if all { Some(vec![]) } else { None }, cx)
             }));
         let state = match &team.resources {
-            None => format!("All {many}"),
+            None if default_all => format!("All {many}"),
+            None => "None".to_string(),
+            Some(chosen) if chosen.is_empty() && !default_all => "None".to_string(),
             Some(chosen) => format!("{} chosen", chosen.len()),
         };
-        let mut rows = vec![
-            setting_row(
-                &team.name,
-                Some(&state),
-                probed(switch, format!("connector-team-{}", team.name)).into_any_element(),
-                cx,
-            )
-            .into_any_element(),
-        ];
-        if let Some(chosen) = &team.resources {
+        let head = if default_all {
+            probed(switch, format!("connector-team-{}", team.name)).into_any_element()
+        } else {
+            div().into_any_element()
+        };
+        let mut rows = vec![setting_row(&team.name, Some(&state), head, cx).into_any_element()];
+        let none = Vec::new();
+        let chosen = match &team.resources {
+            Some(chosen) => Some(chosen),
+            None if !default_all => Some(&none),
+            None => None,
+        };
+        if let Some(chosen) = chosen {
             if s.resources.is_empty() {
                 rows.push(
                     setting_row(
@@ -94,12 +111,13 @@ impl Tracklet {
                     false,
                     cx,
                 )
-                .accessibility_label(format!("{resource} for {}", team.name))
+                .accessibility_label(format!("{} for {}", s.shown(resource), team.name))
                 .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
                     this.choose_team_resources(id, Some(next.clone()), cx)
                 }));
                 rows.push(
-                    setting_row(resource, None, pick.into_any_element(), cx).into_any_element(),
+                    setting_row(&s.shown(resource), None, pick.into_any_element(), cx)
+                        .into_any_element(),
                 );
             }
         }
