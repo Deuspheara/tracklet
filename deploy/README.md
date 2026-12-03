@@ -89,8 +89,55 @@ TOKEN_VAULT_KEYS_FILE=/run/tracklet-secrets/vault.keys
    instances: `GITLAB_UNSIGNED_HOOKS=1`, which trusts the hook's token alone and cannot tell a
    replayed delivery from a new one once it is older than 30 days).
 
+## Slack
+One Slack app per server, made from the manifest we ship; its bot token is kept in the token vault.
+It creates issues from messages and with `/tracklet`, previews Tracklet links, posts each team's
+news to the public channels an admin chooses, and sends people their own notifications once they
+link their Slack account (Settings, Notifications). Channels shared with another organisation are
+never offered or posted to.
+
+1. Copy `deploy/slack/manifest.json`, replace every `tracklet.example.com` with your domain, then at
+   <https://api.slack.com/apps>: **Create New App**, **From an app manifest**, paste it.
+2. Under Basic Information, read the App ID, Client ID, Client Secret and Signing Secret. In `.env`,
+   then `./ctl.sh upgrade`:
+```sh
+SLACK_CLIENT_ID=<Client ID>
+SLACK_CLIENT_SECRET=<Client Secret>
+SLACK_SIGNING_SECRET=<Signing Secret>
+SLACK_APP_ID=<App ID>
+TOKEN_VAULT_KEYS_FILE=/run/tracklet-secrets/vault.keys
+```
+3. Under Event Subscriptions, Slack checks the request address once the server answers it: press
+   **Retry** there after the upgrade.
+4. In Tracklet's web app: Settings, Connections, Slack, **Connect an account** (an admin), then
+   choose each team's channels. People link themselves under Settings, Notifications.
+
+## Sentry
+One Sentry integration per server, its token kept in the token vault. People in Sentry create a
+Tracklet issue from a Sentry issue, or link one, in the teams that chose that Sentry project; done
+in Tracklet resolves the Sentry issue, and an issue made from Sentry follows Sentry when it is
+resolved or reopened.
+
+1. In Sentry: Settings, Developer Settings, **Create New Integration**, **Public Integration** (it
+   stays unpublished: your organisation can install it).
+   - Redirect URL: `https://<domain>/api/web/integrations/sentry/callback`; **Verify Install** on.
+   - Webhook URL: `https://<domain>/webhooks/connectors/sentry`; **Alert Rule Action** off.
+   - Permissions: Project **Read**, Issue & Event **Read & Write**, Organization **Read**;
+     webhooks: **issue**.
+   - Schema: the contents of `deploy/sentry/schema.json`.
+2. From the integration's page, in `.env`, then `./ctl.sh upgrade`:
+```sh
+SENTRY_URL=https://sentry.io              # or your own Sentry
+SENTRY_CLIENT_ID=<Client ID>
+SENTRY_CLIENT_SECRET=<Client Secret>
+SENTRY_APP_SLUG=<the slug in its address>
+TOKEN_VAULT_KEYS_FILE=/run/tracklet-secrets/vault.keys
+```
+3. In Tracklet's web app: Settings, Connections, Sentry, **Connect an account** (an admin; start
+   here, not from Sentry), then choose each team's Sentry projects: none is reachable before.
+
 ## The token vault
-Tokens that connectors keep (GitLab's) are sealed with AES-256-GCM under the vault's own keys,
+Tokens that connectors keep (GitLab's, Slack's, Sentry's) are sealed with AES-256-GCM under the vault's own keys,
 which are never in `.env` (copied by `pull_backups.sh`) or in a backup; backups leave the tokens
 out, so after a restore those connections ask to be connected again.
 ```sh

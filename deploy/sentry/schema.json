@@ -1,0 +1,28 @@
+{
+  "elements": [
+    {
+      "type": "issue-link",
+      "create": {
+        "uri": "/webhooks/sentry/issue-link/create",
+        "required_fields": [
+          { "type": "text", "name": "team", "label": "Tracklet team key (ENG)" },
+          { "type": "text", "name": "title", "label": "Title", "default": "issue.title" }
+        ],
+        "optional_fields": [
+          {
+            "type": "textarea",
+            "name": "description",
+            "label": "Description",
+            "default": "issue.description"
+          }
+        ]
+      },
+      "link": {
+        "uri": "/webhooks/sentry/issue-link/link",
+        "required_fields": [
+          { "type": "text", "name": "issue", "label": "Tracklet issue (ENG-12)" }
+        ]
+      }
+    }
+  ]
+}

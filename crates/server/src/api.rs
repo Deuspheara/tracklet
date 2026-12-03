@@ -462,9 +462,41 @@ async fn create_issue(
         )
         .await?;
     let v = view(&st, &ctx).await?;
-    let team = resolve_team(&v, &b.team).ok_or_else(|| ApiError::not_found("team not found"))?;
+    let id = create_in(&st, &ctx, &v, b, ctx.user_id).await?;
+    let v = view(&st, &ctx).await?;
+    let r = v
+        .get(ModelKind::Issue, id)
+        .ok_or_else(|| ApiError::internal("created issue not visible"))?;
+    Ok(Json(issue_json(&v, r)))
+}
+
+/// Everything `ctx` may read in its workspace; for a system context (a connector's actor, which
+/// is no member), every team's.
+pub(crate) async fn view_as(st: &AppState, ctx: &sync_server::AuthCtx) -> ApiResult<View> {
+    if !ctx.system {
+        return view(st, ctx).await;
+    }
+    let mut groups: Vec<Uuid> =
+        sqlx::query_scalar("SELECT id FROM entities WHERE workspace_id = $1 AND model = 'team'")
+            .bind(ctx.workspace_id)
+            .fetch_all(&st.pg)
+            .await?;
+    groups.push(ctx.workspace_id);
+    let (_, rows) = st.store.snapshot(ctx.workspace_id, &groups).await?;
+    Ok(View { rows })
+}
+
+/// Create the issue `b` describes as `ctx`, seeing `v`, made by `creator`; answers its id.
+pub(crate) async fn create_in(
+    st: &AppState,
+    ctx: &sync_server::AuthCtx,
+    v: &View,
+    b: NewIssue,
+    creator: Uuid,
+) -> ApiResult<Uuid> {
+    let team = resolve_team(v, &b.team).ok_or_else(|| ApiError::not_found("team not found"))?;
     let state = match &b.state {
-        Some(s) => resolve_state(&v, team, s).ok_or_else(|| ApiError::bad("unknown state"))?,
+        Some(s) => resolve_state(v, team, s).ok_or_else(|| ApiError::bad("unknown state"))?,
         None => v
             .of(ModelKind::WorkflowState)
             .filter(|s| s.id_field("team_id") == Some(team) && s.int("kind") == STATE_TODO)
@@ -483,17 +515,17 @@ async fn create_issue(
         .map(|r| r.str("sort_key").to_string())
         .max();
     let mut label_ids = b.label_ids;
-    label_ids.extend(resolve_labels(&v, team, &b.labels)?);
+    label_ids.extend(resolve_labels(v, team, &b.labels)?);
     let project_id = match &b.project {
-        Some(p) => Some(resolve_project(&v, p)?),
+        Some(p) => Some(resolve_project(v, p)?),
         None => None,
     };
     let id = Uuid::now_v7();
     let milestone = match &b.milestone {
-        Some(m) => Some(milestone_op(&v, id, team, project_id, m)?),
+        Some(m) => Some(milestone_op(v, id, team, project_id, m)?),
         None => None,
     };
-    let planned = b.planning.fields(&v, id, team, now_ms(&st))?;
+    let planned = b.planning.fields(v, id, team, now_ms(st))?;
     let issue = Issue {
         id,
         team_id: team,
@@ -516,8 +548,8 @@ async fn create_issue(
         project_id,
         cycle_id: None,
         sort_key: fracindex::between(last_key.as_deref(), None),
-        creator_id: ctx.user_id,
-        created_at: now_ms(&st),
+        creator_id: creator,
+        created_at: now_ms(st),
         archived_at: None,
     };
     let mut fields = issue.to_fields();
@@ -528,12 +560,8 @@ async fn create_issue(
         fields,
     }];
     ops.extend(milestone);
-    run(&st, &ctx, ops).await?;
-    let v = view(&st, &ctx).await?;
-    let r = v
-        .get(ModelKind::Issue, id)
-        .ok_or_else(|| ApiError::internal("created issue not visible"))?;
-    Ok(Json(issue_json(&v, r)))
+    run(st, ctx, ops).await?;
+    Ok(id)
 }
 
 #[derive(Deserialize, Default, ToSchema)]

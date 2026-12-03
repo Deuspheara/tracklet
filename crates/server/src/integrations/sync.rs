@@ -79,7 +79,12 @@ async fn load(st: &AppState, id: Uuid) -> Result<Option<Connection>, SyncError> 
 
 /// A token belongs to the person who granted it: once they left, it is given back (ADR 0031).
 async fn orphaned(st: &AppState, id: Uuid, c: &Connection) -> Result<bool, SyncError> {
-    if !c.orphaned {
+    let personal = st
+        .integrations
+        .get(&c.provider)
+        .is_some_and(|e| e.connector.description().personal_grant);
+    // An installation's tokens (Slack, Sentry) are not the person's who connected (ADR 0032).
+    if !c.orphaned || !personal {
         return Ok(false);
     }
     let why = "the person who connected it left the workspace: connect again";
@@ -246,6 +251,19 @@ async fn waiting(st: &AppState, id: Uuid, c: &Connection, ran: &mut Ran) -> Resu
                     }
                 },
                 Some(Applier::ListOnly) => {}
+                Some(Applier::SentryIssues) if row.kind == "issue" => {
+                    ran.news = true;
+                    match super::sentry::apply(st, id, body).await {
+                        Ok(wrote) => ran.changed |= wrote,
+                        // Sentry could not be asked: the delivery waits for the next run.
+                        Err(e) if is_transient(&e) => return Err(failed(e)),
+                        Err(e) => {
+                            dead_letter(st, id, &format!("delivery {}", row.id), &e.to_string())
+                                .await?;
+                        }
+                    }
+                }
+                Some(Applier::SentryIssues) => {}
                 None => {
                     let problem = "no connector on this server applies it";
                     dead_letter(st, id, &format!("delivery {}", row.id), problem).await?;
@@ -259,6 +277,15 @@ async fn waiting(st: &AppState, id: Uuid, c: &Connection, ran: &mut Ran) -> Resu
             .await
             .map_err(failed)?;
         }
+    }
+}
+
+/// Whether a failure is worth trying again (Sentry or the database did not answer).
+fn is_transient(e: &anyhow::Error) -> bool {
+    match e.downcast_ref::<ConnectorError>() {
+        Some(ConnectorError::Unavailable(_) | ConnectorError::RateLimited(_)) => true,
+        Some(_) => false,
+        None => e.downcast_ref::<sqlx::Error>().is_some(),
     }
 }
 
@@ -407,6 +434,18 @@ async fn compare(st: &AppState, id: Uuid, c: &Connection, ran: &mut Ran) -> Resu
             Ok(()) | Err(Stop::Skip) => {}
             Err(other) => return Err(other),
         }
+    }
+    // Names to show for streams whose id is not one (Slack's channels).
+    for (stream, label) in source.labels(&r).await {
+        sqlx::query(
+            "UPDATE connection_streams SET label = $3 WHERE connection_id = $1 AND stream = $2",
+        )
+        .bind(id)
+        .bind(stream)
+        .bind(label)
+        .execute(&st.pg)
+        .await
+        .map_err(|e| Stop::Error(failed(e)))?;
     }
     // Repositories the connection no longer reaches are forgotten.
     let listed: Vec<String> = streams.into_iter().map(|s| s.0).collect();
