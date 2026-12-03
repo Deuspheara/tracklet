@@ -4,7 +4,7 @@
 //! Owns: `apply`, `Outcome`, `team_rules`. The caller holds the workspace's GitHub lock, so two
 //! deliveries are never planned on the same rows.
 //! Not allowed: deciding what changes (`plan`) or trusting the request (`webhook`).
-use super::payload::{Event, PullRequest, Push};
+use super::payload::{Event, Forge, PullRequest, Push};
 use super::plan::{Board, Named, Plan, Rule};
 use super::refs::{self, Mentions};
 use crate::integrations::resources::teams_left_out;
@@ -35,7 +35,7 @@ impl Outcome {
                 matches!(
                     op,
                     Op::Insert {
-                        model: ModelKind::GitLink,
+                        model: ModelKind::GitLink | ModelKind::ExternalLink,
                         ..
                     }
                 )
@@ -110,8 +110,12 @@ impl Reader<'_> {
                 self.board.states.insert(s.id, s);
             }
         }
-        for l in self.rows(ModelKind::GitLink, "issue_id", issue.id).await? {
-            self.board.links.insert(l.id, l);
+        // Both kinds of links: a pull request on GitHub and a merge request on GitLab can both
+        // be waited for.
+        for model in [ModelKind::GitLink, ModelKind::ExternalLink] {
+            for l in self.rows(model, "issue_id", issue.id).await? {
+                self.board.links.insert(l.id, l);
+            }
         }
         self.board.issues.insert(issue.id, issue);
         Ok(())
@@ -139,7 +143,12 @@ impl Reader<'_> {
 
     /// The issues already linked to `source`, named again or not.
     async fn linked_to(&mut self, source: Uuid) -> ApiResult<()> {
-        for link in self.rows(ModelKind::GitLink, "source_id", source).await? {
+        let mut links = self.rows(ModelKind::GitLink, "source_id", source).await?;
+        links.extend(
+            self.rows(ModelKind::ExternalLink, "source_id", source)
+                .await?,
+        );
+        for link in links {
             let Some(issue) = link.id_field("issue_id") else {
                 continue;
             };
@@ -231,14 +240,20 @@ pub async fn apply(st: &AppState, ws: Uuid, provider: &str, event: &Event) -> Ap
                     continue;
                 }
                 room -= mentions.len();
-                r.linked_to(Plan::commit_source(ws, &p.repo, c)).await?;
+                r.linked_to(Plan::commit_source(ws, p, c)).await?;
                 commits.push((i, r.resolve(mentions).await?));
             }
             Work::Push(p, branch, commits)
         }
         Event::Ping | Event::Ignored(_) => return Ok(Outcome::default()),
     };
-    let mut plan = Plan::new(r.board, st.engine.clock.now_ms());
+    let forge = match event {
+        Event::Pull(p) => p.forge.clone(),
+        Event::Push(p) => p.forge.clone(),
+        Event::Ping | Event::Ignored(_) => Forge::GitHub,
+    };
+    let actor = connector_actor_id(ws, forge.provider());
+    let mut plan = Plan::new(r.board, st.engine.clock.now_ms(), forge);
     match work {
         Work::Pull(p, named) => plan.pull(p, &named),
         Work::Push(p, branch, commits) => {
@@ -250,7 +265,7 @@ pub async fn apply(st: &AppState, ws: Uuid, provider: &str, event: &Event) -> Ap
             }
         }
     }
-    let ctx = system_ctx(ws, github_actor_id(ws));
+    let ctx = system_ctx(ws, actor);
     let mut done = Outcome::default();
     for ops in std::mem::take(&mut plan.transactions) {
         let change = Outcome::of(&ops);
@@ -261,7 +276,9 @@ pub async fn apply(st: &AppState, ws: Uuid, provider: &str, event: &Event) -> Ap
                 done.written += 1;
             }
             // Typically the issue was deleted between the read and the write.
-            ServerMsg::Nack { error, .. } => tracing::warn!(%ws, %error, "GitHub change refused"),
+            ServerMsg::Nack { error, .. } => {
+                tracing::warn!(%ws, %error, "code link change refused")
+            }
             other => return Err(ApiError::internal(format!("unexpected reply {other:?}"))),
         }
     }

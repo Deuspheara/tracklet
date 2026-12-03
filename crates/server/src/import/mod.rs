@@ -1,15 +1,18 @@
 //! Importing from another tracker. A source is read into a neutral `Bundle` (`linear`,
-//! `github`, or a saved file), which is then written into a workspace through the normal write
+//! `github`, `jira`, or a saved file), which is then written into a workspace through the normal write
 //! pipeline. Every row's id comes from the source's own ids, so running an import again only
 //! adds what is new and never changes what is already there.
 //!
 //! People are matched to members by email; the others become members without an account
 //! (they cannot sign in), so that issues and comments keep their authors.
-//! Owns: `Bundle`, `plan`, `apply`. Entry point: `server --import` (`operator`).
+//! Owns: `Bundle`, `plan`, `apply`. Entry points: `server --import` (`operator`), and `runs` for
+//! Jira imports started from the apps (`jira`, ADR 0031).
 mod bundle;
 pub mod github;
+pub mod jira;
 pub mod linear;
 mod plan;
+pub mod runs;
 
 pub use bundle::*;
 pub use plan::{Plan, plan};

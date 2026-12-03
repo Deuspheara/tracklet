@@ -37,6 +37,7 @@ kinds! {
     InitiativePlan => "initiative_plan", Dashboard => "dashboard",
     TeamProfile => "team_profile", CycleArchive => "cycle_archive",
     Favorite => "favorite",
+    ExternalLink => "external_link",
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

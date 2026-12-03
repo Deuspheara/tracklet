@@ -21,7 +21,7 @@ pub(super) const TEXT_STEP_MS: i64 = 60_000;
 fn about(row: &Row) -> [Option<Uuid>; 2] {
     use ModelKind as K;
     match row.model {
-        K::Comment | K::Attachment | K::IssueMilestone | K::GitLink => {
+        K::Comment | K::Attachment | K::IssueMilestone | K::GitLink | K::ExternalLink => {
             [row.id_field("issue_id"), None]
         }
         K::IssueRelation => [row.id_field("issue_id"), row.id_field("related_issue_id")],
@@ -166,7 +166,7 @@ fn missing(rows: &[Row]) -> Vec<Row> {
         use ModelKind as K;
         if !matches!(
             r.model,
-            K::IssueHistory | K::Comment | K::Attachment | K::GitLink
+            K::IssueHistory | K::Comment | K::Attachment | K::GitLink | K::ExternalLink
         ) {
             continue;
         }

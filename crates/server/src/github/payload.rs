@@ -1,6 +1,7 @@
 //! A delivery's JSON turned into the little the integration acts on.
 //!
-//! Owns: `Event`, `PullRequest`, `Push`, `Commit`, `parse`. A correct signature only says the
+//! Owns: `Event`, `PullRequest`, `Push`, `Commit`, `Forge`, `parse`. GitLab's merge requests and
+//! pushes are read into the same shapes (`super::gitlab`), so the same rules apply to both. A correct signature only says the
 //! delivery came from the configured repository: titles, branch names and descriptions are written
 //! by whoever opens a pull request, so every value is bounded and cleaned here, and web addresses
 //! are built from the checked repository name, number and commit id, never copied.
@@ -9,7 +10,7 @@ use model::*;
 use serde::Deserialize;
 
 /// Most commits of one push that are read.
-const MAX_COMMITS: usize = 100;
+pub(super) const MAX_COMMITS: usize = 100;
 
 #[derive(Debug, PartialEq)]
 pub enum Event {
@@ -20,8 +21,50 @@ pub enum Event {
     Ignored(&'static str),
 }
 
+/// Where a pull request or push comes from, and so how its addresses and links are written.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Forge {
+    GitHub,
+    /// A GitLab instance, by its address (`https://gitlab.com`, from the server's settings).
+    GitLab(String),
+}
+
+impl Forge {
+    /// The connector's id.
+    pub fn provider(&self) -> &'static str {
+        match self {
+            Forge::GitHub => "github",
+            Forge::GitLab(_) => "gitlab",
+        }
+    }
+
+    /// Read a stored delivery of kind `event`.
+    pub fn parse(&self, event: &str, body: &[u8]) -> Result<Event, &'static str> {
+        match self {
+            Forge::GitHub => parse(event, body),
+            Forge::GitLab(base) => super::gitlab::parse(base, event, body),
+        }
+    }
+
+    /// Read one item of a stream as its connector lists it.
+    pub fn listed(&self, repo: &str, item: &serde_json::Value) -> Result<Event, &'static str> {
+        match self {
+            Forge::GitHub => listed_pull(repo, item),
+            Forge::GitLab(base) => super::gitlab::listed(base, repo, item),
+        }
+    }
+
+    fn base(&self) -> &str {
+        match self {
+            Forge::GitHub => "https://github.com",
+            Forge::GitLab(base) => base,
+        }
+    }
+}
+
 #[derive(Debug, PartialEq)]
 pub struct PullRequest {
+    pub forge: Forge,
     pub repo: String,
     pub number: i64,
     pub title: String,
@@ -40,12 +83,18 @@ pub struct PullRequest {
 
 impl PullRequest {
     pub fn url(&self) -> String {
-        format!("https://github.com/{}/pull/{}", self.repo, self.number)
+        match &self.forge {
+            Forge::GitHub => format!("https://github.com/{}/pull/{}", self.repo, self.number),
+            Forge::GitLab(base) => {
+                format!("{base}/{}/-/merge_requests/{}", self.repo, self.number)
+            }
+        }
     }
 }
 
 #[derive(Debug, PartialEq)]
 pub struct Push {
+    pub forge: Forge,
     pub repo: String,
     pub branch: String,
     pub to_default: bool,
@@ -54,11 +103,23 @@ pub struct Push {
 
 impl Push {
     pub fn branch_url(&self) -> String {
+        let between = match self.forge {
+            Forge::GitHub => "",
+            Forge::GitLab(_) => "/-",
+        };
         format!(
-            "https://github.com/{}/tree/{}",
+            "{}/{}{between}/tree/{}",
+            self.forge.base(),
             self.repo,
             encode_path(&self.branch)
         )
+    }
+
+    pub fn commit_url(&self, c: &Commit) -> String {
+        match self.forge {
+            Forge::GitHub => c.url(&self.repo),
+            Forge::GitLab(_) => format!("{}/{}/-/commit/{}", self.forge.base(), self.repo, c.sha),
+        }
     }
 }
 
@@ -79,7 +140,7 @@ impl Commit {
 }
 
 /// Percent-encode everything but unreserved characters and `/`.
-fn encode_path(s: &str) -> String {
+pub(super) fn encode_path(s: &str) -> String {
     s.bytes()
         .map(|b| {
             if b.is_ascii_alphanumeric() || b"-._~/".contains(&b) {
@@ -123,7 +184,7 @@ fn repo_name(s: &str) -> Result<String, &'static str> {
     }
 }
 
-fn branch_name(s: &str) -> Result<String, &'static str> {
+pub(super) fn branch_name(s: &str) -> Result<String, &'static str> {
     let ok = !s.is_empty()
         && s.chars().count() <= MAX_GIT_REFERENCE
         && !s.chars().any(|c| c.is_control() || c.is_whitespace())
@@ -131,13 +192,13 @@ fn branch_name(s: &str) -> Result<String, &'static str> {
     ok.then(|| s.to_string()).ok_or("not a branch name")
 }
 
-fn commit_sha(s: &str) -> Result<String, &'static str> {
+pub(super) fn commit_sha(s: &str) -> Result<String, &'static str> {
     let ok = matches!(s.len(), 40 | 64) && s.bytes().all(|b| b.is_ascii_hexdigit());
     ok.then(|| s.to_ascii_lowercase()).ok_or("not a commit id")
 }
 
 /// `2026-01-31T12:34:56Z` (fractions and `+hh:mm` offsets accepted) as unix milliseconds.
-fn timestamp(s: &str) -> Option<i64> {
+pub(super) fn timestamp(s: &str) -> Option<i64> {
     let b = s.as_bytes();
     let num = |from: usize, to: usize| -> Option<i64> {
         let part = s.get(from..to)?;
@@ -254,6 +315,7 @@ fn pull(body: &[u8]) -> Result<Event, &'static str> {
         .repo
         .is_none_or(|r| !r.full_name.eq_ignore_ascii_case(&repo));
     Ok(Event::Pull(PullRequest {
+        forge: Forge::GitHub,
         number: p.number,
         title: clean_line(&p.title),
         body: p.body.unwrap_or_default(),
@@ -286,6 +348,7 @@ fn push(body: &[u8]) -> Result<Event, &'static str> {
         })
         .collect::<Result<_, &'static str>>()?;
     Ok(Event::Push(Push {
+        forge: Forge::GitHub,
         repo: repo_name(&raw.repository.full_name)?,
         to_default: raw.repository.default_branch.as_deref() == Some(branch),
         branch: branch_name(branch)?,

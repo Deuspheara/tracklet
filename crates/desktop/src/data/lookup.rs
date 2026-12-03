@@ -108,6 +108,8 @@ pub struct Lookup {
     pub workspace_name: String,
     /// The actor of everything the GitHub integration does. No user row: it is in no picker.
     pub github: Uuid,
+    /// The actor of what GitLab's connector does (ADR 0031).
+    pub gitlab: Uuid,
     /// The actor of what the server does by itself (automatic closing).
     pub automation: Uuid,
 }
@@ -118,6 +120,7 @@ impl Lookup {
         let mut l = Lookup {
             me,
             github: github_actor_id(core.workspace_id),
+            gitlab: connector_actor_id(core.workspace_id, "gitlab"),
             automation: automation_actor_id(core.workspace_id),
             activity: Activity::from_pool(&core.pool),
             project_plans: ProjectPlans::from_pool(&core.pool),
@@ -319,6 +322,9 @@ impl Lookup {
     pub fn user_name(&self, id: Uuid) -> String {
         if id == self.github {
             return GITHUB_ACTOR_NAME.into();
+        }
+        if id == self.gitlab {
+            return "GitLab".into();
         }
         if id == self.automation {
             return "Tracklet".into();

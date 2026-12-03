@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { exportHref } from "@/features/insights/export";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { useWorkspace } from "@/features/workspace/context";
+import { ADMIN } from "@/lib/roles";
+import { JiraImport } from "./jira-import";
 import { useImport } from "./use-import";
 
 const COLUMNS: [Column, string][] = [
@@ -126,6 +128,8 @@ export function ImportPage() {
           )}
         </div>
       </Section>
+      {/* It adds members: admins only, as the server says. */}
+      {directory.me.role >= ADMIN && <JiraImport />}
     </SettingsPage>
   );
 }

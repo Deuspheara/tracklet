@@ -104,6 +104,7 @@ async fn main() -> anyhow::Result<()> {
             server::operator::RESTART_SYNCS,
             server::operator::OAUTH_CLIENT,
             server::operator::OAUTH_CLIENTS,
+            server::operator::VAULT_RESEAL,
         ]
         .contains(&a.as_str())
     }) {

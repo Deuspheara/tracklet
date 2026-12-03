@@ -188,6 +188,18 @@ entity!(GitLink, GitLink, Lazy, GroupRule::Team("team_id"), {
     created_at: i64, None, false; source_updated_at: i64, None, false;
 });
 
+// A merge request, branch or commit (later, another product's item) that names an issue, from a
+// connector other than GitHub (ADR 0031): `GitLink`'s fields plus `provider` ("gitlab"). Written
+// only by the server; the id is `external_link_id(issue, source)`, the source
+// `external_source_id`. Appended last, so builds without it never receive it.
+entity!(ExternalLink, ExternalLink, Lazy, GroupRule::Team("team_id"), {
+    id: Uuid, None, false; team_id: Uuid, Some(K::Team), true; issue_id: Uuid, Some(K::Issue), true;
+    source_id: Uuid, None, true; provider: String, None, false; kind: i64, None, false;
+    repo: String, None, false; number: i64, None, false; reference: String, None, false;
+    title: String, None, false; url: String, None, false; state: i64, None, false;
+    closing: bool, None, false; created_at: i64, None, false; source_updated_at: i64, None, false;
+});
+
 // When an issue last changed and since when it has had its status: one row per issue, id =
 // `issue_activity_id(issue)`, written only by the server. A separate entity, so issue rows written
 // before it keep decoding; an issue without a row counts from its creation.
@@ -525,7 +537,7 @@ pub fn notification_state_id(notification: Uuid) -> Uuid {
     Uuid::new_v5(&NS, format!("notification_state:{notification}").as_bytes())
 }
 
-pub const ALL_METAS: [&ModelMeta; 52] = [
+pub const ALL_METAS: [&ModelMeta; 53] = [
     &Workspace::META,
     &Team::META,
     &User::META,
@@ -578,6 +590,7 @@ pub const ALL_METAS: [&ModelMeta; 52] = [
     &TeamProfile::META,
     &CycleArchive::META,
     &Favorite::META,
+    &ExternalLink::META,
 ];
 
 /// Hash of the full schema, computed at compile time. Clients and servers compare it in the handshake.
