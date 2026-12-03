@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, account, problem,\n                  revoked_at IS NOT NULL AS \"revoked!\",\n                  (extract(epoch FROM now()) * 1000)::bigint AS \"now!\",\n                  (extract(epoch FROM created_at) * 1000)::bigint AS \"created!\",\n                  (extract(epoch FROM signed_at) * 1000)::bigint AS \"signed?\",\n                  (extract(epoch FROM unannounced_at) * 1000)::bigint AS \"unannounced?\",\n                  (extract(epoch FROM degraded_at) * 1000)::bigint AS \"degraded?\",\n                  (extract(epoch FROM changed_at) * 1000)::bigint AS \"changed?\",\n                  (extract(epoch FROM synced_at) * 1000)::bigint AS \"synced?\",\n                  (extract(epoch FROM next_sync_at) * 1000)::bigint AS \"next?\",\n                  ARRAY(SELECT stream FROM connection_streams s\n                        WHERE s.connection_id = c.id ORDER BY stream) AS \"repositories!\"\n           FROM connections c\n           WHERE workspace_id = $1 AND provider = 'github'\n           ORDER BY created_at",
+  "query": "SELECT id, account, problem,\n                  revoked_at IS NOT NULL AS \"revoked!\",\n                  (extract(epoch FROM now()) * 1000)::bigint AS \"now!\",\n                  (extract(epoch FROM created_at) * 1000)::bigint AS \"created!\",\n                  (extract(epoch FROM signed_at) * 1000)::bigint AS \"signed?\",\n                  (extract(epoch FROM unannounced_at) * 1000)::bigint AS \"unannounced?\",\n                  (extract(epoch FROM degraded_at) * 1000)::bigint AS \"degraded?\",\n                  (extract(epoch FROM changed_at) * 1000)::bigint AS \"changed?\",\n                  (extract(epoch FROM synced_at) * 1000)::bigint AS \"synced?\",\n                  (extract(epoch FROM next_sync_at) * 1000)::bigint AS \"next?\",\n                  ARRAY(SELECT stream FROM connection_streams s\n                        WHERE s.connection_id = c.id ORDER BY stream) AS \"repositories!\"\n           FROM connections c\n           WHERE workspace_id = $1 AND provider = $2\n           ORDER BY created_at",
   "describe": {
     "columns": [
       {
@@ -99,7 +99,8 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Uuid",
+        "Text"
       ]
     },
     "nullable": [
@@ -118,5 +119,5 @@
       null
     ]
   },
-  "hash": "2fd7af76997959d3124556c6f456f82cfbe549e35cbddd61047c0c30346a6505"
+  "hash": "8be3e93edfd94599e20307d8ab71d294d48c010ad1b17c5d6d38cba9f82662b6"
 }

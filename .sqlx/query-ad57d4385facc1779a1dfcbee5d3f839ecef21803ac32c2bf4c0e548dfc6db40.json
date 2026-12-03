@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT c.id, c.external_id,\n                  (SELECT s.stream FROM connection_streams s\n                   WHERE s.connection_id = c.id AND lower(s.stream) = lower($2)) AS \"stream?\"\n           FROM connections c\n           WHERE c.workspace_id = $1 AND c.provider = 'github' AND c.revoked_at IS NULL\n           ORDER BY c.created_at",
+  "query": "SELECT c.id, c.external_id,\n                  (SELECT s.stream FROM connection_streams s\n                   WHERE s.connection_id = c.id AND lower(s.stream) = lower($2)) AS \"stream?\"\n           FROM connections c\n           WHERE c.workspace_id = $1 AND c.provider = $3 AND c.revoked_at IS NULL\n           ORDER BY c.created_at",
   "describe": {
     "columns": [
       {
@@ -35,6 +35,7 @@
     "parameters": {
       "Left": [
         "Uuid",
+        "Text",
         "Text"
       ]
     },
@@ -44,5 +45,5 @@
       null
     ]
   },
-  "hash": "df99b68165e4256045ceb665878904e1a7fa2e5997eeeefbfd45591d12a84277"
+  "hash": "ad57d4385facc1779a1dfcbee5d3f839ecef21803ac32c2bf4c0e548dfc6db40"
 }

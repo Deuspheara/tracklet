@@ -14,7 +14,7 @@ mod write;
 use crate::*;
 use async_trait::async_trait;
 use parking_lot::Mutex;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
 
 /// Most pages read for one list: 100 repositories a page, 50 pull requests a page.
@@ -78,7 +78,7 @@ impl GitHubApp {
 }
 
 #[async_trait]
-impl ConnectorGateway for GitHubApp {
+impl Connect for GitHubApp {
     fn begin_connect(&self, state: &str) -> Result<String> {
         let base = format!(
             "{}/apps/{}/installations/new",
@@ -89,6 +89,20 @@ impl ConnectorGateway for GitHubApp {
         Ok(url.into())
     }
 
+    /// GitHub names the installation, and says when an organization's owner must approve first.
+    fn read_return(&self, query: &BTreeMap<String, String>) -> Returned {
+        let get = |k: &str| query.get(k).cloned().unwrap_or_default();
+        if get("setup_action") == "request" {
+            return Returned::Waiting(
+                "GitHub asked the organization's owner to approve: connect again afterwards".into(),
+            );
+        }
+        Returned::Back(ConnectReturn {
+            code: get("code"),
+            claimed_id: get("installation_id"),
+        })
+    }
+
     async fn finish_connect(&self, back: &ConnectReturn) -> Result<Connected> {
         self.confirm_installation(back).await
     }
@@ -96,7 +110,10 @@ impl ConnectorGateway for GitHubApp {
     async fn disconnect(&self, c: &ConnectionRef) -> Result<()> {
         self.uninstall(c).await
     }
+}
 
+#[async_trait]
+impl SyncSource for GitHubApp {
     async fn streams(&self, c: &ConnectionRef) -> Result<Vec<Stream>> {
         self.repositories(c).await
     }
@@ -117,12 +134,63 @@ impl ConnectorGateway for GitHubApp {
     ) -> Result<serde_json::Value> {
         self.pull(c, stream, number).await
     }
+}
 
+#[async_trait]
+impl Write for GitHubApp {
     async fn write(&self, c: &ConnectionRef, op: &ProviderOp, key: &EffectKey) -> Result<Receipt> {
         self.write_once(c, op, key).await
+    }
+}
+
+impl Webhook for GitHubApp {
+    fn signature_header(&self) -> &'static str {
+        "x-hub-signature-256"
+    }
+
+    fn kind_header(&self) -> &'static str {
+        "x-github-event"
     }
 
     fn verify_webhook(&self, kind: &str, signature: &str, body: &[u8]) -> Result<ConnectorEvent> {
         webhook::verify(&self.settings.webhook_secret, kind, signature, body)
+    }
+
+    fn meaning(&self, event: &ConnectorEvent) -> Meaning {
+        webhook::meaning(event)
+    }
+}
+
+/// The app, registered with every ability.
+pub fn registered(app: GitHubApp) -> Registered {
+    Registered::full(description(), std::sync::Arc::new(app))
+}
+
+/// What GitHub is, for the screens and the server.
+pub fn description() -> Description {
+    Description {
+        id: Provider::Github,
+        name: "GitHub",
+        summary: "Pull requests, branches and commits link to the issues they name and move them.",
+        sign_in: SignIn::AppInstall,
+        abilities: vec![],
+        events: webhook::STORED.to_vec(),
+        resources: Some(Resources {
+            one: "repository",
+            many: "repositories",
+            url: Some("https://github.com/{}"),
+            per_team: true,
+        }),
+        settings: vec![
+            "GITHUB_APP_ID",
+            "GITHUB_APP_SLUG",
+            "GITHUB_APP_PRIVATE_KEY",
+            "GITHUB_APP_WEBHOOK_SECRET",
+            "GITHUB_APP_CLIENT_ID",
+            "GITHUB_APP_CLIENT_SECRET",
+        ],
+        link_hosts: vec!["github.com"],
+        page: Some("github"),
+        webhook_path: Some("/webhooks/github-app"),
     }
 }

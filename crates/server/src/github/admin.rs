@@ -135,8 +135,9 @@ async fn reachable(st: &AppState, ws: Uuid) -> ApiResult<bool> {
     Ok(sqlx::query_scalar!(
         r#"SELECT EXISTS(SELECT 1 FROM github_integrations WHERE workspace_id = $1)
                OR EXISTS(SELECT 1 FROM connections
-                         WHERE workspace_id = $1 AND provider = 'github') AS "yes!""#,
-        ws
+                         WHERE workspace_id = $1 AND provider = $2) AS "yes!""#,
+        ws,
+        connectors::Provider::Github.name()
     )
     .fetch_one(&st.pg)
     .await?)
@@ -245,8 +246,9 @@ async fn disconnect(
     // The rules stay while a connection of the app uses them.
     sqlx::query!(
         "DELETE FROM github_team_rules WHERE workspace_id = $1 AND NOT EXISTS(
-             SELECT 1 FROM connections WHERE workspace_id = $1 AND provider = 'github')",
-        ws
+             SELECT 1 FROM connections WHERE workspace_id = $1 AND provider = $2)",
+        ws,
+        connectors::Provider::Github.name()
     )
     .execute(&st.pg)
     .await?;
@@ -347,7 +349,8 @@ async fn set_team(
     .await?;
     if newly {
         // The app's connections look again at what is open: the team's issues were passed by.
-        crate::integrations::sync::read_again(&st, ws).await?;
+        let github = connectors::Provider::Github;
+        crate::integrations::sync::read_again(&st, ws, github.name()).await?;
     }
     Ok(Json(json!({
         "id": team, "enabled": enabled,

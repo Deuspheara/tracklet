@@ -1,7 +1,7 @@
 //! The app's deliveries: one secret signs them all; the installation they concern is read only
 //! after the signature has been checked.
 //!
-//! Owns: `verify`, `sign`.
+//! Owns: `verify`, `sign`, `meaning`, `STORED`.
 //! Not allowed: reading anything of a body whose signature is wrong.
 use crate::*;
 use hmac::{Hmac, KeyInit, Mac};
@@ -36,6 +36,19 @@ fn unhex(s: &str) -> Option<[u8; 32]> {
         out[i] = (digit(high)? * 16 + digit(low)?) as u8;
     }
     Some(out)
+}
+
+/// The events kept to be applied.
+pub const STORED: [&str; 2] = ["pull_request", "push"];
+
+/// What a verified delivery asks of its connection.
+pub fn meaning(event: &ConnectorEvent) -> Meaning {
+    match (event.kind.as_str(), event.action.as_deref()) {
+        ("installation", Some("deleted" | "suspend")) => Meaning::Revoke,
+        ("installation", Some("unsuspend")) => Meaning::Restore,
+        (kind, _) if STORED.contains(&kind) => Meaning::Store,
+        _ => Meaning::Ignore,
+    }
 }
 
 pub(crate) fn verify(

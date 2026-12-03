@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT team_id FROM team_resources\n         WHERE workspace_id = $1 AND provider = $2\n           AND NOT EXISTS (SELECT 1 FROM unnest(resources) r WHERE lower(r) = lower($3))",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "team_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "team_resources",
+            "name": "team_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "9d54d5294039bc32d78fd4d75b1818987620516ee83402b15699a1ee37c7b1dc"
+}

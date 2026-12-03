@@ -31,6 +31,7 @@ impl Tracklet {
             "notifications" => SettingsPage::Notifications,
             "connect" => SettingsPage::Connect,
             "agents" => SettingsPage::AgentActions,
+            "connections" => SettingsPage::Connections,
             "github" => SettingsPage::Github,
             "webhooks" => SettingsPage::Webhooks,
             "connected-apps" => SettingsPage::ConnectedApps,
@@ -40,6 +41,9 @@ impl Tracklet {
         self.open_settings_page(page, window, cx);
         if page == SettingsPage::Github {
             self.github_capture(state);
+        }
+        if page == SettingsPage::Connections {
+            self.connections_capture(state);
         }
         if page == SettingsPage::Connect {
             self.connect_capture(state);

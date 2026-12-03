@@ -104,6 +104,9 @@ pub struct Config {
     pub secret_key: Option<String>,
     /// `GITHUB_APP_*`: the GitHub App connections are made through. `None` without them.
     pub github_app: Option<connectors::github::Settings>,
+    /// `CONNECTOR_STAND_IN=1`: also offer the stand-in connector, which reaches nothing outside
+    /// (tests, captures and trials; ADR 0030). Off by default.
+    pub stand_in: bool,
     /// `TEMPORAL_ADDRESS` (`host:port`), `TEMPORAL_NAMESPACE`: where background workflows run.
     /// `None`: connections and agent runs are recorded but wait.
     pub temporal: Option<TemporalConfig>,
@@ -447,6 +450,7 @@ impl Config {
             review: ReviewConfig::read(&var),
             secret_key: var("SECRET_KEY"),
             github_app: github_app(&var),
+            stand_in: var("CONNECTOR_STAND_IN").is_some_and(|v| v.trim() == "1"),
             temporal: var("TEMPORAL_ADDRESS").map(|address| TemporalConfig {
                 address,
                 namespace: var("TEMPORAL_NAMESPACE").unwrap_or_else(|| "tracklet".into()),
