@@ -6,7 +6,7 @@
 //! prefix too, which keeps rejecting peers that could not decode the rows.
 //! Not allowed: filtering (the server does that with `ClientSchema::understands`).
 use crate::entities::{ALL_METAS, NOTIFICATION_DOCUMENT, NOTIFICATION_REACTION};
-use crate::git::GIT_HISTORY_FIELD;
+use crate::git::{EXTERNAL_HISTORY_FIELD, GIT_HISTORY_FIELD};
 use crate::meta::{ModelKind, ModelMeta, compute_schema_hash};
 use crate::value::{Fields, Value};
 
@@ -55,11 +55,17 @@ impl ClientSchema {
         let document_notice = kind == ModelKind::Notification
             && fields.get("kind") == Some(&Value::Int(NOTIFICATION_DOCUMENT));
         // Activity about a GitHub link shipped with the links themselves.
-        let link_history = kind == ModelKind::IssueHistory
-            && fields.get("field").and_then(Value::as_str) == Some(GIT_HISTORY_FIELD);
+        let history_of = |field: &str| {
+            kind == ModelKind::IssueHistory
+                && fields.get("field").and_then(Value::as_str) == Some(field)
+        };
+        let link_history = history_of(GIT_HISTORY_FIELD);
+        // And activity about other products' links with theirs (ADR 0031).
+        let external_history = history_of(EXTERNAL_HISTORY_FIELD);
         self.knows(kind)
             && (!reaction_notice || self.knows(ModelKind::IssueTemplate))
             && (!link_history || self.knows(ModelKind::GitLink))
+            && (!external_history || self.knows(ModelKind::ExternalLink))
             && (!document_notice || self.knows(ModelKind::Document))
     }
 }
@@ -145,6 +151,23 @@ mod tests {
         assert!(!old.knows(ModelKind::InitiativePlan) && !old.knows(ModelKind::Dashboard));
         assert!(!old.knows(ModelKind::TeamProfile) && !old.knows(ModelKind::CycleArchive));
         assert!(!old.knows(ModelKind::Favorite));
+    }
+
+    /// The hash shipped with favorites and before other products' links (Mac 0.2.0-beta.1).
+    const BEFORE_EXTERNAL_LINKS: u64 = 0x1461_8f9e_70db_0bb9;
+
+    #[test]
+    fn a_release_without_external_links_is_served_and_sent_none() {
+        let old = ClientSchema::of_hash(BEFORE_EXTERNAL_LINKS).expect("still recognised");
+        assert!(old.knows(ModelKind::Favorite) && !old.knows(ModelKind::ExternalLink));
+        let mut history = Fields::new();
+        history.insert("field".into(), Value::Str(EXTERNAL_HISTORY_FIELD.into()));
+        assert!(!old.understands(ModelKind::IssueHistory, &history));
+        assert!(!old.understands(ModelKind::ExternalLink, &Fields::new()));
+        assert!(ClientSchema::CURRENT.understands(ModelKind::IssueHistory, &history));
+        let mut github = Fields::new();
+        github.insert("field".into(), Value::Str(GIT_HISTORY_FIELD.into()));
+        assert!(old.understands(ModelKind::IssueHistory, &github));
     }
 
     #[test]

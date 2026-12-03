@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO connector_tokens (connection_id, key_version, nonce, sealed, expires_at)\n         VALUES ($1, $2, $3, $4, to_timestamp($5::float8 / 1000))\n         ON CONFLICT (connection_id) DO UPDATE SET key_version = $2, nonce = $3, sealed = $4,\n             expires_at = to_timestamp($5::float8 / 1000), generation = connector_tokens.generation + 1,\n             refreshed_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Bytea",
+        "Bytea",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "caf3dcebc39ecc3dcdfd8f24e2338497f651ff8fcf5c3946f6bd087119477896"
+}

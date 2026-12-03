@@ -4085,6 +4085,7 @@
         "description": "A pull request, branch or commit that names the issue.",
         "required": [
           "id",
+          "provider",
           "kind",
           "state",
           "repo",
@@ -4107,6 +4108,10 @@
             "type": "integer",
             "format": "int64",
             "description": "The pull request's number; 0 for a branch or a commit."
+          },
+          "provider": {
+            "type": "string",
+            "description": "Where it is: `github`, `gitlab`."
           },
           "reference": {
             "type": "string"

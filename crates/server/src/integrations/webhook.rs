@@ -1,7 +1,9 @@
 //! `POST /webhooks/connectors/{provider}`: a connector's one webhook (`/webhooks/github-app` is
 //! GitHub's, as it always was). In order: rate limit per address, content type and size, a bounded
 //! read, the signature over the exact bytes, then the delivery is stored with the signal that has
-//! it applied, and answered at once.
+//! it applied, and answered at once. Connectors whose senders many customers share (GitLab) are
+//! limited per verified connection instead, and a delivery for a connection nobody has, or one
+//! revoked, is answered `410 Gone` so that the provider turns the hook off.
 //!
 //! Owns: the routes. Tables: `connector_events`, `connections` (what deliveries say of them).
 //! Not allowed: applying anything here, or answering with anything about a workspace.
@@ -63,9 +65,6 @@ async fn receive(
     headers: HeaderMap,
     body: Body,
 ) -> ApiResult<(StatusCode, Json<J>)> {
-    if !st.webhooks.allow_address(&address) {
-        return Err(refuse(StatusCode::TOO_MANY_REQUESTS, "too many deliveries"));
-    }
     let Some(hook) = st
         .integrations
         .get(provider)
@@ -73,6 +72,10 @@ async fn receive(
     else {
         return Err(ApiError::not_found("no such webhook"));
     };
+    let shared = hook.shared_senders();
+    if !st.webhooks.allow_address(&address, shared) {
+        return Err(refuse(StatusCode::TOO_MANY_REQUESTS, "too many deliveries"));
+    }
     let json_body = text(&headers, header::CONTENT_TYPE.as_str())
         .is_some_and(|t| t.split(';').next() == Some("application/json"));
     if !json_body {
@@ -83,6 +86,11 @@ async fn receive(
     }
     let signature = text(&headers, hook.signature_header())
         .ok_or_else(|| refuse(StatusCode::UNAUTHORIZED, "the delivery is not signed"))?;
+    // What the headers alone prove is checked before a slot is taken and the body read.
+    let header = |name: &str| text(&headers, name).map(str::to_string);
+    if let Err(e) = hook.precheck(&header) {
+        return Err(refuse(StatusCode::UNAUTHORIZED, &e.to_string()));
+    }
     let large = || refuse(StatusCode::PAYLOAD_TOO_LARGE, "the delivery is too large");
     let max = crate::github::MAX_BODY;
     let declared =
@@ -103,10 +111,8 @@ async fn receive(
             )
         })?
         .map_err(|_| large())?;
-    let kind_header = hook.kind_header();
-    let kind = text(&headers, kind_header)
-        .ok_or_else(|| ApiError::bad(format!("the {kind_header} header is missing")))?;
-    let event = match hook.verify_webhook(kind, signature, &bytes) {
+    let _ = signature;
+    let event = match hook.verify_delivery(&header, &bytes) {
         Ok(event) => event,
         Err(ConnectorError::Refused(why)) => {
             // A wrong secret, or a stranger: nothing in the body can be believed, so the
@@ -117,19 +123,46 @@ async fn receive(
         Err(e) => return Err(ApiError::bad(e.to_string())),
     };
     let ignored = |why: &str| Ok((StatusCode::ACCEPTED, Json(json!({ "ignored": why }))));
-    let Some(external_id) = event.external_id.clone() else {
-        return ignored("it names no installation");
+    let gone = || {
+        Ok((
+            StatusCode::GONE,
+            Json(json!({ "ignored": "no such connection" })),
+        ))
     };
-    let found = sqlx::query_scalar!(
-        "SELECT id FROM connections WHERE provider = $1 AND external_id = $2",
-        provider,
-        external_id
-    )
-    .fetch_optional(&st.pg)
-    .await?;
+    let found = match (&event.local_id, &event.external_id) {
+        // The delivery's secret names Tracklet's connection: only a live one of this connector.
+        (Some(local), _) => {
+            let Ok(id) = uuid::Uuid::parse_str(local) else {
+                return gone();
+            };
+            sqlx::query_scalar!(
+                "SELECT id FROM connections WHERE id = $1 AND provider = $2 AND revoked_at IS NULL",
+                id,
+                provider
+            )
+            .fetch_optional(&st.pg)
+            .await?
+        }
+        (None, Some(external_id)) => {
+            sqlx::query_scalar!(
+                "SELECT id FROM connections WHERE provider = $1 AND external_id = $2",
+                provider,
+                external_id
+            )
+            .fetch_optional(&st.pg)
+            .await?
+        }
+        (None, None) => return ignored("it names no installation"),
+    };
     let Some(connection) = found else {
+        if shared {
+            return gone();
+        }
         return ignored("no workspace is connected to that installation");
     };
+    if shared && !st.webhooks.allow_hook(connection.as_bytes()) {
+        return Err(refuse(StatusCode::TOO_MANY_REQUESTS, "too many deliveries"));
+    }
     let mut tx = st.pg.begin().await?;
     sqlx::query!(
         "UPDATE connections SET signed_at = now() WHERE id = $1",

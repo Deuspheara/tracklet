@@ -12,6 +12,7 @@ import { ago } from "@/lib/dates";
 import { adminQueries, connectAddress, useAdminAction } from "../admin-api";
 import { SettingsPage } from "../settings-page";
 import { ConnectionRow, type Shown } from "./connection-row";
+import { TeamRule } from "./github-page";
 import { TeamResources } from "./team-resources";
 
 export function ConnectionPage({
@@ -122,6 +123,19 @@ export function ConnectionPage({
               ))}
             </List>
           </Section>
+          {/* Code connections share GitHub's team rules; one without its own page shows them. */}
+          {!described.page && status.teams.length > 0 && (
+            <Section
+              title="Teams"
+              description={`Which teams ${described.name} may move, and where to. GitHub uses the same rules.`}
+            >
+              <List empty="No teams">
+                {status.teams.map((team) => (
+                  <TeamRule key={team.id} team={team} />
+                ))}
+              </List>
+            </Section>
+          )}
           {described.resources?.per_team && status.choices.length > 0 && (
             <TeamResources
               provider={provider}

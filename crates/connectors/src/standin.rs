@@ -59,7 +59,7 @@ impl StandIn {
 
 #[async_trait]
 impl Connect for StandIn {
-    fn begin_connect(&self, state: &str) -> Result<String> {
+    fn begin_connect(&self, state: &str, _verifier: &str) -> Result<String> {
         // One account per flow, named after the flow so that two workspaces never share one.
         let account: String = state
             .chars()
@@ -86,11 +86,9 @@ impl Connect for StandIn {
             return Err(ConnectorError::Refused("not a stand-in sign-in".into()));
         }
         Ok(Connected {
-            connection: ConnectionRef {
-                provider: Provider::StandIn,
-                external_id: back.claimed_id.clone(),
-            },
+            connection: ConnectionRef::new(Provider::StandIn, back.claimed_id.clone()),
             account: "Stand-in account".into(),
+            tokens: None,
         })
     }
 
@@ -133,7 +131,7 @@ mod tests {
     #[tokio::test]
     async fn connects_only_what_it_sent_out() {
         let s = StandIn::new("https://t.example/api/web/integrations/standin/callback");
-        let url = url::Url::parse(&s.begin_connect("abc123").unwrap()).unwrap();
+        let url = url::Url::parse(&s.begin_connect("abc123", "v").unwrap()).unwrap();
         let query: BTreeMap<String, String> = url.query_pairs().into_owned().collect();
         assert_eq!(query["state"], "abc123");
         let Returned::Back(back) = s.read_return(&query) else {
@@ -146,6 +144,7 @@ mod tests {
             let back = ConnectReturn {
                 code: code.into(),
                 claimed_id: id.into(),
+                ..Default::default()
             };
             assert!(s.finish_connect(&back).await.is_err(), "{code} {id}");
         }

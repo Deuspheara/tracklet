@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO connections (id, workspace_id, provider, external_id, account, created_by)\n         VALUES ($1, $2, $6, $3, $4, $5)\n         ON CONFLICT (provider, external_id) DO UPDATE\n             SET account = $4, revoked_at = NULL\n             WHERE connections.workspace_id = $2\n         RETURNING id",
+  "query": "INSERT INTO connections (id, workspace_id, provider, external_id, account, created_by)\n         VALUES ($1, $2, $6, $3, $4, $5)\n         ON CONFLICT (provider, external_id) DO UPDATE\n             SET account = $4, revoked_at = NULL, problem = NULL, created_by = $5\n             WHERE connections.workspace_id = $2\n         RETURNING id",
   "describe": {
     "columns": [
       {
@@ -29,5 +29,5 @@
       false
     ]
   },
-  "hash": "d265f8442055ede2d6d1a54bf269d629f52b338340f176e2f2b69c2a88b98d1f"
+  "hash": "e412a411b684588c2e6313de4134ef985405c5a7eedf2387e3d8c51e9d152a71"
 }

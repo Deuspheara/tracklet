@@ -49,10 +49,10 @@ export function gitIcon(kind: number, state: number): GitIcon {
   return state === CLOSED ? "closed" : "pull-request";
 }
 
-/** `app#12`, the repository of a branch, or a short commit id. */
-export function gitShort({ kind, repo, number, reference }: CodeLink): string {
+/** `app#12` (GitLab's merge requests `app!12`), the repository of a branch, or a short commit id. */
+export function gitShort({ kind, repo, number, reference, provider }: CodeLink): string {
   const name = repo.slice(repo.lastIndexOf("/") + 1);
-  if (kind === PULL_REQUEST) return `${name}#${number}`;
+  if (kind === PULL_REQUEST) return `${name}${provider === "gitlab" ? "!" : "#"}${number}`;
   return kind === COMMIT ? reference.slice(0, 7) : name;
 }
 
@@ -61,11 +61,10 @@ export function gitShort({ kind, repo, number, reference }: CodeLink): string {
  * each on top. `links` come oldest first.
  */
 export function orderLinks(links: CodeLink[]): CodeLink[] {
-  const pulled = new Set(
-    links.filter((l) => l.kind === PULL_REQUEST).map((l) => `${l.repo}\n${l.reference}`),
-  );
+  const key = (l: CodeLink) => `${l.provider}\n${l.repo}\n${l.reference}`;
+  const pulled = new Set(links.filter((l) => l.kind === PULL_REQUEST).map(key));
   return links
-    .filter((l) => l.kind !== BRANCH || !pulled.has(`${l.repo}\n${l.reference}`))
+    .filter((l) => l.kind !== BRANCH || !pulled.has(key(l)))
     .toReversed()
     .sort((a, b) => a.kind - b.kind);
 }

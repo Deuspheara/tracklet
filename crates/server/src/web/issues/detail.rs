@@ -100,11 +100,17 @@ fn attachments(ws: &Workspace, issue: Uuid) -> Vec<IssueAttachment> {
     found
 }
 
+/// GitHub's links and other products' (GitLab's), oldest first.
 fn code_links(ws: &Workspace, issue: Uuid) -> Vec<CodeLink> {
     let mut rows: Vec<&Row> = ws.rows_of(ModelKind::GitLink, "issue_id", issue).collect();
+    rows.extend(ws.rows_of(ModelKind::ExternalLink, "issue_id", issue));
     rows.sort_by_key(|r| (r.int("created_at"), r.id));
     rows.into_iter()
         .map(|r| CodeLink {
+            provider: match r.model {
+                ModelKind::GitLink => "github".to_string(),
+                _ => r.str("provider").to_string(),
+            },
             id: r.id,
             kind: r.int("kind"),
             state: r.int("state"),

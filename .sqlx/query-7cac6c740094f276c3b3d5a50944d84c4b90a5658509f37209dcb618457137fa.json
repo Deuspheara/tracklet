@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE import_runs SET state = 'failed', finished_at = now(),\n             report = report || ARRAY['The server stopped before the import finished: start it again.']\n         WHERE state = 'running' AND created_at < now() - make_interval(mins => $1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7cac6c740094f276c3b3d5a50944d84c4b90a5658509f37209dcb618457137fa"
+}

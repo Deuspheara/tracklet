@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO connect_states (state_hash, workspace_id, account_id, provider, expires_at, verifier)\n         VALUES ($1, $2, $3, $5, now() + make_interval(mins => $4), $6)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Uuid",
+        "Uuid",
+        "Int4",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "de42bd763a1be0525f7f878a709482c8ac1b89d550aa7c30f67f070cd926b046"
+}

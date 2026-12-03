@@ -2,11 +2,15 @@
 //! commits to the issues they name and moves those issues, plus the endpoints that set it up.
 //!
 //! Owns: `routes`, `webhook_routes` (the part that may face the internet), `Guard`, `prune`.
-//! Parts: `webhook` (the request), `secret` (signatures), `payload` (untrusted JSON), `refs`
-//! (which issues), `plan` (what changes), `apply` (reading and writing), `admin` (settings).
+//! The same rules serve GitLab, whose merge requests and pushes come through the connector
+//! registry (ADR 0031).
+//! Parts: `webhook` (the request), `secret` (signatures), `payload` (untrusted JSON), `gitlab`
+//! (GitLab's JSON), `refs` (which issues), `plan` (what changes), `apply` (reading and writing),
+//! `admin` (settings).
 //! Not allowed: calling GitHub. Nothing here sends a request anywhere.
 mod admin;
 pub(crate) mod apply;
+pub(crate) mod gitlab;
 pub(crate) mod payload;
 mod plan;
 mod refs;

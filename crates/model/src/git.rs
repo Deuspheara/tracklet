@@ -1,8 +1,10 @@
-//! The GitHub link rows shown on issues: their kinds and states, their deterministic ids, the only
-//! URLs they may carry and the rules their fields keep.
+//! The code links shown on issues: GitHub's (`GitLink`) and other products' (`ExternalLink`, ADR
+//! 0031), their kinds and states, their deterministic ids, the only URLs they may carry and the
+//! rules their fields keep, and the actors connectors write as.
 //!
-//! Owns: `GIT_*`, `github_actor_id`, `git_source_id`, `git_link_id`, `is_github_url`, the GitLink
-//! validation rules.
+//! Owns: `GIT_*`, `EXTERNAL_*`, `github_actor_id`, `connector_actor_id`, `connector_actor_name`,
+//! `git_source_id`, `git_link_id`, `external_source_id`, `external_link_id`, `is_github_url`,
+//! `is_external_url`, the GitLink and ExternalLink validation rules.
 //! Not allowed: IO, reading webhook payloads (the server does that).
 use crate::meta::{ModelKind, NS};
 use crate::value::{Fields, Value};
@@ -29,10 +31,78 @@ pub const MAX_GIT_REPO: usize = 200;
 pub const MAX_GIT_REFERENCE: usize = 256;
 pub const MAX_GIT_URL: usize = 1024;
 
+/// `IssueHistory.field` of an entry written for an `ExternalLink`: like `GIT_HISTORY_FIELD`, and
+/// sent only to builds that know `ExternalLink`.
+pub const EXTERNAL_HISTORY_FIELD: &str = "external";
+/// The connectors that write issue activity, with the names it is shown under.
+pub const CONNECTOR_ACTORS: [(&str, &str); 2] =
+    [("github", GITHUB_ACTOR_NAME), ("gitlab", "GitLab")];
+pub const MAX_EXTERNAL_PROVIDER: usize = 40;
+
 /// The actor of everything the GitHub integration does in workspace `ws`. It is no member and has
 /// no account: nobody can sign in as it.
 pub fn github_actor_id(ws: Uuid) -> Uuid {
-    Uuid::new_v5(&NS, format!("github:{ws}").as_bytes())
+    connector_actor_id(ws, "github")
+}
+
+/// The actor of what connector `provider` does in workspace `ws`; `github_actor_id` for GitHub.
+pub fn connector_actor_id(ws: Uuid, provider: &str) -> Uuid {
+    Uuid::new_v5(&NS, format!("{provider}:{ws}").as_bytes())
+}
+
+/// The name `actor` is shown under when it is a connector's actor in workspace `ws`.
+pub fn connector_actor_name(ws: Uuid, actor: Uuid) -> Option<&'static str> {
+    CONNECTOR_ACTORS
+        .iter()
+        .find(|(provider, _)| connector_actor_id(ws, provider) == actor)
+        .map(|(_, name)| *name)
+}
+
+/// Whether `actor` is one of the connectors' actors in workspace `ws`.
+pub fn is_connector_actor(ws: Uuid, actor: Uuid) -> bool {
+    connector_actor_name(ws, actor).is_some()
+}
+
+/// Identifies one thing at another product (a merge request by number, a branch by name, a
+/// commit by sha) across all the issues it names. Never equal to a GitHub source.
+pub fn external_source_id(ws: Uuid, provider: &str, repo: &str, kind: i64, key: &str) -> Uuid {
+    let repo = repo.to_ascii_lowercase();
+    Uuid::new_v5(
+        &NS,
+        format!("external:{provider}:{ws}:{repo}:{kind}:{key}").as_bytes(),
+    )
+}
+
+/// The one `ExternalLink` row between `issue` and a source.
+pub fn external_link_id(issue: Uuid, source: Uuid) -> Uuid {
+    Uuid::new_v5(&NS, format!("external_link:{issue}:{source}").as_bytes())
+}
+
+/// Whether `url` is an `https://` page address that is safe to show and open: a plain host (with a
+/// port at most), no user name or password, and nothing that needs quoting. The host itself is the
+/// server's to choose (a self-managed GitLab has its own).
+pub fn is_external_url(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else {
+        return false;
+    };
+    let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
+    let (name, port) = host.split_once(':').unwrap_or((host, ""));
+    let name_ok = !name.is_empty()
+        && name.contains('.')
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'.')
+        && !name.starts_with(['.', '-'])
+        && !name.ends_with(['.', '-']);
+    let port_ok = port.is_empty() || (port.len() <= 5 && port.bytes().all(|b| b.is_ascii_digit()));
+    url.len() <= MAX_GIT_URL
+        && name_ok
+        && port_ok
+        && !path.is_empty()
+        && path
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-._~/%+!".contains(&b))
+        && !path.split('/').any(|s| s == "." || s == "..")
 }
 
 /// Identifies one thing on GitHub (a pull request by number, a branch by name, a commit by sha)
@@ -62,11 +132,13 @@ pub fn is_github_url(url: &str) -> bool {
         && !path.split('/').any(|s| s == "." || s == "..")
 }
 
-/// The rule the `fields` of a GitHub link break, if any (`None` for other models).
+/// The rule the `fields` of a code link break, if any (`None` for other models).
 pub(crate) fn broken_rule(kind: ModelKind, fields: &Fields, insert: bool) -> Option<&'static str> {
-    if kind != ModelKind::GitLink {
-        return None;
-    }
+    let external = match kind {
+        ModelKind::GitLink => false,
+        ModelKind::ExternalLink => true,
+        _ => return None,
+    };
     let text = |f: &str| fields.get(f).and_then(Value::as_str);
     let longer = |f: &str, max: usize| text(f).is_some_and(|t| t.chars().count() > max);
     let outside = |f: &str, max: i64| {
@@ -81,8 +153,20 @@ pub(crate) fn broken_rule(kind: ModelKind, fields: &Fields, insert: bool) -> Opt
     if outside("state", GIT_CLOSED) {
         return Some("unknown link state");
     }
-    if text("url").is_some_and(|u| !is_github_url(u)) {
+    if !external && text("url").is_some_and(|u| !is_github_url(u)) {
         return Some("a link must point to https://github.com");
+    }
+    if external && text("url").is_some_and(|u| !is_external_url(u)) {
+        return Some("a link must be a plain https address");
+    }
+    let provider_ok = |p: &str| {
+        !p.is_empty()
+            && p.len() <= MAX_EXTERNAL_PROVIDER
+            && p.bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+    };
+    if external && text("provider").is_some_and(|p| !provider_ok(p)) {
+        return Some("unknown link provider");
     }
     if longer("title", MAX_GIT_TITLE)
         || longer("repo", MAX_GIT_REPO)
@@ -92,9 +176,14 @@ pub(crate) fn broken_rule(kind: ModelKind, fields: &Fields, insert: bool) -> Opt
     }
     if insert {
         let id = |f: &str| fields.get(f).and_then(Value::as_id);
+        let derive = if external {
+            external_link_id
+        } else {
+            git_link_id
+        };
         let canonical = id("issue_id")
             .zip(id("source_id"))
-            .map(|(i, s)| git_link_id(i, s));
+            .map(|(i, s)| derive(i, s));
         if canonical.is_none() || id("id") != canonical {
             return Some("link id must derive from its issue and source");
         }
@@ -152,6 +241,76 @@ mod tests {
         assert!(bad(|l| l.state = -1));
         assert!(bad(|l| l.title = "x".repeat(MAX_GIT_TITLE + 1)));
         assert!(bad(|l| l.id = Uuid::from_u128(1)));
+    }
+
+    #[test]
+    fn external_links_validate_with_their_own_ids_and_addresses() {
+        use crate::entities::ExternalLink;
+        let ws = Uuid::from_u128(9);
+        let issue = Uuid::from_u128(2);
+        let source = external_source_id(ws, "gitlab", "Group/App", GIT_PULL_REQUEST, "12");
+        assert_ne!(
+            source,
+            git_source_id(ws, "Group/App", GIT_PULL_REQUEST, "12")
+        );
+        let l = ExternalLink {
+            id: external_link_id(issue, source),
+            team_id: Uuid::from_u128(8),
+            issue_id: issue,
+            source_id: source,
+            provider: "gitlab".into(),
+            kind: GIT_PULL_REQUEST,
+            repo: "group/app".into(),
+            number: 12,
+            reference: "eng-12-fix".into(),
+            title: "Fix login".into(),
+            url: "https://gitlab.com/group/app/-/merge_requests/12".into(),
+            state: GIT_OPEN,
+            closing: true,
+            created_at: 1,
+            source_updated_at: 1,
+        };
+        validate_fields(ModelKind::ExternalLink, &l.to_fields(), true).unwrap();
+        let bad = |change: fn(&mut ExternalLink)| {
+            let mut l = l.clone();
+            change(&mut l);
+            validate_fields(ModelKind::ExternalLink, &l.to_fields(), true).is_err()
+        };
+        assert!(bad(|l| l.url = "http://gitlab.com/a".into()));
+        assert!(bad(|l| l.provider = "Git Lab".into()));
+        assert!(bad(|l| l.id = git_link_id(l.issue_id, l.source_id)));
+        assert!(bad(|l| l.state = 9));
+        assert_eq!(connector_actor_id(ws, "github"), github_actor_id(ws));
+        assert_eq!(
+            connector_actor_name(ws, connector_actor_id(ws, "gitlab")),
+            Some("GitLab")
+        );
+        assert!(!is_connector_actor(ws, Uuid::from_u128(1)));
+    }
+
+    #[test]
+    fn only_plain_https_addresses_pass_for_external_links() {
+        for ok in [
+            "https://gitlab.com/a/b/-/merge_requests/1",
+            "https://git.example.org:8443/a/b/-/tree/eng-1",
+        ] {
+            assert!(is_external_url(ok), "{ok}");
+        }
+        for no in [
+            "http://gitlab.com/a",
+            "https://gitlab.com",
+            "https://gitlab.com/",
+            "https://user@gitlab.com/a",
+            "https://gitlab.com:x/a",
+            "https://localhost/a",
+            "https://gitlab.com/a/../b",
+            "https://gitlab.com/a b",
+            "https://gitlab.com/a?x=1",
+            "https://gitlab.com/a#f",
+            "javascript:alert(1)",
+        ] {
+            assert!(!is_external_url(no), "{no}");
+        }
     }
 
     #[test]

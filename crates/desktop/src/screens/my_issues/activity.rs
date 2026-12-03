@@ -54,7 +54,7 @@ impl Tracklet {
                     continue;
                 }
                 // What GitHub did is on the issue; the status moves it caused show here.
-                if field == GIT_HISTORY_FIELD {
+                if field == GIT_HISTORY_FIELD || field == EXTERNAL_HISTORY_FIELD {
                     continue;
                 }
                 let what = match field {

@@ -92,7 +92,7 @@ impl Rig {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
-async fn the_list_shows_github_always_and_the_stand_in_when_asked(pool: PgPool) {
+async fn the_list_shows_github_and_gitlab_always_and_the_stand_in_when_asked(pool: PgPool) {
     let rig = rig(pool.clone(), false).await;
     let (s, j) = rig.as_owner(Method::GET, "/connectors", None).await;
     assert_eq!(s, 200, "{j}");
@@ -102,7 +102,10 @@ async fn the_list_shows_github_always_and_the_stand_in_when_asked(pool: PgPool) 
         .iter()
         .map(|c| c["connector"]["id"].as_str().unwrap())
         .collect();
-    assert_eq!(ids, ["github"]);
+    assert_eq!(ids, ["github", "gitlab"]);
+    // GitLab without its settings: known, nothing it can do (ADR 0031).
+    assert_eq!(j["connectors"][1]["configured"], false);
+    assert_eq!(j["connectors"][1]["connector"]["sign_in"], "oauth");
     // Without the app: known, described, but nothing it can do here.
     let github = &j["connectors"][0];
     assert_eq!(github["configured"], false);
@@ -117,7 +120,7 @@ async fn the_list_shows_github_always_and_the_stand_in_when_asked(pool: PgPool) 
         .await;
     assert_eq!(s, 404);
     // Neither GitHub without its app nor the stand-in takes deliveries.
-    for provider in ["github", "standin", "nope"] {
+    for provider in ["github", "gitlab", "standin", "nope"] {
         let url = format!("{}/webhooks/connectors/{provider}", rig.srv.base);
         let answer = rig.srv.http.post(url).body("{}").send().await.unwrap();
         assert_eq!(answer.status().as_u16(), 404, "{provider}");
@@ -125,7 +128,7 @@ async fn the_list_shows_github_always_and_the_stand_in_when_asked(pool: PgPool) 
 
     let rig = self::rig(pool, true).await;
     let (_, j) = rig.as_owner(Method::GET, "/connectors", None).await;
-    let standin = &j["connectors"][1];
+    let standin = &j["connectors"][2];
     assert_eq!(standin["connector"]["id"], "standin");
     assert_eq!(standin["configured"], true);
     assert_eq!(
@@ -218,7 +221,7 @@ async fn the_stand_in_connects_lists_and_disconnects_through_the_shared_routes(p
         .await;
     assert_eq!(github["connections"], json!([]));
     let (_, list) = rig.as_owner(Method::GET, "/connectors", None).await;
-    assert_eq!(list["connectors"][1]["connections"], 1);
+    assert_eq!(list["connectors"][2]["connections"], 1);
 
     // Disconnected through its own address only.
     let tail = format!("/integrations/github/{connection}");

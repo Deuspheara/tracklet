@@ -80,6 +80,7 @@ pub(crate) fn verify(
         external_id: payload["installation"]["id"]
             .as_u64()
             .map(|id| id.to_string()),
+        local_id: None,
     })
 }
 

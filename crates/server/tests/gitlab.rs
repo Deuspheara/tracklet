@@ -1,0 +1,409 @@
+//! GitLab through the registry, against the stand-in (ADR 0031): connecting keeps the tokens
+//! only in the vault, sealed; reconciling adds one signed hook per project; a merge request links
+//! to the issue it names and moves it with the same rules as GitHub; forged, unsigned or orphaned
+//! deliveries are refused; tokens leave with the person who granted them and with a disconnect.
+mod support;
+
+use connectors::fake::gitlab::{FakeGitLab, GitLabDelivery, MergeRequest};
+use model::*;
+use protocol::Op;
+use reqwest::Method;
+use serde_json::{Value as J, json};
+use server::config::GitLabConfig;
+use sqlx::PgPool;
+use support::{Srv, server, text};
+use sync_server::Store;
+use sync_server::testkit::{system_ctx, tx};
+use uuid::Uuid;
+
+const VAULT: &str = "1:AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=";
+
+struct Rig {
+    srv: Srv,
+    fake: FakeGitLab,
+    owner: String,
+    me: Uuid,
+    ws: Uuid,
+    team: Uuid,
+    user: u64,
+    project: u64,
+}
+
+async fn rig(pool: PgPool) -> Rig {
+    let fake = FakeGitLab::start().await.unwrap();
+    let url = fake.url.clone();
+    let (srv, mail) = server(pool, |c| {
+        c.secret_key = Some("test-key-test-key-test-key-test-key".into());
+        c.vault_keys = Some(server::vault::VaultKeys::parse(VAULT).unwrap());
+        c.gitlab = Some(GitLabConfig {
+            url,
+            client_id: connectors::fake::gitlab::CLIENT_ID.into(),
+            client_secret: connectors::fake::gitlab::CLIENT_SECRET.into(),
+            unsigned_hooks: false,
+        });
+    })
+    .await;
+    let owner = srv.sign_in(&mail, "ada@example.test").await;
+    let (_, me) = srv.call(Method::GET, "/me", Some(&owner), None).await;
+    let body = json!({"name": "Acme", "slug": "acme", "team_name": "Eng", "team_key": "ENG"});
+    let (s, ws) = srv
+        .call(Method::POST, "/workspaces", Some(&owner), Some(body))
+        .await;
+    assert_eq!(s, 200, "{ws}");
+    let user = fake.user("ada");
+    let project = fake.project("acme/app", &[user]);
+    Rig {
+        me: text(&me["id"]).parse().unwrap(),
+        ws: text(&ws["id"]).parse().unwrap(),
+        team: text(&ws["team_id"]).parse().unwrap(),
+        srv,
+        fake,
+        owner,
+        user,
+        project,
+    }
+}
+
+impl Rig {
+    async fn as_owner(&self, method: Method, path: &str, body: Option<J>) -> (u16, J) {
+        let path = format!("/workspaces/{}{path}", self.ws);
+        self.srv.call(method, &path, Some(&self.owner), body).await
+    }
+
+    /// Connect GitLab as `user`, signed in as `session`; answers the connection.
+    async fn connect(&self, session: &str, user: u64) -> Uuid {
+        let path = format!("/workspaces/{}/integrations/gitlab/connect", self.ws);
+        let (s, j) = self
+            .srv
+            .call(Method::POST, &path, Some(session), None)
+            .await;
+        assert_eq!(s, 200, "{j}");
+        let url = text(&j["url"]);
+        assert!(url.contains("code_challenge_method=S256"), "{url}");
+        let state = url::Url::parse(&url)
+            .unwrap()
+            .query_pairs()
+            .find(|(k, _)| k == "state")
+            .unwrap()
+            .1
+            .into_owned();
+        let code = self.fake.code_for(user, &url);
+        let back = format!(
+            "{}/api/web/integrations/gitlab/callback?state={state}&code={code}",
+            self.srv.base
+        );
+        let http = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .unwrap();
+        let answer = http
+            .get(back)
+            .header("cookie", format!("tl_session={session}"))
+            .send()
+            .await
+            .unwrap();
+        let to = answer.headers()["location"].to_str().unwrap().to_string();
+        assert_eq!(answer.status(), 303, "{to}");
+        assert!(
+            to.contains("/settings/connections/gitlab?connected="),
+            "{to}"
+        );
+        let (_, status) = self
+            .as_owner(Method::GET, "/integrations/gitlab", None)
+            .await;
+        text(&status["connections"][0]["id"]).parse().unwrap()
+    }
+
+    async fn deliver(&self, d: &GitLabDelivery) -> (u16, J) {
+        let url = d
+            .headers
+            .iter()
+            .find(|(n, _)| n == "x-tracklet-hook-url")
+            .map(|(_, v)| v.clone())
+            .unwrap();
+        let mut request = self.srv.http.post(url);
+        for (name, value) in &d.headers {
+            request = request.header(name.as_str(), value.as_str());
+        }
+        let answer = request.body(d.body.clone()).send().await.unwrap();
+        (
+            answer.status().as_u16(),
+            answer.json().await.unwrap_or(J::Null),
+        )
+    }
+
+    async fn reconcile(&self, connection: Uuid) -> server::integrations::contract::SyncOutcome {
+        server::integrations::sync::reconcile(&self.srv.state, connection)
+            .await
+            .unwrap()
+    }
+
+    async fn apply(&self, connection: Uuid) {
+        server::integrations::sync::apply_events(&self.srv.state, connection)
+            .await
+            .unwrap();
+    }
+
+    /// A new issue of ENG in Todo: its id and number.
+    async fn issue(&self) -> (Uuid, i64) {
+        let id = Uuid::now_v7();
+        let todo = Uuid::new_v5(&NS, format!("{}/state/1", self.team).as_bytes());
+        let f = sync_server::testkit::new_issue_fields(self.team, todo, self.me, "Login", "a0");
+        let ops = vec![Op::Insert {
+            model: ModelKind::Issue,
+            id,
+            fields: f,
+        }];
+        let st = &self.srv.state;
+        let r = st
+            .engine
+            .mutate(&system_ctx(self.ws, Uuid::now_v7()), tx(ops))
+            .await
+            .unwrap();
+        assert!(matches!(r, protocol::ServerMsg::Ack { .. }), "{r:?}");
+        let row = st
+            .store
+            .get(self.ws, ModelKind::Issue, id)
+            .await
+            .unwrap()
+            .unwrap();
+        (id, row.int("number"))
+    }
+
+    /// Which default status (0 backlog … 4 canceled) the issue is in.
+    async fn at(&self, issue: Uuid) -> usize {
+        let st = &self.srv.state;
+        let row = st
+            .store
+            .get(self.ws, ModelKind::Issue, issue)
+            .await
+            .unwrap()
+            .unwrap();
+        (0..5)
+            .find(|n| {
+                row.id_field("state_id")
+                    == Some(Uuid::new_v5(
+                        &NS,
+                        format!("{}/state/{n}", self.team).as_bytes(),
+                    ))
+            })
+            .unwrap()
+    }
+
+    async fn rows(&self, model: ModelKind, issue: Uuid) -> Vec<Row> {
+        self.srv
+            .state
+            .store
+            .by_index(self.ws, model, "issue_id", issue)
+            .await
+            .unwrap()
+    }
+
+    async fn count(&self, sql: &'static str) -> i64 {
+        sqlx::query_scalar(sql)
+            .fetch_one(&self.srv.state.pg)
+            .await
+            .unwrap()
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_merge_request_links_the_issue_it_names_and_moves_it(pool: PgPool) {
+    let rig = rig(pool).await;
+    let connection = rig.connect(&rig.owner.clone(), rig.user).await;
+    // The code-review rules are GitHub's, for a GitLab-only workspace too.
+    let path = format!("/github/teams/{}", rig.team);
+    let (s, j) = rig
+        .as_owner(Method::PUT, &path, Some(json!({"enabled": true})))
+        .await;
+    assert_eq!(s, 200, "{j}");
+
+    // The tokens are only in the vault, sealed; no answer carries them.
+    let sealed: Vec<u8> = sqlx::query_scalar("SELECT sealed FROM connector_tokens")
+        .fetch_one(&rig.srv.state.pg)
+        .await
+        .unwrap();
+    assert!(!String::from_utf8_lossy(&sealed).contains("at-"));
+    let (_, status) = rig
+        .as_owner(Method::GET, "/integrations/gitlab", None)
+        .await;
+    assert_eq!(status["connections"][0]["tokens"], true);
+    assert_eq!(status["connector"]["sign_in"], "oauth");
+    assert!(!status.to_string().contains("at-"), "{status}");
+    assert!(!status.to_string().contains("rt-"), "{status}");
+
+    // Reconciling lists the project and adds its hook, once.
+    rig.reconcile(connection).await;
+    rig.reconcile(connection).await;
+    assert_eq!(rig.fake.hooks(rig.project).len(), 1);
+    let (_, status) = rig
+        .as_owner(Method::GET, "/integrations/gitlab", None)
+        .await;
+    assert_eq!(
+        status["connections"][0]["repositories"],
+        json!(["acme/app"])
+    );
+
+    let (issue, n) = rig.issue().await;
+    let mut mr = MergeRequest::open(5, &format!("ENG-{n} fix the login"), "fix-login");
+    mr.description = format!("Closes ENG-{n}");
+    rig.fake.put_mr(rig.project, mr.clone());
+    let deliveries = rig.fake.mr_deliveries(rig.project, 5, "open");
+    assert_eq!(deliveries.len(), 1);
+    let (s, j) = rig.deliver(&deliveries[0]).await;
+    assert_eq!(s, 202, "{j}");
+    // Again: the same delivery is kept once.
+    let (_, j) = rig.deliver(&deliveries[0]).await;
+    assert_eq!(j["duplicate"], true);
+    rig.apply(connection).await;
+    let links = rig.rows(ModelKind::ExternalLink, issue).await;
+    let dead: Vec<(String, String)> = sqlx::query_as("SELECT what, problem FROM sync_dead_letters")
+        .fetch_all(&rig.srv.state.pg)
+        .await
+        .unwrap();
+    let events: Vec<(String, bool)> =
+        sqlx::query_as("SELECT kind, applied_at IS NOT NULL FROM connector_events")
+            .fetch_all(&rig.srv.state.pg)
+            .await
+            .unwrap();
+    assert_eq!(links.len(), 1, "{links:?} {dead:?} n={n} {events:?}");
+    assert_eq!(links[0].str("provider"), "gitlab");
+    assert_eq!(
+        links[0].str("url"),
+        format!(
+            "https://{}/acme/app/-/merge_requests/5",
+            rig.fake.url.trim_start_matches("http://")
+        )
+    );
+    assert!(rig.rows(ModelKind::GitLink, issue).await.is_empty());
+    let started = rig.at(issue).await;
+    assert!(started >= 2, "moved on: {started}");
+    let history = rig.rows(ModelKind::IssueHistory, issue).await;
+    let gitlab = connector_actor_id(rig.ws, "gitlab");
+    assert!(history.iter().any(
+        |h| h.str("field") == EXTERNAL_HISTORY_FIELD && h.id_field("actor_id") == Some(gitlab)
+    ));
+
+    // Merged: done, as GitHub's rules say.
+    mr.state = "merged";
+    mr.updated += 5;
+    rig.fake.put_mr(rig.project, mr);
+    for d in rig.fake.mr_deliveries(rig.project, 5, "merge") {
+        assert_eq!(rig.deliver(&d).await.0, 202);
+    }
+    rig.apply(connection).await;
+    assert_eq!(rig.at(issue).await, 3);
+    let links = rig.rows(ModelKind::ExternalLink, issue).await;
+    assert_eq!(links[0].int("state"), GIT_MERGED);
+
+    // The phones' and web's issue page lists it with GitHub's.
+    let detail: J = rig
+        .srv
+        .http
+        .get(format!(
+            "{}/api/web/workspaces/{}/issues/{issue}",
+            rig.srv.base, rig.ws
+        ))
+        .header("cookie", format!("tl_session={}", rig.owner))
+        .header("x-tracklet-web", "1")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(detail["code_links"][0]["provider"], "gitlab", "{detail}");
+    assert_eq!(detail["code_links"][0]["state"], GIT_MERGED);
+
+    // Forged, unsigned, and for a connection nobody has.
+    let mut forged = rig.fake.mr_deliveries(rig.project, 5, "update").remove(0);
+    for (name, value) in forged.headers.iter_mut() {
+        if name == "x-gitlab-token" {
+            value.replace_range(value.len() - 4.., "0000");
+        }
+    }
+    assert_eq!(rig.deliver(&forged).await.0, 401);
+    let mut unsigned = rig.fake.mr_deliveries(rig.project, 5, "update").remove(0);
+    unsigned.headers.retain(|(n, _)| n != "webhook-signature");
+    assert_eq!(rig.deliver(&unsigned).await.0, 401);
+
+    // Disconnecting removes the hooks and revokes the tokens; the old hook's deliveries are gone.
+    let leftover = rig.fake.mr_deliveries(rig.project, 5, "update").remove(0);
+    let tail = format!("/integrations/gitlab/{connection}");
+    let (s, j) = rig.as_owner(Method::DELETE, &tail, None).await;
+    assert_eq!(s, 200, "{j}");
+    assert!(rig.fake.hooks(rig.project).is_empty());
+    assert!(!rig.fake.granted(rig.user));
+    assert_eq!(rig.count("SELECT count(*) FROM connector_tokens").await, 0);
+    assert_eq!(rig.deliver(&leftover).await.0, 410);
+    // The links stay on the issue.
+    assert_eq!(rig.rows(ModelKind::ExternalLink, issue).await.len(), 1);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn tokens_leave_with_the_person_who_granted_them(pool: PgPool) {
+    let rig = rig(pool).await;
+    // The owner connects, then leaves the workspace (a member removed).
+    let connection = rig.connect(&rig.owner.clone(), rig.user).await;
+    rig.reconcile(connection).await;
+    assert!(rig.fake.granted(rig.user));
+    let pg = &rig.srv.state.pg;
+    sqlx::query("DELETE FROM workspace_members WHERE account_id = $1")
+        .bind(rig.me)
+        .execute(pg)
+        .await
+        .unwrap();
+    let outcome = rig.reconcile(connection).await;
+    assert!(
+        matches!(
+            outcome,
+            server::integrations::contract::SyncOutcome::Revoked
+        ),
+        "{outcome:?}"
+    );
+    assert!(!rig.fake.granted(rig.user), "given back at GitLab");
+    assert_eq!(rig.count("SELECT count(*) FROM connector_tokens").await, 0);
+    sqlx::query("INSERT INTO workspace_members (workspace_id, account_id) VALUES ($1, $2)")
+        .bind(rig.ws)
+        .bind(rig.me)
+        .execute(pg)
+        .await
+        .unwrap();
+    let (_, status) = rig
+        .as_owner(Method::GET, "/integrations/gitlab", None)
+        .await;
+    assert_eq!(status["connections"][0]["revoked"], true);
+    assert!(text(&status["connections"][0]["problem"]).contains("left"));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_withdrawn_grant_revokes_the_connection(pool: PgPool) {
+    let rig = rig(pool).await;
+    let connection = rig.connect(&rig.owner.clone(), rig.user).await;
+    rig.reconcile(connection).await;
+    // Refused early: refreshed once, and it goes on.
+    rig.fake.expire_tokens();
+    let outcome = rig.reconcile(connection).await;
+    assert!(
+        matches!(
+            outcome,
+            server::integrations::contract::SyncOutcome::Done { .. }
+        ),
+        "{outcome:?}"
+    );
+    rig.fake.revoke_grants(rig.user);
+    rig.fake.expire_tokens();
+    let outcome = rig.reconcile(connection).await;
+    assert!(
+        matches!(
+            outcome,
+            server::integrations::contract::SyncOutcome::Revoked
+        ),
+        "{outcome:?}"
+    );
+    assert_eq!(rig.count("SELECT count(*) FROM connector_tokens").await, 0);
+    // Connecting again starts afresh, under a new id: hooks of the old one never verify again.
+    let again = rig.connect(&rig.owner.clone(), rig.user).await;
+    assert_ne!(again, connection);
+    assert_eq!(rig.count("SELECT count(*) FROM connector_tokens").await, 1);
+}

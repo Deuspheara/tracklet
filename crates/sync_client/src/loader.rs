@@ -88,5 +88,6 @@ pub fn prefetch_issue_focus(
         loader.want(ModelKind::IssueHistory, "issue_id", *id);
         loader.want(ModelKind::Reaction, "issue_id", *id);
         loader.want(ModelKind::GitLink, "issue_id", *id);
+        loader.want(ModelKind::ExternalLink, "issue_id", *id);
     }
 }

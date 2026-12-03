@@ -1,12 +1,15 @@
 //! What a delivery changes: link rows, their activity and status moves, decided from the rows in
 //! hand.
 //!
+//! GitHub's links are `GitLink` rows; another forge's (GitLab) are `ExternalLink` rows with the
+//! same fields and the same rules, written as that forge's actor (ADR 0031).
+//!
 //! Owns: `Rule`, `Board`, `Plan`. Invariants: only issues of teams with a rule are touched; a
 //! status only moves forward, never out of done or canceled and never into canceled; a move
 //! happens when a link appears or changes state, so a repeated delivery moves nothing; a pull
 //! request from a fork moves nothing until it is merged.
 //! Not allowed: IO (`apply` reads the rows and writes the transactions).
-use super::payload::{Commit, PullRequest, Push};
+use super::payload::{Commit, Forge, PullRequest, Push};
 use model::*;
 use protocol::Op;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -55,8 +58,11 @@ struct Seen {
 
 impl Seen {
     /// How activity names it.
-    fn label(&self) -> String {
+    fn label(&self, forge: &Forge) -> String {
         match self.kind {
+            GIT_PULL_REQUEST if *forge != Forge::GitHub => {
+                format!("merge request {}!{}", self.repo, self.number)
+            }
             GIT_PULL_REQUEST => format!("pull request {}#{}", self.repo, self.number),
             GIT_BRANCH => format!("branch {} in {}", self.reference, self.repo),
             _ => {
@@ -72,6 +78,23 @@ pub struct Plan {
     pub board: Board,
     pub transactions: Vec<Vec<Op>>,
     now: i64,
+    /// Where the delivery came from: which model, ids and actor its links have.
+    forge: Forge,
+}
+
+/// One link row to write.
+struct LinkRow {
+    id: Uuid,
+    team: Uuid,
+    fields: Fields,
+}
+
+/// The id of the source `repo`/`kind`/`key` of `forge` in workspace `ws`.
+fn source_id(ws: Uuid, forge: &Forge, repo: &str, kind: i64, key: &str) -> Uuid {
+    match forge {
+        Forge::GitHub => git_source_id(ws, repo, kind, key),
+        other => external_source_id(ws, other.provider(), repo, kind, key),
+    }
 }
 
 fn update(model: ModelKind, id: Uuid, fields: Fields) -> Op {
@@ -79,23 +102,46 @@ fn update(model: ModelKind, id: Uuid, fields: Fields) -> Op {
 }
 
 impl Plan {
-    pub fn new(board: Board, now: i64) -> Plan {
+    pub fn new(board: Board, now: i64, forge: Forge) -> Plan {
         Plan {
             board,
             transactions: vec![],
             now,
+            forge,
         }
     }
 
     /// The source of a pull request in this workspace.
     pub fn pull_source(ws: Uuid, p: &PullRequest) -> Uuid {
-        git_source_id(ws, &p.repo, GIT_PULL_REQUEST, &p.number.to_string())
+        source_id(
+            ws,
+            &p.forge,
+            &p.repo,
+            GIT_PULL_REQUEST,
+            &p.number.to_string(),
+        )
     }
     pub fn branch_source(ws: Uuid, p: &Push) -> Uuid {
-        git_source_id(ws, &p.repo, GIT_BRANCH, &p.branch)
+        source_id(ws, &p.forge, &p.repo, GIT_BRANCH, &p.branch)
     }
-    pub fn commit_source(ws: Uuid, repo: &str, c: &Commit) -> Uuid {
-        git_source_id(ws, repo, GIT_COMMIT, &c.sha)
+    pub fn commit_source(ws: Uuid, p: &Push, c: &Commit) -> Uuid {
+        source_id(ws, &p.forge, &p.repo, GIT_COMMIT, &c.sha)
+    }
+
+    /// The model this forge's links are rows of.
+    fn model(&self) -> ModelKind {
+        match self.forge {
+            Forge::GitHub => ModelKind::GitLink,
+            _ => ModelKind::ExternalLink,
+        }
+    }
+
+    /// The one link row between `issue` and `source`.
+    fn link_id(&self, issue: Uuid, source: Uuid) -> Uuid {
+        match self.forge {
+            Forge::GitHub => git_link_id(issue, source),
+            _ => external_link_id(issue, source),
+        }
     }
 
     /// The rule of the team of `issue`, if the integration is enabled for it.
@@ -104,9 +150,9 @@ impl Plan {
         Some((*self.board.rules.get(&team)?, team))
     }
 
-    fn row(&self, seen: &Seen, issue: Uuid, team: Uuid, closing: bool) -> GitLink {
-        GitLink {
-            id: git_link_id(issue, seen.source),
+    fn row(&self, seen: &Seen, issue: Uuid, team: Uuid, closing: bool) -> LinkRow {
+        let link = GitLink {
+            id: self.link_id(issue, seen.source),
             team_id: team,
             issue_id: issue,
             source_id: seen.source,
@@ -120,15 +166,28 @@ impl Plan {
             closing,
             created_at: self.now,
             source_updated_at: seen.updated_at,
+        };
+        let mut fields = link.to_fields();
+        if self.model() == ModelKind::ExternalLink {
+            fields.insert(
+                "provider".into(),
+                Value::Str(self.forge.provider().to_string()),
+            );
+        }
+        LinkRow {
+            id: link.id,
+            team,
+            fields,
         }
     }
 
     /// Insert or update a link; returns the ops that do it (none when nothing differs).
-    fn write(&mut self, link: GitLink) -> Vec<Op> {
-        let mut fields = link.to_fields();
+    fn write(&mut self, link: LinkRow) -> Vec<Op> {
+        let model = self.model();
+        let mut fields = link.fields;
         let op = match self.board.links.get(&link.id) {
             None => Op::Insert {
-                model: ModelKind::GitLink,
+                model,
                 id: link.id,
                 fields: fields.clone(),
             },
@@ -144,11 +203,11 @@ impl Plan {
                 if changed.is_empty() {
                     return vec![];
                 }
-                update(ModelKind::GitLink, link.id, changed)
+                update(model, link.id, changed)
             }
         };
-        let mut row = Row::new(ModelKind::GitLink, link.id, fields);
-        row.groups = vec![link.team_id];
+        let mut row = Row::new(model, link.id, fields);
+        row.groups = vec![link.team];
         self.board.links.insert(link.id, row);
         vec![op]
     }
@@ -159,8 +218,12 @@ impl Plan {
             id,
             team_id: team,
             issue_id: issue,
-            actor_id: github_actor_id(self.board.ws),
-            field: GIT_HISTORY_FIELD.into(),
+            actor_id: connector_actor_id(self.board.ws, self.forge.provider()),
+            field: match self.forge {
+                Forge::GitHub => GIT_HISTORY_FIELD,
+                _ => EXTERNAL_HISTORY_FIELD,
+            }
+            .into(),
             from_value: Some(event.into()),
             to_value: Some(label),
             created_at: self.now,
@@ -235,7 +298,7 @@ impl Plan {
             let Some((rule, team)) = self.rule(issue) else {
                 continue;
             };
-            let id = git_link_id(issue, source);
+            let id = self.link_id(issue, source);
             let old = self.board.links.get(&id).map(|l| {
                 (
                     l.int("state"),
@@ -251,10 +314,8 @@ impl Plan {
                 // The edit took the issue out of the title and description.
                 if p.edited && !named.contains_key(&issue) && !self.board.pinned.contains(&id) {
                     self.board.links.remove(&id);
-                    self.commit_transaction(vec![Op::Delete {
-                        model: ModelKind::GitLink,
-                        id,
-                    }]);
+                    let model = self.model();
+                    self.commit_transaction(vec![Op::Delete { model, id }]);
                     continue;
                 }
             } else if !named.contains_key(&issue) {
@@ -293,7 +354,7 @@ impl Plan {
             // A merged pull request may learn that it closes the issue after the fact.
             let now_closing = p.state == GIT_MERGED && closing && old.is_some_and(|o| !o.1);
             if let Some(event) = event {
-                ops.push(self.history(issue, team, event, seen.label()));
+                ops.push(self.history(issue, team, event, seen.label(&self.forge)));
             }
             if event.is_some() || now_closing {
                 let target = match p.state {
@@ -322,7 +383,7 @@ impl Plan {
             let Some((rule, team)) = self.rule(issue) else {
                 continue;
             };
-            if self.board.links.contains_key(&git_link_id(issue, source)) {
+            if self.board.links.contains_key(&self.link_id(issue, source)) {
                 continue;
             }
             let seen = Seen {
@@ -337,7 +398,7 @@ impl Plan {
                 updated_at: self.now,
             };
             let mut ops = self.write(self.row(&seen, issue, team, true));
-            ops.push(self.history(issue, team, "linked", seen.label()));
+            ops.push(self.history(issue, team, "linked", seen.label(&self.forge)));
             ops.extend(self.advance(issue, rule.on_start));
             self.commit_transaction(ops);
         }
@@ -345,13 +406,13 @@ impl Plan {
 
     /// A pushed commit whose message names issues with a magic word.
     pub fn commit(&mut self, p: &Push, c: &Commit, named: &Named) {
-        let source = Self::commit_source(self.board.ws, &p.repo, c);
+        let source = Self::commit_source(self.board.ws, p, c);
         let state = if p.to_default { GIT_MERGED } else { GIT_OPEN };
         for (&issue, &closing) in named {
             let Some((rule, team)) = self.rule(issue) else {
                 continue;
             };
-            let id = git_link_id(issue, source);
+            let id = self.link_id(issue, source);
             let old = self.board.links.get(&id).map(|l| l.int("state"));
             if old.is_some_and(|s| s == GIT_MERGED || state == GIT_OPEN) {
                 continue;
@@ -364,13 +425,13 @@ impl Plan {
                 number: 0,
                 reference: c.sha.clone(),
                 title,
-                url: c.url(&p.repo),
+                url: p.commit_url(c),
                 state,
                 updated_at: self.now,
             };
             let mut ops = self.write(self.row(&seen, issue, team, closing));
             let event = if old.is_some() { "merged" } else { "linked" };
-            ops.push(self.history(issue, team, event, seen.label()));
+            ops.push(self.history(issue, team, event, seen.label(&self.forge)));
             let target = match state {
                 GIT_MERGED => rule.on_merge.filter(|_| closing && !self.waits(issue, id)),
                 _ => rule.on_start,

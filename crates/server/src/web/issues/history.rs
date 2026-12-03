@@ -66,8 +66,8 @@ pub fn entry(ws: &Workspace, r: &Row) -> Activity {
 }
 
 fn actor_name(ws: &Workspace, actor: Uuid) -> String {
-    if actor == github_actor_id(ws.id()) {
-        return "GitHub".into();
+    if let Some(name) = connector_actor_name(ws.id(), actor) {
+        return name.into();
     }
     if actor == automation_actor_id(ws.id()) {
         return "Tracklet".into();

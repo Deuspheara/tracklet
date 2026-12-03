@@ -53,6 +53,7 @@ const SHOWN_BY: Record<string, ReadId[]> = {
   reaction: ["getIssue"],
   attachment: ["getIssue", "listIssues", "getInsights"],
   git_link: ["getIssue", "listIssues", "getInsights"],
+  external_link: ["getIssue", "listIssues", "getInsights"],
   notification: ["getInbox", "getShell", "listIssues", "getInsights"],
   notification_state: ["getInbox", "getShell"],
   project: NAMING_READS,
@@ -148,6 +149,7 @@ const OF_AN_ISSUE = new Set([
   "reaction",
   "attachment",
   "git_link",
+  "external_link",
 ]);
 /** Kinds that change what is written in an issue, never where it stands in a list. */
 const OF_WORDS = new Set([
@@ -158,6 +160,7 @@ const OF_WORDS = new Set([
   "reaction",
   "attachment",
   "git_link",
+  "external_link",
   "notification",
   "notification_state",
 ]);
@@ -231,7 +234,7 @@ function readsWords(query: ListQuery, change: Change): boolean {
     ordering === "Title" ||
     filtered.includes("title") ||
     (filtered.includes("subscriber") && spoke) ||
-    (filtered.includes("links") && has("attachment", "git_link"))
+    (filtered.includes("links") && has("attachment", "git_link", "external_link"))
   );
 }
 

@@ -167,7 +167,8 @@ export function GithubPage({
   );
 }
 
-function TeamRule({ team }: { team: Team }) {
+/** One team's rule: whether code connections (GitHub, GitLab) may move it, and where to. */
+export function TeamRule({ team }: { team: Team }) {
   const { id: ws } = useWorkspace();
   const change = useAdminAction(ws, (body: object) =>
     done("PUT", `/workspaces/${ws}/github/teams/${team.id}`, { enabled: team.enabled, ...body }),

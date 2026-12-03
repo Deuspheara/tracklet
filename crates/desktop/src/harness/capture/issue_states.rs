@@ -153,6 +153,12 @@ pub(super) fn issue_state(
                 d.scroll.scroll_to_bottom();
             }
         }
+        "gitlab" | "gitlab-activity" => {
+            super::github::gitlab_issue(t, open, window, cx);
+            if let Some(d) = t.detail.as_ref().filter(|_| state == "gitlab-activity") {
+                d.scroll.scroll_to_bottom();
+            }
+        }
         "reactions" => {
             reacted_thread(t, open, window, cx);
         }
