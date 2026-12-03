@@ -75,6 +75,60 @@ export const githubApp = z.object({
   teams: z.array(githubTeam),
 });
 
+/** What a connector is, as the server describes it (ADR 0030): screens are drawn from it. */
+export const connectorDescription = z.object({
+  id: z.string(),
+  name: z.string(),
+  summary: z.string(),
+  sign_in: z.string(),
+  /** What it can do on this server: connect, sync, webhook, write. */
+  abilities: z.array(z.string()),
+  events: z.array(z.string()),
+  resources: z
+    .object({
+      one: z.string(),
+      many: z.string(),
+      /** Where one is seen at the provider; `{}` stands for its name. */
+      url: z.string().nullable(),
+      per_team: z.boolean(),
+    })
+    .nullable(),
+  settings: z.array(z.string()),
+  link_hosts: z.array(z.string()),
+  /** A settings page of its own (`github`). */
+  page: z.string().nullable(),
+  webhook_path: z.string().nullable(),
+});
+
+/** Every connector the server knows. */
+export const connectorList = z.object({
+  background: z.boolean(),
+  connectors: z.array(
+    z.object({
+      connector: connectorDescription,
+      configured: z.boolean(),
+      connections: z.number(),
+      revoked: z.number(),
+    }),
+  ),
+});
+
+/** One connector's connections in the workspace, with each team's choice of its resources. */
+export const connection = githubApp.extend({
+  connector: connectorDescription,
+  /** Each team with the resources it takes; `null` for all. */
+  choices: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      key: z.string(),
+      resources: z.array(z.string()).nullable(),
+    }),
+  ),
+  /** Every resource read or chosen. */
+  resources: z.array(z.string()),
+});
+
 export const webhooks = z.object({
   configured: z.boolean(),
   webhooks: z.array(
@@ -226,6 +280,18 @@ export const adminQueries = {
       queryKey: ["admin", ws, "github-app"],
       queryFn: () => core("GET", `/workspaces/${ws}/integrations/github`, githubApp),
       // Syncs happen on their own.
+      refetchInterval: (query) => (query.state.data?.connections.length ? 5_000 : false),
+    }),
+  connectors: (ws: string) =>
+    queryOptions({
+      queryKey: ["admin", ws, "connectors"],
+      queryFn: () => core("GET", `/workspaces/${ws}/connectors`, connectorList),
+    }),
+  connection: (ws: string, provider: string) =>
+    queryOptions({
+      queryKey: ["admin", ws, "connection", provider],
+      queryFn: () =>
+        core("GET", `/workspaces/${ws}/integrations/${encodeURIComponent(provider)}`, connection),
       refetchInterval: (query) => (query.state.data?.connections.length ? 5_000 : false),
     }),
   agents: (ws: string) =>

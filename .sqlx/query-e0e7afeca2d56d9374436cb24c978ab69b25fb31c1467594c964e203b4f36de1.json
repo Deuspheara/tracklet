@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id FROM connections WHERE workspace_id = $1 AND revoked_at IS NULL",
+  "query": "SELECT id FROM connections\n         WHERE workspace_id = $1 AND provider = $2 AND revoked_at IS NULL",
   "describe": {
     "columns": [
       {
@@ -17,12 +17,13 @@
     ],
     "parameters": {
       "Left": [
-        "Uuid"
+        "Uuid",
+        "Text"
       ]
     },
     "nullable": [
       false
     ]
   },
-  "hash": "218346277513bb78df716591f6613c0fce098b44990d7910e65da8a334931458"
+  "hash": "e0e7afeca2d56d9374436cb24c978ab69b25fb31c1467594c964e203b4f36de1"
 }

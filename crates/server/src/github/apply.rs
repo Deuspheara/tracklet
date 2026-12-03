@@ -7,6 +7,7 @@
 use super::payload::{Event, PullRequest, Push};
 use super::plan::{Board, Named, Plan, Rule};
 use super::refs::{self, Mentions};
+use crate::integrations::resources::teams_left_out;
 use crate::{error::*, state::*};
 use model::*;
 use protocol::{Op, ServerMsg};
@@ -165,8 +166,19 @@ enum Work<'a> {
 }
 
 /// Apply `event` to workspace `ws`.
-pub async fn apply(st: &AppState, ws: Uuid, event: &Event) -> ApiResult<Outcome> {
-    let rules = team_rules(st, ws).await?;
+/// `provider` is the connector the event came through: its teams' choices of repositories apply.
+pub async fn apply(st: &AppState, ws: Uuid, provider: &str, event: &Event) -> ApiResult<Outcome> {
+    let mut rules = team_rules(st, ws).await?;
+    // Teams that chose their repositories hear only of those (ADR 0030); the rest hear of all.
+    let repo = match event {
+        Event::Pull(p) => Some(&p.repo),
+        Event::Push(p) => Some(&p.repo),
+        Event::Ping | Event::Ignored(_) => None,
+    };
+    if let Some(repo) = repo {
+        let left_out = teams_left_out(&st.pg, ws, provider, repo).await?;
+        rules.retain(|team, _| !left_out.contains(team));
+    }
     if rules.is_empty() {
         return Ok(Outcome::default());
     }

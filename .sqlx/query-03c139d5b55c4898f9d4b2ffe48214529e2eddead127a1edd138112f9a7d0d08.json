@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT r AS \"r!\" FROM (\n               SELECT s.stream AS r FROM connection_streams s\n               JOIN connections c ON c.id = s.connection_id\n               WHERE c.workspace_id = $1 AND c.provider = $2\n               UNION\n               SELECT unnest(resources) FROM team_resources\n               WHERE workspace_id = $1 AND provider = $2\n           ) known ORDER BY 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "r!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "03c139d5b55c4898f9d4b2ffe48214529e2eddead127a1edd138112f9a7d0d08"
+}

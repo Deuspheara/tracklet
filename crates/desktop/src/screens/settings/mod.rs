@@ -1,4 +1,4 @@
-//! Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, GitHub, webhooks) and the dialogs they share.
+//! Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks) and the dialogs they share.
 //!
 //! Owns: Dispatch of the settings pages and the page frame; per-page code lives in the sibling files.
 //! Entry points: `settings_page`, `settings_frame`, `settings_nav`, `settings_overlay` (all `Tracklet` methods).
@@ -18,6 +18,7 @@ mod agents;
 mod capture;
 mod connect;
 mod connected_apps;
+mod connections;
 mod dialogs;
 mod email;
 mod github;
@@ -40,6 +41,7 @@ mod workspace;
 pub use crate::screens::shared::remote::Remote;
 pub use agent_actions::AgentActions;
 pub use connect::ConnectSettings;
+pub use connections::ConnectionsSettings;
 pub use github::GithubSettings;
 pub(crate) use preferences::{beta_updates_wanted, global_shortcut_wanted};
 pub use prefs::*;
@@ -112,6 +114,7 @@ impl Tracklet {
             SettingsPage::Members => self.render_members_page(cx),
             SettingsPage::Tokens => self.render_tokens_page(cx),
             SettingsPage::ConnectedApps => self.render_connected_apps_page(cx),
+            SettingsPage::Connections => self.render_connections_page(cx),
             SettingsPage::Github => self.render_github_page(cx),
             SettingsPage::Webhooks => self.render_webhooks_page(cx),
         }

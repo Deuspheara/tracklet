@@ -53,7 +53,7 @@ impl GithubApp {
     }
 }
 
-fn parse_connection(v: &Value) -> Option<Connection> {
+pub(crate) fn parse_connection(v: &Value) -> Option<Connection> {
     Some(Connection {
         id: v["id"].as_str()?.parse().ok()?,
         account: v["account"].as_str()?.into(),

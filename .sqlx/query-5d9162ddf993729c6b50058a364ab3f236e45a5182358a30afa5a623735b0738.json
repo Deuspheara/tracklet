@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM github_team_rules WHERE workspace_id = $1 AND NOT EXISTS(\n             SELECT 1 FROM connections WHERE workspace_id = $1 AND provider = $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5d9162ddf993729c6b50058a364ab3f236e45a5182358a30afa5a623735b0738"
+}

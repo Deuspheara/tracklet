@@ -40,6 +40,7 @@ fn settings_page_name(p: SettingsPage) -> &'static str {
         SettingsPage::Tokens => "API tokens",
         SettingsPage::Connect => "Connect agents",
         SettingsPage::AgentActions => "Agent actions",
+        SettingsPage::Connections => "Connections",
         SettingsPage::Github => "GitHub",
         SettingsPage::Webhooks => "Webhooks",
         SettingsPage::ConnectedApps => "Connected apps",
