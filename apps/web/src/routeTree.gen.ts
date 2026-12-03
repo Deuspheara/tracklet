@@ -42,6 +42,7 @@ import { Route as SlugSettingsBillingRouteImport } from './routes/$slug/settings
 import { Route as SlugSettingsConnectRouteImport } from './routes/$slug/settings.connect'
 import { Route as SlugSettingsConnectedAppsRouteImport } from './routes/$slug/settings.connected-apps'
 import { Route as SlugSettingsConnectionsRouteImport } from './routes/$slug/settings.connections'
+import { Route as SlugSettingsDeleteAccountRouteImport } from './routes/$slug/settings.delete-account'
 import { Route as SlugSettingsGithubRouteImport } from './routes/$slug/settings.github'
 import { Route as SlugSettingsImportRouteImport } from './routes/$slug/settings.import'
 import { Route as SlugSettingsLabelsRouteImport } from './routes/$slug/settings.labels'
@@ -229,6 +230,12 @@ const SlugSettingsConnectionsRoute = SlugSettingsConnectionsRouteImport.update({
   path: '/settings/connections',
   getParentRoute: () => SlugRouteRoute,
 } as any)
+const SlugSettingsDeleteAccountRoute =
+  SlugSettingsDeleteAccountRouteImport.update({
+    id: '/settings/delete-account',
+    path: '/settings/delete-account',
+    getParentRoute: () => SlugRouteRoute,
+  } as any)
 const SlugSettingsGithubRoute = SlugSettingsGithubRouteImport.update({
   id: '/settings/github',
   path: '/settings/github',
@@ -365,6 +372,7 @@ export interface FileRoutesByFullPath {
   '/$slug/settings/connect': typeof SlugSettingsConnectRoute
   '/$slug/settings/connected-apps': typeof SlugSettingsConnectedAppsRoute
   '/$slug/settings/connections': typeof SlugSettingsConnectionsRoute
+  '/$slug/settings/delete-account': typeof SlugSettingsDeleteAccountRoute
   '/$slug/settings/github': typeof SlugSettingsGithubRoute
   '/$slug/settings/import': typeof SlugSettingsImportRoute
   '/$slug/settings/labels': typeof SlugSettingsLabelsRoute
@@ -420,6 +428,7 @@ export interface FileRoutesByTo {
   '/$slug/settings/connect': typeof SlugSettingsConnectRoute
   '/$slug/settings/connected-apps': typeof SlugSettingsConnectedAppsRoute
   '/$slug/settings/connections': typeof SlugSettingsConnectionsRoute
+  '/$slug/settings/delete-account': typeof SlugSettingsDeleteAccountRoute
   '/$slug/settings/github': typeof SlugSettingsGithubRoute
   '/$slug/settings/import': typeof SlugSettingsImportRoute
   '/$slug/settings/labels': typeof SlugSettingsLabelsRoute
@@ -476,6 +485,7 @@ export interface FileRoutesById {
   '/$slug/settings/connect': typeof SlugSettingsConnectRoute
   '/$slug/settings/connected-apps': typeof SlugSettingsConnectedAppsRoute
   '/$slug/settings/connections': typeof SlugSettingsConnectionsRoute
+  '/$slug/settings/delete-account': typeof SlugSettingsDeleteAccountRoute
   '/$slug/settings/github': typeof SlugSettingsGithubRoute
   '/$slug/settings/import': typeof SlugSettingsImportRoute
   '/$slug/settings/labels': typeof SlugSettingsLabelsRoute
@@ -533,6 +543,7 @@ export interface FileRouteTypes {
     | '/$slug/settings/connect'
     | '/$slug/settings/connected-apps'
     | '/$slug/settings/connections'
+    | '/$slug/settings/delete-account'
     | '/$slug/settings/github'
     | '/$slug/settings/import'
     | '/$slug/settings/labels'
@@ -588,6 +599,7 @@ export interface FileRouteTypes {
     | '/$slug/settings/connect'
     | '/$slug/settings/connected-apps'
     | '/$slug/settings/connections'
+    | '/$slug/settings/delete-account'
     | '/$slug/settings/github'
     | '/$slug/settings/import'
     | '/$slug/settings/labels'
@@ -643,6 +655,7 @@ export interface FileRouteTypes {
     | '/$slug/settings/connect'
     | '/$slug/settings/connected-apps'
     | '/$slug/settings/connections'
+    | '/$slug/settings/delete-account'
     | '/$slug/settings/github'
     | '/$slug/settings/import'
     | '/$slug/settings/labels'
@@ -910,6 +923,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SlugSettingsConnectionsRouteImport
       parentRoute: typeof SlugRouteRoute
     }
+    '/$slug/settings/delete-account': {
+      id: '/$slug/settings/delete-account'
+      path: '/settings/delete-account'
+      fullPath: '/$slug/settings/delete-account'
+      preLoaderRoute: typeof SlugSettingsDeleteAccountRouteImport
+      parentRoute: typeof SlugRouteRoute
+    }
     '/$slug/settings/github': {
       id: '/$slug/settings/github'
       path: '/settings/github'
@@ -1078,6 +1098,7 @@ interface SlugRouteRouteChildren {
   SlugSettingsConnectRoute: typeof SlugSettingsConnectRoute
   SlugSettingsConnectedAppsRoute: typeof SlugSettingsConnectedAppsRoute
   SlugSettingsConnectionsRoute: typeof SlugSettingsConnectionsRoute
+  SlugSettingsDeleteAccountRoute: typeof SlugSettingsDeleteAccountRoute
   SlugSettingsGithubRoute: typeof SlugSettingsGithubRoute
   SlugSettingsImportRoute: typeof SlugSettingsImportRoute
   SlugSettingsLabelsRoute: typeof SlugSettingsLabelsRoute
@@ -1126,6 +1147,7 @@ const SlugRouteRouteChildren: SlugRouteRouteChildren = {
   SlugSettingsConnectRoute: SlugSettingsConnectRoute,
   SlugSettingsConnectedAppsRoute: SlugSettingsConnectedAppsRoute,
   SlugSettingsConnectionsRoute: SlugSettingsConnectionsRoute,
+  SlugSettingsDeleteAccountRoute: SlugSettingsDeleteAccountRoute,
   SlugSettingsGithubRoute: SlugSettingsGithubRoute,
   SlugSettingsImportRoute: SlugSettingsImportRoute,
   SlugSettingsLabelsRoute: SlugSettingsLabelsRoute,
