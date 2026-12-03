@@ -285,6 +285,9 @@ pub struct SentryConfig {
     pub slug: String,
     /// Where people see Sentry's issues, when not `url` (tests: a stand-in over plain HTTP).
     pub link_url: Option<String>,
+    /// `SENTRY_REGION_URLS`: the data regions' addresses, separated by commas; empty: sentry.io's
+    /// US and EU regions for sentry.io, else `url` itself (ADR 0032).
+    pub regions: Vec<String>,
 }
 
 impl std::fmt::Debug for SentryConfig {
@@ -308,6 +311,14 @@ fn sentry(var: &impl Fn(&str) -> Option<String>) -> Option<SentryConfig> {
         client_secret: var("SENTRY_CLIENT_SECRET").unwrap_or_default(),
         slug: var("SENTRY_APP_SLUG").unwrap_or_default(),
         link_url: None,
+        regions: var("SENTRY_REGION_URLS")
+            .map(|v| {
+                v.split(',')
+                    .map(|r| r.trim().to_string())
+                    .filter(|r| !r.is_empty())
+                    .collect()
+            })
+            .unwrap_or_default(),
     })
 }
 

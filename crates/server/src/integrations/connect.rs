@@ -381,7 +381,8 @@ async fn callback(
         connected.connection.provider.clone(),
         &connected.connection.external_id,
     )
-    .local(id);
+    .local(id)
+    .account(connected.account.clone());
     if let Err(e) = connect.confirm(&kept).await {
         tracing::warn!(%ws, %provider, error = %e, "the provider was not told the connection is kept");
     }

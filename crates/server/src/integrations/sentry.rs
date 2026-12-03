@@ -72,7 +72,9 @@ struct Installed {
 
 impl Installed {
     fn reference(&self) -> ConnectionRef {
-        ConnectionRef::new(Provider::Sentry, self.external.clone()).local(self.id)
+        ConnectionRef::new(Provider::Sentry, self.external.clone())
+            .local(self.id)
+            .account(self.org.clone())
     }
 }
 
@@ -238,7 +240,7 @@ fn answer(url: String, team_key: &str, number: i64) -> Response {
 
 /// The Sentry issue as Sentry says it is, when it answers in time.
 async fn read(sentry: &Sentry, at: &Installed, issue: &str) -> Option<connectors::sentry::Issue> {
-    tokio::time::timeout(ASK_TIMEOUT, sentry.issue(&at.reference(), &at.org, issue))
+    tokio::time::timeout(ASK_TIMEOUT, sentry.issue(&at.reference(), issue))
         .await
         .ok()?
         .ok()
@@ -601,7 +603,7 @@ pub async fn apply(st: &AppState, connection: Uuid, body: &[u8]) -> anyhow::Resu
         by: Uuid::nil(),
     };
     // Sentry's word now, never the delivery's.
-    let seen = sentry.issue(&at.reference(), &at.org, &issue).await?;
+    let seen = sentry.issue(&at.reference(), &issue).await?;
     let links: Vec<(Uuid, String, bool, bool)> = sqlx::query_as(
         "SELECT issue_id, project, created,
                 COALESCE(told_at > now() - interval '10 minutes', false) AND told IS NOT NULL
@@ -730,7 +732,7 @@ pub(crate) async fn deliver(
         _ => "Sentry did not take it".to_string(),
     };
     for (sentry_issue, project) in linked {
-        let now = match sentry.issue(&c, &at.org, &sentry_issue).await {
+        let now = match sentry.issue(&c, &sentry_issue).await {
             Ok(i) => i,
             Err(ConnectorError::NotFound) => continue,
             Err(e) => return Err(failed(e)),
@@ -742,7 +744,7 @@ pub(crate) async fn deliver(
         };
         let Some(want) = want else { continue };
         sentry
-            .set_status(&c, &at.org, &sentry_issue, want)
+            .set_status(&c, &sentry_issue, want)
             .await
             .map_err(failed)?;
         let _ = sqlx::query(

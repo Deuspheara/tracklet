@@ -220,6 +220,19 @@ sentry.io for the hosted server; a self-hoster registers their own) and gives th
 change statuses), *Project: Read* (to list projects), *Organization: Read*; webhooks: `issue`
 (`installation` always comes); an `issue-link` component (below); *Verify Install* on.
 
+**Regions.** sentry.io keeps an organisation's data in one region, US (`us.sentry.io`) or EU
+(`de.sentry.io`), chosen when the organisation is made; asking `sentry.io` for an EU
+organisation's issues answers nothing. So two kinds of address are kept apart: what belongs to
+the integration (the install page, tokens, verifying, removing) goes to `SENTRY_URL`; what belongs
+to an organisation (reading it, its projects and issues, setting a status) goes to its region. The
+region is found when the organisation is connected, by asking each region for the organisation
+with the new token (the one that answers with its slug is it), remembered in memory, and found
+again the same way after a restart. The connection keeps the organisation's slug (`account`),
+which the server hands the connector with each connection (`ConnectionRef::account`). For
+sentry.io the regions are `https://us.sentry.io` and `https://de.sentry.io`; a self-hosted Sentry
+has one, its own address; `SENTRY_REGION_URLS` overrides the list. Links on issues point at the
+organisation's own address, `https://{org}.sentry.io/issues/{id}/`, which serves both regions.
+
 **Connecting** starts in Tracklet, as every connector does: an admin is sent to
 `{SENTRY_URL}/sentry-apps/{slug}/external-install/?state=<connect value>`, chooses the Sentry
 organisation, and Sentry sends the browser back to the generic callback
@@ -423,8 +436,9 @@ next release words it right, and the web is always current.
 ## Not checked
 
 Read from Slack's and Sentry's documentation and Sentry's source (2026-12-03), not run against
-real accounts: whether `sentry.io`'s organisation addresses reach organisations of other data
-regions; whether an installation's own token may delete it; how Slack words `ok: false` codes it
+real accounts: that the install, token and verify addresses answer on `sentry.io` for an EU
+organisation (Sentry serves them from its central part); whether an installation's own token
+may delete it; how Slack words `ok: false` codes it
 adds later (unknown codes are treated as failures to retry). Real accounts wait for the owner;
 everything here is proven against stand-ins of both.
 

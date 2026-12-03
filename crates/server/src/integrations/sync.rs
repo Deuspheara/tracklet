@@ -43,6 +43,8 @@ struct Connection {
     workspace: Uuid,
     provider: String,
     external_id: String,
+    /// The account's name at the provider (Sentry's organisation).
+    account: String,
     revoked: bool,
     /// It keeps tokens, and the person they belong to is no longer in the workspace.
     orphaned: bool,
@@ -57,7 +59,7 @@ impl Connection {
 
 async fn load(st: &AppState, id: Uuid) -> Result<Option<Connection>, SyncError> {
     let found = sqlx::query!(
-        r#"SELECT workspace_id, provider, external_id, revoked_at IS NOT NULL AS "revoked!",
+        r#"SELECT workspace_id, provider, external_id, account, revoked_at IS NOT NULL AS "revoked!",
                   (EXISTS (SELECT 1 FROM connector_tokens t WHERE t.connection_id = c.id)
                    AND NOT EXISTS (SELECT 1 FROM workspace_members m
                                    WHERE m.workspace_id = c.workspace_id
@@ -72,6 +74,7 @@ async fn load(st: &AppState, id: Uuid) -> Result<Option<Connection>, SyncError> 
         workspace: c.workspace_id,
         provider: c.provider,
         external_id: c.external_id,
+        account: c.account,
         revoked: c.revoked,
         orphaned: c.orphaned,
     }))
@@ -425,7 +428,9 @@ async fn compare(st: &AppState, id: Uuid, c: &Connection, ran: &mut Ran) -> Resu
     };
     // Deliveries first: what they announced must not pass for lost.
     waiting(st, id, c, ran).await.map_err(Stop::Error)?;
-    let r = ConnectionRef::new(Provider::new(c.provider.clone()), c.external_id.clone()).local(id);
+    let r = ConnectionRef::new(Provider::new(c.provider.clone()), c.external_id.clone())
+        .local(id)
+        .account(c.account.clone());
     let streams = source.streams(&r).await.map_err(stop)?;
     // Hooks are kept up to date at each reconciliation: added, or repaired when turned off.
     source.watch(&r, &streams).await.map_err(stop)?;

@@ -1,6 +1,8 @@
 //! A stand-in for Sentry, in memory: installations and their codes, tokens renewed with a signed
 //! JSON Web Token, the organisation, projects and issues, and deliveries and issue-link requests
-//! signed as Sentry signs them, for tests to send to the server.
+//! signed as Sentry signs them, for tests to send to the server. Like sentry.io, it answers for
+//! the integration at its root and for an organisation only under that organisation's region
+//! (`/us` or `/de`); anywhere else, the organisation is not found.
 //!
 //! Owns: `FakeSentry`.
 //! Not allowed: use outside tests and local trials.
@@ -29,6 +31,8 @@ struct FakeState {
     next: u64,
     /// Installation uuid: organisation, code not yet used, verified, deleted.
     installs: HashMap<String, (String, Option<String>, bool, bool)>,
+    /// The region each organisation lives in.
+    regions: HashMap<String, String>,
     /// Live tokens: installation.
     tokens: HashMap<String, String>,
     projects: Vec<String>,
@@ -64,9 +68,15 @@ impl FakeSentry {
                 any(authorize),
             )
             .route("/api/0/sentry-app-installations/{uuid}/", any(installation))
-            .route("/api/0/organizations/{org}/", get(organization))
-            .route("/api/0/projects/", get(projects))
-            .route("/api/0/organizations/{org}/issues/{id}/", any(issue))
+            .route("/{region}/api/0/organizations/{org}/", get(organization))
+            .route(
+                "/{region}/api/0/organizations/{org}/projects/",
+                get(projects),
+            )
+            .route(
+                "/{region}/api/0/organizations/{org}/issues/{id}/",
+                any(issue),
+            )
             .with_state(state.clone());
         let server = tokio::spawn(async move {
             if let Err(e) = axum::serve(listener, app).await {
@@ -83,12 +93,20 @@ impl FakeSentry {
             client_secret: Secret::new(CLIENT_SECRET),
             slug: SLUG.into(),
             link_url: Some("https://sentry.example.test".into()),
+            regions: vec![format!("{}/us", self.url), format!("{}/de", self.url)],
         }
     }
 
-    /// Someone of `org` installed the integration: its uuid and the code Sentry gives back.
+    /// Someone of `org`, an organisation in the EU region, installed the integration: its uuid
+    /// and the code Sentry gives back.
     pub fn install(&self, org: &str) -> (String, String) {
+        self.install_in(org, "de")
+    }
+
+    /// The same, for an organisation in `region` (`us` or `de`).
+    pub fn install_in(&self, org: &str, region: &str) -> (String, String) {
         let mut s = self.state.lock();
+        s.regions.insert(org.into(), region.into());
         s.next += 1;
         let uuid = format!("7d1c0a4e-41a2-4d22-9c6f-{:012x}", s.next);
         let code = format!("code-{}", s.next);
@@ -309,26 +327,39 @@ async fn installation(
     }
 }
 
+/// Why a request about `org` in `region` is not answered: the token is no one's, or the
+/// organisation is not its own or lives in another region.
+fn refused(s: &FakeState, headers: &HeaderMap, region: &str, org: &str) -> Option<Response> {
+    let Some(uuid) = installation_of(s, headers) else {
+        return Some(StatusCode::UNAUTHORIZED.into_response());
+    };
+    // A token reaches its own organisation only, in that organisation's region only.
+    let own = s.installs.get(&uuid).map(|i| i.0.as_str()) == Some(org);
+    let here = s.regions.get(org).map(String::as_str) == Some(region);
+    (!own || !here).then(|| StatusCode::NOT_FOUND.into_response())
+}
+
 async fn organization(
     State(state): State<Shared>,
-    Path(org): Path<String>,
+    Path((region, org)): Path<(String, String)>,
     headers: HeaderMap,
 ) -> Response {
-    let s = state.lock();
-    let Some(uuid) = installation_of(&s, &headers) else {
-        return StatusCode::UNAUTHORIZED.into_response();
-    };
-    // A token reaches its own organisation only.
-    if s.installs.get(&uuid).map(|i| i.0.as_str()) != Some(org.as_str()) {
-        return StatusCode::FORBIDDEN.into_response();
+    let mut s = state.lock();
+    s.calls.push(format!("GET {region} organization"));
+    if let Some(no) = refused(&s, &headers, &region, &org) {
+        return no;
     }
     Json(json!({ "slug": org, "name": org })).into_response()
 }
 
-async fn projects(State(state): State<Shared>, headers: HeaderMap) -> Response {
+async fn projects(
+    State(state): State<Shared>,
+    Path((region, org)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
     let s = state.lock();
-    if installation_of(&s, &headers).is_none() {
-        return StatusCode::UNAUTHORIZED.into_response();
+    if let Some(no) = refused(&s, &headers, &region, &org) {
+        return no;
     }
     let list: Vec<Value> = s.projects.iter().map(|p| json!({ "slug": p })).collect();
     Json(list).into_response()
@@ -336,7 +367,7 @@ async fn projects(State(state): State<Shared>, headers: HeaderMap) -> Response {
 
 async fn issue(
     State(state): State<Shared>,
-    Path((org, id)): Path<(String, String)>,
+    Path((region, org, id)): Path<(String, String, String)>,
     method: Method,
     headers: HeaderMap,
     req: Request,
@@ -347,11 +378,8 @@ async fn issue(
         .and_then(|b| serde_json::from_slice(&b).ok())
         .unwrap_or(Value::Null);
     let mut s = state.lock();
-    let Some(uuid) = installation_of(&s, &headers) else {
-        return StatusCode::UNAUTHORIZED.into_response();
-    };
-    if s.installs.get(&uuid).map(|i| i.0.as_str()) != Some(org.as_str()) {
-        return StatusCode::FORBIDDEN.into_response();
+    if let Some(no) = refused(&s, &headers, &region, &org) {
+        return no;
     }
     s.calls.push(format!("{method} issue {id}"));
     if method == Method::PUT

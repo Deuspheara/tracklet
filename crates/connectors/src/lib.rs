@@ -68,6 +68,10 @@ pub struct ConnectionRef {
     /// connector's webhooks name (new at every connect).
     #[serde(default)]
     pub local_id: Option<String>,
+    /// The account's name at the provider, as kept with the connection, for connectors whose API
+    /// is reached per account (Sentry's organisation, and its data region: ADR 0032).
+    #[serde(default)]
+    pub account: Option<String>,
 }
 
 impl ConnectionRef {
@@ -76,12 +80,19 @@ impl ConnectionRef {
             provider,
             external_id: external_id.into(),
             local_id: None,
+            account: None,
         }
     }
 
     /// The same, with Tracklet's id of it.
     pub fn local(mut self, id: impl ToString) -> Self {
         self.local_id = Some(id.to_string());
+        self
+    }
+
+    /// The same, with the account's name at the provider.
+    pub fn account(mut self, name: impl Into<String>) -> Self {
+        self.account = Some(name.into());
         self
     }
 }

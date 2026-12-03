@@ -163,6 +163,7 @@ impl Integrations {
                     client_secret: connectors::Secret::new(c.client_secret.clone()),
                     slug: c.slug.clone(),
                     link_url: c.link_url.clone(),
+                    regions: c.regions.clone(),
                 };
                 let sentry = std::sync::Arc::new(
                     connectors::sentry::Sentry::new(settings, store(vault))

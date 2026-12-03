@@ -131,6 +131,7 @@ SENTRY_URL=https://sentry.io              # or your own Sentry
 SENTRY_CLIENT_ID=<Client ID>
 SENTRY_CLIENT_SECRET=<Client Secret>
 SENTRY_APP_SLUG=<the slug in its address>
+# An organisation in sentry.io's US or EU region is found by itself; nothing to set for either.
 TOKEN_VAULT_KEYS_FILE=/run/tracklet-secrets/vault.keys
 ```
 3. In Tracklet's web app: Settings, Connections, Sentry, **Connect an account** (an admin; start

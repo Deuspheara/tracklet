@@ -4,7 +4,13 @@
 //! the issue-link component's requests are signed with that secret; issues are read and their
 //! status set with the installation's token.
 //!
-//! Owns: `Sentry`, `Settings`, `Issue`, `description`, `registered`, `signed`, `is_slug`.
+//! Sentry keeps its data in regions (US, EU): what belongs to an organisation (its issues and
+//! projects) is asked of the organisation's region (`us.sentry.io`, `de.sentry.io`), found once by
+//! asking each region for the organisation and then remembered; what belongs to the integration
+//! (installing, tokens, verifying, removing) is asked of `Settings::url` (`sentry.io`).
+//!
+//! Owns: `Sentry`, `Settings`, `Issue`, `description`, `registered`, `signed`, `is_slug`,
+//! `regions_for`.
 //! Not allowed: product rules (what a status means for an issue), storing a token, logging a
 //! token or an answer's body, calling any address but `Settings::url`.
 use crate::gitlab::http::{MARGIN_MS, now_ms};
@@ -38,6 +44,23 @@ pub struct Settings {
     pub slug: String,
     /// Where people see issues, when not `url` (a stand-in reached over plain HTTP).
     pub link_url: Option<String>,
+    /// The addresses of the data regions an organisation may live in; empty: `regions_for(url)`.
+    pub regions: Vec<String>,
+}
+
+/// The regions of a Sentry at `url`: sentry.io's two (US and EU), or the address itself for a
+/// self-hosted Sentry, which has one.
+pub fn regions_for(url: &str) -> Vec<String> {
+    let host = url::Url::parse(url)
+        .ok()
+        .and_then(|u| u.host_str().map(str::to_string));
+    match host.as_deref() {
+        Some("sentry.io") => vec![
+            "https://us.sentry.io".to_string(),
+            "https://de.sentry.io".to_string(),
+        ],
+        _ => vec![url.trim_end_matches('/').to_string()],
+    }
 }
 
 impl std::fmt::Debug for Settings {
@@ -47,6 +70,7 @@ impl std::fmt::Debug for Settings {
             .field("url", &self.url)
             .field("client_id", &self.client_id)
             .field("slug", &self.slug)
+            .field("regions", &self.regions)
             .finish_non_exhaustive()
     }
 }
@@ -68,6 +92,8 @@ pub struct Sentry {
     pub(crate) settings: Settings,
     client: reqwest::Client,
     vault: Arc<dyn TokenStore>,
+    /// The region of each organisation, as found.
+    region_of: parking_lot::Mutex<std::collections::HashMap<String, String>>,
 }
 
 /// Whether `s` is a Sentry slug (organisation or project): lower-case letters, digits, `-`, `_`.
@@ -145,6 +171,17 @@ impl Sentry {
             "SENTRY_URL must be Sentry's address, such as https://sentry.io"
         );
         anyhow::ensure!(is_slug(&settings.slug), "SENTRY_APP_SLUG is not a slug");
+        if settings.regions.is_empty() {
+            settings.regions = regions_for(&settings.url);
+        }
+        for r in settings.regions.iter_mut() {
+            *r = r.trim_end_matches('/').to_string();
+            let parsed = url::Url::parse(r)?;
+            anyhow::ensure!(
+                matches!(parsed.scheme(), "https" | "http") && parsed.host_str().is_some(),
+                "SENTRY_REGION_URLS must be addresses, such as https://de.sentry.io"
+            );
+        }
         let client = reqwest::Client::builder()
             .timeout(Duration::from_secs(10))
             .redirect(reqwest::redirect::Policy::none())
@@ -154,6 +191,7 @@ impl Sentry {
             settings,
             client,
             vault,
+            region_of: Default::default(),
         })
     }
 
@@ -166,25 +204,84 @@ impl Sentry {
         signed(self.settings.client_secret.expose(), sent, body)
     }
 
-    /// The page of a Sentry issue, built from the server's own address.
+    /// The page of a Sentry issue, built from the server's own address: on sentry.io the
+    /// organisation's own address (`{org}.sentry.io`), which serves both regions.
     pub fn issue_url(&self, org: &str, id: &str) -> Option<String> {
-        let base = self
-            .settings
-            .link_url
-            .as_deref()
-            .unwrap_or(&self.settings.url);
-        (is_slug(org) && is_issue_id(id)).then(|| {
-            format!(
-                "{}/organizations/{org}/issues/{id}/",
-                base.trim_end_matches('/')
-            )
+        if !(is_slug(org) && is_issue_id(id)) || org.contains('_') {
+            return None;
+        }
+        if let Some(base) = &self.settings.link_url {
+            let base = base.trim_end_matches('/');
+            return Some(format!("{base}/organizations/{org}/issues/{id}/"));
+        }
+        let host = url::Url::parse(&self.settings.url)
+            .ok()
+            .and_then(|u| u.host_str().map(str::to_string));
+        Some(match host.as_deref() {
+            Some("sentry.io") => format!("https://{org}.sentry.io/issues/{id}/"),
+            _ => format!("{}/organizations/{org}/issues/{id}/", self.settings.url),
         })
     }
 
+    /// What belongs to the integration: at `Settings::url`.
     fn api(&self, method: Method, path: &str) -> RequestBuilder {
+        self.at(&self.settings.url, method, path)
+    }
+
+    /// A request to the API at `base` (`Settings::url`, or a region).
+    fn at(&self, base: &str, method: Method, path: &str) -> RequestBuilder {
         self.client
-            .request(method, format!("{}/api/0{path}", self.settings.url))
+            .request(method, format!("{base}/api/0{path}"))
             .header(header::ACCEPT, "application/json")
+    }
+
+    /// The region that answers for `org` with `token`, asking each region in turn.
+    async fn find_region(&self, org: &str, token: &Secret) -> Result<Option<String>> {
+        let path = format!("/organizations/{org}/");
+        let mut unavailable = None;
+        for region in &self.settings.regions {
+            let asked = self
+                .send(
+                    self.at(region, Method::GET, &path)
+                        .bearer_auth(token.expose()),
+                )
+                .await;
+            match asked {
+                Ok((v, _)) if v["slug"].as_str() == Some(org) => return Ok(Some(region.clone())),
+                // Another region's, or not this token's: the next one is asked.
+                Ok(_) | Err(Ok(Unauthorized)) | Err(Err(ConnectorError::NotFound)) => {}
+                Err(Err(ConnectorError::Invalid(_))) => {}
+                Err(Err(e)) => unavailable = Some(e),
+            }
+        }
+        match unavailable {
+            Some(e) => Err(e),
+            None => Ok(None),
+        }
+    }
+
+    /// The organisation of `c` and the region it lives in, found once and remembered.
+    async fn place(&self, c: &ConnectionRef) -> Result<(String, String)> {
+        let org = c.account.clone().filter(|o| is_slug(o)).ok_or_else(|| {
+            ConnectorError::Invalid("the connection names no organisation".into())
+        })?;
+        if let Some(region) = self.region_of.lock().get(&org).cloned() {
+            return Ok((org, region));
+        }
+        let renew = Renew {
+            sentry: self,
+            installation: &c.external_id,
+        };
+        let mut held = self.vault.read(c).await?;
+        if held.tokens.ending(now_ms(), MARGIN_MS) {
+            held = self.vault.refresh(c, held.generation, &renew).await?;
+        }
+        let region = self
+            .find_region(&org, &held.tokens.access)
+            .await?
+            .ok_or(ConnectorError::NotFound)?;
+        self.region_of.lock().insert(org.clone(), region.clone());
+        Ok((org, region))
     }
 
     async fn send(
@@ -356,14 +453,15 @@ impl Sentry {
         Secret::new(format!("{head}.{body}.{sig}"))
     }
 
-    /// What Sentry says of issue `id` of organisation `org` now.
-    pub async fn issue(&self, c: &ConnectionRef, org: &str, id: &str) -> Result<Issue> {
-        if !is_slug(org) || !is_issue_id(id) {
+    /// What Sentry says of issue `id` of the organisation of `c` now.
+    pub async fn issue(&self, c: &ConnectionRef, id: &str) -> Result<Issue> {
+        if !is_issue_id(id) {
             return Err(ConnectorError::NotFound);
         }
+        let (org, region) = self.place(c).await?;
         let path = format!("/organizations/{org}/issues/{id}/");
         let (v, _) = self
-            .as_installation(c, || self.api(Method::GET, &path))
+            .as_installation(c, || self.at(&region, Method::GET, &path))
             .await?;
         let text = |k: &str, max: usize| -> String {
             v[k].as_str()
@@ -392,34 +490,30 @@ impl Sentry {
     }
 
     /// Set the status of issue `id`: `resolved` or `unresolved`.
-    pub async fn set_status(
-        &self,
-        c: &ConnectionRef,
-        org: &str,
-        id: &str,
-        status: &str,
-    ) -> Result<()> {
-        if !is_slug(org) || !is_issue_id(id) || !matches!(status, "resolved" | "unresolved") {
+    pub async fn set_status(&self, c: &ConnectionRef, id: &str, status: &str) -> Result<()> {
+        if !is_issue_id(id) || !matches!(status, "resolved" | "unresolved") {
             return Err(ConnectorError::Invalid("not a status Tracklet sets".into()));
         }
+        let (org, region) = self.place(c).await?;
         let path = format!("/organizations/{org}/issues/{id}/");
         let body = json!({ "status": status });
-        self.as_installation(c, || self.api(Method::PUT, &path).json(&body))
+        self.as_installation(c, || self.at(&region, Method::PUT, &path).json(&body))
             .await
             .map(|_| ())
     }
 
     /// The organisation's projects, by slug.
     async fn projects(&self, c: &ConnectionRef) -> Result<Vec<String>> {
+        let (org, region) = self.place(c).await?;
         let mut found = vec![];
         let mut cursor: Option<String> = None;
         for _ in 0..PROJECT_PAGES {
             let path = match &cursor {
-                Some(at) => format!("/projects/?cursor={at}"),
-                None => "/projects/".to_string(),
+                Some(at) => format!("/organizations/{org}/projects/?cursor={at}"),
+                None => format!("/organizations/{org}/projects/"),
             };
             let (v, next) = self
-                .as_installation(c, || self.api(Method::GET, &path))
+                .as_installation(c, || self.at(&region, Method::GET, &path))
                 .await?;
             for p in v.as_array().into_iter().flatten() {
                 if let Some(slug) = p["slug"].as_str().filter(|s| is_slug(s)) {
@@ -496,20 +590,16 @@ impl Connect for Sentry {
             Err(ConnectorError::Revoked | ConnectorError::Invalid(_)) => return Err(refused()),
             Err(e) => return Err(e),
         };
-        // The organisation the browser named must be the one the token reaches.
-        let org_path = format!("/organizations/{org}/");
-        let read = self
-            .send(
-                self.api(Method::GET, &org_path)
-                    .bearer_auth(tokens.access.expose()),
-            )
-            .await;
-        match read {
-            Ok((v, _)) if v["slug"].as_str() == Some(org) => {}
-            _ => return Err(refused()),
+        // The organisation the browser named must be the one the token reaches, in its region.
+        match self.find_region(org, &tokens.access).await {
+            Ok(Some(region)) => {
+                self.region_of.lock().insert(org.to_string(), region);
+            }
+            Ok(None) => return Err(refused()),
+            Err(e) => return Err(e),
         }
         Ok(Connected {
-            connection: ConnectionRef::new(Provider::Sentry, installation),
+            connection: ConnectionRef::new(Provider::Sentry, installation).account(org),
             account: org.to_string(),
             tokens: Some(tokens),
         })
@@ -668,6 +758,14 @@ mod tests {
         assert!(is_uuid("7d1c0a4e-41a2-4d22-9c6f-2a9d8a0e1b3c"));
         assert!(!is_uuid("7d1c0a4e/41a2-4d22-9c6f-2a9d8a0e1b3c"));
         assert!(is_slug("acme-web") && !is_slug("Acme") && !is_slug("a/b"));
+        assert_eq!(
+            regions_for("https://sentry.io"),
+            ["https://us.sentry.io", "https://de.sentry.io"]
+        );
+        assert_eq!(
+            regions_for("https://sentry.acme.test/"),
+            ["https://sentry.acme.test"]
+        );
         assert!(is_issue_id("12345") && !is_issue_id("12a"));
         let link = r#"<https://sentry.io/api/0/projects/?cursor=0:0:1>; rel="previous"; results="false"; cursor="0:0:1", <https://sentry.io/api/0/projects/?cursor=0:100:0>; rel="next"; results="true"; cursor="0:100:0""#;
         assert_eq!(next_cursor(link).as_deref(), Some("0:100:0"));

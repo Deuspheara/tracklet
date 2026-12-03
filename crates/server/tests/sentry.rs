@@ -32,11 +32,12 @@ async fn rig(pool: PgPool) -> Rig {
         c.secret_key = Some("test-key-test-key-test-key-test-key".into());
         c.vault_keys = Some(server::vault::VaultKeys::parse(VAULT).unwrap());
         c.sentry = Some(SentryConfig {
-            url,
+            url: url.clone(),
             client_id: CLIENT_ID.into(),
             client_secret: CLIENT_SECRET.into(),
             slug: SLUG.into(),
             link_url: Some("https://sentry.example.test".into()),
+            regions: vec![format!("{url}/us"), format!("{url}/de")],
         });
     })
     .await;
