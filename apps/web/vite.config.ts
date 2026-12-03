@@ -53,6 +53,10 @@ function sourceMaps(command: string) {
     telemetry: false,
     release: { name: release, inject: false, setCommits: false },
     sourcemaps: { filesToDeleteAfterUpload: ["dist/**/*.map"] },
+    // A failed upload stops the ship, rather than leave the release without readable traces.
+    errorHandler: (error) => {
+      throw error;
+    },
   });
 }
 
