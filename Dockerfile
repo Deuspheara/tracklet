@@ -13,15 +13,16 @@ ENV SQLX_OFFLINE=true
 RUN apt-get update && apt-get install -y --no-install-recommends cmake clang pkg-config && rm -rf /var/lib/apt/lists/*
 COPY --from=planner /app/recipe.json recipe.json
 # Dependencies are cached in this layer until Cargo.toml/Cargo.lock change.
-RUN cargo chef cook --release --recipe-path recipe.json -p server -p worker
+# The `server` profile keeps line tables for error reports (ADR 0033).
+RUN cargo chef cook --profile server --recipe-path recipe.json -p server -p worker
 # `.sqlx/` and `migrations/` come with the source copy, before the build.
 COPY . .
-RUN cargo build --release -p server -p worker
+RUN cargo build --profile server -p server -p worker
 
 FROM gcr.io/distroless/cc-debian12
-COPY --from=builder /app/target/release/server /usr/local/bin/server
+COPY --from=builder /app/target/server/server /usr/local/bin/server
 # Runs the background workflows beside Temporal (deploy/compose.temporal.yml).
-COPY --from=builder /app/target/release/worker /usr/local/bin/worker
+COPY --from=builder /app/target/server/worker /usr/local/bin/worker
 ENV BIND_ADDR=0.0.0.0:8080
 # Named in Sentry events (docs/sentry.md): the commit's time and hash, given by deploy/ctl.sh. Last,
 # so that a new commit rebuilds nothing above.

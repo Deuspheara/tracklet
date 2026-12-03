@@ -5,6 +5,7 @@
 #   ctl.sh upgrade                      back up, then `up`; prints how to go back
 #   ctl.sh status | logs [service]
 #   ctl.sh test-email <address>         check the SMTP settings
+#   ctl.sh test-error                   send one error report (check SENTRY_DSN)
 #   ctl.sh backup | backups
 #   ctl.sh restore <backup> [--version <v>] [--yes]
 #   ctl.sh down                         stop (data stays)
@@ -220,6 +221,7 @@ case "$cmd" in
     [ $# -eq 1 ] || die "usage: ctl.sh test-email <address>"
     compose run --rm --no-deps -T server --send-test-email "$1"
     ;;
+  test-error) compose run --rm --no-deps -T server --send-test-error ;;
   backup) take_backup ;;
   backups)
     compose run --rm --no-deps -T backup bash -c \
@@ -271,5 +273,5 @@ case "$cmd" in
     ;;
   down) compose down ;;
   compose) compose "$@" ;;
-  *) sed -n '2,15p' "$0" >&2; exit 1 ;;
+  *) sed -n '2,16p' "$0" >&2; exit 1 ;;
 esac

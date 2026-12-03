@@ -44,6 +44,12 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
+# The server image (Dockerfile): file and line tables, so that error reports name the place in
+# the code without uploading debug files (ADR 0033).
+[profile.server]
+inherits = "release"
+debug = "line-tables-only"
+
 # The browser downloads the program: smaller matters more than build time (`scripts/web_build.sh`).
 [profile.web]
 inherits = "release"

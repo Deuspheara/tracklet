@@ -119,6 +119,8 @@ services:
       SENTRY_CLIENT_SECRET: ${SENTRY_CLIENT_SECRET:-}
       SENTRY_APP_SLUG: ${SENTRY_APP_SLUG:-}
       SENTRY_REGION_URLS: ${SENTRY_REGION_URLS:-}
+      # Error reports to Sentry (README.md, "Error reports"); unset, none are sent.
+      SENTRY_DSN: ${SENTRY_DSN:-}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
       TOKEN_VAULT_KEYS_FILE: ${TOKEN_VAULT_KEYS_FILE:-}
       SYNC_FLOOR_SECS: ${SYNC_FLOOR_SECS:-}

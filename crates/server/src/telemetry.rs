@@ -1,7 +1,9 @@
 //! Tracing for the server: the OTLP exporter (the shared `telemetry` crate, also used by the
 //! desktop and bench clients) and the span each request runs in.
 //!
-//! Owns: `request_span`, `request_done`. Not allowed: recording anything about a request but its
+//! Error reports (`errors`, ADR 0033) are started by the binaries, with `report_source`.
+//!
+//! Owns: `request_span`, `request_done`, `report_source`. Not allowed: recording anything about a request but its
 //! method, route and status.
 use axum::{
     extract::{MatchedPath, Request},
@@ -42,4 +44,23 @@ pub fn request_span(request: &Request) -> Span {
 /// Note the answer's status on the request's span.
 pub fn request_done<B>(response: &Response<B>, _: Duration, span: &Span) {
     span.record("status", response.status().as_u16());
+}
+
+/// Who sends the error reports of `component` (`server` or `worker`): one Sentry project,
+/// `tracklet-server`, for both; the crates whose frames are ours.
+pub fn report_source(component: &'static str) -> errors::Source {
+    errors::Source {
+        surface: "server",
+        component,
+        in_app: &[
+            "server",
+            "worker",
+            "sync_server",
+            "connectors",
+            "bus",
+            "model",
+            "protocol",
+            "telemetry",
+        ],
+    }
 }

@@ -126,6 +126,10 @@ pub struct Config {
     /// `SENTRY_ENVIRONMENT`: the environment reports are filed under; `production` by default,
     /// whatever the version (a beta on the production server is `production`).
     pub sentry_environment: String,
+    /// `SENTRY_DSN` (with `SENTRY_ENVIRONMENT` and the image's `TRACKLET_BUILD`,
+    /// `TRACKLET_COMMIT`): where the server and worker send their error reports (ADR 0033).
+    /// `None`, sending nothing, without it.
+    pub error_reports: Option<telemetry::errors::Settings>,
     /// `IMPORT_ALLOW_PRIVATE`: let imports call the server's own networks (tests and
     /// self-hosted trackers on a private network). Off.
     pub import_allow_private: bool,
@@ -667,6 +671,7 @@ impl Config {
             sentry_environment: var("SENTRY_ENVIRONMENT")
                 .map(|v| v.trim().to_string())
                 .unwrap_or_else(|| "production".into()),
+            error_reports: telemetry::errors::Settings::read(&var),
             import_allow_private: flag(var("IMPORT_ALLOW_PRIVATE")),
             temporal: var("TEMPORAL_ADDRESS").map(|address| TemporalConfig {
                 address,
@@ -757,6 +762,9 @@ impl Config {
             if set.iter().any(|v| v.is_empty()) {
                 return Err("set all six GITHUB_APP_ settings (the key in base64), or none".into());
             }
+        }
+        if let Some(reports) = &self.error_reports {
+            reports.check()?;
         }
         if let Some(why) = &self.vault_problem {
             return Err(why.clone());
