@@ -5831,6 +5831,61 @@
           }
         }
       },
+      "IssueBranch": {
+        "type": "object",
+        "description": "Where someone (an agent, mostly) works on the issue: a branch, with how far it has got.",
+        "required": [
+          "id",
+          "branch",
+          "repo",
+          "status",
+          "chip",
+          "chip_label",
+          "user_id",
+          "updated_at"
+        ],
+        "properties": {
+          "branch": {
+            "type": "string"
+          },
+          "chip": {
+            "type": "string",
+            "description": "`uncommitted`, `committed`, `pushed`, `pr_open`, `mr_open`, `pr_draft`, `mr_draft`,\n`merged` or `closed`: a linked pull or merge request of the branch decides it, else\n`status` (`model::workspace_chip`)."
+          },
+          "chip_label": {
+            "type": "string",
+            "description": "The chip as the screens write it: \"PR open\", \"Merged\"."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "link_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The pull or merge request (or the branch at the forge) that decided the chip."
+          },
+          "repo": {
+            "type": "string",
+            "description": "`owner/name` or `group/project`; empty when not given."
+          },
+          "status": {
+            "type": "integer",
+            "format": "int64",
+            "description": "What its person said: 0 uncommitted, 1 committed, 2 pushed."
+          },
+          "updated_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "IssueComment": {
         "type": "object",
         "required": [
@@ -5886,6 +5941,7 @@
           "activity",
           "attachments",
           "code_links",
+          "branches",
           "deleted"
         ],
         "properties": {
@@ -5901,6 +5957,13 @@
             "items": {
               "$ref": "#/components/schemas/IssueAttachment"
             }
+          },
+          "branches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssueBranch"
+            },
+            "description": "Oldest first."
           },
           "children": {
             "type": "array",

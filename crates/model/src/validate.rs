@@ -124,6 +124,9 @@ pub fn validate_fields(
     if let Some(broken) = crate::initiative::broken_rule(kind, fields, insert) {
         return rule(broken);
     }
+    if let Some(broken) = crate::workspace::broken_rule(kind, fields) {
+        return rule(broken);
+    }
     if kind == ModelKind::Issue
         && let Some(Value::Str(t)) = fields.get("title")
     {

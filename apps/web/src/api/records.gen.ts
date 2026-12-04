@@ -501,6 +501,18 @@ export interface ExternalLinkRecord {
   source_updated_at: number;
 }
 
+export interface IssueWorkspaceRecord {
+  id: string;
+  team_id: string;
+  issue_id: string;
+  user_id: string;
+  branch: string;
+  repo: string;
+  status: number;
+  created_at: number;
+  updated_at: number;
+}
+
 /** Row types by the name the API knows them by. */
 export interface Records {
   workspace: WorkspaceRecord;
@@ -556,4 +568,5 @@ export interface Records {
   cycle_archive: CycleArchiveRecord;
   favorite: FavoriteRecord;
   external_link: ExternalLinkRecord;
+  issue_workspace: IssueWorkspaceRecord;
 }

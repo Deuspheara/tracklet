@@ -385,6 +385,25 @@ struct CommentParams {
 }
 
 #[derive(Deserialize, schemars::JsonSchema, Default)]
+#[serde(deny_unknown_fields)]
+struct BranchParams {
+    /// Issue identifier like "ENG-123" or its UUID.
+    issue: String,
+    /// The branch you work on, as git names it, e.g. "feature/feedback-api".
+    branch: String,
+    /// "owner/repository" or "group/project", when the branch name alone could match another
+    /// repository's pull requests.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    repository: Option<String>,
+    /// "uncommitted", "committed" (not pushed yet) or "pushed".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    status: Option<String>,
+    /// True to remove your branch from the issue (the worktree is gone, or the work is done).
+    #[serde(default)]
+    clear: bool,
+}
+
+#[derive(Deserialize, schemars::JsonSchema, Default)]
 struct MoveParams {
     /// Issue identifier like "ENG-123" or its UUID.
     issue: String,
@@ -635,7 +654,7 @@ impl Tracklet {
 
     #[tool(
         name = "get_issue",
-        description = "Get one issue with its description and comments (markdown), relations, files and code_links (the GitHub pull requests, GitLab merge requests, branches and commits linked to it, with their state)."
+        description = "Get one issue with its description and comments (markdown), relations, files, code_links (the GitHub pull requests, GitLab merge requests, branches and commits linked to it, with their state) and branches (where people and agents work on it, with a chip: uncommitted, committed, pushed, pr_open, merged…)."
     )]
     async fn get_issue(&self, Parameters(p): Parameters<IssueRef>) -> Result<String, ErrorData> {
         self.call(
@@ -759,5 +778,28 @@ impl Tracklet {
             &[],
         )
         .await
+    }
+
+    #[tool(
+        name = "set_issue_branch",
+        description = "Say which git branch you work on for an issue, and how far it has got: call it when you create the branch or worktree (status \"uncommitted\"), after committing (\"committed\") and after pushing (\"pushed\"), and with clear=true when the worktree is removed. Each person or agent has one branch per issue. The issue then shows the branch with a chip that turns to \"PR open\", \"Merged\" or \"Closed\" by itself once a pull request of that branch is linked. Never send a local path: it is refused."
+    )]
+    async fn set_issue_branch(
+        &self,
+        Parameters(p): Parameters<BranchParams>,
+    ) -> Result<String, ErrorData> {
+        let path = format!("/api/v1/issues/{}/branch", segment(&p.issue));
+        if p.clear {
+            return self.call(reqwest::Method::DELETE, &path, None, &[]).await;
+        }
+        let mut body = json!({ "branch": p.branch });
+        if let Some(r) = p.repository {
+            body["repository"] = json!(r);
+        }
+        if let Some(s) = p.status {
+            body["status"] = json!(s);
+        }
+        self.call(reqwest::Method::PUT, &path, Some(body), &[])
+            .await
     }
 }
