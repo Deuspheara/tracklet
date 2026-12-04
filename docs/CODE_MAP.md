@@ -695,7 +695,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests/tab_tests.rs` (147) - Tabs with real clicks and keys (own histories, pinning, closing, ⌘-click, bringing pinned
 - `tests/team_tests.rs` (121) - Teams with real clicks: a sub-team made from the dialog, appearance, members, and the sidebar
 - `tests/template_tests.rs` (291) - Issue templates with real clicks and keys: writing one in Settings, creating from it in the
-- `tests/title_bar_tests.rs` (128) - The strip that replaced the system title bar: its empty parts move the window, its controls do
+- `tests/title_bar_tests.rs` (134) - The strip that replaced the system title bar: its empty parts move the window, its controls do
 - `tests/triage_tests.rs` (170) - The triage queue: what the page and the other lists show, and accept, decline, duplicate and
 - `tests/typing_tests.rs` (544) - Key routing harness: every text-editing host in the app is opened through its real path, then the
 - `tests/view_bar_tests.rs` (97) - The two bars at the top of a page: the filter row is there only while filtering, a click on
