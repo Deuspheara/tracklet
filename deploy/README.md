@@ -444,6 +444,26 @@ It is served at `https://<domain>/app/` and uses this server's `/api/web`, so up
 first when both changed. Each run keeps the files it replaces in `~/tracklet-web-rollback/<time>/`;
 to go back: `cp -a ~/tracklet-web-rollback/<time>/. ~/tracklet-web/`.
 
+### Error reports of the browser app
+
+Off unless you set `SENTRY_WEB_DSN` in `deploy/.env` to the DSN of a Sentry project of your own
+(platform React); `SENTRY_ENVIRONMENT` names the environment (`production` by default). The server
+gives the DSN to the page when it starts, and the page sends its reports to this server
+(`/api/web/errors`), which passes them on to that project only, at most 60 an hour from one
+address. What a report holds is in `apps/web/README.md`, "Error reports".
+
+To see the app's own code in Sentry's stack traces, ship with an organisation auth token that may
+upload source maps, kept outside the checkout:
+
+```sh
+# ~/.tracklet/sentry.env (chmod 600): SENTRY_AUTH_TOKEN=… and SENTRY_ORG=<your organisation>
+deploy/ship_app.sh me@host -p 189
+```
+
+`ship_app.sh` reads that file when it exists. The build then makes hidden source maps, uploads them
+to the `tracklet-web` project (`SENTRY_PROJECT` names another) and deletes them; it refuses to run
+from a checkout with changes, and the script refuses to ship if a map is left.
+
 ### The older WebAssembly build
 
 The desktop app also builds for the browser (`docs/adr/0020-web-client.md`). It is no longer what
