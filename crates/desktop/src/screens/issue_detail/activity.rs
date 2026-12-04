@@ -3,7 +3,7 @@
 //! Owns: `ago_long`, `Tracklet::collect_issue_data`, `history_act`, `render_activity`, `event_line`.
 //! Entry points: `collect_issue_data`, `render_activity` (called from `issue_detail::render_issue_detail`).
 //! Depends on: `comment_card`, `state`, `git_links`, `data::group_reactions`.
-use super::git_links::{actor_lead, git_event_text, git_rows, reads_on};
+use super::git_links::{actor_lead, branch_rows, git_event_text, git_rows, reads_on};
 use super::*;
 use crate::data::group_reactions;
 use gpui::Div;
@@ -150,6 +150,7 @@ impl Tracklet {
                     .by_index(ModelKind::Attachment, "issue_id", id)
                     .map(|r| r.int("created_at")),
             );
+            let branches = branch_rows(&c.pool, id, l);
             IssueData {
                 issue,
                 acts,
@@ -157,7 +158,8 @@ impl Tracklet {
                 attachments,
                 reactions: reactions.remove(&None).unwrap_or_default(),
                 first_at,
-                links: git_rows(&c.pool, id),
+                links: git_rows(&c.pool, id, &branches),
+                branches,
             }
         })
     }
