@@ -154,6 +154,10 @@ pub(super) fn issue_state(
             }
         }
         "branches" => super::github::worked_issue(t, open, window, cx),
+        "description-history" | "description-version" => {
+            let dialog = state == "description-version";
+            super::description_states::edited_issue(t, open, dialog, window, cx);
+        }
         "gitlab" | "gitlab-activity" => {
             super::github::gitlab_issue(t, open, window, cx);
             if let Some(d) = t.detail.as_ref().filter(|_| state == "gitlab-activity") {

@@ -66,6 +66,11 @@ impl Tracklet {
             Dlg::AddToCycle(c) => self.render_add_to_cycle_dialog(c, cx),
             Dlg::Initiative(d) => self.render_initiative_dialog(d, cx),
             Dlg::Triage(action) => self.render_triage_dialog(action, window, cx),
+            Dlg::DescriptionVersion {
+                issue,
+                version,
+                deleting,
+            } => self.render_description_version_dialog(issue, version, deleting, cx),
         };
         Some(shared::presence::exit_fade(
             div()

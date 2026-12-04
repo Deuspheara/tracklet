@@ -104,6 +104,7 @@ impl Tracklet {
             for r in c.pool.by_index(ModelKind::IssueHistory, "issue_id", id) {
                 acts.push(Self::history_act(r, l, t));
             }
+            acts.extend(self.description_acts(&c.pool, id, l, t, cx));
             acts.sort_by_key(|a| a.at); // stable: replies stay right after their root
             let subs: Vec<SubRow> = c
                 .pool
