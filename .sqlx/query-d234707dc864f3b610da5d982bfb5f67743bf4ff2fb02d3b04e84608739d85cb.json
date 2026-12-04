@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO magic_links (token_hash, code_hash, email, expires_at, purpose)\n         VALUES ($1, $2, $3, now() + make_interval(mins => $4), $5)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Bytea",
+        "Text",
+        "Int4",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d234707dc864f3b610da5d982bfb5f67743bf4ff2fb02d3b04e84608739d85cb"
+}

@@ -293,6 +293,8 @@ Teams, issues (with their numbers), comments, history and projects keep their id
 matched by email; API tokens and sessions are not read. Attached files are not copied.
 
 ## Erasing a person who asks
+People delete their own account in Settings, "Delete account", after a code mailed to them. Use
+this for someone who writes instead, or who is the only member of a workspace (TRK-195).
 Look first, then add `--apply`. Take a backup before applying; the server can stay up.
 ```sh
 ./ctl.sh backup

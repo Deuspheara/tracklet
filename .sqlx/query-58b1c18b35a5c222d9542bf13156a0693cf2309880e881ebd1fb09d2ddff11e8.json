@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE magic_links SET attempts = attempts + 1\n           WHERE email = $1 AND used_at IS NULL AND expires_at > now() AND attempts < $2\n           RETURNING token_hash, code_hash",
+  "query": "UPDATE magic_links SET attempts = attempts + 1\n           WHERE email = $1 AND used_at IS NULL AND expires_at > now() AND attempts < $2\n             AND purpose = $3\n           RETURNING token_hash, code_hash",
   "describe": {
     "columns": [
       {
@@ -29,7 +29,8 @@
     "parameters": {
       "Left": [
         "Text",
-        "Int2"
+        "Int2",
+        "Text"
       ]
     },
     "nullable": [
@@ -37,5 +38,5 @@
       true
     ]
   },
-  "hash": "26a2e47578218a726c42e1c18e1c54313b454bdcabfd5fd28ff698aba5d443cf"
+  "hash": "58b1c18b35a5c222d9542bf13156a0693cf2309880e881ebd1fb09d2ddff11e8"
 }
