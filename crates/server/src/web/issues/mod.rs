@@ -33,6 +33,41 @@ mod triage;
 
 pub use triage::waiting_counts;
 
+/// The issues a saved view shows `auth` in workspace `ws`, exactly as the web list selects them:
+/// its `stored` filter, with the display options kept in it, and its `team` if it has one. Newest
+/// first. For the bulk update of the public API (TRK-206).
+pub async fn shown_by_view(
+    st: &AppState,
+    auth: crate::state::Authed,
+    ws: uuid::Uuid,
+    stored: &str,
+    team: Option<uuid::Uuid>,
+) -> crate::error::ApiResult<Vec<uuid::Uuid>> {
+    let ws = super::workspace::Workspace::open(st.clone(), auth, ws).await?;
+    let value: serde_json::Value = serde_json::from_str(stored).unwrap_or_default();
+    let display = value
+        .get("display")
+        .filter(|d| d.is_object())
+        .map(|d| d.to_string());
+    let display = display::Display::parse(display.as_deref());
+    let params = select::ListParams {
+        team,
+        filter: Some(stored.to_string()),
+        ..Default::default()
+    };
+    let mut shown: Vec<&model::Row> = select::select(&ws, &params, &display, &[])?
+        .issues
+        .into_iter()
+        .map(|s| s.row)
+        .collect();
+    shown.sort_by(|a, b| {
+        b.int("created_at")
+            .cmp(&a.int("created_at"))
+            .then(b.int("number").cmp(&a.int("number")))
+    });
+    Ok(shown.into_iter().map(|r| r.id).collect())
+}
+
 use crate::state::AppState;
 use axum::extract::DefaultBodyLimit;
 use utoipa_axum::{

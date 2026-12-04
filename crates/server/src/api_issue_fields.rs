@@ -34,6 +34,13 @@ pub(crate) struct Planning {
 }
 
 impl Planning {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.estimate.is_none()
+            && self.due_date.is_none()
+            && self.parent.is_none()
+            && self.cycle.is_none()
+    }
+
     /// The fields to write on `issue` of `team`.
     pub(crate) fn fields(
         &self,

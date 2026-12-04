@@ -71,6 +71,9 @@ async fn handle(
         ("GET", "/api/v1/me") => json!({"user":{"id":"agent-me","name":"AwMesh"},"kind":"agent"}),
         ("GET", "/api/v1/me/delegated") => json!({"issues":[{"identifier":"ENG-2"}]}),
         ("POST", "/api/v1/issues") => json!({"identifier":"ENG-3"}),
+        ("POST", "/api/v1/issues/bulk") => {
+            json!({"dry_run": true, "matched": 19, "updated": [], "unchanged": [], "failed": []})
+        }
         _ => json!({"ok": true, "path": path}),
     };
     (StatusCode::OK, ok.to_string())
@@ -356,6 +359,77 @@ async fn update_issue_sends_labels_to_add_and_remove() {
 }
 
 #[tokio::test]
+async fn a_bulk_update_is_a_dry_run_until_confirmed_with_the_count() {
+    let (t, log) = mock(Some("ws-1")).await;
+    let params = || BulkParams {
+        filter: Some(BulkFilter {
+            query: Some("login".into()),
+            team: Some("ENG".into()),
+            assignee_id: Some("u1".into()),
+            ..Default::default()
+        }),
+        patch: BulkPatch {
+            assignee_id: Some("u3".into()),
+            add_labels: Some(vec!["Bug".into()]),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let answer = t.bulk_update_issues(Parameters(params())).await.unwrap();
+    assert!(answer.contains("Nothing was changed"), "{answer}");
+    assert!(answer.contains("expect: 19"), "{answer}");
+    let r = last(&log);
+    assert_eq!(
+        (r.method.as_str(), r.path.as_str()),
+        ("POST", "/api/v1/issues/bulk")
+    );
+    assert_eq!(
+        r.body,
+        json!({
+            "workspace": "ws-1",
+            "dry_run": true,
+            "filter": {"q": "login", "team": "ENG", "assignee": "u1"},
+            "patch": {"assignee_id": "u3", "add_labels": ["Bug"]},
+        })
+    );
+
+    // Applying needs the count the dry run saw.
+    let sent = log.lock().unwrap().len();
+    let refused = t
+        .bulk_update_issues(Parameters(BulkParams {
+            confirm: true,
+            ..params()
+        }))
+        .await
+        .unwrap_err();
+    assert!(refused.message.contains("expect"), "{refused:?}");
+    assert_eq!(log.lock().unwrap().len(), sent, "nothing was sent");
+
+    t.bulk_update_issues(Parameters(BulkParams {
+        confirm: true,
+        expect: Some(19),
+        ..params()
+    }))
+    .await
+    .unwrap();
+    let r = last(&log);
+    assert_eq!(r.body["dry_run"], json!(false));
+    assert_eq!(r.body["expect"], json!(19));
+}
+
+#[tokio::test]
+async fn a_bulk_update_takes_no_title_or_description() {
+    let title: Result<BulkParams, _> = serde_json::from_value(json!({
+        "issues": ["ENG-1"], "patch": {"title": "Same for all"}
+    }));
+    assert!(title.is_err());
+    let description: Result<BulkParams, _> = serde_json::from_value(json!({
+        "view": "Mine", "patch": {"description": "x"}
+    }));
+    assert!(description.is_err());
+}
+
+#[tokio::test]
 async fn comment_posts_the_body() {
     let (t, log) = mock(None).await;
     t.comment(Parameters(CommentParams {
@@ -556,6 +630,7 @@ async fn mcp_session_over_a_duplex_pipe() {
             "add_project_to_initiative",
             "archive_document",
             "archive_issue",
+            "bulk_update_issues",
             "comment",
             "create_cycle",
             "create_dashboard",

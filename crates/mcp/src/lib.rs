@@ -403,6 +403,98 @@ struct BranchParams {
     clear: bool,
 }
 
+/// Which issues a bulk update picks, as search_issues filters them.
+#[derive(Deserialize, Serialize, schemars::JsonSchema, Default)]
+#[serde(deny_unknown_fields)]
+struct BulkFilter {
+    /// Text to look for in titles, descriptions and comments.
+    #[serde(
+        default,
+        rename(serialize = "q"),
+        skip_serializing_if = "Option::is_none"
+    )]
+    query: Option<String>,
+    /// Workflow state name, e.g. "In Progress".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    state: Option<String>,
+    /// Team key or id, e.g. "ENG".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    team: Option<String>,
+    /// Only issues assigned to this user id.
+    #[serde(
+        default,
+        rename(serialize = "assignee"),
+        skip_serializing_if = "Option::is_none"
+    )]
+    assignee_id: Option<String>,
+    /// An agent's id or name, "me" or "none".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    delegate: Option<String>,
+    /// Project name or id, or "none".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    project: Option<String>,
+    /// Label name or id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    label: Option<String>,
+    /// "current", a cycle number, name or id, or "none".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cycle: Option<String>,
+    /// Leave out done and canceled issues.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    open: Option<bool>,
+}
+
+/// The change a bulk update makes to every issue it picks. No title or description.
+#[derive(Deserialize, schemars::JsonSchema, Default)]
+#[serde(deny_unknown_fields)]
+struct BulkPatch {
+    /// 0 none, 1 urgent, 2 high, 3 medium, 4 low.
+    priority: Option<i64>,
+    /// State name, looked up in each issue's own team.
+    state: Option<String>,
+    /// The person responsible: a user id (see list_members), or "none" to unassign.
+    assignee_id: Option<String>,
+    /// The agent doing the work: an agent's user id, "me", or "none".
+    delegate_agent_id: Option<String>,
+    /// Replace the labels, by name or id.
+    labels: Option<Vec<String>>,
+    /// Add these labels (name or id) and keep the others.
+    add_labels: Option<Vec<String>>,
+    /// Take these labels (name or id) off and keep the others.
+    remove_labels: Option<Vec<String>>,
+    /// Project name or id, or "none".
+    project: Option<String>,
+    /// Milestone name or id inside the project, or "none".
+    milestone: Option<String>,
+    /// "current", a cycle number, name or id, or "none".
+    cycle: Option<String>,
+    /// Points on the team's estimate scale, or "none".
+    estimate: Option<NumberOrNone>,
+    /// YYYY-MM-DD or "none".
+    due_date: Option<String>,
+    /// The issue they are a part of, or "none".
+    parent: Option<String>,
+}
+
+#[derive(Deserialize, schemars::JsonSchema, Default)]
+#[serde(deny_unknown_fields)]
+struct BulkParams {
+    /// Pick the issues by search filters. Give exactly one of filter, view and issues.
+    filter: Option<BulkFilter>,
+    /// Pick the issues a saved view shows: its name or id (see list_views).
+    view: Option<String>,
+    /// Pick these issues: identifiers like "ENG-12" or ids.
+    issues: Option<Vec<String>>,
+    /// The change to make to each of them.
+    patch: BulkPatch,
+    /// False (the default): change nothing, answer which issues match and what would change.
+    /// True: make the change; `expect` is then required.
+    #[serde(default)]
+    confirm: bool,
+    /// The `matched` count of the dry run. If another number matches by now, nothing is changed.
+    expect: Option<u64>,
+}
+
 #[derive(Deserialize, schemars::JsonSchema, Default)]
 struct MoveParams {
     /// Issue identifier like "ENG-123" or its UUID.
@@ -741,6 +833,77 @@ impl Tracklet {
             &[],
         )
         .await
+    }
+
+    #[tool(
+        name = "bulk_update_issues",
+        description = "Make the same change to many issues in one call (at most 100): pick them by search filters, a saved view or a list of identifiers, and give the change (state, assignee, delegate, labels, add_labels/remove_labels, project, milestone, cycle, estimate, due date, parent; never title or description). First call it without confirm: nothing changes, and it answers how many issues match (`matched`), each one with the fields that would change, and those that would fail. Show that list to the user when it holds more than a few issues. Then call it again with the same arguments, confirm: true and expect: the matched count. Each issue is changed or fails on its own: the answer lists `updated`, `unchanged` and `failed` with the reason."
+    )]
+    async fn bulk_update_issues(
+        &self,
+        Parameters(p): Parameters<BulkParams>,
+    ) -> Result<String, ErrorData> {
+        if p.confirm && p.expect.is_none() {
+            return Err(ErrorData::invalid_params(
+                "confirm needs expect: the matched count of a call without confirm",
+                None,
+            ));
+        }
+        let b = p.patch;
+        let mut patch = json!({});
+        for (k, v) in [
+            ("priority", b.priority.map(Value::from)),
+            ("state", b.state.map(Value::from)),
+            ("assignee_id", opt_id(&b.assignee_id)),
+            (
+                "delegate_agent_id",
+                self.delegate_id(&b.delegate_agent_id).await?,
+            ),
+            ("labels", b.labels.map(Value::from)),
+            ("add_labels", b.add_labels.map(Value::from)),
+            ("remove_labels", b.remove_labels.map(Value::from)),
+            ("project", b.project.map(Value::from)),
+            ("milestone", b.milestone.map(Value::from)),
+            ("cycle", b.cycle.map(Value::from)),
+            ("estimate", b.estimate.as_ref().map(given)),
+            ("due_date", b.due_date.map(Value::from)),
+            ("parent", b.parent.map(Value::from)),
+        ] {
+            if let Some(v) = v {
+                patch[k] = v;
+            }
+        }
+        let mut body = json!({ "patch": patch, "dry_run": !p.confirm });
+        if let Some(f) = &p.filter {
+            body["filter"] = given(f);
+        }
+        if let Some(v) = p.view {
+            body["view"] = json!(v);
+        }
+        if let Some(i) = p.issues {
+            body["issues"] = json!(i);
+        }
+        if let Some(n) = p.expect {
+            body["expect"] = json!(n);
+        }
+        let answer = self
+            .call(
+                reqwest::Method::POST,
+                "/api/v1/issues/bulk",
+                Some(body),
+                &[],
+            )
+            .await?;
+        if p.confirm {
+            return Ok(answer);
+        }
+        let matched = serde_json::from_str::<Value>(&answer)
+            .ok()
+            .and_then(|j| j["matched"].as_u64())
+            .unwrap_or(0);
+        Ok(format!(
+            "{answer}\n\nNothing was changed (dry run). To apply, call bulk_update_issues again with the same arguments, confirm: true and expect: {matched}."
+        ))
     }
 
     #[tool(
