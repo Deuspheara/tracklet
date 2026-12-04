@@ -42,11 +42,12 @@ impl McpClient {
         }
     }
 
-    /// What a new key for this tool is called.
-    pub fn key_name(self) -> &'static str {
+    /// What a new key for this tool is called unless renamed. Another tool has no name to
+    /// suggest: the person names the bot, so that each one shows up as itself (TRK-201).
+    pub fn key_name(self) -> Option<&'static str> {
         match self {
-            McpClient::Other => "Coding agent",
-            c => c.label(),
+            McpClient::Other => None,
+            c => Some(c.label()),
         }
     }
 }
