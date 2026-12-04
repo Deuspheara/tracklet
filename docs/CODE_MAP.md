@@ -116,7 +116,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `cli.rs` (231) - Command line of the `tracklet` binary: what a list of arguments asks for, decided before
 - `keymap.rs` (192) - Key bindings live in a JSON file the user can override:
 - `main.rs` (129) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
-- `tests.rs` (403) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
+- `tests.rs` (404) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
 - `app/mod.rs` (217) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
 - `app/actions/agent.rs` (277) - "Start an agent on this issue": which tool, in which folder, with what it is told.
@@ -126,8 +126,8 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/cycle_extras.rs` (220) - More about cycles: starting one early, its description, the capacity expected from the last
 - `app/actions/cycles.rs` (14) - Cycles: manual "roll over" command (palette) on top of the automation job.
 - `app/actions/dashboards.rs` (141) - Dashboard mutations: make, rename, delete, and the charts of one.
-- `app/actions/data_sync.rs` (516) - Data sync: react to pool changes, rebuild the live query, flat list items and inbox.
-- `app/actions/detail.rs` (234) - Issue detail pane: open/close, title flush, sync from pool.
+- `app/actions/data_sync.rs` (517) - Data sync: react to pool changes, rebuild the live query, flat list items and inbox.
+- `app/actions/detail.rs` (236) - Issue detail pane: open/close, title flush, sync from pool.
 - `app/actions/document_comments.rs` (141) - Comments on a passage of the open document: quoting the selection, replying, resolving.
 - `app/actions/documents.rs` (446) - Documents: creating (blank or from a template), opening and keeping the open one in step,
 - `app/actions/drafts.rs` (198) - Saved drafts of new issues: closing the composer offers to keep what was written, the
@@ -187,6 +187,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/activity.rs` (183) - When each issue last changed and how long it has had its status, from the server's
 - `data/csv_export.rs` (163) - Issues as a CSV file, under the column names the CSV import recognises first.
 - `data/dashboards.rs` (239) - Dashboards and their charts as data: the stored tiles, and the issues each one counts.
+- `data/description_versions.rs` (60) - The kept versions of an issue's description (TRK-209), each with what changed from the one
 - `data/display.rs` (455) - List display options (grouping, ordering, visible properties) and the flat list `Item` rows.
 - `data/documents.rs` (136) - Documents as the screens read them.
 - `data/drafts.rs` (33) - A saved draft of a new issue, as the composer writes and reads it.
@@ -200,7 +201,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/initiatives.rs` (232) - Initiatives read from the pool: rows, project memberships in both directions, posted updates
 - `data/lookup.rs` (402) - Lookup tables derived from the object pool (states, users, teams, labels, projects, cycles,
 - `data/mcp_setup.rs` (222) - What to type or click so a coding tool reaches this server over MCP: the address, one snippet
-- `data/mod.rs` (67) - Derived data for the UI: lookup tables, views, filters and display items. Built from the
+- `data/mod.rs` (69) - Derived data for the UI: lookup tables, views, filters and display items. Built from the
 - `data/project_plans.rs` (116) - Project priority, labels and dependencies as the screens read them.
 - `data/pulse.rs` (68) - Every status update of every project and initiative, as one feed.
 - `data/reactions.rs` (283) - Reactions read from the pool: grouped per target for the chips, the tooltip sentence, the
@@ -229,12 +230,13 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/capture/accessibility.rs` (117) - What macOS itself reads from a window (the tree VoiceOver walks): the check that the roles,
 - `harness/capture/args.rs` (57) - Command-line parsing for `--capture` / `--record`: `Args` and `parse`.
 - `harness/capture/block_states.rs` (79) - Capture states `blocks`, `blocks-comment` and `blocks-menu` of the issue detail: a table, a
+- `harness/capture/description_states.rs` (84) - `--route issue --state description-history`: the open issue's description edited three times
 - `harness/capture/document_states.rs` (135) - Capture routes `documents` and `document` (`--state history`): a few documents written
 - `harness/capture/github.rs` (272) - `--route issue --state github[-activity]`: the open issue as a delivery from GitHub leaves it, with a
 - `harness/capture/import.rs` (96) - `--route import [--state mapping|menu|running|report|error]`: the CSV import dialog over the
 - `harness/capture/insights.rs` (153) - Insights capture states: `--route team|board|my-issues|project-detail|cycle-detail|saved-view
-- `harness/capture/issue_states.rs` (230) - Capture states of the issue detail (`--route issue --state <name>`): pickers, relations, sub-issue
-- `harness/capture/mod.rs` (35) - `--capture <out.png> --route <r> [--fixture <name>] --theme dark|light --size WxH
+- `harness/capture/issue_states.rs` (234) - Capture states of the issue detail (`--route issue --state <name>`): pickers, relations, sub-issue
+- `harness/capture/mod.rs` (36) - `--capture <out.png> --route <r> [--fixture <name>] --theme dark|light --size WxH
 - `harness/capture/popover_states.rs` (167) - `--route popover --state <name>`: every popover / menu open state, for the popover capture sweep.
 - `harness/capture/qa_states.rs` (61) - Capture states used by the layout QA sweep and the layout probes: toasts with Undo, a crowded
 - `harness/capture/routes.rs` (327) - Maps `--route` / `--state` onto `Tracklet` calls once the offscreen window exists.
@@ -377,7 +379,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/import/mapping.rs` (439) - The mapping stage: which column feeds which property, the target team, the label option and
 - `screens/import/mod.rs` (215) - CSV import dialog: choose a file, map its columns, read the dry run, watch it being written
 - `screens/import/report.rs` (250) - The report stage: what was created, what was not, and Undo.
-- `screens/inbox/actions.rs` (289) - Inbox mutations: select, move, archive, delete, snooze, mark read, undo.
+- `screens/inbox/actions.rs` (291) - Inbox mutations: select, move, archive, delete, snooze, mark read, undo.
 - `screens/inbox/document_preview.rs` (56) - The preview of a notification about a document: its text, and a way to open it.
 - `screens/inbox/filter.rs` (276) - Inbox filters as data: which notifications pass the type / project / priority / status type
 - `screens/inbox/list.rs` (469) - Inbox list pane: visible-notification query and the scrolling list.
@@ -417,12 +419,13 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/insights/parts/panel.rs` (182) - The panel's frame: header with the issue count and close button, tabs, selectors, and the
 - `screens/insights/parts/table.rs` (288) - The values of the breakdown as a table: one row per value, its segments when expanded.
 - `screens/insights/parts/trend.rs` (150) - The time series: created vs completed per day, week or month, as grouped columns and a
-- `screens/issue_detail/activity.rs` (509) - Activity feed: collects comments, history events, sub-issues and attachments, merges consecutive events and renders the feed.
+- `screens/issue_detail/activity.rs` (510) - Activity feed: collects comments, history events, sub-issues and attachments, merges consecutive events and renders the feed.
 - `screens/issue_detail/comment_card.rs` (243) - One comment of the activity feed: author header with hover actions, rich body, reply thread controls.
 - `screens/issue_detail/composer.rs` (111) - Comment composer at the end of the issue's activity.
 - `screens/issue_detail/content.rs` (183) - Scrolling content column of the issue detail: title, description, attachments, sub-issues, activity.
+- `screens/issue_detail/description_history.rs` (304) - The history of an issue's description (TRK-209): one activity entry per kept version ("edited
 - `screens/issue_detail/git_links.rs` (532) - Code section of the issue detail: the branch each person or agent works on (TRK-208), with a
-- `screens/issue_detail/mod.rs` (144) - Issue detail pane: orchestrates the content column, composer and properties rail (its bar is
+- `screens/issue_detail/mod.rs` (145) - Issue detail pane: orchestrates the content column, composer and properties rail (its bar is
 - `screens/issue_detail/properties_panel.rs` (588) - Properties rail of the issue detail (status, priority, assignee, labels, project, cycle, due date).
 - `screens/issue_detail/relations.rs` (151) - Relations section of the issue detail: blocks / blocked by / related / duplicate rows with remove.
 - `screens/issue_detail/state.rs` (137) - Data gathered once per frame for the issue detail: facts about the issue plus activity, sub-issues and attachments.
@@ -456,7 +459,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/project_detail/people_menu.rs` (348) - Inline status / lead / members / teams / initiative menus of the project overview and their
 - `screens/project_detail/plan_menu.rs` (167) - The overview menus for a project's priority, labels and dependencies, and their chips.
 - `screens/project_detail/properties_panel.rs` (463) - Project properties side panel (status, priority, lead, dates, labels, dependencies).
-- `screens/projects/actions.rs` (203) - Project mutations and navigation: open, open dialog, save, archive, close.
+- `screens/projects/actions.rs` (209) - Project mutations and navigation: open, open dialog, save, archive, close.
 - `screens/projects/arrange.rs` (148) - Which projects the list and the timeline show, in which order and under which headings.
 - `screens/projects/capture_hook.rs` (222) - `--route` capture hook for the projects / cycles screens (offscreen harness only).
 - `screens/projects/capture_plans.rs` (59) - Capture states `plans*`: priorities, labels and dependencies on the seeded projects
@@ -464,10 +467,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/projects/list_mode.rs` (366) - Projects list mode: the small section button, the list and its rows.
 - `screens/projects/menus.rs` (271) - The popovers of the projects header: timeline zoom, display (mode, grouping, order) and
 - `screens/projects/mod.rs` (129) - Projects screen: `render_projects` (list or timeline, of the workspace or one team) and the view menu.
-- `screens/projects/project_dialog.rs` (319) - Create / edit project dialog (overlay, form, footer) and its shared dialog chrome.
+- `screens/projects/project_dialog.rs` (324) - Create / edit project dialog (overlay, form, footer) and its shared dialog chrome.
 - `screens/projects/rows.rs` (190) - Derived project rows: scope counts and the sorted / filtered `PRow` list.
 - `screens/projects/scope_tabs.rs` (73) - Header tabs of the projects page: "All projects" and one per team. Each is a real page, so the
-- `screens/projects/state.rs` (273) - Projects screen state: view mode, zoom, menus, dialog kind and the `ProjUi` struct.
+- `screens/projects/state.rs` (280) - Projects screen state: view mode, zoom, menus, dialog kind and the `ProjUi` struct.
 - `screens/projects/timeline.rs` (503) - Projects timeline mode: zoom scale, pan / scroll and the roadmap bars.
 - `screens/projects/timeline_deps.rs` (117) - The dependency lines of the timeline: from a blocker's bar end to the start of the bar it
 - `screens/projects/timeline_drag.rs` (161) - Timeline bar dragging: move a project's dates or resize either end, snapped to days or weeks.
@@ -656,6 +659,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests/csv_tests.rs` (350) - CSV export and import with real clicks and keys: the command menu and context menu write a
 - `tests/cycle_extra_tests.rs` (152) - Cycle capacity, starting a cycle early, its description, the auto-add setting and archiving.
 - `tests/dashboard_tests.rs` (165) - Dashboards and Pulse with real clicks and keys: making one, renaming it, changing, moving
+- `tests/description_history_tests.rs` (129) - The history of an issue's description (TRK-209) with real clicks: one activity entry per edit,
 - `tests/display_tests.rs` (179) - Display options: second-level groups, nested sub-issues, swimlanes and team defaults.
 - `tests/documents_tests.rs` (195) - Documents in the app: writing one, templates, comments on a passage, versions, the
 - `tests/drafts_tests.rs` (101) - Saved drafts: closing the composer asks, a draft is taken up again, and creating the issue
