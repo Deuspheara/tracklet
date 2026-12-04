@@ -10,6 +10,7 @@ mod activity;
 mod comment_card;
 mod composer;
 mod content;
+mod description_history;
 mod git_links;
 mod properties_panel;
 mod relations;

@@ -71,6 +71,13 @@ pub enum Dlg {
     Initiative(crate::screens::InitDlg),
     /// Confirm leaving (or snoozing in) triage, with an optional comment.
     Triage(crate::app::TriageAction),
+    /// What one version of an issue's description changed; `deleting` asks to confirm its
+    /// delete (admins).
+    DescriptionVersion {
+        issue: Uuid,
+        version: Uuid,
+        deleting: bool,
+    },
 }
 
 /// View state of the projects / cycles screens (lives in `Tracklet::proj`).
