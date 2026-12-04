@@ -358,3 +358,51 @@ test("the branch an agent works on shows on the issue, with its chip, as it chan
   expect((await agent("DELETE")).status()).toBe(200);
   await expect(code).toHaveCount(0);
 });
+
+test("each edit of the description is in the feed, with its changes; an admin may delete one", async ({
+  page,
+  browser,
+}) => {
+  const { ws, team, directory } = await workspace(page);
+  const para = (text: string) => ({ kind: "paragraph", spans: [{ text }] });
+  const issue = await send(page, "POST", `/workspaces/${ws}/issues`, {
+    team_id: team.id,
+    title: unique("History"),
+    description: [para("one"), para("two")],
+  });
+  const detail = await send(page, "GET", `/workspaces/${ws}/issues/${issue.id}`);
+  await send(page, "PUT", `/workspaces/${ws}/issues/${issue.id}/description`, {
+    base_version: detail.description.version,
+    lines: [para("one"), para("three"), para("four")],
+  });
+
+  await page.goto(`/demo/issue/${issue.identifier}`);
+  const activity = page.getByRole("region", { name: "Activity" });
+  await expect(activity.getByRole("button", { name: /^wrote the description/ })).toBeVisible();
+  const edit = activity.getByRole("button", {
+    name: /^edited the description, 2 added and 1 removed/,
+  });
+  await edit.click();
+  const dialog = page.getByRole("dialog");
+  const changes = dialog.getByRole("region", { name: "Changes" });
+  await expect(changes).toContainText("three");
+  await expect(changes.getByRole("row").filter({ hasText: "two" })).toContainText("−");
+  await page.screenshot({ path: "screens/description-history-dark.png" });
+
+  // A member sees the changes, and no way to delete them.
+  const member = directory.users.find((u: { email: string }) => u.email === "grace2@demo.test");
+  expect(member.role).toBeLessThan(2);
+  const other = await browser.newPage();
+  await signIn(other, "grace2@demo.test");
+  await other.goto(`/demo/issue/${issue.identifier}`);
+  await other.getByRole("button", { name: /^edited the description/ }).click();
+  await expect(other.getByRole("region", { name: "Changes" })).toContainText("three");
+  await expect(other.getByRole("button", { name: /Delete this version/ })).toHaveCount(0);
+  await other.close();
+
+  // The owner is an admin.
+  await dialog.getByRole("button", { name: "Delete this version…" }).click();
+  await dialog.getByRole("button", { name: "Delete version" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(edit).toHaveCount(0);
+});
