@@ -492,6 +492,17 @@ entity!(IssueWorkspace, IssueWorkspace, Lazy, GroupRule::Team("team_id"), {
     status: i64, None, false; created_at: i64, None, false; updated_at: i64, None, false;
 });
 
+// What an issue's description said after a stretch of one person's edits (TRK-209); written by
+// the server only, as markdown. At most `DESCRIPTION_VERSIONS_KEPT` per issue.
+entity!(IssueDescriptionVersion, IssueDescriptionVersion, Lazy, GroupRule::Team("team_id"), {
+    id: Uuid, None, false; team_id: Uuid, Some(K::Team), true; issue_id: Uuid, Some(K::Issue), true;
+    author_id: Uuid, Some(K::User), false; text: String, None, false;
+    created_at: i64, None, false; updated_at: i64, None, false;
+});
+
+/// How many versions of an issue's description are kept; the oldest go first.
+pub const DESCRIPTION_VERSIONS_KEPT: usize = 50;
+
 pub fn favorite_id(user: Uuid, target: Uuid) -> Uuid {
     Uuid::new_v5(&NS, format!("favorite:{user}:{target}").as_bytes())
 }
@@ -547,7 +558,7 @@ pub fn notification_state_id(notification: Uuid) -> Uuid {
     Uuid::new_v5(&NS, format!("notification_state:{notification}").as_bytes())
 }
 
-pub const ALL_METAS: [&ModelMeta; 54] = [
+pub const ALL_METAS: [&ModelMeta; 55] = [
     &Workspace::META,
     &Team::META,
     &User::META,
@@ -602,6 +613,7 @@ pub const ALL_METAS: [&ModelMeta; 54] = [
     &Favorite::META,
     &ExternalLink::META,
     &IssueWorkspace::META,
+    &IssueDescriptionVersion::META,
 ];
 
 /// Hash of the full schema, computed at compile time. Clients and servers compare it in the handshake.

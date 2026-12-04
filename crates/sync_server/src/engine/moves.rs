@@ -12,7 +12,7 @@ use model::*;
 use protocol::{Action, Op};
 
 /// What a move takes along, in the order it is written again.
-const CARRIED: [ModelKind; 9] = [
+const CARRIED: [ModelKind; 10] = [
     ModelKind::Comment,
     ModelKind::Reaction,
     ModelKind::Attachment,
@@ -22,6 +22,7 @@ const CARRIED: [ModelKind; 9] = [
     ModelKind::ExternalLink,
     ModelKind::Reminder,
     ModelKind::IssueWorkspace,
+    ModelKind::IssueDescriptionVersion,
 ];
 
 /// What one transaction created and removed that may add up to a move between teams.

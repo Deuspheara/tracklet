@@ -10,6 +10,7 @@ mod activity;
 mod adopt;
 mod automations;
 mod cycle_add;
+mod descriptions;
 mod documents;
 mod duplicates;
 mod inherit;
@@ -656,7 +657,10 @@ impl Work<'_> {
         let mentioned = richtext::new_mentions(&cur, &merged);
         let mut new = old.clone();
         new.fields.insert(field.to_string(), Value::Bytes(merged));
-        self.tx.put(new).await?;
+        self.tx.put(new.clone()).await?;
+        if model == ModelKind::Issue && field == "description" {
+            self.note_description(&new, &cur).await?;
+        }
         let issue = match model {
             ModelKind::Issue => Some(id),
             ModelKind::Comment => old.id_field("issue_id"),
@@ -735,6 +739,7 @@ impl Work<'_> {
                                 | ModelKind::GitLink
                                 | ModelKind::ExternalLink
                                 | ModelKind::IssueWorkspace
+                                | ModelKind::IssueDescriptionVersion
                                 | ModelKind::IssueActivity
                                 | ModelKind::IssueTrash
                                 | ModelKind::IssueTriage

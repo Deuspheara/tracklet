@@ -9,7 +9,7 @@ use protocol::Action;
 use uuid::Uuid;
 
 /// Edits by one person closer together than this are one version.
-const VERSION_GAP_MS: i64 = 10 * 60_000;
+pub(super) const VERSION_GAP_MS: i64 = 10 * 60_000;
 
 impl Work<'_> {
     /// Called after the title or text of document `id` changed.

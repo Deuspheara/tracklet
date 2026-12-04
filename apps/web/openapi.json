@@ -2904,6 +2904,68 @@
         }
       }
     },
+    "/api/web/workspaces/{ws}/issues/{issue}/description-versions/{version}": {
+      "get": {
+        "summary": "One version of the description, with what changed from the version before.",
+        "operationId": "getDescriptionVersion",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "issue",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DescriptionVersionDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/web/workspaces/{ws}/issues/{issue}/duplicate": {
       "post": {
         "summary": "A new issue titled \"Copy of …\" with the same text and properties, first in its list.\nComments, relations and sub-issues stay with the original.",
@@ -5049,6 +5111,81 @@
           }
         }
       },
+      "DescriptionVersion": {
+        "type": "object",
+        "description": "One version of an issue's description.",
+        "required": [
+          "id",
+          "number",
+          "author_id",
+          "author_name",
+          "created_at",
+          "updated_at",
+          "added",
+          "removed"
+        ],
+        "properties": {
+          "added": {
+            "type": "integer",
+            "description": "Lines added and removed since the version before.",
+            "minimum": 0
+          },
+          "author_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "author_name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "integer",
+            "format": "int64",
+            "description": "When the stretch of edits began and last went on."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "description": "1 for the oldest kept.",
+            "minimum": 0
+          },
+          "removed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updated_at": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "DescriptionVersionDetail": {
+        "type": "object",
+        "description": "A version of the description with its text and what changed from the version before.",
+        "required": [
+          "version",
+          "text",
+          "hunks"
+        ],
+        "properties": {
+          "hunks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiffHunk"
+            },
+            "description": "From the version before; from nothing for the first."
+          },
+          "text": {
+            "type": "string",
+            "description": "Markdown."
+          },
+          "version": {
+            "$ref": "#/components/schemas/DescriptionVersion"
+          }
+        }
+      },
       "Device": {
         "type": "object",
         "required": [
@@ -5188,6 +5325,58 @@
           "source": {
             "type": "string",
             "description": "A Mermaid flowchart."
+          }
+        }
+      },
+      "DiffHunk": {
+        "type": "object",
+        "description": "Changed lines with three kept lines around them, numbered from 1 as in a unified diff.",
+        "required": [
+          "old_start",
+          "old_lines",
+          "new_start",
+          "new_lines",
+          "lines"
+        ],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiffLine"
+            }
+          },
+          "new_lines": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "new_start": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "old_lines": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "old_start": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "DiffLine": {
+        "type": "object",
+        "description": "One line of a change, kept, added or removed.",
+        "required": [
+          "change",
+          "text"
+        ],
+        "properties": {
+          "change": {
+            "type": "string",
+            "description": "`kept`, `added` or `removed`."
+          },
+          "text": {
+            "type": "string"
           }
         }
       },
@@ -5942,6 +6131,7 @@
           "attachments",
           "code_links",
           "branches",
+          "description_versions",
           "deleted"
         ],
         "properties": {
@@ -5990,6 +6180,13 @@
           },
           "description": {
             "$ref": "#/components/schemas/Description"
+          },
+          "description_versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DescriptionVersion"
+            },
+            "description": "Past versions of the description, newest first, without their text: each one person's\nstretch of edits (TRK-209). `getDescriptionVersion` has the text and the change."
           },
           "issue": {
             "$ref": "#/components/schemas/IssueSummary"
