@@ -199,7 +199,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/initiative_tree.rs` (153) - How initiatives sit under one another: who is under whom, where one may be moved, and the
 - `data/initiatives.rs` (232) - Initiatives read from the pool: rows, project memberships in both directions, posted updates
 - `data/lookup.rs` (402) - Lookup tables derived from the object pool (states, users, teams, labels, projects, cycles,
-- `data/mcp_setup.rs` (221) - What to type or click so a coding tool reaches this server over MCP: the address, one snippet
+- `data/mcp_setup.rs` (222) - What to type or click so a coding tool reaches this server over MCP: the address, one snippet
 - `data/mod.rs` (67) - Derived data for the UI: lookup tables, views, filters and display items. Built from the
 - `data/project_plans.rs` (116) - Project priority, labels and dependencies as the screens read them.
 - `data/pulse.rs` (68) - Every status update of every project and initiative, as one feed.
@@ -484,13 +484,14 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/search/results.rs` (322) - Search results: hit lookup, result rows, highlighting and selection.
 - `screens/search/state.rs` (92) - Search screen state: tabs, hits (with the words of matching comments) and the `SearchUi` input
 - `screens/search/tests.rs` (21) - Unit tests for the search query parser.
-- `screens/settings/actions.rs` (297) - Settings mutations shared by all pages: navigation, seeding, prefs, submit/confirm, workspace/profile saves.
+- `screens/settings/actions.rs` (308) - Settings mutations shared by all pages: navigation, seeding, prefs, submit/confirm, workspace/profile saves.
+- `screens/settings/agent_rename.rs` (126) - Renaming an agent from the API tokens page (TRK-201): its comments, history, the member list
 - `screens/settings/agents.rs` (89) - The "Coding agents" part of Preferences: which tools, their standing instructions and each
-- `screens/settings/capture.rs` (248) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
+- `screens/settings/capture.rs` (255) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
 - `screens/settings/connected_apps.rs` (260) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
-- `screens/settings/dialogs.rs` (289) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
+- `screens/settings/dialogs.rs` (290) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
 - `screens/settings/email.rs` (117) - The email part of the Notifications page: on or off, as they come or gathered, and which
-- `screens/settings/mod.rs` (123) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks) and the dialogs they share.
+- `screens/settings/mod.rs` (124) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks) and the dialogs they share.
 - `screens/settings/nav.rs` (146) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
 - `screens/settings/notifications.rs` (149) - Notifications settings page: the desktop channel, email, and which kinds raise an alert.
 - `screens/settings/preferences.rs` (187) - Preferences settings page (appearance, behaviour toggles).
@@ -498,9 +499,9 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/profile.rs` (106) - Profile settings page (name, avatar colour).
 - `screens/settings/remote.rs` (195) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
 - `screens/settings/slack.rs` (137) - The Slack part of the Notifications page (ADR 0032): link your own Slack account in the
-- `screens/settings/state.rs` (341) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
+- `screens/settings/state.rs` (354) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
 - `screens/settings/templates.rs` (210) - Issue templates page: the workspace's templates and each team's, to write, use, duplicate
-- `screens/settings/tokens.rs` (417) - API tokens settings page with the create-token and secret dialogs.
+- `screens/settings/tokens.rs` (473) - API tokens settings page with the create-token and secret dialogs. An agent token's row names
 - `screens/settings/widgets.rs` (155) - Shared form helpers for settings pages.
 - `screens/settings/workspace.rs` (167) - Workspace settings page (name, URL, danger zone).
 - `screens/settings/agent_actions/actions.rs` (300) - What the agent actions page does: load and look again while open, decide, undo, start and
@@ -510,8 +511,8 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/agent_actions/rules.rs` (260) - The admin's rules: whether agents act, who reaches pull requests, the limits, and the
 - `screens/settings/agent_actions/runs.rs` (188) - Asking the agent for something, and what each run said, used and came to.
 - `screens/settings/agent_actions/state.rs` (43) - State of the agent actions page: what the server last answered, the run opened, and the
-- `screens/settings/connect/actions.rs` (185) - What the "Connect agents" page does: choose, make a key, copy the setup, open the tool.
-- `screens/settings/connect/mod.rs` (235) - Settings, Connect agents: make a key, then paste or click what each coding tool needs to reach
+- `screens/settings/connect/actions.rs` (242) - What the "Connect agents" page does: choose, make a key, copy the setup, open the tool.
+- `screens/settings/connect/mod.rs` (271) - Settings, Connect agents: make a key, then paste or click what each coding tool needs to reach
 - `screens/settings/connect/state.rs` (40) - State of the "Connect agents" page: the tool shown, what the key may do and the key just made.
 - `screens/settings/connections/account.rs` (236) - The accounts of the open connector: connect another, and one row per connection with its
 - `screens/settings/connections/actions.rs` (227) - What the connections pages do: load the list, open a connector, connect it in the browser,
@@ -605,10 +606,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/views/mod.rs` (118) - Views page: the saved views of the workspace, a team and mine, to open, create, edit,
 - `screens/views/rows.rs` (197) - Rows of the views page: scope groups, and one row per view with its filters, layout, star and
 - `services/agent.rs` (255) - Starting a coding agent on an issue: the prompt it receives, the script that starts it in a
-- `services/api_admin.rs` (166) - Account administration endpoints (`crates/server/src/admin.rs`): pending invitations and API /
+- `services/api_admin.rs` (200) - Account administration endpoints (`crates/server/src/admin.rs`): pending invitations and API /
 - `services/api_ai.rs` (426) - The agent endpoints (`crates/server/src/ai/api.rs`): what waits for a person, what agents
 - `services/api_chats.rs` (290) - Chats with the agent (`crates/server/src/ai/chats.rs`): the person's past chats, one chat with
-- `services/api_client.rs` (223) - Small HTTP client for the server's account-level endpoints that are not part of sync:
+- `services/api_client.rs` (227) - Small HTTP client for the server's account-level endpoints that are not part of sync:
 - `services/api_connected_apps.rs` (122) - The apps a person connected by OAuth (`crates/server/src/oauth/grants.rs`): the list of this
 - `services/api_connectors.rs` (300) - The connector registry's endpoints (`crates/server/src/integrations`, ADR 0030): every
 - `services/api_github.rs` (228) - The GitHub integration endpoints (`crates/server/src/github/admin.rs`): the connection and its
@@ -650,7 +651,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests/board_move_tests.rs` (293) - Board conventions with real clicks and keys: dragging cards to a position, collapsing and hiding
 - `tests/board_tests.rs` (154) - Board flows on `TestAppContext`: arrow / J K cursor movement that scrolls the card into view,
 - `tests/column_add_tests.rs` (24) - The `+` button of a board column opens the create modal with that column's status.
-- `tests/connect_tests.rs` (144) - The "Connect agents" page with real clicks, against a stand-in server: make a key for an agent
+- `tests/connect_tests.rs` (266) - The "Connect agents" page with real clicks, against a stand-in server: make a key for an agent
 - `tests/controls_a11y_tests.rs` (130) - The remaining controls on real screens: the date picker's grid and days, progress, and toasts,
 - `tests/csv_tests.rs` (350) - CSV export and import with real clicks and keys: the command menu and context menu write a
 - `tests/cycle_extra_tests.rs` (152) - Cycle capacity, starting a cycle early, its description, the auto-add setting and archiving.

@@ -21,6 +21,9 @@ impl Tracklet {
         self.settings.connect.forget_key();
         self.set_view(View::Settings(page), window, cx);
         self.settings_seed(cx);
+        if page == SettingsPage::Connect {
+            self.fill_connect_name(true, cx);
+        }
     }
 
     /// Fill the page's inputs from the model.
@@ -61,6 +64,7 @@ impl Tracklet {
             &mut s.team_name,
             &mut s.team_key,
             &mut s.token_name,
+            &mut s.connect_name,
             &mut s.date,
             &mut s.agent_notes,
             &mut s.webhook_url,
@@ -115,6 +119,8 @@ impl Tracklet {
                     self.settings_save_team(cx);
                 } else if key == "agent_prompt" {
                     self.start_agent_run(cx);
+                } else if key == "connect_name" {
+                    self.create_connect_key(cx);
                 }
             }
             TextInputEvent::Cancel => self.settings_input_escape(key, window, cx),
@@ -186,6 +192,7 @@ impl Tracklet {
                 self.submit_recurrence_dialog(team, id, cadence, cx)
             }
             Dialog::Token { agent, scopes } => self.token_create(agent, scopes, cx),
+            Dialog::RenameAgent { agent } => self.rename_agent(agent, cx),
             Dialog::Webhook { id, events } => self.submit_webhook_dialog(id, events, cx),
             Dialog::AgentLimit(key) => self.submit_agent_limit(key, cx),
             Dialog::Secret { .. } | Dialog::GithubSecret(_) | Dialog::WebhookSecret(_) => {
@@ -221,6 +228,10 @@ impl Tracklet {
 
     /// Account endpoints outside sync; a failure surfaces inline.
     pub(crate) fn settings_api(&self) -> ApiClient {
+        #[cfg(test)]
+        if let Some(api) = &self.settings.api {
+            return api.clone();
+        }
         ApiClient::from_sync(&self.sync)
     }
 

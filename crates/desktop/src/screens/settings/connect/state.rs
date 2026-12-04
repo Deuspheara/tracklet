@@ -24,9 +24,9 @@ pub struct ConnectSettings {
     pub error: Option<String>,
     /// Counts the choices made, so an answer for earlier ones is dropped.
     pub round: u64,
-    /// Tests point the page at a stand-in server.
-    #[cfg(test)]
-    pub api: Option<crate::api_client::ApiClient>,
+    /// The name last suggested for the next key: replaced when another tool is chosen, unlike
+    /// one the person typed.
+    pub suggested: String,
 }
 
 impl ConnectSettings {

@@ -80,6 +80,7 @@ impl Tracklet {
             }
             Dialog::Token { agent, scopes } => self.render_token_dialog(agent, scopes, cx),
             Dialog::Secret { name, token } => self.render_secret_dialog(name, token, cx),
+            Dialog::RenameAgent { agent } => self.render_agent_rename_dialog(agent, cx),
             Dialog::GithubSecret(webhook) => self.render_github_secret_dialog(webhook, cx),
             Dialog::Webhook { id, events } => self.render_webhook_dialog(id, events, cx),
             Dialog::WebhookSecret(secret) => self.render_webhook_secret_dialog(secret, cx),
