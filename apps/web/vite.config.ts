@@ -1,5 +1,4 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import babel from "@rolldown/plugin-babel";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
@@ -17,22 +16,14 @@ const git = (...args: string[]) =>
   execFileSync("git", args, { cwd: here("."), encoding: "utf8" }).trim();
 
 /**
- * `tracklet-web@<workspace version>+<build>` (docs/sentry.md): the build is
- * `TRACKLET_BUILD_NUMBER`, else the commit time in Unix seconds.
+ * `tracklet-web@<workspace version>+<build>`, named by `scripts/sentry_release.sh` as for every
+ * other surface (docs/sentry.md): the build is `TRACKLET_BUILD_NUMBER`, else the commit time.
  */
 function releaseName(): string {
-  const cargo = readFileSync(here("../../Cargo.toml"), "utf8");
-  const version = /\[workspace\.package\][^[]*?^version = "([^"]+)"/m.exec(cargo)?.[1] ?? "0.0.0";
-  let build = process.env.TRACKLET_BUILD_NUMBER;
-  if (!build) {
-    try {
-      build = git("log", "-1", "--format=%ct");
-    } catch {
-      // Not a checkout: a build of its own.
-      build = "0";
-    }
-  }
-  return `tracklet-web@${version}+${build}`;
+  return execFileSync("sh", [here("../../scripts/sentry_release.sh"), "name", "web"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "inherit"],
+  }).trim();
 }
 
 const release = releaseName();
