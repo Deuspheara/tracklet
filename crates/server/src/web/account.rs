@@ -124,20 +124,27 @@ fn outcome(space: &erase::Space) -> Outcome {
     }
 }
 
-/// The person's plan, refusing who is not a person.
+/// The person's plan, refusing who is not a person. An account that a deletion running at the
+/// same time erased, before or while this reads it, answers 401: its session has ended.
 async fn plan_of(st: &AppState, a: &crate::state::Authed) -> ApiResult<erase::Plan> {
-    let human: Option<i16> =
+    let kind = || {
         sqlx::query_scalar!("SELECT kind FROM accounts WHERE id = $1", a.account_id)
             .fetch_optional(&st.pg)
-            .await?;
-    if human != Some(0) {
-        return Err(ApiError::forbidden(
-            "only a person's account can be deleted",
-        ));
+    };
+    match kind().await? {
+        None => return Err(ApiError::unauthorized()),
+        Some(0) => {}
+        Some(_) => {
+            return Err(ApiError::forbidden(
+                "only a person's account can be deleted",
+            ));
+        }
     }
-    erase::plan(st, a.account_id)
-        .await
-        .map_err(ApiError::internal)
+    match erase::plan(st, a.account_id).await {
+        Ok(plan) => Ok(plan),
+        Err(_) if kind().await?.is_none() => Err(ApiError::unauthorized()),
+        Err(e) => Err(ApiError::internal(e)),
+    }
 }
 
 async fn describe(st: &AppState, plan: &erase::Plan) -> ApiResult<DeletionPreview> {
