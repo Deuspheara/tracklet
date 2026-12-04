@@ -8,7 +8,7 @@
  * wait, a few of them, and are sent once it is.
  */
 import { errorReporting } from "@/api/generated";
-import { worthReporting } from "./filter";
+import { worthReporting } from "./worth-reporting";
 
 type Send = (error: unknown, handled: boolean) => void;
 

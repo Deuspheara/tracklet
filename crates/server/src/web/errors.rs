@@ -5,7 +5,8 @@
 //! reports to `POST /errors` (Sentry's "tunnel"), which passes them on to that one project only:
 //! the page's security policy stays `connect-src 'self'`, and Sentry sees this server's address
 //! instead of the visitor's. No session is needed, so the sign-in page reports too; reports are
-//! counted per client address. What a report may hold is the page's business
+//! counted per client address, and only error events pass (no attachments, replays or
+//! sessions). What a report may hold is the page's business
 //! (`apps/web/src/features/error-reporting`); this end only refuses what is not for the project.
 //! Owns: those two routes.
 use super::session::FromApp;
@@ -63,6 +64,15 @@ struct EnvelopeHeader {
     dsn: Option<String>,
 }
 
+/// The line before each item of an envelope.
+#[derive(Deserialize)]
+struct ItemHeader {
+    #[serde(rename = "type")]
+    kind: String,
+    /// The payload's size in bytes; without it the payload ends at the next newline.
+    length: Option<usize>,
+}
+
 /// Pass one report (a Sentry envelope) on to the web project.
 async fn tunnel(
     State(st): State<AppState>,
@@ -81,6 +91,9 @@ async fn tunnel(
         .map_err(|_| ApiError(StatusCode::PAYLOAD_TOO_LARGE, "report too large".into()))?;
     if !for_project(&body, project) {
         return Err(ApiError::bad("not a report for this server's project"));
+    }
+    if !only_events(&body) {
+        return Err(ApiError::bad("only error events are passed on"));
     }
     throttle::allow_per(&st, &format!("errors:ip:{ip}"), PER_HOUR, 3600).await?;
     let sent = st
@@ -119,6 +132,41 @@ fn for_project(body: &Bytes, project: &WebDsn) -> bool {
         .is_some_and(|dsn| dsn.envelope_url == project.envelope_url)
 }
 
+/// Whether the envelope holds error events and nothing else: the page sends no attachments,
+/// replays, sessions or feedback, so the tunnel passes none on for anyone holding the DSN.
+fn only_events(body: &[u8]) -> bool {
+    let Some(start) = body.iter().position(|b| *b == b'\n') else {
+        return false;
+    };
+    let mut rest = &body[start + 1..];
+    let mut items = 0;
+    loop {
+        // Blank lines between items, and the newline that may end the envelope.
+        while let Some(after) = rest.strip_prefix(b"\n") {
+            rest = after;
+        }
+        if rest.is_empty() {
+            return items > 0;
+        }
+        let end = rest.iter().position(|b| *b == b'\n').unwrap_or(rest.len());
+        let Ok(header) = serde_json::from_slice::<ItemHeader>(&rest[..end]) else {
+            return false;
+        };
+        if header.kind != "event" {
+            return false;
+        }
+        rest = rest.get(end + 1..).unwrap_or_default();
+        let size = header
+            .length
+            .unwrap_or_else(|| rest.iter().position(|b| *b == b'\n').unwrap_or(rest.len()));
+        let Some(after) = rest.get(size..) else {
+            return false;
+        };
+        rest = after;
+        items += 1;
+    }
+}
+
 /// Sentry's rate-limit headers, to pass back.
 fn limits(from: &HeaderMap) -> HeaderMap {
     let mut out = HeaderMap::new();
@@ -152,6 +200,35 @@ mod tests {
             "",
         ] {
             assert!(!for_project(&envelope(other), &project), "{other}");
+        }
+    }
+
+    /// A report of the browser app as `@sentry/react` 11.14 sends it, already cleaned.
+    const SDK_ENVELOPE: &str = r#"{"event_id":"95933f4cd9c74e1385c33c373a783991","sent_at":"2026-12-03T23:55:52.041Z","sdk":{"name":"sentry.javascript.react","version":"11.14.0"},"dsn":"http://publickey@127.0.0.1:9/42"}
+{"type":"event"}
+{"event_id":"95933f4cd9c74e1385c33c373a783991","timestamp":1796342152.039,"platform":"javascript","level":"error","release":"tracklet-web@0.2.0-beta.2+1796338368","environment":"e2e","sdk":{"integrations":["GlobalHandlers","BrowserApiErrors","LinkedErrors","Dedupe"],"name":"sentry.javascript.react","version":"11.14.0","packages":[{"name":"npm:@sentry/react","version":"11.14.0"}],"settings":{"infer_ip":"never"}},"transaction":"/$slug/issue/$identifier","request":{"url":"http://127.0.0.1:4473/$slug/issue/$identifier"},"contexts":{"browser":{"name":"Chrome","version":"159"},"os":{"name":"Windows"}},"breadcrumbs":[],"exception":{"values":[{"type":"TypeError","value":"Lost \"[text]\" of [email], key [token]","mechanism":{"type":"auto.browser.browserapierrors.setTimeout","handled":false},"stacktrace":{"frames":[{"filename":"http://127.0.0.1:4473/assets/sentry-C2TNeVjl.js","function":"r","lineno":2,"colno":72396,"in_app":true},{"filename":"","function":"eval","lineno":370,"colno":30,"in_app":true}]}}]}}"#;
+
+    #[test]
+    fn only_error_events_pass() {
+        let head = r#"{"dsn":"https://key@o1.ingest.de.sentry.io/42"}"#;
+        for kept in [
+            format!("{head}\n{{\"type\":\"event\"}}\n{{\"message\":\"x\"}}\n"),
+            format!("{head}\n{{\"type\":\"event\",\"length\":5}}\n{{\"a\"}}"),
+            format!("{head}\n{{\"type\":\"event\"}}\n{{}}\n{{\"type\":\"event\"}}\n{{}}"),
+        ] {
+            assert!(only_events(kept.as_bytes()), "{kept}");
+        }
+        // As the page's SDK sends one (`e2e/error-reporting.spec.ts`).
+        assert!(only_events(SDK_ENVELOPE.as_bytes()));
+        for refused in [
+            format!("{head}\n"),
+            format!("{head}\n{{\"type\":\"attachment\",\"length\":3}}\nabc"),
+            format!("{head}\n{{\"type\":\"event\"}}\n{{}}\n{{\"type\":\"replay_event\"}}\n{{}}"),
+            format!("{head}\n{{\"type\":\"event\",\"length\":99}}\n{{}}"),
+            format!("{head}\nnot json\n{{}}"),
+            head.to_string(),
+        ] {
+            assert!(!only_events(refused.as_bytes()), "{refused}");
         }
     }
 }

@@ -8,8 +8,8 @@
  * every reporter shares (`scrub.ts`).
  */
 import type { ErrorEvent, Exception, StackFrame } from "@sentry/react";
-import { ApiError } from "@/api/errors";
 import { scrubEvent } from "./scrub";
+import { worthReporting } from "./worth-reporting";
 
 /** Share of handled errors sent; unhandled ones are all sent. */
 export const HANDLED_RATE = 0.25;
@@ -25,18 +25,6 @@ export interface Place {
   pattern: string;
   /** `navigator.userAgent`, of which only browser and system names and major versions are kept. */
   userAgent: string;
-}
-
-/**
- * Whether an error is the page's own bug. A refused or failed request is not: the server reports
- * its own failures, and a lost connection is no bug. Nor is a request the page gave up on.
- */
-export function worthReporting(error: unknown): boolean {
-  if (error instanceof ApiError) return false;
-  // A `DOMException`, which is not an `Error` everywhere.
-  const name = typeof error === "object" && error !== null && "name" in error ? error.name : null;
-  if (name === "AbortError") return false;
-  return true;
 }
 
 /** What `beforeSend` needs besides the report. */

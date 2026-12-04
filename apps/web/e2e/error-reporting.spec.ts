@@ -43,7 +43,8 @@ test("a report leaves with the screen's pattern and nothing personal", async ({ 
   const report = request.postDataBuffer()?.toString("utf8") ?? "";
   await expect.poll(() => reports.length).toBe(1);
 
-  expect(report).toContain('"url":"http://127.0.0.1:4173/$slug/issue/$identifier"');
+  const origin = new URL(page.url()).origin;
+  expect(report).toContain(`"url":"${origin}/$slug/issue/$identifier"`);
   expect(report).toContain('Lost \\"[text]\\" of [email], key [token]');
   expect(report).toContain('"handled":false');
   expect(report).toContain('"environment":"e2e"');
@@ -70,4 +71,25 @@ test("refused requests are not reported", async ({ page }) => {
   // Give a report the time it would take.
   await page.waitForTimeout(1000);
   expect(reports).toEqual([]);
+});
+
+test("without a DSN the reporter is never loaded and nothing is sent", async ({ page }) => {
+  // The test server has no SENTRY_WEB_DSN: its own answer is used.
+  const loaded: string[] = [];
+  page.on("request", (request) => {
+    if (/\/assets\/sentry-[^/]*\.js$/.test(request.url()) || sentTo(request)) {
+      loaded.push(request.url());
+    }
+  });
+  const said = page.waitForResponse("**/api/web/error-reporting");
+  await signIn(page);
+  expect(await (await said).json()).toMatchObject({ dsn: null });
+  await page.evaluate(() => {
+    setTimeout(() => {
+      throw new TypeError('Lost "Salary review" while no one listens');
+    });
+  });
+  // Give a report the time it would take.
+  await page.waitForTimeout(1000);
+  expect(loaded).toEqual([]);
 });

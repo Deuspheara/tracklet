@@ -274,7 +274,7 @@
       }
     },
     {
-      "name": "another prefix's token is a secret",
+      "name": "another Tracklet prefix's token",
       "event": {
         "exception": {
           "values": [
@@ -290,7 +290,7 @@
           "values": [
             {
               "type": "Error",
-              "value": "[secret] revoked"
+              "value": "[token] revoked"
             }
           ]
         }
@@ -673,7 +673,8 @@
             "title": "Salary review"
           },
           "trace": {
-            "trace_id": "0"
+            "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "span_id": "00f067aa0ba902b7"
           }
         }
       },
@@ -694,6 +695,259 @@
           "app": {
             "app_version": "0.2.0"
           }
+        }
+      }
+    },
+    {
+      "name": "a UUID stays",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "issue 0b6e3c1a-5d2f-4c8e-9a71-3f2d4e5b6c7d not found"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "issue 0b6e3c1a-5d2f-4c8e-9a71-3f2d4e5b6c7d not found"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a UUID in a path stays, a secret beside it does not",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "/w/0b6e3c1a-5d2f-4c8e-9a71-3f2d4e5b6c7d/a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "/w/0b6e3c1a-5d2f-4c8e-9a71-3f2d4e5b6c7d/[secret]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "curly single quotes",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "no view ‘Ann’s salaries’ here"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "no view ‘[text]’ here"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a curly apostrophe stays",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "it doesn’t exist"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "it doesn’t exist"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "agent and invitation tokens",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "agt_Q2w3E4r5T6y7U8i9O0pA and inv_a1B2c3D4e5F6g7H8i9J0"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "[token] and [token]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a token with - and _",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "tlr_ab-cd_ef-gh_ij-kl_mn-op_qr refused"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "[token] refused"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a name=value secret",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "refused password=hunter2 and api_key=x1"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "refused password=[token] and api_key=[token]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the credentials of a URL",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "connect postgres://tracklet:s3cret@db:5432/tracklet failed"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "connect postgres://[secret]@db:5432/tracklet failed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "IP addresses",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "from 203.0.113.7 and 2001:db8:85a3:0:0:8a2e:370:7334"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "from [ip] and [ip]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the key of a Postgres error",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "duplicate key value violates unique constraint: Key (email)=(ann@example.com) already exists"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "duplicate key value violates unique constraint: Key (email)=([text]) already exists"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "provider tokens",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "ghp_aB3dE5fG7hJ9kL1mN3pQ5 and glpat-EXAMPLE0example0 and sk-ant-api03-aB1cD2eF3gH4iJ5kL6"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "[token] and [token] and [token]"
+            }
+          ]
         }
       }
     }
