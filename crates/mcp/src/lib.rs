@@ -255,6 +255,11 @@ struct UpdateParams {
     label_ids: Option<Vec<String>>,
     /// Replace the issue's labels, by name or id.
     labels: Option<Vec<String>>,
+    /// Add these labels (name or id) and keep the others; no need to send the whole list.
+    /// Merged on the server, so a label someone else adds at the same time is kept.
+    add_labels: Option<Vec<String>>,
+    /// Take these labels (name or id) off and keep the others. Merged like add_labels.
+    remove_labels: Option<Vec<String>>,
     /// Project name or id, or "none".
     project: Option<String>,
     /// Milestone name or id inside the project, or "none".
@@ -587,7 +592,7 @@ impl Tracklet {
 
     #[tool(
         name = "update_issue",
-        description = "Update fields of an issue: title, markdown description, priority, state, assignee, delegate, labels, project, milestone, cycle, estimate, due date or parent."
+        description = "Update fields of an issue: title, markdown description, priority, state, assignee, delegate, labels, project, milestone, cycle, estimate, due date or parent. To add or remove a few labels, use add_labels / remove_labels rather than resending labels."
     )]
     async fn update_issue(
         &self,
@@ -603,6 +608,8 @@ impl Tracklet {
             ("delegate_agent_id", opt_id(&p.delegate_agent_id)),
             ("label_ids", p.label_ids.map(Value::from)),
             ("labels", p.labels.map(Value::from)),
+            ("add_labels", p.add_labels.map(Value::from)),
+            ("remove_labels", p.remove_labels.map(Value::from)),
             ("project", p.project.map(Value::from)),
             ("milestone", p.milestone.map(Value::from)),
             ("cycle", p.cycle.map(Value::from)),
