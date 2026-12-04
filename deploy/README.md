@@ -261,9 +261,12 @@ Agents reach Tracklet through MCP: either the server's own endpoint, or a progra
 machine where the agent works. On the server, make the agent (a member of every team) and a token
 for it:
 ```sh
-./ctl.sh compose run --rm --no-deps -T server --agent-token <workspace slug> Claude
+./ctl.sh compose run --rm --no-deps -T server --agent-token <workspace slug> "HomeControl App"
 ```
-It prints `TRACKLET_TOKEN=` and `TRACKLET_WORKSPACE=` once.
+It prints `TRACKLET_TOKEN=` and `TRACKLET_WORKSPACE=` once. Give each bot its own name: the name
+is what its comments, history and the delegate picker show, and one name is one agent (the same
+name again gives another token of the same agent). An admin can rename an agent later
+(`PATCH /workspaces/<id>/agents/<agent id>` with `{"name": "..."}`).
 
 **Over HTTP** (nothing to install): the server answers MCP at `/mcp`, and at `/mcp/readonly` with
 the reading tools only. Keep the token in an environment variable, not in a file you share:

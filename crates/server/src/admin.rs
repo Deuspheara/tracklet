@@ -171,12 +171,18 @@ async fn list_tokens(
     )
     .fetch_all(&st.pg)
     .await?;
+    // An agent token also names its agent (its owner), as renamed since the key was made.
     Ok(Json(json!({
-        "tokens": rows.iter().map(|r| json!({
-            "id": r.id, "name": r.name, "kind": r.kind, "scopes": r.scopes,
-            "account_id": r.account_id, "owner": r.owner,
-            "created_at": r.created_at, "last_used_at": r.last_used_at,
-        })).collect::<Vec<_>>(),
+        "tokens": rows.iter().map(|r| {
+            let agent = r.kind == "agent";
+            json!({
+                "id": r.id, "name": r.name, "kind": r.kind, "scopes": r.scopes,
+                "account_id": r.account_id, "owner": r.owner,
+                "agent_id": agent.then_some(r.account_id),
+                "agent_name": agent.then_some(&r.owner),
+                "created_at": r.created_at, "last_used_at": r.last_used_at,
+            })
+        }).collect::<Vec<_>>(),
     })))
 }
 

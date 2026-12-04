@@ -1,11 +1,11 @@
 //! Accounts and sessions, the development login, creating personal/agent tokens and workspaces,
-//! sending and accepting invitations. Email sign-in lives in `signin.rs`; listing and revoking
+//! naming and renaming agents, sending and accepting invitations. Email sign-in lives in `signin.rs`; listing and revoking
 //! tokens and invitations in `admin.rs`.
 use crate::{error::*, mail, state::*};
 use axum::{
     Json, Router,
     extract::{Path, State},
-    routing::{get, post},
+    routing::{get, patch, post},
 };
 use model::*;
 use protocol::{Op, Transaction};
@@ -29,6 +29,7 @@ pub(crate) fn account_routes() -> Router<AppState> {
         .route("/workspaces/{id}/invitations", post(invite))
         .route("/invitations/accept", post(accept_invite))
         .route("/workspaces/{id}/agents", post(create_agent))
+        .route("/workspaces/{id}/agents/{agent}", patch(rename_agent))
         .route("/workspaces/{id}/tokens", post(create_token))
 }
 
@@ -475,14 +476,69 @@ async fn create_agent(
     if p.role.unwrap_or(0) < ROLE_ADMIN || !a.scopes.has(sync_server::Scope::Write) {
         return Err(ApiError::forbidden("admins only"));
     }
-    if b.name.trim().is_empty() || b.name.len() > 60 {
-        return Err(ApiError::bad("invalid name"));
-    }
+    let name = agent_name(&b.name)?;
     let scopes = Scopes::parse(&b.scopes);
     // Agents hold the content scopes only.
     let scope_text = scopes.and(Scopes::FULL).to_text();
-    let (id, token) = add_agent(&st, ws, a.account_id, &b.name, &b.team_ids, &scope_text).await?;
-    Ok(Json(json!({ "agent_id": id, "token": token })))
+    let (id, token) = add_agent(&st, ws, a.account_id, name, &b.team_ids, &scope_text).await?;
+    Ok(Json(
+        json!({ "agent_id": id, "name": name, "token": token }),
+    ))
+}
+
+/// The name an agent is shown under (comments, history, the delegate picker): trimmed, 1 to 60
+/// characters.
+pub(crate) fn agent_name(raw: &str) -> ApiResult<&str> {
+    let name = raw.trim();
+    if name.is_empty() || name.chars().count() > 60 {
+        return Err(ApiError::bad("an agent's name is 1 to 60 characters"));
+    }
+    Ok(name)
+}
+
+#[derive(Deserialize)]
+struct RenameAgent {
+    name: String,
+}
+
+/// `PATCH /workspaces/{id}/agents/{agent}`: rename an agent of the workspace, its account and its
+/// `User` row, so its past and future work shows the new name. Admins only.
+async fn rename_agent(
+    State(st): State<AppState>,
+    a: Authed,
+    Path((ws, agent)): Path<(Uuid, Uuid)>,
+    Json(b): Json<RenameAgent>,
+) -> ApiResult<Json<Json_>> {
+    let ctx = st.ctx_for(&a, ws).await?;
+    let p = st.engine.principal(&ctx).await?;
+    if p.role.unwrap_or(0) < ROLE_ADMIN || !a.scopes.has(sync_server::Scope::Write) {
+        return Err(ApiError::forbidden("admins only"));
+    }
+    let name = agent_name(&b.name)?;
+    // Only an agent that is a member here: a person, or another workspace's agent, is not found.
+    let renamed = sqlx::query_scalar!(
+        "UPDATE accounts SET name = $3 WHERE id = $2 AND kind = 1
+           AND EXISTS (SELECT 1 FROM workspace_members m WHERE m.workspace_id = $1 AND m.account_id = $2)
+         RETURNING id",
+        ws,
+        agent,
+        name
+    )
+    .fetch_optional(&st.pg)
+    .await?;
+    if renamed.is_none() {
+        return Err(ApiError::not_found("no such agent in this workspace"));
+    }
+    if st.store.get(ws, ModelKind::User, agent).await?.is_some() {
+        let fields = [("name".to_string(), Value::Str(name.into()))];
+        let op = Op::Update {
+            model: ModelKind::User,
+            id: agent,
+            fields: fields.into_iter().collect(),
+        };
+        system_mutate(&st, ws, a.account_id, vec![op]).await?;
+    }
+    Ok(Json(json!({ "agent_id": agent, "name": name })))
 }
 
 /// Make an agent account in `ws`, a member of `teams`, and its first token (`actor` is recorded as
