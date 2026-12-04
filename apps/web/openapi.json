@@ -71,7 +71,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
+                  "$ref": "#/components/schemas/CodeRefused"
                 }
               }
             }
@@ -4479,6 +4479,28 @@
           },
           "email": {
             "type": "string"
+          }
+        }
+      },
+      "CodeRefusal": {
+        "type": "string",
+        "description": "Why the code was refused.",
+        "enum": [
+          "bad_code"
+        ]
+      },
+      "CodeRefused": {
+        "type": "object",
+        "required": [
+          "error",
+          "reason"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/CodeRefusal"
           }
         }
       },

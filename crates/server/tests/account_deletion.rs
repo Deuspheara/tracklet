@@ -219,7 +219,12 @@ async fn a_member_deletes_their_account_and_nothing_signs_in_as_them(pool: PgPoo
 
     // A sign-in code does not delete, and a deletion code does not sign in.
     let sign_in = sign_in_code(&srv, &mail, "alan@delete.test").await;
-    assert_eq!(delete(&srv, &alan, &sign_in, &[]).await.0, 400);
+    let (status, body) = delete(&srv, &alan, &sign_in, &[]).await;
+    assert_eq!(
+        (status, &body["reason"]),
+        (400, &json!("bad_code")),
+        "{body}"
+    );
     let code = ask_code(&srv, &mail, &alan).await;
     let (status, _) = app(
         &srv,
@@ -338,7 +343,12 @@ async fn only_a_persons_session_with_a_fresh_code_deletes(pool: PgPool) {
     for _ in 0..5 {
         assert_eq!(delete(&srv, &alan, wrong, &[]).await.0, 400);
     }
-    assert_eq!(delete(&srv, &alan, &code, &[]).await.0, 400);
+    let (status, body) = delete(&srv, &alan, &code, &[]).await;
+    assert_eq!(
+        (status, &body["reason"]),
+        (400, &json!("bad_code")),
+        "{body}"
+    );
 
     // A newer code replaces the older one; an expired code is refused.
     let first = ask_code(&srv, &mail, &alan).await;
@@ -605,4 +615,41 @@ async fn a_store_reviewer_deletes_with_the_fixed_code_and_can_come_back(pool: Pg
     let token = enter().await;
     let (_, session) = app(&srv, Method::GET, "/session", Some(&token), None).await;
     assert_eq!(session["workspaces"][0]["slug"], "review-demo", "{session}");
+}
+
+/// While the account is being erased, its preview and code requests answer as the account does
+/// before (200) or after (401): never 500. The reviewers' account, whose fixed code a new code
+/// request does not replace. The narrowest window (the account read, then erased before it is
+/// planned) is not forced here; `plan_of` answers 401 for it too.
+#[sqlx::test(migrations = "../../migrations")]
+async fn reading_during_a_deletion_answers_200_or_401(pool: PgPool) {
+    let (srv, _mail) = server(pool.clone(), review).await;
+    server::review::provision(&srv.state).await.unwrap();
+    let (status, session) = app(
+        &srv,
+        Method::POST,
+        "/auth/verify",
+        None,
+        Some(json!({ "email": REVIEWER, "code": REVIEW_CODE, "device": "Reviewer's phone" })),
+    )
+    .await;
+    assert_eq!(status, 200, "{session}");
+    let token = text(&session["token"]);
+    let reads = (0..30).map(|i| {
+        let (method, path) = if i % 2 == 0 {
+            (Method::GET, "/account/deletion")
+        } else {
+            (Method::POST, "/account/deletion/code")
+        };
+        app(&srv, method, path, Some(&token), None)
+    });
+    let (deleted, reads) = tokio::join!(
+        delete(&srv, &token, REVIEW_CODE, &[]),
+        futures::future::join_all(reads)
+    );
+    assert_eq!(deleted.0, 200, "{deleted:?}");
+    for (status, body) in &reads {
+        // 429: past the code mails' limit, which is not what this tests.
+        assert!([200, 401, 429].contains(status), "{status} {body}");
+    }
 }
