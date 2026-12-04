@@ -9,10 +9,12 @@ import {
   GitPullRequestClosed,
   GitPullRequestDraft,
 } from "lucide-react";
-import type { IssueDetail } from "@/api/generated";
+import type { IssueBranch, IssueDetail } from "@/api/generated";
 import { LinkedDocuments } from "@/features/documents/linked-documents";
+import { useWorkspace } from "@/features/workspace/context";
+import { userName } from "@/features/workspace/lookups";
 import { AttachmentsSection } from "./attachments-section";
-import { gitIcon, gitShort, gitState, orderLinks } from "./git-state";
+import { chipColor, gitIcon, gitShort, gitState, orderLinks } from "./git-state";
 import { IssueReference } from "./issue-reference";
 import { RELATIONS } from "./relations";
 import { Section } from "./section";
@@ -36,7 +38,7 @@ export function RelatedSections({
   detail: IssueDetail;
   actions: ReturnType<typeof useIssueActions>;
 }) {
-  const { issue, relations, attachments, code_links } = detail;
+  const { issue, relations, attachments, code_links, branches } = detail;
   return (
     <>
       <SubIssuesSection detail={detail} onPlace={actions.placeSubIssue} />
@@ -57,8 +59,11 @@ export function RelatedSections({
       )}
       <AttachmentsSection files={attachments} />
       <LinkedDocuments quiet about={{ issue_id: issue.id, team_id: issue.team_id }} />
-      {code_links.length > 0 && (
+      {(code_links.length > 0 || branches.length > 0) && (
         <Section title="Code">
+          {branches.map((b) => (
+            <BranchRow key={b.id} branch={b} />
+          ))}
           {orderLinks(code_links).map((link) => {
             const { label, color } = gitState(link.kind, link.state);
             const Icon = GIT_ICONS[gitIcon(link.kind, link.state)];
@@ -85,5 +90,41 @@ export function RelatedSections({
         </Section>
       )}
     </>
+  );
+}
+
+/**
+ * The branch someone (most often an agent) works on for the issue, with its chip: what a linked
+ * pull or merge request says, else what they said (TRK-208). Opens the request when one decided.
+ */
+function BranchRow({ branch }: { branch: IssueBranch }) {
+  const { lookups } = useWorkspace();
+  const who = userName(lookups, branch.user_id);
+  const href = branch.link_url && /^https?:/.test(branch.link_url) ? branch.link_url : undefined;
+  const where = branch.repo ? `${branch.repo} ${branch.branch}` : branch.branch;
+  const Row = href ? "a" : "div";
+  return (
+    <Row
+      {...(href ? { href, target: "_blank", rel: "noreferrer" } : {})}
+      aria-label={`${who} works on ${branch.branch}: ${branch.chip_label}`}
+      className={cn(
+        "flex h-(--size-sub-row-h) items-center gap-2.5 rounded-md px-2",
+        href && "hover:bg-row-hover",
+      )}
+    >
+      <GitBranch size={14} className={cn("shrink-0", chipColor(branch.chip))} aria-hidden />
+      <span className="max-w-60 shrink-0 truncate font-mono text-xs text-fg-meta" title={where}>
+        {branch.branch}
+      </span>
+      <span className="truncate text-fg-secondary">{who}</span>
+      <span
+        className={cn(
+          "ml-auto shrink-0 rounded-full bg-control px-2 py-0.5 text-xs",
+          chipColor(branch.chip),
+        )}
+      >
+        {branch.chip_label}
+      </span>
+    </Row>
   );
 }

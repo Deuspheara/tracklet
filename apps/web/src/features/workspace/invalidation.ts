@@ -54,6 +54,8 @@ const SHOWN_BY: Record<string, ReadId[]> = {
   attachment: ["getIssue", "listIssues", "getInsights"],
   git_link: ["getIssue", "listIssues", "getInsights"],
   external_link: ["getIssue", "listIssues", "getInsights"],
+  // The branch someone works on (TRK-208): only the issue page shows it.
+  issue_workspace: ["getIssue"],
   notification: ["getInbox", "getShell", "listIssues", "getInsights"],
   notification_state: ["getInbox", "getShell"],
   project: NAMING_READS,
@@ -150,6 +152,7 @@ const OF_AN_ISSUE = new Set([
   "attachment",
   "git_link",
   "external_link",
+  "issue_workspace",
 ]);
 /** Kinds that change what is written in an issue, never where it stands in a list. */
 const OF_WORDS = new Set([
