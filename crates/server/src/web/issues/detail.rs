@@ -44,6 +44,7 @@ pub fn detail(ws: &Workspace, issue: &Row) -> IssueDetail {
         activity: history::of_issue(ws, issue.id),
         attachments: attachments(ws, issue.id),
         code_links: code_links(ws, issue.id),
+        branches: branches(ws, issue.id),
         deleted: present::is_deleted(ws, issue.id),
     }
 }
@@ -98,6 +99,32 @@ fn attachments(ws: &Workspace, issue: Uuid) -> Vec<IssueAttachment> {
         .collect();
     found.sort_by_key(|a| (a.created_at, a.id));
     found
+}
+
+/// Where people work on `issue`, oldest first, with each branch's chip.
+fn branches(ws: &Workspace, issue: Uuid) -> Vec<IssueBranch> {
+    let mut links: Vec<&Row> = ws.rows_of(ModelKind::GitLink, "issue_id", issue).collect();
+    links.extend(ws.rows_of(ModelKind::ExternalLink, "issue_id", issue));
+    let mut rows: Vec<&Row> = ws
+        .rows_of(ModelKind::IssueWorkspace, "issue_id", issue)
+        .collect();
+    rows.sort_by_key(|r| (r.int("created_at"), r.id));
+    rows.into_iter()
+        .map(|w| {
+            let (chip, link) = workspace_chip(w, &links);
+            IssueBranch {
+                id: w.id,
+                branch: w.str("branch").to_string(),
+                repo: w.str("repo").to_string(),
+                status: w.int("status"),
+                chip: chip.code().to_string(),
+                chip_label: chip.label().to_string(),
+                link_url: link.map(|l| l.str("url").to_string()),
+                user_id: w.id_field("user_id").unwrap_or_default(),
+                updated_at: w.int("updated_at"),
+            }
+        })
+        .collect()
 }
 
 /// GitHub's links and other products' (GitLab's), oldest first.

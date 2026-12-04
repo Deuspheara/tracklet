@@ -441,7 +441,7 @@ fn resolve_state(v: &View, team: Uuid, s: &str) -> Option<Uuid> {
 #[utoipa::path(
     get, path = "/api/v1/issues/{id}", operation_id = "getIssue", tag = "issues",
     params(("id" = String, Path, description = "Issue id or identifier, such as ENG-12."), Ws),
-    responses((status = 200, description = "The issue with its comments, relations, attachments, sub-issues and `code_links`: the pull requests (GitHub) and merge requests (GitLab), branches and commits linked to it, each `{forge: github|gitlab, kind: pull_request|branch|commit, repository, number, reference, title, state: open|draft|merged|closed, url}`.", body = Object),
+    responses((status = 200, description = "The issue with its comments, relations, attachments, sub-issues, `code_links`: the pull requests (GitHub) and merge requests (GitLab), branches and commits linked to it, each `{forge: github|gitlab, kind: pull_request|branch|commit, repository, number, reference, title, state: open|draft|merged|closed, url}`, and `branches`: where people and agents work on it, as `setIssueBranch` answers them.", body = Object),
         (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody),
         (status = 404, description = "No such issue.", body = ErrorBody))
 )]
@@ -465,6 +465,7 @@ async fn get_issue(
     j["attachments"] = crate::api_agent::attachments_json(&v, r.id);
     j["deleted"] = json!(v.get(ModelKind::IssueTrash, issue_trash_id(r.id)).is_some());
     j["code_links"] = json!(code_links_json(&v, r.id));
+    j["branches"] = json!(crate::api_branch::branches_json(&v, r.id));
     j["sub_issues"] = v
         .of(ModelKind::Issue)
         .filter(|s| s.id_field("parent_id") == Some(r.id))

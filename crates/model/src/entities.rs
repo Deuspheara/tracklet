@@ -482,6 +482,16 @@ entity!(Favorite, Favorite, Instant, GroupRule::User("user_id"), {
     target_id: Uuid, None, false; label: String, None, false; created_at: i64, None, false;
 });
 
+// The branch a person (an agent, mostly) works on for an issue, with how far the work has got, as
+// that person says (`WORKSPACE_*` in `workspace`). One row per issue and person, id =
+// `issue_workspace_id(issue, user)`. Written only by the server's API; no local path is kept
+// (TRK-208). Appended last, so builds without it never receive it.
+entity!(IssueWorkspace, IssueWorkspace, Lazy, GroupRule::Team("team_id"), {
+    id: Uuid, None, false; team_id: Uuid, Some(K::Team), true; issue_id: Uuid, Some(K::Issue), true;
+    user_id: Uuid, Some(K::User), true; branch: String, None, false; repo: String, None, false;
+    status: i64, None, false; created_at: i64, None, false; updated_at: i64, None, false;
+});
+
 pub fn favorite_id(user: Uuid, target: Uuid) -> Uuid {
     Uuid::new_v5(&NS, format!("favorite:{user}:{target}").as_bytes())
 }
@@ -537,7 +547,7 @@ pub fn notification_state_id(notification: Uuid) -> Uuid {
     Uuid::new_v5(&NS, format!("notification_state:{notification}").as_bytes())
 }
 
-pub const ALL_METAS: [&ModelMeta; 53] = [
+pub const ALL_METAS: [&ModelMeta; 54] = [
     &Workspace::META,
     &Team::META,
     &User::META,
@@ -591,6 +601,7 @@ pub const ALL_METAS: [&ModelMeta; 53] = [
     &CycleArchive::META,
     &Favorite::META,
     &ExternalLink::META,
+    &IssueWorkspace::META,
 ];
 
 /// Hash of the full schema, computed at compile time. Clients and servers compare it in the handshake.
