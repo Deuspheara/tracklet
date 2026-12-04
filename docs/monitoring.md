@@ -9,6 +9,9 @@ files (`TUNNEL_PORT`, `WEB_DIR`, `TEMPORAL`). Monitoring joins the same compose 
 reach the private network; switching the setting off removes it without touching Tracklet's own
 definitions.
 
+Errors of the server, the browser app and the apps also go to Sentry when a DSN is set:
+[Sentry](sentry.md).
+
 ## What runs
 
 | Service | What it does | Memory limit | Keeps |
