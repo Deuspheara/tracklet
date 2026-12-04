@@ -2,7 +2,7 @@
 //!
 //! One file per concern: `dto` (what travels), `present` (rows to those types), `list` and
 //! `detail` (reads), `create` and `commands` (writes), `comments` (comments and reactions), `relations`,
-//! `duplicate`, `triage`, `history` (recorded changes), `insights` and `progress` (figures), `export` and `import` (CSV files). Which issues a query asks about is
+//! `duplicate`, `move_team` (to another team), `triage`, `history` (recorded changes), `insights` and `progress` (figures), `export` and `import` (CSV files). Which issues a query asks about is
 //! `select`; what a list holds and in what order is `filter`, `display`, `group` and `query`
 //! (ordering and paging, pure). Handlers stay thin: read the
 //! request, call one of these, answer.
@@ -21,6 +21,7 @@ pub mod history;
 mod import;
 mod insights;
 mod list;
+mod move_team;
 mod position;
 pub mod present;
 mod progress;
@@ -52,6 +53,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .routes(routes!(comments::add_comment))
         .routes(routes!(comments::edit_comment, comments::delete_comment))
         .routes(routes!(duplicate::duplicate_issue))
+        .routes(routes!(move_team::move_issue))
         .routes(routes!(position::place_sub_issue))
         .routes(routes!(position::rank_issue))
         .routes(routes!(repeat::repeat_issue))

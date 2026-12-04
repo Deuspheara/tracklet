@@ -964,6 +964,13 @@ export type Me = {
     user_id: string;
 };
 
+export type MoveIssue = {
+    /**
+     * The team the issue goes to.
+     */
+    team_id: string;
+};
+
 /**
  * An installed app that asks for a sign-in mail, so that the mail opens it.
  */
@@ -2812,6 +2819,30 @@ export type DuplicateIssueResponses = {
 };
 
 export type DuplicateIssueResponse = DuplicateIssueResponses[keyof DuplicateIssueResponses];
+
+export type MoveIssueData = {
+    body: MoveIssue;
+    path: {
+        ws: string;
+        issue: string;
+    };
+    query?: never;
+    url: '/api/web/workspaces/{ws}/issues/{issue}/move';
+};
+
+export type MoveIssueErrors = {
+    400: ErrorBody;
+    404: ErrorBody;
+    422: ErrorBody;
+};
+
+export type MoveIssueError = MoveIssueErrors[keyof MoveIssueErrors];
+
+export type MoveIssueResponses = {
+    200: IssueSummary;
+};
+
+export type MoveIssueResponse = MoveIssueResponses[keyof MoveIssueResponses];
 
 export type PlaceSubIssueData = {
     body: Position;

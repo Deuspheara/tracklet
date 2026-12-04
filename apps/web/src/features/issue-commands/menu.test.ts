@@ -12,4 +12,13 @@ describe("the right-click menu", () => {
       ["delete"],
     ]);
   });
+
+  it("offers a move to another team after the favorite, as the desktop does", () => {
+    const commands = ["copy-link", "team", "favorite", "duplicate"].map(
+      (id) => ({ id }) as IssueCommand,
+    );
+    expect(menuGroups(commands).map((g) => g.map((c) => c.id))).toEqual([
+      ["duplicate", "favorite", "team", "copy-link"],
+    ]);
+  });
 });
