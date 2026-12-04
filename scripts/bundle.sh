@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds target/bundle/Tracklet.app (release binary, Info.plist, icon, signature).
+# Builds target/bundle/Tracklet.app (release binary, Info.plist, icon, signature), and beside it
+# tracklet.dSYM, the debug information of that binary, which never goes in the app (ADR 0034).
 # `--install` also copies it to ~/Applications. Never launches or registers the app.
 # See docs/adr/0018-macos-bundle.md and docs/mac-release.md.
 #
@@ -9,6 +10,8 @@
 #   TRACKLET_SPARKLE=1       put the updater in an ad-hoc build too, to try updates
 #   TRACKLET_BUILD_NUMBER    what updates are compared by (default: the time of the commit)
 #   TRACKLET_FEED_URL        another update feed, to try updates
+#   TRACKLET_SENTRY_DSN, TRACKLET_SENTRY_RELEASE, TRACKLET_SENTRY_ENVIRONMENT
+#                            crash reports, built in (docs/sentry.md; the release workflow's)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ "$(uname)" = Darwin ] || { echo "the app bundle is macOS only"; exit 1; }
@@ -20,7 +23,7 @@ sparkle=${TRACKLET_SPARKLE:-}
 [ -z "$identity" ] || sparkle=1
 [ -z "$sparkle" ] || scripts/fetch_sparkle.sh
 
-cargo build --release -p desktop
+cargo build --profile desktop-release -p desktop
 version=$(sed -n '/^\[workspace\.package\]/,/^\[workspace\.dependencies\]/s/^version *= *"\(.*\)"/\1/p' Cargo.toml)
 [ -n "$version" ] || { echo "no workspace version in Cargo.toml"; exit 1; }
 build=${TRACKLET_BUILD_NUMBER:-$(git log -1 --format=%ct)}
@@ -30,7 +33,9 @@ esac
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "$target/release/tracklet" "$app/Contents/MacOS/tracklet"
+cp "$target/desktop-release/tracklet" "$app/Contents/MacOS/tracklet"
+rm -rf "$target/bundle/tracklet.dSYM"
+ditto "$target/desktop-release/tracklet.dSYM" "$target/bundle/tracklet.dSYM"
 cp packaging/macos/Tracklet.icns "$app/Contents/Resources/Tracklet.icns"
 # Licences of what we ship that ask for a copy: ours, the faces, the icons, the libraries.
 licences=$app/Contents/Resources/licenses

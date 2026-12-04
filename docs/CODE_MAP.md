@@ -113,9 +113,9 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 
 ## crates/desktop/src
 - `boot.rs` (183) - Process start-up helpers: tracing/OTLP export, the main window, the app menu and the wiring of
-- `cli.rs` (204) - Command line of the `tracklet` binary: what a list of arguments asks for, decided before
+- `cli.rs` (231) - Command line of the `tracklet` binary: what a list of arguments asks for, decided before
 - `keymap.rs` (192) - Key bindings live in a JSON file the user can override:
-- `main.rs` (117) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
+- `main.rs` (129) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
 - `tests.rs` (403) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
 - `app/mod.rs` (217) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
@@ -493,8 +493,8 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/mod.rs` (123) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks) and the dialogs they share.
 - `screens/settings/nav.rs` (146) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
 - `screens/settings/notifications.rs` (149) - Notifications settings page: the desktop channel, email, and which kinds raise an alert.
-- `screens/settings/preferences.rs` (146) - Preferences settings page (appearance, behaviour toggles).
-- `screens/settings/prefs.rs` (179) - Local per-user preferences persisted to a JSON file (theme, notification toggles, sidebar).
+- `screens/settings/preferences.rs` (187) - Preferences settings page (appearance, behaviour toggles).
+- `screens/settings/prefs.rs` (187) - Local per-user preferences persisted to a JSON file (theme, notification toggles, sidebar).
 - `screens/settings/profile.rs` (106) - Profile settings page (name, avatar colour).
 - `screens/settings/remote.rs` (195) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
 - `screens/settings/slack.rs` (137) - The Slack part of the Notifications page (ADR 0032): link your own Slack account in the
@@ -616,14 +616,15 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/api_slack.rs` (102) - A person's own Slack settings (`crates/server/src/integrations/slack/link.rs`, ADR 0032):
 - `services/api_webhooks.rs` (219) - The outgoing webhook endpoints (`crates/server/src/outgoing/admin.rs`): the registered
 - `services/bundle.rs` (40) - Whether this process runs from a macOS app bundle (`Tracklet.app`) or as a plain binary.
+- `services/crash_reports.rs` (433) - Crash reports of the official Mac app to Sentry (ADR 0034, docs/sentry.md): panics, and native
 - `services/deep_link.rs` (383) - Deep links (`tracklet://issue/ENG-12`, `tracklet://team-projects/ENG`,
 - `services/global_hotkey.rs` (166) - A system-wide shortcut (⌃⌥N) that starts a new issue while another app is in front, through
 - `services/launch_config.rs` (100) - Launch settings for an app started from Finder, where shell environment variables are absent:
 - `services/list_prefs.rs` (121) - Persisted layout of the issue lists and boards: collapsed groups per view, hidden and collapsed
-- `services/mod.rs` (34) - Side-effect adapters: HTTP account client, attachments upload/cache, desktop notifications, deep links,
+- `services/mod.rs` (36) - Side-effect adapters: HTTP account client, attachments upload/cache, desktop notifications, deep links,
 - `services/new_issue_link.rs` (146) - Links that open the composer filled in:
 - `services/open_requests.rs` (75) - Requests to open something, coming from outside the window: a `tracklet://` URL handed over by
-- `services/paths.rs` (180) - The user directories Tracklet keeps files in, and the one switch that moves all of them to a
+- `services/paths.rs` (195) - The user directories Tracklet keeps files in, and the one switch that moves all of them to a
 - `services/server_url.rs` (114) - The server address a person types: normalised, and refused when it would send the session
 - `services/session_store.rs` (303) - The saved session of a profile: which server, account and workspace, and the session token.
 - `services/tls.rs` (42) - TLS set-up for https:// and wss:// servers: names the crypto provider for the whole process.

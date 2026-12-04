@@ -52,6 +52,8 @@ pub struct Prefs {
     pub global_new_issue: bool,
     /// Whether to be offered beta updates; `None` = only if this build is a beta.
     pub beta_updates: Option<bool>,
+    /// "Send crash reports" (official builds); `None` = on, the default.
+    pub crash_reports: Option<bool>,
 }
 
 /// Coding agents started from an issue, on this computer.
@@ -94,6 +96,7 @@ impl Default for Prefs {
             inbox_priority: Default::default(),
             global_new_issue: false,
             beta_updates: None,
+            crash_reports: None,
         }
     }
 }
@@ -122,6 +125,11 @@ impl Prefs {
     pub fn follows_betas(&self) -> bool {
         self.beta_updates
             .unwrap_or_else(|| crate::services::updater::is_beta(env!("CARGO_PKG_VERSION")))
+    }
+
+    /// Whether crash reports are sent: on unless turned off.
+    pub fn sends_crash_reports(&self) -> bool {
+        self.crash_reports.unwrap_or(true)
     }
 
     /// Notif on.

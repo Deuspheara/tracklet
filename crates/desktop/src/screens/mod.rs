@@ -78,7 +78,7 @@ pub use root_view::PageMotion;
 #[cfg(test)]
 pub(crate) use search::Hit;
 pub use search::SearchUi;
-pub(crate) use settings::{beta_updates_wanted, global_shortcut_wanted};
+pub(crate) use settings::{beta_updates_wanted, crash_reports_wanted, global_shortcut_wanted};
 pub use team_list::ListUi;
 pub(crate) use ui::Pressable as _;
 pub(crate) use ui::ScrollbarExt as _;
