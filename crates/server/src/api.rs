@@ -323,52 +323,19 @@ async fn search_issues(
         )
         .await?;
     let v = view(&st, &ctx).await?;
-    let needle = q.q.as_deref().map(str::to_lowercase);
-    let narrow = Narrow {
+    let filter = IssueFilter {
+        q: q.q,
+        title: q.title,
+        state: q.state,
+        assignee: q.assignee,
+        delegate: q.delegate,
+        team: q.team,
         project: q.project,
         label: q.label,
         cycle: q.cycle,
         open: q.open.unwrap_or(false),
     };
-    let narrowed = narrow.matcher(&v, now_ms(&st))?;
-    let team = q.team.as_deref().and_then(|t| resolve_team(&v, t));
-    let delegate = match q.delegate.as_deref() {
-        Some(d) => Some(resolve_delegate(&v, d, ctx.user_id)?),
-        None => None,
-    };
-    let mut hits: Vec<&Row> = v
-        .of(ModelKind::Issue)
-        .filter(|r| matches!(r.get("archived_at"), Some(Value::Null)))
-        .filter(|r| team.is_none_or(|t| r.id_field("team_id") == Some(t)))
-        .filter(|r| {
-            q.assignee
-                .is_none_or(|u| r.id_field("assignee_id") == Some(u))
-        })
-        .filter(|r| {
-            delegate
-                .as_ref()
-                .is_none_or(|d| d.contains(&r.id_field("delegate_agent_id")))
-        })
-        .filter(|r| {
-            q.state.as_deref().is_none_or(|s| {
-                r.id_field("state_id")
-                    .and_then(|id| v.get(ModelKind::WorkflowState, id))
-                    .is_some_and(|st| st.str("name").eq_ignore_ascii_case(s))
-            })
-        })
-        .filter(|r| narrowed(r))
-        .filter(|r| {
-            q.title
-                .as_deref()
-                .is_none_or(|t| r.str("title").trim().eq_ignore_ascii_case(t.trim()))
-        })
-        .filter(|r| needle.as_deref().is_none_or(|n| mentions(&v, r, n)))
-        .collect();
-    hits.sort_by(|a, b| {
-        b.int("created_at")
-            .cmp(&a.int("created_at"))
-            .then(b.int("number").cmp(&a.int("number")))
-    });
+    let hits = matching(&v, ctx.user_id, now_ms(&st), filter)?;
     let limit = q.limit.unwrap_or(50).min(200);
     let short = q.brief.unwrap_or(false);
     let issues: Vec<J> = hits
@@ -378,6 +345,73 @@ async fn search_issues(
         .map(|j| if short { brief(j) } else { j })
         .collect();
     Ok(Json(json!({ "issues": issues, "total": hits.len() })))
+}
+
+/// What issues are searched by: the filters of `searchIssues`, shared with the bulk update so the
+/// two always agree on what matches.
+#[derive(Default)]
+pub(crate) struct IssueFilter {
+    pub q: Option<String>,
+    pub title: Option<String>,
+    pub state: Option<String>,
+    pub assignee: Option<Uuid>,
+    pub delegate: Option<String>,
+    pub team: Option<String>,
+    pub project: Option<String>,
+    pub label: Option<String>,
+    pub cycle: Option<String>,
+    pub open: bool,
+}
+
+/// The live issues `f` admits, newest first. `me` is who "me" is.
+pub(crate) fn matching(v: &View, me: Uuid, now_ms: i64, f: IssueFilter) -> ApiResult<Vec<&Row>> {
+    let needle = f.q.as_deref().map(str::to_lowercase);
+    let narrow = Narrow {
+        project: f.project,
+        label: f.label,
+        cycle: f.cycle,
+        open: f.open,
+    };
+    let narrowed = narrow.matcher(v, now_ms)?;
+    let team = f.team.as_deref().and_then(|t| resolve_team(v, t));
+    let delegate = match f.delegate.as_deref() {
+        Some(d) => Some(resolve_delegate(v, d, me)?),
+        None => None,
+    };
+    let mut hits: Vec<&Row> = v
+        .of(ModelKind::Issue)
+        .filter(|r| matches!(r.get("archived_at"), Some(Value::Null)))
+        .filter(|r| team.is_none_or(|t| r.id_field("team_id") == Some(t)))
+        .filter(|r| {
+            f.assignee
+                .is_none_or(|u| r.id_field("assignee_id") == Some(u))
+        })
+        .filter(|r| {
+            delegate
+                .as_ref()
+                .is_none_or(|d| d.contains(&r.id_field("delegate_agent_id")))
+        })
+        .filter(|r| {
+            f.state.as_deref().is_none_or(|s| {
+                r.id_field("state_id")
+                    .and_then(|id| v.get(ModelKind::WorkflowState, id))
+                    .is_some_and(|st| st.str("name").eq_ignore_ascii_case(s))
+            })
+        })
+        .filter(|r| narrowed(r))
+        .filter(|r| {
+            f.title
+                .as_deref()
+                .is_none_or(|t| r.str("title").trim().eq_ignore_ascii_case(t.trim()))
+        })
+        .filter(|r| needle.as_deref().is_none_or(|n| mentions(v, r, n)))
+        .collect();
+    hits.sort_by(|a, b| {
+        b.int("created_at")
+            .cmp(&a.int("created_at"))
+            .then(b.int("number").cmp(&a.int("number")))
+    });
+    Ok(hits)
 }
 
 /// The delegates a `delegate` filter accepts: `None` for "none", the caller for "me", else the
@@ -705,87 +739,26 @@ async fn update_issue(
         .await?;
     let v = view(&st, &ctx).await?;
     let r = resolve_issue(&v, &id).ok_or_else(|| ApiError::not_found("issue not found"))?;
-    let mut f = Fields::new();
-    if let Some(t) = b.title {
-        f.insert("title".into(), Value::Str(t));
-    }
-    if let Some(p) = b.priority {
-        f.insert("priority".into(), Value::Int(p));
-    }
-    if let Some(s) = &b.state {
-        let team = r.id_field("team_id").unwrap_or_default();
-        f.insert(
-            "state_id".into(),
-            Value::Id(resolve_state(&v, team, s).ok_or_else(|| ApiError::bad("unknown state"))?),
-        );
-    }
-    if let Some(x) = b.assignee_id {
-        f.insert("assignee_id".into(), x.map_or(Value::Null, Value::Id));
-    }
-    if let Some(x) = b.delegate_agent_id {
-        f.insert("delegate_agent_id".into(), x.map_or(Value::Null, Value::Id));
-    }
-    if let Some(l) = b.label_ids {
-        f.insert("label_ids".into(), Value::Ids(l));
-    }
-    let team = r.id_field("team_id").unwrap_or_default();
-    if let Some(l) = &b.labels {
-        f.insert("label_ids".into(), Value::Ids(resolve_labels(&v, team, l)?));
-    }
-    let edit = crate::api_labels::LabelEdit::new(
-        &v,
-        team,
-        b.add_labels.as_deref(),
-        b.remove_labels.as_deref(),
-    )?;
-    let mut project = r.id_field("project_id");
-    if let Some(p) = &b.project {
-        project = if p.eq_ignore_ascii_case("none") {
-            None
-        } else {
-            Some(resolve_project(&v, p)?)
-        };
-        f.insert("project_id".into(), project.map_or(Value::Null, Value::Id));
-    }
-    f.extend(b.planning.fields(&v, r.id, team, now_ms(&st))?);
-    // A milestone belongs to a project, so it does not follow an issue into another one.
-    let left = project != r.id_field("project_id")
-        && v.get(ModelKind::IssueMilestone, issue_milestone_id(r.id))
-            .is_some_and(|m| m.id_field("milestone_id").is_some());
-    let milestone = match b.milestone.as_deref().or(left.then_some("none")) {
-        Some(m) => Some(milestone_op(&v, r.id, team, project, m)?),
-        None => None,
-    };
+    let Change {
+        mut fields,
+        labels,
+        ops: more,
+    } = change_of(&v, &r, &b, now_ms(&st))?;
     // Held until the write is done, so that two merges of the same issue's labels do not both
     // start from the same list.
-    let held = match edit {
-        Some(edit) => Some(edit.apply(&st, &ctx, r.id, &mut f).await?),
+    let held = match labels {
+        Some(edit) => Some(edit.apply(&st, &ctx, r.id, &mut fields).await?),
         None => None,
     };
     let mut ops = vec![];
-    if !f.is_empty() {
+    if !fields.is_empty() {
         ops.push(Op::Update {
             model: ModelKind::Issue,
             id: r.id,
-            fields: f,
+            fields,
         });
     }
-    if let Some(d) = b.description {
-        let cur = match r.get("description") {
-            Some(Value::Bytes(b)) => b.clone(),
-            _ => vec![],
-        };
-        // What was read and sent back unchanged is not an edit.
-        if markdown::to_markdown(&richtext::layout_of(&cur)) != d {
-            ops.push(Op::LoroUpdate {
-                model: ModelKind::Issue,
-                id: r.id,
-                field: "description".into(),
-                update: markdown::replace_markdown(&cur, &d),
-            });
-        }
-    }
-    ops.extend(milestone);
+    ops.extend(more);
     if !ops.is_empty() {
         run(&st, &ctx, ops).await?;
     }
@@ -798,6 +771,111 @@ async fn update_issue(
         v.get(ModelKind::Issue, r.id)
             .ok_or_else(|| ApiError::not_found("issue not found"))?,
     )))
+}
+
+/// What a `Patch` writes on one issue, with names resolved in the issue's own team.
+pub(crate) struct Change {
+    /// The issue's own fields, `label_ids` not yet merged with `labels`.
+    pub fields: Fields,
+    /// Labels to add and take off, merged when written.
+    pub labels: Option<crate::api_labels::LabelEdit>,
+    /// The other writes: the description, the milestone.
+    pub ops: Vec<Op>,
+}
+
+/// What `b` writes on issue `r`. Shared by `updateIssue` and the bulk update.
+pub(crate) fn change_of(v: &View, r: &Row, b: &Patch, now_ms: i64) -> ApiResult<Change> {
+    let mut f = Fields::new();
+    if let Some(t) = &b.title {
+        f.insert("title".into(), Value::Str(t.clone()));
+    }
+    if let Some(p) = b.priority {
+        f.insert("priority".into(), Value::Int(p));
+    }
+    let team = r.id_field("team_id").unwrap_or_default();
+    if let Some(s) = &b.state {
+        f.insert(
+            "state_id".into(),
+            Value::Id(resolve_state(v, team, s).ok_or_else(|| ApiError::bad("unknown state"))?),
+        );
+    }
+    if let Some(x) = b.assignee_id {
+        f.insert("assignee_id".into(), x.map_or(Value::Null, Value::Id));
+    }
+    if let Some(x) = b.delegate_agent_id {
+        f.insert("delegate_agent_id".into(), x.map_or(Value::Null, Value::Id));
+    }
+    if let Some(l) = &b.label_ids {
+        f.insert("label_ids".into(), Value::Ids(l.clone()));
+    }
+    if let Some(l) = &b.labels {
+        f.insert("label_ids".into(), Value::Ids(resolve_labels(v, team, l)?));
+    }
+    let labels = crate::api_labels::LabelEdit::new(
+        v,
+        team,
+        b.add_labels.as_deref(),
+        b.remove_labels.as_deref(),
+    )?;
+    let mut project = r.id_field("project_id");
+    if let Some(p) = &b.project {
+        project = if p.eq_ignore_ascii_case("none") {
+            None
+        } else {
+            Some(resolve_project(v, p)?)
+        };
+        f.insert("project_id".into(), project.map_or(Value::Null, Value::Id));
+    }
+    f.extend(b.planning.fields(v, r.id, team, now_ms)?);
+    // A milestone belongs to a project, so it does not follow an issue into another one.
+    let left = project != r.id_field("project_id")
+        && v.get(ModelKind::IssueMilestone, issue_milestone_id(r.id))
+            .is_some_and(|m| m.id_field("milestone_id").is_some());
+    let milestone = match b.milestone.as_deref().or(left.then_some("none")) {
+        Some(m) => Some(milestone_op(v, r.id, team, project, m)?),
+        None => None,
+    };
+    let mut ops = vec![];
+    if let Some(d) = &b.description {
+        let cur = match r.get("description") {
+            Some(Value::Bytes(b)) => b.clone(),
+            _ => vec![],
+        };
+        // What was read and sent back unchanged is not an edit.
+        if markdown::to_markdown(&richtext::layout_of(&cur)) != *d {
+            ops.push(Op::LoroUpdate {
+                model: ModelKind::Issue,
+                id: r.id,
+                field: "description".into(),
+                update: markdown::replace_markdown(&cur, d),
+            });
+        }
+    }
+    ops.extend(milestone);
+    Ok(Change {
+        fields: f,
+        labels,
+        ops,
+    })
+}
+
+impl Patch {
+    /// Whether it asks for no change at all.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.title.is_none()
+            && self.description.is_none()
+            && self.priority.is_none()
+            && self.state.is_none()
+            && self.assignee_id.is_none()
+            && self.delegate_agent_id.is_none()
+            && self.label_ids.is_none()
+            && self.labels.is_none()
+            && self.add_labels.is_none()
+            && self.remove_labels.is_none()
+            && self.project.is_none()
+            && self.milestone.is_none()
+            && self.planning.is_empty()
+    }
 }
 
 #[derive(Deserialize, ToSchema)]

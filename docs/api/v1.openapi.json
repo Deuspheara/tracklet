@@ -2182,6 +2182,96 @@
         }
       }
     },
+    "/api/v1/issues/bulk": {
+      "post": {
+        "tags": [
+          "issues"
+        ],
+        "operationId": "bulkUpdateIssues",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "What was done, issue by issue: `matched` (how many issues were picked), `updated`, `unchanged` (already as asked) and `failed` (`{issue, error}`: refused or not valid in its team, the others are still written), as identifiers. A dry run answers the same without writing, and also `issues`: each picked issue in brief, with `changes` (the fields that would change) and its `error` if it would fail; above the cap it also says `over_cap` and lists the first 100.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A missing workspace, not exactly one of `filter`, `view` and `issues`, an empty filter or change, `title` or `description` in the change, a value not understood, or more than 100 issues matched.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token may not do this: another workspace, not a member, a missing scope or permission, or an address its grant may not use.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such view.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`expect` was given and another number of issues matches now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The body does not match the schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/issues/{id}": {
       "get": {
         "tags": [
@@ -4827,6 +4917,144 @@
             ],
             "format": "uuid",
             "description": "The workspace; a token kept to one workspace may leave it out."
+          }
+        },
+        "additionalProperties": false
+      },
+      "BulkFilter": {
+        "type": "object",
+        "description": "The `searchIssues` filters. At least one must narrow the match.",
+        "properties": {
+          "assignee": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Assignee's user id."
+          },
+          "cycle": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "\"current\", a cycle number, name or id, or \"none\"."
+          },
+          "delegate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "An agent's id or name, \"me\" or \"none\"."
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Label name or id."
+          },
+          "open": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Leave out done and canceled issues."
+          },
+          "project": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Project name or id, or \"none\"."
+          },
+          "q": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Text in the title, the description or a comment."
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Workflow state name."
+          },
+          "team": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Team key or id."
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Exactly this title, ignoring case."
+          }
+        },
+        "additionalProperties": false
+      },
+      "BulkUpdate": {
+        "type": "object",
+        "required": [
+          "patch"
+        ],
+        "properties": {
+          "dry_run": {
+            "type": "boolean",
+            "description": "Write nothing; answer what would change."
+          },
+          "expect": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The number of issues the dry run matched: when it is no longer that, nothing is written\n(409).",
+            "minimum": 0
+          },
+          "filter": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BulkFilter",
+                "description": "Pick the issues as `searchIssues` does. One of `filter`, `view` and `issues`."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "issues": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Pick these issues: ids or identifiers such as ENG-12."
+          },
+          "patch": {
+            "$ref": "#/components/schemas/IssuePatch",
+            "description": "The change, as `updateIssue` takes it, without `title` and `description`."
+          },
+          "view": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pick the issues a saved view shows: its name or id."
+          },
+          "workspace": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
           }
         },
         "additionalProperties": false
