@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE magic_links SET used_at = now()\n           WHERE email = $1 AND used_at IS NULL AND purpose = 'sign_in' AND token_hash NOT IN (\n               SELECT token_hash FROM magic_links WHERE email = $1 AND used_at IS NULL\n                 AND purpose = 'sign_in'\n               ORDER BY created_at DESC LIMIT $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "40ba2c1fe5ae50df75a81411d25b0da3654b2401a3ebe5f2b3cc91a941ca6023"
+}

@@ -9,8 +9,10 @@
 //! `DELETED_NAME` with no address. A workspace is never left without an owner: the only owner of
 //! one is refused. The change log keeps what it recorded until it is compacted.
 //!
-//! Reached only through the operator (`--erase-account`): the apps offer no deletion yet, which
-//! waits on what is to happen to what a person wrote (TRK-172).
+//! Reached by the person themself, from the apps' settings after a mailed code (`web::account`,
+//! TRK-172), and by the operator (`--erase-account`). A workspace whose only member they are
+//! would go with them (`Space::alone`); until workspaces can be deleted (TRK-195) such an account
+//! is refused like an only owner's.
 //! Owns: `plan`, `erase`, `Plan`, `DELETED_NAME`. Depends on: the engine (rows), `auth`.
 use crate::state::AppState;
 use model::*;
@@ -36,6 +38,7 @@ const THEIRS: [ModelKind; 7] = [
 pub struct Space {
     pub id: Uuid,
     pub slug: String,
+    pub name: String,
     /// Rows to delete: what is theirs alone, and their memberships.
     rows: Vec<(ModelKind, Uuid)>,
     /// The person's own row, to be left nameless.
@@ -43,6 +46,15 @@ pub struct Space {
     pub personal: usize,
     /// They are its only owner.
     pub only_owner: bool,
+    /// The other people (agents do not count) who are members.
+    pub others: i64,
+}
+
+impl Space {
+    /// Its only owner and its only member: nobody could take it over.
+    pub fn alone(&self) -> bool {
+        self.only_owner && self.others == 0
+    }
 }
 
 pub struct Plan {
@@ -72,7 +84,10 @@ pub async fn plan(st: &AppState, account: Uuid) -> anyhow::Result<Plan> {
     .await?
     .ok_or_else(|| anyhow::anyhow!("no such person's account"))?;
     let memberships = sqlx::query!(
-        r#"SELECT w.workspace_id AS "id!", w.slug AS "slug!" FROM workspaces_index w
+        r#"SELECT w.workspace_id AS "id!", w.slug AS "slug!", w.name AS "name!",
+                  (SELECT count(*) FROM workspace_members o JOIN accounts a ON a.id = o.account_id
+                   WHERE o.workspace_id = w.workspace_id AND a.kind = 0 AND a.id <> $1) AS "others!"
+           FROM workspaces_index w
            JOIN workspace_members m ON m.workspace_id = w.workspace_id
            WHERE m.account_id = $1 ORDER BY w.slug"#,
         account
@@ -111,6 +126,8 @@ pub async fn plan(st: &AppState, account: Uuid) -> anyhow::Result<Plan> {
         spaces.push(Space {
             id: found.id,
             slug: found.slug,
+            name: found.name,
+            others: found.others,
             personal: personal.len(),
             rows: personal.iter().copied().chain(memberships).collect(),
             named: all
@@ -211,6 +228,15 @@ pub async fn erase(st: &AppState, plan: &Plan) -> anyhow::Result<()> {
         .execute(&mut *tx)
         .await?;
     sqlx::query("DELETE FROM chat_prefs WHERE user_id = $1")
+        .bind(account)
+        .execute(&mut *tx)
+        .await?;
+    // How many writes their agent runs made lately, and the lock of their run gate.
+    sqlx::query("DELETE FROM ai_writes WHERE user_id = $1")
+        .bind(account)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("DELETE FROM ai_gate_locks WHERE user_id = $1")
         .bind(account)
         .execute(&mut *tx)
         .await?;

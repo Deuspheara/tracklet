@@ -233,7 +233,7 @@ fn native_device(headers: &HeaderMap, device: Option<&str>) -> Option<String> {
 }
 
 /// The `Set-Cookie` value holding `token`, or clearing the cookie when there is none.
-fn set_cookie(st: &AppState, token: Option<&str>) -> ApiResult<HeaderValue> {
+pub(super) fn set_cookie(st: &AppState, token: Option<&str>) -> ApiResult<HeaderValue> {
     let secure = if st.cfg.public_url.starts_with("https://") {
         "; Secure"
     } else {
@@ -250,7 +250,7 @@ fn set_cookie(st: &AppState, token: Option<&str>) -> ApiResult<HeaderValue> {
 }
 
 /// An answer that may also set or clear the session cookie.
-type WithCookie<T> = (AppendHeaders<Vec<(HeaderName, HeaderValue)>>, Json<T>);
+pub(super) type WithCookie<T> = (AppendHeaders<Vec<(HeaderName, HeaderValue)>>, Json<T>);
 
 /// Start a session for `email`: a token for the installed app on `device`, a cookie otherwise.
 async fn signed_in(

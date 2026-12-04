@@ -1,5 +1,5 @@
 //! Outgoing mail over SMTP: STARTTLS or implicit TLS, optional credentials, and the messages the
-//! server sends (sign-in code, invitation, test message), each as plain text and HTML
+//! server sends (sign-in code, account deletion code, invitation, test message), each as plain text and HTML
 //! (`mail_html`).
 //!
 //! Owns: `Mailer` and the wording of every mail. Entry points: `Mailer::new` (startup),
@@ -184,6 +184,34 @@ pub fn sign_in_message(
             button: Some((words.button, &link)),
             note: &expiry,
             footer: &format!("{asked} {}", sent_by(public_url)),
+            ..Layout::default()
+        }),
+    }
+}
+
+/// The code that confirms deleting the account it is mailed to. No link: opening the mail, or a
+/// scanner following what is in it, does nothing.
+pub fn erase_message(public_url: &str, code: &str, minutes: i64) -> Mail {
+    let intro = "Someone signed in as you asked to delete your Tracklet account. Type this code \
+                 in the app to confirm. Deleting cannot be undone.";
+    let note = format!(
+        "The code works once and expires in {minutes} minutes. If you did not ask for this, \
+         ignore this email and sign out of the devices you do not know in Settings."
+    );
+    Mail {
+        subject: format!("{code} confirms deleting your Tracklet account"),
+        body: format!(
+            "Your code to delete your Tracklet account is:\n\n    {code}\n\n{intro}\n\n{note}\n\n\
+             Server: {public_url}\n"
+        ),
+        html: render(&Layout {
+            icon: &icon_address(public_url),
+            preview: &format!("Your code to delete your account is {code}"),
+            title: "Delete your account",
+            intro,
+            code: Some(code),
+            note: &note,
+            footer: &sent_by(public_url),
             ..Layout::default()
         }),
     }
