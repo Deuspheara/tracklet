@@ -283,7 +283,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/agent/mod.rs` (71) - The agent screen: chats with the agent. A new one starts from one prompt box in the middle of
 - `screens/agent/results.rs` (186) - What a tool answered, read for showing: which card fits it. The same reading as the web app's
 - `screens/agent/state.rs` (114) - State of the agent screen: the chats as last listed, the chat shown, the message being
-- `screens/agent/words.rs` (187) - How a step the agent takes is said, while it happens and after: the web app's words
+- `screens/agent/words.rs` (189) - How a step the agent takes is said, while it happens and after: the web app's words
 - `screens/agent/parts/cards.rs` (361) - What the agent found or did, shown as the app shows it elsewhere: a list of issues, one
 - `screens/agent/parts/composer.rs` (114) - The one box the agent is asked from: what to say, and the button that sends it or stops the
 - `screens/agent/parts/conversation.rs` (126) - The open chat: its turns in a reading column that follows what is written unless the person
