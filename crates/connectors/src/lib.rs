@@ -230,6 +230,15 @@ pub enum Meaning {
     Ignore,
 }
 
+/// Connecting with a token a person made at the provider and handed over, instead of signing
+/// in through an application registered there (GitLab's read-only personal access tokens).
+#[async_trait]
+pub trait TokenConnect: Send + Sync {
+    /// The account `token` acts as, checked with the provider, and the token for the vault.
+    /// `Refused` when the provider does not accept it or it may do more than read.
+    async fn connect_with_token(&self, token: &str) -> Result<Connected>;
+}
+
 /// Sign-in: sending the person to the provider and checking what comes back.
 #[async_trait]
 pub trait Connect: Send + Sync {
@@ -282,6 +291,11 @@ pub trait SyncSource: Send + Sync {
     /// project, repaired when disabled). Called at each reconciliation, after `streams`.
     async fn watch(&self, _c: &ConnectionRef, _streams: &[Stream]) -> Result<()> {
         Ok(())
+    }
+    /// Whether nothing tells this connection of changes, so only reading finds them (GitLab with
+    /// a read-only token adds no hook): it is reconciled at a steady, shorter interval.
+    async fn polled(&self, _c: &ConnectionRef) -> bool {
+        false
     }
     /// Names to show for streams whose id is not one (Slack's channels), as last listed.
     async fn labels(&self, _c: &ConnectionRef) -> BTreeMap<String, String> {

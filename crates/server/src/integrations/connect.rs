@@ -7,9 +7,13 @@
 //! that keeps the connection (ADR 0031), and each flow has its own PKCE verifier, kept with its
 //! state.
 //!
-//! Owns: `GET /workspaces/{id}/integrations/{provider}`, `POST .../connect`,
+//! A connector may also take a token a person made at the provider (GitLab's read-only personal
+//! access token, when no GitLab application may be registered): `POST .../token` checks it with
+//! the provider and keeps it in the vault the same way, with no flow and no browser.
+//!
+//! Owns: `GET /workspaces/{id}/integrations/{provider}`, `POST .../connect`, `POST .../token`,
 //! `POST .../{connection}/sync`, `DELETE .../{connection}`,
-//! `GET /api/web/integrations/{provider}/callback`, `release`. Tables: `connections`,
+//! `GET /api/web/integrations/{provider}/callback`, `release`, `connect_with_token`. Tables: `connections`,
 //! `connect_states`, `connector_tokens` (through `vault`).
 //! Not allowed: keeping anything the browser claims, or a token anywhere but the vault.
 use super::contract::sync;
@@ -42,6 +46,10 @@ pub fn admin_routes() -> Router<AppState> {
         .route(
             "/workspaces/{id}/integrations/{provider}/connect",
             post(begin),
+        )
+        .route(
+            "/workspaces/{id}/integrations/{provider}/token",
+            post(with_token),
         )
         .route(
             "/workspaces/{id}/integrations/{provider}/{connection}/sync",
@@ -129,6 +137,8 @@ async fn status(
                 unannounced: c.unannounced,
                 degraded: c.degraded,
                 changed: c.changed,
+                // Health does not depend on it.
+                polled: false,
             };
             let health = match facts.health(&st.cfg.sync_times) {
                 Health::Healthy => "healthy",
@@ -163,6 +173,9 @@ async fn status(
     };
     Ok(Json(json!({
         "configured": entry.connector.configured(),
+        // Signs in at the provider (`POST .../connect`) and/or takes a token (`POST .../token`).
+        "sign_in": entry.connector.connect.is_some(),
+        "token": entry.connector.token.is_some(),
         "background": st.integrations.temporal.is_some(),
         "connections": connections,
         "delayed_since": delayed,
@@ -391,6 +404,125 @@ async fn callback(
     }
     tracing::info!(%ws, account = %a.account_id, connection = %id, %provider, "connected");
     Ok(settings(&st, entry, &slug, "connected", &connected.account))
+}
+
+#[derive(serde::Deserialize)]
+struct TokenBody {
+    token: String,
+}
+
+/// Connect with a token made at the provider: `{"token": "..."}`. Answers the connection's id
+/// and the account the token acts as. The token is never answered or logged.
+async fn with_token(
+    State(st): State<AppState>,
+    a: Authed,
+    Path((ws, provider)): Path<(Uuid, String)>,
+    Json(body): Json<TokenBody>,
+) -> ApiResult<Json<J>> {
+    allow(&st, &a, ws, true).await?;
+    let (id, account) = connect_with_token(&st, ws, &provider, a.account_id, &body.token).await?;
+    Ok(Json(json!({ "connection": id, "account": account })))
+}
+
+/// Check `token` with `provider`, then keep the connection and the token (in the vault) for
+/// workspace `ws`, made by `by`, and have it read at once. Nothing is written at the provider.
+pub async fn connect_with_token(
+    st: &AppState,
+    ws: Uuid,
+    provider: &str,
+    by: Uuid,
+    token: &str,
+) -> ApiResult<(Uuid, String)> {
+    let entry = st.integrations.find(provider)?;
+    let name = entry.connector.description().name;
+    let taker = entry.connector.token.clone().ok_or_else(|| {
+        ApiError(
+            StatusCode::CONFLICT,
+            format!("{name} does not connect with a token on this server"),
+        )
+    })?;
+    let keys = st.cfg.vault_keys.clone().ok_or_else(|| {
+        ApiError(
+            StatusCode::CONFLICT,
+            "this server has no token vault (TOKEN_VAULT_KEYS_FILE)".into(),
+        )
+    })?;
+    let connected = match taker.connect_with_token(token).await {
+        Ok(connected) => connected,
+        Err(e @ (ConnectorError::Refused(_) | ConnectorError::NotFound)) => {
+            tracing::warn!(%ws, %provider, error = %e, "token refused");
+            return Err(ApiError::bad(e.to_string()));
+        }
+        Err(e) => {
+            tracing::warn!(%ws, %provider, error = %e, "token not checked");
+            return Err(ApiError(
+                StatusCode::BAD_GATEWAY,
+                format!("{name} could not be asked: try again in a moment"),
+            ));
+        }
+    };
+    if connected.connection.provider.name() != provider {
+        return Err(ApiError::internal("a connector answered for another"));
+    }
+    let tokens = connected
+        .tokens
+        .as_ref()
+        .ok_or_else(|| ApiError::internal("a token connection kept no token"))?;
+    let mut tx = st.pg.begin().await?;
+    // As for a sign-in: a revoked connection of the same account starts afresh.
+    if entry.connector.description().personal_grant {
+        let old = sqlx::query_scalar!(
+            "DELETE FROM connections
+             WHERE provider = $1 AND external_id = $2 AND workspace_id = $3
+               AND revoked_at IS NOT NULL
+             RETURNING id",
+            provider,
+            connected.connection.external_id,
+            ws
+        )
+        .fetch_optional(&mut *tx)
+        .await?;
+        if let Some(old) = old {
+            enqueue_sync(&mut tx, old, sync::STOP).await?;
+        }
+    }
+    let kept = sqlx::query_scalar!(
+        "INSERT INTO connections (id, workspace_id, provider, external_id, account, created_by)
+         VALUES ($1, $2, $6, $3, $4, $5)
+         ON CONFLICT (provider, external_id) DO UPDATE
+             SET account = $4, revoked_at = NULL, problem = NULL, created_by = $5
+             WHERE connections.workspace_id = $2
+         RETURNING id",
+        Uuid::now_v7(),
+        ws,
+        connected.connection.external_id,
+        connected.account,
+        by,
+        provider
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some(id) = kept else {
+        return Err(ApiError(
+            StatusCode::CONFLICT,
+            "that account is connected to another workspace".into(),
+        ));
+    };
+    crate::vault::lock(&mut tx, id).await?;
+    let replaced = crate::vault::held_in(&mut tx, &keys, id, provider).await?;
+    crate::vault::store(&mut tx, &keys, id, provider, tokens)
+        .await
+        .map_err(ApiError::internal)?;
+    if entry.connector.sync.is_some() {
+        enqueue_sync(&mut tx, id, sync::SYNC_NOW).await?;
+    }
+    tx.commit().await?;
+    // A signed-in pair this token replaces is given back, where the server can sign in.
+    if let (Some(old), Some(connect)) = (replaced, &entry.connector.connect) {
+        let _ = connect.release_tokens(&old).await;
+    }
+    tracing::info!(%ws, account = %by, connection = %id, %provider, "connected with a token");
+    Ok((id, connected.account))
 }
 
 fn missing() -> ApiError {

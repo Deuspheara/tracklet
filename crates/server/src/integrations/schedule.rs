@@ -1,4 +1,5 @@
-//! How often a connection is reconciled, from how well its webhooks work and how busy it is.
+//! How often a connection is reconciled, from how well its webhooks work and how busy it is, or
+//! steadily when it has no webhooks (`polled`).
 //!
 //! Owns: `SyncTimes`, `Facts`, `Health`.
 //! Not allowed: IO, the clock, or randomness: all of it is given.
@@ -17,6 +18,8 @@ pub struct SyncTimes {
     pub healthy_quiet: Duration,
     pub unproven_busy: Duration,
     pub unproven_quiet: Duration,
+    /// A connection that has no webhooks: reading is the only way to see changes.
+    pub polled: Duration,
     /// Every connection is reconciled at least this often.
     pub floor: Duration,
     /// A change this recent makes a connection busy.
@@ -38,6 +41,7 @@ impl Default for SyncTimes {
             healthy_quiet: secs(12 * HOUR),
             unproven_busy: secs(15 * MINUTE),
             unproven_quiet: secs(4 * HOUR),
+            polled: secs(15 * MINUTE),
             floor: secs(12 * HOUR),
             busy_for: secs(DAY),
             proven_for: secs(7 * DAY),
@@ -66,6 +70,8 @@ pub struct Facts {
     pub unannounced: Option<i64>,
     pub degraded: Option<i64>,
     pub changed: Option<i64>,
+    /// The connection has no webhooks (`SyncSource::polled`).
+    pub polled: bool,
 }
 
 /// How far the webhooks of a connection can be relied on.
@@ -100,6 +106,7 @@ impl Facts {
     pub fn interval(&self, times: &SyncTimes) -> Duration {
         let busy = self.within(self.changed, times.busy_for);
         let wait = match (self.health(times), busy) {
+            _ if self.polled => times.polled.min(times.troubled),
             (Health::Failing, _) => times.troubled,
             (Health::Healthy, true) => times.healthy_busy,
             (Health::Healthy, false) => times.healthy_quiet,
@@ -172,6 +179,12 @@ mod tests {
             ..proven
         };
         assert_eq!(hours(healed), (Health::Healthy, 720));
+        // No webhooks: read steadily, busy or not.
+        let polled = Facts {
+            polled: true,
+            ..facts
+        };
+        assert_eq!(hours(polled), (Health::Unproven, 15));
     }
 
     #[test]

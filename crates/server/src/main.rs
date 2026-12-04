@@ -136,6 +136,7 @@ async fn run(reports: bool) -> anyhow::Result<()> {
             server::operator::OAUTH_CLIENT,
             server::operator::OAUTH_CLIENTS,
             server::operator::VAULT_RESEAL,
+            server::operator::CONNECT_TOKEN,
         ]
         .contains(&a.as_str())
     }) {

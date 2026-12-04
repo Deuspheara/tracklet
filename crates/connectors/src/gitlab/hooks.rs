@@ -271,6 +271,10 @@ impl GitLab {
     /// Every project of `streams` gets its hook; a project that refuses is skipped.
     pub(crate) async fn watch_projects(&self, c: &ConnectionRef, streams: &[Stream]) -> Result<()> {
         let local = self.local_of(c)?.to_string();
+        if self.personal(c).await? {
+            // A read-only token adds no hook: its merge requests are read on each reconciliation.
+            return Ok(());
+        }
         for stream in streams {
             let done = match self.project_id(c, stream).await {
                 Ok(project) => self.watch_project(c, &local, project).await,
@@ -290,6 +294,11 @@ impl GitLab {
     /// Remove this connection's hooks from every project it maintains.
     pub(crate) async fn unwatch_all(&self, c: &ConnectionRef) -> Result<()> {
         let local = self.local_of(c)?.to_string();
+        match self.personal(c).await {
+            Ok(true) | Err(ConnectorError::Revoked | ConnectorError::NotFound) => return Ok(()),
+            Ok(false) => {}
+            Err(e) => return Err(e),
+        }
         let streams = match self.projects(c).await {
             Ok(s) => s,
             Err(ConnectorError::Revoked) => return Ok(()),
@@ -331,6 +340,7 @@ mod tests {
             hook_url: "https://t.example/webhooks/connectors/gitlab".into(),
             hook_key: Secret::new("server-key"),
             unsigned_hooks: unsigned,
+            token_url: None,
         }
     }
 

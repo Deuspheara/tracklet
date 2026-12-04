@@ -39,6 +39,10 @@ async fn list(State(st): State<AppState>, a: Authed, Path(ws): Path<Uuid>) -> Ap
             json!({
                 "connector": entry.connector.description(),
                 "configured": entry.connector.configured(),
+                // Signs in at the provider (`POST .../connect`) and/or takes a token
+                // (`POST .../token`).
+                "sign_in": entry.connector.connect.is_some(),
+                "token": entry.connector.token.is_some(),
                 "connections": count.map_or(0, |c| c.connections),
                 "revoked": count.map_or(0, |c| c.revoked),
             })

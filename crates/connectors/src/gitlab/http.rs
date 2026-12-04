@@ -2,7 +2,8 @@
 //! refreshed shortly before they end, and once more when GitLab refuses one early.
 //!
 //! Owns: `api`, `send`, `as_connection`, `Answer`. A 401 that outlives a refresh ends the
-//! connection (`Revoked`); a 403 or 404 is about one thing (`NotFound`, skipped).
+//! connection (`Revoked`), and so does the first 401 of a personal access token, which has
+//! nothing to refresh; a 403 or 404 is about one thing (`NotFound`, skipped).
 //! Not allowed: copying an answer's body into an error, following a redirect.
 use super::GitLab;
 use crate::*;
@@ -135,18 +136,45 @@ impl GitLab {
         })
     }
 
-    /// Send what `build` makes with the connection's access token.
+    /// `request`, sent to the instance of `c` instead of `Settings::url` when it is another.
+    fn to_instance_of(&self, c: &ConnectionRef, request: RequestBuilder) -> Result<RequestBuilder> {
+        let base = self.base_of(c);
+        if base == self.settings.url {
+            return Ok(request);
+        }
+        let (client, built) = request.build_split();
+        let mut built =
+            built.map_err(|e| ConnectorError::Invalid(format!("GitLab: {}", e.without_url())))?;
+        let rest = built.url().as_str()[self.settings.url.len()..].to_string();
+        *built.url_mut() = url::Url::parse(&format!("{base}{rest}"))
+            .map_err(|e| ConnectorError::Invalid(format!("GitLab's address: {e}")))?;
+        Ok(RequestBuilder::from_parts(client, built))
+    }
+
+    /// Send what `build` makes with the connection's access token, to the connection's instance.
     pub(crate) async fn as_connection(
         &self,
         c: &ConnectionRef,
         build: impl Fn() -> RequestBuilder,
     ) -> Result<Answer> {
         self.local_of(c)?;
+        let build = || self.to_instance_of(c, build());
         let mut held = self.vault.read(c).await?;
+        if super::auth::personal(&held.tokens) {
+            // A token handed over is never refreshed: refused means expired or revoked.
+            return match self
+                .send(build()?.bearer_auth(held.tokens.access.expose()))
+                .await
+            {
+                Ok(answer) => Ok(answer),
+                Err(Err(e)) => Err(e),
+                Err(Ok(Unauthorized)) => Err(ConnectorError::Revoked),
+            };
+        }
         if held.tokens.ending(now_ms(), MARGIN_MS) {
             held = self.vault.refresh(c, held.generation, self).await?;
         }
-        let first = build().bearer_auth(held.tokens.access.expose());
+        let first = build()?.bearer_auth(held.tokens.access.expose());
         match self.send(first).await {
             Ok(answer) => return Ok(answer),
             Err(Err(e)) => return Err(e),
@@ -155,7 +183,7 @@ impl GitLab {
         // Refused early: one refresh, then it is over.
         let held = self.vault.refresh(c, held.generation, self).await?;
         match self
-            .send(build().bearer_auth(held.tokens.access.expose()))
+            .send(build()?.bearer_auth(held.tokens.access.expose()))
             .await
         {
             Ok(answer) => Ok(answer),

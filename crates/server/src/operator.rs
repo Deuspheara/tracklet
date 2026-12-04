@@ -13,6 +13,8 @@
 //! would go until given `--apply`;
 //! `--restart-syncs` ends every connection's workflow and has it start again, after a restore;
 //! `--vault-reseal` seals every kept token again under the vault's newest key (ADR 0031);
+//! `--connect-token <slug> <provider>` connects workspace `<slug>` with a token read from standard
+//! input (GitLab's read-only personal access token), so it never appears in a command line;
 //! `--oauth-client <name> <redirect>...` registers an automation platform's OAuth client (its
 //! id and secret are printed once) and `--oauth-clients` lists them, secrets never.
 //!
@@ -37,6 +39,7 @@ pub const RESTART_SYNCS: &str = "--restart-syncs";
 pub const OAUTH_CLIENT: &str = "--oauth-client";
 pub const OAUTH_CLIENTS: &str = "--oauth-clients";
 pub const VAULT_RESEAL: &str = "--vault-reseal";
+pub const CONNECT_TOKEN: &str = "--connect-token";
 const USAGE: &str = "usage: server --adopt-workspace --into <slug> [--from <slug>] [--apply]\n\
                      \x20      server --agent-token <slug> <name>\n\
                      \x20      server --format-markdown <slug> [--apply]\n\
@@ -46,6 +49,7 @@ const USAGE: &str = "usage: server --adopt-workspace --into <slug> [--from <slug
                      \x20      server --review-workspace\n\
                      \x20      server --restart-syncs\n\
                      \x20      server --vault-reseal\n\
+                     \x20      server --connect-token <slug> <provider>   (token on standard input)\n\
                      \x20      server --oauth-client <name> <redirect address>...\n\
                      \x20      server --oauth-clients";
 
@@ -111,6 +115,15 @@ pub async fn run(st: &AppState, args: &[String]) -> anyhow::Result<()> {
                 "{done} connections' tokens sealed under key {}",
                 keys.current()
             );
+        }
+        Some(CONNECT_TOKEN) => {
+            let [_, slug, provider] = args else {
+                anyhow::bail!(USAGE)
+            };
+            let mut token = String::new();
+            std::io::stdin().read_line(&mut token)?;
+            let (connection, account) = connect_token(st, slug, provider, token.trim()).await?;
+            println!("connected {provider} as {account}: connection {connection}");
         }
         Some(RESTART_SYNCS) => {
             let restarted = crate::integrations::outbox::restart_syncs(st).await?;
@@ -368,6 +381,21 @@ pub async fn format_markdown(
 }
 
 /// The first person of the workspace, whom operator changes are made as.
+/// Connect workspace `slug` to `provider` with `token`, made by its first person, as an admin
+/// would in the app (`integrations::connect_with_token`).
+pub async fn connect_token(
+    st: &AppState,
+    slug: &str,
+    provider: &str,
+    token: &str,
+) -> anyhow::Result<(Uuid, String)> {
+    let ws = workspace(&st.pg, slug).await?;
+    let by = owner(st, ws).await?;
+    crate::integrations::connect_with_token(st, ws, provider, by, token)
+        .await
+        .map_err(|e| anyhow::anyhow!("{}", e.1))
+}
+
 async fn owner(st: &AppState, ws: Uuid) -> anyhow::Result<Uuid> {
     Ok(sqlx::query_scalar!(
         "SELECT a.id FROM accounts a JOIN workspace_members m ON m.account_id = a.id

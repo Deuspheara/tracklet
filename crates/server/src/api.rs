@@ -72,6 +72,49 @@ pub(crate) fn identifier(v: &View, r: &Row) -> String {
     format!("{}-{}", team.map_or("?", |t| t.str("key")), r.int("number"))
 }
 
+/// The pull and merge requests, branches and commits linked to `issue`, oldest first: GitHub's
+/// (`GitLink`) and GitLab's (`ExternalLink`). Other products' links (Sentry's issues) are not code.
+pub(crate) fn code_links_json(v: &View, issue: Uuid) -> Vec<J> {
+    let mut rows: Vec<&Row> = v
+        .of(ModelKind::GitLink)
+        .chain(
+            v.of(ModelKind::ExternalLink)
+                .filter(|l| (GIT_PULL_REQUEST..=GIT_COMMIT).contains(&l.int("kind"))),
+        )
+        .filter(|l| l.id_field("issue_id") == Some(issue))
+        .collect();
+    rows.sort_by_key(|r| (r.int("created_at"), r.id));
+    rows.into_iter()
+        .map(|l| {
+            let forge = match l.model {
+                ModelKind::GitLink => "github",
+                _ => l.str("provider"),
+            };
+            let kind = match l.int("kind") {
+                GIT_BRANCH => "branch",
+                GIT_COMMIT => "commit",
+                _ => "pull_request",
+            };
+            let state = match l.int("state") {
+                GIT_DRAFT => "draft",
+                GIT_MERGED => "merged",
+                GIT_CLOSED => "closed",
+                _ => "open",
+            };
+            json!({
+                "forge": forge,
+                "kind": kind,
+                "repository": l.str("repo"),
+                "number": l.int("number"),
+                "reference": l.str("reference"),
+                "title": l.str("title"),
+                "state": state,
+                "url": l.str("url"),
+            })
+        })
+        .collect()
+}
+
 pub(crate) fn issue_json(v: &View, r: &Row) -> J {
     let state = r
         .id_field("state_id")
@@ -398,7 +441,7 @@ fn resolve_state(v: &View, team: Uuid, s: &str) -> Option<Uuid> {
 #[utoipa::path(
     get, path = "/api/v1/issues/{id}", operation_id = "getIssue", tag = "issues",
     params(("id" = String, Path, description = "Issue id or identifier, such as ENG-12."), Ws),
-    responses((status = 200, description = "The issue with its comments, relations, attachments and sub-issues.", body = Object),
+    responses((status = 200, description = "The issue with its comments, relations, attachments, sub-issues and `code_links`: the pull requests (GitHub) and merge requests (GitLab), branches and commits linked to it, each `{forge: github|gitlab, kind: pull_request|branch|commit, repository, number, reference, title, state: open|draft|merged|closed, url}`.", body = Object),
         (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody),
         (status = 404, description = "No such issue.", body = ErrorBody))
 )]
@@ -421,6 +464,7 @@ async fn get_issue(
     j["relations"] = crate::api_agent::relations_json(&v, r.id);
     j["attachments"] = crate::api_agent::attachments_json(&v, r.id);
     j["deleted"] = json!(v.get(ModelKind::IssueTrash, issue_trash_id(r.id)).is_some());
+    j["code_links"] = json!(code_links_json(&v, r.id));
     j["sub_issues"] = v
         .of(ModelKind::Issue)
         .filter(|s| s.id_field("parent_id") == Some(r.id))
