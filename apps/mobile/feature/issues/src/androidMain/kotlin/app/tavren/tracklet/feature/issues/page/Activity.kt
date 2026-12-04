@@ -2,6 +2,7 @@ package app.tavren.tracklet.feature.issues.page
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,14 +64,28 @@ internal fun FeedEntry(item: FeedItem, directory: Directory, joined: Boolean, ac
             joined
         )
 
+        is FeedItem.Edited -> Event(
+            "${item.version.authorName} ${edited(item.version)}",
+            item.version.updatedAt,
+            joined,
+            onClick = { actions.open(Overlay.Version(item.version.id)) }
+        )
+
         is FeedItem.Thread -> Thread(item, directory, actions)
     }
 }
 
 /** A recorded change, on the line that joins the changes. */
 @Composable
-private fun Event(words: String, at: Long, joined: Boolean) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = Space.screen).height(IntrinsicSize.Min)) {
+private fun Event(words: String, at: Long, joined: Boolean, onClick: (() -> Unit)? = null) {
+    val opens = if (onClick ==
+        null
+    ) {
+        Modifier
+    } else {
+        Modifier.clickable(onClickLabel = "Show the change", onClick = onClick)
+    }
+    Row(opens.fillMaxWidth().padding(horizontal = Space.screen).height(IntrinsicSize.Min)) {
         Column(Modifier.width(12.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.padding(top = 6.dp).size(9.dp).border(1.5.dp, Tracklet.colors.textTertiary, CircleShape))
             if (joined) {
@@ -78,7 +93,12 @@ private fun Event(words: String, at: Long, joined: Boolean) {
             }
         }
         Column(Modifier.padding(start = Space.md, bottom = Space.lg)) {
-            Text(words, style = Tracklet.type.secondary, color = Tracklet.colors.textSecondary)
+            Text(
+                words,
+                style = Tracklet.type.secondary,
+                // One that opens reads like the links on the page.
+                color = if (onClick == null) Tracklet.colors.textSecondary else Tracklet.colors.textLink
+            )
             Text(
                 ago(at, LocalWallClock.current.now()),
                 style = Tracklet.type.caption,

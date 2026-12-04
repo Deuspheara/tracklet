@@ -11,6 +11,11 @@ import app.tavren.tracklet.feature.issues.FakeSession
 import app.tavren.tracklet.feature.issues.issue
 import app.tavren.tracklet.model.Activity
 import app.tavren.tracklet.model.Comment
+import app.tavren.tracklet.model.DescriptionVersion
+import app.tavren.tracklet.model.DescriptionVersionDetail
+import app.tavren.tracklet.model.DiffChange
+import app.tavren.tracklet.model.DiffHunk
+import app.tavren.tracklet.model.DiffLine
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.IssueDetail
 import app.tavren.tracklet.model.IssueEdit
@@ -75,6 +80,38 @@ class IssuePageTest {
 
         assertEquals(listOf("created", "comment-c1", "event-a"), feed.map { it.key })
         assertEquals(listOf(answer), (feed[1] as FeedItem.Thread).replies)
+    }
+
+    private val original =
+        DescriptionVersion("v1", 1, "me", "Ada", createdAt = 0, updatedAt = 0, added = 3, removed = 0)
+    private val rewrite =
+        DescriptionVersion("v2", 2, "ag", "Builder", createdAt = 25, updatedAt = 35, added = 12, removed = 3)
+
+    @Test
+    fun eachEditOfTheDescriptionIsAnEntryButNotWhatItWasCreatedWith() {
+        val feed = feedOf(page.copy(descriptionVersions = listOf(rewrite, original)))
+
+        assertEquals(listOf("created", "comment-c1", "event-a", "description-v2"), feed.map { it.key })
+        assertEquals("edited the description · +12 −3", edited(rewrite))
+    }
+
+    @Test
+    fun aVersionShowsWhatItChangedAndSaysWhenItCannotBeLoaded() = test { model ->
+        val change = DescriptionVersionDetail(
+            rewrite,
+            "new",
+            listOf(DiffHunk(1, 1, 1, 1, listOf(DiffLine(DiffChange.Removed, "old"), DiffLine(DiffChange.Added, "new"))))
+        )
+        actions.versions = mapOf("v2" to change)
+
+        model.open(Overlay.Version("v2"))
+        assertEquals(VersionLook("v2", detail = change), model.state.value.looked.version)
+
+        actions.failure = Failure.Unreachable
+        model.open(Overlay.Version("v2"))
+        assertEquals(VersionLook("v2", failed = true), model.state.value.looked.version)
+        // Only the sheet says so: the page itself is still there.
+        assertEquals(null, model.state.value.failure)
     }
 
     @Test

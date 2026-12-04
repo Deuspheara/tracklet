@@ -726,10 +726,10 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · Fetches.kt` (117) - Asks the server for what is shown, once: while a request for a thing runs, whoever else wants it
 - `core:data · commonMain · InboxOverlay.kt` (66) - The inbox as the phone shows it: the server's answer with what waits to be sent laid over it.
 - `core:data · commonMain · InboxRepository.kt` (81) - The person's notifications. What is done to them waits for the server when it is away.
-- `core:data · commonMain · IssueActions.kt` (96) - What is done to an issue as a whole. The changes are kept at once and sent when they can be;
+- `core:data · commonMain · IssueActions.kt` (105) - What is done to an issue as a whole. The changes are kept at once and sent when they can be;
 - `core:data · commonMain · IssueRepository.kt` (213) - Issues of the current workspace. The flows give what the phone keeps, with unsent changes
 - `core:data · commonMain · LinkInbox.kt` (45) - The link the system handed to the app, held until the screen that answers it is there: a link
-- `core:data · commonMain · Live.kt` (214) - What keeps the app current while it is in front. The platform says when it is.
+- `core:data · commonMain · Live.kt` (215) - What keeps the app current while it is in front. The platform says when it is.
 - `core:data · commonMain · Media.kt` (72) - What texts and issues show that is not in them: attached files and drawn diagrams.
 - `core:data · commonMain · Outbox.kt` (176) - A change the server would not take, which is therefore undone on the phone.
 - `core:data · commonMain · Overlay.kt` (119) - What the phone shows: the server's last answers with the changes still waiting to be sent laid
@@ -793,7 +793,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Failure.kt` (27) - Why a request did not succeed, in terms a screen can act on.
 - `core:model · commonMain · Inbox.kt` (40) - Why someone was told.
 - `core:model · commonMain · Issue.kt` (128) - The order is the server's numbering.
-- `core:model · commonMain · IssueDetail.kt` (95) - Everything an issue's page shows.
+- `core:model · commonMain · IssueDetail.kt` (132) - Everything an issue's page shows.
 - `core:model · commonMain · Licences.kt` (25) - Something the app ships with: a library, or what comes inside one.
 - `core:model · commonMain · ListView.kt` (44) - What a list's headings are.
 - `core:model · commonMain · Live.kt` (27) - Rows that changed on the server, as far as it can list them.
@@ -806,17 +806,17 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · TextEditing.kt` (269) - Editing rich text as plain text without losing what plain text cannot say.
 - `core:model · commonMain · Vault.kt` (12) - Where the platform keeps small secrets for the app: the iOS Keychain, or preferences encrypted
 - `core:network · androidMain · Platform.android.kt` (10)
-- `core:network · commonMain · KtorTrackletApi.kt` (711) - Marks requests as the app's own; the server refuses writes without it.
+- `core:network · commonMain · KtorTrackletApi.kt` (720) - Marks requests as the app's own; the server refuses writes without it.
 - `core:network · commonMain · NetworkModule.kt` (7)
 - `core:network · commonMain · Platform.kt` (10) - This phone's system as the server names it.
-- `core:network · commonMain · TrackletApi.kt` (252) - The server's web API as the app uses it. Failures are `TrackletException`.
+- `core:network · commonMain · TrackletApi.kt` (256) - The server's web API as the app uses it. Failures are `TrackletException`.
 - `core:network · commonMain · Wire.kt` (154) - The JSON of `/api/web` (`apps/web/openapi.json`) and its translation to the app's types.
 - `core:network · commonMain · WireAccount.kt` (79) - Deleting one's own account as `/api/web/account/deletion` writes it.
 - `core:network · commonMain · WireActions.kt` (131) - What is done to an issue as a whole, and what a text shows that is not in it.
 - `core:network · commonMain · WireBrowse.kt` (105) - Projects, saved views and updates as `/api/web` writes them.
 - `core:network · commonMain · WireEvents.kt` (77) - The event stream of `/api/web`: Server-Sent Events and what they carry.
 - `core:network · commonMain · WireInbox.kt` (48) - The inbox as `/api/web` writes it.
-- `core:network · commonMain · WireIssues.kt` (332) - Issues, their pages and their text as `/api/web` writes them.
+- `core:network · commonMain · WireIssues.kt` (387) - Issues, their pages and their text as `/api/web` writes them.
 - `core:network · commonMain · WirePush.kt` (44) - Push registration and preferences as `/api/web` writes them.
 - `core:network · commonMain · WireShortcuts.kt` (37) - What a person keeps at hand, as the server's `favorite` rows.
 - `core:network · commonMain · WireViews.kt` (44) - How a list is laid out and narrowed, in the JSON `/api/web` shares with saved views.
@@ -858,12 +858,13 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · IssueListBody.kt` (202) - How many rows from the end the next page is asked for.
 - `feature:issues · androidMain · ListScreen.kt` (59) - Where a page over a list leads. `back` is null where it is the first screen.
 - `feature:issues · androidMain · MyIssuesScreen.kt` (57)
-- `feature:issues · androidMain · Activity.kt` (200) - A recorded change, on the line that joins the changes.
+- `feature:issues · androidMain · Activity.kt` (220) - A recorded change, on the line that joins the changes.
 - `feature:issues · androidMain · CommentBar.kt` (107) - The comment bar: a floating field, with the send button once there is something to send.
 - `feature:issues · androidMain · Head.kt` (197) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
 - `feature:issues · androidMain · IssuePageScreen.kt` (240) - What the page can lead to.
-- `feature:issues · androidMain · Overlays.kt` (144) - The card over the page, when one is open.
+- `feature:issues · androidMain · Overlays.kt` (146) - The card over the page, when one is open.
 - `feature:issues · androidMain · Sections.kt` (170) - A quiet card of related things under a heading.
+- `feature:issues · androidMain · Versions.kt` (77) - What one version of the description changed, line by line, as the server drew it.
 - `feature:issues · androidMain · ListSheets.kt` (145) - The cards over a list: how it is laid out, what narrows it, and what to do to one issue.
 - `feature:issues · androidMain · ProjectParts.kt` (214) - A project's overview and what was written about it.
 - `feature:issues · androidMain · ProjectScreen.kt` (129) - What the project's page can ask for.
@@ -871,8 +872,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · commonMain · DescriptionViewModel.kt` (188) - Null while the text is being opened.
 - `feature:issues · commonMain · IssueListViewModel.kt` (296) - What lies over the list.
 - `feature:issues · commonMain · ListSubject.kt` (52) - What a list of issues is of.
-- `feature:issues · commonMain · Feed.kt` (76) - One entry of an issue's activity.
-- `feature:issues · commonMain · IssuePageViewModel.kt` (478) - What lies over the page.
+- `feature:issues · commonMain · Feed.kt` (88) - One entry of an issue's activity.
+- `feature:issues · commonMain · IssuePageViewModel.kt` (499) - What lies over the page.
 - `feature:issues · commonMain · PageSources.kt` (20) - What an issue's page is made from.
 - `feature:issues · commonMain · ProjectViewModel.kt` (141) - `#rrggbb`, or empty.
 - `feature:search · androidMain · SearchScreen.kt` (262) - Issues by their identifier or their words; projects, views and teams by their names.
@@ -906,11 +907,12 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/DescriptionEditor.swift` (124) - The editor of an issue's description, over its page.
 - `iosApp/Tracklet/Screens/Entry.swift` (118) - Everything before someone is signed in: the kept session being taken up, why it could not be,
 - `iosApp/Tracklet/Screens/Inbox.swift` (343) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.
-- `iosApp/Tracklet/Screens/IssueActivity.swift` (237) - An issue's activity: recorded changes, comments, reactions and the comment bar.
+- `iosApp/Tracklet/Screens/IssueActivity.swift` (257) - An issue's activity: recorded changes, comments, reactions and the comment bar.
 - `iosApp/Tracklet/Screens/IssueLists.swift` (286) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
-- `iosApp/Tracklet/Screens/IssueOverlays.swift` (245) - What lies over the page when something is open: a sheet, the editor of the description, or
+- `iosApp/Tracklet/Screens/IssueOverlays.swift` (247) - What lies over the page when something is open: a sheet, the editor of the description, or
 - `iosApp/Tracklet/Screens/IssuePage.swift` (314) - The page of the issue `name`, an id or an identifier.
 - `iosApp/Tracklet/Screens/IssueSections.swift` (176) - The cards of an issue's page: sub-issues, relations, files and links.
+- `iosApp/Tracklet/Screens/IssueVersions.swift` (54) - What one version of an issue's description changed, line by line, as the server drew it.
 - `iosApp/Tracklet/Screens/ListSheets.swift` (285) - The sheets of a list: display options, filter and the choices of a property.
 - `iosApp/Tracklet/Screens/NewIssue.swift` (228) - The new issue sheet: close, team and create over a title and a description.
 - `iosApp/Tracklet/Screens/Project.swift` (200) - A project: how it stands, what was written about it, and its issues.
