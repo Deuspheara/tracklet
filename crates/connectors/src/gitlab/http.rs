@@ -2,7 +2,8 @@
 //! refreshed shortly before they end, and once more when GitLab refuses one early.
 //!
 //! Owns: `api`, `send`, `as_connection`, `Answer`. A 401 that outlives a refresh ends the
-//! connection (`Revoked`); a 403 or 404 is about one thing (`NotFound`, skipped).
+//! connection (`Revoked`), and so does the first 401 of a personal access token, which has
+//! nothing to refresh; a 403 or 404 is about one thing (`NotFound`, skipped).
 //! Not allowed: copying an answer's body into an error, following a redirect.
 use super::GitLab;
 use crate::*;
@@ -143,6 +144,17 @@ impl GitLab {
     ) -> Result<Answer> {
         self.local_of(c)?;
         let mut held = self.vault.read(c).await?;
+        if super::auth::personal(&held.tokens) {
+            // A token handed over is never refreshed: refused means expired or revoked.
+            return match self
+                .send(build().bearer_auth(held.tokens.access.expose()))
+                .await
+            {
+                Ok(answer) => Ok(answer),
+                Err(Err(e)) => Err(e),
+                Err(Ok(Unauthorized)) => Err(ConnectorError::Revoked),
+            };
+        }
         if held.tokens.ending(now_ms(), MARGIN_MS) {
             held = self.vault.refresh(c, held.generation, self).await?;
         }

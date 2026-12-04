@@ -26,7 +26,7 @@ pub mod slack;
 pub mod sync;
 mod webhook;
 
-pub use connect::{allow, release};
+pub use connect::{allow, connect_with_token, release};
 pub use schedule::{Facts, Health, SyncTimes};
 
 use crate::config::Config;

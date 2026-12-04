@@ -164,6 +164,10 @@ impl SyncSource for GitLab {
     async fn watch(&self, c: &ConnectionRef, streams: &[Stream]) -> Result<()> {
         self.watch_projects(c, streams).await
     }
+
+    async fn polled(&self, c: &ConnectionRef) -> bool {
+        self.personal(c).await.unwrap_or(false)
+    }
 }
 
 impl Webhook for GitLab {
@@ -213,7 +217,15 @@ impl GitLab {
     }
 }
 
-/// The connector, registered with what it has: connecting, reading and webhooks (no writes yet).
+#[async_trait]
+impl TokenConnect for GitLab {
+    async fn connect_with_token(&self, token: &str) -> Result<Connected> {
+        self.token_sign_in(token).await
+    }
+}
+
+/// The connector, registered with what it has: reading, connecting with a read-only token, and,
+/// when the server has a GitLab application (`Settings::client_id`), signing in and webhooks.
 pub fn registered(gitlab: GitLab) -> Registered {
     let url: &'static str = Box::leak(gitlab.project_url().into_boxed_str());
     let host: &'static str = Box::leak(gitlab.host.clone().into_boxed_str());
@@ -222,11 +234,15 @@ pub fn registered(gitlab: GitLab) -> Registered {
         r.url = Some(url);
     }
     d.link_hosts = vec![host];
+    let oauth = !gitlab.settings.client_id.is_empty();
     let me = Arc::new(gitlab);
     let mut r = Registered::bare(d);
-    r.connect = Some(me.clone());
     r.sync = Some(me.clone());
-    r.webhook = Some(me);
+    r.token = Some(me.clone());
+    if oauth {
+        r.connect = Some(me.clone());
+        r.webhook = Some(me);
+    }
     r
 }
 

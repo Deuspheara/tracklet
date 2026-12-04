@@ -1,7 +1,9 @@
 //! Signing in to GitLab: the authorization address with PKCE, the code exchanged for tokens, who
-//! the tokens belong to, refreshing them, and revoking them.
+//! the tokens belong to, refreshing them, and revoking them. Or, without an application at
+//! GitLab, a read-only personal access token a person made and handed over (`token_sign_in`).
 //!
-//! Owns: `authorize_url`, `sign_in`, the `Refresh` of `GitLab`, `revoke`.
+//! Owns: `authorize_url`, `sign_in`, `token_sign_in`, `personal`, the `Refresh` of
+//! `GitLab`, `revoke`.
 //! Not allowed: keeping a token (the vault does), or reading GitLab's words into an error.
 use super::GitLab;
 use super::http::{Unauthorized, now_ms};
@@ -17,6 +19,43 @@ use serde::Deserialize;
 const SCOPE: &str = "api";
 /// When GitLab does not say how long a token lives.
 const DEFAULT_LIFE_SECS: i64 = 7200;
+
+/// Scopes a handed-over token may have: reading only. GitLab names them in
+/// `/personal_access_tokens/self`.
+const READ_SCOPES: [&str; 3] = ["read_api", "read_user", "read_repository"];
+/// The scope a handed-over token needs to read projects and merge requests.
+const NEEDED_SCOPE: &str = "read_api";
+
+/// Whether `tokens` are a personal access token handed over rather than OAuth's: GitLab always
+/// gives OAuth a refresh token, and a personal token has none.
+pub(crate) fn personal(tokens: &Tokens) -> bool {
+    tokens.refresh.is_none()
+}
+
+/// Midnight UTC ending `date` (`YYYY-MM-DD`), when GitLab says a token stops working.
+fn end_of_day_ms(date: &str) -> Option<i64> {
+    let d = days_from_civil(date)?;
+    Some((d + 1) * 86_400_000)
+}
+
+/// Days since 1970-01-01 of a `YYYY-MM-DD` date (proleptic Gregorian).
+fn days_from_civil(date: &str) -> Option<i64> {
+    let mut parts = date.splitn(3, '-');
+    let y: i64 = parts.next()?.parse().ok()?;
+    let m: i64 = parts.next()?.parse().ok()?;
+    let d: i64 = parts.next()?.parse().ok()?;
+    if !(1..=12).contains(&m) || !(1..=31).contains(&d) || !(1970..=9999).contains(&y) {
+        return None;
+    }
+    // Howard Hinnant's days_from_civil.
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let mp = (m + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    Some(era * 146_097 + doe - 719_468)
+}
 
 /// The challenge of a PKCE verifier (S256).
 pub(crate) fn challenge(verifier: &str) -> String {
@@ -173,7 +212,83 @@ impl GitLab {
         })
     }
 
-    /// Revoke both tokens of `c`. Tokens GitLab no longer knows count as revoked.
+    /// A personal access token a person made at GitLab, checked: who it is, that it may only
+    /// read (`read_api`, nothing that writes), and when it ends. Nothing is written at GitLab.
+    pub(crate) async fn token_sign_in(&self, token: &str) -> Result<Connected> {
+        let refused = |why: &str| ConnectorError::Refused(why.into());
+        let token = token.trim();
+        if token.is_empty() || token.len() > 256 || !token.bytes().all(|b| b.is_ascii_graphic()) {
+            return Err(refused("this is not a GitLab access token"));
+        }
+        let ask = |path: &str| self.api(Method::GET, path).bearer_auth(token);
+        let me = match self.send(ask("/user")).await {
+            Ok(a) => a.json()?,
+            Err(Ok(Unauthorized)) => {
+                return Err(refused(
+                    "GitLab did not accept this token: it may be wrong, expired or revoked",
+                ));
+            }
+            Err(Err(e)) => return Err(e),
+        };
+        let about = match self.send(ask("/personal_access_tokens/self")).await {
+            Ok(a) => a.json()?,
+            Err(Ok(Unauthorized)) => {
+                return Err(refused("GitLab did not accept this token"));
+            }
+            Err(Err(ConnectorError::NotFound)) => {
+                return Err(refused(
+                    "GitLab did not describe this token: give a personal access token",
+                ));
+            }
+            Err(Err(e)) => return Err(e),
+        };
+        let scopes: Vec<&str> = about["scopes"]
+            .as_array()
+            .map(|s| s.iter().filter_map(|v| v.as_str()).collect())
+            .unwrap_or_default();
+        if let Some(extra) = scopes.iter().find(|s| !READ_SCOPES.contains(s)) {
+            return Err(ConnectorError::Refused(format!(
+                "the token may do more than read ({extra}): make one with read_api only"
+            )));
+        }
+        if !scopes.contains(&NEEDED_SCOPE) {
+            return Err(refused("the token needs the read_api scope"));
+        }
+        if about["active"].as_bool() == Some(false) || about["revoked"].as_bool() == Some(true) {
+            return Err(refused("this token is revoked or expired"));
+        }
+        let expires_at_ms = about["expires_at"].as_str().and_then(end_of_day_ms);
+        if expires_at_ms.is_some_and(|at| at <= now_ms()) {
+            return Err(refused("this token is expired"));
+        }
+        let id = me["id"]
+            .as_u64()
+            .ok_or_else(|| ConnectorError::Invalid("GitLab named no user".into()))?;
+        let account: String = me["username"]
+            .as_str()
+            .unwrap_or("GitLab")
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(100)
+            .collect();
+        Ok(Connected {
+            connection: ConnectionRef::new(Provider::Gitlab, format!("{}:{id}", self.host)),
+            account,
+            tokens: Some(Tokens {
+                access: Secret::new(token),
+                refresh: None,
+                expires_at_ms,
+            }),
+        })
+    }
+
+    /// Whether `c` reads with a personal access token (no hooks, no refresh, no revoking).
+    pub(crate) async fn personal(&self, c: &ConnectionRef) -> Result<bool> {
+        Ok(personal(&self.vault.read(c).await?.tokens))
+    }
+
+    /// Revoke both tokens of `c`. Tokens GitLab no longer knows count as revoked. A personal
+    /// access token is left alone: the person who made it revokes it at GitLab.
     pub(crate) async fn revoke(&self, c: &ConnectionRef) -> Result<()> {
         let held = match self.vault.read(c).await {
             Ok(h) => h,
@@ -183,8 +298,11 @@ impl GitLab {
         self.revoke_tokens(&held.tokens).await
     }
 
-    /// Revoke both tokens of a pair at GitLab.
+    /// Revoke both tokens of a pair at GitLab; nothing for a personal access token.
     pub(crate) async fn revoke_tokens(&self, tokens: &Tokens) -> Result<()> {
+        if personal(tokens) {
+            return Ok(());
+        }
         let s = &self.settings;
         let mut kept = vec![tokens.access.clone()];
         kept.extend(tokens.refresh.clone());
@@ -231,6 +349,17 @@ fn grant_gone(status: StatusCode, body: &[u8]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_tokens_end_is_the_end_of_its_day_in_utc() {
+        assert_eq!(days_from_civil("1970-01-01"), Some(0));
+        assert_eq!(days_from_civil("2000-03-01"), Some(11_017));
+        assert_eq!(days_from_civil("2027-03-04"), Some(20_881));
+        assert_eq!(end_of_day_ms("1970-01-01"), Some(86_400_000));
+        for bad in ["", "2027-13-01", "2027-01-32", "x-1-1", "1969-12-31"] {
+            assert_eq!(end_of_day_ms(bad), None, "{bad}");
+        }
+    }
 
     #[test]
     fn the_challenge_is_the_verifiers_sha256() {

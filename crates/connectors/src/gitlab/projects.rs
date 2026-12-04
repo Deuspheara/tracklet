@@ -56,6 +56,9 @@ fn since(at: &Cursor) -> String {
 impl GitLab {
     pub(crate) async fn projects(&self, c: &ConnectionRef) -> Result<Vec<Stream>> {
         let local = self.local_of(c)?.to_string();
+        // OAuth adds hooks, which needs Maintainer; a read-only token only reads, so Reporter
+        // is enough to see merge requests.
+        let level = if self.personal(c).await? { "20" } else { "40" };
         let mut found = vec![];
         let mut ids = vec![];
         for page in 1..=MAX_PAGES {
@@ -63,7 +66,7 @@ impl GitLab {
                 .as_connection(c, || {
                     self.api(Method::GET, "/projects").query(&[
                         ("membership", "true"),
-                        ("min_access_level", "40"),
+                        ("min_access_level", level),
                         ("simple", "true"),
                         ("archived", "false"),
                         ("per_page", "100"),

@@ -110,7 +110,8 @@ pub struct Config {
     /// Why the vault keys could not be read, refused by `validate`.
     pub vault_problem: Option<String>,
     /// `GITLAB_URL`, `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET`: the GitLab application
-    /// connections are made through. `None` without them.
+    /// connections are made through, or `GITLAB_URL` alone for read-only personal access tokens.
+    /// `None` without any of them.
     pub gitlab: Option<GitLabConfig>,
     /// `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET`, `SLACK_APP_ID`: the Slack
     /// app (ADR 0032). `None` without them.
@@ -212,11 +213,13 @@ pub struct TemporalConfig {
     pub task_queue: String,
 }
 
-/// The server's GitLab application (ADR 0031).
+/// The server's GitLab application (ADR 0031), or only its instance: with `GITLAB_URL` and no
+/// application, GitLab connects with read-only personal access tokens and adds no hooks.
 #[derive(Clone)]
 pub struct GitLabConfig {
     /// `GITLAB_URL`: the instance, `https://gitlab.com` by default.
     pub url: String,
+    /// Empty when the server has no GitLab application (tokens only).
     pub client_id: String,
     pub client_secret: String,
     /// `GITLAB_UNSIGNED_HOOKS=1`: take hook deliveries without a signature (GitLab before 19).
@@ -233,7 +236,10 @@ impl std::fmt::Debug for GitLabConfig {
 }
 
 fn gitlab(var: &impl Fn(&str) -> Option<String>) -> Option<GitLabConfig> {
-    if var("GITLAB_CLIENT_ID").is_none() && var("GITLAB_CLIENT_SECRET").is_none() {
+    if var("GITLAB_CLIENT_ID").is_none()
+        && var("GITLAB_CLIENT_SECRET").is_none()
+        && var("GITLAB_URL").is_none()
+    {
         return None;
     }
     Some(GitLabConfig {
@@ -773,7 +779,8 @@ impl Config {
             return Err(why.clone());
         }
         if let Some(gitlab) = &self.gitlab {
-            if gitlab.client_id.is_empty() || gitlab.client_secret.is_empty() {
+            // Neither is GitLab with tokens only.
+            if gitlab.client_id.is_empty() != gitlab.client_secret.is_empty() {
                 return Err(
                     "set both GITLAB_CLIENT_ID and GITLAB_CLIENT_SECRET, or neither".into(),
                 );

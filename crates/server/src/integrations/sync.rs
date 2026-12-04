@@ -104,6 +104,8 @@ struct Ran {
     news: bool,
     /// A change was found that a delivery should have announced.
     unannounced: bool,
+    /// Nothing announces this connection's changes: only reading finds them.
+    polled: bool,
 }
 
 /// Record a run that finished and say how long until the next reconciliation.
@@ -144,6 +146,7 @@ async fn finished(
         unannounced: row.unannounced,
         degraded: row.degraded,
         changed: row.changed,
+        polled: ran.polled,
     };
     let random = Uuid::new_v4().as_u128() as u32;
     let wait = facts.jittered(&st.cfg.sync_times, f64::from(random) / f64::from(u32::MAX));
@@ -394,7 +397,8 @@ async fn read(
                 if apply(st, c, &event).await.map_err(Stop::Error)? {
                     ran.changed = true;
                     // Before the first read there were no deliveries to miss.
-                    ran.unannounced |= old && at.since.is_some();
+                    // Without webhooks nothing was announced, so nothing was lost.
+                    ran.unannounced |= old && at.since.is_some() && !ran.polled;
                 }
             }
             Err(problem) => {
@@ -434,6 +438,7 @@ async fn compare(st: &AppState, id: Uuid, c: &Connection, ran: &mut Ran) -> Resu
     let streams = source.streams(&r).await.map_err(stop)?;
     // Hooks are kept up to date at each reconciliation: added, or repaired when turned off.
     source.watch(&r, &streams).await.map_err(stop)?;
+    ran.polled = source.polled(&r).await;
     for stream in &streams {
         match read(st, source.as_ref(), id, c, &r, stream, ran).await {
             Ok(()) | Err(Stop::Skip) => {}

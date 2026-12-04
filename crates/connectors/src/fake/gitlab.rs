@@ -1,5 +1,6 @@
-//! A stand-in for GitLab, in memory: OAuth with PKCE and rotating refresh tokens, the user,
-//! projects, merge requests and project hooks, and deliveries signed with the secrets the
+//! A stand-in for GitLab, in memory: OAuth with PKCE and rotating refresh tokens, personal access
+//! tokens with scopes and an end date, the user, projects (maintainers and reporters), merge
+//! requests and project hooks, and deliveries signed with the secrets the
 //! connector gave each hook. Tests change its state and make it misbehave.
 //!
 //! Owns: `FakeGitLab`, `MergeRequest`, `GitLabDelivery`.
@@ -94,6 +95,8 @@ struct Project {
     id: u64,
     path: String,
     maintainers: Vec<u64>,
+    /// Members who may read but not change the project.
+    reporters: Vec<u64>,
     mrs: BTreeMap<i64, MergeRequest>,
     hooks: Vec<Hook>,
 }
@@ -104,6 +107,16 @@ struct Grant {
     refresh: String,
 }
 
+struct PersonalToken {
+    id: u64,
+    user: u64,
+    token: String,
+    scopes: Vec<String>,
+    /// `YYYY-MM-DD`, as GitLab gives it.
+    expires_at: Option<String>,
+    revoked: bool,
+}
+
 #[derive(Default)]
 struct FakeState {
     users: BTreeMap<u64, String>,
@@ -111,6 +124,7 @@ struct FakeState {
     /// Codes to the user and PKCE challenge they were given for.
     codes: HashMap<String, (u64, String)>,
     grants: Vec<Grant>,
+    personal: Vec<PersonalToken>,
     /// Access tokens refused early (as if GitLab expired them).
     refused: Vec<String>,
     /// Requests still to be answered with a rate limit.
@@ -194,6 +208,7 @@ impl FakeGitLab {
                 id,
                 path: path.into(),
                 maintainers: maintainers.to_vec(),
+                reporters: vec![],
                 mrs: BTreeMap::new(),
                 hooks: vec![],
             },
@@ -214,6 +229,48 @@ impl FakeGitLab {
         let code = format!("code-{}", s.next);
         s.codes.insert(code.clone(), (user, challenge));
         code
+    }
+
+    /// `user` may read `project` (GitLab's Reporter), not change it.
+    pub fn reporter(&self, project: u64, user: u64) {
+        if let Some(p) = self.state.lock().projects.get_mut(&project) {
+            p.reporters.push(user);
+        }
+    }
+
+    /// A personal access token `user` made with `scopes`, ending on `expires_at`
+    /// (`YYYY-MM-DD`); answers the token.
+    pub fn personal_token(&self, user: u64, scopes: &[&str], expires_at: Option<&str>) -> String {
+        let mut s = self.state.lock();
+        s.next += 1;
+        let id = s.next;
+        let token = format!("glpat-fake{id}");
+        s.personal.push(PersonalToken {
+            id,
+            user,
+            token: token.clone(),
+            scopes: scopes.iter().map(|x| x.to_string()).collect(),
+            expires_at: expires_at.map(str::to_string),
+            revoked: false,
+        });
+        token
+    }
+
+    /// The person revoked their personal access token at GitLab.
+    pub fn revoke_personal(&self, token: &str) {
+        let mut s = self.state.lock();
+        s.personal
+            .iter_mut()
+            .filter(|t| t.token == token)
+            .for_each(|t| t.revoked = true);
+    }
+
+    /// The calls that would change something at GitLab (anything but `GET`).
+    pub fn writes(&self) -> Vec<String> {
+        self.calls()
+            .into_iter()
+            .filter(|c| !c.starts_with("GET "))
+            .collect()
     }
 
     pub fn put_mr(&self, project: u64, mr: MergeRequest) {
@@ -384,15 +441,28 @@ impl FakeGitLab {
     }
 }
 
-/// Who the request's bearer token signs in as.
-fn bearer(s: &FakeState, headers: &HeaderMap) -> Result<u64, StatusCode> {
-    let token = headers
+fn bearer_token(headers: &HeaderMap) -> Result<&str, StatusCode> {
+    headers
         .get("authorization")
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.strip_prefix("Bearer "))
-        .ok_or(StatusCode::UNAUTHORIZED)?;
+        .ok_or(StatusCode::UNAUTHORIZED)
+}
+
+/// The personal access token a request carries, if it works.
+fn personal<'a>(s: &'a FakeState, headers: &HeaderMap) -> Option<&'a PersonalToken> {
+    let token = bearer_token(headers).ok()?;
+    s.personal.iter().find(|t| t.token == token && !t.revoked)
+}
+
+/// Who the request's bearer token signs in as: an OAuth grant, or a personal access token.
+fn bearer(s: &FakeState, headers: &HeaderMap) -> Result<u64, StatusCode> {
+    let token = bearer_token(headers)?;
     if s.refused.iter().any(|r| r == token) {
         return Err(StatusCode::UNAUTHORIZED);
+    }
+    if let Some(t) = personal(s, headers) {
+        return Ok(t.user);
     }
     s.grants
         .iter()
@@ -413,6 +483,7 @@ fn router(state: Shared, base: String) -> Router {
         .route("/oauth/token", post(token))
         .route("/oauth/revoke", post(revoke))
         .route("/api/v4/user", get(me))
+        .route("/api/v4/personal_access_tokens/self", get(token_self))
         .route("/api/v4/projects", get(projects))
         .route("/api/v4/projects/{id}", get(project))
         .route("/api/v4/projects/{id}/merge_requests", get(merge_requests))
@@ -515,6 +586,22 @@ async fn me(State(a): State<App>, headers: HeaderMap) -> Result<Json<Value>, Sta
     Ok(Json(json!({ "id": user, "username": s.users.get(&user) })))
 }
 
+/// `GET /personal_access_tokens/self`: what the token carried is. OAuth tokens are not personal.
+async fn token_self(State(a): State<App>, headers: HeaderMap) -> Result<Json<Value>, StatusCode> {
+    let s = a.state.lock();
+    bearer(&s, &headers)?;
+    let t = personal(&s, &headers).ok_or(StatusCode::NOT_FOUND)?;
+    Ok(Json(json!({
+        "id": t.id,
+        "name": "Tracklet",
+        "user_id": t.user,
+        "scopes": t.scopes,
+        "active": !t.revoked,
+        "revoked": t.revoked,
+        "expires_at": t.expires_at,
+    })))
+}
+
 type Params = Query<HashMap<String, String>>;
 
 /// The project named by a numeric id or an encoded path, if `user` maintains it.
@@ -528,6 +615,27 @@ fn find<'a>(s: &'a mut FakeState, id: &str, user: u64) -> Result<&'a mut Project
         return Err(StatusCode::FORBIDDEN);
     }
     Ok(found)
+}
+
+/// The project named by a numeric id or an encoded path, if `user` may read it.
+fn find_read<'a>(s: &'a FakeState, id: &str, user: u64) -> Result<&'a Project, StatusCode> {
+    let found = s
+        .projects
+        .values()
+        .find(|p| p.id.to_string() == id || p.path == id)
+        .ok_or(StatusCode::NOT_FOUND)?;
+    if !found.maintainers.contains(&user) && !found.reporters.contains(&user) {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    Ok(found)
+}
+
+/// A personal access token without the `api` scope may not change anything.
+fn may_write(s: &FakeState, headers: &HeaderMap) -> Result<(), StatusCode> {
+    match personal(s, headers) {
+        Some(t) if !t.scopes.iter().any(|x| x == "api") => Err(StatusCode::FORBIDDEN),
+        _ => Ok(()),
+    }
 }
 
 fn page<T: Clone>(items: &[T], q: &Params) -> (Vec<T>, bool) {
@@ -558,10 +666,14 @@ async fn projects(
 ) -> Result<Response, StatusCode> {
     let s = a.state.lock();
     let user = bearer(&s, &headers)?;
+    let level: u32 = q
+        .get("min_access_level")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(10);
     let mine: Vec<Value> = s
         .projects
         .values()
-        .filter(|p| p.maintainers.contains(&user))
+        .filter(|p| p.maintainers.contains(&user) || (level <= 20 && p.reporters.contains(&user)))
         .map(|p| FakeGitLab::project_json(p, &a.base))
         .collect();
     let (items, more) = page(&mine, &q);
@@ -574,9 +686,9 @@ async fn project(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Result<Json<Value>, StatusCode> {
-    let mut s = a.state.lock();
+    let s = a.state.lock();
     let user = bearer(&s, &headers)?;
-    let p = find(&mut s, &id, user)?;
+    let p = find_read(&s, &id, user)?;
     Ok(Json(FakeGitLab::project_json(p, &a.base)))
 }
 
@@ -586,9 +698,9 @@ async fn merge_requests(
     Path(id): Path<String>,
     q: Params,
 ) -> Result<Response, StatusCode> {
-    let mut s = a.state.lock();
+    let s = a.state.lock();
     let user = bearer(&s, &headers)?;
-    let p = find(&mut s, &id, user)?.clone();
+    let p = find_read(&s, &id, user)?.clone();
     let after = q.get("updated_after").cloned().unwrap_or_default();
     let mut all: Vec<Value> = p
         .mrs
@@ -607,9 +719,9 @@ async fn merge_request(
     headers: HeaderMap,
     Path((id, iid)): Path<(String, i64)>,
 ) -> Result<Json<Value>, StatusCode> {
-    let mut s = a.state.lock();
+    let s = a.state.lock();
     let user = bearer(&s, &headers)?;
-    let p = find(&mut s, &id, user)?.clone();
+    let p = find_read(&s, &id, user)?.clone();
     let mr = p.mrs.get(&iid).ok_or(StatusCode::NOT_FOUND)?;
     Ok(Json(mr.json(&p, &a.base)))
 }
@@ -646,6 +758,7 @@ async fn add_hook(
 ) -> Result<(StatusCode, Json<Value>), StatusCode> {
     let mut s = a.state.lock();
     let user = bearer(&s, &headers)?;
+    may_write(&s, &headers)?;
     s.next += 1;
     let hook_id = s.next;
     let p = find(&mut s, &id, user)?;
@@ -667,6 +780,7 @@ async fn remove_hook(
 ) -> Result<StatusCode, StatusCode> {
     let mut s = a.state.lock();
     let user = bearer(&s, &headers)?;
+    may_write(&s, &headers)?;
     let p = find(&mut s, &id, user)?;
     let before = p.hooks.len();
     p.hooks.retain(|h| h.id != hook);
