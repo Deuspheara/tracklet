@@ -17,6 +17,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Tracklet"
         tools:targetApi="33">
+        <!-- Crash reports start from the app, with its settings and switch (docs/sentry.md), never
+             by themselves. -->
+        <meta-data
+            android:name="io.sentry.auto-init"
+            android:value="false" />
         <!-- Push. Nothing is sent to Google before the person turns notifications on. -->
         <meta-data
             android:name="firebase_messaging_auto_init_enabled"

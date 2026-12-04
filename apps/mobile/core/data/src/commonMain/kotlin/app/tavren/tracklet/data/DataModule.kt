@@ -29,6 +29,7 @@ val dataModule = module {
     single<BrowseRepository> { DefaultBrowseRepository(get(), get(), get(), get(), get()) }
     single<SettingsRepository> { DefaultSettingsRepository(get(), get(), get(), get(), get()) }
     single { Appearance(get()) }
+    single { CrashSwitch(get(), get()) }
     single { PushDevice() }
     single<PushRepository> { DefaultPushRepository(get(), get(), get(), get(), get(), get(), appScope()) }
     single { Announcements() }

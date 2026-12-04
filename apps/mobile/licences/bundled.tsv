@@ -4,3 +4,4 @@ Lucide icons	ISC	lucide.txt	*
 SQLite	Public domain	sqlite.txt	androidx.sqlite:sqlite-bundled
 ThreeTen-Backport, in the Kotlin standard library	BSD-3-Clause	kotlin-threetenbp.txt	org.jetbrains.kotlin:kotlin-stdlib
 Boost, in the Kotlin standard library and runtime	BSL-1.0	kotlin-boost.txt	org.jetbrains.kotlin:kotlin-stdlib
+Sentry Cocoa, linked by the iPhone app	MIT	sentry-cocoa.txt	io.sentry:sentry-kotlin-multiplatform-ios

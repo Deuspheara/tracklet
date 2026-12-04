@@ -58,7 +58,8 @@ internal data class SettingsActions(
     val tick: (String) -> Unit = {},
     val sendDeletionCode: () -> Unit = {},
     val deletionCode: (String) -> Unit = {},
-    val deleteAccount: () -> Unit = {}
+    val deleteAccount: () -> Unit = {},
+    val crashReports: (Boolean) -> Unit = {}
 )
 
 /** The settings, in the platform's own container. `underStatusBar` as that container needs. */
@@ -96,7 +97,8 @@ fun SettingsScreen(onClose: () -> Unit, underStatusBar: Boolean = true, model: S
             tick = { model.tick(it) },
             sendDeletionCode = model::sendDeletionCode,
             deletionCode = { model.deletionCode(it) },
-            deleteAccount = model::deleteAccount
+            deleteAccount = model::deleteAccount,
+            crashReports = model::crashReports
         ),
         underStatusBar,
         back
