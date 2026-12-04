@@ -53,6 +53,7 @@ struct SettingsScreen: View {
         case .devices: DevicesPage(state: state, model: model)
         case .licences: LicencesPage(state: state, model: model)
         case .licence: LicencePage(state: state)
+        case .deleteAccount: DeleteAccountPage(state: state, model: model)
         }
     }
 }
@@ -123,6 +124,11 @@ private struct MainPage: View {
             Section {
                 Button(logOut, systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                     model.signOut()
+                }
+                Button {
+                    model.go(page: .deleteAccount)
+                } label: {
+                    deeper("Delete account")
                 }
                 FailureLine(state: state)
             } footer: {

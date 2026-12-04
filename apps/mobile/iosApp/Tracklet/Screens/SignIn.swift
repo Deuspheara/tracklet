@@ -85,6 +85,11 @@ private struct WelcomePage: View {
             AppMark(size: 128)
             Text("Welcome to").foregroundStyle(.secondary).padding(.top, 24)
             Text("Tracklet").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+            // What happened before sign-in, such as the account being deleted.
+            if let notice = state.notice {
+                Text(notice).font(.subheadline).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center).padding(.top, 16)
+            }
             Problem(state: state)
         } footer: {
             MainButton(title: "Get started", busy: state.busy) { model.on(event: SignInEventContinue.shared) }

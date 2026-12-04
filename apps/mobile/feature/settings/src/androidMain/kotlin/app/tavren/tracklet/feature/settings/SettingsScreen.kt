@@ -53,7 +53,12 @@ internal data class SettingsActions(
     val browse: (String) -> Unit = {},
     val licencesRead: (String) -> Unit = {},
     val read: (ShippedLibrary) -> Unit = {},
-    val signOut: () -> Unit = {}
+    val signOut: () -> Unit = {},
+    val loadDeletion: () -> Unit = {},
+    val tick: (String) -> Unit = {},
+    val sendDeletionCode: () -> Unit = {},
+    val deletionCode: (String) -> Unit = {},
+    val deleteAccount: () -> Unit = {}
 )
 
 /** The settings, in the platform's own container. `underStatusBar` as that container needs. */
@@ -86,7 +91,12 @@ fun SettingsScreen(onClose: () -> Unit, underStatusBar: Boolean = true, model: S
             browse = browser::openUri,
             licencesRead = model::licencesRead,
             read = model::read,
-            signOut = model::signOut
+            signOut = model::signOut,
+            loadDeletion = { model.loadDeletion() },
+            tick = { model.tick(it) },
+            sendDeletionCode = model::sendDeletionCode,
+            deletionCode = { model.deletionCode(it) },
+            deleteAccount = model::deleteAccount
         ),
         underStatusBar,
         back
@@ -116,6 +126,7 @@ internal fun SettingsContent(
                         SettingsPage.Devices -> DevicesPage(state, actions)
                         SettingsPage.Licences -> LicencesPage(state, actions)
                         SettingsPage.Licence -> LicencePage(state)
+                        SettingsPage.DeleteAccount -> DeletePage(state, actions)
                     }
                 }
             }

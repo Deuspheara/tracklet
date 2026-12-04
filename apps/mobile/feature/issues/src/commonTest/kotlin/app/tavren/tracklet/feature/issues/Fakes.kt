@@ -223,6 +223,8 @@ internal class FakeSession : SessionRepository {
     override fun forgetPending() = error("not used")
     override suspend fun devSignIn(server: String, email: String) = error("not used")
     override suspend fun signOut() = error("not used")
+    override suspend fun forgetDeleted() = error("not used")
+    override fun farewell(): String? = null
     override fun expired() = error("not used")
 }
 

@@ -6,6 +6,8 @@ import app.tavren.tracklet.database.LocalStore
 import app.tavren.tracklet.database.LocalStores
 import app.tavren.tracklet.database.refreshedOrder
 import app.tavren.tracklet.model.Account
+import app.tavren.tracklet.model.DeletionAnswer
+import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.Description
 import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.Diagram
@@ -347,7 +349,7 @@ internal class FakeApi : TrackletApi {
         answer("describe $issueId $base")
         return Description(lines, "$base+1")
     }
-    override suspend fun signOut() = Unit
+    override suspend fun signOut() = answer("sign out")
     override suspend fun devices(): List<Device> = error("not used")
     override suspend fun setArchived(workspace: String, issueId: String, archived: Boolean, key: String) {
         answer("archive $issueId $archived")
@@ -413,6 +415,9 @@ internal class FakeApi : TrackletApi {
         return Diagram(1f, 1f, emptyList(), emptyList())
     }
     override suspend fun signOutDevice(id: String) = error("not used")
+    override suspend fun accountDeletion(): DeletionPreview = error("not used")
+    override suspend fun requestDeletionCode() = error("not used")
+    override suspend fun deleteAccount(code: String, workspaces: List<String>): DeletionAnswer = error("not used")
     override suspend fun signInOptions(): SignInOptions = error("not used")
     override suspend fun linkOwner(token: String): String = error("not used")
     override suspend fun followLink(token: String): Session = error("not used")

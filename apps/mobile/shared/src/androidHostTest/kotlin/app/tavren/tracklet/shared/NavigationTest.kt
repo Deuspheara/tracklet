@@ -119,5 +119,7 @@ private object SignedOut : SessionRepository {
     override suspend fun devSignIn(server: String, email: String) = Unit
     override fun forgetPending() = Unit
     override suspend fun signOut() = Unit
+    override suspend fun forgetDeleted() = Unit
+    override fun farewell(): String? = null
     override fun expired() = Unit
 }

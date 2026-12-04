@@ -10,8 +10,13 @@ import app.tavren.tracklet.data.SettingsRepository
 import app.tavren.tracklet.data.Sync
 import app.tavren.tracklet.model.Account
 import app.tavren.tracklet.model.AppInfo
+import app.tavren.tracklet.model.DeletionAnswer
+import app.tavren.tracklet.model.DeletionPreview
+import app.tavren.tracklet.model.DeletionRefusal
 import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.Failure
+import app.tavren.tracklet.model.Fate
+import app.tavren.tracklet.model.Goes
 import app.tavren.tracklet.model.MailPrefs
 import app.tavren.tracklet.model.NoticeKind
 import app.tavren.tracklet.model.PushPrefs
@@ -20,11 +25,14 @@ import app.tavren.tracklet.model.SignInOptions
 import app.tavren.tracklet.model.ThemeChoice
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.model.Vault
+import app.tavren.tracklet.model.WorkspaceFate
 import app.tavren.tracklet.model.WorkspaceRef
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -47,10 +55,17 @@ private class FakeSession : SessionRepository {
     override val updateRequired = MutableStateFlow(false)
     override val server = "https://server.test"
     var signedOut = false
+    var forgotten = false
 
     override suspend fun signOut() {
         signedOut = true
     }
+
+    override suspend fun forgetDeleted() {
+        forgotten = true
+    }
+
+    override fun farewell(): String? = null
 
     override fun pending(): PendingSignIn? = null
     override suspend fun restore() = error("not used")
@@ -87,7 +102,38 @@ private class FakeSettings : SettingsRepository {
         failure?.let { throw TrackletException(it) }
         ended += id
     }
+
+    var preview = deletable()
+    var codes = 0
+    var deleted: Pair<String, List<String>>? = null
+    var answer: DeletionAnswer = DeletionAnswer.Deleted
+
+    override suspend fun deletionPreview(): DeletionPreview {
+        failure?.let { throw TrackletException(it) }
+        return preview
+    }
+
+    override suspend fun requestDeletionCode() {
+        failure?.let { throw TrackletException(it) }
+        codes++
+    }
+
+    override suspend fun deleteAccount(code: String, workspaces: List<String>): DeletionAnswer {
+        failure?.let { throw TrackletException(it) }
+        deleted = code to workspaces
+        return answer
+    }
 }
+
+private fun fate(id: String, fate: Fate, others: Long = 2) = WorkspaceFate(id, "Space $id", id, fate, others, 3)
+
+internal fun deletable(vararg spaces: WorkspaceFate, supported: Boolean = true) = DeletionPreview(
+    email = "ada@demo.test",
+    workspaces = listOf(fate("w", Fate.Leave)) + spaces,
+    goes = Goes(sessions = 2, devices = 1, apiKeys = 0, connectedApps = 0),
+    deletedName = "Deleted user",
+    workspaceDeletionSupported = supported
+)
 
 private class FakePush : PushRepository {
     override val status = MutableStateFlow(PushStatus.On)
@@ -185,6 +231,115 @@ class SettingsViewModelTest {
 
         assertEquals(listOf(phone, laptop), model.state.value.devices)
         assertEquals(Failure.Unreachable, model.state.value.failure)
+    }
+
+    @Test
+    fun aMemberSeesWhatGoesAndDeletesWithTheMailedCode() = runTest {
+        val model = watching()
+
+        model.go(SettingsPage.DeleteAccount)
+        val asked = model.state.value.deletion
+        assertEquals("Deleted user", asked.preview?.deletedName)
+        assertTrue(asked.canSendCode)
+        assertTrue("1 phone registered for notifications" in DeletionWords.goes(checkNotNull(asked.preview)))
+
+        model.sendDeletionCode()
+        assertEquals(1, settings.codes)
+        model.deletionCode("12 34-5x6789")
+        assertEquals("123456", model.state.value.deletion.code)
+
+        model.deleteAccount()
+
+        assertEquals("123456" to emptyList(), settings.deleted)
+        assertTrue(session.forgotten)
+    }
+
+    @Test
+    fun anOnlyOwnerIsSentToHandOverAndNoCodeIsMailed() = runTest {
+        settings.preview = deletable(fate("t", Fate.HandoverNeeded, others = 1))
+        val model = watching()
+
+        model.go(SettingsPage.DeleteAccount)
+        model.sendDeletionCode()
+
+        val deletion = model.state.value.deletion
+        assertTrue(deletion.blocked)
+        assertEquals(0, settings.codes)
+        val team = deletion.preview!!.handovers.single()
+        assertEquals(
+            "https://server.test/app/t/settings/members",
+            DeletionWords.membersAddress(model.state.value.signed.server, team)
+        )
+        assertEquals(
+            "You are the only owner of Space t, which has 1 other member. Make one of them owner, then come back here.",
+            DeletionWords.handover(team)
+        )
+    }
+
+    @Test
+    fun aLoneWorkspaceTheServerCannotDeleteYetKeepsTheAccount() = runTest {
+        settings.preview = deletable(fate("s", Fate.DeletedWithYou, others = 0), supported = false)
+        val model = watching()
+
+        model.go(SettingsPage.DeleteAccount)
+        model.tick("s")
+        model.sendDeletionCode()
+
+        assertTrue(model.state.value.deletion.blocked)
+        assertTrue(model.state.value.deletion.preview!!.loneUnsupported)
+        assertEquals(0, settings.codes)
+    }
+
+    @Test
+    fun aLoneWorkspaceGoesOnlyOnceTicked() = runTest {
+        settings.preview = deletable(fate("s", Fate.DeletedWithYou, others = 0))
+        val model = watching()
+        model.go(SettingsPage.DeleteAccount)
+
+        model.sendDeletionCode()
+        assertEquals(0, settings.codes)
+
+        model.tick("s")
+        model.sendDeletionCode()
+        model.deletionCode("654321")
+        model.deleteAccount()
+
+        assertEquals("654321" to listOf("s"), settings.deleted)
+    }
+
+    @Test
+    fun aRefusalShowsWhatHoldsNowAndKeepsTheCode() = runTest {
+        val model = watching()
+        model.go(SettingsPage.DeleteAccount)
+        model.sendDeletionCode()
+        model.deletionCode("123456")
+        val now = deletable(fate("s", Fate.DeletedWithYou, others = 0))
+        settings.answer = DeletionAnswer.Refused(DeletionRefusal.PreviewChanged, now)
+
+        model.deleteAccount()
+
+        val deletion = model.state.value.deletion
+        assertEquals(DeletionRefusal.PreviewChanged, deletion.refusal)
+        assertEquals(now, deletion.preview)
+        assertEquals("123456", deletion.code)
+        assertFalse(deletion.canDelete)
+        assertFalse(deletion.busy)
+        assertFalse(session.forgotten)
+    }
+
+    @Test
+    fun aWrongCodeIsSaidAndNothingIsForgotten() = runTest {
+        val model = watching()
+        model.go(SettingsPage.DeleteAccount)
+        model.sendDeletionCode()
+        model.deletionCode("000000")
+        settings.failure = Failure.Refused("that code is wrong or has expired")
+
+        model.deleteAccount()
+
+        assertEquals(Failure.Refused("that code is wrong or has expired"), model.state.value.failure)
+        assertFalse(model.state.value.deletion.busy)
+        assertFalse(session.forgotten)
     }
 
     @Test

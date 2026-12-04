@@ -4,11 +4,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import app.tavren.tracklet.designsystem.LocalWallClock
 import app.tavren.tracklet.designsystem.TrackletTheme
 import app.tavren.tracklet.model.Failure
+import app.tavren.tracklet.model.Fate
 import app.tavren.tracklet.model.MailPrefs
 import app.tavren.tracklet.model.PushPrefs
 import app.tavren.tracklet.model.PushStatus
 import app.tavren.tracklet.model.ShippedLibrary
 import app.tavren.tracklet.model.ShippedLicences
+import app.tavren.tracklet.model.WorkspaceFate
 import app.tavren.tracklet.model.WorkspaceRef
 import app.tavren.tracklet.presentation.WallClock
 import app.tavren.tracklet.testing.LargeText
@@ -96,6 +98,36 @@ class SettingsScreenshotTest : ScreenshotSuite() {
             "SQLite is in the public domain."
         )
     )
+
+    private val team = WorkspaceFate("t", "Studio", "studio", Fate.HandoverNeeded, 2, 0)
+    private val solo = WorkspaceFate("s", "Side project", "side", Fate.DeletedWithYou, 0, 4)
+
+    private fun deleting(deletion: Deletion, failure: Failure? = null) =
+        main.copy(page = SettingsPage.DeleteAccount, deletion = deletion, failure = failure)
+
+    @Test
+    fun deleteAccount() = capture("delete", deleting(Deletion(deletable())))
+
+    @Test
+    fun deleteAccountHandover() = capture("delete-handover", deleting(Deletion(deletable(team))))
+
+    @Test
+    fun deleteAccountLoneUnsupported() = capture(
+        "delete-lone-unsupported",
+        deleting(Deletion(deletable(solo, supported = false)))
+    )
+
+    @Test
+    fun deleteAccountCode() = capture(
+        "delete-code",
+        deleting(
+            Deletion(deletable(solo), ticked = setOf("s"), codeSent = true, code = "1234"),
+            Failure.Refused("that code is wrong or has expired")
+        )
+    )
+
+    @Test
+    fun deleteAccountDark() = capture("delete-dark", deleting(Deletion(deletable(solo))), dark = true)
 
     @Test
     fun display() = capture("display", main.copy(picker = SettingsPicker.Display))
