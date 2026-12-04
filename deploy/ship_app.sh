@@ -5,12 +5,26 @@
 # The files go to ~/tracklet-web. The page replaces the old one last, so a visitor never gets a
 # page whose files are not there yet. What was there before is kept in ~/tracklet-web-rollback/,
 # and scripts of builds older than a week are removed.
+# With ~/.tracklet/sentry.env (SENTRY_AUTH_TOKEN, SENTRY_ORG), the build uploads its source maps to
+# Sentry and deletes them (README.md, "Error reports of the browser app").
 set -euo pipefail
-[ $# -ge 1 ] || { sed -n '2,7p' "$0" >&2; exit 1; }
+[ $# -ge 1 ] || { sed -n '2,9p' "$0" >&2; exit 1; }
 cd "$(dirname "$0")/.."
 host=$1
 shift
+sentry_env="$HOME/.tracklet/sentry.env"
+if [ -f "$sentry_env" ]; then
+  set -a
+  # shellcheck source=/dev/null
+  . "$sentry_env"
+  set +a
+fi
 (cd apps/web && bun install --frozen-lockfile && bun run build:server)
+# Source maps are uploaded, never served.
+if [ -n "$(find apps/web/dist -name '*.map' -print -quit)" ]; then
+  echo "ship_app: source maps are left in apps/web/dist; not shipping" >&2
+  exit 1
+fi
 COPYFILE_DISABLE=1 tar -C apps/web/dist -cf - . |
   ssh "$@" "$host" "set -e
     new=\$(mktemp -d ~/tracklet-web.new.XXXXXX)

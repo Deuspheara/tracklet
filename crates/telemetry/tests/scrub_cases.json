@@ -1,0 +1,1047 @@
+{
+  "about": "What every Tracklet reporter's before_send does to an event (docs/sentry.md, \"What leaves a device\"). Each case gives an event as Sentry's JSON and the event the filter must return. Read by the Rust filter's tests and by apps/web/src/features/error-reporting/scrub.test.ts.",
+  "cases": [
+    {
+      "name": "an event with nothing to remove comes out unchanged",
+      "event": {
+        "message": "sync stopped",
+        "level": "error",
+        "platform": "rust",
+        "release": "tracklet-server@0.2.0-beta.2+1796400000",
+        "environment": "production",
+        "tags": {
+          "commit": "f8da4873c9a7",
+          "surface": "server"
+        },
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "connection reset by peer"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "message": "sync stopped",
+        "level": "error",
+        "platform": "rust",
+        "release": "tracklet-server@0.2.0-beta.2+1796400000",
+        "environment": "production",
+        "tags": {
+          "commit": "f8da4873c9a7",
+          "surface": "server"
+        },
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "connection reset by peer"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an email in an exception value",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "no account for ann@example.com"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "no account for [email]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an email in the message",
+      "event": {
+        "message": "mail to ann.lee+test@example.co.uk bounced"
+      },
+      "expected": {
+        "message": "mail to [email] bounced"
+      }
+    },
+    {
+      "name": "the formatted log entry and its parameters",
+      "event": {
+        "logentry": {
+          "message": "no account for %s",
+          "formatted": "no account for ann@example.com",
+          "params": [
+            "ann@example.com",
+            3
+          ]
+        }
+      },
+      "expected": {
+        "logentry": {
+          "message": "no account for %s",
+          "formatted": "no account for [email]",
+          "params": [
+            "[email]",
+            3
+          ]
+        }
+      }
+    },
+    {
+      "name": "the values of tags",
+      "event": {
+        "tags": {
+          "who": "ann@example.com",
+          "route": "/api/web/session"
+        }
+      },
+      "expected": {
+        "tags": {
+          "who": "[email]",
+          "route": "/api/web/session"
+        }
+      }
+    },
+    {
+      "name": "a bearer token",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "header was Bearer abc.DEF-123_x then"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "header was Bearer [token] then"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a basic credential",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "authorization: Basic YWxhZGRpbjpvcGVu"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "authorization: Basic [token]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a Tracklet secret",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "token tl_0123456789abcdefGHIJ refused"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "token [token] refused"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a Tracklet secret with a longer prefix",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "tlwh_abcdefghijklmnopqrst and tlrf_ABCDEFGHIJKLMNOPQRST"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "[token] and [token]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a JSON web token",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "expired: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "expired: [token]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "32 hex characters",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "key 0123456789abcdef0123456789abcdef wrong"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "key [secret] wrong"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "base64 of 32 characters or more",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "blob dGhpcyBpcyBhIHNlY3JldCBibG9iIG9mIGRhdGE= here"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "blob [secret] here"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "another Tracklet prefix's token",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "pat_Xy3kP9qL2mN8vB4tR7wE1zA6sD0fG5hJ2kL9 revoked"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "[token] revoked"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a short hash stays",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "built from f8da4873c9a7"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "built from f8da4873c9a7"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a long name without digits stays",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "useWorkspaceSubscriptionsProviderContext failed"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "useWorkspaceSubscriptionsProviderContext failed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a path stays",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "at /app/assets/index-BNfH38jT.js:1:2345"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "at /app/assets/index-BNfH38jT.js:1:2345"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the query and fragment of a URL",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "GET https://tracklet.example/app/sign-in?next=/acme&code=1#link=abc failed"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "GET https://tracklet.example/app/sign-in?[query] failed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a fragment alone",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "at https://tracklet.example/app/#token=xyz"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "at https://tracklet.example/app/?[query]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a URL without a query stays",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "https://tracklet.example/api/web/session"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "https://tracklet.example/api/web/session"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "double quotes",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "Invalid content for node paragraph: \"Salary review for Ann\""
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "Invalid content for node paragraph: \"[text]\""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "quoted keys and values",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "{\"title\":\"Layoffs list\",\"n\":3}"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "{\"[text]\":\"[text]\",\"[text]\":3}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "single quotes not part of a word",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "Cannot read properties of undefined (reading 'title')"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "Cannot read properties of undefined (reading '[text]')"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "apostrophes stay",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "can't render: doesn't exist"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "can't render: doesn't exist"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "curly quotes and guillemets",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "title “Plan B” or «Plan C»"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "title “[text]” or «[text]»"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "backticks stay",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "missing field `issue` at line 1"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "missing field `issue` at line 1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "an email inside quotes",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "member \"ann@example.com\" left"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "member \"[text]\" left"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "empty quotes stay",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "expected \"\" here"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "expected \"\" here"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "request, user, extra, breadcrumbs and server name are removed",
+      "event": {
+        "message": "boom",
+        "request": {
+          "url": "https://tracklet.example/app/acme",
+          "headers": {
+            "Cookie": "tl_session=x"
+          }
+        },
+        "user": {
+          "id": "u1",
+          "email": "ann@example.com",
+          "ip_address": "203.0.113.7"
+        },
+        "extra": {
+          "draft": "Layoffs list"
+        },
+        "breadcrumbs": {
+          "values": [
+            {
+              "message": "clicked Salary review"
+            }
+          ]
+        },
+        "server_name": "Anns-MacBook-Pro"
+      },
+      "expected": {
+        "message": "boom"
+      }
+    },
+    {
+      "name": "contexts keep os, runtime, device without its name, and app",
+      "event": {
+        "contexts": {
+          "os": {
+            "name": "macOS",
+            "version": "26.1"
+          },
+          "runtime": {
+            "name": "rustc",
+            "version": "1.92.0"
+          },
+          "device": {
+            "name": "Ann's MacBook Pro",
+            "model": "Mac16,1",
+            "arch": "arm64"
+          },
+          "app": {
+            "app_version": "0.2.0"
+          },
+          "state": {
+            "title": "Salary review"
+          },
+          "trace": {
+            "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "span_id": "00f067aa0ba902b7"
+          }
+        }
+      },
+      "expected": {
+        "contexts": {
+          "os": {
+            "name": "macOS",
+            "version": "26.1"
+          },
+          "runtime": {
+            "name": "rustc",
+            "version": "1.92.0"
+          },
+          "device": {
+            "model": "Mac16,1",
+            "arch": "arm64"
+          },
+          "app": {
+            "app_version": "0.2.0"
+          }
+        }
+      }
+    },
+    {
+      "name": "a UUID stays",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "issue 0b6e3c1a-5d2f-4c8e-9a71-3f2d4e5b6c7d not found"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "issue 0b6e3c1a-5d2f-4c8e-9a71-3f2d4e5b6c7d not found"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a UUID in a path stays, a secret beside it does not",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "/w/0b6e3c1a-5d2f-4c8e-9a71-3f2d4e5b6c7d/a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "/w/0b6e3c1a-5d2f-4c8e-9a71-3f2d4e5b6c7d/[secret]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "curly single quotes",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "no view ‘Ann’s salaries’ here"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "no view ‘[text]’ here"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a curly apostrophe stays",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "it doesn’t exist"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "it doesn’t exist"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "agent and invitation tokens",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "agt_Q2w3E4r5T6y7U8i9O0pA and inv_a1B2c3D4e5F6g7H8i9J0"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "[token] and [token]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a token with - and _",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "tlr_ab-cd_ef-gh_ij-kl_mn-op_qr refused"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "[token] refused"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a name=value secret",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "refused password=hunter2 and api_key=x1"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "refused password=[token] and api_key=[token]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the credentials of a URL",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "connect postgres://tracklet:s3cret@db:5432/tracklet failed"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "connect postgres://[secret]@db:5432/tracklet failed"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "IP addresses",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "from 203.0.113.7 and 2001:db8:85a3:0:0:8a2e:370:7334"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "from [ip] and [ip]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the key of a Postgres error",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "duplicate key value violates unique constraint: Key (email)=(ann@example.com) already exists"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "duplicate key value violates unique constraint: Key (email)=([text]) already exists"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "provider tokens",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "ghp_aB3dE5fG7hJ9kL1mN3pQ5 and glpat-EXAMPLE0example0 and sk-ant-api03-aB1cD2eF3gH4iJ5kL6"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "[token] and [token] and [token]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "mail, Slack and GitHub connection tokens",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "ml_A1b2C3d4E5f6G7h8I9j0, slk_Z9y8X7w6V5u4T3s2R1q0 and ghc_M1n2B3v4C5x6Z7l8K9j0 expired"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "[token], [token] and [token] expired"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "more provider tokens",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "gho_aB3dE5fG7hJ9kL1mN3pQ5, xoxb-1234567890-abcdefgh and sntrys_eyJpYXQiOjE3MDAwMDAwMDB9abc refused"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "[token], [token] and [token] refused"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "several name=value secrets",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "refused token=abc, secret=s3, key=k1; code=481927 signature=deadbeef"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "refused token=[token], secret=[token], key=[token]; code=[token] signature=[token]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "base64 with - and _",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "nonce aGVsbG8td29ybGQ_Zm9vYmFy-YmF6cXV4MTIzNDU2 used"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "nonce [secret] used"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

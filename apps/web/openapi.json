@@ -590,6 +590,23 @@
         }
       }
     },
+    "/api/web/error-reporting": {
+      "get": {
+        "summary": "Where the page reports its errors, if anywhere.",
+        "operationId": "errorReporting",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorReporting"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/web/oauth/requests/{request}": {
       "get": {
         "summary": "What an app that is connecting asks for, and where it may be connected.",
@@ -5287,6 +5304,25 @@
         "properties": {
           "error": {
             "type": "string"
+          }
+        }
+      },
+      "ErrorReporting": {
+        "type": "object",
+        "required": [
+          "environment"
+        ],
+        "properties": {
+          "dsn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The Sentry DSN to report to; absent: report nothing."
+          },
+          "environment": {
+            "type": "string",
+            "description": "The environment reports are filed under (`production` on the production server)."
           }
         }
       },

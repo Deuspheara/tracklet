@@ -139,7 +139,7 @@ impl FromRequestParts<AppState> for WebAuth {
 }
 
 /// Proof that a writing request was made by the app's own page.
-struct FromApp;
+pub(super) struct FromApp;
 
 impl FromRequestParts<AppState> for FromApp {
     type Rejection = ApiError;

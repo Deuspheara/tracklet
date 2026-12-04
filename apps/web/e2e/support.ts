@@ -3,16 +3,23 @@ import { test as base, expect, type Page, type Request } from "@playwright/test"
 export const OWNER = "ada0@demo.test";
 export const SLUG = "demo";
 
-/** Every test fails on an error the page logs or throws. */
-export const test = base.extend<{ clean: undefined }>({
+/**
+ * Every test fails on an error the page logs or throws, except those it says it causes itself
+ * (`test.use({ expectedErrors: [/.../] })`).
+ */
+export const test = base.extend<{ clean: undefined; expectedErrors: RegExp[] }>({
+  expectedErrors: [[], { option: true }],
   clean: [
-    async ({ page }, use) => {
+    async ({ page, expectedErrors }, use) => {
       const problems: string[] = [];
-      page.on("pageerror", (error) => problems.push(error.message));
+      const note = (text: string) => {
+        if (!expectedErrors.some((expected) => expected.test(text))) problems.push(text);
+      };
+      page.on("pageerror", (error) => note(error.message));
       page.on("console", (message) => {
         // The browser logs refused requests by itself; the tests that expect them check the page.
         if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) {
-          problems.push(message.text());
+          note(message.text());
         }
       });
       await use(undefined);
