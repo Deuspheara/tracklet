@@ -550,4 +550,9 @@ async fn the_public_pages_are_published_once_someone_can_be_written_to(pool: PgP
     let (_, policy) = read(&named, "/privacy").await;
     assert!(policy.contains("Ada &lt;&amp; Sons&gt;"), "{policy}");
     assert!(policy.contains("deleted after 9 days"), "{policy}");
+    assert!(
+        policy.contains("unless you turn off \u{201c}Send crash reports\u{201d}")
+            && policy.contains("This server is not involved."),
+        "{policy}"
+    );
 }

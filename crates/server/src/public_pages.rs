@@ -17,7 +17,7 @@ use base64::Engine as _;
 use sha2::{Digest, Sha256};
 
 /// When the wording below last changed.
-const UPDATED: &str = "3 December 2026";
+const UPDATED: &str = "4 December 2026";
 /// How long the log of changes keeps what it recorded.
 // PLACEHOLDER (TRK-172): the period is the operator's to set (Quentin). Until then the page says
 // only that it is shortened, as before; put the number of days here when it is decided.
@@ -140,6 +140,11 @@ built with notifications includes Firebase Messaging, which registers the instal
 Google.</li>\
 <li>A workspace's administrators may connect it to other services (such as GitHub or a web \
 address of theirs), which then receive what the connection sends.</li>{sent}</ul>\
+<h2>Crash reports from the phone apps</h2><p>The official iPhone and Android apps send crash \
+reports to Tracklet's makers through Sentry, unless you turn off \u{201c}Send crash reports\u{201d} \
+in the app's settings. A report says what failed in the app and on which kind of phone and system; \
+email addresses, links, keys and quoted text are removed first, and it is not linked to your \
+account. This server is not involved.</p>\
 <h2>On your device</h2><p>The apps keep a copy of what you have opened so that they work without a \
 network. Signing out removes it. The phone apps use the camera or your photos only when you choose \
 to attach one.</p>\
