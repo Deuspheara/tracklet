@@ -75,6 +75,11 @@ names ([Mac release](mac-release.md), "Settings"). To export it yourself instead
 | `SPARKLE_PRIVATE_KEY` | Signs updates: installed apps accept no other key |
 | `ANDROID_KEYSTORE`, `ANDROID_KEYSTORE_PASSWORD` | The upload key |
 | `ANDROID_GOOGLE_SERVICES` | Optional: push notifications |
+| `SENTRY_AUTH_TOKEN` | Optional: records each release in Sentry ([Sentry](sentry.md)) |
+| `SENTRY_DSN_DESKTOP`, `SENTRY_DSN_IOS`, `SENTRY_DSN_ANDROID` | Optional: where the official apps report errors |
+
+The Sentry values are stored with `scripts/ci_secrets.sh sentry`. Without them a release is
+built and published all the same.
 
 Files are stored as base64. The team that must have signed is `TRACKLET_TEAM_ID` in
 `release.yml`.

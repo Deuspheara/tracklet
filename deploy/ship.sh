@@ -10,6 +10,8 @@ cd "$(dirname "$0")/.."
 host=$1
 shift
 version=$(git rev-parse --short=12 HEAD)
+# The commit's time: Sentry releases are numbered by it (docs/sentry.md).
+build=$(git log -1 --format=%ct HEAD)
 # Everything but .env, the backups (which belong to root) and the vault keys is replaced, so files deleted here do
 # not linger there. The archive is received whole before anything is removed.
 git archive --format=tar HEAD | gzip |
@@ -22,5 +24,6 @@ git archive --format=tar HEAD | gzip |
     find ~/tracklet/deploy -mindepth 1 -maxdepth 1 ! -name .env ! -name backups ! -name secrets -exec rm -rf {} +
     tar -xzf \"\$archive\" -C ~/tracklet
     echo $version >~/tracklet/deploy/VERSION
+    echo $build >~/tracklet/deploy/BUILD
     rm \"\$archive\""
 echo "version $version is in ~/tracklet on $host"

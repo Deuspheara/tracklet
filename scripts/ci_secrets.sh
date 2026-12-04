@@ -12,11 +12,12 @@
 #                                                 unless a file is given
 #   scripts/ci_secrets.sh android                 the upload key (and google-services.json)
 #   scripts/ci_secrets.sh ios <AuthKey_ID.p8>     the App Store Connect key, and turns iOS on
+#   scripts/ci_secrets.sh sentry                  the Sentry organisation token and the apps' DSNs
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 die() { echo "ci_secrets: $*" >&2; exit 1; }
-usage() { sed -n '2,14p' "$0" >&2; exit 2; }
+usage() { sed -n '2,15p' "$0" >&2; exit 2; }
 command -v gh >/dev/null || die "install the GitHub command line (gh) and sign in"
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 
@@ -130,6 +131,28 @@ android() {
   echo "Android: done"
 }
 
+# Typed without echo; an empty answer leaves what is stored as it is.
+ask_hidden() { local answer; read -r -s -p "$1: " answer; echo >&2; printf %s "$answer"; }
+
+# docs/sentry.md: the organisation token records releases (and, later, uploads debug files and
+# source maps); each app's DSN is built into the official apps only.
+sentry() {
+  protected
+  local token dsn surface
+  token=$(ask_hidden "Sentry organisation token (Settings, Developer Settings, Organization Tokens; empty: keep)")
+  if [ -n "$token" ]; then
+    printf %s "$token" | secret SENTRY_AUTH_TOKEN
+  fi
+  for surface in desktop ios android; do
+    dsn=$(ask_hidden "DSN of tracklet-$surface (Project Settings, Client Keys; empty: keep)")
+    if [ -n "$dsn" ]; then
+      case $dsn in https://*@*) ;; *) die "that is not a DSN (https://<key>@<host>/<project>)" ;; esac
+      printf %s "$dsn" | secret "SENTRY_DSN_$(printf %s "$surface" | tr '[:lower:]' '[:upper:]')"
+    fi
+  done
+  echo "Sentry: done"
+}
+
 ios() {
   local key=${1:?"the AuthKey_ID.p8 of an App Store Connect key that may sign and upload"}
   [ -f "$key" ] || die "no file $key"
@@ -152,5 +175,6 @@ case ${1:-} in
   mac) shift; mac "$@" ;;
   android) android ;;
   ios) shift; ios "$@" ;;
+  sentry) sentry ;;
   *) usage ;;
 esac
