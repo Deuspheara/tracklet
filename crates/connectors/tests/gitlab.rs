@@ -256,3 +256,128 @@ async fn one_signed_hook_per_project_and_connection() {
         "the tokens were revoked"
     );
 }
+
+/// GitLab with no application: only a read-only personal access token connects.
+fn token_only(fake: &FakeGitLab, vault: Arc<MemoryVault>) -> GitLab {
+    let mut settings = fake.settings("https://tracklet.example/cb", HOOKS, "server-key");
+    settings.client_id = String::new();
+    settings.client_secret = Secret::new("");
+    GitLab::new(settings, vault).unwrap()
+}
+
+#[tokio::test]
+async fn a_read_only_token_connects_reads_and_writes_nothing() {
+    let fake = FakeGitLab::start().await.unwrap();
+    let user = fake.user("ada");
+    let reported = fake.project("corp/firmware", &[]);
+    fake.reporter(reported, user);
+    fake.project("corp/secret", &[]);
+    let vault = Arc::new(MemoryVault::default());
+    let gitlab = token_only(&fake, vault.clone());
+    let registered = connectors::gitlab::registered(token_only(&fake, vault.clone()));
+    assert!(registered.configured() && registered.token.is_some());
+    assert!(
+        registered.connect.is_none() && registered.webhook.is_none(),
+        "no OAuth or hooks without an application"
+    );
+
+    let token = fake.personal_token(user, &["read_api"], Some("2099-03-04"));
+    let done = gitlab
+        .connect_with_token(&format!(" {token}\n"))
+        .await
+        .unwrap();
+    let host = fake.url.trim_start_matches("http://").to_string();
+    assert_eq!(done.connection.external_id, format!("{host}:{user}"));
+    assert_eq!(done.account, "ada");
+    let tokens = done.tokens.expect("the token, for the vault");
+    assert_eq!(tokens.access.expose(), token);
+    assert!(tokens.refresh.is_none());
+    assert_eq!(
+        tokens.expires_at_ms,
+        Some(4_076_352_000_000),
+        "end of 2099-03-04 UTC"
+    );
+    vault.rows.lock().insert(
+        LOCAL.into(),
+        Held {
+            tokens,
+            generation: 1,
+        },
+    );
+    let c = done.connection.local(LOCAL);
+
+    // A Reporter's projects are read; hooks are not added.
+    let streams = gitlab.streams(&c).await.unwrap();
+    assert_eq!(streams, vec![Stream("corp/firmware".into())]);
+    fake.put_mr(reported, MergeRequest::open(12, "ENG-1 fix", "eng-1-fix"));
+    let page = gitlab
+        .changes(&c, &streams[0], &Cursor::default())
+        .await
+        .unwrap();
+    assert_eq!(page.items.len(), 1);
+    assert_eq!(gitlab.item(&c, &streams[0], 12).await.unwrap()["iid"], 12);
+    gitlab.watch(&c, &streams).await.unwrap();
+    assert!(fake.hooks(reported).is_empty());
+    gitlab.disconnect(&c).await.unwrap();
+    assert_eq!(
+        fake.writes(),
+        Vec::<String>::new(),
+        "nothing written at GitLab"
+    );
+    assert_eq!(vault.refreshes.load(Ordering::SeqCst), 0);
+
+    // Revoked at GitLab: the connection ends at once, with nothing to refresh.
+    fake.revoke_personal(&token);
+    assert!(matches!(
+        gitlab.streams(&c).await,
+        Err(ConnectorError::Revoked)
+    ));
+    assert_eq!(vault.refreshes.load(Ordering::SeqCst), 0);
+    assert_eq!(fake.writes(), Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn only_a_working_read_only_personal_token_connects() {
+    let fake = FakeGitLab::start().await.unwrap();
+    let user = fake.user("ada");
+    let gitlab = token_only(&fake, Arc::new(MemoryVault::default()));
+    let refused = async |token: &str| match gitlab.connect_with_token(token).await {
+        Err(ConnectorError::Refused(why)) => why,
+        other => panic!("{token}: {:?}", other.map(|c| c.account)),
+    };
+    let writer = fake.personal_token(user, &["api"], Some("2099-01-01"));
+    assert!(refused(&writer).await.contains("more than read (api)"));
+    let mixed = fake.personal_token(user, &["read_api", "write_repository"], None);
+    assert!(refused(&mixed).await.contains("write_repository"));
+    let narrow = fake.personal_token(user, &["read_user"], None);
+    assert!(refused(&narrow).await.contains("read_api"));
+    let old = fake.personal_token(user, &["read_api"], Some("2001-01-01"));
+    assert!(refused(&old).await.contains("expired"));
+    let gone = fake.personal_token(user, &["read_api"], None);
+    fake.revoke_personal(&gone);
+    assert!(refused(&gone).await.contains("did not accept"));
+    assert!(refused("glpat-unknown").await.contains("did not accept"));
+    assert!(refused("").await.contains("not a GitLab access token"));
+    assert!(
+        refused("two words")
+            .await
+            .contains("not a GitLab access token")
+    );
+    // An OAuth token is not a personal one.
+    let s = connected().await;
+    let oauth = s.vault.rows.lock()[LOCAL]
+        .tokens
+        .access
+        .expose()
+        .to_string();
+    let other = GitLab::new(
+        s.fake.settings("https://tracklet.example/cb", HOOKS, "k"),
+        Arc::new(MemoryVault::default()),
+    )
+    .unwrap();
+    assert!(matches!(
+        other.connect_with_token(&oauth).await,
+        Err(ConnectorError::Refused(_))
+    ));
+    assert_eq!(fake.writes(), Vec::<String>::new());
+}

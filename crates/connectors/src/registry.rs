@@ -4,7 +4,9 @@
 //!
 //! Owns: `Registered`.
 //! Not allowed: deciding what is done with what a connector reads (the server's appliers).
-use crate::{Ability, Connect, ConnectorGateway, Description, SyncSource, Webhook, Write};
+use crate::{
+    Ability, Connect, ConnectorGateway, Description, SyncSource, TokenConnect, Webhook, Write,
+};
 use std::sync::Arc;
 
 #[derive(Clone)]
@@ -14,6 +16,8 @@ pub struct Registered {
     pub sync: Option<Arc<dyn SyncSource>>,
     pub webhook: Option<Arc<dyn Webhook>>,
     pub write: Option<Arc<dyn Write>>,
+    /// Connecting with a token handed over, where the connector takes one.
+    pub token: Option<Arc<dyn TokenConnect>>,
 }
 
 impl Registered {
@@ -26,6 +30,7 @@ impl Registered {
             sync: None,
             webhook: None,
             write: None,
+            token: None,
         }
     }
 
@@ -37,6 +42,7 @@ impl Registered {
             sync: Some(gateway.clone()),
             webhook: Some(gateway.clone()),
             write: Some(gateway),
+            token: None,
         }
     }
 
@@ -44,9 +50,10 @@ impl Registered {
         self.description.id.name()
     }
 
-    /// Whether this server can connect it: it was given what it needs.
+    /// Whether this server can connect it: it was given what it needs, to sign in or to take a
+    /// token.
     pub fn configured(&self) -> bool {
-        self.connect.is_some()
+        self.connect.is_some() || self.token.is_some()
     }
 
     pub fn has(&self, ability: Ability) -> bool {
