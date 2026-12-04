@@ -671,7 +671,7 @@ impl Config {
             sentry_environment: var("SENTRY_ENVIRONMENT")
                 .map(|v| v.trim().to_string())
                 .unwrap_or_else(|| "production".into()),
-            error_reports: telemetry::errors::Settings::read(&var),
+            error_reports: telemetry::errors::Settings::read(var),
             import_allow_private: flag(var("IMPORT_ALLOW_PRIVATE")),
             temporal: var("TEMPORAL_ADDRESS").map(|address| TemporalConfig {
                 address,
