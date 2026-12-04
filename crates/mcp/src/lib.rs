@@ -182,7 +182,7 @@ struct SearchParams {
     state: Option<String>,
     /// Team key or id, e.g. "ENG".
     team: Option<String>,
-    /// Only issues assigned to this user id.
+    /// Only issues assigned to this user id (see list_members).
     assignee_id: Option<String>,
     /// Maximum results (default 50, max 200).
     limit: Option<u32>,
@@ -205,6 +205,39 @@ enum NumberOrNone {
 }
 
 #[derive(Deserialize, schemars::JsonSchema, Default)]
+struct MembersParams {
+    /// "people" or "agents"; both when left out.
+    kind: Option<String>,
+    /// Only members whose name or email contains this, ignoring case.
+    name: Option<String>,
+}
+
+/// The server's `members` answer, cut down to people or agents and to a name. An answer of
+/// another shape is passed on as it is.
+fn members_matching(text: &str, agents: Option<bool>, name: Option<&str>) -> String {
+    let Ok(mut answer) = serde_json::from_str::<Value>(text) else {
+        return text.to_string();
+    };
+    let Some(members) = answer["members"].as_array_mut() else {
+        return text.to_string();
+    };
+    let name = name
+        .map(|n| n.trim().to_lowercase())
+        .filter(|n| !n.is_empty());
+    members.retain(|m| {
+        let kind_fits = agents.is_none_or(|a| m["is_agent"].as_bool() == Some(a));
+        let name_fits = name.as_ref().is_none_or(|n| {
+            ["name", "email"].iter().any(|f| {
+                m[f].as_str()
+                    .is_some_and(|v| v.to_lowercase().contains(n.as_str()))
+            })
+        });
+        kind_fits && name_fits
+    });
+    answer.to_string()
+}
+
+#[derive(Deserialize, schemars::JsonSchema, Default)]
 struct IssueRef {
     /// Issue identifier like "ENG-123" or its UUID.
     issue: String,
@@ -220,8 +253,9 @@ struct CreateParams {
     priority: Option<i64>,
     /// State name or id; defaults to the team's Todo state.
     state: Option<String>,
+    /// User id (see list_members).
     assignee_id: Option<String>,
-    /// Agent user id to delegate the issue to.
+    /// Agent user id to delegate the issue to (see list_members).
     delegate_agent_id: Option<String>,
     /// Project name or id (see list_projects).
     project: Option<String>,
@@ -247,9 +281,9 @@ struct UpdateParams {
     description: Option<String>,
     priority: Option<i64>,
     state: Option<String>,
-    /// User id, or "none" to unassign.
+    /// User id (see list_members), or "none" to unassign.
     assignee_id: Option<String>,
-    /// Agent user id, or "none" to clear the delegation.
+    /// Agent user id (see list_members), or "none" to clear the delegation.
     delegate_agent_id: Option<String>,
     /// Replace the issue's labels with these label ids (see list_labels).
     label_ids: Option<Vec<String>>,
@@ -388,6 +422,31 @@ impl Tracklet {
     async fn list_labels(&self) -> Result<String, ErrorData> {
         self.call(reqwest::Method::GET, "/api/v1/labels", None, &[])
             .await
+    }
+
+    #[tool(
+        name = "list_members",
+        description = "List the workspace's members, people and agents, with their ids (for assignee_id and delegate_agent_id). Optionally only people or only agents, or only those whose name or email contains some text."
+    )]
+    async fn list_members(
+        &self,
+        Parameters(p): Parameters<MembersParams>,
+    ) -> Result<String, ErrorData> {
+        let agents = match p.kind.as_deref().map(str::trim) {
+            None | Some("") | Some("all") => None,
+            Some("people") => Some(false),
+            Some("agents") => Some(true),
+            Some(other) => {
+                return Err(ErrorData::invalid_params(
+                    format!("kind is \"people\" or \"agents\", not \"{other}\""),
+                    None,
+                ));
+            }
+        };
+        let text = self
+            .call(reqwest::Method::GET, "/api/v1/members", None, &[])
+            .await?;
+        Ok(members_matching(&text, agents, p.name.as_deref()))
     }
 
     #[tool(
