@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import type { Activity, IssueComment, IssueDetail } from "@/api/generated";
-import { buildFeed, describeChange } from "./feed";
+import type { Activity, DescriptionVersion, IssueComment, IssueDetail } from "@/api/generated";
+import { buildFeed, describeChange, describeEdit } from "./feed";
 
 const comment = (id: string, at: number, parent?: string): IssueComment => ({
   id,
@@ -25,6 +25,7 @@ test("replies stay with their thread, everything else goes by time", () => {
     issue: { created_at: 10, creator_id: "u" },
     activity: [change("title", "a", "b")],
     comments: [comment("late", 30), comment("early", 20), comment("reply", 40, "early")],
+    description_versions: [],
   } as unknown as IssueDetail;
   const feed = buildFeed(detail);
   expect(feed.map((i) => i.kind)).toEqual(["created", "thread", "event", "thread"]);
@@ -56,4 +57,30 @@ describe("changes read as sentences", () => {
   ])("%o", (activity, sentence) => {
     expect(describeChange(activity)).toBe(sentence);
   });
+});
+
+const version = (number: number, at: number, removed = 1): DescriptionVersion => ({
+  id: `v${number}`,
+  number,
+  author_id: "u",
+  author_name: "Ada",
+  created_at: at - 5,
+  updated_at: at,
+  added: 2,
+  removed,
+});
+
+test("each version of the description is an entry at its last edit (TRK-209)", () => {
+  const detail = {
+    issue: { created_at: 10, creator_id: "u" },
+    activity: [],
+    comments: [comment("c", 30)],
+    // Newest first, as the server sends them.
+    description_versions: [version(2, 40), version(1, 20, 0)],
+  } as unknown as IssueDetail;
+  const feed = buildFeed(detail);
+  expect(feed.map((i) => i.kind)).toEqual(["created", "description", "thread", "description"]);
+  expect(feed[1]).toMatchObject({ version: { number: 1 } });
+  expect(describeEdit(version(1, 20, 0))).toBe("wrote the description");
+  expect(describeEdit(version(2, 40))).toBe("edited the description");
 });
