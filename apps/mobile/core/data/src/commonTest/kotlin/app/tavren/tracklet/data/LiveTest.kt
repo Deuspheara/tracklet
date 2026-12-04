@@ -119,6 +119,15 @@ class LiveTest {
     }
 
     @Test
+    fun anAgentsBranchMakesItsIssuePageOld() {
+        assertEquals(
+            listOf(Kept.detail("i")),
+            touched(Changes(1, setOf("issue_workspace"), issues = listOf("i"))).names
+        )
+        assertEquals(listOf(Kept.DETAILS), touched(Changes(1, setOf("issue_workspace"), issues = null)).names)
+    }
+
+    @Test
     fun unnamedIssuesMakeEveryOpenPageOld() = runTest {
         val app = following()
 

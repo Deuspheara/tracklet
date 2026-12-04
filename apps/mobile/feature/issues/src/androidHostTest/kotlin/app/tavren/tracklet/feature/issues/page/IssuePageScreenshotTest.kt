@@ -10,6 +10,7 @@ import app.tavren.tracklet.model.Comment
 import app.tavren.tracklet.model.Description
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Issue
+import app.tavren.tracklet.model.IssueBranch
 import app.tavren.tracklet.model.IssueDetail
 import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.IssueLink
@@ -118,6 +119,32 @@ class IssuePageScreenshotTest : ScreenshotSuite() {
 
     @Test
     fun wholeDark() = capture("page-dark", shown, dark = true, height = 1200)
+
+    /** Two agents on one issue: one with a pull request open, one not pushed yet. */
+    @Test
+    fun branches() = capture(
+        "branches",
+        shown.copy(
+            page = page.copy(
+                children = emptyList(),
+                relations = emptyList(),
+                branches = listOf(
+                    IssueBranch(
+                        "b1",
+                        "trk-208-mobile",
+                        "x/y",
+                        "pr_open",
+                        "PR open",
+                        "me",
+                        0,
+                        "https://github.com/x/y/pull/2"
+                    ),
+                    IssueBranch("b2", "trk-208-web", "x/y", "uncommitted", "Uncommitted", "me", 0)
+                )
+            )
+        ),
+        height = 1200
+    )
 
     @Test
     fun loading() = capture("loading", IssuePageState())

@@ -17,6 +17,8 @@ data class IssueDetail(
     val reactions: List<Reaction> = emptyList(),
     val attachments: List<Attachment> = emptyList(),
     val codeLinks: List<CodeLink> = emptyList(),
+    /** Where someone (an agent, mostly) works on the issue; oldest first. */
+    val branches: List<IssueBranch> = emptyList(),
     val deleted: Boolean = false
 )
 
@@ -74,3 +76,20 @@ data class Attachment(
 /** A branch, pull request or commit that names the issue. */
 @Serializable
 data class CodeLink(val id: String, val title: String, val reference: String, val url: String)
+
+/**
+ * A branch someone works on the issue in, and how far it has got: `chipLabel` is the server's
+ * words for it ("Uncommitted", "Pushed", "PR open", "Merged"...), decided by a linked pull or merge
+ * request when there is one. `linkUrl` is that request, or the branch at the forge.
+ */
+@Serializable
+data class IssueBranch(
+    val id: String,
+    val branch: String,
+    val repo: String,
+    val chip: String,
+    val chipLabel: String,
+    val userId: String,
+    val updatedAt: Long,
+    val linkUrl: String? = null
+)
