@@ -30,7 +30,7 @@ thiserror.workspace = true
 anyhow.workspace = true
 tracing.workspace = true
 tracing-subscriber = { version = "=0.3.23", features = ["env-filter"] }
-telemetry = { path = "../telemetry" }
+telemetry = { path = "../telemetry", features = ["sentry"] }
 mcp = { path = "../mcp" }
 connectors = { path = "../connectors" }
 tools = { path = "../tools" }

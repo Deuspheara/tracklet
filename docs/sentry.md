@@ -72,7 +72,9 @@ worker, Mac) and the TypeScript filter (browser app) both run one table of cases
 - `request`, `user` and `extra`, whole.
 - `breadcrumbs` (none should be recorded; removed again in case).
 - `server_name`: on the Mac it is the computer's name.
-- `contexts`, except `os`, `runtime`, `device` and `app`; from `device`, the name.
+- `contexts`, except `os`, `runtime` (the Rust SDK names it `rust`), `device` and `app`; from
+  `device`, the name. On the server, the `error` field of an `error!` call is masked and added
+  to the message (`<message>: <error>`); its other fields are removed with their context.
 - The user's IP address: never sent, and Sentry is told not to store one (checklist, step 4).
 
 ### Masked
@@ -82,13 +84,21 @@ values of tags:
 
 | What | Becomes |
 |---|---|
-| An email address | `[email]` |
+| The user and password of a URL (`postgres://user:pass@host`) | `postgres://[secret]@host` |
+| The query and fragment of a URL, any scheme | cut off: `https://host/path?[query]` |
 | `Bearer <anything>`, `Basic <anything>` | `Bearer [token]`, `Basic [token]` |
-| A Tracklet secret: `tl` and letters, `_`, then 16 or more characters (`tl_`, `tlc_`, `tlwh_`, ...) | `[token]` |
+| A `name=value` secret: a name ending in token, secret, password, key, code, signature, auth, session, cookie, ... | `password=[token]` |
+| A Tracklet secret: `tl` and letters, or `agt`, `pat`, `inv`, `ml`, `slk`, `ghc`; `_`, then 16 or more letters, digits, `_` or `-` | `[token]` |
+| A provider's token (GitHub `ghp_`/`github_pat_`, GitLab `glpat-`, Slack `xox?-`, Sentry `sntrys_`/`sntryu_`, Anthropic `sk-ant-`) | `[token]` |
 | A JSON web token (`eyJ...` in three dot-separated parts) | `[token]` |
-| 32 or more hex or base64 characters in a row | `[secret]` |
-| The query and fragment of a URL | cut off: `https://host/path?[query]` |
-| Quoted text: between `"..."`, `“...”`, `«...»`, or `'...'` not part of a word | the quotes kept, the text `[text]` |
+| An email address | `[email]` |
+| An IPv4 or IPv6 address | `[ip]` |
+| A Postgres key detail, `Key (column)=(value)` | `Key (column)=([text])` |
+| Quoted text: between `"..."`, `“...”`, `‘...’`, `«...»`, or `'...'` not part of a word | the quotes kept, the text `[text]` |
+| 32 or more hex or base64 characters in a row, with a digit | `[secret]` |
+
+The rules apply in this order. UUIDs stay, even inside a longer run: they are ids, needed to find
+the record. A `’` followed by a letter is an apostrophe (`don’t`), not the end of a quote.
 
 Text between backticks stays: Rust errors quote names from the code that way (`` missing field
 `issue` ``), never what a person typed.

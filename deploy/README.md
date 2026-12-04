@@ -219,6 +219,16 @@ containers, logs, traces, Grafana dashboards and alerts by email. Everything is 
 files in `../monitoring`. Setting it up, the addresses and the firewall rule it needs:
 [`../docs/monitoring.md`](../docs/monitoring.md).
 
+## Error reports
+Off unless you set it: with `SENTRY_DSN` in `.env` (the client key of a project of yours in
+Sentry), the server and the worker report their `error!` log lines and panics there, then
+`./ctl.sh upgrade`. Nothing else is sent: no requests, users, breadcrumbs, traces or log lines of
+other levels, and addresses, tokens and quoted text are masked first. At most 10 reports of one
+kind and 60 in all per hour per process. `SENTRY_ENVIRONMENT` names the environment (default
+`production`). Releases read `tracklet-server@<version>+<commit time>`, with a `commit` tag;
+`ctl.sh` builds them into the image. `./ctl.sh test-error` sends one report and prints its id.
+Why and how: [ADR 0033](../docs/adr/0033-server-error-reports.md).
+
 ## Behind a tunnel (ports 80 and 443 already used)
 When something else on the server owns ports 80 and 443, or you publish through a tunnel such as
 Cloudflare Tunnel, set `TUNNEL_PORT=8300` (any free port) in `.env` before `./ctl.sh up`. Caddy
