@@ -8,6 +8,11 @@ import app.tavren.tracklet.model.Attachment
 import app.tavren.tracklet.model.CodeLink
 import app.tavren.tracklet.model.Comment
 import app.tavren.tracklet.model.Description
+import app.tavren.tracklet.model.DescriptionVersion
+import app.tavren.tracklet.model.DescriptionVersionDetail
+import app.tavren.tracklet.model.DiffChange
+import app.tavren.tracklet.model.DiffHunk
+import app.tavren.tracklet.model.DiffLine
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Issue
 import app.tavren.tracklet.model.IssueBranch
@@ -144,6 +149,61 @@ class IssuePageScreenshotTest : ScreenshotSuite() {
             )
         ),
         height = 1200
+    )
+
+    private val rewrite = DescriptionVersion(
+        "v2",
+        2,
+        "me",
+        "Ada Moreau",
+        1_781_300_000_000,
+        1_781_300_600_000,
+        added = 4,
+        removed = 1
+    )
+
+    /** An edit of the description in the activity, which opens what it changed. */
+    @Test
+    fun editedDescription() = capture(
+        "edited-description",
+        shown.copy(
+            page = page.copy(children = emptyList(), relations = emptyList(), descriptionVersions = listOf(rewrite))
+        ),
+        height = 1200
+    )
+
+    @Test
+    fun descriptionVersion() = capture(
+        "description-version",
+        shown.copy(
+            doing = Doing(overlay = Overlay.Version("v2")),
+            looked = Looked(
+                version = VersionLook(
+                    "v2",
+                    DescriptionVersionDetail(
+                        rewrite,
+                        "",
+                        listOf(
+                            DiffHunk(
+                                1,
+                                3,
+                                1,
+                                6,
+                                listOf(
+                                    DiffLine(DiffChange.Kept, "What a screen says when there is nothing to show."),
+                                    DiffLine(DiffChange.Removed, "Use the same words everywhere."),
+                                    DiffLine(DiffChange.Added, "## Done when"),
+                                    DiffLine(DiffChange.Added, "- the inbox, lists and search say why they are empty;"),
+                                    DiffLine(DiffChange.Added, "- each offers the one action that fills them."),
+                                    DiffLine(DiffChange.Added, ""),
+                                    DiffLine(DiffChange.Kept, "See the design notes.")
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+        )
     )
 
     @Test

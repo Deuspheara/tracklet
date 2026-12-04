@@ -128,6 +128,12 @@ class LiveTest {
     }
 
     @Test
+    fun anEditedDescriptionMakesItsIssuePageOld() {
+        val change = Changes(1, setOf("issue_description_version"), issues = listOf("i"))
+        assertEquals(listOf(Kept.detail("i")), touched(change).names)
+    }
+
+    @Test
     fun unnamedIssuesMakeEveryOpenPageOld() = runTest {
         val app = following()
 
