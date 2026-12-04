@@ -231,6 +231,9 @@ pub struct SearchQuery {
     pub title: Option<String>,
     pub state: Option<String>,
     pub assignee: Option<Uuid>,
+    /// Only issues delegated to this agent: its id or name, "me" (the caller), or "none" for
+    /// issues delegated to no agent.
+    pub delegate: Option<String>,
     pub team: Option<String>,
     pub limit: Option<usize>,
     pub project: Option<String>,
@@ -286,6 +289,10 @@ async fn search_issues(
     };
     let narrowed = narrow.matcher(&v, now_ms(&st))?;
     let team = q.team.as_deref().and_then(|t| resolve_team(&v, t));
+    let delegate = match q.delegate.as_deref() {
+        Some(d) => Some(resolve_delegate(&v, d, ctx.user_id)?),
+        None => None,
+    };
     let mut hits: Vec<&Row> = v
         .of(ModelKind::Issue)
         .filter(|r| matches!(r.get("archived_at"), Some(Value::Null)))
@@ -293,6 +300,11 @@ async fn search_issues(
         .filter(|r| {
             q.assignee
                 .is_none_or(|u| r.id_field("assignee_id") == Some(u))
+        })
+        .filter(|r| {
+            delegate
+                .as_ref()
+                .is_none_or(|d| d.contains(&r.id_field("delegate_agent_id")))
         })
         .filter(|r| {
             q.state.as_deref().is_none_or(|s| {
@@ -323,6 +335,34 @@ async fn search_issues(
         .map(|j| if short { brief(j) } else { j })
         .collect();
     Ok(Json(json!({ "issues": issues, "total": hits.len() })))
+}
+
+/// The delegates a `delegate` filter accepts: `None` for "none", the caller for "me", else the
+/// agent of that id, or every agent of that name (ignoring case). Not an agent: refused.
+fn resolve_delegate(v: &View, d: &str, me: Uuid) -> ApiResult<Vec<Option<Uuid>>> {
+    let d = d.trim();
+    if d.eq_ignore_ascii_case("none") {
+        return Ok(vec![None]);
+    }
+    if d.eq_ignore_ascii_case("me") {
+        return Ok(vec![Some(me)]);
+    }
+    let agents = v
+        .of(ModelKind::User)
+        .filter(|u| u.int("kind") == USER_AGENT);
+    let found: Vec<Option<Uuid>> = match Uuid::parse_str(d) {
+        Ok(id) => agents.filter(|u| u.id == id).map(|u| Some(u.id)).collect(),
+        Err(_) => agents
+            .filter(|u| u.str("name").trim().eq_ignore_ascii_case(d))
+            .map(|u| Some(u.id))
+            .collect(),
+    };
+    if found.is_empty() {
+        return Err(ApiError::bad(format!(
+            "no agent \"{d}\": give an agent's id or name, \"me\" or \"none\" (list_members)"
+        )));
+    }
+    Ok(found)
 }
 
 pub(crate) fn resolve_team(v: &View, t: &str) -> Option<Uuid> {
