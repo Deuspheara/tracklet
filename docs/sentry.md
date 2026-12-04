@@ -50,8 +50,14 @@ the two together.
 
 The release workflow also records each app release in Sentry: it creates it, marks it released
 and records a deploy to its environment (`scripts/sentry_release.sh finalize`). That step is
-skipped without `SENTRY_AUTH_TOKEN` and never fails a release. Server and browser deploys are
-not recorded: their releases appear with their first event.
+skipped without `SENTRY_AUTH_TOKEN` and never fails a release.
+
+The phone builds also send what names their frames (`scripts/sentry_release.sh symbols`), with the
+same guard: the Android build's R8 mapping (`sentry-cli upload-proguard`; Sentry knows it by a
+UUID of its contents, which the build also writes into the app, `SentryMappingId` in
+`apps/mobile/androidApp/build.gradle.kts`), and the iOS archive's dSYMs, without sources.
+
+Server and browser deploys are not recorded: their releases appear with their first event.
 
 ## What leaves a device
 
@@ -150,7 +156,7 @@ here relies on them.
 
 | Name | Where | What |
 |---|---|---|
-| `SENTRY_AUTH_TOKEN` | GitHub environment `release` | an organisation token (`org:ci`): records releases; later uploads debug files. It names the organisation and its region, so nothing else is needed |
+| `SENTRY_AUTH_TOKEN` | GitHub environment `release` | an organisation token (`org:ci`): records releases and uploads the phone builds' R8 mappings and dSYMs. It names the organisation and its region, so nothing else is needed |
 | `SENTRY_DSN_DESKTOP`, `SENTRY_DSN_IOS`, `SENTRY_DSN_ANDROID` | GitHub environment `release` | built into the official apps |
 | `SENTRY_DSN` | the server's `.env` | the server and the worker |
 | `SENTRY_WEB_DSN` | the server's `.env` | handed to the browser app |

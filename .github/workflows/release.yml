@@ -11,7 +11,8 @@
 #
 # Each app build is told its Sentry release and environment (TRACKLET_SENTRY_RELEASE,
 # TRACKLET_SENTRY_ENVIRONMENT), then records that release in Sentry when SENTRY_AUTH_TOKEN is set
-# (docs/sentry.md). That last step never fails a release.
+# (docs/sentry.md), and the phone builds send what names their frames: the R8 mapping and the
+# dSYMs. Those steps never fail a release.
 #
 # Nothing here reaches the server: the browser app and the server are deployed by hand.
 name: release
@@ -214,6 +215,16 @@ jobs:
           if [ -z "$SENTRY_AUTH_TOKEN" ]; then echo "no SENTRY_AUTH_TOKEN: Sentry is not told"; exit 0; fi
           scripts/sentry_release.sh install "$RUNNER_TEMP/sentry"
           SENTRY_CLI=$RUNNER_TEMP/sentry/sentry-cli scripts/sentry_release.sh finalize android
+      # The R8 mapping, so that Sentry names the frames of this build's reports.
+      - name: the R8 mapping in Sentry
+        continue-on-error: true
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ]; then echo "no SENTRY_AUTH_TOKEN: no mapping sent"; exit 0; fi
+          [ -x "$RUNNER_TEMP/sentry/sentry-cli" ] || scripts/sentry_release.sh install "$RUNNER_TEMP/sentry"
+          SENTRY_CLI=$RUNNER_TEMP/sentry/sentry-cli scripts/sentry_release.sh symbols android \
+            apps/mobile/androidApp/build/outputs/mapping/release/mapping.txt
 
   ios:
     needs: [tag, ci]
@@ -264,6 +275,18 @@ jobs:
           if [ -z "$SENTRY_AUTH_TOKEN" ]; then echo "no SENTRY_AUTH_TOKEN: Sentry is not told"; exit 0; fi
           scripts/sentry_release.sh install "$RUNNER_TEMP/sentry"
           SENTRY_CLI=$RUNNER_TEMP/sentry/sentry-cli scripts/sentry_release.sh finalize ios
+      # The archive's dSYMs (the app's and the frameworks'), so that Sentry names
+      # the frames of this build's reports. Apple gets its own copy with the upload.
+      - name: the dSYMs in Sentry
+        continue-on-error: true
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ]; then echo "no SENTRY_AUTH_TOKEN: no dSYMs sent"; exit 0; fi
+          [ -x "$RUNNER_TEMP/sentry/sentry-cli" ] || scripts/sentry_release.sh install "$RUNNER_TEMP/sentry"
+          for archive in apps/mobile/build/release/*.xcarchive; do
+            SENTRY_CLI=$RUNNER_TEMP/sentry/sentry-cli scripts/sentry_release.sh symbols ios "$archive/dSYMs"
+          done
 
   publish:
     needs: [tag, mac, android, ios]
