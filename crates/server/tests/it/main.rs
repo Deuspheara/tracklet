@@ -29,6 +29,7 @@ mod oauth;
 mod operator;
 mod planning_api;
 mod presence;
+mod project_changes;
 mod push;
 mod registry;
 mod reindex;

@@ -45,6 +45,7 @@ pub struct ErrorBody {
         crate::api_branch::clear_branch,
         crate::api_subscription::set_subscription,
         crate::api_subscription::clear_subscription,
+        crate::api_changes::project_changes,
         crate::api_description::list_versions,
         crate::api_description::get_version,
         crate::api_agent::add_relation,
