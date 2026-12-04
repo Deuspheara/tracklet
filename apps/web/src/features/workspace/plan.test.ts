@@ -99,3 +99,22 @@ test("the frame's counts are read again only when one of them may have moved", (
   }
   expect(plan(shell, { ...moved, models: ["label"] })).toBe("keep");
 });
+
+test("a branch set on an issue reads again only that issue's page (TRK-208)", () => {
+  const branched: Change = changeOf({
+    models: ["issue_workspace"],
+    changed: { issue_workspace: ["w"] },
+    removed: {},
+    issues: ["a"],
+    fields: {},
+    cursor: 6,
+    resync: false,
+  });
+  const page = (id: string): Held => ({
+    id: "getIssue",
+    data: { issue: { id }, children: [], relations: [] },
+  });
+  expect(plan(page("a"), branched)).toBe("refetch");
+  expect(plan(page("z"), branched)).toBe("keep");
+  expect(plan(list({}), branched)).toBe("keep");
+});

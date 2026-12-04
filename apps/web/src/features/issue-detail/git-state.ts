@@ -87,3 +87,85 @@ export function orderLinks(links: CodeLink[]): CodeLink[] {
     .toReversed()
     .sort((a, b) => a.kind - b.kind);
 }
+
+/** What `chip` an issue's branch (TRK-208) shows: the server's `IssueBranch.chip`. */
+export type BranchChip =
+  | "uncommitted"
+  | "committed"
+  | "pushed"
+  | "pr_open"
+  | "mr_open"
+  | "pr_draft"
+  | "mr_draft"
+  | "merged"
+  | "closed";
+
+const CHIP_LABELS: Record<BranchChip, string> = {
+  uncommitted: "Uncommitted",
+  committed: "Committed",
+  pushed: "Pushed",
+  pr_open: "PR open",
+  mr_open: "MR open",
+  pr_draft: "Draft PR",
+  mr_draft: "Draft MR",
+  merged: "Merged",
+  closed: "Closed",
+};
+
+/** A code link as the chip reads it; `forge` is `github` or the other product's name. */
+export interface ChipLink {
+  forge: string;
+  kind: number;
+  state: number;
+  repo: string;
+  reference: string;
+  /** When the forge last changed it. */
+  updated: number;
+}
+
+/**
+ * The chip of a branch someone works on, read from its issue's code links, as
+ * `model::workspace_chip` reads it (checked against `workspace_chip_cases.json`): the newest pull
+ * or merge request of the branch decides; else a branch link of that name is "Pushed"; else what
+ * its person said. `link` is the index of the link that decided, if one did.
+ */
+export function workspaceChip(
+  workspace: { branch: string; repo: string; status: number },
+  links: ChipLink[],
+): { chip: BranchChip; label: string; link: number | null } {
+  const repo = workspace.repo.toLowerCase();
+  const ofBranch = (l: ChipLink, kind: number) =>
+    l.kind === kind && l.reference === workspace.branch && (!repo || l.repo.toLowerCase() === repo);
+  const done = (chip: BranchChip, link: number | null) => ({
+    chip,
+    label: CHIP_LABELS[chip],
+    link,
+  });
+  let pull: { link: ChipLink; at: number } | null = null;
+  for (const [at, link] of links.entries()) {
+    // The newest wins; of two as new, the later one, as the server breaks ties by id.
+    if (ofBranch(link, PULL_REQUEST) && (!pull || link.updated >= pull.link.updated)) {
+      pull = { link, at };
+    }
+  }
+  if (pull) {
+    const { state, forge } = pull.link;
+    const kind = forge === "gitlab" ? "mr" : "pr";
+    if (state === MERGED) return done("merged", pull.at);
+    if (state === CLOSED) return done("closed", pull.at);
+    return done(state === DRAFT ? `${kind}_draft` : `${kind}_open`, pull.at);
+  }
+  const branch = links.findIndex((l) => ofBranch(l, BRANCH));
+  if (branch >= 0) return done("pushed", branch);
+  return done(
+    workspace.status === 2 ? "pushed" : workspace.status === 1 ? "committed" : "uncommitted",
+    null,
+  );
+}
+
+/** A text colour class for a branch's chip, as `gitState` colours its links. */
+export function chipColor(chip: string): string {
+  if (chip === "merged") return "text-brand";
+  if (chip === "closed") return "text-danger";
+  return chip === "pr_open" || chip === "mr_open" ? "text-ok" : "text-fg-tertiary";
+}

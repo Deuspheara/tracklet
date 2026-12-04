@@ -323,3 +323,38 @@ test("an issue moves to another team and keeps its comments", async ({ page }) =
   await expect(page.getByText(`${tag} said`)).toBeVisible();
   await expect(page.getByText(tag, { exact: true }).first()).toBeVisible();
 });
+
+test("the branch an agent works on shows on the issue, with its chip, as it changes", async ({
+  page,
+}) => {
+  const { ws, one } = await twoIssues(page);
+  // An agent's key, made as a person makes one for their tool.
+  await page.goto("/demo/settings/connect");
+  await page.getByRole("button", { name: "Create key" }).click();
+  await expect(page.getByText("Key created")).toBeVisible();
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Copy setup" }).click();
+  const setup = await page.evaluate(() => navigator.clipboard.readText());
+  const key = /Bearer (agt_[A-Za-z0-9_-]+)/.exec(setup)?.[1] ?? "";
+  expect(key).not.toBe("");
+  const agent = (method: "PUT" | "DELETE", data?: object) =>
+    page.request.fetch(`http://127.0.0.1:8097/api/v1/issues/${one.id}/branch?workspace=${ws}`, {
+      method,
+      data: data && { workspace: ws, ...data },
+      headers: { authorization: `Bearer ${key}` },
+    });
+
+  await page.goto(`/demo/issue/${one.identifier}`);
+  const code = page.getByRole("region", { name: "Code" });
+  await expect(code).toHaveCount(0);
+  expect((await agent("PUT", { branch: "web-trk-208", status: "uncommitted" })).status()).toBe(200);
+  // Heard live: no reload.
+  const row = code.getByLabel(/works on web-trk-208/);
+  await expect(row).toContainText("Uncommitted");
+  await expect(row).toContainText("web-trk-208");
+  expect((await agent("PUT", { branch: "web-trk-208", status: "pushed" })).status()).toBe(200);
+  await expect(row).toContainText("Pushed");
+  await page.screenshot({ path: "screens/issue-branch-dark.png" });
+  expect((await agent("DELETE")).status()).toBe(200);
+  await expect(code).toHaveCount(0);
+});
