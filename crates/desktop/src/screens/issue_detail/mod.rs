@@ -54,6 +54,7 @@ impl Tracklet {
             reactions,
             first_at,
             links,
+            branches,
         } = self.collect_issue_data(id, &l, &t, cx);
         let issue = issue?;
         let attachment_el = self.attachment_section(id, &attachments, cx);
@@ -68,7 +69,7 @@ impl Tracklet {
         let sub_issues = self.render_sub_issues(id, subs, cx);
         let rel_rows = self.collect_relation_rows(id, &l_for_rel, &t);
         let relations = self.render_relations(rel_rows, cx);
-        let git_links = self.render_git_links(links, cx);
+        let git_links = self.render_git_links(links, branches, cx);
         let (activity_head, activity_list) = self.render_activity(&f, acts, &first_at, cx);
         let reply_to = self.reply_target_name();
         let composer = self.render_comment_composer(comment, reply_to, cx);

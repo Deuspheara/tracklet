@@ -48,6 +48,7 @@ impl Tracklet {
                         | ModelKind::Reaction
                         | ModelKind::GitLink
                         | ModelKind::ExternalLink
+                        | ModelKind::IssueWorkspace
                         | ModelKind::IssueActivity
                         | ModelKind::DocumentVersion
                         | ModelKind::DocumentComment

@@ -153,6 +153,7 @@ pub(super) fn issue_state(
                 d.scroll.scroll_to_bottom();
             }
         }
+        "branches" => super::github::worked_issue(t, open, window, cx),
         "gitlab" | "gitlab-activity" => {
             super::github::gitlab_issue(t, open, window, cx);
             if let Some(d) = t.detail.as_ref().filter(|_| state == "gitlab-activity") {

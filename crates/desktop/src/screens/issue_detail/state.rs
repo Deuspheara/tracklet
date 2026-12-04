@@ -48,6 +48,8 @@ pub(crate) struct IssueData {
     pub first_at: Vec<i64>,
     /// Pull requests, branches and commits on GitHub that name the issue.
     pub links: Vec<super::git_links::GitRow>,
+    /// The branch each person or agent works on (TRK-208).
+    pub branches: Vec<super::git_links::BranchRow>,
 }
 
 /// Resolved facts about the open issue shared by the detail sections.
