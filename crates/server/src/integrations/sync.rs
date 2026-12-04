@@ -203,7 +203,7 @@ async fn dead_letter(st: &AppState, id: Uuid, what: &str, problem: &str) -> Resu
 
 /// How the payloads of `provider` read: its forge, with the address its links point to. Links
 /// are always `https://` on the instance's host: issues show no other kind of address.
-fn forge(st: &AppState, provider: &str) -> Forge {
+pub(crate) fn forge(st: &AppState, provider: &str) -> Forge {
     if provider == Provider::Gitlab.name() {
         let base = st.cfg.gitlab.as_ref().map(|g| g.url.clone());
         let base = base.unwrap_or_else(|| "https://gitlab.com".into());

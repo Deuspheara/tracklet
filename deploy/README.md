@@ -89,6 +89,24 @@ TOKEN_VAULT_KEYS_FILE=/run/tracklet-secrets/vault.keys
    instances: `GITLAB_UNSIGNED_HOOKS=1`, which trusts the hook's token alone and cannot tell a
    replayed delivery from a new one once it is older than 30 days).
 
+### GitLab without an application (read-only token)
+When no OAuth application may be registered on the instance, set only `GITLAB_URL` (with
+`TOKEN_VAULT_KEYS_FILE` and `SECRET_KEY`). A person then hands Tracklet a personal access token
+that can only read: Tracklet checks it with GitLab, keeps it in the token vault, and never writes
+anything at GitLab (no webhook, no comment). It reads the projects the person can see as Reporter or
+more, every 15 minutes, and again whenever an agent links a merge request.
+
+1. In GitLab: avatar, **Edit profile**, **Access tokens** (Personal access tokens), **Add new
+   token**. Name it `Tracklet`, give it an expiry date (90 days, or what your instance allows), and
+   tick **read_api** only. Tracklet refuses a token with `api` or any `write_*` scope.
+2. Connect it, without the token appearing in a command line or a shell history:
+   - as an admin of the workspace: `POST /workspaces/{id}/integrations/gitlab/token` with
+     `{"token": "..."}` (signed in as yourself; API keys may not);
+   - or on the server: `./ctl.sh compose run --rm --no-deps -T server --connect-token <workspace slug> gitlab`,
+     then paste the token on standard input and press Enter.
+3. When the token expires or is revoked, the connection shows as revoked: make a new token and
+   connect again. Disconnecting in Tracklet forgets the token; revoke it in GitLab too.
+
 ## Slack
 One Slack app per server, made from the manifest we ship; its bot token is kept in the token vault.
 It creates issues from messages and with `/tracklet`, previews Tracklet links, posts each team's

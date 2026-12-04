@@ -2,6 +2,8 @@
 //! only in the vault, sealed; reconciling adds one signed hook per project; a merge request links
 //! to the issue it names and moves it with the same rules as GitHub; forged, unsigned or orphaned
 //! deliveries are refused; tokens leave with the person who granted them and with a disconnect.
+//! Without an application, a read-only personal access token connects: nothing is written at
+//! GitLab, reading finds the changes, and agents link merge requests by name or address.
 mod support;
 
 use connectors::fake::gitlab::{FakeGitLab, GitLabDelivery, MergeRequest};
@@ -573,4 +575,186 @@ async fn the_operator_connects_a_token_read_from_standard_input(pool: PgPool) {
         .unwrap_err();
     assert!(wrong.to_string().contains("did not accept"), "{wrong}");
     assert_eq!(rig.fake.writes(), Vec::<String>::new());
+}
+
+impl Rig {
+    /// A personal API key of the owner, as an agent holds it.
+    async fn key(&self) -> String {
+        let path = format!("/workspaces/{}/tokens", self.ws);
+        let body = json!({"name": "agent", "scopes": "read,write,comment"});
+        let (s, j) = self
+            .srv
+            .call(Method::POST, &path, Some(&self.owner), Some(body))
+            .await;
+        assert_eq!(s, 200, "{j}");
+        text(&j["token"])
+    }
+
+    async fn tool(&self, key: &str, tool: &str, input: J) -> J {
+        let body = json!({"workspace": self.ws, "input": input});
+        let path = format!("/api/v1/ai/tools/{tool}");
+        let (s, j) = self
+            .srv
+            .call(Method::POST, &path, Some(key), Some(body))
+            .await;
+        assert_eq!(s, 200, "{j}");
+        j
+    }
+
+    /// Connected with a read-only token, the team's code rules on.
+    async fn token_connected(&self) -> Uuid {
+        let token = self
+            .fake
+            .personal_token(self.user, &["read_api"], Some("2099-03-04"));
+        let (s, j) = self
+            .as_owner(
+                Method::POST,
+                "/integrations/gitlab/token",
+                Some(json!({ "token": token })),
+            )
+            .await;
+        assert_eq!(s, 200, "{j}");
+        let path = format!("/github/teams/{}", self.team);
+        let (s, j) = self
+            .as_owner(Method::PUT, &path, Some(json!({"enabled": true})))
+            .await;
+        assert_eq!(s, 200, "{j}");
+        let (_, status) = self
+            .as_owner(Method::GET, "/integrations/gitlab", None)
+            .await;
+        text(&status["connections"][0]["id"]).parse().unwrap()
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn an_agent_links_a_merge_request_by_name_or_address(pool: PgPool) {
+    let rig = rig_with(pool, false).await;
+    let connection = rig.token_connected().await;
+    let key = rig.key().await;
+    let (issue, n) = rig.issue().await;
+    let mut mr = MergeRequest::open(57, "Refactor the lamp driver", "lamp");
+    rig.fake.put_mr(rig.project, mr.clone());
+    rig.fake.put_mr(
+        rig.project,
+        MergeRequest::open(58, "Another change", "other"),
+    );
+    let link = |pull: &str| json!({"issue": format!("ENG-{n}"), "pull_request": pull});
+
+    let read = rig
+        .tool(
+            &key,
+            "get_pull_request",
+            json!({"pull_request": "acme/app!57"}),
+        )
+        .await;
+    assert_eq!(
+        read["result"]["title"], "Refactor the lamp driver",
+        "{read}"
+    );
+    assert_eq!(read["result"]["pull_request"], "acme/app!57");
+
+    let done = rig
+        .tool(&key, "link_pr_to_issue", link("acme/app!57"))
+        .await;
+    assert_eq!(done["status"], "done", "{done}");
+    assert_eq!(done["result"]["pull_request"], "acme/app!57", "{done}");
+    let links = rig.rows(ModelKind::ExternalLink, issue).await;
+    assert_eq!(links.len(), 1, "{links:?}");
+    assert_eq!(links[0].str("provider"), "gitlab");
+    assert_eq!(links[0].int("kind"), GIT_PULL_REQUEST);
+    assert_eq!(links[0].int("state"), GIT_OPEN);
+    assert!(rig.rows(ModelKind::GitLink, issue).await.is_empty());
+    let host = rig.fake.url.trim_start_matches("http://").to_string();
+    assert_eq!(
+        links[0].str("url"),
+        format!("https://{host}/acme/app/-/merge_requests/57")
+    );
+    let history = rig.rows(ModelKind::IssueHistory, issue).await;
+    assert!(
+        history
+            .iter()
+            .any(|h| h.str("to_value") == "merge request acme/app!57 (through an agent)"),
+        "{history:?}"
+    );
+    // By its address, again: nothing more to write.
+    let by_url = format!("{}/acme/app/-/merge_requests/57", rig.fake.url);
+    let again = rig.tool(&key, "link_pr_to_issue", link(&by_url)).await;
+    assert_eq!(again["status"], "done", "{again}");
+    assert_eq!(rig.rows(ModelKind::ExternalLink, issue).await.len(), 1);
+
+    // The issue says so over the API, as MCP's get_issue reads it.
+    let path = format!("/api/v1/issues/ENG-{n}?workspace={}", rig.ws);
+    let (s, got) = rig.srv.call(Method::GET, &path, Some(&key), None).await;
+    assert_eq!(s, 200, "{got}");
+    let code = &got["code_links"][0];
+    assert_eq!(code["forge"], "gitlab", "{got}");
+    assert_eq!(code["kind"], "pull_request");
+    assert_eq!(code["repository"], "acme/app");
+    assert_eq!(code["number"], 57);
+    assert_eq!(code["state"], "open");
+    let gated = rig
+        .tool(&key, "get_issue", json!({"issue": format!("ENG-{n}")}))
+        .await;
+    assert_eq!(gated["result"]["links"][0]["forge"], "gitlab", "{gated}");
+
+    // Merged at GitLab: the next reading moves the pinned link, though its title names no issue.
+    mr.state = "merged";
+    mr.updated += 5;
+    rig.fake.put_mr(rig.project, mr);
+    rig.reconcile(connection).await;
+    rig.apply(connection).await;
+    let links = rig.rows(ModelKind::ExternalLink, issue).await;
+    assert_eq!(links.len(), 1, "{links:?}");
+    assert_eq!(links[0].int("state"), GIT_MERGED);
+    let (_, got) = rig.srv.call(Method::GET, &path, Some(&key), None).await;
+    assert_eq!(got["code_links"][0]["state"], "merged", "{got}");
+
+    // Undone: the link goes.
+    let second = rig
+        .tool(&key, "link_pr_to_issue", link("acme/app!58"))
+        .await;
+    assert_eq!(second["status"], "done", "{second}");
+    assert_eq!(rig.rows(ModelKind::ExternalLink, issue).await.len(), 2);
+    let undo = format!(
+        "/workspaces/{}/ai/calls/{}/undo",
+        rig.ws,
+        text(&second["call"])
+    );
+    let (s, j) = rig
+        .srv
+        .call(Method::POST, &undo, Some(&rig.owner), None)
+        .await;
+    assert_eq!(s, 200, "{j}");
+    assert_eq!(rig.rows(ModelKind::ExternalLink, issue).await.len(), 1);
+
+    // Refused, saying why: a comment, an unknown merge request, a project not reached, an issue
+    // of GitLab, another GitLab.
+    let said = |j: &J| j["problem"].as_str().unwrap_or_default().to_string();
+    let mut commented = link("acme/app!57");
+    commented["comment"] = json!("Linked from Tracklet");
+    let refused = rig.tool(&key, "link_pr_to_issue", commented).await;
+    assert!(
+        said(&refused).contains("GitHub pull requests only"),
+        "{refused}"
+    );
+    for (pull, why) in [
+        ("acme/app!99", "there is no merge request acme/app!99"),
+        ("other/secret!1", "no GitLab connection"),
+        (
+            &format!("{}/acme/app/-/issues/7", rig.fake.url),
+            "GitLab issues are not linked",
+        ),
+        (
+            "https://gitlab.com/acme/app/-/merge_requests/57",
+            "this server's GitLab is",
+        ),
+    ] {
+        let refused = rig.tool(&key, "link_pr_to_issue", link(pull)).await;
+        assert!(said(&refused).contains(why), "{pull}: {refused}");
+    }
+    assert_eq!(
+        rig.fake.writes(),
+        Vec::<String>::new(),
+        "nothing written at GitLab"
+    );
 }

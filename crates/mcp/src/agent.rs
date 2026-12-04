@@ -12,10 +12,11 @@ use serde_json::json;
 pub(crate) struct LinkParams {
     /// Issue identifier like "ENG-123".
     pub issue: String,
-    /// "owner/repository#12", or the pull request's address on GitHub.
+    /// A GitHub pull request, "owner/repository#12" or its address on GitHub, or a GitLab merge
+    /// request, "group/project!12" or its address on the server's GitLab.
     pub pull_request: String,
-    /// A comment to post on the pull request. It cannot be undone, and a person may have to
-    /// approve it first.
+    /// A comment to post on the pull request (GitHub only). It cannot be undone, and a person may
+    /// have to approve it first.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub comment: Option<String>,
 }
@@ -30,10 +31,11 @@ pub(crate) struct ActionRef {
 impl Tracklet {
     #[tool(
         name = "link_pr_to_issue",
-        description = "Link a pull request of a connected GitHub repository to an issue. The \
-                       answer's status is \"done\", \"waiting\" (a person must approve at \
-                       approve_at; ask again with get_action), \"refused\" or \"failed\". Only \
-                       add a comment when asked to."
+        description = "Link a pull request of a connected GitHub repository, or a merge request \
+                       of a connected GitLab project, to an issue. The answer's status is \
+                       \"done\", \"waiting\" (a person must approve at approve_at; ask again \
+                       with get_action), \"refused\" or \"failed\". Only add a comment when asked \
+                       to; GitLab merge requests take none."
     )]
     pub(crate) async fn link_pr_to_issue(
         &self,
