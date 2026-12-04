@@ -201,6 +201,16 @@ export type CodeMailRequest = {
     email: string;
 };
 
+/**
+ * Why the code was refused.
+ */
+export type CodeRefusal = 'bad_code';
+
+export type CodeRefused = {
+    error: string;
+    reason: CodeRefusal;
+};
+
 export type CodeRequest = {
     code: string;
     /**
@@ -1526,7 +1536,7 @@ export type DeleteAccountData = {
 };
 
 export type DeleteAccountErrors = {
-    400: ErrorBody;
+    400: CodeRefused;
     401: ErrorBody;
     403: ErrorBody;
     409: DeletionRefused;

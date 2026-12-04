@@ -219,7 +219,12 @@ async fn a_member_deletes_their_account_and_nothing_signs_in_as_them(pool: PgPoo
 
     // A sign-in code does not delete, and a deletion code does not sign in.
     let sign_in = sign_in_code(&srv, &mail, "alan@delete.test").await;
-    assert_eq!(delete(&srv, &alan, &sign_in, &[]).await.0, 400);
+    let (status, body) = delete(&srv, &alan, &sign_in, &[]).await;
+    assert_eq!(
+        (status, &body["reason"]),
+        (400, &json!("bad_code")),
+        "{body}"
+    );
     let code = ask_code(&srv, &mail, &alan).await;
     let (status, _) = app(
         &srv,
@@ -338,7 +343,12 @@ async fn only_a_persons_session_with_a_fresh_code_deletes(pool: PgPool) {
     for _ in 0..5 {
         assert_eq!(delete(&srv, &alan, wrong, &[]).await.0, 400);
     }
-    assert_eq!(delete(&srv, &alan, &code, &[]).await.0, 400);
+    let (status, body) = delete(&srv, &alan, &code, &[]).await;
+    assert_eq!(
+        (status, &body["reason"]),
+        (400, &json!("bad_code")),
+        "{body}"
+    );
 
     // A newer code replaces the older one; an expired code is refused.
     let first = ask_code(&srv, &mail, &alan).await;

@@ -114,6 +114,20 @@ pub struct DeletionRefused {
     pub preview: DeletionPreview,
 }
 
+/// Why the code was refused.
+#[derive(Serialize, ToSchema, Clone, Copy, PartialEq, Eq, Debug)]
+#[serde(rename_all = "snake_case")]
+pub enum CodeRefusal {
+    /// Wrong, expired, already used, replaced by a newer code, or past its guesses.
+    BadCode,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct CodeRefused {
+    pub error: String,
+    pub reason: CodeRefusal,
+}
+
 fn outcome(space: &erase::Space) -> Outcome {
     if space.alone() {
         Outcome::DeletedWithYou
@@ -130,10 +144,15 @@ async fn plan_of(st: &AppState, a: &crate::state::Authed) -> ApiResult<erase::Pl
         sqlx::query_scalar!("SELECT kind FROM accounts WHERE id = $1", a.account_id)
             .fetch_optional(&st.pg)
             .await?;
-    if human != Some(0) {
-        return Err(ApiError::forbidden(
-            "only a person's account can be deleted",
-        ));
+    match human {
+        // Deleted since the session was checked: signed out, as the next request will be.
+        None => return Err(ApiError::unauthorized()),
+        Some(0) => {}
+        Some(_) => {
+            return Err(ApiError::forbidden(
+                "only a person's account can be deleted",
+            ));
+        }
     }
     erase::plan(st, a.account_id)
         .await
@@ -225,7 +244,7 @@ fn refused(reason: Refusal, preview: DeletionPreview) -> Response {
 /// `deleted_name`.
 #[utoipa::path(post, path = "/account/deletion", operation_id = "deleteAccount",
     request_body = DeleteRequest,
-    responses((status = 200, body = Done), (status = 400, body = ErrorBody), (status = 401, body = ErrorBody),
+    responses((status = 200, body = Done), (status = 400, body = CodeRefused), (status = 401, body = ErrorBody),
         (status = 403, body = ErrorBody), (status = 409, body = DeletionRefused), (status = 429, body = ErrorBody)))]
 async fn delete_account(
     State(st): State<AppState>,
@@ -242,11 +261,19 @@ async fn delete_account(
     )
     .fetch_one(&mut *lock)
     .await?;
+    if !free {
+        // Another request is erasing the account right now: what it would do cannot be read
+        // while that runs, and the session is about to end.
+        return match plan_of(&st, &a).await {
+            Ok(plan) => match describe(&st, &plan).await {
+                Ok(now) => Ok(refused(Refusal::InProgress, now)),
+                Err(_) => Err(ApiError::unauthorized()),
+            },
+            Err(_) => Err(ApiError::unauthorized()),
+        };
+    }
     let plan = plan_of(&st, &a).await?;
     let now = describe(&st, &plan).await?;
-    if !free {
-        return Ok(refused(Refusal::InProgress, now));
-    }
     if plan
         .spaces
         .iter()
@@ -268,7 +295,16 @@ async fn delete_account(
         return Ok(refused(Refusal::WorkspaceDeletionUnsupported, now));
     }
     // The code last: a refusal above does not use it up.
-    signin::redeem_erase_code(&st, &ip, &plan.email, &b.code).await?;
+    match signin::redeem_erase_code(&st, &ip, &plan.email, &b.code).await {
+        Ok(()) => {}
+        Err(ApiError(StatusCode::BAD_REQUEST, error)) => {
+            let reason = CodeRefusal::BadCode;
+            return Ok(
+                (StatusCode::BAD_REQUEST, Json(CodeRefused { error, reason })).into_response(),
+            );
+        }
+        Err(e) => return Err(e),
+    }
     erase::erase(&st, &plan).await.map_err(ApiError::internal)?;
     lock.commit().await?;
     // The store reviewers' account comes back empty, so that the next reviewer can sign in.
