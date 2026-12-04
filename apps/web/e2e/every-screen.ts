@@ -6,6 +6,7 @@ const SETTINGS = [
   "",
   "/agents",
   "/connect",
+  "/delete-account",
   "/github",
   "/import",
   "/labels",

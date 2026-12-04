@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { update, useWrite } from "@/api/records";
 import { Avatar } from "@/components/tracklet/avatar";
 import { EditableText } from "@/components/tracklet/form";
@@ -8,7 +9,7 @@ import { useWorkspace } from "@/features/workspace/context";
 import { SettingsPage } from "./settings-page";
 
 export function ProfilePage() {
-  const { lookups, me, session } = useWorkspace();
+  const { lookups, me, session, slug } = useWorkspace();
   const user = lookups.users.get(me);
   const { send } = useWrite();
   const signOut = useSignOut();
@@ -38,6 +39,19 @@ export function ProfilePage() {
         <div>
           <Button variant="outline" onClick={() => signOut()}>
             Sign out
+          </Button>
+        </div>
+      </Section>
+      <Section
+        title="Delete account"
+        description="Your account, name and address go everywhere; what you wrote stays in the workspaces."
+      >
+        <div>
+          <Button
+            variant="outline"
+            render={<Link to="/$slug/settings/delete-account" params={{ slug }} />}
+          >
+            Delete account…
           </Button>
         </div>
       </Section>
