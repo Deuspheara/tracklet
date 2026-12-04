@@ -4136,6 +4136,94 @@
         }
       }
     },
+    "/api/v1/projects/{id}/changes": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "operationId": "projectChanges",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Project name or id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "description": "From when: milliseconds since 1970, `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM[:SS]Z`, or a while\nback such as `24h` or `7d`. The last 24 hours when left out; at most 30 days back.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "description": "Until when, in the same forms; now when left out.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What changed in the project's issues between `since` and `until`, as the caller may read it: `summary` (counts of issues changed, `created`, `closed`, `reopened`, `comments`, `description_edits`, `pull_requests_merged`), `people` (who made how many changes), and `issues`, latest change first, each `{identifier, title, state, in_project, changes}` with its changes oldest first: `{at, by: {id, name, is_agent}, kind}` where kind is `created`, `state`, `closed`, `reopened`, `assigned`, `delegated`, `priority`, `labels`, `added_to_project`, `left_project`, … (with `from` and `to`), `comment` (`text`, at most 160 characters), `description` (`version`, `added`, `removed` lines: see `getDescriptionVersion`), `branch` or `pull_request` (`state`, `url`). At most 200 issues and 1,000 changes, the newest; `truncated` says when some were left out.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A missing workspace, an unknown project, or a time not understood or more than 30 days back.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token may not do this: another workspace, not a member, a missing scope or permission, or an address its grant may not use.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{id}/updates": {
       "get": {
         "tags": [
