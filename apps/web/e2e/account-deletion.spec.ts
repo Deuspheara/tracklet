@@ -27,7 +27,10 @@ async function join(by: Page, ws: string, team: string, who: { email: string; pa
 const toDeletion = async (page: Page, slug: string) => {
   await page.goto(`/${slug}/settings/profile`);
   await page.getByRole("link", { name: "Delete account…" }).click();
-  await expect(page.getByRole("heading", { name: "Delete account" })).toBeVisible();
+  // Only the deletion page has this section: Profile also has a "Delete account" heading, and
+  // both pages can be on screen for a moment while the route changes.
+  await expect(page).toHaveURL(new RegExp(`/${slug}/settings/delete-account$`));
+  await expect(page.getByRole("region", { name: "What is deleted" })).toBeVisible();
 };
 
 test("a member deletes their account with the mailed code and is signed out", async ({
