@@ -103,6 +103,10 @@ pub enum Dialog {
         name: String,
         token: String,
     },
+    /// A new name for an agent: what its comments, history and delegations show.
+    RenameAgent {
+        agent: Uuid,
+    },
     /// Edit a recurring issue of a team.
     Recurrence {
         team: Uuid,
@@ -154,6 +158,8 @@ pub struct SettingsState {
     pub team_name: Field,
     pub team_key: Field,
     pub token_name: Field,
+    /// The name of the next key made on the Connect agents page.
+    pub connect_name: Field,
     /// The date typed in a dialog.
     pub date: Field,
     /// Standing instructions for coding agents.
@@ -187,6 +193,9 @@ pub struct SettingsState {
     pub agents: AgentActions,
     /// Off in captures and tests, which seed the lists instead of calling a server.
     pub remote_enabled: bool,
+    /// Tests point the pages at a stand-in server.
+    #[cfg(test)]
+    pub api: Option<crate::api_client::ApiClient>,
     pub _subs: Vec<Subscription>,
 }
 
@@ -216,6 +225,7 @@ impl SettingsState {
             team_name: new_field(cx, "Team name", false),
             team_key: new_field(cx, "KEY", false),
             token_name: new_field(cx, "Token name", false),
+            connect_name: new_field(cx, "For example, HomeControl App", false),
             date: new_field(cx, "YYYY-MM-DD", false),
             agent_notes: new_field(
                 cx,
@@ -243,9 +253,11 @@ impl SettingsState {
             webhooks: Default::default(),
             agents: Default::default(),
             remote_enabled: persist && !cfg!(test),
+            #[cfg(test)]
+            api: None,
             _subs: vec![],
         };
-        let all: [(&'static str, GEntity<TextInput>); 15] = [
+        let all: [(&'static str, GEntity<TextInput>); 16] = [
             ("member_q", s.member_q.input.clone()),
             ("label_q", s.label_q.input.clone()),
             ("invite", s.invite.input.clone()),
@@ -256,6 +268,7 @@ impl SettingsState {
             ("team_name", s.team_name.input.clone()),
             ("team_key", s.team_key.input.clone()),
             ("token_name", s.token_name.input.clone()),
+            ("connect_name", s.connect_name.input.clone()),
             ("date", s.date.input.clone()),
             ("agent_notes", s.agent_notes.input.clone()),
             ("webhook_url", s.webhook_url.input.clone()),

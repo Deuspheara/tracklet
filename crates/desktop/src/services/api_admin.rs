@@ -29,6 +29,9 @@ pub struct ApiTokenInfo {
     pub scopes: String,
     /// Account name the token acts as.
     pub owner: String,
+    /// The agent an agent token acts as, and its current name; `None` for a personal token.
+    pub agent_id: Option<Uuid>,
+    pub agent_name: Option<String>,
     pub created_at: i64,
     pub last_used_at: Option<i64>,
 }
@@ -62,6 +65,8 @@ fn parse_token(v: &Value) -> Option<ApiTokenInfo> {
         agent: v["kind"].as_str()? == "agent",
         scopes: v["scopes"].as_str()?.into(),
         owner: v["owner"].as_str().unwrap_or_default().into(),
+        agent_id: id_of(&v["agent_id"]),
+        agent_name: v["agent_name"].as_str().map(Into::into),
         created_at: v["created_at"].as_i64()?,
         last_used_at: v["last_used_at"].as_i64(),
     })
@@ -132,6 +137,25 @@ impl ApiClient {
         }
     }
 
+    /// `PATCH /workspaces/{id}/agents/{agent}`: the agent's new name, as the server kept it.
+    pub fn rename_agent(
+        &self,
+        agent: Uuid,
+        name: String,
+    ) -> impl Future<Output = Result<String, String>> + use<> {
+        let me = self.clone();
+        async move {
+            let path = me.in_workspace(&format!("agents/{agent}"));
+            let j = me
+                .call(Method::PATCH, path, Some(json!({ "name": name })))
+                .await?;
+            j["name"]
+                .as_str()
+                .map(Into::into)
+                .ok_or_else(|| "unexpected answer from the server".into())
+        }
+    }
+
     /// `DELETE /workspaces/{id}/tokens/{token}`.
     pub fn revoke_token(&self, id: Uuid) -> impl Future<Output = Result<(), String>> + use<> {
         let me = self.clone();
@@ -156,6 +180,16 @@ mod tests {
         let t = rows(&j, "tokens", parse_token).unwrap();
         assert!(t[0].agent && t[0].last_used_at.is_none());
         assert_eq!(t[0].id, id);
+        assert_eq!((t[0].agent_id, t[0].agent_name.as_deref()), (None, None));
+        // A server that names the agent: its id and its name now, whatever the key is called.
+        let agent = Uuid::from_u128(6);
+        let j = json!({"tokens": [{
+            "id": id, "name": "Claude Code", "kind": "agent", "scopes": "read", "owner": "x",
+            "created_at": 10, "agent_id": agent, "agent_name": "HomeControl App",
+        }]});
+        let t = rows(&j, "tokens", parse_token).unwrap();
+        assert_eq!(t[0].agent_id, Some(agent));
+        assert_eq!(t[0].agent_name.as_deref(), Some("HomeControl App"));
         let j = json!({"invitations": [{
             "id": id, "email": "a@b.c", "role": 1, "team_id": null,
             "created_at": 1, "expires_at": 2, "invited_by": null,

@@ -46,7 +46,7 @@ impl Tracklet {
             self.connections_capture(state);
         }
         if page == SettingsPage::Connect {
-            self.connect_capture(state);
+            self.connect_capture(state, cx);
         }
         if page == SettingsPage::Webhooks {
             self.webhooks_capture(state, window, cx);
@@ -138,6 +138,11 @@ impl Tracklet {
                     self.open_remote_confirm(c, cx);
                 }
             }
+            Some("agent-rename") => {
+                if let Some(t) = self.settings.tokens.items.first().cloned() {
+                    self.open_agent_rename(&t, window, cx);
+                }
+            }
             Some("token-revoke") => {
                 if let Some(t) = self.settings.tokens.items.first().cloned() {
                     self.open_remote_confirm(
@@ -218,6 +223,8 @@ impl Tracklet {
                 agent,
                 scopes: scopes.into(),
                 owner: if agent { name.into() } else { "Ada".into() },
+                agent_id: agent.then(|| Uuid::from_u128(100 + n)),
+                agent_name: agent.then(|| "Triage bot".into()),
                 created_at: now - (n as i64) * 9 * day,
                 last_used_at: used.map(|ms| now - ms),
             };
