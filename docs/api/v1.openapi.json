@@ -4862,6 +4862,16 @@
           {
             "type": "object",
             "properties": {
+              "add_labels": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "Add these labels (by name or id) to the issue's current ones, merged on the server: a\nlabel someone else adds meanwhile is kept. After `labels` or `label_ids` when given."
+              },
               "assignee_id": {
                 "type": [
                   "string",
@@ -4922,6 +4932,16 @@
                   "null"
                 ],
                 "description": "Project name or id, or \"none\"."
+              },
+              "remove_labels": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "Take these labels (by name or id) off the issue, merged on the server like `add_labels`."
               },
               "state": {
                 "type": [
