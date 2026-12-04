@@ -140,11 +140,17 @@ built with notifications includes Firebase Messaging, which registers the instal
 Google.</li>\
 <li>A workspace's administrators may connect it to other services (such as GitHub or a web \
 address of theirs), which then receive what the connection sends.</li>{sent}</ul>\
-<h2>Crash reports from the phone apps</h2><p>The official iPhone and Android apps send crash \
+<h2>Crash reports from the official apps</h2><p>The official iPhone and Android apps send crash \
 reports to Tracklet's makers through Sentry, unless you turn off \u{201c}Send crash reports\u{201d} \
 in the app's settings. A report says what failed in the app and on which kind of phone and system; \
 email addresses, links, keys and quoted text are removed first, and it is not linked to your \
 account. This server is not involved.</p>\
+<p>The official Mac app does the same, unless you turn off \u{201c}Send crash reports\u{201d} in \
+Preferences, under Privacy. A report says where in the app's code it stopped and on which macOS; \
+the same text is removed first, and so are your computer's name and the name of your home folder. \
+After a hard crash the report also carries a copy of the crashed part of the app's memory, from \
+which Sentry reads where the code stopped; that copy itself is not kept. Copies of the Mac app \
+built by anyone else send nothing.</p>\
 <h2>On your device</h2><p>The apps keep a copy of what you have opened so that they work without a \
 network. Signing out removes it. The phone apps use the camera or your photos only when you choose \
 to attach one.</p>\
