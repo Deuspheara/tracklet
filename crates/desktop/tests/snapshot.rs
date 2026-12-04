@@ -1,8 +1,14 @@
 //! Layout snapshot tests: render a few routes offscreen with the real binary (`--capture`, default
 //! fixture, dark theme, fixed clock) and compare a perceptual hash of the PNG with
-//! `tests/snapshots.txt`. The hash is exact (no tolerance): the PNG is reduced to a 64x36 grid of
-//! mean luminances and every cell is compared with its right-hand neighbour (a 2,304-bit dHash), so
-//! sub-pixel anti-aliasing noise vanishes while moved, resized or recoloured regions flip bits.
+//! `tests/snapshots.txt`. The PNG is reduced to a 64x36 grid of mean luminances and every cell is
+//! compared with its right-hand neighbour (a 2,304-bit dHash), so sub-pixel anti-aliasing noise
+//! vanishes while moved, resized or recoloured regions flip bits.
+//!
+//! Most cells of a dark page are flat and equal to their neighbour. A plain `a > b` flipped them
+//! on a change of a fraction of a luminance level, and a capture of the very commit that wrote the
+//! hashes no longer matched them (TRK-200). So a cell counts as brighter only by more than
+//! [`DEAD_BAND`], and up to [`TOLERANCE`] bits may differ. A moved panel or a changed row still
+//! flips dozens of bits.
 //!
 //! Update after an intentional UI change:  UPDATE_SNAPSHOTS=1 cargo test -p desktop snapshot
 //! Skipped (loudly, not failed) when Metal offscreen rendering is unavailable.
@@ -13,6 +19,12 @@ use std::process::Command;
 const GRID_W: usize = 64;
 const GRID_H: usize = 36;
 const SIZE: &str = "1440x900";
+/// One level of 8-bit luminance, in the units of [`dhash`]'s cell means (tenths, times 16): two
+/// neighbouring cells closer than this count as equal.
+const DEAD_BAND: u64 = 160;
+/// Differing bits still accepted. A wobble of half a level on every cell of these pages flipped at
+/// most 27; the layout changes that made these tests fail flipped 50 to 80.
+const TOLERANCE: u32 = 32;
 
 fn snapshots_path() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/snapshots.txt")
@@ -62,7 +74,7 @@ fn dhash(img: &image::RgbaImage) -> String {
             // wrap to the next row's first cell at the edge so every cell contributes one bit
             let a = mean[y * GRID_W + x];
             let b = mean[(y * GRID_W + x + 1) % (GRID_W * GRID_H)];
-            bits.push(a > b);
+            bits.push(a > b + DEAD_BAND);
         }
     }
     bits.chunks(4)
@@ -139,17 +151,24 @@ fn check(route: &str, theme: &str) {
     let want = map.get(&name).unwrap_or_else(|| {
         panic!("no snapshot for {name}; run UPDATE_SNAPSHOTS=1 cargo test -p desktop snapshot")
     });
-    if *want != got {
-        let diff: u32 = want
-            .chars()
-            .zip(got.chars())
-            .map(|(a, b)| (a.to_digit(16).unwrap() ^ b.to_digit(16).unwrap()).count_ones())
-            .sum();
+    let diff = distance(want, &got);
+    if diff > TOLERANCE {
         panic!(
-            "layout of {name} changed: {diff} of {} hash bits differ. If intended: UPDATE_SNAPSHOTS=1 cargo test -p desktop snapshot",
+            "layout of {name} changed: {diff} of {} hash bits differ (up to {TOLERANCE} allowed). If intended: UPDATE_SNAPSHOTS=1 cargo test -p desktop snapshot",
             GRID_W * GRID_H
         );
     }
+}
+
+/// How many bits two hashes differ by (a hash of another length differs everywhere).
+fn distance(a: &str, b: &str) -> u32 {
+    if a.len() != b.len() {
+        return (GRID_W * GRID_H) as u32;
+    }
+    a.chars()
+        .zip(b.chars())
+        .map(|(a, b)| (a.to_digit(16).unwrap() ^ b.to_digit(16).unwrap()).count_ones())
+        .sum()
 }
 
 // One test per route; the captures run offscreen and in the background (no window is shown).
@@ -186,4 +205,22 @@ fn dhash_reacts_to_layout_changes_but_not_to_noise() {
         }
     }
     assert_ne!(base, dhash(&moved), "a widened panel changes the hash");
+    assert!(
+        distance(&base, &dhash(&moved)) > TOLERANCE,
+        "by more than the tolerance"
+    );
+}
+
+#[test]
+fn a_flat_dark_page_ignores_a_slight_change_of_shade() {
+    // Two flat panels a few levels apart, as on a dark page, then every pixel one level lighter
+    // in a checkerboard of blocks: not a layout change.
+    let page = |lift: bool| {
+        image::RgbaImage::from_fn(1440, 900, |x, y| {
+            let base: u8 = if x < 330 { 18 } else { 22 };
+            let up = u8::from(lift && (x / 45 + y / 25) % 2 == 0);
+            image::Rgba([base + up, base + up, base + up, 255])
+        })
+    };
+    assert_eq!(dhash(&page(false)), dhash(&page(true)));
 }
