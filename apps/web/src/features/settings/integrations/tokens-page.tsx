@@ -78,8 +78,8 @@ export function TokensPage() {
               <div className="mr-auto min-w-0">
                 <p className="truncate font-medium text-fg">{t.name || "Unnamed"}</p>
                 <p className="text-xs text-fg-tertiary">
-                  {t.kind === "agent" ? "Agent" : "Personal"} · {t.owner} · {t.scopes} · made{" "}
-                  {formatDate(t.created_at)} ·{" "}
+                  {t.kind === "agent" ? "Agent" : "Personal"} · {t.agent_name ?? t.owner} ·{" "}
+                  {t.scopes} · made {formatDate(t.created_at)} ·{" "}
                   {t.last_used_at ? `used ${ago(t.last_used_at)}` : "never used"}
                 </p>
               </div>
