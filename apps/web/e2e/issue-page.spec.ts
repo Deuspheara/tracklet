@@ -298,3 +298,28 @@ test("sub-issues are put in order", async ({ page }) => {
   await page.reload();
   await expect.poll(order).toEqual(["two", "one", "three"]);
 });
+
+test("an issue moves to another team and keeps its comments", async ({ page }) => {
+  const { ws, directory, team } = await workspace(page);
+  type Team = { id: string; key: string; name: string };
+  const other: Team =
+    directory.teams.find((t: Team) => t.key !== "ENG") ??
+    (await send(page, "POST", `/workspaces/${ws}/teams`, { name: "Moves", key: "MOV" }));
+  const tag = unique("Moving");
+  const issue = await send(page, "POST", `/workspaces/${ws}/issues`, {
+    team_id: team.id,
+    title: tag,
+  });
+  await send(page, "POST", `/workspaces/${ws}/issues/${issue.id}/comments`, {
+    lines: [{ kind: "paragraph", spans: [{ text: `${tag} said` }] }],
+  });
+  await page.goto(`/demo/issue/${issue.identifier}`);
+  await expect(page.getByText(`${tag} said`)).toBeVisible();
+
+  await menu(page, "Move to team…");
+  await expect(page.getByRole("combobox", { name: "Move to team" })).toBeFocused();
+  await page.getByRole("option", { name: new RegExp(`^${other.key}\\s`) }).click();
+  await expect(page).toHaveURL(new RegExp(`/demo/issue/${other.key}-\\d+$`));
+  await expect(page.getByText(`${tag} said`)).toBeVisible();
+  await expect(page.getByText(tag, { exact: true }).first()).toBeVisible();
+});

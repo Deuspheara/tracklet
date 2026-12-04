@@ -18,7 +18,8 @@ export type ListPick =
   | "due"
   | "reminder"
   | "repeat"
-  | "relation";
+  | "relation"
+  | "team";
 export type Pick = ListPick | SearchPick;
 
 export const SEARCH_PICKS: readonly Pick[] = [

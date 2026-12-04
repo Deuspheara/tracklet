@@ -16,6 +16,7 @@ import {
   CornerLeftUp,
   Diamond,
   Download,
+  Layers,
   Link2,
   type LucideIcon,
   Plus,
@@ -168,6 +169,7 @@ export function useIssueCommands() {
         run: own?.duplicate ?? (() => duplicate.mutate({ path: { ws, issue: first.id } })),
       },
       single && ask("reminder", "Remind me…", "Remind me", Clock),
+      single && directory.teams.length > 1 && ask("team", "Move to team…", "Move to team…", Layers),
       single && ask("repeat", "Make recurring…", "Make recurring", Repeat),
       ...(single
         ? COPY_FIELDS.map(({ field, label }) => ({
