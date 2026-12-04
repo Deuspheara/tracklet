@@ -13,11 +13,13 @@
 #   scripts/ci_secrets.sh android                 the upload key (and google-services.json)
 #   scripts/ci_secrets.sh ios <AuthKey_ID.p8>     the App Store Connect key, and turns iOS on
 #   scripts/ci_secrets.sh sentry                  the Sentry organisation token and the apps' DSNs
+#   scripts/ci_secrets.sh play <account.json>     the Play service account, and turns on uploads
+#                                                 to internal testing
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 die() { echo "ci_secrets: $*" >&2; exit 1; }
-usage() { sed -n '2,15p' "$0" >&2; exit 2; }
+usage() { sed -n '2,17p' "$0" >&2; exit 2; }
 command -v gh >/dev/null || die "install the GitHub command line (gh) and sign in"
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 
@@ -165,6 +167,18 @@ ios() {
   echo "iOS: done"
 }
 
+play() {
+  local account=${1:?"the JSON key of a Google Cloud service account invited to the Play Console"}
+  [ -f "$account" ] || die "no file $account"
+  python3 -I -c 'import json, sys; assert json.load(open(sys.argv[1]))["type"] == "service_account"' \
+    "$account" 2>/dev/null || die "$account is not a service account's JSON key"
+  protected
+  secret PLAY_SERVICE_ACCOUNT_JSON <"$account"
+  gh variable set RELEASE_PLAY --repo "$repo" --body true
+  echo "Play: done. While the app has never been published, also run:"
+  echo "  gh variable set PLAY_RELEASE_STATUS --repo $repo --body draft"
+}
+
 case ${1:-} in
   first)
     environment
@@ -176,5 +190,6 @@ case ${1:-} in
   android) android ;;
   ios) shift; ios "$@" ;;
   sentry) sentry ;;
+  play) shift; play "$@" ;;
   *) usage ;;
 esac

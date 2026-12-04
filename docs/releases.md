@@ -19,7 +19,7 @@ It sets the version, commits, tags `v<version>` and pushes. Then approve the run
 | Platform | What it publishes on the GitHub release |
 |---|---|
 | Mac | A notarized disk image, the update and its signed feed entry |
-| Android | A signed APK, to install by hand. The bundle for Google Play stays with the run for seven days |
+| Android | A signed APK, to install by hand. The bundle for Google Play stays with the run for seven days, and goes to Play internal testing once set up ("Google Play" below) |
 | iOS | A build in TestFlight, once set up ("iOS" below) |
 
 If a job fails for a reason outside the code (GitHub has no free Mac runner, Apple's notary does
@@ -77,6 +77,8 @@ names ([Mac release](mac-release.md), "Settings"). To export it yourself instead
 | `ANDROID_GOOGLE_SERVICES` | Optional: push notifications |
 | `SENTRY_AUTH_TOKEN` | Optional: records each release in Sentry ([Sentry](sentry.md)) |
 | `SENTRY_DSN_DESKTOP`, `SENTRY_DSN_IOS`, `SENTRY_DSN_ANDROID` | Optional: where the official apps report errors |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Optional: uploads to Play internal testing |
+| `APPSTORE_KEY_P8`, `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID` | Optional: uploads to TestFlight |
 
 The Sentry values are stored with `scripts/ci_secrets.sh sentry`. Without them a release is
 built and published all the same.
@@ -89,3 +91,15 @@ Files are stored as base64. The team that must have signed is `TRACKLET_TEAM_ID`
 Create the app record in App Store Connect ([mobile release](mobile-release.md)) and an API key
 whose role may create distribution certificates in the cloud (Admin does) and upload builds.
 Then `scripts/ci_secrets.sh ios <AuthKey_ID.p8>`, which also turns the iOS job on.
+
+### Google Play
+
+Create the app in the Play Console and upload its first bundle by hand
+([mobile release](mobile-release.md)): Play takes uploads from CI only for an app it knows. Then
+give CI a service account that may release to testing tracks, and
+`scripts/ci_secrets.sh play <key.json>`, which also turns the upload on (repository variable
+`RELEASE_PLAY`). Each release then sends its bundle to internal testing.
+
+While the app has never been published, Play takes a release only as a draft: set the repository
+variable `PLAY_RELEASE_STATUS` to `draft` (the script says how), roll each one out in the Play
+Console, and remove the variable once the app is published.
