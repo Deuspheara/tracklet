@@ -169,3 +169,46 @@ async fn markdown_stored_as_plain_text_is_formatted_once(pool: PgPool) {
         [richtext::Block::H2, richtext::Block::Bullet]
     );
 }
+
+/// One agent per name given to `--agent-token` (TRK-201): another name, another agent; the same
+/// name, another key of the same agent.
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_operator_makes_one_agent_per_name(pool: PgPool) {
+    let mut cfg = Config::from_env();
+    cfg.dev_auth = true;
+    cfg.s3 = None;
+    let bus: Arc<dyn Bus> = Arc::new(MemoryBus::default());
+    let st = state_from_pool(cfg, pool.clone(), bus, None).unwrap();
+    let app = router(st.clone());
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", l.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+    let http = reqwest::Client::new();
+    let login = http
+        .post(format!("{base}/auth/dev-login"))
+        .json(&json!({ "email": "a@x.test" }));
+    let login: Value = login.send().await.unwrap().json().await.unwrap();
+    let session = login["session_token"].as_str().unwrap();
+    let body = json!({"name": "ops", "slug": "ops", "team_key": "OPS"});
+    let r = http
+        .post(format!("{base}/workspaces"))
+        .bearer_auth(session)
+        .json(&body);
+    assert!(r.send().await.unwrap().status().is_success());
+
+    for name in ["HomeControl App", "AwMesh", "AwMesh"] {
+        operator::agent_token(&st, "ops", name).await.unwrap();
+    }
+    assert!(operator::agent_token(&st, "ops", "  ").await.is_err());
+    let names: Vec<String> =
+        sqlx::query_scalar("SELECT name FROM accounts WHERE kind = 1 ORDER BY name")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(names, ["AwMesh", "HomeControl App"]);
+    let keys: i64 = sqlx::query_scalar("SELECT count(*) FROM api_tokens WHERE kind = 'agent'")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(keys, 3);
+}
