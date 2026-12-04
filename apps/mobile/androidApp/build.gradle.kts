@@ -1,3 +1,8 @@
+import com.android.build.api.artifact.SingleArtifact
+import java.nio.ByteBuffer
+import java.security.MessageDigest
+import java.util.UUID
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
@@ -36,6 +41,21 @@ val firebase: Map<String, String> = run {
     )
 }
 
+// Where crash reports go (docs/sentry.md): given by the release workflow, never by this repository.
+// A build without a DSN reports nothing and offers no switch.
+val sentry = listOf(
+    "SENTRY_DSN" to "TRACKLET_SENTRY_DSN",
+    "SENTRY_RELEASE" to "TRACKLET_SENTRY_RELEASE",
+    "SENTRY_ENVIRONMENT" to "TRACKLET_SENTRY_ENVIRONMENT"
+).associate { (field, variable) ->
+    val value = providers.environmentVariable(variable).getOrElse("").trim()
+    check('"' !in value && '\\' !in value) { "$variable holds a quote or a backslash" }
+    field to value
+}
+
+// Session replay is never turned on: its module only makes the app larger.
+configurations.configureEach { exclude(group = "io.sentry", module = "sentry-android-replay") }
+
 // Where the upload key is and how it opens: from the environment, never from this repository.
 // Without it the release build is left unsigned, which is enough to measure and check it.
 val keystore = providers.environmentVariable("TRACKLET_KEYSTORE").orNull
@@ -55,6 +75,7 @@ android {
         listOf("FIREBASE_APP_ID", "FIREBASE_API_KEY", "FIREBASE_PROJECT_ID", "FIREBASE_SENDER_ID").forEach {
             buildConfigField("String", it, "\"${firebase[it].orEmpty()}\"")
         }
+        sentry.forEach { (field, value) -> buildConfigField("String", field, "\"$value\"") }
     }
 
     if (keystore != null) {
@@ -120,11 +141,13 @@ kotlin {
 }
 
 // A download stays small: the release build fails its check past this many bytes. It was 7.0 MB
-// when the budget was set.
+// when the budget was set at 10 MB. Crash reports (TRK-190) took the APK to 10.8 MB: Sentry's
+// native crash library is 0.6 to 0.9 MB for each of the four ABIs (3.3 MB here), and Play's
+// download for one phone carries one ABI. 12 MB leaves the same room as before.
 tasks.register("checkReleaseSize") {
     dependsOn("assembleRelease")
     val built = layout.buildDirectory.dir("outputs/apk/release")
-    val budget = 10L * 1024 * 1024
+    val budget = 12L * 1024 * 1024
     doLast {
         val apks = built.get().asFile.listFiles { file -> file.extension == "apk" }.orEmpty()
         check(apks.isNotEmpty()) { "no release APK to measure" }
@@ -144,4 +167,52 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.koin.android)
     implementation(libs.firebase.messaging)
+}
+
+/**
+ * The id Sentry gives an R8 mapping: a UUID v5 of the file, in a namespace that is itself the
+ * UUID v5 of "guardsquare.com" (`ProguardMapping::uuid` in getsentry/rust-proguard). The release
+ * workflow uploads the mapping with `sentry-cli upload-proguard`, which names it the same way.
+ */
+abstract class SentryMappingId : DefaultTask() {
+    @get:InputFile
+    abstract val mapping: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val into: DirectoryProperty
+
+    private fun uuid5(namespace: UUID, name: ByteArray): UUID {
+        val bytes = ByteBuffer.allocate(
+            16
+        ).putLong(namespace.mostSignificantBits).putLong(namespace.leastSignificantBits)
+        val hash = MessageDigest.getInstance("SHA-1").run {
+            update(bytes.array())
+            digest(name)
+        }
+        hash[6] = (hash[6].toInt() and 0x0f or 0x50).toByte()
+        hash[8] = (hash[8].toInt() and 0x3f or 0x80).toByte()
+        val read = ByteBuffer.wrap(hash, 0, 16)
+        return UUID(read.long, read.long)
+    }
+
+    @TaskAction
+    fun write() {
+        val dns = UUID.fromString("6ba7b810-9dad-11d1-80b4-00c04fd430c8")
+        val id = uuid5(uuid5(dns, "guardsquare.com".toByteArray()), mapping.get().asFile.readBytes())
+        into.get().file("sentry-debug-meta.properties").asFile.writeText("io.sentry.ProguardUuids=$id\n")
+        logger.lifecycle("Sentry mapping id: $id")
+    }
+}
+
+// A shrunk build carries its mapping's id, which Sentry's SDK reads from this asset and sends with
+// each report, so that Sentry finds the mapping to name its frames (docs/sentry.md).
+androidComponents {
+    onVariants { variant ->
+        if (!variant.isMinifyEnabled) return@onVariants
+        val name = variant.name.replaceFirstChar(Char::uppercase)
+        val task = tasks.register<SentryMappingId>("sentryMappingId$name") {
+            mapping.set(variant.artifacts.get(SingleArtifact.OBFUSCATION_MAPPING_FILE))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(task, SentryMappingId::into)
+    }
 }

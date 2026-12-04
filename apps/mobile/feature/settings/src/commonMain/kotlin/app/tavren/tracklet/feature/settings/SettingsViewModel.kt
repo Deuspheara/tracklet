@@ -3,6 +3,7 @@ package app.tavren.tracklet.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.tavren.tracklet.data.Appearance
+import app.tavren.tracklet.data.CrashSwitch
 import app.tavren.tracklet.data.PushRepository
 import app.tavren.tracklet.data.SessionRepository
 import app.tavren.tracklet.data.SessionState
@@ -81,7 +82,9 @@ data class SettingsState(
     val licences: ShippedLicences = ShippedLicences(),
     /** The one being read. */
     val licence: ShippedLibrary? = null,
-    val deletion: Deletion = Deletion()
+    val deletion: Deletion = Deletion(),
+    /** "Send crash reports", or null in a build that has nowhere to send them. */
+    val crashReports: Boolean? = null
 )
 
 /** Where deleting the account stands, on its page. */
@@ -108,6 +111,9 @@ data class Deletion(
 /** The server mails six digits to a phone. */
 const val DELETION_CODE_DIGITS = 6
 
+/** What the phone keeps and the settings show. */
+private data class Kept(val theme: ThemeChoice, val mail: MailPrefs?, val waiting: Int, val crashReports: Boolean?)
+
 private data class Looking(
     val page: SettingsPage = SettingsPage.Main,
     val picker: SettingsPicker? = null,
@@ -125,41 +131,34 @@ class SettingsViewModel(
     private val appearance: Appearance,
     private val push: PushRepository,
     sync: Sync,
-    private val app: AppInfo
+    private val app: AppInfo,
+    private val crashes: CrashSwitch
 ) : ViewModel() {
     private val looking = MutableStateFlow(Looking())
 
-    private val kept = combine(appearance.theme, settings.mail, sync.waiting, ::Triple)
+    private val kept =
+        combine(appearance.theme, settings.mail, sync.waiting, crashes.on) { theme, mail, waiting, crash ->
+            Kept(theme, mail, waiting, crash.takeIf { crashes.offered })
+        }
 
-    val state = combine(session.state, kept, looking, push.status) { here, (theme, mail, waiting), seen, status ->
+    val state = combine(session.state, kept, looking, push.status) { here, phone, seen, status ->
         SettingsState(
+            crashReports = phone.crashReports,
             push = status,
             pushed = seen.pushed,
-            signed = signed(here),
+            signed = signed(here, session.server, app.version),
             page = seen.page,
             picker = seen.picker,
-            theme = theme,
-            mail = mail,
+            theme = phone.theme,
+            mail = phone.mail,
             devices = seen.devices,
-            waiting = waiting,
+            waiting = phone.waiting,
             failure = seen.failure,
             licences = seen.licences,
             licence = seen.licence,
             deletion = seen.deletion
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsState())
-
-    private fun signed(here: SessionState): Signed {
-        val account = (here as? SessionState.SignedIn) ?: return Signed(version = app.version)
-        return Signed(
-            account.account.name,
-            account.account.email,
-            account.workspace,
-            account.workspaces,
-            session.server,
-            app.version
-        )
-    }
 
     /** The settings are in front: how mail is sent says itself on their first page. */
     fun shown() {
@@ -195,6 +194,8 @@ class SettingsViewModel(
     }
 
     fun pick(picker: SettingsPicker?) = looking.update { it.copy(picker = picker) }
+
+    fun crashReports(on: Boolean) = crashes.set(on)
 
     fun display(theme: ThemeChoice) {
         pick(null)
@@ -325,3 +326,9 @@ class SettingsViewModel(
 }
 
 private val DeletionPreview.loneIds: Set<String> get() = lone.mapTo(mutableSetOf()) { it.id }
+
+/** Who is signed in to `server`, and the app's `version`. */
+private fun signed(here: SessionState, server: String, version: String): Signed {
+    val account = (here as? SessionState.SignedIn) ?: return Signed(version = version)
+    return Signed(account.account.name, account.account.email, account.workspace, account.workspaces, server, version)
+}

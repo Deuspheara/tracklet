@@ -14,6 +14,18 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Sentry Cocoa as released on GitHub, which the iOS tests link (shared/build.gradle.kts).
+        exclusiveContent {
+            forRepository {
+                ivy {
+                    name = "sentryCocoaReleases"
+                    url = uri("https://github.com/getsentry/sentry-cocoa/releases/download")
+                    patternLayout { artifact("[revision]/[artifact].[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("io.sentry.native", "Sentry-Dynamic") }
+        }
     }
 }
 

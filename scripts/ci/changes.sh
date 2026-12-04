@@ -19,7 +19,8 @@ while IFS= read -r f; do
   # What the phone apps are generated from or checked against.
   case $f in
     apps/web/openapi.json | assets/* | crates/ui/src/theme.rs | crates/model/src/entities.rs | \
-      crates/server/src/web/issues/display.rs | justfile) mobile=true ;;
+      crates/server/src/web/issues/display.rs | crates/telemetry/tests/scrub_cases.json | justfile) \
+      mobile=true ;;
   esac
   # The automation packages, and what they are tested against: the public API and the server.
   case $f in
