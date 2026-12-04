@@ -208,6 +208,15 @@ pub fn can_write(
     match model {
         ModelKind::IssueHistory => deny("history is server-generated"),
         ModelKind::DocumentVersion => deny("versions are server-generated"),
+        // Written by the server; an admin may take one out (text that should never have been
+        // pasted, TRK-209).
+        ModelKind::IssueDescriptionVersion => {
+            if admin && kind == Kind::Delete {
+                Ok(())
+            } else {
+                deny("versions are server-generated; only an admin may delete one")
+            }
+        }
         ModelKind::GitLink => deny("pull request links come from GitHub"),
         ModelKind::ExternalLink => deny("these links come from a connector"),
         // A member sets only their own branch (`set_issue_branch`); any member clears a stale one.

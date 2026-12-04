@@ -14,6 +14,7 @@ pub mod recurrence;
 pub mod richtext;
 pub mod row;
 pub mod template;
+pub mod text_diff;
 pub mod validate;
 pub mod value;
 pub mod workspace;

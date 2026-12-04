@@ -430,6 +430,48 @@ async fn a_bulk_update_takes_no_title_or_description() {
 }
 
 #[tokio::test]
+async fn the_description_history_is_listed_or_read_by_version() {
+    let (t, log) = mock(Some("ws-1")).await;
+    t.get_description_history(Parameters(HistoryParams {
+        issue: "ENG-1".into(),
+        version: None,
+    }))
+    .await
+    .unwrap();
+    let r = last(&log);
+    assert_eq!(
+        (r.method.as_str(), r.path.as_str()),
+        ("GET", "/api/v1/issues/ENG-1/description-versions")
+    );
+    assert_eq!(q(&r, "workspace"), Some("ws-1"));
+    t.get_description_history(Parameters(HistoryParams {
+        issue: "ENG-1".into(),
+        version: Some("latest".into()),
+    }))
+    .await
+    .unwrap();
+    assert_eq!(
+        last(&log).path,
+        "/api/v1/issues/ENG-1/description-versions/latest"
+    );
+}
+
+#[test]
+fn agents_are_told_to_keep_the_description_as_the_spec() {
+    let tools = Tracklet::all_tools().list_all();
+    let about = |name: &str| {
+        tools
+            .iter()
+            .find(|t| t.name == name)
+            .and_then(|t| t.description.clone())
+            .unwrap_or_default()
+            .to_string()
+    };
+    assert!(about("update_issue").contains("put progress, findings and status in comments"));
+    assert!(about("create_issue").contains("is the spec"));
+}
+
+#[tokio::test]
 async fn comment_posts_the_body() {
     let (t, log) = mock(None).await;
     t.comment(Parameters(CommentParams {
@@ -647,6 +689,7 @@ async fn mcp_session_over_a_duplex_pipe() {
             "delete_milestone",
             "delete_view",
             "get_action",
+            "get_description_history",
             "get_document",
             "get_issue",
             "link_pr_to_issue",
