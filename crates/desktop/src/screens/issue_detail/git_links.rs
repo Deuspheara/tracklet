@@ -1,14 +1,16 @@
-//! Code section of the issue detail: the pull requests (GitLab's merge requests), branches and
-//! commits that name the issue, with their state and a way to open them; and the wording of their
-//! activity.
+//! Code section of the issue detail: the branch each person or agent works on (TRK-208), with a
+//! chip read from the links; the pull requests (GitLab's merge requests), branches and commits
+//! that name the issue, with their state and a way to open them; and the wording of their activity.
 //!
-//! Owns: `GitRow`, `git_rows`, `git_event_text`, `Tracklet::{render_git_links, open_git_link}`.
+//! Owns: `BranchRow`, `branch_rows`, `GitRow`, `git_rows`, `git_event_text`,
+//! `Tracklet::{render_git_links, open_git_link}`.
 //! Entry points: `render_git_links` (called from `issue_detail::render_issue_detail`).
-//! Depends on: the synced `GitLink` and `ExternalLink` rows (written by the server only).
+//! Depends on: the synced `IssueWorkspace`, `GitLink` and `ExternalLink` rows (written by the
+//! server only); `model::workspace_chip`.
 //! Not allowed: opening any address that is not a plain `https://` page (GitHub's only on
 //! `github.com`).
 use super::*;
-use gpui::{Div, SharedString};
+use gpui::{Div, SharedString, Stateful};
 use sync_client::Pool;
 
 /// One link as shown on the open issue.
@@ -77,9 +79,76 @@ impl GitRow {
     }
 }
 
+/// The branch one person or agent works on for the issue.
+pub(crate) struct BranchRow {
+    pub id: Uuid,
+    pub branch: String,
+    pub repo: String,
+    /// Who works there, and whether they are an agent.
+    pub by: String,
+    pub agent: bool,
+    pub chip: Chip,
+    /// The provider and address of the link that decided the chip, if one did.
+    pub link: Option<(String, String)>,
+}
+
+impl BranchRow {
+    fn tone(&self, t: &Theme) -> Hsla {
+        match self.chip {
+            Chip::Open { .. } => t.colors.ok,
+            Chip::Merged => t.colors.accent,
+            Chip::Closed => t.colors.danger,
+            _ => t.colors.text_tertiary,
+        }
+    }
+
+    fn icon(&self) -> &'static str {
+        match self.chip {
+            Chip::Open { .. } => "git-pull-request",
+            Chip::Draft { .. } => "git-pull-request-draft",
+            Chip::Merged => "git-merge",
+            Chip::Closed => "git-pull-request-closed",
+            _ => "git-branch",
+        }
+    }
+}
+
+/// The branches worked on for `issue`, newest change first, each with its chip.
+pub(crate) fn branch_rows(pool: &Pool, issue: Uuid, l: &Lookup) -> Vec<BranchRow> {
+    let links: Vec<&Row> = pool
+        .by_index(ModelKind::GitLink, "issue_id", issue)
+        .chain(pool.by_index(ModelKind::ExternalLink, "issue_id", issue))
+        .collect();
+    let mut rows: Vec<(i64, BranchRow)> = pool
+        .by_index(ModelKind::IssueWorkspace, "issue_id", issue)
+        .map(|w| {
+            let (chip, link) = workspace_chip(w, &links);
+            let user = w.id_field("user_id").unwrap_or_default();
+            let row = BranchRow {
+                id: w.id,
+                branch: w.str("branch").to_string(),
+                repo: w.str("repo").to_string(),
+                by: l.user_name(user),
+                agent: l.users.get(&user).is_some_and(|u| u.is_agent),
+                chip,
+                link: link.map(|r| {
+                    let provider = match r.model {
+                        ModelKind::GitLink => "github".to_string(),
+                        _ => r.str("provider").to_string(),
+                    };
+                    (provider, r.str("url").to_string())
+                }),
+            };
+            (w.int("updated_at"), row)
+        })
+        .collect();
+    rows.sort_by_key(|(at, r)| (std::cmp::Reverse(*at), r.id));
+    rows.into_iter().map(|(_, r)| r).collect()
+}
+
 /// The links of `issue`: pull requests first (newest on top), then branches that have no pull
-/// request yet, then commits.
-pub(crate) fn git_rows(pool: &Pool, issue: Uuid) -> Vec<GitRow> {
+/// request yet, then commits. A branch someone works on shows in its own row instead (`worked`).
+pub(crate) fn git_rows(pool: &Pool, issue: Uuid, worked: &[BranchRow]) -> Vec<GitRow> {
     let github = pool.by_index(ModelKind::GitLink, "issue_id", issue);
     let others = pool.by_index(ModelKind::ExternalLink, "issue_id", issue);
     let mut rows: Vec<(i64, GitRow)> = github
@@ -109,7 +178,10 @@ pub(crate) fn git_rows(pool: &Pool, issue: Uuid) -> Vec<GitRow> {
         .collect();
     rows.retain(|(_, r)| {
         r.kind != GIT_BRANCH
-            || !pulled
+            || !worked.iter().any(|w| {
+                w.branch == r.reference
+                    && (w.repo.is_empty() || w.repo.eq_ignore_ascii_case(&r.repo))
+            }) && !pulled
                 .iter()
                 .any(|(p, a, b)| *p == r.provider && *a == r.repo && *b == r.reference)
     });
@@ -185,18 +257,25 @@ impl Tracklet {
         }
     }
 
-    /// The GitHub block (empty when nothing names the issue).
-    pub(crate) fn render_git_links(&self, rows: Vec<GitRow>, cx: &mut Context<Self>) -> Div {
+    /// The code block: the branches worked on, then the links (empty when there is neither).
+    pub(crate) fn render_git_links(
+        &self,
+        rows: Vec<GitRow>,
+        branches: Vec<BranchRow>,
+        cx: &mut Context<Self>,
+    ) -> Div {
         let t = theme(cx);
-        if rows.is_empty() {
+        if rows.is_empty() && branches.is_empty() {
             return div();
         }
-        // Named after its provider when there is one; "Code" when GitHub and GitLab both link.
-        let one = rows.iter().all(|r| r.provider == rows[0].provider);
-        let (mark, title) = match rows[0].provider.as_str() {
-            p @ ("github" | "gitlab") if one => (p, provider_name(p)),
+        // Named after its provider when there is one; "Code" when GitHub and GitLab both link, or
+        // when someone's own branch shows.
+        let one = branches.is_empty() && rows.iter().all(|r| r.provider == rows[0].provider);
+        let (mark, title) = match rows.first().map(|r| r.provider.as_str()) {
+            Some(p @ ("github" | "gitlab")) if one => (p, provider_name(p)),
             _ => ("git-merge", "Code"),
         };
+        let count = rows.len() + branches.len();
         let header = div()
             .mt(px(10.))
             .h(px(36.))
@@ -214,8 +293,13 @@ impl Tracklet {
             .child(
                 div()
                     .text_color(t.colors.text_quaternary)
-                    .child(rows.len().to_string()),
+                    .child(count.to_string()),
             );
+        let worked: Vec<AnyElement> = branches
+            .into_iter()
+            .enumerate()
+            .map(|(i, b)| self.render_branch_row(i, b, cx).into_any_element())
+            .collect();
         let list = rows.into_iter().enumerate().map(|(i, r)| {
             let group: SharedString = format!("git-{i}").into();
             let (url, copied) = (r.url.clone(), r.url.clone());
@@ -301,9 +385,127 @@ impl Tracklet {
                         .child(r.state_label()),
                 )
         });
+        div().child(header).child(
+            div()
+                .mt(px(3.))
+                .flex()
+                .flex_col()
+                .children(worked)
+                .children(list),
+        )
+    }
+
+    /// One branch someone works on: its name, who, and its chip. A click opens the pull request
+    /// (or branch) that decided the chip, else copies the name.
+    fn render_branch_row(&self, i: usize, b: BranchRow, cx: &mut Context<Self>) -> Stateful<Div> {
+        let t = theme(cx);
+        let group: SharedString = format!("branch-{i}").into();
+        let tone = b.tone(&t);
+        let (name, copied) = (b.branch.clone(), b.branch.clone());
+        let tip: SharedString = match &b.link {
+            Some((provider, _)) => format!("Open on {}", provider_name(provider)).into(),
+            None => "Copy branch name".into(),
+        };
+        let link = b.link.clone();
+        let by: SharedString = if b.repo.is_empty() {
+            b.by.clone().into()
+        } else {
+            format!("{} · {}", b.by, b.repo).into()
+        };
         div()
-            .child(header)
-            .child(div().mt(px(3.)).flex().flex_col().children(list))
+            .id(("branch-row", i))
+            .pressable(format!("Branch {}", b.branch))
+            .group(group.clone())
+            .when(ui::probes_enabled(), |d| {
+                d.child(ui::probe(format!("branch-row-{i}")))
+            })
+            .h(px(metrics::SUB_ROW_H))
+            .pl(px(8.))
+            .pr(px(8.))
+            .flex()
+            .items_center()
+            .gap(px(10.))
+            .rounded_full()
+            .cursor_pointer()
+            .hover_bg(t.colors.row_hover, t.radii.pill)
+            .focusable()
+            .focus_visible(|s| s.bg(t.colors.row_hover))
+            .tooltip_with_shortcut(tip, None)
+            .text_size(t.text.body)
+            .text_color(t.colors.text)
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| match &link {
+                Some((provider, url)) => this.open_code_link(provider, url, cx),
+                None => {
+                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(name.clone()));
+                    this.settings_toast("Branch name copied".to_string());
+                    cx.notify();
+                }
+            }))
+            .child(icon(b.icon(), 14., tone))
+            .child(
+                div()
+                    .flex_none()
+                    .max_w(px(240.))
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .text_size(t.text.small)
+                    .text_color(t.colors.text_secondary)
+                    .font_family(ui::FONT_MONO)
+                    .child(b.branch.clone()),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .child(avatar(&b.by, b.agent, 16.))
+                    .child(
+                        ui::truncate_with_tooltip(
+                            ("branch-by", b.id.as_u128() as usize),
+                            by,
+                            t.text.body,
+                        )
+                        .flex_1()
+                        .text_color(t.colors.text_secondary),
+                    ),
+            )
+            .child(
+                icon_btn(("branch-copy", i), "copy", cx)
+                    .when(ui::probes_enabled(), |d| {
+                        d.child(ui::probe(format!("branch-copy-{i}")))
+                    })
+                    .opacity(0.)
+                    .group_hover(group, |s| s.opacity(1.))
+                    .tooltip_with_shortcut("Copy branch name", None)
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        cx.stop_propagation();
+                        cx.write_to_clipboard(gpui::ClipboardItem::new_string(copied.clone()));
+                        this.settings_toast("Branch name copied".to_string());
+                        cx.notify();
+                    })),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .px(px(8.))
+                    .min_w(px(64.))
+                    .h(px(20.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded_full()
+                    .border_1()
+                    .border_color(t.colors.border)
+                    .text_size(t.text.small)
+                    .text_color(tone)
+                    .when(ui::probes_enabled(), |d| {
+                        d.child(ui::probe(format!("branch-chip-{i}-{}", b.chip.code())))
+                    })
+                    .child(b.chip.label()),
+            )
     }
 }
 
