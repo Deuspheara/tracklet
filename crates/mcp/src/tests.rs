@@ -239,6 +239,23 @@ async fn update_issue_patches_and_none_clears() {
 }
 
 #[tokio::test]
+async fn update_issue_sends_labels_to_add_and_remove() {
+    let (t, log) = mock(None).await;
+    t.update_issue(Parameters(UpdateParams {
+        issue: "ENG-7".into(),
+        add_labels: Some(vec!["Bug".into()]),
+        remove_labels: Some(vec!["Triage".into()]),
+        ..Default::default()
+    }))
+    .await
+    .unwrap();
+    assert_eq!(
+        last(&log).body,
+        json!({"add_labels":["Bug"],"remove_labels":["Triage"]})
+    );
+}
+
+#[tokio::test]
 async fn comment_posts_the_body() {
     let (t, log) = mock(None).await;
     t.comment(Parameters(CommentParams {

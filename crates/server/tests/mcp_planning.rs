@@ -517,3 +517,108 @@ async fn milestones_and_initiatives_are_kept_up_to_date(pool: PgPool) {
         .await;
     assert_eq!(updates["updates"][0]["health"], "on_track", "{updates}");
 }
+
+/// The labels of TRK-1, as the tools answer them, in a stable order.
+async fn labels_of(a: &Agent) -> Vec<String> {
+    let issue = a.tool("get_issue", json!({"issue": "TRK-1"})).await;
+    let mut names: Vec<String> = issue["labels"]
+        .as_array()
+        .unwrap_or_else(|| panic!("{issue}"))
+        .iter()
+        .map(|l| l.as_str().unwrap().to_string())
+        .collect();
+    names.sort();
+    names
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn labels_are_added_and_removed_without_resending_the_list(pool: PgPool) {
+    let a = agent(pool).await;
+    for name in ["Bug", "Feature", "Triage"] {
+        a.tool("create_label", json!({"name": name})).await;
+    }
+    a.tool(
+        "create_issue",
+        json!({"team": "TRK", "title": "Labelled", "labels": ["Bug", "Triage"]}),
+    )
+    .await;
+    a.tool(
+        "update_issue",
+        json!({"issue": "TRK-1", "add_labels": ["feature", "Bug"], "remove_labels": ["Triage"]}),
+    )
+    .await;
+    assert_eq!(labels_of(&a).await, ["Bug", "Feature"]);
+    // Taking off a label the issue does not have changes nothing.
+    a.tool(
+        "update_issue",
+        json!({"issue": "TRK-1", "remove_labels": ["Triage", "Bug"]}),
+    )
+    .await;
+    assert_eq!(labels_of(&a).await, ["Feature"]);
+    // `labels` still replaces them all, and the additions apply after it.
+    a.tool(
+        "update_issue",
+        json!({"issue": "TRK-1", "labels": ["Triage"], "add_labels": ["Bug"]}),
+    )
+    .await;
+    assert_eq!(labels_of(&a).await, ["Bug", "Triage"]);
+    let both = a
+        .refused(
+            "update_issue",
+            json!({"issue": "TRK-1", "add_labels": ["Bug"], "remove_labels": ["bug"]}),
+        )
+        .await;
+    assert!(both.contains("both added and removed"), "{both}");
+    let unknown = a
+        .refused(
+            "update_issue",
+            json!({"issue": "TRK-1", "remove_labels": ["Nope"]}),
+        )
+        .await;
+    assert!(unknown.contains("unknown label: Nope"), "{unknown}");
+    assert_eq!(labels_of(&a).await, ["Bug", "Triage"]);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn two_writers_changing_labels_at_once_keep_both_changes(pool: PgPool) {
+    let a = agent(pool).await;
+    let names: Vec<String> = (0..8).map(|i| format!("L{i}")).collect();
+    for name in &names {
+        a.tool("create_label", json!({"name": name})).await;
+    }
+    a.tool(
+        "create_issue",
+        json!({"team": "TRK", "title": "Shared", "labels": ["L0", "L1", "L2", "L3"]}),
+    )
+    .await;
+    // Two writers, each one label at a time: one adds L4..L7, the other takes off L0..L3.
+    let adds = async {
+        for name in &names[4..] {
+            a.tool(
+                "update_issue",
+                json!({"issue": "TRK-1", "add_labels": [name]}),
+            )
+            .await;
+        }
+    };
+    let removes = async {
+        for name in &names[..4] {
+            a.tool(
+                "update_issue",
+                json!({"issue": "TRK-1", "remove_labels": [name]}),
+            )
+            .await;
+        }
+    };
+    tokio::join!(adds, removes);
+    assert_eq!(labels_of(&a).await, names[4..]);
+    // Many at once, each adding its own label back: none is lost.
+    futures::future::join_all(names[..4].iter().map(|name| {
+        a.tool(
+            "update_issue",
+            json!({"issue": "TRK-1", "add_labels": [name]}),
+        )
+    }))
+    .await;
+    assert_eq!(labels_of(&a).await, names);
+}
