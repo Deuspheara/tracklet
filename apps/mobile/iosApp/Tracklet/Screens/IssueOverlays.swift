@@ -178,6 +178,8 @@ private struct OverlaySheet: View {
                         }
                     }
                 }
+            case .version:
+                VersionSheet(look: state.looked.version) { model.close() }
             case .describe, .deleteComment:
                 EmptyView()
             }

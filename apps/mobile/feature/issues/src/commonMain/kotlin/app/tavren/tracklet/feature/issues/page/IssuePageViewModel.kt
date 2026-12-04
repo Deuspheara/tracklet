@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.tavren.tracklet.data.Announcement
 import app.tavren.tracklet.model.Comment
+import app.tavren.tracklet.model.DescriptionVersionDetail
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
@@ -66,6 +67,9 @@ sealed interface Overlay {
     /** When to be reminded. */
     data object Remind : Overlay
 
+    /** What one version of the description changed: the version's id. */
+    data class Version(val id: String) : Overlay
+
     /** Choosing a file to attach. */
     data object Attach : Overlay
 
@@ -97,8 +101,13 @@ data class Looked(
     val milestones: List<Milestone> = emptyList(),
     val reminder: Reminder? = null,
     /** Issues a relation may be made with. */
-    val candidates: List<Issue> = emptyList()
+    val candidates: List<Issue> = emptyList(),
+    /** The version of the description being looked at. */
+    val version: VersionLook? = null
 )
+
+/** A version of the description, while it is asked for (`detail` null), and once it has come or failed. */
+data class VersionLook(val id: String, val detail: DescriptionVersionDetail? = null, val failed: Boolean = false)
 
 private data class Asking(val refreshing: Boolean = false, val failure: Failure? = null)
 
@@ -256,6 +265,18 @@ class IssuePageViewModel(private val name: String, private val from: PageSources
                 looked.update { it.copy(reminder = reminder) }
             }
         }
+        if (overlay is Overlay.Version) viewModelScope.launch { lookVersion(issue.id, overlay.id) }
+    }
+
+    private suspend fun lookVersion(issueId: String, versionId: String) {
+        looked.update { it.copy(version = VersionLook(versionId)) }
+        val found = try {
+            VersionLook(versionId, detail = from.actions.descriptionVersion(issueId, versionId))
+        } catch (_: TrackletException) {
+            // Only this sheet goes without it; the page stays as it was.
+            VersionLook(versionId, failed = true)
+        }
+        looked.update { if (it.version?.id == versionId) it.copy(version = found) else it }
     }
 
     override fun close() = doing.update { it.copy(overlay = null) }

@@ -19,6 +19,8 @@ data class IssueDetail(
     val codeLinks: List<CodeLink> = emptyList(),
     /** Where someone (an agent, mostly) works on the issue; oldest first. */
     val branches: List<IssueBranch> = emptyList(),
+    /** The kept versions of the description, newest first. */
+    val descriptionVersions: List<DescriptionVersion> = emptyList(),
     val deleted: Boolean = false
 )
 
@@ -93,3 +95,38 @@ data class IssueBranch(
     val updatedAt: Long,
     val linkUrl: String? = null
 )
+
+/** One version of an issue's description: a stretch of one person's edits. */
+@Serializable
+data class DescriptionVersion(
+    val id: String,
+    /** 1 for the oldest kept. */
+    val number: Int,
+    val authorId: String,
+    val authorName: String,
+    /** When the stretch of edits began and last went on. */
+    val createdAt: Long,
+    val updatedAt: Long,
+    /** Lines added and removed since the version before. */
+    val added: Int,
+    val removed: Int
+)
+
+/** A version of the description and what changed from the version before, as the server drew it. */
+@Serializable
+data class DescriptionVersionDetail(val version: DescriptionVersion, val text: String, val hunks: List<DiffHunk>)
+
+/** Changed lines with kept lines around them, numbered from 1 as in a unified diff. */
+@Serializable
+data class DiffHunk(
+    val oldStart: Int,
+    val oldLines: Int,
+    val newStart: Int,
+    val newLines: Int,
+    val lines: List<DiffLine>
+)
+
+@Serializable
+data class DiffLine(val change: DiffChange, val text: String)
+
+enum class DiffChange { Kept, Added, Removed }

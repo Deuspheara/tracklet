@@ -4,6 +4,7 @@ import app.tavren.tracklet.model.AppInfo
 import app.tavren.tracklet.model.DeletionAnswer
 import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.Description
+import app.tavren.tracklet.model.DescriptionVersionDetail
 import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.Diagram
 import app.tavren.tracklet.model.Directory
@@ -527,6 +528,14 @@ class KtorTrackletApi(
         }
         records(workspace, key, write)
     }
+
+    override suspend fun descriptionVersion(
+        workspace: String,
+        issueId: String,
+        versionId: String
+    ): DescriptionVersionDetail = call {
+        get(url("workspaces/$workspace/issues/$issueId/description-versions/$versionId"))
+    }.read<DescriptionVersionDetailDto>().toModel()
 
     override suspend fun reminder(workspace: String, issueId: String): Reminder? = call {
         get(url("workspaces/$workspace/records/reminder")) {

@@ -6,6 +6,11 @@ import app.tavren.tracklet.model.Attachment
 import app.tavren.tracklet.model.CodeLink
 import app.tavren.tracklet.model.Comment
 import app.tavren.tracklet.model.Description
+import app.tavren.tracklet.model.DescriptionVersion
+import app.tavren.tracklet.model.DescriptionVersionDetail
+import app.tavren.tracklet.model.DiffChange
+import app.tavren.tracklet.model.DiffHunk
+import app.tavren.tracklet.model.DiffLine
 import app.tavren.tracklet.model.Issue
 import app.tavren.tracklet.model.IssueBranch
 import app.tavren.tracklet.model.IssueDetail
@@ -116,6 +121,8 @@ internal data class IssueDetailAnswer(
     @SerialName("code_links") val codeLinks: List<CodeLinkDto> = emptyList(),
     // A server before TRK-208 sends none.
     val branches: List<BranchDto> = emptyList(),
+    // A server before TRK-209 sends none.
+    @SerialName("description_versions") val descriptionVersions: List<DescriptionVersionDto> = emptyList(),
     val deleted: Boolean = false
 ) {
     fun toModel() = IssueDetail(
@@ -137,6 +144,7 @@ internal data class IssueDetailAnswer(
         branches = branches.map {
             IssueBranch(it.id, it.branch, it.repo, it.chip, it.chipLabel, it.userId, it.updatedAt, it.linkUrl)
         },
+        descriptionVersions = descriptionVersions.map { it.toModel() },
         deleted = deleted
     )
 }
@@ -234,6 +242,53 @@ internal data class AttachmentDto(
     val size: Long,
     @SerialName("created_at") val createdAt: Long
 )
+
+@Serializable
+internal data class DescriptionVersionDto(
+    val id: String,
+    val number: Int,
+    @SerialName("author_id") val authorId: String,
+    @SerialName("author_name") val authorName: String,
+    @SerialName("created_at") val createdAt: Long,
+    @SerialName("updated_at") val updatedAt: Long,
+    val added: Int,
+    val removed: Int
+) {
+    fun toModel() = DescriptionVersion(id, number, authorId, authorName, createdAt, updatedAt, added, removed)
+}
+
+@Serializable
+internal data class DescriptionVersionDetailDto(
+    val version: DescriptionVersionDto,
+    val text: String,
+    val hunks: List<DiffHunkDto>
+) {
+    fun toModel() = DescriptionVersionDetail(version.toModel(), text, hunks.map { it.toModel() })
+}
+
+@Serializable
+internal data class DiffHunkDto(
+    @SerialName("old_start") val oldStart: Int,
+    @SerialName("old_lines") val oldLines: Int,
+    @SerialName("new_start") val newStart: Int,
+    @SerialName("new_lines") val newLines: Int,
+    val lines: List<DiffLineDto>
+) {
+    fun toModel() = DiffHunk(oldStart, oldLines, newStart, newLines, lines.map { it.toModel() })
+}
+
+@Serializable
+internal data class DiffLineDto(val change: String, val text: String) {
+    // A kind of change a newer server adds reads as kept: the line is still shown.
+    fun toModel() = DiffLine(
+        when (change) {
+            "added" -> DiffChange.Added
+            "removed" -> DiffChange.Removed
+            else -> DiffChange.Kept
+        },
+        text
+    )
+}
 
 @Serializable
 internal data class CodeLinkDto(val id: String, val title: String, val reference: String, val url: String)

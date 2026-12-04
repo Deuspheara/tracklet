@@ -11,6 +11,7 @@ import app.tavren.tracklet.data.PendingSignIn
 import app.tavren.tracklet.data.SessionRepository
 import app.tavren.tracklet.data.SessionState
 import app.tavren.tracklet.model.Account
+import app.tavren.tracklet.model.DescriptionVersionDetail
 import app.tavren.tracklet.model.Diagram
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
@@ -233,6 +234,7 @@ internal class FakeActions : IssueActions {
     val done = mutableListOf<String>()
     var plans = emptyList<Milestone>()
     var reminding: Reminder? = null
+    var versions = emptyMap<String, DescriptionVersionDetail>()
     var failure: Failure? = null
 
     private fun say(what: String) {
@@ -254,6 +256,11 @@ internal class FakeActions : IssueActions {
     override suspend fun reminder(issueId: String): Reminder? {
         ask()
         return reminding
+    }
+
+    override suspend fun descriptionVersion(issueId: String, versionId: String): DescriptionVersionDetail {
+        ask()
+        return versions.getValue(versionId)
     }
 
     override suspend fun duplicate(issueId: String): String {

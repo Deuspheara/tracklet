@@ -389,6 +389,7 @@ internal class FakeApi : TrackletApi {
     }
 
     override suspend fun reminder(workspace: String, issueId: String): Reminder? = null
+    override suspend fun descriptionVersion(workspace: String, issueId: String, versionId: String) = error("not used")
     override suspend fun setReminder(workspace: String, userId: String, issueId: String, at: Long, key: String) {
         answer("remind $issueId $at")
     }
