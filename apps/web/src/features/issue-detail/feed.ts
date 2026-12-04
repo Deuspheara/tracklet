@@ -1,9 +1,11 @@
 /** The activity of an issue in time order: its creation, recorded changes and comments. Pure. */
-import type { Activity, IssueComment, IssueDetail } from "@/api/generated";
+import type { Activity, DescriptionVersion, IssueComment, IssueDetail } from "@/api/generated";
 
 export type FeedItem =
   | { kind: "created"; at: number; by: string }
   | { kind: "event"; at: number; event: Activity }
+  /** A stretch of edits to the description (TRK-209), placed at its last edit. */
+  | { kind: "description"; at: number; version: DescriptionVersion }
   /** A thread: a comment and its replies. */
   | { kind: "thread"; at: number; comment: IssueComment; replies: IssueComment[] };
 
@@ -23,9 +25,14 @@ export function buildFeed(detail: IssueDetail): FeedItem[] {
     at: event.created_at,
     event,
   }));
+  const edits: FeedItem[] = detail.description_versions.map((version) => ({
+    kind: "description",
+    at: version.updated_at,
+    version,
+  }));
   return [
     { kind: "created", at: detail.issue.created_at, by: detail.issue.creator_id },
-    ...[...events, ...threads].sort((a, b) => a.at - b.at),
+    ...[...events, ...edits, ...threads].sort((a, b) => a.at - b.at),
   ];
 }
 
@@ -73,4 +80,9 @@ function gitEvent(event: string | null | undefined, link: string): string {
     default:
       return `linked ${link}`;
   }
+}
+
+/** What a version of the description did, after the name of who wrote it: "+12 −3" follows. */
+export function describeEdit({ number, removed }: DescriptionVersion): string {
+  return number === 1 && removed === 0 ? "wrote the description" : "edited the description";
 }

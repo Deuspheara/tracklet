@@ -118,3 +118,22 @@ test("a branch set on an issue reads again only that issue's page (TRK-208)", ()
   expect(plan(page("z"), branched)).toBe("keep");
   expect(plan(list({}), branched)).toBe("keep");
 });
+
+test("a new version of a description reads again only its issue's page (TRK-209)", () => {
+  const edited: Change = changeOf({
+    models: ["issue_description_version"],
+    changed: { issue_description_version: ["v"] },
+    removed: {},
+    issues: ["a"],
+    fields: {},
+    cursor: 7,
+    resync: false,
+  });
+  const page = (id: string): Held => ({
+    id: "getIssue",
+    data: { issue: { id }, children: [], relations: [] },
+  });
+  expect(plan(page("a"), edited)).toBe("refetch");
+  expect(plan(page("z"), edited)).toBe("keep");
+  expect(plan(list({}), edited)).toBe("keep");
+});
