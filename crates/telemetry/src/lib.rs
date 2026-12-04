@@ -1,5 +1,7 @@
-//! OTLP trace export (gRPC to the collector). Enabled by `OTLP_ENDPOINT`; spans carry `tx_id` / `sync_id`.
-//! `release`: the names Sentry events carry (release, environment, commit).
+//! Tracing for the server and clients: OTLP trace export (gRPC to the collector), enabled by
+//! `OTLP_ENDPOINT`; spans carry `tx_id` / `sync_id`. `release`: the names Sentry events carry
+//! (release, environment, commit). With the `sentry` feature, `errors` sends error reports
+//! (server and worker).
 use opentelemetry::trace::TracerProvider as _;
 use opentelemetry_otlp::WithExportConfig;
 use opentelemetry_sdk::{Resource, trace::SdkTracerProvider};
@@ -51,3 +53,6 @@ pub fn shutdown() {
         let _ = provider.shutdown();
     }
 }
+
+#[cfg(feature = "sentry")]
+pub mod errors;

@@ -6,7 +6,9 @@
 //! `--record-types` (its row types), `--openapi-v1` (the public API's description),
 //! `--repair-integrity` (`repair`),
 //! `--adopt-workspace`, `--agent-token`, `--erase-account`, `--restart-syncs`, `--oauth-client`
-//! and `--oauth-clients` (`operator`).
+//! and `--oauth-clients` (`operator`), `--send-test-error` (check `SENTRY_DSN`).
+//!
+//! Error reports (`SENTRY_DSN`, ADR 0033) start before the async runtime, as Sentry asks.
 use bus::{Bus, MemoryBus, NatsBus};
 use server::{build_state, config::Config, mail, router, webhook_router};
 use std::net::SocketAddr;
@@ -14,8 +16,30 @@ use std::sync::Arc;
 use std::time::Duration;
 use tracing_subscriber::{EnvFilter, Layer, layer::SubscriberExt, util::SubscriberInitExt};
 
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
+/// Flags that answer at once: no error reports for them (the healthcheck runs every few seconds).
+const QUICK_FLAGS: [&str; 5] = [
+    "--healthcheck",
+    "--openapi",
+    "--openapi-v1",
+    "--record-types",
+    "--schema-hash",
+];
+
+fn main() -> anyhow::Result<()> {
+    let quick = std::env::args().any(|a| QUICK_FLAGS.contains(&a.as_str()));
+    let reports = match Config::from_env().error_reports {
+        Some(settings) if !quick => {
+            server::telemetry::errors::init(&settings, server::telemetry::report_source("server"))
+        }
+        _ => None,
+    };
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()?
+        .block_on(run(reports.is_some()))
+}
+
+async fn run(reports: bool) -> anyhow::Result<()> {
     if std::env::args().any(|a| a == "--healthcheck") {
         // Used by the container healthcheck (the runtime image has no curl).
         std::process::exit(if healthy(&Config::from_env().bind_addr) {
@@ -54,9 +78,16 @@ async fn main() -> anyhow::Result<()> {
                 .with_filter(filter()),
         )
         .with(otel.map(|layer| layer.with_filter(filter())))
+        // `error!` events, to Sentry, whatever RUST_LOG says.
+        .with(reports.then(server::telemetry::errors::layer))
         .init();
     let cfg = Config::from_env();
     cfg.validate().map_err(anyhow::Error::msg)?;
+    if std::env::args().any(|a| a == "--send-test-error") {
+        let id = server::telemetry::errors::send_test().map_err(anyhow::Error::msg)?;
+        println!("test error report sent: event {id}");
+        return Ok(());
+    }
     let args: Vec<String> = std::env::args().collect();
     if let Some(at) = args.iter().position(|a| a == "--send-test-email") {
         let to = args
