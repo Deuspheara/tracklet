@@ -75,13 +75,15 @@ names ([Mac release](mac-release.md), "Settings"). To export it yourself instead
 | `SPARKLE_PRIVATE_KEY` | Signs updates: installed apps accept no other key |
 | `ANDROID_KEYSTORE`, `ANDROID_KEYSTORE_PASSWORD` | The upload key |
 | `ANDROID_GOOGLE_SERVICES` | Optional: push notifications |
-| `SENTRY_AUTH_TOKEN` | Optional: records each release in Sentry ([Sentry](sentry.md)) |
+| `SENTRY_AUTH_TOKEN` | Optional: records each release in Sentry and uploads the Mac app's debug information ([Sentry](sentry.md)); needed once `SENTRY_DSN_DESKTOP` is set |
 | `SENTRY_DSN_DESKTOP`, `SENTRY_DSN_IOS`, `SENTRY_DSN_ANDROID` | Optional: where the official apps report errors |
 | `PLAY_SERVICE_ACCOUNT_JSON` | Optional: uploads to Play internal testing |
 | `APPSTORE_KEY_P8`, `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID` | Optional: uploads to TestFlight |
 
 The Sentry values are stored with `scripts/ci_secrets.sh sentry`. Without them a release is
-built and published all the same.
+built and published all the same. One exception: with `SENTRY_DSN_DESKTOP` set, the Mac app
+reports crashes, and the `mac` job fails when its debug information cannot be uploaded (no
+token, or Sentry refuses it), since those reports could not be read.
 
 Files are stored as base64. The team that must have signed is `TRACKLET_TEAM_ID` in
 `release.yml`.

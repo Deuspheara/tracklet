@@ -19,6 +19,8 @@ pub enum Mode {
     Version,
     /// Say whether the updater of this build starts, without a window.
     UpdaterCheck,
+    /// Crash on purpose, to try crash reports (`crate::services::crash_reports`).
+    CrashTest(crate::services::crash_reports::CrashTest),
 }
 
 /// Printed by `--help` and after an argument error.
@@ -29,6 +31,7 @@ Usage:
   tracklet                          open the app
   tracklet --help | --version
   tracklet --updater-check          (a Mac release build: does its updater start?)
+  tracklet --crash-test panic|native   (a build that sends crash reports: crash, to try them)
   tracklet --capture <out.png> [--route <r>] [--state <s>] [--fixture <f>]
            [--theme dark|light] [--size <W>x<H>] [--viewport <W>x<H>] [--scale <n>]
            [--accessibility <file>]                 (what macOS reads from the window)
@@ -64,6 +67,13 @@ pub fn classify<S: AsRef<str>>(args: &[S]) -> Result<Mode, String> {
     }
     if args.len() == 1 && has(&["--updater-check"]) {
         return Ok(Mode::UpdaterCheck);
+    }
+    if let [flag, kind] = args
+        && flag.as_ref() == "--crash-test"
+    {
+        return crate::services::crash_reports::CrashTest::parse(kind.as_ref())
+            .map(Mode::CrashTest)
+            .ok_or_else(|| "`--crash-test` takes `panic` or `native`".to_string());
     }
     let mut output: Option<&str> = None;
     let mut describing: Option<&str> = None;
@@ -134,6 +144,23 @@ mod tests {
     fn the_updater_check_stands_alone() {
         assert_eq!(run(&["--updater-check"]), Ok(Mode::UpdaterCheck));
         assert!(run(&["--updater-check", "--bogus"]).is_err());
+    }
+
+    #[test]
+    fn the_crash_test_names_its_kind_and_stands_alone() {
+        use crate::services::crash_reports::CrashTest;
+        assert_eq!(
+            run(&["--crash-test", "panic"]),
+            Ok(Mode::CrashTest(CrashTest::Panic))
+        );
+        assert_eq!(
+            run(&["--crash-test", "native"]),
+            Ok(Mode::CrashTest(CrashTest::Native))
+        );
+        assert!(run(&["--crash-test", "segv"]).is_err());
+        assert!(run(&["--crash-test"]).is_err());
+        assert!(run(&["--crash-test", "panic", "--bogus"]).is_err());
+        assert!(USAGE.contains("--crash-test"));
     }
 
     #[test]

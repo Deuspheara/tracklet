@@ -55,7 +55,10 @@ skipped without `SENTRY_AUTH_TOKEN` and never fails a release.
 The phone builds also send what names their frames (`scripts/sentry_release.sh symbols`), with the
 same guard: the Android build's R8 mapping (`sentry-cli upload-proguard`; Sentry knows it by a
 UUID of its contents, which the build also writes into the app, `SentryMappingId` in
-`apps/mobile/androidApp/build.gradle.kts`), and the iOS archive's dSYMs, without sources.
+`apps/mobile/androidApp/build.gradle.kts`), and the iOS archive's dSYMs, without sources. The
+Mac build sends its `tracklet.dSYM` the same way, but that step fails the release when the app
+reports crashes and the upload fails, or there is no token, since its reports could not be read
+(ADR 0034).
 
 Server and browser deploys are not recorded: their releases appear with their first event.
 
@@ -68,6 +71,23 @@ The SDKs are set up to send little:
 - **No breadcrumbs at all**, on every surface.
 - Errors only. On the server, a `tracing` layer turns `error!` events into reports, and panics
   are reported too.
+
+### The Mac app
+
+Official builds only (the DSN is built in by the release workflow), with **Send crash reports**
+in Preferences, under Privacy, on unless turned off. Turning it off holds at once, for the app and
+for the crash reporter. Builds without a DSN show no switch and send nothing.
+
+- **Panics**, reported by the app, and **native crashes**: a second copy of the app, the crash
+  reporter (`Tracklet Crash Reporter` in Activity Monitor), writes a minidump of the crashed app
+  and sends it. A minidump holds the crashed threads' registers and stack memory, which this
+  filter cannot reach; Sentry reads the stack from it, and with **Store Native Crash Reports**
+  off (checklist, step 4) the minidump itself is not kept.
+- The same filter as the server, then the home folder written `~` everywhere in the event (frame
+  and library paths included) and `/Users/<name>` of any other account `/Users/[user]`.
+- No computer name, sessions, breadcrumbs or user. At most 10 events of a kind per hour, and at
+  most 5 native crashes a day from one Mac (counted in the app's cache folder).
+- `tracklet --crash-test panic|native` crashes on purpose, to see a report arrive.
 
 Then a `before_send` filter on every surface applies the rules below. The Rust filter (server,
 worker, Mac), the TypeScript filter (browser app) and the Kotlin filter (phone apps) all run one
@@ -177,7 +197,7 @@ here relies on them.
 
 | Name | Where | What |
 |---|---|---|
-| `SENTRY_AUTH_TOKEN` | GitHub environment `release` | an organisation token (`org:ci`): records releases and uploads the phone builds' R8 mappings and dSYMs. It names the organisation and its region, so nothing else is needed |
+| `SENTRY_AUTH_TOKEN` | GitHub environment `release` | an organisation token (`org:ci`): records releases and uploads the Mac app's debug information (`tracklet.dSYM`) and the phone builds' R8 mappings and dSYMs. It names the organisation and its region, so nothing else is needed |
 | `SENTRY_DSN_DESKTOP`, `SENTRY_DSN_IOS`, `SENTRY_DSN_ANDROID` | GitHub environment `release` | built into the official apps |
 | `SENTRY_DSN` | the server's `.env` | the server and the worker |
 | `SENTRY_WEB_DSN` | the server's `.env` | handed to the browser app |
@@ -204,6 +224,10 @@ None of this is done by code. In Sentry, organisation `pixelvortex`:
    `tracklet.tavren.app`, replacing `*`.
 4. **Security and privacy** (Organization Settings, Security & Privacy): turn on
    Require Data Scrubber, Require Using Default Scrubbers and Prevent Storing of IP Addresses.
+   Leave **Store Native Crash Reports** off (it is off by default). In `tracklet-desktop`
+   (Project Settings, Security & Privacy, Advanced Data Scrubbing) add a rule: Replace, Usernames
+   in filepaths (`@userpath`), from all fields: it covers the paths Sentry reads out of a
+   minidump, which the app's own filter never sees.
 5. **Spike protection** (Organization Settings, Spike Protection): on for every project.
 6. **Quota emails** (User Settings, Notifications, Quota): on, so 80 % and 100 % of the month's
    errors send a mail.

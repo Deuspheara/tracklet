@@ -13,7 +13,9 @@
 # Each app build is told its Sentry release and environment (TRACKLET_SENTRY_RELEASE,
 # TRACKLET_SENTRY_ENVIRONMENT), then records that release in Sentry when SENTRY_AUTH_TOKEN is set
 # (docs/sentry.md), and the phone builds send what names their frames: the R8 mapping and the
-# dSYMs. Those steps never fail a release.
+# dSYMs. Those steps never fail a release. The Mac app is also given its DSN (TRACKLET_SENTRY_DSN),
+# and its debug information goes to Sentry: a Mac build that reports crashes fails the release when
+# that upload fails, since its reports could not be read (ADR 0034).
 #
 # Nothing here reaches the server: the browser app and the server are deployed by hand.
 name: release
@@ -133,7 +135,25 @@ jobs:
           TRACKLET_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
           TRACKLET_SPARKLE_KEY_FILE: ${{ runner.temp }}/sparkle.key
           TRACKLET_RELEASE_BASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.ref_name }}
+          # Built into the app: without it, the app sends no crash reports and shows no switch.
+          TRACKLET_SENTRY_DSN: ${{ secrets.SENTRY_DSN_DESKTOP }}
         run: scripts/mac_release.sh build
+      - name: the debug information to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          REPORTS_CRASHES: ${{ secrets.SENTRY_DSN_DESKTOP != '' }}
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
+            if [ "$REPORTS_CRASHES" = true ]; then
+              echo "::error::the app reports crashes but SENTRY_AUTH_TOKEN is missing: they could not be read"
+              exit 1
+            fi
+            echo "no SENTRY_AUTH_TOKEN and no DSN: no debug information sent"
+            exit 0
+          fi
+          scripts/sentry_release.sh install "$RUNNER_TEMP/sentry"
+          SENTRY_CLI=$RUNNER_TEMP/sentry/sentry-cli scripts/sentry_release.sh symbols desktop \
+            target/mac-release-symbols/tracklet.dSYM
       - name: remove the signing keys
         if: always()
         run: |
@@ -155,7 +175,7 @@ jobs:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |
           if [ -z "$SENTRY_AUTH_TOKEN" ]; then echo "no SENTRY_AUTH_TOKEN: Sentry is not told"; exit 0; fi
-          scripts/sentry_release.sh install "$RUNNER_TEMP/sentry"
+          [ -x "$RUNNER_TEMP/sentry/sentry-cli" ] || scripts/sentry_release.sh install "$RUNNER_TEMP/sentry"
           SENTRY_CLI=$RUNNER_TEMP/sentry/sentry-cli scripts/sentry_release.sh finalize desktop
 
   android:

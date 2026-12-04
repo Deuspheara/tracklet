@@ -4,7 +4,8 @@
 //! Owns: `agent` (starting a coding agent), `api_client`, `api_admin`, `api_ai`, `api_chats`, `api_github`, `api_webhooks`, `global_hotkey`, `attach/`,
 //! `notify/`, `deep_link`, `open_requests`, `bundle`,
 //! `launch_config`, `list_prefs`, `window_state`, `server_url`, `session_store`, `tls`, `paths`
-//! (user directories), `updater` (the Mac app's updates). Not allowed: rendering screens, harness imports.
+//! (user directories), `updater` (the Mac app's updates), `crash_reports` (official builds' crash
+//! reports). Not allowed: rendering screens, harness imports.
 pub mod agent;
 pub mod api_admin;
 pub mod api_ai;
@@ -18,6 +19,7 @@ pub mod api_slack;
 pub mod api_webhooks;
 pub mod attach;
 pub mod bundle;
+pub mod crash_reports;
 pub mod deep_link;
 pub mod global_hotkey;
 pub mod launch_config;

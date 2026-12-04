@@ -26,6 +26,12 @@ older code as a new commit.
 `build --unnotarized` makes the same files without Apple's notary, from uncommitted code if
 need be, to try a build. `publish` refuses them.
 
+`build` also leaves `target/mac-release-symbols/tracklet.dSYM`, the debug information of the
+binary it shipped (checked to be the same build), for crash reports (ADR 0034). It is not
+published: the release workflow uploads it to Sentry. A build made by hand reports crashes only
+when `TRACKLET_SENTRY_DSN` is set while it builds; then upload its dSYM too
+(`scripts/sentry_release.sh symbols desktop target/mac-release-symbols/tracklet.dSYM`).
+
 ## Settings
 
 In the environment, or in `~/.tracklet/release.env`:

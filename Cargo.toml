@@ -56,6 +56,16 @@ debug = "line-tables-only"
 [profile.server.package."*"]
 debug = false
 
+# The Mac app's bundle (`scripts/bundle.sh`): file and line tables, kept apart in `tracklet.dSYM`
+# (`packed`), which the release workflow uploads to Sentry so crash reports name the place in the
+# code (ADR 0034). `strip = "debuginfo"` then drops the debug map from the shipped binary, which
+# would otherwise grow it by about 6.5 MB; its symbol names stay.
+[profile.desktop-release]
+inherits = "release"
+debug = "line-tables-only"
+split-debuginfo = "packed"
+strip = "debuginfo"
+
 # The browser downloads the program: smaller matters more than build time (`scripts/web_build.sh`).
 [profile.web]
 inherits = "release"
