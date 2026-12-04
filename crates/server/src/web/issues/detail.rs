@@ -45,6 +45,7 @@ pub fn detail(ws: &Workspace, issue: &Row) -> IssueDetail {
         attachments: attachments(ws, issue.id),
         code_links: code_links(ws, issue.id),
         branches: branches(ws, issue.id),
+        description_versions: super::description_versions::of_issue(ws, issue.id),
         deleted: present::is_deleted(ws, issue.id),
     }
 }

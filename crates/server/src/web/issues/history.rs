@@ -65,7 +65,7 @@ pub fn entry(ws: &Workspace, r: &Row) -> Activity {
     }
 }
 
-fn actor_name(ws: &Workspace, actor: Uuid) -> String {
+pub(super) fn actor_name(ws: &Workspace, actor: Uuid) -> String {
     if let Some(name) = connector_actor_name(ws.id(), actor) {
         return name.into();
     }

@@ -176,10 +176,12 @@ fn typing_moves_the_time_at_most_once_a_minute_and_maintenance_never() {
         c.later(1_000);
         c.describe("ab").await;
         assert_eq!(c.times().await.0, first);
+        // The text and the version of the description it extends (TRK-209); the activity time
+        // is not logged again.
         assert_eq!(
             c.store.last_sync_id(c.w.ws).await.unwrap(),
-            before + 1,
-            "only the text itself is logged"
+            before + 2,
+            "only the text itself and its version are logged"
         );
         let t = c.later(60_000);
         c.describe("abc").await;
