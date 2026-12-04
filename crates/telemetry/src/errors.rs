@@ -10,7 +10,8 @@
 //! `tests/scrub_cases.json`, holds this filter and the browser app's to the same rules.
 //! The release, environment and commit come from `release` (shared with the apps' builds).
 //!
-//! Owns: `Settings`, `Source`, `init`, `layer`, `send_test`, `scrub`, `mask`, `Throttle`.
+//! Owns: `Settings`, `Source`, `init`, `layer`, `send_test`, `scrub`, `mask`, `Throttle`, `kind`,
+//! `note_panic_places` (the last three also used by the Mac app's reporter).
 use crate::release::Release;
 use regex::{Captures, Regex};
 use sentry::protocol::{Context, Event, Value};
@@ -130,8 +131,14 @@ pub fn init(settings: &Settings, source: Source) -> Option<sentry::ClientInitGua
         Some(scrub(event, commit.as_deref()))
     }));
     let guard = sentry::init(options);
-    // Around Sentry's panic hook (set by `init`): note where the panic happened, for `kind`.
-    // Stack frames cannot tell: inlined ones lose their crate's name.
+    note_panic_places();
+    guard.is_enabled().then_some(guard)
+}
+
+/// Wrap the panic hook (Sentry's, once `sentry::init` has set it) to note where each panic
+/// happened, for [`kind`]: stack frames cannot tell, inlined ones lose their crate's name. Call
+/// once, after `sentry::init`.
+pub fn note_panic_places() {
     let next = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         if let Some(at) = info.location() {
@@ -140,7 +147,6 @@ pub fn init(settings: &Settings, source: Source) -> Option<sentry::ClientInitGua
         }
         next(info);
     }));
-    guard.is_enabled().then_some(guard)
 }
 
 /// The tracing layer: `error!` events only, as Sentry events; spans and other levels never

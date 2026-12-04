@@ -3,7 +3,8 @@
 //!
 //! Owns: `config_root` (session, preferences, window and list state, recent searches,
 //! subscriptions, keymap, launch settings), `data_root` (local databases), `cache_root`
-//! (attachment previews), `download_dir` (exports). Entry points: those four.
+//! (attachment previews), `download_dir` (exports), `home` (only to hide it in crash reports).
+//! Entry points: those five.
 //! Invariant: this is the only file of the desktop and ui crates that asks the system for a user
 //! directory (a test here enforces it), so a test or capture can never read or write a real one.
 use std::path::PathBuf;
@@ -37,7 +38,7 @@ fn root(kind: &str, real: fn() -> Option<PathBuf>) -> Option<PathBuf> {
 /// The directories of the system this runs on.
 #[cfg(not(target_family = "wasm"))]
 mod system {
-    pub use dirs::{cache_dir, config_dir, data_dir, download_dir};
+    pub use dirs::{cache_dir, config_dir, data_dir, download_dir, home_dir};
 }
 
 /// A browser has no directories: these name entries of `localStorage` (see `platform::fs`).
@@ -56,6 +57,9 @@ mod system {
     }
     pub fn download_dir() -> Option<PathBuf> {
         Some("/browser/downloads".into())
+    }
+    pub fn home_dir() -> Option<PathBuf> {
+        None
     }
 }
 
@@ -86,6 +90,15 @@ pub fn download_dir() -> PathBuf {
     }
 }
 
+/// The user's home folder, which crash reports replace by `~` (`crash_reports`); a made-up one
+/// in the sandbox.
+pub fn home() -> Option<PathBuf> {
+    match sandbox() {
+        Some(s) => Some(s.join("home")),
+        None => system::home_dir(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -113,6 +126,8 @@ mod tests {
             data_root().unwrap(),
             cache_root().unwrap(),
             download_dir(),
+            home().unwrap(),
+            crate::services::crash_reports::crashes_dir().unwrap(),
         ];
         // The files the app keeps, asked the way the app asks for them.
         seen.extend(

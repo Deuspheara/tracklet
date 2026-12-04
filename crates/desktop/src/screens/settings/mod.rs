@@ -44,7 +44,7 @@ pub use agent_actions::AgentActions;
 pub use connect::ConnectSettings;
 pub use connections::ConnectionsSettings;
 pub use github::GithubSettings;
-pub(crate) use preferences::{beta_updates_wanted, global_shortcut_wanted};
+pub(crate) use preferences::{beta_updates_wanted, crash_reports_wanted, global_shortcut_wanted};
 pub use prefs::*;
 pub use state::*;
 #[cfg(test)]
