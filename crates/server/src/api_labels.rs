@@ -54,25 +54,37 @@ impl LabelEdit {
         issue: Uuid,
         f: &mut Fields,
     ) -> ApiResult<Held> {
-        let held = Held::take(st, issue).await?;
+        let held = Held::take(st, &[issue]).await?;
+        let stored = match f.get("label_ids") {
+            Some(Value::Ids(_)) => None,
+            _ => Some(
+                st.store
+                    .get(ctx.workspace_id, ModelKind::Issue, issue)
+                    .await?
+                    .ok_or_else(|| ApiError::not_found("issue not found"))?,
+            ),
+        };
+        self.merge(stored.as_ref(), f);
+        Ok(held)
+    }
+
+    /// Sets `label_ids` in `f`: the list `f` already replaces them with, else `stored`'s, with
+    /// `add` added and `remove` taken off. The caller holds the issue's lock (`Held::take`), or
+    /// writes nothing (a dry run).
+    pub(crate) fn merge(&self, stored: Option<&Row>, f: &mut Fields) {
         let mut ids: Vec<Uuid> = match f.get("label_ids") {
             Some(Value::Ids(ids)) => ids.clone(),
-            _ => st
-                .store
-                .get(ctx.workspace_id, ModelKind::Issue, issue)
-                .await?
-                .ok_or_else(|| ApiError::not_found("issue not found"))?
-                .ids("label_ids")
-                .to_vec(),
+            _ => stored
+                .map(|r| r.ids("label_ids").to_vec())
+                .unwrap_or_default(),
         };
-        for label in self.add {
-            if !ids.contains(&label) {
-                ids.push(label);
+        for label in &self.add {
+            if !ids.contains(label) {
+                ids.push(*label);
             }
         }
         ids.retain(|l| !self.remove.contains(l));
         f.insert("label_ids".into(), Value::Ids(ids));
-        Ok(held)
     }
 }
 
@@ -81,21 +93,29 @@ impl LabelEdit {
 pub(crate) struct Held(sqlx::Transaction<'static, sqlx::Postgres>);
 
 impl Held {
-    /// Polls rather than waits in Postgres: a waiting request holds no connection that the
-    /// holder's own write may need.
-    async fn take(st: &AppState, issue: Uuid) -> ApiResult<Self> {
-        let key = format!("issue-labels:{issue}");
+    /// The locks of all of `issues`, on one connection: all of them or none, so that two bulk
+    /// writes never each hold a part of the other's. Polls rather than waits in Postgres: a
+    /// waiting request holds no connection that the holder's own write may need.
+    pub(crate) async fn take(st: &AppState, issues: &[Uuid]) -> ApiResult<Self> {
+        let keys: Vec<String> = issues.iter().map(|i| format!("issue-labels:{i}")).collect();
         let deadline = tokio::time::Instant::now() + WAIT;
         loop {
             let mut tx = st.pg.begin().await?;
-            let free: bool =
-                sqlx::query_scalar("SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0))")
-                    .bind(&key)
-                    .fetch_one(&mut *tx)
-                    .await?;
+            let mut free = true;
+            for key in &keys {
+                free =
+                    sqlx::query_scalar("SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0))")
+                        .bind(key)
+                        .fetch_one(&mut *tx)
+                        .await?;
+                if !free {
+                    break;
+                }
+            }
             if free {
                 return Ok(Self(tx));
             }
+            // Lets go of the locks taken so far.
             tx.rollback().await?;
             if tokio::time::Instant::now() >= deadline {
                 return Err(ApiError(
