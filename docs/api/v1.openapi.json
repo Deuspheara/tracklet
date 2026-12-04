@@ -2211,7 +2211,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The issue with its comments, relations, attachments, sub-issues and `code_links`: the pull requests (GitHub) and merge requests (GitLab), branches and commits linked to it, each `{forge: github|gitlab, kind: pull_request|branch|commit, repository, number, reference, title, state: open|draft|merged|closed, url}`.",
+            "description": "The issue with its comments, relations, attachments, sub-issues, `code_links`: the pull requests (GitHub) and merge requests (GitLab), branches and commits linked to it, each `{forge: github|gitlab, kind: pull_request|branch|commit, repository, number, reference, title, state: open|draft|merged|closed, url}`, and `branches`: where people and agents work on it, as `setIssueBranch` answers them.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2432,6 +2432,186 @@
           },
           "422": {
             "description": "The body does not match the schema, or the change was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/issues/{id}/branch": {
+      "put": {
+        "tags": [
+          "issues"
+        ],
+        "operationId": "setIssueBranch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Issue id or identifier, such as ENG-12.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BranchBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The issue's `branches`, each `{branch, repository, status, chip, chip_label, link_url, by: {id, name, is_agent}, updated_at}`. `chip` is `uncommitted`, `committed`, `pushed`, `pr_open`, `mr_open`, `pr_draft`, `mr_draft`, `merged` or `closed`: a linked pull or merge request of the branch decides it, else `status`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A missing workspace, a branch name git would refuse, or an unknown status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token may not do this: another workspace, not a member, a missing scope or permission, or an address its grant may not use.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such issue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The body does not match the schema (a local path is refused), or the change was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "issues"
+        ],
+        "operationId": "clearIssueBranch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Issue id or identifier, such as ENG-12.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "query",
+            "description": "The workspace; a token kept to one workspace may leave it out.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The issue's remaining `branches`, as `setIssueBranch` answers them.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A missing workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token may not do this: another workspace, not a member, a missing scope or permission, or an address its grant may not use.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such issue, or no branch of yours on it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The change was refused.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4615,6 +4795,42 @@
   },
   "components": {
     "schemas": {
+      "BranchBody": {
+        "type": "object",
+        "description": "Where one works on an issue. No local path: one sent is refused, never kept.",
+        "required": [
+          "branch"
+        ],
+        "properties": {
+          "branch": {
+            "type": "string",
+            "description": "The branch name, as git writes it (`feature/feedback-api`)."
+          },
+          "repository": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`owner/repository` or `group/project`, when the branch name alone could match another\nrepository's pull requests."
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`uncommitted`, `committed` (not pushed) or `pushed`. Left out: as it was, or `uncommitted`."
+          },
+          "workspace": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The workspace; a token kept to one workspace may leave it out."
+          }
+        },
+        "additionalProperties": false
+      },
       "CommentBody": {
         "type": "object",
         "required": [

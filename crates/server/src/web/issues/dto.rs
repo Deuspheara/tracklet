@@ -187,6 +187,27 @@ pub struct CodeLink {
     pub url: String,
 }
 
+/// Where someone (an agent, mostly) works on the issue: a branch, with how far it has got.
+#[derive(Serialize, ToSchema)]
+pub struct IssueBranch {
+    pub id: Uuid,
+    pub branch: String,
+    /// `owner/name` or `group/project`; empty when not given.
+    pub repo: String,
+    /// What its person said: 0 uncommitted, 1 committed, 2 pushed.
+    pub status: i64,
+    /// `uncommitted`, `committed`, `pushed`, `pr_open`, `mr_open`, `pr_draft`, `mr_draft`,
+    /// `merged` or `closed`: a linked pull or merge request of the branch decides it, else
+    /// `status` (`model::workspace_chip`).
+    pub chip: String,
+    /// The chip as the screens write it: "PR open", "Merged".
+    pub chip_label: String,
+    /// The pull or merge request (or the branch at the forge) that decided the chip.
+    pub link_url: Option<String>,
+    pub user_id: Uuid,
+    pub updated_at: i64,
+}
+
 #[derive(Serialize, ToSchema)]
 pub struct IssueDetail {
     pub issue: IssueSummary,
@@ -201,6 +222,8 @@ pub struct IssueDetail {
     pub activity: Vec<Activity>,
     pub attachments: Vec<IssueAttachment>,
     pub code_links: Vec<CodeLink>,
+    /// Oldest first.
+    pub branches: Vec<IssueBranch>,
     /// Deleted, and restorable for a while.
     pub deleted: bool,
 }

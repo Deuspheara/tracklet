@@ -29,6 +29,8 @@ pub(super) fn never_changes(kind: ModelKind, field: &str) -> bool {
         | K::Reaction => field == "issue_id",
         K::GitLink => matches!(field, "issue_id" | "source_id" | "kind"),
         K::ExternalLink => matches!(field, "issue_id" | "source_id" | "kind" | "provider"),
+        // Named by its issue and person (`issue_workspace_id`).
+        K::IssueWorkspace => matches!(field, "issue_id" | "user_id"),
         // Server-generated: a recipient only marks it read.
         K::Notification => field != "read_at",
         // `user_id` decides who sees these rows; handing one over would plant it on someone.
@@ -126,6 +128,7 @@ impl Work<'_> {
             | ModelKind::Reaction
             | ModelKind::GitLink
             | ModelKind::ExternalLink
+            | ModelKind::IssueWorkspace
             | ModelKind::IssueActivity
             | ModelKind::IssueTrash
             | ModelKind::IssueTriage

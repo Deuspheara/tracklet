@@ -745,6 +745,38 @@ export type IssueAttachment = {
     size: number;
 };
 
+/**
+ * Where someone (an agent, mostly) works on the issue: a branch, with how far it has got.
+ */
+export type IssueBranch = {
+    branch: string;
+    /**
+     * `uncommitted`, `committed`, `pushed`, `pr_open`, `mr_open`, `pr_draft`, `mr_draft`,
+     * `merged` or `closed`: a linked pull or merge request of the branch decides it, else
+     * `status` (`model::workspace_chip`).
+     */
+    chip: string;
+    /**
+     * The chip as the screens write it: "PR open", "Merged".
+     */
+    chip_label: string;
+    id: string;
+    /**
+     * The pull or merge request (or the branch at the forge) that decided the chip.
+     */
+    link_url?: string | null;
+    /**
+     * `owner/name` or `group/project`; empty when not given.
+     */
+    repo: string;
+    /**
+     * What its person said: 0 uncommitted, 1 committed, 2 pushed.
+     */
+    status: number;
+    updated_at: number;
+    user_id: string;
+};
+
 export type IssueComment = {
     author_id: string;
     created_at: number;
@@ -760,6 +792,10 @@ export type IssueDetail = {
      */
     activity: Array<Activity>;
     attachments: Array<IssueAttachment>;
+    /**
+     * Oldest first.
+     */
+    branches: Array<IssueBranch>;
     children: Array<IssueSummary>;
     code_links: Array<CodeLink>;
     /**

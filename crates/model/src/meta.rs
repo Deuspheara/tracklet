@@ -38,6 +38,7 @@ kinds! {
     TeamProfile => "team_profile", CycleArchive => "cycle_archive",
     Favorite => "favorite",
     ExternalLink => "external_link",
+    IssueWorkspace => "issue_workspace",
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

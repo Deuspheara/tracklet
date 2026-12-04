@@ -3,6 +3,7 @@ pub mod admin;
 pub mod ai;
 pub mod api;
 pub mod api_agent;
+pub mod api_branch;
 pub mod api_doc;
 pub mod api_issue_fields;
 pub mod api_labels;
@@ -75,6 +76,7 @@ pub fn router(st: AppState) -> Router {
         .merge(api::routes())
         .merge(api_projects::routes())
         .merge(api_agent::routes())
+        .merge(api_branch::routes())
         .merge(api_planning::routes())
         .merge(github::routes())
         .merge(outgoing::routes())

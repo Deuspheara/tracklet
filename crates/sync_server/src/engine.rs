@@ -734,6 +734,7 @@ impl Work<'_> {
                                 | ModelKind::Reaction
                                 | ModelKind::GitLink
                                 | ModelKind::ExternalLink
+                                | ModelKind::IssueWorkspace
                                 | ModelKind::IssueActivity
                                 | ModelKind::IssueTrash
                                 | ModelKind::IssueTriage
