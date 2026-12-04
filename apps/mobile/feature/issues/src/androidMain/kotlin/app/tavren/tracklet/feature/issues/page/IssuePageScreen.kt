@@ -198,6 +198,9 @@ private fun Body(state: IssuePageState, page: IssueDetail, routes: IssuePageRout
         if (page.attachments.isNotEmpty() || page.codeLinks.isNotEmpty()) {
             item(key = "files") { Files(page, actions::openFile) }
         }
+        if (page.branches.isNotEmpty()) {
+            item(key = "branches") { Branches(page, directory) }
+        }
         item(key = "activity") {
             HorizontalDivider(Modifier.padding(top = Space.md), color = Tracklet.colors.borderSubtle)
             Text(

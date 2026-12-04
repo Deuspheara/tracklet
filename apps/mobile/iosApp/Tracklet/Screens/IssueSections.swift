@@ -30,6 +30,7 @@ private struct Card<Rows: View>: View {
 private struct Entry<Mark: View>: View {
     let words: String
     var detail: String?
+    var chip: String?
     let action: () -> Void
     @ViewBuilder var mark: Mark
 
@@ -40,6 +41,7 @@ private struct Entry<Mark: View>: View {
                 Text(words).font(.subheadline).foregroundStyle(.primary).lineLimit(1)
                 Spacer(minLength: 0)
                 if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
+                if let chip { Chip(name: chip, label: chip) { EmptyView() } }
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -141,6 +143,32 @@ struct Files: View {
                     if link.url.hasPrefix("https://"), let url = URL(string: link.url) { openURL(url) }
                 } mark: {
                     Image(systemName: "arrow.triangle.pull").foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}
+
+/// The branches people work on the issue in, each with how far it has got.
+struct Branches: View {
+    let page: IssueDetail
+    let directory: Directory
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Card(title: "Branches") {
+            ForEach(page.branches) { branch in
+                Entry(
+                    words: branch.branch,
+                    detail: directory.person(id: branch.userId)?.name,
+                    chip: branch.chipLabel
+                ) {
+                    // Only an address that leaves the app safely is opened.
+                    if let link = branch.linkUrl, link.hasPrefix("https://"), let url = URL(string: link) {
+                        openURL(url)
+                    }
+                } mark: {
+                    Image(systemName: "arrow.triangle.branch").foregroundStyle(.secondary)
                 }
             }
         }

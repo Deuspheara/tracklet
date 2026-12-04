@@ -7,6 +7,7 @@ import app.tavren.tracklet.model.CodeLink
 import app.tavren.tracklet.model.Comment
 import app.tavren.tracklet.model.Description
 import app.tavren.tracklet.model.Issue
+import app.tavren.tracklet.model.IssueBranch
 import app.tavren.tracklet.model.IssueDetail
 import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.IssueGroup
@@ -113,6 +114,8 @@ internal data class IssueDetailAnswer(
     val reactions: List<ReactionDto> = emptyList(),
     val attachments: List<AttachmentDto> = emptyList(),
     @SerialName("code_links") val codeLinks: List<CodeLinkDto> = emptyList(),
+    // A server before TRK-208 sends none.
+    val branches: List<BranchDto> = emptyList(),
     val deleted: Boolean = false
 ) {
     fun toModel() = IssueDetail(
@@ -131,6 +134,9 @@ internal data class IssueDetailAnswer(
             Attachment(it.id, it.filename, it.contentType, it.size, it.createdAt)
         },
         codeLinks = codeLinks.map { CodeLink(it.id, it.title, it.reference, it.url) },
+        branches = branches.map {
+            IssueBranch(it.id, it.branch, it.repo, it.chip, it.chipLabel, it.userId, it.updatedAt, it.linkUrl)
+        },
         deleted = deleted
     )
 }
@@ -231,6 +237,18 @@ internal data class AttachmentDto(
 
 @Serializable
 internal data class CodeLinkDto(val id: String, val title: String, val reference: String, val url: String)
+
+@Serializable
+internal data class BranchDto(
+    val id: String,
+    val branch: String,
+    val repo: String = "",
+    val chip: String,
+    @SerialName("chip_label") val chipLabel: String,
+    @SerialName("user_id") val userId: String,
+    @SerialName("updated_at") val updatedAt: Long = 0,
+    @SerialName("link_url") val linkUrl: String? = null
+)
 
 @Serializable
 internal data class NewIssueBody(
