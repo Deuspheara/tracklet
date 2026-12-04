@@ -2301,7 +2301,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The issue with its comments, relations, attachments, sub-issues, `code_links`: the pull requests (GitHub) and merge requests (GitLab), branches and commits linked to it, each `{forge: github|gitlab, kind: pull_request|branch|commit, repository, number, reference, title, state: open|draft|merged|closed, url}`, and `branches`: where people and agents work on it, as `setIssueBranch` answers them.",
+            "description": "The issue with its comments, relations, attachments, sub-issues, `code_links`: the pull requests (GitHub) and merge requests (GitLab), branches and commits linked to it, each `{forge: github|gitlab, kind: pull_request|branch|commit, repository, number, reference, title, state: open|draft|merged|closed, url}`, `branches`: where people and agents work on it, as `setIssueBranch` answers them, and `description_versions`: how many past versions of the description `listDescriptionVersions` has.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2793,6 +2793,177 @@
           },
           "422": {
             "description": "The body does not match the schema, or the change was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/issues/{id}/description-versions": {
+      "get": {
+        "tags": [
+          "issues"
+        ],
+        "operationId": "listDescriptionVersions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Issue id or identifier, such as ENG-12.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "query",
+            "description": "The workspace; a token kept to one workspace may leave it out.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`versions` of the issue's description, newest first, at most 50: each `{number, id, by: {id, name, is_agent}, created_at, updated_at, added, removed}`, `number` 1 being the oldest kept, `added` and `removed` counting the lines changed since the version before. A version is one person's stretch of edits; an issue never edited has none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A missing workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token may not do this: another workspace, not a member, a missing scope or permission, or an address its grant may not use.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such issue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/issues/{id}/description-versions/{version}": {
+      "get": {
+        "tags": [
+          "issues"
+        ],
+        "operationId": "getDescriptionVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Issue id or identifier, such as ENG-12.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "description": "The version's number (1 is the oldest kept), `latest`, or its id.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "query",
+            "description": "The workspace; a token kept to one workspace may leave it out.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The version as `listDescriptionVersions` lists it, with its `text` (markdown) and `diff`: a unified diff from the version before (from nothing for the first).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A missing workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token may not do this: another workspace, not a member, a missing scope or permission, or an address its grant may not use.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such issue or version.",
             "content": {
               "application/json": {
                 "schema": {

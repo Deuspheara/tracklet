@@ -432,6 +432,44 @@ export type DescriptionSave = {
     lines: Array<Line>;
 };
 
+/**
+ * One version of an issue's description.
+ */
+export type DescriptionVersion = {
+    /**
+     * Lines added and removed since the version before.
+     */
+    added: number;
+    author_id: string;
+    author_name: string;
+    /**
+     * When the stretch of edits began and last went on.
+     */
+    created_at: number;
+    id: string;
+    /**
+     * 1 for the oldest kept.
+     */
+    number: number;
+    removed: number;
+    updated_at: number;
+};
+
+/**
+ * A version of the description with its text and what changed from the version before.
+ */
+export type DescriptionVersionDetail = {
+    /**
+     * From the version before; from nothing for the first.
+     */
+    hunks: Array<DiffHunk>;
+    /**
+     * Markdown.
+     */
+    text: string;
+    version: DescriptionVersion;
+};
+
 export type Device = {
     /**
      * When it signed in, in milliseconds.
@@ -485,6 +523,28 @@ export type DiagramSource = {
      * A Mermaid flowchart.
      */
     source: string;
+};
+
+/**
+ * Changed lines with three kept lines around them, numbered from 1 as in a unified diff.
+ */
+export type DiffHunk = {
+    lines: Array<DiffLine>;
+    new_lines: number;
+    new_start: number;
+    old_lines: number;
+    old_start: number;
+};
+
+/**
+ * One line of a change, kept, added or removed.
+ */
+export type DiffLine = {
+    /**
+     * `kept`, `added` or `removed`.
+     */
+    change: string;
+    text: string;
 };
 
 export type Directory = {
@@ -807,6 +867,11 @@ export type IssueDetail = {
      */
     deleted: boolean;
     description: Description;
+    /**
+     * Past versions of the description, newest first, without their text: each one person's
+     * stretch of edits (TRK-209). `getDescriptionVersion` has the text and the change.
+     */
+    description_versions: Array<DescriptionVersion>;
     issue: IssueSummary;
     parent?: IssueLink | null;
     reactions: Array<ReactionCount>;
@@ -2832,6 +2897,30 @@ export type SaveDescriptionResponses = {
 };
 
 export type SaveDescriptionResponse = SaveDescriptionResponses[keyof SaveDescriptionResponses];
+
+export type GetDescriptionVersionData = {
+    body?: never;
+    path: {
+        ws: string;
+        issue: string;
+        version: string;
+    };
+    query?: never;
+    url: '/api/web/workspaces/{ws}/issues/{issue}/description-versions/{version}';
+};
+
+export type GetDescriptionVersionErrors = {
+    401: ErrorBody;
+    404: ErrorBody;
+};
+
+export type GetDescriptionVersionError = GetDescriptionVersionErrors[keyof GetDescriptionVersionErrors];
+
+export type GetDescriptionVersionResponses = {
+    200: DescriptionVersionDetail;
+};
+
+export type GetDescriptionVersionResponse = GetDescriptionVersionResponses[keyof GetDescriptionVersionResponses];
 
 export type DuplicateIssueData = {
     body?: never;

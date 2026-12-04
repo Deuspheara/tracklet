@@ -496,6 +496,15 @@ struct BulkParams {
 }
 
 #[derive(Deserialize, schemars::JsonSchema, Default)]
+#[serde(deny_unknown_fields)]
+struct HistoryParams {
+    /// Issue identifier like "ENG-123" or its UUID.
+    issue: String,
+    /// A version's number (1 is the oldest kept), "latest", or its id. Leave out to list them.
+    version: Option<String>,
+}
+
+#[derive(Deserialize, schemars::JsonSchema, Default)]
 struct MoveParams {
     /// Issue identifier like "ENG-123" or its UUID.
     issue: String,
@@ -745,6 +754,22 @@ impl Tracklet {
     }
 
     #[tool(
+        name = "get_description_history",
+        description = "Read how an issue's description changed. Without version: its past versions, newest first, each one person's stretch of edits with who, when and how many lines were added and removed (at most 50 kept). With version (its number, \"latest\" or its id): that version's markdown text and a unified diff from the version before."
+    )]
+    async fn get_description_history(
+        &self,
+        Parameters(p): Parameters<HistoryParams>,
+    ) -> Result<String, ErrorData> {
+        let mut path = format!("/api/v1/issues/{}/description-versions", segment(&p.issue));
+        if let Some(v) = p.version {
+            path.push('/');
+            path.push_str(&segment(&v));
+        }
+        self.call(reqwest::Method::GET, &path, None, &[]).await
+    }
+
+    #[tool(
         name = "get_issue",
         description = "Get one issue with its description and comments (markdown), relations, files, code_links (the GitHub pull requests, GitLab merge requests, branches and commits linked to it, with their state) and branches (where people and agents work on it, with a chip: uncommitted, committed, pushed, pr_open, merged…)."
     )]
@@ -760,7 +785,7 @@ impl Tracklet {
 
     #[tool(
         name = "create_issue",
-        description = "Create an issue; the description is markdown. It appears live in every connected client. The assignee is the person responsible; to work on it yourself, set delegate_agent_id to \"me\" and leave the assignee to a human."
+        description = "Create an issue; the description is markdown and is the spec: what is wanted and why. It appears live in every connected client. The assignee is the person responsible; to work on it yourself, set delegate_agent_id to \"me\" and leave the assignee to a human."
     )]
     async fn create_issue(
         &self,
@@ -794,7 +819,7 @@ impl Tracklet {
 
     #[tool(
         name = "update_issue",
-        description = "Update fields of an issue: title, markdown description, priority, state, assignee, delegate, labels, project, milestone, cycle, estimate, due date or parent. To add or remove a few labels, use add_labels / remove_labels rather than resending labels. The assignee is the person responsible; to take an issue on, set delegate_agent_id to \"me\" and leave the assignee as it is."
+        description = "Update fields of an issue: title, markdown description, priority, state, assignee, delegate, labels, project, milestone, cycle, estimate, due date or parent. Keep the description as the spec: put progress, findings and status in comments (comment), not in the description. Every edit of the description is kept in its history (get_description_history). To add or remove a few labels, use add_labels / remove_labels rather than resending labels. The assignee is the person responsible; to take an issue on, set delegate_agent_id to \"me\" and leave the assignee as it is."
     )]
     async fn update_issue(
         &self,

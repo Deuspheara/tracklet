@@ -39,6 +39,7 @@ kinds! {
     Favorite => "favorite",
     ExternalLink => "external_link",
     IssueWorkspace => "issue_workspace",
+    IssueDescriptionVersion => "issue_description_version",
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -10,6 +10,7 @@
 mod commands;
 mod comments;
 mod create;
+mod description_versions;
 mod detail;
 mod display;
 pub mod dto;
@@ -83,6 +84,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
             commands::update_issue,
             commands::trash_issue
         ))
+        .routes(routes!(description_versions::get_description_version))
         .routes(routes!(commands::restore_issue))
         .routes(routes!(commands::save_description))
         .routes(routes!(comments::add_comment))

@@ -208,6 +208,50 @@ pub struct IssueBranch {
     pub updated_at: i64,
 }
 
+/// One version of an issue's description.
+#[derive(Serialize, ToSchema)]
+pub struct DescriptionVersion {
+    pub id: Uuid,
+    /// 1 for the oldest kept.
+    pub number: usize,
+    pub author_id: Uuid,
+    pub author_name: String,
+    /// When the stretch of edits began and last went on.
+    pub created_at: i64,
+    pub updated_at: i64,
+    /// Lines added and removed since the version before.
+    pub added: usize,
+    pub removed: usize,
+}
+
+/// One line of a change, kept, added or removed.
+#[derive(Serialize, ToSchema)]
+pub struct DiffLine {
+    /// `kept`, `added` or `removed`.
+    pub change: String,
+    pub text: String,
+}
+
+/// Changed lines with three kept lines around them, numbered from 1 as in a unified diff.
+#[derive(Serialize, ToSchema)]
+pub struct DiffHunk {
+    pub old_start: usize,
+    pub old_lines: usize,
+    pub new_start: usize,
+    pub new_lines: usize,
+    pub lines: Vec<DiffLine>,
+}
+
+/// A version of the description with its text and what changed from the version before.
+#[derive(Serialize, ToSchema)]
+pub struct DescriptionVersionDetail {
+    pub version: DescriptionVersion,
+    /// Markdown.
+    pub text: String,
+    /// From the version before; from nothing for the first.
+    pub hunks: Vec<DiffHunk>,
+}
+
 #[derive(Serialize, ToSchema)]
 pub struct IssueDetail {
     pub issue: IssueSummary,
@@ -224,6 +268,9 @@ pub struct IssueDetail {
     pub code_links: Vec<CodeLink>,
     /// Oldest first.
     pub branches: Vec<IssueBranch>,
+    /// Past versions of the description, newest first, without their text: each one person's
+    /// stretch of edits (TRK-209). `getDescriptionVersion` has the text and the change.
+    pub description_versions: Vec<DescriptionVersion>,
     /// Deleted, and restorable for a while.
     pub deleted: bool,
 }
