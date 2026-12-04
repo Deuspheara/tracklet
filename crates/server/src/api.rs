@@ -579,6 +579,11 @@ pub struct Patch {
     pub label_ids: Option<Vec<Uuid>>,
     /// Replace the labels, by name or id.
     pub labels: Option<Vec<String>>,
+    /// Add these labels (by name or id) to the issue's current ones, merged on the server: a
+    /// label someone else adds meanwhile is kept. After `labels` or `label_ids` when given.
+    pub add_labels: Option<Vec<String>>,
+    /// Take these labels (by name or id) off the issue, merged on the server like `add_labels`.
+    pub remove_labels: Option<Vec<String>>,
     /// Project name or id, or "none".
     pub project: Option<String>,
     /// Milestone name or id inside the project, or "none".
@@ -642,6 +647,12 @@ async fn update_issue(
     if let Some(l) = &b.labels {
         f.insert("label_ids".into(), Value::Ids(resolve_labels(&v, team, l)?));
     }
+    let edit = crate::api_labels::LabelEdit::new(
+        &v,
+        team,
+        b.add_labels.as_deref(),
+        b.remove_labels.as_deref(),
+    )?;
     let mut project = r.id_field("project_id");
     if let Some(p) = &b.project {
         project = if p.eq_ignore_ascii_case("none") {
@@ -658,6 +669,12 @@ async fn update_issue(
             .is_some_and(|m| m.id_field("milestone_id").is_some());
     let milestone = match b.milestone.as_deref().or(left.then_some("none")) {
         Some(m) => Some(milestone_op(&v, r.id, team, project, m)?),
+        None => None,
+    };
+    // Held until the write is done, so that two merges of the same issue's labels do not both
+    // start from the same list.
+    let held = match edit {
+        Some(edit) => Some(edit.apply(&st, &ctx, r.id, &mut f).await?),
         None => None,
     };
     let mut ops = vec![];
@@ -686,6 +703,9 @@ async fn update_issue(
     ops.extend(milestone);
     if !ops.is_empty() {
         run(&st, &ctx, ops).await?;
+    }
+    if let Some(held) = held {
+        held.release().await?;
     }
     let v = view(&st, &ctx).await?;
     Ok(Json(issue_json(
