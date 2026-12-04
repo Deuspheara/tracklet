@@ -1992,6 +1992,15 @@
             }
           },
           {
+            "name": "delegate",
+            "in": "query",
+            "description": "Only issues delegated to this agent: its id or name, \"me\" (the caller), or \"none\" for\nissues delegated to no agent.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "team",
             "in": "query",
             "required": false,
