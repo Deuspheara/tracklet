@@ -8,8 +8,10 @@ in the Apple and Google consoles, is done by the owner of the accounts.
 
 ## Each release
 
-1. Raise `CURRENT_PROJECT_VERSION` (and `MARKETING_VERSION` when the version changes) in
-   `apps/mobile/version.xcconfig`, and commit. Both apps read it.
+1. Set `MARKETING_VERSION` in `apps/mobile/version.xcconfig` when the version changes, and
+   commit (`scripts/release.sh` does it). Both apps read it. The build number of what is uploaded
+   is the time of the last commit, as CI's, so it grows by itself: commit before each upload.
+   `TRACKLET_BUILD_NUMBER` replaces it. `CURRENT_PROJECT_VERSION` is only for development builds.
 2. `just mobile-check`.
 3. Android: `scripts/mobile_release.sh android`, then upload the `.aab` to the Play Console
    (internal testing first). The `.apk` beside it is the same build, to install by hand.
