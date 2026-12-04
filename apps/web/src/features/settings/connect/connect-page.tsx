@@ -1,17 +1,22 @@
 /**
- * Connect a coding tool over MCP: choose who it acts as, make a key, paste the setup. The key
- * lives only in this component, so leaving the page forgets it.
+ * Connect a coding tool over MCP: choose who it acts as (a new agent gets a name of its own),
+ * make a key, paste the setup. The key lives only in this component, so leaving the page
+ * forgets it. Admins also rename the workspace's agents here.
  */
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { z } from "zod";
 import { core } from "@/api/core";
-import { CopyBlock, Field, Select } from "@/components/tracklet/form";
+import { CopyBlock, Field, Select, TextInput } from "@/components/tracklet/form";
 import { List, Section, Setting } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/features/workspace/context";
 import { ADMIN } from "@/lib/roles";
-import { newToken, useAdminAction } from "../admin-api";
+import { adminQueries, newToken, useAdminAction } from "../admin-api";
 import { SettingsPage } from "../settings-page";
+import { AGENT_NAME_MAX, freeName, nameProblem } from "./agent-name";
+import { AgentNames } from "./agent-names";
 import {
   endpoint,
   installLink,
@@ -24,6 +29,8 @@ import {
 
 type ActsAs = "agent" | "me";
 
+const newAgent = z.object({ token: z.string(), name: z.string().optional() });
+
 export function ConnectPage() {
   const { id: ws, directory } = useWorkspace();
   const admin = directory.me.role >= ADMIN;
@@ -31,20 +38,38 @@ export function ConnectPage() {
   const [readOnly, setReadOnly] = useState(false);
   const [tool, setTool] = useState<Tool>("claude");
   const [key, setKey] = useState<string | null>(null);
+  // What the person typed; until then, a free name for the tool chosen.
+  const [typed, setTyped] = useState<string | null>(null);
+  // Names given on this visit, before the directory or the key list shows them.
+  const [given, setGiven] = useState<string[]>([]);
+  const keys = useQuery({ ...adminQueries.tokens(ws), enabled: admin });
+  const taken = [
+    ...directory.users.map((u) => u.name),
+    ...(keys.data?.tokens ?? []).map((t) => t.name),
+    ...given,
+  ];
+  const name = typed ?? freeName(keyName(tool), taken);
+  const problem = actsAs === "agent" ? nameProblem(name) : null;
 
   const make = useAdminAction(ws, async () => {
     const scopes = readOnly ? "read" : "read write comment";
-    const name = keyName(tool);
-    const made =
-      actsAs === "agent"
-        ? await core("POST", `/workspaces/${ws}/agents`, newToken, {
-            name,
-            scopes,
-            // An agent reads the teams it belongs to.
-            team_ids: directory.teams.map((t) => t.id),
-          })
-        : await core("POST", `/workspaces/${ws}/tokens`, newToken, { name, scopes });
-    setKey(made.token);
+    if (actsAs === "agent") {
+      const made = await core("POST", `/workspaces/${ws}/agents`, newAgent, {
+        name: name.trim(),
+        scopes,
+        // An agent reads the teams it belongs to.
+        team_ids: directory.teams.map((t) => t.id),
+      });
+      setGiven((g) => [...g, made.name ?? name.trim()]);
+      setTyped(null);
+      setKey(made.token);
+    } else {
+      const made = await core("POST", `/workspaces/${ws}/tokens`, newToken, {
+        name: keyName(tool),
+        scopes,
+      });
+      setKey(made.token);
+    }
   });
 
   const url = endpoint(window.location.origin, readOnly);
@@ -82,6 +107,26 @@ export function ConnectPage() {
                 <option value="me">Me</option>
               </Select>
             </Setting>,
+            ...(actsAs === "agent"
+              ? [
+                  <Setting
+                    key="name"
+                    title="Name"
+                    description={
+                      problem ?? "Shown on everything it writes. You can change it later."
+                    }
+                  >
+                    <TextInput
+                      aria-label="Agent name"
+                      aria-invalid={!!problem}
+                      className="w-56"
+                      maxLength={AGENT_NAME_MAX + 20}
+                      value={name}
+                      onChange={(e) => setTyped(e.target.value)}
+                    />
+                  </Setting>,
+                ]
+              : []),
             <Setting key="ro" title="Read only" description="It can look, not change.">
               <Switch
                 aria-label="Read only"
@@ -101,7 +146,7 @@ export function ConnectPage() {
                   : "Made when you ask for it."
               }
             >
-              <Button disabled={make.isPending} onClick={() => make.mutate(undefined)}>
+              <Button disabled={make.isPending || !!problem} onClick={() => make.mutate(undefined)}>
                 {make.isPending ? "Creating..." : key ? "Create another" : "Create key"}
               </Button>
             </Setting>,
@@ -136,6 +181,7 @@ export function ConnectPage() {
           </div>
         )}
       </Section>
+      {admin && <AgentNames ws={ws} agents={directory.users.filter((u) => u.is_agent)} />}
     </SettingsPage>
   );
 }

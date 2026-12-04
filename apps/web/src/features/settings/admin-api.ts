@@ -22,6 +22,9 @@ export const token = z.object({
   scopes: z.string(),
   account_id: z.string(),
   owner: z.string(),
+  /** The agent an agent key acts as, by its current name; null for a personal key. */
+  agent_id: z.string().nullable().optional(),
+  agent_name: z.string().nullable().optional(),
   created_at: z.number(),
   last_used_at: z.number().nullable(),
 });
