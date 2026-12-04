@@ -105,6 +105,7 @@ impl Integrations {
                     hook_url: format!("{hooks}/webhooks/connectors/{id}"),
                     hook_key: connectors::Secret::new(key.clone()),
                     unsigned_hooks: g.unsigned_hooks,
+                    token_url: g.token_url.clone(),
                 };
                 let store: std::sync::Arc<dyn connectors::TokenStore> = vault.clone();
                 let gitlab =

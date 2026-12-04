@@ -173,6 +173,9 @@ async fn status(
     };
     Ok(Json(json!({
         "configured": entry.connector.configured(),
+        // Signs in at the provider (`POST .../connect`) and/or takes a token (`POST .../token`).
+        "sign_in": entry.connector.connect.is_some(),
+        "token": entry.connector.token.is_some(),
         "background": st.integrations.temporal.is_some(),
         "connections": connections,
         "delayed_since": delayed,

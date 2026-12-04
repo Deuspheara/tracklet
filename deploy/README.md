@@ -91,7 +91,10 @@ TOKEN_VAULT_KEYS_FILE=/run/tracklet-secrets/vault.keys
 
 ### GitLab without an application (read-only token)
 When no OAuth application may be registered on the instance, set only `GITLAB_URL` (with
-`TOKEN_VAULT_KEYS_FILE` and `SECRET_KEY`). A person then hands Tracklet a personal access token
+`TOKEN_VAULT_KEYS_FILE` and `SECRET_KEY`). To keep OAuth connections on one instance (say
+gitlab.com) and read another with tokens, leave `GITLAB_URL` and the application as they are and set
+`GITLAB_TOKEN_URL` to the other instance: tokens are checked and read there, and their links point
+there. A person then hands Tracklet a personal access token
 that can only read: Tracklet checks it with GitLab, keeps it in the token vault, and never writes
 anything at GitLab (no webhook, no comment). It reads the projects the person can see as Reporter or
 more, every 15 minutes, and again whenever an agent links a merge request.

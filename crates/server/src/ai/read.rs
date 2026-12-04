@@ -68,6 +68,8 @@ pub(super) struct PullRef {
     pub number: i64,
     /// A GitLab merge request.
     pub gitlab: bool,
+    /// The GitLab instance's host it was named on, when named by its address.
+    pub host: Option<String>,
 }
 
 /// A path segment as GitHub and GitLab allow it.
@@ -85,38 +87,49 @@ fn project_path(path: &str) -> bool {
     (2..=21).contains(&parts.len()) && path.len() <= 255 && parts.iter().all(|p| path_part(p))
 }
 
-/// The address of `base` (`GITLAB_URL`) by either scheme: links are written `https://`.
+/// The host of an instance's address.
+fn host_of(base: &str) -> &str {
+    base.strip_prefix("https://")
+        .or_else(|| base.strip_prefix("http://"))
+        .unwrap_or(base)
+        .trim_end_matches('/')
+}
+
+/// The path of `text` on the instance `base`, by either scheme: links are written `https://`.
 fn gitlab_path<'a>(text: &'a str, base: &str) -> Option<&'a str> {
-    let host = base
-        .strip_prefix("https://")
-        .or_else(|| base.strip_prefix("http://"))?
-        .trim_end_matches('/');
     let rest = text
         .strip_prefix("https://")
         .or_else(|| text.strip_prefix("http://"))?;
-    let rest = rest.strip_prefix(host)?;
+    let rest = rest.strip_prefix(host_of(base))?;
     rest.strip_prefix('/')
 }
 
 impl PullRef {
-    /// `text` as a pull or merge request, with this server's GitLab, if any.
+    /// `text` as a pull or merge request, with this server's GitLab instances, if any.
     pub(super) fn named(st: &AppState, text: &str) -> Result<Self, ToolError> {
-        Self::parse(text, st.cfg.gitlab.as_ref().map(|g| g.url.as_str()))
+        let gitlab = st
+            .cfg
+            .gitlab
+            .as_ref()
+            .map(|g| g.instances())
+            .unwrap_or_default();
+        Self::parse(text, &gitlab)
     }
 
-    /// `gitlab`: the address of this server's GitLab (`GITLAB_URL`), if it has one.
-    pub(super) fn parse(text: &str, gitlab: Option<&str>) -> Result<Self, ToolError> {
+    /// `gitlab`: the addresses of this server's GitLab instances (`GITLAB_URL`, and
+    /// `GITLAB_TOKEN_URL` when it is another); none without GitLab.
+    pub(super) fn parse(text: &str, gitlab: &[&str]) -> Result<Self, ToolError> {
         let text = text.trim();
         // The address without what follows it.
         let bare = text.split(['?', '#']).next().unwrap_or_default();
         let looks_gitlab = bare.contains("/-/") || (!text.contains('#') && text.contains('!'));
         if looks_gitlab {
-            let Some(base) = gitlab else {
+            if gitlab.is_empty() {
                 return Err(ToolError::Invalid(
                     "GitLab is not connected on this server".into(),
                 ));
-            };
-            return Self::gitlab(text, bare, base);
+            }
+            return Self::gitlab(text, bare, gitlab);
         }
         let wrong = || ToolError::Invalid("name the pull request as owner/repository#12".into());
         let (repo, number) = match text.strip_prefix("https://github.com/") {
@@ -133,6 +146,7 @@ impl PullRef {
                     repo: repo.to_string(),
                     number,
                     gitlab: false,
+                    host: None,
                 })
             }
             _ => Err(wrong()),
@@ -142,15 +156,20 @@ impl PullRef {
     /// `group/project!12`, or `{base}/group/project/-/merge_requests/12` (anything after the
     /// number, such as `/diffs`, is left out). Merge requests only: GitLab's issues are not
     /// linked.
-    fn gitlab(text: &str, bare: &str, base: &str) -> Result<Self, ToolError> {
+    fn gitlab(text: &str, bare: &str, bases: &[&str]) -> Result<Self, ToolError> {
+        let named = bases.join(" or ");
         let wrong = || {
             ToolError::Invalid(format!(
-                "name the merge request as group/project!12 or by its address on {base}"
+                "name the merge request as group/project!12 or by its address on {named}"
             ))
         };
+        let mut host = None;
         let (repo, number) = if bare.starts_with("https://") || bare.starts_with("http://") {
-            let path = gitlab_path(bare, base)
-                .ok_or_else(|| ToolError::Invalid(format!("this server's GitLab is {base}")))?;
+            let (base, path) = bases
+                .iter()
+                .find_map(|b| Some((*b, gitlab_path(bare, b)?)))
+                .ok_or_else(|| ToolError::Invalid(format!("this server's GitLab is {named}")))?;
+            host = Some(host_of(base).to_string());
             let (repo, rest) = path.split_once("/-/").ok_or_else(wrong)?;
             let number = match rest.strip_prefix("merge_requests/") {
                 Some(n) => n.split('/').next().unwrap_or_default(),
@@ -174,6 +193,7 @@ impl PullRef {
             repo: repo.to_string(),
             number,
             gitlab: true,
+            host,
         })
     }
 
@@ -258,8 +278,13 @@ pub(super) async fn pull(
     .fetch_all(&st.pg)
     .await
     .map_err(unavailable)?;
-    let forge = crate::integrations::sync::forge(st, kind.name());
     for c in connections {
+        // Named by its address: only that instance's connections (ids start with its host).
+        let on = c.external_id.rsplit_once(':').map_or("", |(h, _)| h);
+        if named.host.as_deref().is_some_and(|h| h != on) {
+            continue;
+        }
+        let forge = crate::integrations::sync::forge(st, kind.name(), &c.external_id);
         let provider = ConnectionRef::new(kind.clone(), c.external_id).local(c.id);
         // Not read yet: ask the forge what the connection reaches.
         let repo = match c.stream {
@@ -514,7 +539,7 @@ impl Tool for GetPullRequest {
 mod tests {
     use super::*;
 
-    const CORP: Option<&str> = Some("https://gitlab.corp.example");
+    const CORP: &[&str] = &["https://gitlab.com", "https://gitlab.corp.example"];
 
     #[test]
     fn pull_requests_are_named_one_way_or_by_address() {
@@ -522,9 +547,10 @@ mod tests {
             repo: "Acme/app".into(),
             number: 12,
             gitlab: false,
+            host: None,
         };
         for text in ["Acme/app#12", " https://github.com/Acme/app/pull/12/ "] {
-            assert_eq!(PullRef::parse(text, None).unwrap(), want, "{text}");
+            assert_eq!(PullRef::parse(text, &[]).unwrap(), want, "{text}");
             assert_eq!(PullRef::parse(text, CORP).unwrap(), want, "{text}");
         }
         for bad in [
@@ -544,13 +570,18 @@ mod tests {
 
     #[test]
     fn merge_requests_are_named_one_way_or_by_their_address_on_this_gitlab() {
-        let want = PullRef {
+        let corp = |host: Option<&str>| PullRef {
             repo: "hw/fw/Lamp.app".into(),
             number: 57,
             gitlab: true,
+            host: host.map(str::to_string),
         };
+        assert_eq!(
+            PullRef::parse("hw/fw/Lamp.app!57", CORP).unwrap(),
+            corp(None)
+        );
+        let want = corp(Some("gitlab.corp.example"));
         for text in [
-            "hw/fw/Lamp.app!57",
             " https://gitlab.corp.example/hw/fw/Lamp.app/-/merge_requests/57 ",
             "https://gitlab.corp.example/hw/fw/Lamp.app/-/merge_requests/57/",
             "https://gitlab.corp.example/hw/fw/Lamp.app/-/merge_requests/57/diffs",
@@ -562,14 +593,20 @@ mod tests {
         }
         assert_eq!(want.name(), "hw/fw/Lamp.app!57");
         assert_eq!(want.noun(), "merge request");
+        // On gitlab.com, the other instance this server reads.
+        let on_gitlab = "https://gitlab.com/hw/fw/Lamp.app/-/merge_requests/57";
+        assert_eq!(
+            PullRef::parse(on_gitlab, CORP).unwrap(),
+            corp(Some("gitlab.com"))
+        );
         let said = |text: &str, gitlab| match PullRef::parse(text, gitlab) {
             Err(ToolError::Invalid(why)) => why,
             other => panic!("{text}: {other:?}"),
         };
-        assert!(said("a/b!1", None).contains("not connected"));
+        assert!(said("a/b!1", &[]).contains("not connected"));
         assert!(
-            said("https://gitlab.com/a/b/-/merge_requests/1", CORP)
-                .contains("https://gitlab.corp.example")
+            said("https://gitlab.example.org/a/b/-/merge_requests/1", CORP)
+                .contains("https://gitlab.com or https://gitlab.corp.example")
         );
         assert!(
             said(

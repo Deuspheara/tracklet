@@ -37,6 +37,11 @@ async fn rig(pool: PgPool) -> Rig {
 
 /// With GitLab's OAuth application, or with only its address (read-only tokens).
 async fn rig_with(pool: PgPool, oauth: bool) -> Rig {
+    rig_on(pool, oauth, None).await
+}
+
+/// As `rig_with`, tokens being for the instance at `token_url` when given.
+async fn rig_on(pool: PgPool, oauth: bool, token_url: Option<String>) -> Rig {
     let fake = FakeGitLab::start().await.unwrap();
     let url = fake.url.clone();
     let (id, secret) = if oauth {
@@ -55,6 +60,7 @@ async fn rig_with(pool: PgPool, oauth: bool) -> Rig {
             client_id: id,
             client_secret: secret,
             unsigned_hooks: false,
+            token_url,
         });
     })
     .await;
@@ -435,6 +441,11 @@ async fn a_read_only_token_connects_and_reconciling_links_merge_requests(pool: P
         .as_owner(Method::GET, "/integrations/gitlab", None)
         .await;
     assert_eq!(status["configured"], true, "{status}");
+    assert_eq!(
+        (&status["sign_in"], &status["token"]),
+        (&json!(false), &json!(true)),
+        "{status}"
+    );
 
     // Only an admin signed in as themselves, and only a read-only token.
     let writer = rig
@@ -756,5 +767,87 @@ async fn an_agent_links_a_merge_request_by_name_or_address(pool: PgPool) {
         rig.fake.writes(),
         Vec::<String>::new(),
         "nothing written at GitLab"
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn tokens_read_their_own_instance_while_oauth_stays_on_gitlab_com(pool: PgPool) {
+    // OAuth on one instance (gitlab.com in production), tokens for another (the corporate one).
+    let corp = FakeGitLab::start().await.unwrap();
+    let rig = rig_on(pool, true, Some(corp.url.clone())).await;
+    let oauth = rig.connect(&rig.owner.clone(), rig.user).await;
+    let ada = corp.user("ada.corp");
+    let firmware = corp.project("hw/firmware", &[]);
+    corp.reporter(firmware, ada);
+    let token = corp.personal_token(ada, &["read_api"], None);
+    // The token is checked with the corporate instance, not gitlab.com.
+    let (s, j) = rig
+        .as_owner(
+            Method::POST,
+            "/integrations/gitlab/token",
+            Some(json!({ "token": token })),
+        )
+        .await;
+    assert_eq!(s, 200, "{j}");
+    assert_eq!(j["account"], "ada.corp");
+    let reading: Uuid = text(&j["connection"]).parse().unwrap();
+    assert_ne!(reading, oauth);
+    let path = format!("/github/teams/{}", rig.team);
+    let (s, j) = rig
+        .as_owner(Method::PUT, &path, Some(json!({"enabled": true})))
+        .await;
+    assert_eq!(s, 200, "{j}");
+
+    // Each connection reads its own instance; hooks only on the OAuth one.
+    rig.reconcile(oauth).await;
+    rig.reconcile(reading).await;
+    assert_eq!(rig.fake.hooks(rig.project).len(), 1);
+    assert!(corp.hooks(firmware).is_empty());
+    let (_, status) = rig
+        .as_owner(Method::GET, "/integrations/gitlab", None)
+        .await;
+    let reached: Vec<J> = status["connections"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["repositories"].clone())
+        .collect();
+    assert!(reached.contains(&json!(["hw/firmware"])), "{status}");
+    assert!(reached.contains(&json!(["acme/app"])), "{status}");
+
+    // An agent links a corporate merge request by its address; the link points there.
+    let (issue, n) = rig.issue().await;
+    corp.put_mr(firmware, MergeRequest::open(7, "Lamp driver", "lamp"));
+    let key = rig.key().await;
+    let by_url = format!("{}/hw/firmware/-/merge_requests/7", corp.url);
+    let input = json!({"issue": format!("ENG-{n}"), "pull_request": by_url});
+    let done = rig.tool(&key, "link_pr_to_issue", input).await;
+    assert_eq!(done["status"], "done", "{done}");
+    let links = rig.rows(ModelKind::ExternalLink, issue).await;
+    let corp_host = corp.url.trim_start_matches("http://").to_string();
+    assert_eq!(
+        links[0].str("url"),
+        format!("https://{corp_host}/hw/firmware/-/merge_requests/7")
+    );
+    // By name too: the connection that reaches the project answers.
+    let input = json!({"issue": format!("ENG-{n}"), "pull_request": "hw/firmware!7"});
+    let again = rig.tool(&key, "link_pr_to_issue", input).await;
+    assert_eq!(again["status"], "done", "{again}");
+    assert_eq!(rig.rows(ModelKind::ExternalLink, issue).await.len(), 1);
+    // The corporate instance's project is not looked for on gitlab.com by address.
+    let elsewhere = format!("{}/hw/firmware/-/merge_requests/7", rig.fake.url);
+    let input = json!({"issue": format!("ENG-{n}"), "pull_request": elsewhere});
+    let refused = rig.tool(&key, "link_pr_to_issue", input).await;
+    assert!(
+        refused["problem"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("no GitLab connection"),
+        "{refused}"
+    );
+    assert_eq!(
+        corp.writes(),
+        Vec::<String>::new(),
+        "nothing written at the corporate GitLab"
     );
 }

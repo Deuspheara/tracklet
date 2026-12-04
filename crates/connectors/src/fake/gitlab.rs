@@ -185,6 +185,7 @@ impl FakeGitLab {
             hook_url: hook_url.into(),
             hook_key: Secret::new(hook_key),
             unsigned_hooks: false,
+            token_url: None,
         }
     }
 

@@ -220,7 +220,12 @@ impl GitLab {
         if token.is_empty() || token.len() > 256 || !token.bytes().all(|b| b.is_ascii_graphic()) {
             return Err(refused("this is not a GitLab access token"));
         }
-        let ask = |path: &str| self.api(Method::GET, path).bearer_auth(token);
+        let ask = |path: &str| {
+            self.client
+                .get(format!("{}/api/v4{path}", self.token_base))
+                .header(reqwest::header::ACCEPT, "application/json")
+                .bearer_auth(token)
+        };
         let me = match self.send(ask("/user")).await {
             Ok(a) => a.json()?,
             Err(Ok(Unauthorized)) => {
@@ -272,7 +277,7 @@ impl GitLab {
             .take(100)
             .collect();
         Ok(Connected {
-            connection: ConnectionRef::new(Provider::Gitlab, format!("{}:{id}", self.host)),
+            connection: ConnectionRef::new(Provider::Gitlab, format!("{}:{id}", self.token_host)),
             account,
             tokens: Some(Tokens {
                 access: Secret::new(token),

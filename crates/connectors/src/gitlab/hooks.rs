@@ -340,6 +340,7 @@ mod tests {
             hook_url: "https://t.example/webhooks/connectors/gitlab".into(),
             hook_key: Secret::new("server-key"),
             unsigned_hooks: unsigned,
+            token_url: None,
         }
     }
 

@@ -30,6 +30,9 @@ pub(crate) const MAX_PAGES: usize = 20;
 pub struct Settings {
     /// The GitLab instance: `https://gitlab.com`, a self-managed one, or a stand-in.
     pub url: String,
+    /// The instance personal access tokens are for, when it is not `url` (a corporate GitLab
+    /// read with tokens while OAuth stays on gitlab.com). `None`: `url`.
+    pub token_url: Option<String>,
     pub client_id: String,
     pub client_secret: Secret,
     /// Where GitLab sends the browser back: the server's callback for `gitlab`.
@@ -56,6 +59,9 @@ pub struct GitLab {
     pub(crate) settings: Settings,
     /// The instance's host (and port), in connection ids: `gitlab.com:42`.
     pub(crate) host: String,
+    /// The instance tokens are for (`Settings::token_url`, else `url`), and its host.
+    pub(crate) token_base: String,
+    pub(crate) token_host: String,
     pub(crate) client: reqwest::Client,
     pub(crate) vault: Arc<dyn TokenStore>,
     /// Project ids by connection and lower-case path, as last listed.
@@ -65,16 +71,11 @@ pub struct GitLab {
 impl GitLab {
     /// Fails when the instance's address is not an `http(s)` address with a host.
     pub fn new(mut settings: Settings, vault: Arc<dyn TokenStore>) -> anyhow::Result<Self> {
-        settings.url = settings.url.trim_end_matches('/').to_string();
-        let parsed = url::Url::parse(&settings.url)?;
-        anyhow::ensure!(
-            matches!(parsed.scheme(), "https" | "http") && parsed.path() == "/",
-            "GITLAB_URL must be the instance's address, such as https://gitlab.com"
-        );
-        let host = match (parsed.host_str(), parsed.port()) {
-            (Some(h), Some(p)) => format!("{h}:{p}"),
-            (Some(h), None) => h.to_string(),
-            (None, _) => anyhow::bail!("GITLAB_URL has no host"),
+        let (url, host) = instance(&settings.url, "GITLAB_URL")?;
+        settings.url = url;
+        let (token_base, token_host) = match &settings.token_url {
+            Some(t) => instance(t, "GITLAB_TOKEN_URL")?,
+            None => (settings.url.clone(), host.clone()),
         };
         // No redirect: a token is never sent anywhere but the instance.
         let client = reqwest::Client::builder()
@@ -85,10 +86,22 @@ impl GitLab {
         Ok(Self {
             settings,
             host,
+            token_base,
+            token_host,
             client,
             vault,
             ids: Default::default(),
         })
+    }
+
+    /// The address of the instance `c` was made on: its id starts with the host.
+    pub(crate) fn base_of(&self, c: &ConnectionRef) -> &str {
+        let host = c.external_id.rsplit_once(':').map_or("", |(h, _)| h);
+        if host == self.token_host {
+            &self.token_base
+        } else {
+            &self.settings.url
+        }
     }
 
     /// Tracklet's id of `c`: hooks and the vault need it.
@@ -210,6 +223,22 @@ impl Webhook for GitLab {
     }
 }
 
+/// An instance's address without a trailing `/`, and its host (and port).
+fn instance(url: &str, name: &str) -> anyhow::Result<(String, String)> {
+    let url = url.trim_end_matches('/').to_string();
+    let parsed = url::Url::parse(&url)?;
+    anyhow::ensure!(
+        matches!(parsed.scheme(), "https" | "http") && parsed.path() == "/",
+        "{name} must be the instance's address, such as https://gitlab.com"
+    );
+    let host = match (parsed.host_str(), parsed.port()) {
+        (Some(h), Some(p)) => format!("{h}:{p}"),
+        (Some(h), None) => h.to_string(),
+        (None, _) => anyhow::bail!("{name} has no host"),
+    };
+    Ok((url, host))
+}
+
 impl GitLab {
     /// Where a project is seen, `{}` standing for its path.
     fn project_url(&self) -> String {
@@ -234,6 +263,10 @@ pub fn registered(gitlab: GitLab) -> Registered {
         r.url = Some(url);
     }
     d.link_hosts = vec![host];
+    if gitlab.token_host != gitlab.host {
+        let token_host: &'static str = Box::leak(gitlab.token_host.clone().into_boxed_str());
+        d.link_hosts.push(token_host);
+    }
     let oauth = !gitlab.settings.client_id.is_empty();
     let me = Arc::new(gitlab);
     let mut r = Registered::bare(d);

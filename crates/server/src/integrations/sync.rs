@@ -201,17 +201,14 @@ async fn dead_letter(st: &AppState, id: Uuid, what: &str, problem: &str) -> Resu
     Ok(())
 }
 
-/// How the payloads of `provider` read: its forge, with the address its links point to. Links
-/// are always `https://` on the instance's host: issues show no other kind of address.
-pub(crate) fn forge(st: &AppState, provider: &str) -> Forge {
+/// How the payloads of the connection `external_id` of `provider` read: its forge, with the
+/// address its links point to. Links are always `https://` on the host of the connection's
+/// instance (`GITLAB_URL`, or `GITLAB_TOKEN_URL` for connections made there): issues show no
+/// other kind of address.
+pub(crate) fn forge(st: &AppState, provider: &str, external_id: &str) -> Forge {
     if provider == Provider::Gitlab.name() {
-        let base = st.cfg.gitlab.as_ref().map(|g| g.url.clone());
-        let base = base.unwrap_or_else(|| "https://gitlab.com".into());
-        let host = base
-            .strip_prefix("https://")
-            .or_else(|| base.strip_prefix("http://"))
-            .unwrap_or(&base);
-        return Forge::GitLab(format!("https://{}", host.trim_end_matches('/')));
+        let base = st.cfg.gitlab.as_ref().map(|g| g.link_base(external_id));
+        return Forge::GitLab(base.unwrap_or_else(|| "https://gitlab.com".into()));
     }
     Forge::GitHub
 }
@@ -246,16 +243,18 @@ async fn waiting(st: &AppState, id: Uuid, c: &Connection, ran: &mut Ran) -> Resu
         for row in rows {
             let body = row.body.as_deref().unwrap_or_default();
             match applier {
-                Some(Applier::CodeLinks) => match forge(st, &c.provider).parse(&row.kind, body) {
-                    Ok(event @ (Event::Pull(_) | Event::Push(_))) => {
-                        ran.news = true;
-                        ran.changed |= apply(st, c, &event).await?;
+                Some(Applier::CodeLinks) => {
+                    match forge(st, &c.provider, &c.external_id).parse(&row.kind, body) {
+                        Ok(event @ (Event::Pull(_) | Event::Push(_))) => {
+                            ran.news = true;
+                            ran.changed |= apply(st, c, &event).await?;
+                        }
+                        Ok(Event::Ping | Event::Ignored(_)) => {}
+                        Err(problem) => {
+                            dead_letter(st, id, &format!("delivery {}", row.id), problem).await?;
+                        }
                     }
-                    Ok(Event::Ping | Event::Ignored(_)) => {}
-                    Err(problem) => {
-                        dead_letter(st, id, &format!("delivery {}", row.id), problem).await?;
-                    }
-                },
+                }
                 Some(Applier::ListOnly) => {}
                 Some(Applier::SentryIssues) if row.kind == "issue" => {
                     ran.news = true;
@@ -388,7 +387,7 @@ async fn read(
         Some(Applier::CodeLinks) => page.items.as_slice(),
         _ => &[],
     };
-    let forge = forge(st, &c.provider);
+    let forge = forge(st, &c.provider, &c.external_id);
     for item in items {
         match forge.listed(&stream.0, item) {
             Ok(event) => {
