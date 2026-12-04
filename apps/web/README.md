@@ -138,6 +138,6 @@ cookie and the origin check depend on that. Unknown addresses are answered with 
 ## Not in the web app yet
 
 Offline use; tabs (the browser has its own); starting a coding agent from an issue (it needs a
-local terminal); subscribing to an issue (the desktop keeps that on the computer); moving an issue
-to another team; hiding board columns; and the carets of others inside a description. The "Web v2"
+local terminal); subscribing to an issue (the desktop keeps that on the computer); hiding board
+columns; and the carets of others inside a description. The "Web v2"
 project in Tracklet keeps the list.
