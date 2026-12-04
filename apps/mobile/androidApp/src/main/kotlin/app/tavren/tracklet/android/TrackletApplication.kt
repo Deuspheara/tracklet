@@ -3,13 +3,19 @@ package app.tavren.tracklet.android
 import android.app.Application
 import android.os.Build
 import app.tavren.tracklet.model.AppInfo
+import app.tavren.tracklet.model.CrashReportsBuild
 import app.tavren.tracklet.shared.startTracklet
 import org.koin.android.ext.koin.androidContext
 
 class TrackletApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        val info = AppInfo(BuildConfig.VERSION_NAME, deviceName())
+        val reports = CrashReportsBuild.of(
+            BuildConfig.SENTRY_DSN,
+            BuildConfig.SENTRY_RELEASE,
+            BuildConfig.SENTRY_ENVIRONMENT
+        )
+        val info = AppInfo(BuildConfig.VERSION_NAME, deviceName(), reports)
         startTracklet(KeystoreVault(this), info) { androidContext(this@TrackletApplication) }
         Push.start(this)
     }

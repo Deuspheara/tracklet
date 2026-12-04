@@ -1,5 +1,6 @@
 package app.tavren.tracklet.shared
 
+import app.tavren.tracklet.data.CrashSwitch
 import app.tavren.tracklet.data.LinkInbox
 import app.tavren.tracklet.data.Live
 import app.tavren.tracklet.data.PushRepository
@@ -19,6 +20,9 @@ import app.tavren.tracklet.model.AppInfo
 import app.tavren.tracklet.model.AppLink
 import app.tavren.tracklet.model.SharedContent
 import app.tavren.tracklet.model.Vault
+import app.tavren.tracklet.shared.crash.CrashReports
+import app.tavren.tracklet.shared.crash.follow
+import app.tavren.tracklet.shared.crash.platformReporter
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -47,9 +51,14 @@ fun startTracklet(vault: Vault, info: AppInfo, platform: KoinAppDeclaration = {}
             }
         )
     }.koin
+    val app = MainScope()
+    // First, so that what fails from here on is reported (docs/sentry.md); official builds only.
+    info.reports?.let { build ->
+        val switch: CrashSwitch = koin.get()
+        follow(switch, build, CrashReports(switch, vault), platformReporter(), app)
+    }
     val session: SessionRepository = koin.get()
     val links: LinkInbox = koin.get()
-    val app = MainScope()
     app.launch { session.restore() }
     koin.get<Sync>().start()
     koin.get<PushRepository>().start()

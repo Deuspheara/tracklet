@@ -50,6 +50,10 @@ class SettingsScreenshotTest : ScreenshotSuite() {
     @Test
     fun unsent() = capture("unsent", main.copy(waiting = 3))
 
+    /** In a build that sends crash reports: the switch, and what it sends. */
+    @Test
+    fun crashReports() = capture("crash-reports", main.copy(crashReports = true))
+
     @Test
     fun notifications() = capture("notifications", main.copy(page = SettingsPage.Notifications))
 

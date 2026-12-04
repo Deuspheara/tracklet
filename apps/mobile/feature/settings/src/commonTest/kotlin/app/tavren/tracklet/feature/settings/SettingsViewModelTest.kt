@@ -1,6 +1,7 @@
 package app.tavren.tracklet.feature.settings
 
 import app.tavren.tracklet.data.Appearance
+import app.tavren.tracklet.data.CrashSwitch
 import app.tavren.tracklet.data.PendingSignIn
 import app.tavren.tracklet.data.PushRepository
 import app.tavren.tracklet.data.Refusal
@@ -10,6 +11,7 @@ import app.tavren.tracklet.data.SettingsRepository
 import app.tavren.tracklet.data.Sync
 import app.tavren.tracklet.model.Account
 import app.tavren.tracklet.model.AppInfo
+import app.tavren.tracklet.model.CrashReportsBuild
 import app.tavren.tracklet.model.DeletionAnswer
 import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.DeletionRefusal
@@ -180,10 +182,32 @@ class SettingsViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.watching(): SettingsViewModel {
-        val model = SettingsViewModel(session, settings, appearance, push, sync, AppInfo("1.2.0", "Ada's phone"))
+    private val kept = mutableMapOf<String, String>()
+    private val vault = object : Vault {
+        override fun read(name: String): String? = kept[name]
+        override fun write(name: String, value: String?) {
+            if (value == null) kept.remove(name) else kept[name] = value
+        }
+    }
+    private val official =
+        AppInfo("1.2.0", "Ada's phone", CrashReportsBuild("https://k@o1.ingest.de.sentry.io/2", "r", "beta"))
+
+    private fun TestScope.watching(app: AppInfo = AppInfo("1.2.0", "Ada's phone")): SettingsViewModel {
+        val model = SettingsViewModel(session, settings, appearance, push, sync, app, CrashSwitch(vault, app))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.state.collect {} }
         return model
+    }
+
+    @Test
+    fun crashReportsAreOfferedOnlyByABuildThatSendsThemAndOnUntilTurnedOff() = runTest {
+        assertEquals(null, watching().state.value.crashReports)
+
+        val model = watching(official)
+        assertEquals(true, model.state.value.crashReports)
+
+        model.crashReports(false)
+        assertEquals(false, model.state.value.crashReports)
+        assertEquals(false, watching(official).state.value.crashReports, "kept on the phone")
     }
 
     @Test

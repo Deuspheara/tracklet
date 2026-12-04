@@ -712,12 +712,13 @@ Kotlin paths are shortened: `module · source set · file`.
 - `androidApp · main · MessagingService.kt` (12) - Firebase shows a notification by itself while the app is away. In front, the app follows the
 - `androidApp · main · Push.kt` (93) - Android's part of push: Firebase, set up from the build's settings, the permission, the token and
 - `androidApp · main · ShareIntent.kt` (76) - Reading what another app shared with this one.
-- `androidApp · main · TrackletApplication.kt` (22) - "Google Pixel 8": the model, with its maker when the model does not name it.
+- `androidApp · main · TrackletApplication.kt` (28) - "Google Pixel 8": the model, with its maker when the model does not name it.
 - `core:data · commonMain · Announcements.kt` (26) - Something said across screens, with perhaps one thing to do about it, such as undoing.
 - `core:data · commonMain · Appearance.kt` (26) - How the app looks. It belongs to the phone, not to an account: the sign-in screen wears it too,
 - `core:data · commonMain · BrowseRepository.kt` (173) - Projects, saved views and what is written about projects, kept like the rest, what the person
 - `core:data · commonMain · ChangeSender.kt` (187) - Tells the server one change, and keeps what it answers.
-- `core:data · commonMain · DataModule.kt` (41) - The repositories, with what they are made of: the app includes this and gives a `Vault`.
+- `core:data · commonMain · CrashSwitch.kt` (28) - "Send crash reports": on until the person turns it off. It belongs to the phone, like
+- `core:data · commonMain · DataModule.kt` (42) - The repositories, with what they are made of: the app includes this and gives a `Vault`.
 - `core:data · commonMain · DirectoryRepository.kt` (25) - The names of the workspace: teams, statuses, people, labels and plans.
 - `core:data · commonMain · Drafts.kt` (51) - Words being written, kept on the phone until they are sent, each under a name.
 - `core:data · commonMain · Fetches.kt` (117) - Asks the server for what is shown, once: while a request for a thing runs, whoever else wants it
@@ -780,7 +781,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · Toast.kt` (63) - How long a toast stays, in milliseconds; one with an action stays long enough to use it.
 - `core:designsystem · androidMain · Transitions.kt` (115) - How pages, tabs and what lies over them come and go.
 - `core:designsystem · androidMain · TypedText.kt` (60) - Tells a field's own words, coming back from the screen that holds them, from words the screen
-- `core:model · commonMain · Account.kt` (41) - The signed-in person.
+- `core:model · commonMain · Account.kt` (60) - The signed-in person.
 - `core:model · commonMain · AccountDeletion.kt` (56) - What deleting one's own account does, as the server says before it is done.
 - `core:model · commonMain · AppLink.kt` (93) - An address the app opens: what the server mails (`https://server/auth/app#…`, `…/open#ENG-12`),
 - `core:model · commonMain · Attaching.kt` (41) - A file to be attached to an issue.
@@ -876,12 +877,13 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:search · commonMain · SearchModule.kt` (8)
 - `feature:search · commonMain · SearchViewModel.kt` (189) - How long typing must pause before the server is asked.
 - `feature:settings · androidMain · DeletePage.kt` (198) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
-- `feature:settings · androidMain · Pages.kt` (277) - What each page of the settings lists.
+- `feature:settings · androidMain · Pages.kt` (282) - What each page of the settings lists.
 - `feature:settings · androidMain · Rows.kt` (167) - The kinds of line the settings are made of.
-- `feature:settings · androidMain · SettingsScreen.kt` (183) - Everything the settings can ask for.
+- `feature:settings · androidMain · SettingsScreen.kt` (185) - Everything the settings can ask for.
+- `feature:settings · commonMain · CrashWords.kt` (8) - What the settings say about crash reports, the same on both phones (docs/sentry.md).
 - `feature:settings · commonMain · DeletionWords.kt` (66) - What the page that deletes the account says, the same on both phones.
 - `feature:settings · commonMain · SettingsModule.kt` (8)
-- `feature:settings · commonMain · SettingsViewModel.kt` (327) - The pages of the settings.
+- `feature:settings · commonMain · SettingsViewModel.kt` (334) - The pages of the settings.
 - `iosApp/ShareExtension/ShareViewController.swift` (153) - The group the app and this extension both belong to.
 - `iosApp/Tracklet/KeychainVault.swift` (43) - The shared code's vault in the Keychain. Values stay on this device and are readable after its
 - `iosApp/Tracklet/Push.swift` (98) - iOS's part of push: the permission, the device's token, and what pressing a notification opens.
@@ -911,7 +913,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/NewIssue.swift` (228) - The new issue sheet: close, team and create over a title and a description.
 - `iosApp/Tracklet/Screens/Project.swift` (200) - A project: how it stands, what was written about it, and its issues.
 - `iosApp/Tracklet/Screens/Search.swift` (94) - Issues by their identifier or their words; projects, views and teams by their names.
-- `iosApp/Tracklet/Screens/Settings.swift` (379) - The settings, in the system's sheet.
+- `iosApp/Tracklet/Screens/Settings.swift` (386) - The settings, in the system's sheet.
 - `iosApp/Tracklet/Screens/SignIn.swift` (271) - Signing in: a welcome, the address, the code from the mail, and the question about a link
 - `iosApp/Tracklet/Shell/MainTabs.swift` (225) - The system tab bar: three places, the switcher, and search on its own.
 - `iosApp/Tracklet/Shell/Messages.swift` (74) - What is said over whatever screen is shown: that the server would not take a change, which has
@@ -926,9 +928,14 @@ Kotlin paths are shortened: `module · source set · file`.
 - `shared · androidMain · Tabs.kt` (182) - The screens of a tab's stack, each keeping its state while it is not shown.
 - `shared · androidMain · Theme.kt` (26) - Whether the app is drawn dark: as chosen, or as the system is.
 - `shared · androidMain · Upkeep.kt` (98) - How many notifications are unread, for the badge of the inbox.
+- `shared · androidMain · AndroidReporter.kt` (76) - Crash reports on Android: Sentry's Android SDK, set up to send errors and nothing else.
 - `shared · commonMain · PushBridge.kt` (41) - What the platforms' parts of push say to the shared code and hear from it: iOS from Swift, the
 - `shared · commonMain · Shell.kt` (58) - What both apps' frames around the screens decide the same way.
-- `shared · commonMain · Start.kt` (86) - Everything the app is made of, but for what the platform gives.
-- `shared · iosMain · Bridge.kt` (168) - What the SwiftUI app asks the shared code for.
+- `shared · commonMain · Start.kt` (95) - Everything the app is made of, but for what the platform gives.
+- `shared · commonMain · CrashReports.kt` (100) - Crash reports from the phone to Sentry (docs/sentry.md): errors only, from official builds,
+- `shared · commonMain · Scrub.kt` (256) - The `before_send` rules every Tracklet reporter shares (docs/sentry.md, "What leaves a device"),
+- `shared · commonMain · Throttle.kt` (66) - Events of one kind per window. The server's and the Mac app's throttle has the same numbers.
+- `shared · iosMain · Bridge.kt` (177) - What the SwiftUI app asks the shared code for.
 - `shared · iosMain · SharedFolder.kt` (80) - What the share extension left for the app: one folder for each share in the app group's
+- `shared · iosMain · IosReporter.kt` (153) - Crash reports on iOS: Sentry Cocoa, set up to send crashes and errors and nothing else. The
 

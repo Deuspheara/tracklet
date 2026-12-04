@@ -65,10 +65,11 @@ Settings of the Mac that builds are in `~/.tracklet/release.env`: `DEVELOPMENT_T
 ## Privacy declarations
 
 The apps talk to the server the person signs in to; they hold no analytics or advertising SDK.
-The one outside service is push: a notification passes through Apple or Google, and an Android
-build made with push holds Firebase Messaging, which registers the installation with Google.
-iOS declares what is collected in `iosApp/Tracklet/PrivacyInfo.xcprivacy`. Answer both stores the
-same way:
+Two outside services: push, where a notification passes through Apple or Google and an Android
+build made with push holds Firebase Messaging, which registers the installation with Google; and
+crash reports, which official builds send to Tracklet's own Sentry while "Send crash reports" is on
+(below). iOS declares what is collected in `iosApp/Tracklet/PrivacyInfo.xcprivacy`. Answer both
+stores the same way:
 
 | Data | Collected | Linked to the person | Used for | Shared or tracking |
 |---|---|---|---|---|
@@ -77,6 +78,7 @@ same way:
 | Photos and files attached | yes, when attached | yes | app function | no |
 | Issues, comments and other content | yes | yes | app function | no |
 | Device or other IDs (the push token) | yes, when notifications are on | yes | app function | no |
+| Crash data (crash reports; Android freezes too) | yes, while "Send crash reports" is on | no | app function (Apple), analytics (Play) | no |
 
 Play's data safety form also asks: data is sent encrypted (HTTPS); a person can delete their
 account in the app or ask for it (see below). The camera is asked for only to take a photo to attach.
@@ -85,10 +87,23 @@ Export compliance: only the system's HTTPS (`ITSAppUsesNonExemptEncryption` is f
 
 ## Crashes
 
-Nothing is added to the apps for this. Apple collects crash reports from TestFlight and the App
-Store (Xcode's Organizer), and the archive carries the symbols; Google Play shows crashes and
-freezes (Android vitals), and the bundle carries the mapping that names them. A reporting service
-would need an account and another privacy answer.
+Official builds report crashes and errors to Sentry, projects `tracklet-ios` and
+`tracklet-android` (docs/sentry.md): the release workflow gives each build its DSN, release name
+and environment; any other build has none, sends nothing and shows no switch. "Send crash reports"
+in Settings is on by default and belongs to the phone. Android also reports freezes (ANRs); iOS
+reports no hangs. Each report passes the shared filter, at most 10 of a kind and 60 in all an hour,
+and 30 a day per phone. Apple's and Google's own crash pages (Xcode's Organizer, Android vitals)
+keep working beside it.
+
+The store answers for it:
+
+- **App Store Connect**, App Privacy: Diagnostics, **Crash Data**: collected, not linked to the
+  person, not used for tracking, for App Functionality. Nothing under Performance Data: hangs are
+  not reported.
+- **Play Console**, Data safety: App info and performance, **Crash logs** and **Diagnostics**
+  (freezes): collected, not shared (Sentry processes them for us), not processed ephemerally,
+  optional (the switch), for **Analytics**. Device or other IDs: no; the filter removes the
+  SDK's installation id with the user.
 
 ## Review access
 
