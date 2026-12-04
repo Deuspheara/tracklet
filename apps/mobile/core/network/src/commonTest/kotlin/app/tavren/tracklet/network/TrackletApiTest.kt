@@ -3,8 +3,12 @@ package app.tavren.tracklet.network
 import app.tavren.tracklet.model.AppInfo
 import app.tavren.tracklet.model.Changes
 import app.tavren.tracklet.model.Completed
+import app.tavren.tracklet.model.DeletionAnswer
+import app.tavren.tracklet.model.DeletionRefusal
 import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.Failure
+import app.tavren.tracklet.model.Fate
+import app.tavren.tracklet.model.Goes
 import app.tavren.tracklet.model.Grouping
 import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.IssueFilter
@@ -173,6 +177,83 @@ class TrackletApiTest {
         api.signOutDevice("d")
 
         assertEquals("http://server.test/api/web/devices/d", requests.last().url.toString())
+    }
+
+    private val preview =
+        """{"email":"ada@demo.test","deleted_name":"Deleted user","workspace_deletion_supported":false,
+            "goes":{"sessions":2,"devices":1,"api_keys":0,"connected_apps":0},
+            "workspaces":[
+              {"id":"w1","slug":"demo","name":"Demo","outcome":"leave","other_members":3,"personal_rows":4},
+              {"id":"w2","slug":"team","name":"Team","outcome":"handover_needed","other_members":1,"personal_rows":0},
+              {"id":"w3","slug":"solo","name":"Solo","outcome":"deleted_with_you",
+               "other_members":0,"personal_rows":2}]}"""
+
+    @Test
+    fun whatDeletingWouldDoIsRead() = runTest {
+        val api = api { json(preview) }
+
+        val read = api.accountDeletion()
+
+        assertEquals("http://server.test/api/web/account/deletion", requests.last().url.toString())
+        assertEquals(listOf(Fate.Leave, Fate.HandoverNeeded, Fate.DeletedWithYou), read.workspaces.map { it.fate })
+        assertEquals(Goes(sessions = 2, devices = 1, apiKeys = 0, connectedApps = 0), read.goes)
+        assertEquals(listOf("w2"), read.handovers.map { it.id })
+        assertTrue(read.loneUnsupported)
+        assertEquals("Deleted user", read.deletedName)
+    }
+
+    @Test
+    fun theCodeIsAskedForAndTheDeletionSendsItWithTheLoneWorkspaces() = runTest {
+        val api = api { request ->
+            if (request.url.encodedPath.endsWith("deletion")) {
+                json("""{"done":true}""", cookie = "tl_session=; Path=/api/web; Max-Age=0")
+            } else {
+                json("""{"done":true}""")
+            }
+        }
+        api.resume("app_secret")
+
+        api.requestDeletionCode()
+        assertEquals(HttpMethod.Post, requests.last().method)
+        assertEquals("http://server.test/api/web/account/deletion/code", requests.last().url.toString())
+
+        assertEquals(DeletionAnswer.Deleted, api.deleteAccount(" 123456 ", listOf("w3")))
+        assertEquals(
+            """{"code":"123456","delete_workspaces":["w3"]}""",
+            requests.last().body.toByteArray().decodeToString()
+        )
+        assertEquals("Bearer app_secret", requests.last().headers[HttpHeaders.Authorization])
+        // Every session of the account is over: this one is not sent again.
+        assertNull(api.sessionSecret)
+    }
+
+    @Test
+    fun aRefusedDeletionSaysWhyAndHowThingsStandNow() = runTest {
+        val api = api {
+            json(
+                """{"error":"make another member owner of these workspaces first",
+                    "reason":"handover_needed","preview":$preview}""",
+                HttpStatusCode.Conflict
+            )
+        }
+        api.resume("app_secret")
+
+        val answer = assertIs<DeletionAnswer.Refused>(api.deleteAccount("123456", emptyList()))
+
+        assertEquals(DeletionRefusal.HandoverNeeded, answer.reason)
+        assertEquals(3, answer.preview.workspaces.size)
+        assertEquals("app_secret", api.sessionSecret)
+    }
+
+    @Test
+    fun aWrongCodeIsTheServersWordsAndDeletesNothing() = runTest {
+        val api = api { json("""{"error":"that code is wrong or has expired"}""", HttpStatusCode.BadRequest) }
+        api.resume("app_secret")
+
+        val failed = assertFailsWith<TrackletException> { api.deleteAccount("000000", emptyList()) }
+
+        assertEquals(Failure.Refused("that code is wrong or has expired"), failed.failure)
+        assertEquals("app_secret", api.sessionSecret)
     }
 
     @Test

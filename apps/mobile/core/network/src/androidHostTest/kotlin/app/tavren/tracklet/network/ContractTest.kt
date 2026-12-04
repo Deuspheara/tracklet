@@ -289,6 +289,9 @@ private val calls = listOf(
     Call("signOut") { signOut() },
     Call("devices", ListSerializer(DeviceDto.serializer())) { devices() },
     Call("signOutDevice") { signOutDevice("d") },
+    Call("accountDeletion", DeletionPreviewDto.serializer()) { accountDeletion() },
+    Call("requestDeletionCode") { requestDeletionCode() },
+    Call("deleteAccount") { deleteAccount("123456", listOf("w")) },
     Call("events") { events("w", after = 5).toList() },
     Call("directory", DirectoryAnswer.serializer()) { directory("w") },
     Call("issues", IssuePageAnswer.serializer()) {
@@ -519,6 +522,25 @@ class ContractTest {
             emptyList(),
             unpromised(ConflictAnswer.serializer().descriptor, Description.schema("DescriptionConflict"), "conflict")
         )
+    }
+
+    @Test
+    fun aRefusedDeletionIsDescribedAndEveryWordOfItKnown() {
+        assertEquals(
+            emptyList(),
+            unpromised(DeletionRefusedAnswer.serializer().descriptor, Description.schema("DeletionRefused"), "refused")
+        )
+        val preview = DeletionPreviewDto("a", emptyList(), GoesDto(1, 0, 0, 0), "Deleted user", true)
+        // A word the app does not know would be read as another one.
+        val reasons = Description.values("Refusal").map { DeletionRefusedAnswer("", it, preview).refusal().name }
+        assertEquals(
+            listOf("HandoverNeeded", "PreviewChanged", "WorkspaceDeletionUnsupported", "InProgress"),
+            reasons
+        )
+        val fates = Description.values("Outcome").map {
+            WorkspaceOutcomeDto("w", "s", "S", it, 0, 0).toModel().fate.name
+        }
+        assertEquals(listOf("Leave", "HandoverNeeded", "DeletedWithYou"), fates)
     }
 
     @Test

@@ -9,6 +9,9 @@ import app.tavren.tracklet.data.SessionState
 import app.tavren.tracklet.data.SettingsRepository
 import app.tavren.tracklet.data.Sync
 import app.tavren.tracklet.model.AppInfo
+import app.tavren.tracklet.model.DeletionAnswer
+import app.tavren.tracklet.model.DeletionPreview
+import app.tavren.tracklet.model.DeletionRefusal
 import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.MailPrefs
@@ -34,7 +37,9 @@ enum class SettingsPage(val title: String) {
     Licences("Licences"),
 
     /** One of them, whole; headed by its own name. */
-    Licence("Licence")
+    Licence("Licence"),
+
+    DeleteAccount("Delete account")
 }
 
 /** The choices made from a card. */
@@ -75,8 +80,33 @@ data class SettingsState(
     /** What the app ships with, once its list has been read. */
     val licences: ShippedLicences = ShippedLicences(),
     /** The one being read. */
-    val licence: ShippedLibrary? = null
+    val licence: ShippedLibrary? = null,
+    val deletion: Deletion = Deletion()
 )
+
+/** Where deleting the account stands, on its page. */
+data class Deletion(
+    /** Null until the server has said what deleting would do. */
+    val preview: DeletionPreview? = null,
+    /** The workspaces ticked to go with the account: all those it is the only member of. */
+    val ticked: Set<String> = emptySet(),
+    val codeSent: Boolean = false,
+    val code: String = "",
+    val busy: Boolean = false,
+    /** Why the server last said no; the preview is then its newest. */
+    val refusal: DeletionRefusal? = null
+) {
+    /** Something the person must do elsewhere first, or that the server cannot do yet. */
+    val blocked: Boolean get() = preview == null || preview.handovers.isNotEmpty() || preview.loneUnsupported
+
+    val allTicked: Boolean get() = preview?.lone?.all { it.id in ticked } ?: false
+
+    val canSendCode: Boolean get() = !blocked && allTicked && !busy
+    val canDelete: Boolean get() = codeSent && canSendCode && code.length == DELETION_CODE_DIGITS
+}
+
+/** The server mails six digits to a phone. */
+const val DELETION_CODE_DIGITS = 6
 
 private data class Looking(
     val page: SettingsPage = SettingsPage.Main,
@@ -85,7 +115,8 @@ private data class Looking(
     val pushed: PushPrefs? = null,
     val failure: Failure? = null,
     val licences: ShippedLicences = ShippedLicences(),
-    val licence: ShippedLibrary? = null
+    val licence: ShippedLibrary? = null,
+    val deletion: Deletion = Deletion()
 )
 
 class SettingsViewModel(
@@ -113,7 +144,8 @@ class SettingsViewModel(
             waiting = waiting,
             failure = seen.failure,
             licences = seen.licences,
-            licence = seen.licence
+            licence = seen.licence,
+            deletion = seen.deletion
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsState())
 
@@ -137,6 +169,11 @@ class SettingsViewModel(
     fun go(page: SettingsPage) {
         looking.update { it.copy(page = page, picker = null, failure = null) }
         if (page == SettingsPage.Devices) loadDevices()
+        if (page == SettingsPage.DeleteAccount) {
+            // Each visit starts again from what the server says now.
+            looking.update { it.copy(deletion = Deletion()) }
+            loadDeletion()
+        }
         if (page == SettingsPage.Notifications) {
             shown()
             loadPush()
@@ -214,6 +251,67 @@ class SettingsViewModel(
         viewModelScope.launch { session.signOut() }
     }
 
+    fun loadDeletion() = ask {
+        val preview = settings.deletionPreview()
+        deleting {
+            it.copy(preview = preview, ticked = it.ticked.filterTo(mutableSetOf()) { id -> id in preview.loneIds })
+        }
+    }
+
+    /** A workspace that goes with the account, ticked or unticked. */
+    fun tick(workspace: String) = deleting {
+        it.copy(ticked = if (workspace in it.ticked) it.ticked - workspace else it.ticked + workspace)
+    }
+
+    fun sendDeletionCode() {
+        if (!looking.value.deletion.canSendCode) return
+        busy {
+            settings.requestDeletionCode()
+            deleting { it.copy(codeSent = true) }
+        }
+    }
+
+    /** Only digits, as many as the server mails. */
+    fun deletionCode(typed: String) = deleting {
+        it.copy(code = typed.filter(Char::isDigit).take(DELETION_CODE_DIGITS))
+    }
+
+    fun deleteAccount() {
+        val asked = looking.value.deletion
+        if (!asked.canDelete) return
+        busy {
+            when (val answer = settings.deleteAccount(asked.code, asked.ticked.toList())) {
+                // Everything the phone kept of the account goes, and the settings with it.
+                DeletionAnswer.Deleted -> session.forgetDeleted()
+
+                // Nothing was deleted and the code still holds: say why, with what holds now.
+                is DeletionAnswer.Refused -> deleting {
+                    it.copy(
+                        preview = answer.preview,
+                        refusal = answer.reason,
+                        ticked = it.ticked.filterTo(mutableSetOf()) { id -> id in answer.preview.loneIds }
+                    )
+                }
+            }
+        }
+    }
+
+    private fun deleting(change: (Deletion) -> Deletion) = looking.update { it.copy(deletion = change(it.deletion)) }
+
+    /** One request of the deletion at a time; its failure is said on the page. */
+    private fun busy(request: suspend () -> Unit) {
+        looking.update { it.copy(failure = null, deletion = it.deletion.copy(busy = true, refusal = null)) }
+        viewModelScope.launch {
+            try {
+                request()
+            } catch (failed: TrackletException) {
+                looking.update { it.copy(failure = failed.failure) }
+            } finally {
+                deleting { it.copy(busy = false) }
+            }
+        }
+    }
+
     private fun ask(request: suspend () -> Unit) {
         looking.update { it.copy(failure = null) }
         viewModelScope.launch {
@@ -225,3 +323,5 @@ class SettingsViewModel(
         }
     }
 }
+
+private val DeletionPreview.loneIds: Set<String> get() = lone.mapTo(mutableSetOf()) { it.id }

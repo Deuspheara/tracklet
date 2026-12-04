@@ -2,6 +2,8 @@ package app.tavren.tracklet.data
 
 import app.tavren.tracklet.database.Kept
 import app.tavren.tracklet.model.Change
+import app.tavren.tracklet.model.DeletionAnswer
+import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.MailPrefs
 import app.tavren.tracklet.model.PendingChange
@@ -26,6 +28,14 @@ interface SettingsRepository {
     suspend fun devices(): List<Device>
 
     suspend fun signOutDevice(id: String)
+
+    /** What deleting the account would do; asked of the server each time. */
+    suspend fun deletionPreview(): DeletionPreview
+
+    suspend fun requestDeletionCode()
+
+    /** Deletes the account. On [DeletionAnswer.Deleted] the session is over, here too. */
+    suspend fun deleteAccount(code: String, workspaces: List<String>): DeletionAnswer
 }
 
 class DefaultSettingsRepository(
@@ -52,6 +62,13 @@ class DefaultSettingsRepository(
     override suspend fun devices(): List<Device> = fetches.owned { api.devices() }
 
     override suspend fun signOutDevice(id: String) = fetches.owned { api.signOutDevice(id) }
+
+    override suspend fun deletionPreview(): DeletionPreview = fetches.owned { api.accountDeletion() }
+
+    override suspend fun requestDeletionCode() = fetches.owned { api.requestDeletionCode() }
+
+    override suspend fun deleteAccount(code: String, workspaces: List<String>): DeletionAnswer =
+        fetches.owned { api.deleteAccount(code, workspaces) }
 
     private fun read(kept: String): MailPrefs? = try {
         Json.decodeFromString(MailPrefs.serializer(), kept)

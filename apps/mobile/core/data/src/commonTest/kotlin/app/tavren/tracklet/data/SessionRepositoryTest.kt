@@ -6,6 +6,7 @@ import app.tavren.tracklet.model.WorkspaceRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
@@ -91,6 +92,23 @@ class SessionRepositoryTest {
         assertEquals(listOf("tracklet-me-w"), stores.deleted)
 
         assertEquals(SessionState.SignedOut, repository(FakeApi()).state.value)
+    }
+
+    @Test
+    fun aDeletedAccountIsForgottenWithoutAskingTheServerAndSaidOnce() = runTest {
+        val api = FakeApi().apply { workspaces = two }
+        val repository = repository(api)
+        repository.verifyCode("https://server.test", "ada@demo.test", "123456")
+        repository.switchTo("x")
+
+        repository.forgetDeleted()
+
+        assertFalse("sign out" in api.asked)
+        assertEquals(SessionState.SignedOut, repository.state.value)
+        assertEquals(listOf("tracklet-me-w", "tracklet-me-x"), stores.deleted)
+        assertEquals(SessionState.SignedOut, repository(FakeApi()).state.value)
+        assertEquals(ACCOUNT_DELETED, repository.farewell())
+        assertNull(repository.farewell())
     }
 
     @Test
