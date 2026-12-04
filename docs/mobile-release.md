@@ -78,8 +78,8 @@ same way:
 | Issues, comments and other content | yes | yes | app function | no |
 | Device or other IDs (the push token) | yes, when notifications are on | yes | app function | no |
 
-Play's data safety form also asks: data is sent encrypted (HTTPS); a person can ask for deletion
-(see below). The camera is asked for only to take a photo to attach.
+Play's data safety form also asks: data is sent encrypted (HTTPS); a person can delete their
+account in the app or ask for it (see below). The camera is asked for only to take a photo to attach.
 
 Export compliance: only the system's HTTPS (`ITSAppUsesNonExemptEncryption` is false).
 
@@ -112,9 +112,15 @@ reviews.
 ## Before a public (not test) release
 
 - **Account deletion**: signing in with an address the server allows (`SIGNUP_ALLOWED`) makes an
-  account, and both stores then require a way to delete it from the app or a web page. The server
-  can erase an account when its operator asks (`deploy/README.md`, "Erasing a person who asks");
-  the apps and the browser app have no button yet, which waits on two choices (TRK-172).
+  account, and both stores require a way to delete it from the app and (Play) a web page. The
+  server deletes the signed-in person's account after a code mailed to their address
+  (`/api/web/account/deletion`, TRK-172); the "Delete account" screens of the apps and the browser
+  app use it. What they wrote stays under "Deleted user"; an only owner hands the workspace over
+  first. A workspace whose only member they are waits on TRK-195 and is handled by the operator
+  until then (`deploy/README.md`, "Erasing a person who asks"). For the forms: deletion is in
+  Settings, "Delete account", and the web page is `https://<server>/account-deletion`. Reviewers
+  can try it with the review address: the review code also confirms deletion, and the address
+  signs in again afterwards.
 - **Review access**: reviewers need an account that signs in without reading a mailbox: see
   below.
 - Store listing: the text, the answers and the screenshots are in `apps/mobile/store/`; the

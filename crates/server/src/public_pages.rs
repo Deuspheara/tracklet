@@ -17,7 +17,11 @@ use base64::Engine as _;
 use sha2::{Digest, Sha256};
 
 /// When the wording below last changed.
-const UPDATED: &str = "28 November 2026";
+const UPDATED: &str = "3 December 2026";
+/// How long the log of changes keeps what it recorded.
+// PLACEHOLDER (TRK-172): the period is the operator's to set (Quentin). Until then the page says
+// only that it is shortened, as before; put the number of days here when it is decided.
+const CHANGE_LOG_KEPT: &str = "The log of changes keeps what it recorded until it is shortened.";
 /// Added to the privacy page of a server whose members can ask an agent to act.
 const AGENT_KEPT: &str = "<li>What agents did for you (each action), and what you asked a run to \
 do and what was said back, which is deleted after 90 days.</li>";
@@ -172,18 +176,19 @@ fn deletion(cfg: &Config, operator: &Operator) -> String {
     let deleted = crate::erase::DELETED_NAME;
     let backups = backups(cfg);
     format!(
-        "<p>To delete your Tracklet account on {host}, write to {contact} from the address you \
-sign in with and ask for it to be deleted. You do not need the app.</p>\
+        "<p>To delete your Tracklet account on {host}, open Settings in the phone app or in the \
+browser, choose \"Delete account\" and type the code mailed to your address. You can also write to \
+{contact} from the address you sign in with and ask for it to be deleted.</p>\
 <h2>What is deleted</h2><ul><li>The account, your name and email address.</li>\
-<li>Every signed-in device, key and registered phone.</li>\
+<li>Every signed-in device, key, connected app and registered phone.</li>\
 <li>Sign-in mails and invitations to your address.</li>\
 <li>Your memberships, notifications, favorites, drafts, reminders, settings and private views.</li>\
 </ul>\
 <h2>What stays</h2><p>Issues, comments, documents and files you added where others read them stay \
 in the workspace, shown as written by \"{deleted}\". Ask if something among them should go too. If \
-you are the only owner of a workspace, another owner is needed first, or the workspace is dealt \
-with at your request.</p>\
-<h2>Copies</h2><p>The log of changes keeps what it recorded until it is shortened. {backups}</p>\
+you are the only owner of a workspace that has other members, make one of them owner first. If \
+you are the only member of a workspace, write to {contact}: it is deleted with your account.</p>\
+<h2>Copies</h2><p>{CHANGE_LOG_KEPT} {backups}</p>\
 <p class=\"small\">Last changed {UPDATED}.</p>"
     )
 }

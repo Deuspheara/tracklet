@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT w.workspace_id AS \"id!\", w.slug AS \"slug!\", w.name AS \"name!\",\n                  (SELECT count(*) FROM workspace_members o JOIN accounts a ON a.id = o.account_id\n                   WHERE o.workspace_id = w.workspace_id AND a.kind = 0 AND a.id <> $1) AS \"others!\"\n           FROM workspaces_index w\n           JOIN workspace_members m ON m.workspace_id = w.workspace_id\n           WHERE m.account_id = $1 ORDER BY w.slug",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "workspaces_index",
+            "name": "workspace_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "slug!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workspaces_index",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workspaces_index",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "others!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "8f52bbe294b4e5c2062ff64e8628ee0d6a8cd3d37343a0b31b4bbb4e95776083"
+}

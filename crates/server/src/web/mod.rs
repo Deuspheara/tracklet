@@ -17,6 +17,7 @@
 //! form of rich text on the wire.
 //! Writes go through the sync engine, so the desktop app sees them like any other change.
 //! Owns: `router`, `openapi_json`, `WebState`.
+mod account;
 mod activity;
 mod archive;
 mod bridge;
@@ -98,6 +99,7 @@ struct Doc;
 fn api() -> OpenApiRouter<AppState> {
     let features = OpenApiRouter::new()
         .merge(session::routes())
+        .merge(account::routes())
         .merge(shell::routes())
         .merge(devices::routes())
         .merge(connected_apps::routes())

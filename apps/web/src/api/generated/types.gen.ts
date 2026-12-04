@@ -363,6 +363,41 @@ export type Day = {
     started: number;
 };
 
+export type DeleteRequest = {
+    /**
+     * The code mailed by `requestAccountDeletionCode`.
+     */
+    code: string;
+    /**
+     * Exactly the workspaces the preview says go with the account (`deleted_with_you`).
+     */
+    delete_workspaces?: Array<string>;
+};
+
+export type DeletionPreview = {
+    /**
+     * The name what they wrote is shown under afterwards.
+     */
+    deleted_name: string;
+    email: string;
+    goes: Goes;
+    /**
+     * Whether a workspace can go with its only member yet; until then such an account is
+     * refused with `workspace_deletion_unsupported`.
+     */
+    workspace_deletion_supported: boolean;
+    workspaces: Array<WorkspaceOutcome>;
+};
+
+export type DeletionRefused = {
+    error: string;
+    /**
+     * What deleting would do now.
+     */
+    preview: DeletionPreview;
+    reason: Refusal;
+};
+
 export type Description = {
     lines: Array<Line>;
     /**
@@ -529,6 +564,28 @@ export type Event = {
      */
     id: string;
     issue: IssueLink;
+};
+
+/**
+ * What goes beside the workspaces' rows.
+ */
+export type Goes = {
+    /**
+     * Personal API keys.
+     */
+    api_keys: number;
+    /**
+     * Apps connected over OAuth.
+     */
+    connected_apps: number;
+    /**
+     * Phones registered for push.
+     */
+    devices: number;
+    /**
+     * Signed-in browsers and apps, this one included.
+     */
+    sessions: number;
 };
 
 export type Health = 'on_track' | 'at_risk' | 'off_track';
@@ -956,6 +1013,11 @@ export type NewTeam = {
     name: string;
 };
 
+/**
+ * What deleting the account does to one workspace.
+ */
+export type Outcome = 'leave' | 'handover_needed' | 'deleted_with_you';
+
 export type Part = {
     issues: number;
     /**
@@ -1176,6 +1238,11 @@ export type Records = {
     }>;
 };
 
+/**
+ * Why a deletion was refused, and what holds now.
+ */
+export type Refusal = 'handover_needed' | 'preview_changed' | 'workspace_deletion_unsupported' | 'in_progress';
+
 export type Relation = {
     id: string;
     issue: IssueLink;
@@ -1342,6 +1409,21 @@ export type WorkflowStatus = {
     name: string;
 };
 
+export type WorkspaceOutcome = {
+    id: string;
+    name: string;
+    /**
+     * The other people in it (agents do not count).
+     */
+    other_members: number;
+    outcome: Outcome;
+    /**
+     * Their own rows there that go: notifications, favorites, drafts, private views...
+     */
+    personal_rows: number;
+    slug: string;
+};
+
 export type WorkspaceRef = {
     id: string;
     name: string;
@@ -1404,6 +1486,70 @@ export type Written = {
      */
     versions: Array<string>;
 };
+
+export type GetAccountDeletionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/web/account/deletion';
+};
+
+export type GetAccountDeletionErrors = {
+    401: ErrorBody;
+    403: ErrorBody;
+};
+
+export type GetAccountDeletionError = GetAccountDeletionErrors[keyof GetAccountDeletionErrors];
+
+export type GetAccountDeletionResponses = {
+    200: DeletionPreview;
+};
+
+export type GetAccountDeletionResponse = GetAccountDeletionResponses[keyof GetAccountDeletionResponses];
+
+export type DeleteAccountData = {
+    body: DeleteRequest;
+    path?: never;
+    query?: never;
+    url: '/api/web/account/deletion';
+};
+
+export type DeleteAccountErrors = {
+    400: ErrorBody;
+    401: ErrorBody;
+    403: ErrorBody;
+    409: DeletionRefused;
+    429: ErrorBody;
+};
+
+export type DeleteAccountError = DeleteAccountErrors[keyof DeleteAccountErrors];
+
+export type DeleteAccountResponses = {
+    200: Done;
+};
+
+export type DeleteAccountResponse = DeleteAccountResponses[keyof DeleteAccountResponses];
+
+export type RequestAccountDeletionCodeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/web/account/deletion/code';
+};
+
+export type RequestAccountDeletionCodeErrors = {
+    401: ErrorBody;
+    403: ErrorBody;
+    429: ErrorBody;
+};
+
+export type RequestAccountDeletionCodeError = RequestAccountDeletionCodeErrors[keyof RequestAccountDeletionCodeErrors];
+
+export type RequestAccountDeletionCodeResponses = {
+    200: Done;
+};
+
+export type RequestAccountDeletionCodeResponse = RequestAccountDeletionCodeResponses[keyof RequestAccountDeletionCodeResponses];
 
 export type DevSignInData = {
     body: EmailRequest;
