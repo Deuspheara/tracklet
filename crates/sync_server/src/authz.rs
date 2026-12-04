@@ -210,6 +210,19 @@ pub fn can_write(
         ModelKind::DocumentVersion => deny("versions are server-generated"),
         ModelKind::GitLink => deny("pull request links come from GitHub"),
         ModelKind::ExternalLink => deny("these links come from a connector"),
+        // A member sets only their own branch (`set_issue_branch`); any member clears a stale one.
+        ModelKind::IssueWorkspace => {
+            if !member {
+                deny("guests are read-only (except comments)")
+            } else if kind == Kind::Delete
+                || (owner_is_me(new, "user_id")
+                    && (kind == Kind::Insert || owner_is_me(old, "user_id")))
+            {
+                Ok(())
+            } else {
+                deny("you can only set your own branch")
+            }
+        }
         ModelKind::IssueActivity => deny("issue activity is server-generated"),
         ModelKind::Workspace => {
             if admin {

@@ -16,6 +16,7 @@ pub mod row;
 pub mod template;
 pub mod validate;
 pub mod value;
+pub mod workspace;
 
 pub use compat::*;
 pub use entities::*;
@@ -32,6 +33,7 @@ pub use template::*;
 pub use uuid::Uuid;
 pub use validate::*;
 pub use value::*;
+pub use workspace::*;
 
 #[cfg(test)]
 mod tests;

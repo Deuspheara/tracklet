@@ -12,7 +12,7 @@ use model::*;
 use protocol::{Action, Op};
 
 /// What a move takes along, in the order it is written again.
-const CARRIED: [ModelKind; 8] = [
+const CARRIED: [ModelKind; 9] = [
     ModelKind::Comment,
     ModelKind::Reaction,
     ModelKind::Attachment,
@@ -21,6 +21,7 @@ const CARRIED: [ModelKind; 8] = [
     ModelKind::GitLink,
     ModelKind::ExternalLink,
     ModelKind::Reminder,
+    ModelKind::IssueWorkspace,
 ];
 
 /// What one transaction created and removed that may add up to a move between teams.
@@ -144,6 +145,10 @@ impl Work<'_> {
             },
             ModelKind::ExternalLink => match row.id_field("source_id") {
                 Some(source) => external_link_id(to.id, source),
+                None => return Ok(()),
+            },
+            ModelKind::IssueWorkspace => match user {
+                Some(user) => issue_workspace_id(to.id, user),
                 None => return Ok(()),
             },
             // A milestone belongs to a project: it follows only into the same one.
