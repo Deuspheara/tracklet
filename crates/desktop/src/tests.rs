@@ -27,6 +27,7 @@ mod controls_a11y_tests;
 mod csv_tests;
 mod cycle_extra_tests;
 mod dashboard_tests;
+mod description_history_tests;
 mod display_tests;
 mod documents_tests;
 mod drafts_tests;

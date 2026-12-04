@@ -22,6 +22,8 @@ impl Tracklet {
             self.sync.want(ModelKind::GitLink, "issue_id", i);
             self.sync.want(ModelKind::ExternalLink, "issue_id", i);
             self.sync.want(ModelKind::IssueWorkspace, "issue_id", i);
+            self.sync
+                .want(ModelKind::IssueDescriptionVersion, "issue_id", i);
         }
         self.inbox_ui
             .preview_scroll

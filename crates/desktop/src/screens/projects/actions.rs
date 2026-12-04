@@ -84,6 +84,12 @@ impl Tracklet {
             Some(Dlg::AddToCycle(c)) => self.add_selected_to_cycle(c, cx),
             Some(Dlg::Initiative(d)) => self.submit_initiative_dialog(d, cx),
             Some(Dlg::Triage(action)) => self.submit_triage_dialog(action, cx),
+            Some(Dlg::DescriptionVersion {
+                version,
+                deleting: true,
+                ..
+            }) => self.delete_description_version(version, cx),
+            Some(Dlg::DescriptionVersion { .. }) => self.close_project_dialog(cx),
             None => {}
         }
     }
