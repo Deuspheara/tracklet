@@ -157,6 +157,13 @@ What to know:
   containers of the host.
 - **node-exporter** is on the host's network, listening on the monitoring network's gateway.
 
+## Error reports
+
+Separate from this stack: with `SENTRY_DSN` set, the server and worker send their `error!` lines
+and panics to Sentry (project `tracklet-server` for ours), filtered and throttled
+([ADR 0033](adr/0033-server-error-reports.md); `deploy/README.md`, "Error reports"). The log lines
+stay here as well.
+
 ## Trying changes
 
 ```

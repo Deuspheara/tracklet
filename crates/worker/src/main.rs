@@ -1,18 +1,32 @@
 //! The `worker` binary: the same settings as the server (`DATABASE_URL`, `NATS_URL`,
 //! `TEMPORAL_ADDRESS`, the GitHub App's). `--healthcheck` answers whether the database and
-//! Temporal can be reached.
+//! Temporal can be reached. Error reports as the server's (`SENTRY_DSN`, ADR 0033), started
+//! before the async runtime.
 use bus::{Bus, MemoryBus, NatsBus};
 use server::{config::Config, integrations::outbox, state_from_pool};
 use std::sync::Arc;
 use std::time::Duration;
-use tracing_subscriber::EnvFilter;
+use tracing_subscriber::{EnvFilter, Layer, layer::SubscriberExt, util::SubscriberInitExt};
 
 /// The worker writes one thing at a time per connection: a small pool is plenty, and Postgres
 /// allows 100 connections in all.
 const DB_CONNECTIONS: u32 = 8;
 
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
+fn main() -> anyhow::Result<()> {
+    let healthcheck = std::env::args().any(|a| a == "--healthcheck");
+    let reports = match Config::from_env().error_reports {
+        Some(settings) if !healthcheck => {
+            server::telemetry::errors::init(&settings, server::telemetry::report_source("worker"))
+        }
+        _ => None,
+    };
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()?
+        .block_on(run(reports.is_some()))
+}
+
+async fn run(reports: bool) -> anyhow::Result<()> {
     let cfg = Config::from_env();
     let temporal = cfg
         .temporal
@@ -28,7 +42,11 @@ async fn main() -> anyhow::Result<()> {
         std::process::exit(if matches!(healthy, Ok(Ok(()))) { 0 } else { 1 });
     }
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| "info,sqlx=warn".into());
-    tracing_subscriber::fmt().with_env_filter(filter).init();
+    tracing_subscriber::registry()
+        .with(tracing_subscriber::fmt::layer().with_filter(filter))
+        // `error!` events, to Sentry, whatever RUST_LOG says.
+        .with(reports.then(server::telemetry::errors::layer))
+        .init();
     cfg.validate().map_err(anyhow::Error::msg)?;
     let bus: Arc<dyn Bus> = match &cfg.nats_url {
         Some(url) => Arc::new(NatsBus::connect(url).await?),

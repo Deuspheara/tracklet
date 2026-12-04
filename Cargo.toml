@@ -44,6 +44,18 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
+# The server image (Dockerfile): file and line tables of our crates, so that error reports name
+# the place in our code without uploading debug files (ADR 0033). Dependencies keep only their
+# function names: their tables would make each binary about 410 MB instead of 70 (230 MB with
+# ours only). Not compressed (`--compress-debug-sections`): the reporter would unpack them on
+# the heap, and a container under 256 MB was killed doing so.
+[profile.server]
+inherits = "release"
+debug = "line-tables-only"
+
+[profile.server.package."*"]
+debug = false
+
 # The browser downloads the program: smaller matters more than build time (`scripts/web_build.sh`).
 [profile.web]
 inherits = "release"
