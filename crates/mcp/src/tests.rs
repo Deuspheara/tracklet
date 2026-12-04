@@ -68,6 +68,7 @@ async fn handle(
             {"id":"u3","name":"Grace Hopper","email":"grace@example.com","is_agent":false},
         ]}),
         ("GET", "/api/v1/issues") => json!({"issues":[{"identifier":"ENG-1","title":"Crash"}]}),
+        ("GET", "/api/v1/me") => json!({"user":{"id":"agent-me","name":"AwMesh"},"kind":"agent"}),
         ("GET", "/api/v1/me/delegated") => json!({"issues":[{"identifier":"ENG-2"}]}),
         ("POST", "/api/v1/issues") => json!({"identifier":"ENG-3"}),
         _ => json!({"ok": true, "path": path}),
@@ -207,6 +208,7 @@ async fn search_maps_params_to_query_string() {
             state: Some("In Progress".into()),
             team: Some("ENG".into()),
             assignee_id: Some("u-9".into()),
+            delegate: Some("me".into()),
             limit: Some(5),
             project: Some("Web v2".into()),
             open: Some(true),
@@ -221,6 +223,7 @@ async fn search_maps_params_to_query_string() {
     assert_eq!(q(&r, "state"), Some("In Progress"));
     assert_eq!(q(&r, "team"), Some("ENG"));
     assert_eq!(q(&r, "assignee"), Some("u-9"));
+    assert_eq!(q(&r, "delegate"), Some("me"));
     assert_eq!(q(&r, "limit"), Some("5"));
     assert_eq!(q(&r, "project"), Some("Web v2"));
     assert_eq!(q(&r, "open"), Some("true"));
@@ -298,6 +301,41 @@ async fn update_issue_patches_and_none_clears() {
         r.body,
         json!({"title":"New","assignee_id":null,"delegate_agent_id":null,"label_ids":["l1","l2"]})
     );
+}
+
+#[tokio::test]
+async fn me_as_delegate_is_the_token_own_user() {
+    let (t, log) = mock(None).await;
+    t.update_issue(Parameters(UpdateParams {
+        issue: "ENG-7".into(),
+        delegate_agent_id: Some(" Me ".into()),
+        ..Default::default()
+    }))
+    .await
+    .unwrap();
+    let sent: Vec<(String, String)> = log
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|r| (r.method.clone(), r.path.clone()))
+        .collect();
+    assert_eq!(
+        sent,
+        [
+            ("GET".to_string(), "/api/v1/me".to_string()),
+            ("PATCH".to_string(), "/api/v1/issues/ENG-7".to_string())
+        ]
+    );
+    assert_eq!(last(&log).body, json!({"delegate_agent_id":"agent-me"}));
+    t.create_issue(Parameters(CreateParams {
+        team: "ENG".into(),
+        title: "Mine".into(),
+        delegate_agent_id: Some("me".into()),
+        ..Default::default()
+    }))
+    .await
+    .unwrap();
+    assert_eq!(last(&log).body["delegate_agent_id"], "agent-me");
 }
 
 #[tokio::test]

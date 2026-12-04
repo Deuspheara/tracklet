@@ -182,8 +182,11 @@ struct SearchParams {
     state: Option<String>,
     /// Team key or id, e.g. "ENG".
     team: Option<String>,
-    /// Only issues assigned to this user id (see list_members).
+    /// Only issues assigned to this user id: the person responsible (see list_members).
     assignee_id: Option<String>,
+    /// Only issues delegated to this agent: its id or name, "me" for the issues delegated to you,
+    /// or "none" for issues no agent works on.
+    delegate: Option<String>,
     /// Maximum results (default 50, max 200).
     limit: Option<u32>,
     /// Project name or id, or "none".
@@ -253,9 +256,11 @@ struct CreateParams {
     priority: Option<i64>,
     /// State name or id; defaults to the team's Todo state.
     state: Option<String>,
-    /// User id (see list_members).
+    /// The person responsible (a human; see list_members). Leave it to the people: an agent sets
+    /// itself as the delegate instead.
     assignee_id: Option<String>,
-    /// Agent user id to delegate the issue to (see list_members).
+    /// The agent doing the work: an agent's user id (see list_members), or "me" to take it on
+    /// yourself. A person here is refused.
     delegate_agent_id: Option<String>,
     /// Project name or id (see list_projects).
     project: Option<String>,
@@ -281,9 +286,11 @@ struct UpdateParams {
     description: Option<String>,
     priority: Option<i64>,
     state: Option<String>,
-    /// User id (see list_members), or "none" to unassign.
+    /// The person responsible: a user id (see list_members), or "none" to unassign. Leave it to
+    /// the people: an agent sets itself as the delegate instead.
     assignee_id: Option<String>,
-    /// Agent user id (see list_members), or "none" to clear the delegation.
+    /// The agent doing the work: an agent's user id (see list_members), "me" to take it on
+    /// yourself, or "none" to clear it. A person here is refused.
     delegate_agent_id: Option<String>,
     /// Replace the issue's labels with these label ids (see list_labels).
     label_ids: Option<Vec<String>>,
@@ -383,6 +390,25 @@ struct MoveParams {
     issue: String,
     /// Target state name (e.g. "In Progress", "Done") or id.
     state: String,
+}
+
+impl Tracklet {
+    /// A delegate as sent: "me" becomes this token's own user id, read from `/api/v1/me`.
+    async fn delegate_id(&self, v: &Option<String>) -> Result<Option<Value>, ErrorData> {
+        match v.as_deref().map(str::trim) {
+            Some(me) if me.eq_ignore_ascii_case("me") => {
+                let text = self
+                    .call(reqwest::Method::GET, "/api/v1/me", None, &[])
+                    .await?;
+                let id = serde_json::from_str::<Value>(&text)
+                    .ok()
+                    .and_then(|j| j["user"]["id"].as_str().map(str::to_string))
+                    .ok_or_else(|| ErrorData::internal_error("no user id in /api/v1/me", None))?;
+                Ok(Some(json!(id)))
+            }
+            _ => Ok(opt_id(v)),
+        }
+    }
 }
 
 fn opt_id(v: &Option<String>) -> Option<Value> {
@@ -566,7 +592,7 @@ impl Tracklet {
 
     #[tool(
         name = "search_issues",
-        description = "Search issues that are not archived by text (title, description, comments), state, team, assignee, project, label or cycle. Returns identifiers, titles, states, priorities and what each belongs to; use get_issue for a description."
+        description = "Search issues that are not archived by text (title, description, comments), state, team, assignee, delegate (an agent, \"me\" or \"none\"), project, label or cycle. Returns identifiers, titles, states, priorities and what each belongs to; use get_issue for a description."
     )]
     async fn search_issues(
         &self,
@@ -597,6 +623,9 @@ impl Tracklet {
         if let Some(v) = p.assignee_id {
             q.push(("assignee", v));
         }
+        if let Some(v) = p.delegate {
+            q.push(("delegate", v));
+        }
         if let Some(v) = p.limit {
             q.push(("limit", v.to_string()));
         }
@@ -620,7 +649,7 @@ impl Tracklet {
 
     #[tool(
         name = "create_issue",
-        description = "Create an issue; the description is markdown. It appears live in every connected client."
+        description = "Create an issue; the description is markdown. It appears live in every connected client. The assignee is the person responsible; to work on it yourself, set delegate_agent_id to \"me\" and leave the assignee to a human."
     )]
     async fn create_issue(
         &self,
@@ -632,7 +661,10 @@ impl Tracklet {
             ("priority", p.priority.map(Value::from)),
             ("state", p.state.map(Value::from)),
             ("assignee_id", opt_id(&p.assignee_id)),
-            ("delegate_agent_id", opt_id(&p.delegate_agent_id)),
+            (
+                "delegate_agent_id",
+                self.delegate_id(&p.delegate_agent_id).await?,
+            ),
             ("project", p.project.map(Value::from)),
             ("milestone", p.milestone.map(Value::from)),
             ("labels", p.labels.map(Value::from)),
@@ -651,7 +683,7 @@ impl Tracklet {
 
     #[tool(
         name = "update_issue",
-        description = "Update fields of an issue: title, markdown description, priority, state, assignee, delegate, labels, project, milestone, cycle, estimate, due date or parent. To add or remove a few labels, use add_labels / remove_labels rather than resending labels."
+        description = "Update fields of an issue: title, markdown description, priority, state, assignee, delegate, labels, project, milestone, cycle, estimate, due date or parent. To add or remove a few labels, use add_labels / remove_labels rather than resending labels. The assignee is the person responsible; to take an issue on, set delegate_agent_id to \"me\" and leave the assignee as it is."
     )]
     async fn update_issue(
         &self,
@@ -664,7 +696,10 @@ impl Tracklet {
             ("priority", p.priority.map(Value::from)),
             ("state", p.state.map(Value::from)),
             ("assignee_id", opt_id(&p.assignee_id)),
-            ("delegate_agent_id", opt_id(&p.delegate_agent_id)),
+            (
+                "delegate_agent_id",
+                self.delegate_id(&p.delegate_agent_id).await?,
+            ),
             ("label_ids", p.label_ids.map(Value::from)),
             ("labels", p.labels.map(Value::from)),
             ("add_labels", p.add_labels.map(Value::from)),
