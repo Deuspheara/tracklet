@@ -37,6 +37,12 @@ fn drag(view: &Entity<Tracklet>, vcx: &mut Vcx, from: Point<Pixels>) {
 #[gpui::test]
 fn the_empty_strip_moves_the_window_and_its_buttons_do_not(cx: &mut TestAppContext) {
     let _g = serial();
+    // The toggle below hides the sidebar over `motion::SLOW` of wall-clock time. Where the strip
+    // keeps no room for the window buttons (off macOS, as in CI), the back button slides left
+    // with it, and the press redraws the window: the button left the pointer before the release,
+    // so the click was lost or not, depending on timing (TRK-199). Without motion the sidebar is
+    // hidden at once and the button stays put.
+    ui::motion::force_reduce_motion();
     let (_fx, view, vcx) = boot_scene(cx, WIN);
     go(&view, vcx, View::Inbox);
     go(&view, vcx, View::Projects);
