@@ -62,6 +62,11 @@ async fn handle(
     let ok = match (method.as_str(), path) {
         ("GET", "/api/v1/teams") => json!({"teams":[{"key":"ENG","states":[{"name":"Todo"}]}]}),
         ("GET", "/api/v1/labels") => json!({"labels":[{"id":"l1","name":"bug"}]}),
+        ("GET", "/api/v1/members") => json!({"members":[
+            {"id":"u1","name":"Ada Lovelace","email":"ada@example.com","is_agent":false},
+            {"id":"u2","name":"Coding agent","email":"bot@agents.local","is_agent":true},
+            {"id":"u3","name":"Grace Hopper","email":"grace@example.com","is_agent":false},
+        ]}),
         ("GET", "/api/v1/issues") => json!({"issues":[{"identifier":"ENG-1","title":"Crash"}]}),
         ("GET", "/api/v1/me/delegated") => json!({"issues":[{"identifier":"ENG-2"}]}),
         ("POST", "/api/v1/issues") => json!({"identifier":"ENG-3"}),
@@ -120,6 +125,63 @@ async fn list_teams_and_labels_are_authenticated_gets() {
     let labels = json_of(&t.list_labels().await.unwrap());
     assert_eq!(labels["labels"][0]["name"], "bug");
     assert_eq!(last(&log).path, "/api/v1/labels");
+}
+
+#[tokio::test]
+async fn list_members_finds_people_and_agents_in_one_call() {
+    let (t, log) = mock(Some("ws-1")).await;
+    let ids = |text: String| -> Vec<String> {
+        json_of(&text)["members"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| m["id"].as_str().unwrap().to_string())
+            .collect()
+    };
+    let members = |kind: Option<&str>, name: Option<&str>| MembersParams {
+        kind: kind.map(str::to_string),
+        name: name.map(str::to_string),
+    };
+    let all = t
+        .list_members(Parameters(members(None, None)))
+        .await
+        .unwrap();
+    assert_eq!(ids(all), ["u1", "u2", "u3"]);
+    let r = last(&log);
+    assert_eq!(
+        (r.method.as_str(), r.path.as_str()),
+        ("GET", "/api/v1/members")
+    );
+    assert_eq!(q(&r, "workspace"), Some("ws-1"));
+
+    let agents = t.list_members(Parameters(members(Some("agents"), None)));
+    assert_eq!(ids(agents.await.unwrap()), ["u2"]);
+    let people = t.list_members(Parameters(members(Some("people"), None)));
+    assert_eq!(ids(people.await.unwrap()), ["u1", "u3"]);
+    // By part of a name or an email, ignoring case, and with the kind.
+    let grace = t.list_members(Parameters(members(None, Some(" HOPPER "))));
+    assert_eq!(ids(grace.await.unwrap()), ["u3"]);
+    let ada = t.list_members(Parameters(members(Some("people"), Some("ada@"))));
+    assert_eq!(ids(ada.await.unwrap()), ["u1"]);
+    let none = t.list_members(Parameters(members(Some("agents"), Some("ada"))));
+    assert!(ids(none.await.unwrap()).is_empty());
+
+    let sent = log.lock().unwrap().len();
+    let e = t
+        .list_members(Parameters(members(Some("robots"), None)))
+        .await
+        .unwrap_err();
+    assert!(e.message.contains("\"people\" or \"agents\""), "{e:?}");
+    assert_eq!(log.lock().unwrap().len(), sent, "nothing asked");
+}
+
+#[test]
+fn an_answer_of_another_shape_is_passed_on() {
+    assert_eq!(members_matching("not json", Some(true), None), "not json");
+    assert_eq!(
+        members_matching(r#"{"x":1}"#, None, Some("a")),
+        r#"{"x":1}"#
+    );
 }
 
 #[tokio::test]
@@ -446,6 +508,7 @@ async fn mcp_session_over_a_duplex_pipe() {
             "list_initiative_updates",
             "list_initiatives",
             "list_labels",
+            "list_members",
             "list_my_delegated_issues",
             "list_project_updates",
             "list_projects",

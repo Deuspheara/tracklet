@@ -419,6 +419,39 @@ async fn assigning_none_unassigns(pool: PgPool) {
     assert!(free["assignee_id"].is_null(), "{free}");
 }
 
+/// TRK-202: an agent finds a person's id, and another agent's, in one call, and uses them.
+#[sqlx::test(migrations = "../../migrations")]
+async fn an_agent_finds_people_and_agents_by_name(pool: PgPool) {
+    let a = agent(pool).await;
+    let people = a.tool("list_members", json!({"kind": "people"})).await;
+    let people = people["members"].as_array().unwrap().clone();
+    assert_eq!(people.len(), 1, "{people:?}");
+    assert_eq!(people[0]["email"], "owner@example.test");
+    let agents = a
+        .tool("list_members", json!({"kind": "agents", "name": "claude"}))
+        .await;
+    assert_eq!(agents["members"][0]["name"], "Claude", "{agents}");
+    assert_eq!(agents["members"][0]["is_agent"], true);
+    let nobody = a.tool("list_members", json!({"name": "nobody"})).await;
+    assert_eq!(nobody["members"], json!([]));
+
+    let made = a
+        .tool(
+            "create_issue",
+            json!({"team": "TRK", "title": "For the owner",
+                   "assignee_id": people[0]["id"],
+                   "delegate_agent_id": agents["members"][0]["id"]}),
+        )
+        .await;
+    assert_eq!(made["assignee_id"], people[0]["id"], "{made}");
+    assert_eq!(
+        made["delegate_agent_id"], agents["members"][0]["id"],
+        "{made}"
+    );
+    let why = a.refused("list_members", json!({"kind": "bots"})).await;
+    assert!(why.contains("\"people\" or \"agents\""), "{why}");
+}
+
 #[sqlx::test(migrations = "../../migrations")]
 async fn milestones_and_initiatives_are_kept_up_to_date(pool: PgPool) {
     let a = agent(pool).await;
