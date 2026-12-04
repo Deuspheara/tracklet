@@ -24,6 +24,14 @@ struct FeedEntry: View {
                 at: event.activity.createdAt,
                 joined: joined
             )
+        case .edited(let edited):
+            Event(
+                words: "\(edited.version.authorName) \(FeedKt.edited(version: edited.version))",
+                at: edited.version.updatedAt,
+                joined: joined
+            ) {
+                model.open(overlay: OverlayVersion(id: edited.version.id))
+            }
         case .thread(let thread):
             Thread(thread: thread, directory: directory, model: model)
         }
@@ -35,8 +43,20 @@ private struct Event: View {
     let words: String
     let at: Int64
     let joined: Bool
+    /// What tapping it opens, for a change that can be looked at.
+    var action: (() -> Void)?
 
     var body: some View {
+        if let action {
+            Button(action: action) { line }
+                .buttonStyle(.plain)
+                .accessibilityHint("Shows the change")
+        } else {
+            line
+        }
+    }
+
+    private var line: some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(spacing: 4) {
                 Circle()
@@ -47,7 +67,7 @@ private struct Event: View {
             }
             .frame(width: 12)
             VStack(alignment: .leading, spacing: 2) {
-                Text(words).font(.subheadline)
+                Text(words).font(.subheadline).foregroundStyle(action == nil ? Palette.text : Palette.textLink)
                 Text(Times.shared.ago(at: at)).font(.caption).foregroundStyle(.secondary)
             }
             .padding(.bottom, 16)

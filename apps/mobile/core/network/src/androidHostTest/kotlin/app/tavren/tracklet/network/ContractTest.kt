@@ -348,6 +348,7 @@ private val calls = listOf(
     Call("unrelate", IssueDetailAnswer.serializer()) { unrelate("w", "i", "r", "k") },
     Call("milestones") { milestones("w", "p") },
     Call("setMilestone") { setMilestone("w", "i", null, "k") },
+    Call("descriptionVersion", DescriptionVersionDetailDto.serializer()) { descriptionVersion("w", "i", "v") },
     Call("reminder") { reminder("w", "i") },
     Call("setReminder") { setReminder("w", "u", "i", 5, "k") },
     Call("forgetReminder") { forgetReminder("w", "r", "k") },

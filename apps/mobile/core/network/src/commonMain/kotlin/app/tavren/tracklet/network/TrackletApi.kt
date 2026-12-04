@@ -3,6 +3,7 @@ package app.tavren.tracklet.network
 import app.tavren.tracklet.model.DeletionAnswer
 import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.Description
+import app.tavren.tracklet.model.DescriptionVersionDetail
 import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.Diagram
 import app.tavren.tracklet.model.Directory
@@ -180,6 +181,9 @@ interface IssueActionsApi {
     /** The milestones of a project, in its order. */
     suspend fun milestones(workspace: String, projectId: String): List<Milestone>
     suspend fun setMilestone(workspace: String, issueId: String, milestoneId: String?, key: String)
+
+    /** One version of an issue's description (its id), with what changed from the one before. */
+    suspend fun descriptionVersion(workspace: String, issueId: String, versionId: String): DescriptionVersionDetail
 
     /** Your reminder of the issue, if you asked for one. */
     suspend fun reminder(workspace: String, issueId: String): Reminder?

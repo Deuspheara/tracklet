@@ -121,6 +121,8 @@ internal fun PageOverlay(state: IssuePageState, actions: PageActions, onOpen: (S
             item(key = "keep") { PickerRow("Keep it", false, actions::close) }
         }
 
+        is Overlay.Version -> VersionCard(state.looked.version, actions::close)
+
         Overlay.Remind -> PickerCard("Remind me", actions::close) {
             val choices = reminderChoices(clock.now())
             items(choices.size, key = { choices[it].first }) { index ->

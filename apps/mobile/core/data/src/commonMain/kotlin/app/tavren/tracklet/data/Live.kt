@@ -186,7 +186,8 @@ private val projecting = setOf(
 /** Kinds that show on an issue's page. */
 private val paging = setOf(
     "issue", "issue_activity", "issue_history", "issue_relation", "issue_trash", "issue_triage", "issue_milestone",
-    "comment", "reaction", "attachment", "git_link", "issue_workspace"
+    "comment", "reaction", "attachment", "git_link", "issue_workspace",
+    "issue_description_version"
 )
 
 internal fun touched(changes: Changes): Touched {

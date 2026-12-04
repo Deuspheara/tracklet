@@ -1,6 +1,7 @@
 package app.tavren.tracklet.data
 
 import app.tavren.tracklet.model.Change
+import app.tavren.tracklet.model.DescriptionVersionDetail
 import app.tavren.tracklet.model.IssueLink
 import app.tavren.tracklet.model.Milestone
 import app.tavren.tracklet.model.RelationKind
@@ -30,6 +31,9 @@ interface IssueActions {
 
     /** Your reminder of the issue, asked of the server. */
     suspend fun reminder(issueId: String): Reminder?
+
+    /** One version of the issue's description and what it changed, asked of the server. */
+    suspend fun descriptionVersion(issueId: String, versionId: String): DescriptionVersionDetail
 
     /** A copy of the issue, made by the server now; gives its id. */
     suspend fun duplicate(issueId: String): String
@@ -63,6 +67,11 @@ class DefaultIssueActions(
     override suspend fun reminder(issueId: String): Reminder? {
         val place = places.require()
         return fetches.owned { api.reminder(place.workspace, issueId) }
+    }
+
+    override suspend fun descriptionVersion(issueId: String, versionId: String): DescriptionVersionDetail {
+        val place = places.require()
+        return fetches.owned { api.descriptionVersion(place.workspace, issueId, versionId) }
     }
 
     @OptIn(ExperimentalUuidApi::class)
