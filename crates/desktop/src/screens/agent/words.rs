@@ -6,11 +6,12 @@
 use crate::services::api_chats::Step;
 
 /// While it is done, then once it is.
-const WORDS: [(&str, &str, &str); 19] = [
+const WORDS: [(&str, &str, &str); 20] = [
     ("search_issues", "Searching issues", "Searched issues"),
     ("get_issue", "Reading an issue", "Read an issue"),
     ("list_teams", "Looking at teams", "Looked at teams"),
     ("list_labels", "Looking at labels", "Looked at labels"),
+    ("list_members", "Looking at members", "Looked at members"),
     ("list_projects", "Looking at projects", "Looked at projects"),
     (
         "list_project_updates",
@@ -172,6 +173,7 @@ mod tests {
         let waits = at("delete_issue", "waiting", json!({}), json!(null));
         assert_eq!(step(&waits), "Delete issue: waiting for your approval");
         assert_eq!(calling("create_cycle"), "Create cycle");
+        assert_eq!(calling("list_members"), "Looking at members");
         assert_eq!(icon_of("link_pr_to_issue"), "git-pull-request");
         assert_eq!(icon_of("delete_issue"), "trash-2");
     }

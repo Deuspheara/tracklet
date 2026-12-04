@@ -23,6 +23,7 @@ const READING: &[&str] = &[
     "search_issues",
     "list_teams",
     "list_labels",
+    "list_members",
     "list_projects",
     "list_project_updates",
     "list_cycles",
@@ -414,6 +415,13 @@ mod tests {
         for name in listed {
             assert!(found.contains(&name), "{name} is not an MCP tool");
         }
+    }
+
+    /// To assign someone, the assistant first finds their id; that asks no one (TRK-202).
+    #[test]
+    fn finding_people_and_agents_is_reading() {
+        assert!(matches!(kind("list_members"), Some(Kind::Read)));
+        assert!(specs().iter().any(|(s, _)| s.name == "list_members"));
     }
 
     #[test]

@@ -15,9 +15,10 @@ use serde_json::Value;
 use std::sync::Arc;
 
 /// The tools that change nothing.
-pub const READING: [&str; 15] = [
+pub const READING: [&str; 16] = [
     "list_teams",
     "list_labels",
+    "list_members",
     "list_projects",
     "list_initiatives",
     "list_cycles",
