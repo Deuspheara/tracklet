@@ -1,9 +1,12 @@
 //! OTLP trace export (gRPC to the collector). Enabled by `OTLP_ENDPOINT`; spans carry `tx_id` / `sync_id`.
+//! `release`: the names Sentry events carry (release, environment, commit).
 use opentelemetry::trace::TracerProvider as _;
 use opentelemetry_otlp::WithExportConfig;
 use opentelemetry_sdk::{Resource, trace::SdkTracerProvider};
 use std::sync::OnceLock;
 use tracing_subscriber::registry::LookupSpan;
+
+pub mod release;
 
 /// Kept so that `shutdown` can send what is still waiting.
 static PROVIDER: OnceLock<SdkTracerProvider> = OnceLock::new();

@@ -23,5 +23,10 @@ COPY --from=builder /app/target/release/server /usr/local/bin/server
 # Runs the background workflows beside Temporal (deploy/compose.temporal.yml).
 COPY --from=builder /app/target/release/worker /usr/local/bin/worker
 ENV BIND_ADDR=0.0.0.0:8080
+# Named in Sentry events (docs/sentry.md): the commit's time and hash, given by deploy/ctl.sh. Last,
+# so that a new commit rebuilds nothing above.
+ARG TRACKLET_BUILD=
+ARG TRACKLET_COMMIT=
+ENV TRACKLET_BUILD=$TRACKLET_BUILD TRACKLET_COMMIT=$TRACKLET_COMMIT
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/server"]

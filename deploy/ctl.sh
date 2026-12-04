@@ -135,6 +135,16 @@ checkout_version() {
   echo "$v"
 }
 
+# The time of the checkout's commit, which Sentry releases are numbered by (docs/sentry.md): a
+# copy made by ship.sh names it in deploy/BUILD. Empty when neither says.
+checkout_build() {
+  if [ -f "$dir/BUILD" ]; then
+    cat "$dir/BUILD"
+    return
+  fi
+  git -C "$dir" log -1 --format=%ct 2>/dev/null || true
+}
+
 # The services that are Tracklet itself: those that exist without monitoring. (Services of extra
 # files are left out of this list; `up` starts them when one of these depends on them.)
 core_services() {
@@ -186,7 +196,7 @@ case "$cmd" in
     ensure_temporal
     ensure_monitoring
     set_setting TRACKLET_VERSION "$(checkout_version)"
-    compose build server storage-init
+    TRACKLET_BUILD=$(checkout_build) compose build server storage-init
     start
     ;;
   upgrade)
@@ -195,7 +205,7 @@ case "$cmd" in
     ensure_temporal
     ensure_monitoring
     # Build first: a failing build changes nothing.
-    TRACKLET_VERSION=$new compose build server storage-init
+    TRACKLET_VERSION=$new TRACKLET_BUILD=$(checkout_build) compose build server storage-init
     saved=$(take_backup | tail -n 1)
     echo "backup before the upgrade: $saved"
     set_setting TRACKLET_VERSION "$new"

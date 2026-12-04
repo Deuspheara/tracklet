@@ -116,7 +116,8 @@ TOKEN_VAULT_KEYS_FILE=/run/tracklet-secrets/vault.keys
 One Sentry integration per server, its token kept in the token vault. People in Sentry create a
 Tracklet issue from a Sentry issue, or link one, in the teams that chose that Sentry project; done
 in Tracklet resolves the Sentry issue, and an issue made from Sentry follows Sentry when it is
-resolved or reopened.
+resolved or reopened. (Tracklet's own error reports, `SENTRY_DSN` and `SENTRY_ENVIRONMENT`, are
+another matter: `docs/sentry.md`.)
 
 1. In Sentry: Settings, Developer Settings, **Create New Integration**, **Public Integration** (it
    stays unpublished: your organisation can install it).
