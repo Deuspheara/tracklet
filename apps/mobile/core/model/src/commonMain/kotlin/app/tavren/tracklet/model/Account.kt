@@ -18,8 +18,27 @@ data class AppInfo(
     /** The released version, such as `1.4.0`. */
     val version: String,
     /** What the phone is called in the list of signed-in devices. */
-    val device: String
+    val device: String,
+    /** Where crash reports go; only the release workflow's builds have somewhere (docs/sentry.md). */
+    val reports: CrashReportsBuild? = null
 )
+
+/** The Sentry project an official build reports to, and how its reports name the build. */
+data class CrashReportsBuild(
+    val dsn: String,
+    /** `tracklet-ios@0.2.0-beta.3+1796400000`: the version with its beta, and the build number. */
+    val release: String,
+    /** `beta` or `production`. */
+    val environment: String
+) {
+    companion object {
+        /** What a build was given, or nothing when it was given no DSN or no release. */
+        fun of(dsn: String?, release: String?, environment: String?): CrashReportsBuild? {
+            if (dsn.isNullOrBlank() || release.isNullOrBlank()) return null
+            return CrashReportsBuild(dsn.trim(), release.trim(), environment?.trim().orEmpty().ifEmpty { "production" })
+        }
+    }
+}
 
 /** One place the person is signed in. */
 data class Device(

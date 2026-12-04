@@ -61,6 +61,18 @@
             <key>NSPrivacyCollectedDataTypePurposes</key>
             <array><string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string></array>
         </dict>
+        <!-- Crash reports to Tracklet's makers through Sentry, while "Send crash reports" is on
+             (docs/sentry.md): not linked to the person, with addresses, keys and quoted text masked. -->
+        <dict>
+            <key>NSPrivacyCollectedDataType</key>
+            <string>NSPrivacyCollectedDataTypeCrashData</string>
+            <key>NSPrivacyCollectedDataTypeLinked</key>
+            <false/>
+            <key>NSPrivacyCollectedDataTypeTracking</key>
+            <false/>
+            <key>NSPrivacyCollectedDataTypePurposes</key>
+            <array><string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string></array>
+        </dict>
     </array>
     <!-- The system calls Apple asks a reason for, as the built app links them. -->
     <key>NSPrivacyAccessedAPITypes</key>

@@ -109,6 +109,11 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
         }
         item(key = "licences") { ValueRow("Licences", "", Trail.Deeper) { actions.go(SettingsPage.Licences) } }
         divider("licences")
+        state.crashReports?.let { on ->
+            item(key = "crash-reports") { SwitchRow(CrashWords.SWITCH, "", on, onChange = actions.crashReports) }
+            note("crash-reports-note", CrashWords.NOTE)
+            divider("crash-reports")
+        }
         item(key = "sign-out") {
             val label = when (state.waiting) {
                 0 -> "Log out"

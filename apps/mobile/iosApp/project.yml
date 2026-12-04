@@ -7,6 +7,12 @@ options:
 configFiles:
   Debug: ../version.xcconfig
   Release: ../version.xcconfig
+# Crash reports (docs/sentry.md): the version `sentryKmp` (gradle/libs.versions.toml) is built
+# against. The iOS tests link the same version (shared/build.gradle.kts).
+packages:
+  Sentry:
+    url: https://github.com/getsentry/sentry-cocoa
+    exactVersion: 9.35.0
 settings:
   base:
     ENABLE_USER_SCRIPT_SANDBOXING: NO
@@ -32,6 +38,11 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: app.tavren.tracklet
             CFBundleURLSchemes: [tracklet]
+        # Where crash reports go (docs/sentry.md), from the release workflow's environment; empty
+        # in any other build, which then reports nothing and offers no switch.
+        TrackletSentryDsn: $(TRACKLET_SENTRY_DSN)
+        TrackletSentryRelease: $(TRACKLET_SENTRY_RELEASE)
+        TrackletSentryEnvironment: $(TRACKLET_SENTRY_ENVIRONMENT)
         # Animations run at the display's full rate.
         CADisableMinimumFrameDurationOnPhone: true
         UISupportedInterfaceOrientations:
@@ -61,6 +72,8 @@ targets:
         aps-environment: development
     dependencies:
       - target: ShareExtension
+      - package: Sentry
+        product: Sentry
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.tavren.tracklet

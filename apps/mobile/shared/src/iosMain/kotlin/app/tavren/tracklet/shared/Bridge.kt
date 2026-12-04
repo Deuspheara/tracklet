@@ -34,6 +34,7 @@ import app.tavren.tracklet.feature.search.SearchViewModel
 import app.tavren.tracklet.feature.settings.SettingsViewModel
 import app.tavren.tracklet.model.Activity
 import app.tavren.tracklet.model.AppInfo
+import app.tavren.tracklet.model.CrashReportsBuild
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Issue
 import app.tavren.tracklet.model.Milestone
@@ -57,10 +58,18 @@ import platform.Foundation.NSBundle
 import platform.Foundation.NSData
 import platform.posix.memcpy
 
-/** Swift cannot pass Kotlin default arguments. `device` is what the phone calls itself. */
+/**
+ * Swift cannot pass Kotlin default arguments. `device` is what the phone calls itself. Where crash
+ * reports go is in Info.plist, put there by the release workflow's build (iosApp/project.yml).
+ */
 fun startTrackletOnIos(vault: Vault, device: String) {
-    val version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String
-    startTracklet(vault, AppInfo(version.orEmpty(), device))
+    fun info(key: String) = NSBundle.mainBundle.objectForInfoDictionaryKey(key) as? String
+    val reports = CrashReportsBuild.of(
+        info("TrackletSentryDsn"),
+        info("TrackletSentryRelease"),
+        info("TrackletSentryEnvironment")
+    )
+    startTracklet(vault, AppInfo(info("CFBundleShortVersionString").orEmpty(), device, reports))
 }
 
 /** The parts of the app that outlive any screen. Ask only after the app was started. */

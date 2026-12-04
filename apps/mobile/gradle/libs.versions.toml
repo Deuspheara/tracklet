@@ -31,6 +31,9 @@ coroutines = "1.11.0"
 serialization = "1.13.0"
 datetime = "0.8.0"
 turbine = "1.2.1"
+# Crash reports (docs/sentry.md). Sentry Cocoa, which it is built against, is pinned in
+# iosApp/project.yml (its CHANGELOG names the version).
+sentryKmp = "0.30.0"
 
 android-compileSdk = "37"
 android-targetSdk = "36"
@@ -82,6 +85,7 @@ coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", ve
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
+sentry-kmp = { module = "io.sentry:sentry-kotlin-multiplatform", version.ref = "sentryKmp" }
 
 # Plugins as libraries, for the convention plugins in build-logic.
 gradle-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }

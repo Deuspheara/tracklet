@@ -13,6 +13,7 @@ on:
       - "crates/model/src/entities.rs"
       - "assets/**"
       - "crates/ui/src/theme.rs"
+      - "crates/telemetry/tests/scrub_cases.json"
       - "justfile"
       - ".github/workflows/macos.yml"
   pull_request:
@@ -40,6 +41,12 @@ jobs:
         with:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/mobile/gradle/libs.versions.toml') }}
+      # SwiftPM fetches every binary of the Sentry Cocoa package (about 900 MB), and checks each
+      # against the package's checksum when it takes it from here.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/org.swift.swiftpm
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('apps/mobile/iosApp/project.yml') }}
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
       - run: command -v xcodegen || brew install xcodegen
       - run: just mobile-ios-check

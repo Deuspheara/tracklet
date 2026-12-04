@@ -193,6 +193,8 @@ jobs:
         env:
           TRACKLET_KEYSTORE: ${{ runner.temp }}/upload.jks
           TRACKLET_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          # Where its crash reports go; without it the app reports nothing (docs/sentry.md).
+          TRACKLET_SENTRY_DSN: ${{ secrets.SENTRY_DSN_ANDROID }}
         run: scripts/mobile_release.sh android
       - name: remove the upload key
         if: always()
@@ -251,6 +253,8 @@ jobs:
           TRACKLET_APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
           TRACKLET_APPSTORE_ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
           TRACKLET_IOS_UPLOAD: "1"
+          # Where its crash reports go; without it the app reports nothing (docs/sentry.md).
+          TRACKLET_SENTRY_DSN: ${{ secrets.SENTRY_DSN_IOS }}
         run: scripts/mobile_release.sh ios
       - name: remove the key
         if: always()

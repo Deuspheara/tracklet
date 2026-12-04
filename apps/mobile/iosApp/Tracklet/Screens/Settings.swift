@@ -121,6 +121,13 @@ private struct MainPage: View {
                     deeper("Licences")
                 }
             }
+            if let on = state.crashReports?.boolValue {
+                Section {
+                    Toggle(CrashWords.shared.SWITCH, isOn: Binding(get: { on }, set: { model.crashReports(on: $0) }))
+                } footer: {
+                    Text(CrashWords.shared.NOTE)
+                }
+            }
             Section {
                 Button(logOut, systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                     model.signOut()

@@ -64,8 +64,8 @@ The SDKs are set up to send little:
   are reported too.
 
 Then a `before_send` filter on every surface applies the rules below. The Rust filter (server,
-worker, Mac) and the TypeScript filter (browser app) both run one table of cases,
-`crates/telemetry/tests/scrub_cases.json`, so they cannot drift apart.
+worker, Mac), the TypeScript filter (browser app) and the Kotlin filter (phone apps) all run one
+table of cases, `crates/telemetry/tests/scrub_cases.json`, so they cannot drift apart.
 
 ### Removed
 
@@ -126,6 +126,26 @@ Each case gives an event as Sentry's JSON and the event the filter must return. 
 one case for each line of the two lists above, plus: an event with nothing to remove comes out
 unchanged; a release, environment and `commit` tag come out unchanged.
 
+## The phone apps
+
+`apps/mobile/shared/src/commonMain/kotlin/app/tavren/tracklet/shared/crash/` (TRK-190):
+
+- The Kotlin Multiplatform SDK (`sentry-kotlin-multiplatform`), which runs Sentry's Android SDK
+  and, on iOS, Sentry Cocoa: the app takes it through SwiftPM at the version the Kotlin SDK is
+  built against (`iosApp/project.yml`); the iOS tests link the same version.
+- A build reports only when the release workflow gave it a DSN (`SENTRY_DSN_IOS`,
+  `SENTRY_DSN_ANDROID`), its release and its environment. Other builds report nothing and show no
+  switch.
+- **"Send crash reports"** in Settings, on by default, kept by the phone (not the account).
+  Turned off, the SDK stops at once and reports not yet sent are deleted.
+- Sent: crashes and errors, and Android's freezes (ANRs). Not sent: iOS hangs and watchdog
+  terminations, sessions, breadcrumbs, traces, screenshots, view hierarchies, failed requests.
+- The filter works on the event as Sentry's JSON (`Scrub.kt`). On Android the event goes to JSON
+  and back; on iOS what the filter masks or removes is written back to Cocoa's event, since the
+  Kotlin SDK's own copy of an event does not carry exception texts back on iOS.
+- The throttle is the server's (10 of a kind, 60 in all an hour), and a phone sends at most 30 a
+  day, counted across launches: a crash at each launch would otherwise send 10 a launch.
+
 ## Quota
 
 The free Developer plan gives 5,000 errors a month to the whole organisation, about 160 a day.
@@ -135,6 +155,7 @@ nothing (no pay-as-you-go budget is set). What keeps us under it:
 | Guard | Where |
 |---|---|
 | At most 10 events of one kind per hour per process | the server's and the apps' SDK setup |
+| At most 30 events a day per phone | the phone apps |
 | Handled errors of the browser app sampled at 0.25 | the browser app's SDK setup |
 | No DSN, no events: self-hosted servers and local builds send nothing | settings |
 | Inbound filters (below): dropped events do not count | Sentry, per project |
