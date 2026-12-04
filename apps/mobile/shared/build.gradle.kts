@@ -53,6 +53,9 @@ val scrubCases = tasks.register("scrubCases") {
 
 kotlin {
     sourceSets.commonTest { kotlin.srcDir(scrubCases) }
+    // Android lint reads the test sources too, but not through the source set's task wiring.
+    tasks.matching { it.name.startsWith("lint") || it.name.endsWith("LintModel") }
+        .configureEach { dependsOn(scrubCases) }
     targets.withType<KotlinNativeTarget>().configureEach {
         binaries.framework {
             baseName = "Shared"
