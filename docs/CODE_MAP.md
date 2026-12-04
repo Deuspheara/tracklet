@@ -793,7 +793,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Failure.kt` (27) - Why a request did not succeed, in terms a screen can act on.
 - `core:model · commonMain · Inbox.kt` (40) - Why someone was told.
 - `core:model · commonMain · Issue.kt` (128) - The order is the server's numbering.
-- `core:model · commonMain · IssueDetail.kt` (76) - Everything an issue's page shows.
+- `core:model · commonMain · IssueDetail.kt` (95) - Everything an issue's page shows.
 - `core:model · commonMain · Licences.kt` (25) - Something the app ships with: a library, or what comes inside one.
 - `core:model · commonMain · ListView.kt` (44) - What a list's headings are.
 - `core:model · commonMain · Live.kt` (27) - Rows that changed on the server, as far as it can list them.
@@ -816,7 +816,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:network · commonMain · WireBrowse.kt` (105) - Projects, saved views and updates as `/api/web` writes them.
 - `core:network · commonMain · WireEvents.kt` (77) - The event stream of `/api/web`: Server-Sent Events and what they carry.
 - `core:network · commonMain · WireInbox.kt` (48) - The inbox as `/api/web` writes it.
-- `core:network · commonMain · WireIssues.kt` (314) - Issues, their pages and their text as `/api/web` writes them.
+- `core:network · commonMain · WireIssues.kt` (332) - Issues, their pages and their text as `/api/web` writes them.
 - `core:network · commonMain · WirePush.kt` (44) - Push registration and preferences as `/api/web` writes them.
 - `core:network · commonMain · WireShortcuts.kt` (37) - What a person keeps at hand, as the server's `favorite` rows.
 - `core:network · commonMain · WireViews.kt` (44) - How a list is laid out and narrowed, in the JSON `/api/web` shares with saved views.
@@ -861,9 +861,9 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · Activity.kt` (200) - A recorded change, on the line that joins the changes.
 - `feature:issues · androidMain · CommentBar.kt` (107) - The comment bar: a floating field, with the send button once there is something to send.
 - `feature:issues · androidMain · Head.kt` (197) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
-- `feature:issues · androidMain · IssuePageScreen.kt` (237) - What the page can lead to.
+- `feature:issues · androidMain · IssuePageScreen.kt` (240) - What the page can lead to.
 - `feature:issues · androidMain · Overlays.kt` (144) - The card over the page, when one is open.
-- `feature:issues · androidMain · Sections.kt` (150) - A quiet card of related things under a heading.
+- `feature:issues · androidMain · Sections.kt` (170) - A quiet card of related things under a heading.
 - `feature:issues · androidMain · ListSheets.kt` (145) - The cards over a list: how it is laid out, what narrows it, and what to do to one issue.
 - `feature:issues · androidMain · ProjectParts.kt` (214) - A project's overview and what was written about it.
 - `feature:issues · androidMain · ProjectScreen.kt` (129) - What the project's page can ask for.
@@ -890,7 +890,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/KeychainVault.swift` (43) - The shared code's vault in the Keychain. Values stay on this device and are readable after its
 - `iosApp/Tracklet/Push.swift` (98) - iOS's part of push: the permission, the device's token, and what pressing a notification opens.
 - `iosApp/Tracklet/TrackletApp.swift` (96) - The app: it starts the shared code and shows sign-in, the tabs or that it must be updated.
-- `iosApp/Tracklet/Core/Models.swift` (99) - The shared types as SwiftUI takes them: lists, colours and days.
+- `iosApp/Tracklet/Core/Models.swift` (100) - The shared types as SwiftUI takes them: lists, colours and days.
 - `iosApp/Tracklet/Core/Observing.swift` (58) - The shared view models of one screen: made when first asked for, ended when the screen goes.
 - `iosApp/Tracklet/Core/Typed.swift` (48) - Text fields that keep their own words while the screen's state catches up.
 - `iosApp/Tracklet/Design/Attaching.swift` (99) - Where a file to attach comes from: the camera, the photos or the files, each by the system's
@@ -909,8 +909,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/IssueActivity.swift` (237) - An issue's activity: recorded changes, comments, reactions and the comment bar.
 - `iosApp/Tracklet/Screens/IssueLists.swift` (286) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
 - `iosApp/Tracklet/Screens/IssueOverlays.swift` (245) - What lies over the page when something is open: a sheet, the editor of the description, or
-- `iosApp/Tracklet/Screens/IssuePage.swift` (313) - The page of the issue `name`, an id or an identifier.
-- `iosApp/Tracklet/Screens/IssueSections.swift` (148) - The cards of an issue's page: sub-issues, relations, files and links.
+- `iosApp/Tracklet/Screens/IssuePage.swift` (314) - The page of the issue `name`, an id or an identifier.
+- `iosApp/Tracklet/Screens/IssueSections.swift` (176) - The cards of an issue's page: sub-issues, relations, files and links.
 - `iosApp/Tracklet/Screens/ListSheets.swift` (285) - The sheets of a list: display options, filter and the choices of a property.
 - `iosApp/Tracklet/Screens/NewIssue.swift` (228) - The new issue sheet: close, team and create over a title and a description.
 - `iosApp/Tracklet/Screens/Project.swift` (200) - A project: how it stands, what was written about it, and its issues.

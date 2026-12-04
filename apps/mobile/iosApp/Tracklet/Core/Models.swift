@@ -17,6 +17,7 @@ extension Comment: @retroactive Identifiable {}
 extension Relation: @retroactive Identifiable {}
 extension Attachment: @retroactive Identifiable {}
 extension CodeLink: @retroactive Identifiable {}
+extension IssueBranch: @retroactive Identifiable {}
 extension Activity: @retroactive Identifiable {}
 extension ProjectUpdate: @retroactive Identifiable {}
 extension Device: @retroactive Identifiable {}

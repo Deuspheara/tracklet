@@ -124,6 +124,7 @@ private struct IssueBody: View {
                 if !page.children.isEmpty { SubIssues(page: page, directory: directory, model: model) }
                 if !page.relations.isEmpty { Relations(page: page, directory: directory, model: model) }
                 if !page.attachments.isEmpty || !page.codeLinks.isEmpty { Files(page: page, model: model) }
+                if !page.branches.isEmpty { Branches(page: page, directory: directory) }
                 Divider().padding(.top, 8)
                 Text("Activity").font(.headline).accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: 0) {
