@@ -552,7 +552,9 @@ async fn the_public_pages_are_published_once_someone_can_be_written_to(pool: PgP
     assert!(policy.contains("deleted after 9 days"), "{policy}");
     assert!(
         policy.contains("unless you turn off \u{201c}Send crash reports\u{201d}")
-            && policy.contains("This server is not involved."),
+            && policy.contains("This server is not involved.")
+            && policy.contains("The official Mac app does the same")
+            && policy.contains("Preferences, under Privacy"),
         "{policy}"
     );
 }
