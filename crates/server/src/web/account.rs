@@ -140,10 +140,12 @@ fn outcome(space: &erase::Space) -> Outcome {
 
 /// The person's plan, refusing who is not a person.
 async fn plan_of(st: &AppState, a: &crate::state::Authed) -> ApiResult<erase::Plan> {
-    let human: Option<i16> =
+    let kind = || async {
         sqlx::query_scalar!("SELECT kind FROM accounts WHERE id = $1", a.account_id)
             .fetch_optional(&st.pg)
-            .await?;
+            .await
+    };
+    let human: Option<i16> = kind().await?;
     match human {
         // Deleted since the session was checked: signed out, as the next request will be.
         None => return Err(ApiError::unauthorized()),
@@ -154,9 +156,12 @@ async fn plan_of(st: &AppState, a: &crate::state::Authed) -> ApiResult<erase::Pl
             ));
         }
     }
-    erase::plan(st, a.account_id)
-        .await
-        .map_err(ApiError::internal)
+    match erase::plan(st, a.account_id).await {
+        Ok(plan) => Ok(plan),
+        // Erased by another request between the two reads: signed out too.
+        Err(_) if kind().await?.is_none() => Err(ApiError::unauthorized()),
+        Err(e) => Err(ApiError::internal(e)),
+    }
 }
 
 async fn describe(st: &AppState, plan: &erase::Plan) -> ApiResult<DeletionPreview> {
