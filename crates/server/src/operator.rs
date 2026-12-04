@@ -1,7 +1,8 @@
 //! Commands for whoever runs the server, instead of serving:
 //! `--adopt-workspace --into <slug> [--from <slug>] [--apply]` brings a workspace of the database
 //! named by `SOURCE_DATABASE_URL` into workspace `<slug>` (stop the server first);
-//! `--agent-token <slug> <name>` makes the agent `<name>` (once) and prints a new token for it;
+//! `--agent-token <slug> <name>` makes the agent `<name>` (once per name: one agent for each bot)
+//! and prints a new token for it;
 //! `--format-markdown <slug> [--apply]` turns descriptions and comments stored as unformatted
 //! markdown into headings, lists and marks;
 //! `--import linear <slug>` or `--import github <slug> <owner/repo> --team <KEY>` brings another
@@ -378,8 +379,10 @@ async fn owner(st: &AppState, ws: Uuid) -> anyhow::Result<Uuid> {
 }
 
 /// The agent `name` of workspace `slug`, made if missing and a member of every team, with a new
-/// token that can read, write and comment.
+/// token that can read, write and comment. Each bot gets its own name, so its own agent: the same
+/// name gives another token of the same agent.
 pub async fn agent_token(st: &AppState, slug: &str, name: &str) -> anyhow::Result<(Uuid, String)> {
+    let name = crate::auth::agent_name(name).map_err(|e| anyhow::anyhow!(e.1))?;
     let ws = workspace(&st.pg, slug).await?;
     let owner = owner(st, ws).await?;
     let agent = sqlx::query_scalar!(

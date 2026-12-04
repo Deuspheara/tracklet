@@ -573,3 +573,139 @@ async fn revoked_token_is_cut_off_even_if_the_announcement_is_lost(pool: PgPool)
     assert_eq!(titles(&two, &a).await, ["After revocation"]);
     reader.assert_cut_off().await;
 }
+
+/// Each agent has its own name (TRK-201): given when it is made, changed by an admin, and shown on
+/// its work, in the member list and beside its keys.
+#[sqlx::test(migrations = "../../migrations")]
+async fn agents_are_named_and_renamed(pool: PgPool) {
+    let srv = replica(pool, Arc::new(MemoryBus::new())).await;
+    let a = acme(&srv).await;
+    let agents = format!("/workspaces/{}/agents", a.id);
+    let mut made = vec![];
+    for name in ["  HomeControl App ", "AwMesh"] {
+        let (s, ag) = srv
+            .post(
+                &agents,
+                &a.owner,
+                json!({"name": name, "team_ids": [a.team]}),
+            )
+            .await;
+        assert_eq!(s, 200, "{ag}");
+        made.push(ag);
+    }
+    assert_eq!(made[0]["name"], "HomeControl App", "trimmed");
+    let (home, mesh) = (text(&made[0]["token"]), text(&made[1]["token"]));
+    let home_id = text(&made[0]["agent_id"]);
+    assert_ne!(made[0]["agent_id"], made[1]["agent_id"], "two agents");
+    for bad in ["   ", &"x".repeat(61)] {
+        let (s, _) = srv
+            .post(
+                &agents,
+                &a.owner,
+                json!({"name": bad, "team_ids": [a.team]}),
+            )
+            .await;
+        assert_eq!(s, 400, "{bad:?}");
+    }
+
+    // Each writes under its own name.
+    for (token, title) in [(&home, "Lights"), (&mesh, "Mesh")] {
+        let (s, j) = srv
+            .post(
+                "/api/v1/issues",
+                token,
+                json!({"team": "ENG", "title": title}),
+            )
+            .await;
+        assert_eq!(s, 200, "{j}");
+        let id = text(&j["identifier"]);
+        let (s, j) = srv
+            .post(
+                &format!("/api/v1/issues/{id}/comments"),
+                token,
+                json!({"body": "on it"}),
+            )
+            .await;
+        assert_eq!(s, 200, "{j}");
+    }
+    let author = |id: &'static str| {
+        let srv = srv.clone();
+        let owner = a.owner.clone();
+        async move {
+            let (_, j) = srv
+                .get(&format!("/api/v1/issues/{id}?workspace={}", a.id), &owner)
+                .await;
+            j["comments"][0]["author"].clone()
+        }
+    };
+    assert_eq!(author("ENG-1").await, "HomeControl App");
+    assert_eq!(author("ENG-2").await, "AwMesh");
+
+    // An admin renames one; its past comments and the member list follow.
+    let rename = format!("{agents}/{home_id}");
+    let call = async |path: &str, tok: &str, name: &str| {
+        srv.call(
+            reqwest::Method::PATCH,
+            path,
+            Some(tok),
+            Some(json!({ "name": name })),
+        )
+        .await
+    };
+    let (s, j) = call(&rename, &a.owner, " Home Control ").await;
+    assert_eq!(s, 200, "{j}");
+    assert_eq!(j["name"], "Home Control");
+    assert_eq!(author("ENG-1").await, "Home Control");
+    let (_, members) = srv
+        .get(&format!("/api/v1/members?workspace={}", a.id), &a.owner)
+        .await;
+    assert!(members.to_string().contains("Home Control"), "{members}");
+    assert!(
+        !members.to_string().contains("HomeControl App"),
+        "{members}"
+    );
+
+    // The token list names each key's agent, as renamed.
+    let (_, l) = srv
+        .get(&format!("/workspaces/{}/tokens", a.id), &a.owner)
+        .await;
+    let names: Vec<&J> = list(&l, "tokens")
+        .iter()
+        .map(|t| &t["agent_name"])
+        .collect();
+    assert!(names.contains(&&json!("Home Control")), "{l}");
+    assert!(names.contains(&&json!("AwMesh")), "{l}");
+    let pat = srv
+        .post(
+            &format!("/workspaces/{}/tokens", a.id),
+            &a.owner,
+            json!({"name": "cli"}),
+        )
+        .await;
+    assert_eq!(pat.0, 200);
+    let (_, l) = srv
+        .get(&format!("/workspaces/{}/tokens", a.id), &a.owner)
+        .await;
+    let cli = list(&l, "tokens")
+        .iter()
+        .find(|t| t["name"] == "cli")
+        .cloned()
+        .unwrap();
+    assert!(
+        cli["agent_name"].is_null() && cli["agent_id"].is_null(),
+        "{cli}"
+    );
+
+    // Refused: an empty name, a person, an unknown id, a member who is not an admin, the agent
+    // itself.
+    assert_eq!(call(&rename, &a.owner, "  ").await.0, 400);
+    let me = srv.get("/me", &a.owner).await.1;
+    let person = format!("{agents}/{}", text(&me["id"]));
+    assert_eq!(call(&person, &a.owner, "Bot").await.0, 404, "{me}");
+    let unknown = format!("{agents}/{}", Uuid::now_v7());
+    assert_eq!(call(&unknown, &a.owner, "Bot").await.0, 404);
+    let member = join(&srv, &a, "mel@example.com", ROLE_MEMBER).await;
+    assert_eq!(call(&rename, &member, "Mel's").await.0, 403);
+    assert_eq!(call(&rename, &home, "Me").await.0, 403);
+    assert_eq!(author("ENG-1").await, "Home Control");
+}
