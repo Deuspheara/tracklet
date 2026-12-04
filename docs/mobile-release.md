@@ -1,7 +1,7 @@
 # Releasing the phone apps
 
-CI builds the signed Android app, and sends iOS to TestFlight once set up ([releases](releases.md)).
-By hand:
+CI builds the signed Android app, and sends it to Play internal testing and iOS to TestFlight once
+set up ([releases](releases.md)). By hand:
 
 `scripts/mobile_release.sh` builds what is uploaded and uploads nothing. Uploading, and everything
 in the Apple and Google consoles, is done by the owner of the accounts.
@@ -54,6 +54,10 @@ Settings of the Mac that builds are in `~/.tracklet/release.env`: `DEVELOPMENT_T
   `TRACKLET_KEYSTORE_PASSWORD`, `TRACKLET_KEY_ALIAS` and `TRACKLET_KEY_PASSWORD`.
   **Back up** the file and its password in a password manager. With Play App Signing, Google can
   replace a lost upload key, which takes a request in the Play Console.
+- For uploads from CI: a service account in a Google Cloud project, with a JSON key, invited in
+  the Play Console (Users and permissions) with access to this app and the permission to release
+  to testing tracks. Then `scripts/ci_secrets.sh play <key.json>` ([releases](releases.md),
+  "Google Play"), and delete the key file.
 - For push, a Firebase project with the Android app `app.tavren.tracklet`: put its
   `google-services.json` in `apps/mobile/androidApp/` (or name it in `TRACKLET_FIREBASE`) before
   building, and give the server its service account (`deploy/README.md`).
