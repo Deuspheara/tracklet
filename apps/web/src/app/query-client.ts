@@ -2,6 +2,7 @@ import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { errorMessage, errorStatus } from "@/api/errors";
 import { share, staleTimeOf } from "@/api/freshness";
+import { reportError } from "@/features/error-reporting/report";
 
 /**
  * Server data lives here and nowhere else. The event stream says when it changed
@@ -11,6 +12,8 @@ import { share, staleTimeOf } from "@/api/freshness";
 export function createQueryClient(onSignedOut: () => void): QueryClient {
   const handle = (error: unknown) => {
     if (errorStatus(error) === 401) onSignedOut();
+    // Refusals are answers; anything else thrown while reading or writing is a bug of the page.
+    reportError(error, true);
   };
   return new QueryClient({
     queryCache: new QueryCache({ onError: handle }),

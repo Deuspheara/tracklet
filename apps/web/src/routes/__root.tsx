@@ -1,8 +1,15 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { createRootRouteWithContext, Link, Outlet } from "@tanstack/react-router";
+import {
+  createRootRouteWithContext,
+  type ErrorComponentProps,
+  Link,
+  Outlet,
+} from "@tanstack/react-router";
+import { useEffect } from "react";
 import { errorMessage } from "@/api/errors";
 import { EmptyState } from "@/components/tracklet/empty-state";
 import { Button } from "@/components/ui/button";
+import { reportError } from "@/features/error-reporting/report";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   component: Outlet,
@@ -13,12 +20,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       </Link>
     </EmptyState>
   ),
-  errorComponent: ({ error, reset }) => (
+  errorComponent: ScreenError,
+});
+
+/** A screen that could not be shown: said, and reported (the app stopped there). */
+function ScreenError({ error, reset }: ErrorComponentProps) {
+  useEffect(() => reportError(error, false), [error]);
+  return (
     <EmptyState title="Something went wrong">
       <p className="mb-3">{errorMessage(error)}</p>
       <Button variant="outline" onClick={() => window.location.reload() ?? reset()}>
         Reload
       </Button>
     </EmptyState>
-  ),
-});
+  );
+}

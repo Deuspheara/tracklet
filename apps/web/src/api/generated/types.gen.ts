@@ -551,6 +551,17 @@ export type ErrorBody = {
     error: string;
 };
 
+export type ErrorReporting = {
+    /**
+     * The Sentry DSN to report to; absent: report nothing.
+     */
+    dsn?: string | null;
+    /**
+     * The environment reports are filed under (`production` on the production server).
+     */
+    environment: string;
+};
+
 export type Event = {
     actor_id: string;
     at: number;
@@ -1782,6 +1793,19 @@ export type RevokeDeviceResponses = {
 };
 
 export type RevokeDeviceResponse = RevokeDeviceResponses[keyof RevokeDeviceResponses];
+
+export type ErrorReportingData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/web/error-reporting';
+};
+
+export type ErrorReportingResponses = {
+    200: ErrorReporting;
+};
+
+export type ErrorReportingResponse = ErrorReportingResponses[keyof ErrorReportingResponses];
 
 export type GetConsentRequestData = {
     body?: never;

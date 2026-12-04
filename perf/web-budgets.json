@@ -15,7 +15,7 @@
     "/api/web/workspaces/{ws}/changes": 5
   },
   "requests": {
-    "cold load of My issues": 6,
+    "cold load of My issues": 7,
     "opening an issue": 3,
     "changing a status": 2,
     "a title changed by someone else": 2,

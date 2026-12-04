@@ -10,7 +10,7 @@
 //! handlers and `routes`: `session`, `devices`, `changes` (what changed after a point, which
 //! `events` also says as it happens), `push`, `directory`, `shell` (what the app's frame counts),
 //! `issues`, `inbox`, `projects`, `cycles`, `archive`, `activity`, `text`, `events`,
-//! `files`, `teams`. Screens without rules of their own use `records` (rows of any kind), and
+//! `files`, `teams`, `errors` (where the page reports its errors). Screens without rules of their own use `records` (rows of any kind), and
 //! `bridge` offers the existing administration routes to the cookie, and `client` turns away
 //! installed apps older than the server still answers. Features do not import each other, except for what others show of an issue (its
 //! types and `issues::present`) and for `shell`, which asks others for their counts. `rich` is the
@@ -29,6 +29,7 @@ mod connected_apps;
 mod cycles;
 mod devices;
 mod directory;
+mod errors;
 mod etag;
 mod events;
 mod files;
@@ -100,6 +101,7 @@ fn api() -> OpenApiRouter<AppState> {
     let features = OpenApiRouter::new()
         .merge(session::routes())
         .merge(account::routes())
+        .merge(errors::routes())
         .merge(shell::routes())
         .merge(devices::routes())
         .merge(connected_apps::routes())
