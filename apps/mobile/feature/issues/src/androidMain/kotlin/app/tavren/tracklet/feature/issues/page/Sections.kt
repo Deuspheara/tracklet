@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.tavren.tracklet.designsystem.Chip
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.StatusGlyph
 import app.tavren.tracklet.designsystem.Tracklet
@@ -62,6 +63,7 @@ private fun Entry(
     onClick: () -> Unit,
     detail: String? = null,
     onActions: (() -> Unit)? = null,
+    chip: String? = null,
     mark: @Composable () -> Unit
 ) {
     Row(
@@ -88,6 +90,7 @@ private fun Entry(
             modifier = Modifier.weight(1f)
         )
         if (detail != null) Text(detail, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+        if (chip != null) Chip(name = chip, onClick = null, label = chip)
     }
 }
 
@@ -145,6 +148,23 @@ internal fun Files(page: IssueDetail, onFile: (attachmentId: String) -> Unit) {
                 // Only an address that leaves the app safely is opened.
                 { if (link.url.startsWith("https://")) browser.openUri(link.url) }
             ) { Mark(TrackletIcons.PullRequest) }
+        }
+    }
+}
+
+/** The branches people work on the issue in, each with how far it has got. */
+@Composable
+internal fun Branches(page: IssueDetail, directory: Directory) {
+    val browser = LocalUriHandler.current
+    Card("Branches") {
+        page.branches.forEach { branch ->
+            Entry(
+                branch.branch,
+                // Only an address that leaves the app safely is opened.
+                { branch.linkUrl?.takeIf { it.startsWith("https://") }?.let(browser::openUri) },
+                detail = directory.person(branch.userId)?.name,
+                chip = branch.chipLabel
+            ) { Mark(TrackletIcons.Code) }
         }
     }
 }
