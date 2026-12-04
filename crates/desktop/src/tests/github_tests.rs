@@ -334,3 +334,79 @@ fn an_issue_shows_its_pull_requests_and_opens_only_github_addresses(cx: &mut Tes
     });
     assert_eq!(vcx.opened_url().as_deref(), Some(pr));
 }
+
+/// Whether `probe` is on screen.
+fn shows(vcx: &mut VisualTestContext, probe: &str) -> bool {
+    vcx.update(|_, cx| ui::bounds_of(cx, probe).is_some())
+}
+
+#[gpui::test]
+fn the_branch_an_agent_works_on_shows_its_chip_from_the_links(cx: &mut TestAppContext) {
+    let (fx, view, vcx) = boot(cx);
+    ui::force_probes();
+    let issue = fx.issues[0];
+    let branch = "ada/eng-1-login";
+    let row = IssueWorkspace {
+        id: issue_workspace_id(issue, fx.me),
+        team_id: TEAM,
+        issue_id: issue,
+        user_id: fx.me,
+        branch: branch.into(),
+        repo: String::new(),
+        status: WORKSPACE_COMMITTED,
+        created_at: 1,
+        updated_at: 1,
+    };
+    insert(&view, vcx, &row);
+    view.update_in(vcx, |t, window, cx| t.open_detail(issue, window, cx));
+
+    // Nothing linked yet: what the agent said, and a click copies the name.
+    click(&view, vcx, "branch-row-0");
+    assert!(shows(vcx, "branch-chip-0-committed"));
+    assert_eq!(clipboard(vcx), branch);
+    assert_eq!(vcx.opened_url(), None);
+
+    // GitHub saw the push: "Pushed", and the branch link has no row of its own.
+    let tree = "https://github.com/acme/app/tree/ada/eng-1-login";
+    insert(&view, vcx, &link(issue, GIT_BRANCH, 0, GIT_OPEN, tree));
+    click(&view, vcx, "branch-row-0");
+    assert!(shows(vcx, "branch-chip-0-pushed"));
+    assert!(
+        !shows(vcx, "git-row-0"),
+        "the branch link is the branch row"
+    );
+    assert_eq!(vcx.opened_url().as_deref(), Some(tree));
+
+    // Its pull request opens, then merges: the chip follows, and a click opens the pull request.
+    let pr = "https://github.com/acme/app/pull/12";
+    let pull = link(issue, GIT_PULL_REQUEST, 12, GIT_OPEN, pr);
+    insert(&view, vcx, &pull);
+    click(&view, vcx, "branch-row-0");
+    assert!(shows(vcx, "branch-chip-0-pr_open"));
+    assert!(shows(vcx, "git-row-0") && !shows(vcx, "git-row-1"));
+    assert_eq!(vcx.opened_url().as_deref(), Some(pr));
+    let merged = protocol::Op::Update {
+        model: ModelKind::GitLink,
+        id: pull.id,
+        fields: [("state".to_string(), Value::Int(GIT_MERGED))].into(),
+    };
+    view.update(vcx, |t, cx| t.mutate(vec![merged], cx));
+    vcx.run_until_parked();
+    click(&view, vcx, "git-copy-0");
+    assert!(shows(vcx, "branch-chip-0-merged"));
+
+    // The copy button copies the name, without opening anything.
+    click(&view, vcx, "branch-copy-0");
+    assert_eq!(clipboard(vcx), branch);
+
+    // Cleared when the worktree goes: the row leaves, and the pull request takes its place.
+    let top = vcx.update(|_, cx| ui::bounds_of(cx, "branch-row-0").unwrap().origin.y);
+    let gone = protocol::Op::Delete {
+        model: ModelKind::IssueWorkspace,
+        id: row.id,
+    };
+    view.update(vcx, |t, cx| t.mutate(vec![gone], cx));
+    click(&view, vcx, "git-copy-0");
+    let pull_top = vcx.update(|_, cx| ui::bounds_of(cx, "git-row-0").unwrap().origin.y);
+    assert_eq!(pull_top, top);
+}

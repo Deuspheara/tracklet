@@ -1,8 +1,9 @@
 //! `--route issue --state github[-activity]`: the open issue as a delivery from GitHub leaves it, with a
 //! merged and an open pull request, a branch, a commit and their activity; `gitlab[-activity]`: the
-//! same from GitLab (`ExternalLink`, ADR 0031), with a merge request beside a GitHub pull request.
+//! same from GitLab (`ExternalLink`, ADR 0031), with a merge request beside a GitHub pull request;
+//! `branches`: the GitHub links plus the branches agents work on (TRK-208), one chip of each kind.
 //!
-//! Owns: `linked_issue`, `gitlab_issue`. Called from `issue_states`. Not allowed: window creation or saving.
+//! Owns: `linked_issue`, `gitlab_issue`, `worked_issue`. Called from `issue_states`. Not allowed: window creation or saving.
 use crate::app::Tracklet;
 use crate::data::display_now_ms;
 use gpui::Window;
@@ -217,5 +218,55 @@ pub(super) fn gitlab_issue(
             created_at: now - minutes * 60_000,
         }));
     }
+    t.mutate(ops, cx);
+}
+
+/// Give issue `open` the GitHub links, and the branches three people work on: one with an open
+/// pull request, one GitHub saw pushed, one only committed.
+pub(super) fn worked_issue(
+    t: &mut Tracklet,
+    open: Uuid,
+    window: &mut Window,
+    cx: &mut gpui::Context<Tracklet>,
+) {
+    linked_issue(t, open, window, cx);
+    let team = t.sync.with_core(|c| {
+        c.pool
+            .get(ModelKind::Issue, open)
+            .and_then(|r| r.id_field("team_id"))
+            .unwrap_or_default()
+    });
+    // Agents first, then people, in a stable order.
+    let mut users: Vec<(bool, String, Uuid)> = t
+        .lookup
+        .users
+        .values()
+        .map(|u| (!u.is_agent, u.name.clone(), u.id))
+        .collect();
+    users.sort();
+    let now = display_now_ms();
+    let worked = [
+        ("ada/eng-1-retry-queue", "acme/app", WORKSPACE_PUSHED),
+        ("ada/eng-1-docs", "", WORKSPACE_PUSHED),
+        ("desktop/eng-1-offline-banner", "", WORKSPACE_COMMITTED),
+    ];
+    let ops = worked
+        .into_iter()
+        .zip(users)
+        .enumerate()
+        .map(|(i, ((branch, repo, status), (_, _, user)))| {
+            op(&IssueWorkspace {
+                id: issue_workspace_id(open, user),
+                team_id: team,
+                issue_id: open,
+                user_id: user,
+                branch: branch.into(),
+                repo: repo.into(),
+                status,
+                created_at: now - 60_000,
+                updated_at: now - i as i64 * 60_000,
+            })
+        })
+        .collect();
     t.mutate(ops, cx);
 }
