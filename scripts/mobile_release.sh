@@ -8,7 +8,8 @@
 # Settings come from the environment, or from ~/.tracklet/release.env. The upload key defaults to
 # ~/.tracklet/upload.jks, alias "upload", its password in the login keychain (item
 # "tracklet-android-upload"); TRACKLET_KEYSTORE and its three more name another.
-# TRACKLET_BUILD_NUMBER replaces the build number of version.xcconfig. For CI, an App Store
+# The build number is the time of the last commit, as in CI (release.yml), so that it only grows
+# whichever machine builds; TRACKLET_BUILD_NUMBER replaces it. For CI, an App Store
 # Connect API key (TRACKLET_APPSTORE_KEY, a .p8 file, with TRACKLET_APPSTORE_KEY_ID and
 # TRACKLET_APPSTORE_ISSUER) signs iOS without an account in Xcode, and TRACKLET_IOS_UPLOAD=1
 # sends the build to TestFlight instead of writing the .ipa.
@@ -51,13 +52,18 @@ upload_key() {
 
 setting() { sed -n "s/^$1 *= *//p" "$mobile/version.xcconfig"; }
 version=$(setting MARKETING_VERSION)
-build=${TRACKLET_BUILD_NUMBER:-$(setting CURRENT_PROJECT_VERSION)}
+# The stores refuse a number they have had, or a smaller one than the last: version.xcconfig's
+# would be both after one upload from CI.
+build=${TRACKLET_BUILD_NUMBER:-$(git -C "$root" log -1 --format=%ct)}
 case $build in
 '' | *[!0-9]*)
     echo "the build number must be digits, not '$build'" >&2
     exit 1
     ;;
 esac
+# Gradle reads it from here; Xcode is given it below.
+TRACKLET_BUILD_NUMBER=$build
+export TRACKLET_BUILD_NUMBER
 
 # What is uploaded must be a commit one can come back to.
 if [ "$what" != check ] && [ -n "$(git -C "$root" status --porcelain -- apps/mobile)" ]; then
