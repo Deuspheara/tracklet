@@ -67,6 +67,10 @@ impl Tracklet {
             // Only an app that updates itself has anything to choose.
             .when(crate::services::updater::available(), |d| {
                 d.child(self.render_update_preferences(cx))
+            })
+            // Only a build that reports crashes (an official one).
+            .when(crate::services::crash_reports::available(), |d| {
+                d.child(self.render_privacy_preferences(cx))
             });
         self.render_settings_frame("Preferences", true, body.into_any_element(), cx)
     }
@@ -125,6 +129,32 @@ impl Tracklet {
             .child(card(vec![row.into_any_element()], cx))
     }
 
+    /// Crash reports: on by default in official builds; off holds at once.
+    fn render_privacy_preferences(&mut self, cx: &mut Context<Self>) -> gpui::Div {
+        let on = self.settings.prefs.sends_crash_reports();
+        let switch = toggle("pref-crash-reports", on, false, cx)
+            .accessibility_label("Send crash reports")
+            .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
+                crate::services::crash_reports::set_enabled(!on);
+                this.settings_set_pref(|p| p.crash_reports = Some(!on), cx)
+            }));
+        let control = div()
+            .relative()
+            .when(ui::probes_enabled(), |d| {
+                d.child(ui::probe("pref-crash-reports".to_string()))
+            })
+            .child(switch);
+        let row = setting_row(
+            "Send crash reports",
+            Some(CRASH_REPORTS_TEXT),
+            control.into_any_element(),
+            cx,
+        );
+        div()
+            .child(section_head("Privacy", None, cx))
+            .child(card(vec![row.into_any_element()], cx))
+    }
+
     pub(crate) fn set_global_shortcut(&mut self, on: bool, cx: &mut Context<Self>) {
         if crate::services::global_hotkey::set_enabled(on) {
             self.settings_set_pref(|p| p.global_new_issue = on, cx);
@@ -133,6 +163,17 @@ impl Tracklet {
             cx.notify();
         }
     }
+}
+
+/// The privacy line under "Send crash reports" (docs/sentry.md, "What leaves a device").
+pub(crate) const CRASH_REPORTS_TEXT: &str = "When Tracklet crashes, send a technical report to its \
+     developers: where in the code it stopped and on which macOS. Text you typed is masked, and \
+     nothing about you or your workspace is sent.";
+
+/// Whether crash reports are sent, as last chosen (read when reporting starts, and again by the
+/// crash reporter before it sends).
+pub(crate) fn crash_reports_wanted() -> bool {
+    saved_prefs().unwrap_or_default().sends_crash_reports()
 }
 
 /// Whether updates include the betas, as last chosen (read before the updater starts).

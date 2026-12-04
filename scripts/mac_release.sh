@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The Mac app other people download, and the update installed copies find (docs/mac-release.md).
 #
-#   scripts/mac_release.sh build                signed and notarized: disk image, update, feed
+#   scripts/mac_release.sh build                signed and notarized: disk image, update, feed;
+#                                               the debug information in mac-release-symbols/
 #   scripts/mac_release.sh build --unnotarized  the same without Apple's notary, to try the build;
 #                                               it cannot be published
 #   scripts/mac_release.sh publish <ssh destination> [ssh options...]
@@ -28,6 +29,8 @@ settings=${TRACKLET_RELEASE_ENV:-$HOME/.tracklet/release.env}
 [ ! -f "$settings" ] || . "$settings"
 
 out=${CARGO_TARGET_DIR:-target}/mac-release
+# Apart from $out, which `publish` copies to the server whole: only Sentry gets these.
+symbols=${CARGO_TARGET_DIR:-target}/mac-release-symbols
 plist_feed=$(sed -n '/<key>SUFeedURL<\/key>/{n;s/.*<string>\(.*\)<\/string>.*/\1/p;}' packaging/macos/Info.plist)
 [ -n "$plist_feed" ] || die "no SUFeedURL in packaging/macos/Info.plist"
 feed_url=$plist_feed
@@ -121,6 +124,16 @@ build() {
   grep -q 'flags=.*runtime' <<<"$signature_of_app" || die "the hardened runtime is off"
   "$app/Contents/MacOS/tracklet" --updater-check || die "the updater does not start"
 
+  # The debug information Sentry needs to read crash reports of this very binary (ADR 0034).
+  local dsym=${CARGO_TARGET_DIR:-target}/bundle/tracklet.dSYM binary_uuid dsym_uuid
+  binary_uuid=$(dwarfdump --uuid "$app/Contents/MacOS/tracklet" | awk '{print $2}')
+  dsym_uuid=$(dwarfdump --uuid "$dsym" | awk '{print $2}')
+  [ -n "$binary_uuid" ] && [ "$binary_uuid" = "$dsym_uuid" ] ||
+    die "the debug information ($dsym_uuid) is not the binary's ($binary_uuid)"
+  rm -rf "$symbols"
+  mkdir -p "$symbols"
+  ditto "$dsym" "$symbols/tracklet.dSYM"
+
   rm -rf "$out"
   mkdir -p "$out"
   [ -n "$notary" ] || touch "$out/UNNOTARIZED"
@@ -175,7 +188,7 @@ XML
   feed "$out/appcast-item.xml" >"$out/appcast.xml"
   xmllint --noout "$out/appcast.xml"
   (cd "$out" && shasum -a 256 "$name.dmg" "$name.zip" >SHA256SUMS.txt)
-  echo "$out: $name.dmg, $name.zip, appcast.xml${notary:+ (notarized)}"
+  echo "$out: $name.dmg, $name.zip, appcast.xml${notary:+ (notarized)}; $symbols: tracklet.dSYM ($binary_uuid)"
 }
 
 publish() {

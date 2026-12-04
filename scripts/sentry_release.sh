@@ -11,8 +11,9 @@
 #                                                  nothing without SENTRY_AUTH_TOKEN
 #   scripts/sentry_release.sh symbols <surface> <path>
 #                                                  uploads what names a build's frames: android, the
-#                                                  R8 mapping file; ios, the archive's dSYMs folder.
-#                                                  Does nothing without SENTRY_AUTH_TOKEN
+#                                                  R8 mapping file; ios, the archive's dSYMs folder;
+#                                                  desktop, the Mac app's tracklet.dSYM. Does nothing
+#                                                  without SENTRY_AUTH_TOKEN
 #
 # <surface> is server, web, desktop, ios or android. The version is the workspace's (Cargo.toml);
 # the build is TRACKLET_BUILD_NUMBER, else the time of the commit. `finalize` takes the
@@ -119,7 +120,9 @@ symbols() {
     case $1 in
         android) "$cli" upload-proguard --project "$project" --require-one "$path" ;;
         ios) "$cli" debug-files upload --project "$project" --type dsym "$path" ;;
-        *) die "symbols are for android or ios, not '$1'" ;;
+        # Waits until Sentry has read it: the release fails if it could not (ADR 0034).
+        desktop) "$cli" debug-files upload --project "$project" --type dsym --wait "$path" ;;
+        *) die "symbols are for android, ios or desktop, not '$1'" ;;
     esac
     echo "Sentry: the symbols of $(name "$1") in $project"
 }

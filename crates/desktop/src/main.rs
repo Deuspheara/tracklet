@@ -54,14 +54,12 @@ fn main() {
 #[cfg(not(target_family = "wasm"))]
 fn main() {
     let started = Instant::now();
-    // Before anything draws: CoreGraphics reads the setting once.
-    ui::turn_font_smoothing_off();
     // Decided before anything starts: only a bare run (or a harness run) reaches a window.
     let args: Vec<String> = std::env::args_os()
         .skip(1)
         .map(|a| a.to_string_lossy().into_owned())
         .collect();
-    match cli::classify(&args) {
+    let mode = match cli::classify(&args) {
         Ok(cli::Mode::Help) => return println!("{}", cli::USAGE),
         Ok(cli::Mode::Version) => return println!("tracklet {}", env!("CARGO_PKG_VERSION")),
         Ok(cli::Mode::UpdaterCheck) => match services::updater::start() {
@@ -71,12 +69,12 @@ fn main() {
                 std::process::exit(1);
             }
         },
-        Ok(cli::Mode::Gui | cli::Mode::Capture | cli::Mode::Bench) => {}
+        Ok(mode) => mode,
         Err(e) => {
             eprintln!("tracklet: {e}\n\n{}", cli::USAGE);
             std::process::exit(2);
         }
-    }
+    };
     let capture_args = capture::parse();
     let bench_out = bench::parse();
     // Finder gives an app no shell variables; the plain binary keeps reading only its environment.
@@ -84,6 +82,21 @@ fn main() {
         // SAFETY: nothing has started a thread yet.
         unsafe { services::launch_config::apply() };
     }
+    // Before the crash reports, which send over https too.
+    services::tls::use_one_provider();
+    // Crash reports (official builds only), before anything else starts: in the crash reporter
+    // process, a second copy of this binary, `start` never returns.
+    let _crash_reports = matches!(mode, cli::Mode::Gui | cli::Mode::CrashTest(_))
+        .then(|| services::crash_reports::start(screens::crash_reports_wanted))
+        .flatten();
+    if let cli::Mode::CrashTest(test) = mode
+        && let Err(e) = services::crash_reports::crash_test(test)
+    {
+        eprintln!("tracklet: {e}");
+        std::process::exit(1);
+    }
+    // Before anything draws: CoreGraphics reads the setting once.
+    ui::turn_font_smoothing_off();
     let rt = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .enable_all()
@@ -94,7 +107,6 @@ fn main() {
     // Keep the runtime alive for the lifetime of the app.
     let _rt = rt;
     let _enter = handle.enter();
-    services::tls::use_one_provider();
     let otlp = std::env::var("OTLP_ENDPOINT").ok();
     boot::init_telemetry(otlp.as_deref());
     let (opener, opens) = services::open_requests::channel();
