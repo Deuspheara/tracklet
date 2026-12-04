@@ -5,7 +5,7 @@
 import type { z } from "zod";
 import { ApiError } from "./errors";
 
-type Method = "GET" | "POST" | "PUT" | "DELETE";
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export async function core<T>(
   method: Method,

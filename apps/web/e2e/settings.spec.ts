@@ -108,6 +108,27 @@ test("a key made for a tool works over MCP and is forgotten on leaving", async (
   await expect(page.getByRole("button", { name: "Create key" })).toBeVisible();
 });
 
+test("an agent is named when its key is made and renamed later", async ({ page }) => {
+  await page.goto("/demo/settings/connect");
+  const name = unique("Home bot");
+  await page.getByLabel("Agent name").fill(name);
+  await page.getByRole("button", { name: "Create key" }).click();
+  await expect(page.getByText("Key created")).toBeVisible();
+  const agents = page.getByRole("region", { name: "Agents" });
+  const row = agents.getByRole("listitem").filter({ hasText: name });
+  await expect(row).toBeVisible();
+
+  const renamed = unique("Home control");
+  await row.getByRole("button", { name: "Rename" }).click();
+  await agents.getByLabel(`New name for ${name}`).fill(renamed);
+  await agents.getByLabel(`New name for ${name}`).press("Enter");
+  await expect(agents.getByRole("listitem").filter({ hasText: renamed })).toBeVisible();
+  await expect(agents.getByText(name, { exact: true })).toHaveCount(0);
+  // Its key is listed under the new name.
+  await page.getByRole("link", { name: "API tokens" }).click();
+  await expect(page.getByText(`Agent · ${renamed}`)).toBeVisible();
+});
+
 test("an admin sets who reaches pull requests and what bounds agents", async ({ page }) => {
   await page.goto("/demo/settings/agents");
   const rule = page.getByRole("combobox", { name: "Pull requests through agents" });
