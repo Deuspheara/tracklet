@@ -36,7 +36,9 @@ data class SignInState(
     /** Seconds until another code may be asked for. */
     val resendIn: Int = 0,
     val changingServer: Boolean = false,
-    val confirm: LinkConfirmation? = null
+    val confirm: LinkConfirmation? = null,
+    /** What happened before sign-in was shown, such as the account being deleted. */
+    val notice: String? = null
 ) {
     val canContinue: Boolean
         get() = when (step) {
@@ -72,11 +74,12 @@ class SignInViewModel(private val session: SessionRepository, private val links:
     fun start(server: String) {
         if (current.value.server.isNotEmpty()) return
         val waiting = session.pending()
+        val notice = session.farewell()
         current.update {
             if (waiting == null) {
-                it.copy(server = server)
+                it.copy(server = server, notice = notice)
             } else {
-                it.copy(server = waiting.server, email = waiting.email, step = SignInStep.Code)
+                it.copy(server = waiting.server, email = waiting.email, step = SignInStep.Code, notice = notice)
             }
         }
         askOptions()

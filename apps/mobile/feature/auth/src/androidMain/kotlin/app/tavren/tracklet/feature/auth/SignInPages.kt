@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -60,6 +61,7 @@ internal fun WelcomePage(state: SignInState, on: (SignInEvent) -> Unit) {
             Spacer(Modifier.height(Space.xxl))
             Text("Welcome to", style = Tracklet.type.body, color = Tracklet.colors.textTertiary)
             Title("Tracklet", Tracklet.type.largeTitle.copy(fontSize = 34.sp, lineHeight = 40.sp))
+            state.notice?.let { Notice(it) }
             // A link that opened the app and could not be used says so here.
             Problem(state)
         }
@@ -210,6 +212,18 @@ private fun ServerChoice(state: SignInState, on: (SignInEvent) -> Unit) {
             quiet = true
         )
     }
+}
+
+/** What happened before sign-in, such as the account being deleted. */
+@Composable
+private fun Notice(words: String) {
+    Text(
+        words,
+        style = Tracklet.type.secondary,
+        color = Tracklet.colors.textSecondary,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(top = Space.lg).semantics { liveRegion = LiveRegionMode.Polite }
+    )
 }
 
 @Composable

@@ -80,9 +80,21 @@ interface SessionRepository {
 
     suspend fun signOut()
 
+    /**
+     * The account was deleted: forget its session and everything the phone kept of it, unsent
+     * changes included. The server is not asked: it has ended the session already.
+     */
+    suspend fun forgetDeleted()
+
+    /** What the sign-in screen after a deletion says, once; null otherwise. */
+    fun farewell(): String?
+
     /** The server no longer knows this session. */
     fun expired()
 }
+
+/** Said on the sign-in screen once the account is deleted. */
+const val ACCOUNT_DELETED = "Your account was deleted. What you wrote stays in its workspaces, without your name."
 
 /** As long as the server accepts a mailed code. */
 private const val CODE_SECONDS = 15 * 60
@@ -238,13 +250,26 @@ class DefaultSessionRepository(
         store.pending = null
     }
 
+    private var parting: String? = null
+
     override suspend fun signOut() {
-        val kept = store.session
         try {
             api.signOut()
         } catch (failed: TrackletException) {
             // The phone forgets the session whether or not the server could be told.
         }
+        forgetHere()
+    }
+
+    override suspend fun forgetDeleted() {
+        parting = ACCOUNT_DELETED
+        forgetHere()
+    }
+
+    override fun farewell(): String? = parting.also { parting = null }
+
+    private suspend fun forgetHere() {
+        val kept = store.session
         expired()
         // Signing out removes what was kept here; a session that merely expired does not.
         val account = kept?.account ?: return
