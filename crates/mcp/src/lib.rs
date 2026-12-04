@@ -635,7 +635,7 @@ impl Tracklet {
 
     #[tool(
         name = "get_issue",
-        description = "Get one issue with its description and comments (markdown), relations and files."
+        description = "Get one issue with its description and comments (markdown), relations, files and code_links (the GitHub pull requests, GitLab merge requests, branches and commits linked to it, with their state)."
     )]
     async fn get_issue(&self, Parameters(p): Parameters<IssueRef>) -> Result<String, ErrorData> {
         self.call(

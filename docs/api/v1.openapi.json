@@ -2211,7 +2211,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The issue with its comments, relations, attachments and sub-issues.",
+            "description": "The issue with its comments, relations, attachments, sub-issues and `code_links`: the pull requests (GitHub) and merge requests (GitLab), branches and commits linked to it, each `{forge: github|gitlab, kind: pull_request|branch|commit, repository, number, reference, title, state: open|draft|merged|closed, url}`.",
             "content": {
               "application/json": {
                 "schema": {

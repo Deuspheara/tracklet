@@ -1,5 +1,7 @@
 //! `link_pr_to_issue`: put a pull request on an issue, as the GitHub integration would, and
-//! optionally comment on it.
+//! optionally comment on it; or a merge request of this server's GitLab, as the GitLab
+//! integration would (an `ExternalLink` row, kept up to date by its reading), with no comment:
+//! nothing is written at GitLab.
 //!
 //! Linking writes one row of ours and can be undone; a comment leaves Tracklet and cannot be
 //! undone, so a person approves it unless the workspace lets agents link without approval. The
@@ -8,7 +10,7 @@
 //! Owns: `LinkPullRequest`, `NAME`. Tables: `pinned_git_links`, `external_effects`.
 //! Not allowed: writing without the person's right to change the issue, or without the
 //! engine checking that nothing changed since the call was shown.
-use super::read::{self, Found, PullRef, auth, unavailable};
+use super::read::{self, Found, PULL_REQUEST_DOC, PullRef, auth, unavailable};
 use crate::state::AppState;
 use async_trait::async_trait;
 use connectors::{EffectKey, ProviderOp};
@@ -51,6 +53,17 @@ struct Undo {
     before: Option<Fields>,
     /// The fields written.
     after: String,
+    /// An `ExternalLink` row (GitLab), not a `GitLink`.
+    #[serde(default)]
+    external: bool,
+}
+
+fn link_model(external: bool) -> ModelKind {
+    if external {
+        ModelKind::ExternalLink
+    } else {
+        ModelKind::GitLink
+    }
 }
 
 pub(super) struct LinkPullRequest {
@@ -108,16 +121,53 @@ struct Reading {
     link: Option<Row>,
 }
 
+/// Where the integration of the request's forge keeps it: GitHub's are `GitLink` rows, GitLab's
+/// `ExternalLink` rows of their own sources, as `github::plan` writes them.
+fn source_of(ws: Uuid, found: &Found) -> Uuid {
+    let key = found.pull.number.to_string();
+    if found.named.gitlab {
+        external_source_id(ws, "gitlab", &found.repo, GIT_PULL_REQUEST, &key)
+    } else {
+        git_source_id(ws, &found.repo, GIT_PULL_REQUEST, &key)
+    }
+}
+
+fn link_id_of(external: bool, issue: Uuid, source: Uuid) -> Uuid {
+    if external {
+        external_link_id(issue, source)
+    } else {
+        git_link_id(issue, source)
+    }
+}
+
 impl Reading {
+    fn external(&self) -> bool {
+        self.found.named.gitlab
+    }
+
+    fn model(&self) -> ModelKind {
+        link_model(self.external())
+    }
+
     fn link_id(&self) -> Uuid {
-        git_link_id(self.issue.id, self.source)
+        link_id_of(self.external(), self.issue.id, self.source)
     }
 
     fn label(&self) -> String {
         format!(
-            "pull request {}#{} {THROUGH}",
-            self.found.repo, self.found.pull.number
+            "{} {} {THROUGH}",
+            self.found.named.noun(),
+            self.found.name()
         )
+    }
+
+    /// The fields of `link` as its row keeps them.
+    fn fields(&self, link: &GitLink) -> Fields {
+        let mut fields = link.to_fields();
+        if self.external() {
+            fields.insert("provider".into(), Value::Str("gitlab".into()));
+        }
+        fields
     }
 
     /// The link row as it should be; `now` for a new one. `None` for an issue without a team.
@@ -155,7 +205,7 @@ impl Reading {
             ),
             target(
                 "pull_request",
-                format!("{}#{}", self.found.repo, self.found.pull.number),
+                self.found.name(),
                 Some(pull_version(&self.found)),
             ),
         ]
@@ -168,20 +218,22 @@ impl LinkPullRequest {
             st: st.clone(),
             spec: ToolSpec {
                 name: NAME,
-                description: "Link a pull request of a connected GitHub repository to an issue. \
-                              Give `comment` only when the person asked for a comment on the pull \
-                              request: it cannot be undone, and a person may have to approve it.",
+                description: "Link a pull request of a connected GitHub repository, or a merge \
+                              request of a connected GitLab project, to an issue. Give `comment` \
+                              only when the person asked for a comment on the pull request \
+                              (GitHub only): it cannot be undone, and a person may have to \
+                              approve it.",
                 input: json!({
                     "type": "object",
                     "properties": {
                         "issue": {"type": "string", "description": "The identifier, such as ENG-12"},
                         "pull_request": {
                             "type": "string",
-                            "description": "owner/repository#number, or its address on GitHub"
+                            "description": PULL_REQUEST_DOC
                         },
                         "comment": {
                             "type": "string",
-                            "description": "A comment to post on the pull request"
+                            "description": "A comment to post on the pull request (GitHub only)"
                         }
                     },
                     "required": ["issue", "pull_request"],
@@ -216,7 +268,13 @@ impl LinkPullRequest {
         if input.comment().is_some_and(|c| c.len() > MAX_COMMENT) {
             return Err(ToolError::Invalid("the comment is too long".into()));
         }
-        let named = PullRef::parse(&input.pull_request)?;
+        let named = PullRef::named(&self.st, &input.pull_request)?;
+        if named.gitlab && input.comment().is_some() {
+            // Nothing is written at GitLab: the connection may only read.
+            return Err(ToolError::Invalid(
+                "comments are posted on GitHub pull requests only: link without `comment`".into(),
+            ));
+        }
         let (seen, identifier) = read::issue(&self.st, ctx, &input.issue).await?;
         self.allowed(ctx, seen.id).await?;
         // As stored, which is what the engine compares with.
@@ -225,17 +283,12 @@ impl LinkPullRequest {
             .await?
             .ok_or_else(|| ToolError::Invalid(format!("there is no issue {identifier}")))?;
         let found = read::pull(&self.st, ctx, &named).await?;
-        let source = git_source_id(
-            ctx.workspace,
-            &found.repo,
-            GIT_PULL_REQUEST,
-            &named.number.to_string(),
-        );
+        let source = source_of(ctx.workspace, &found);
         let link = self
             .row(
                 ctx.workspace,
-                ModelKind::GitLink,
-                git_link_id(issue.id, source),
+                link_model(named.gitlab),
+                link_id_of(named.gitlab, issue.id, source),
             )
             .await?;
         Ok(Reading {
@@ -304,6 +357,7 @@ impl LinkPullRequest {
                 link: read.link_id(),
                 before,
                 after,
+                external: read.external(),
             }));
         }
         for shown in expected.iter().filter(|t| t.kind != "pull_request") {
@@ -316,18 +370,19 @@ impl LinkPullRequest {
         let wanted = read
             .wanted(now)
             .ok_or_else(|| ToolError::Invalid("the issue has no team".into()))?;
-        let mut fields = wanted.to_fields();
+        let model = read.model();
+        let mut fields = read.fields(&wanted);
         let before = read.link.as_ref().map(|l| l.fields.clone());
         let op = match &before {
             None => Some(Op::Insert {
-                model: ModelKind::GitLink,
+                model,
                 id: wanted.id,
                 fields: fields.clone(),
             }),
             Some(old) => {
                 fields.retain(|k, v| old.get(k) != Some(v));
                 (!fields.is_empty()).then(|| Op::Update {
-                    model: ModelKind::GitLink,
+                    model,
                     id: wanted.id,
                     fields: fields.clone(),
                 })
@@ -343,7 +398,12 @@ impl LinkPullRequest {
             team_id: wanted.team_id,
             issue_id: read.issue.id,
             actor_id: ctx.on_behalf_of,
-            field: GIT_HISTORY_FIELD.into(),
+            field: if read.external() {
+                EXTERNAL_HISTORY_FIELD
+            } else {
+                GIT_HISTORY_FIELD
+            }
+            .into(),
             from_value: Some("linked".into()),
             to_value: Some(read.label()),
             created_at: now,
@@ -360,7 +420,7 @@ impl LinkPullRequest {
                 fields: Some(read.issue.fields.clone()),
             },
             Expect {
-                model: ModelKind::GitLink,
+                model,
                 id: wanted.id,
                 fields: before.clone(),
             },
@@ -385,13 +445,14 @@ impl LinkPullRequest {
         )
         .await?;
         let written = self
-            .row(ctx.workspace, ModelKind::GitLink, wanted.id)
+            .row(ctx.workspace, model, wanted.id)
             .await?
             .ok_or_else(|| unavailable("the link is not there"))?;
         Ok(Some(Undo {
             link: wanted.id,
             before,
             after: version(&written.fields),
+            external: read.external(),
         }))
     }
 
@@ -416,6 +477,11 @@ impl LinkPullRequest {
         body: &str,
         expected: &[Target],
     ) -> Result<String, ToolError> {
+        if read.external() {
+            return Err(ToolError::Invalid(
+                "comments are posted on GitHub pull requests only".into(),
+            ));
+        }
         let key = format!("call/{}", ctx.call);
         let done = sqlx::query!("SELECT receipt FROM external_effects WHERE key = $1", key)
             .fetch_optional(&self.st.pg)
@@ -488,14 +554,14 @@ impl Tool for LinkPullRequest {
         let pull = &read.found.pull;
         let linked = read.link.is_some();
         let mut summary = format!(
-            "{} pull request {}#{} “{}” ({}) to {} “{}”.",
+            "{} {} {} “{}” ({}) to {} “{}”.",
             if linked {
                 "Refresh the link of"
             } else {
                 "Link"
             },
-            read.found.repo,
-            pull.number,
+            read.found.named.noun(),
+            read.found.name(),
             pull.title,
             read::state_word(pull.state),
             read.identifier,
@@ -534,7 +600,7 @@ impl Tool for LinkPullRequest {
         Ok(Outcome {
             result: json!({
                 "linked": read.identifier,
-                "pull_request": format!("{}#{}", read.found.repo, read.found.pull.number),
+                "pull_request": read.found.name(),
                 "url": read.found.pull.url(),
                 "comment_url": comment,
             }),
@@ -546,10 +612,8 @@ impl Tool for LinkPullRequest {
     async fn undo(&self, ctx: &ActingContext, undo: &J) -> Result<(), ToolError> {
         let undo: Undo = serde_json::from_value(undo.clone())
             .map_err(|_| ToolError::Invalid("there is nothing to undo".into()))?;
-        let Some(now) = self
-            .row(ctx.workspace, ModelKind::GitLink, undo.link)
-            .await?
-        else {
+        let model = link_model(undo.external);
+        let Some(now) = self.row(ctx.workspace, model, undo.link).await? else {
             return Err(ToolError::TargetChanged("the link is gone already".into()));
         };
         let issue = now
@@ -561,11 +625,11 @@ impl Tool for LinkPullRequest {
         }
         let op = match &undo.before {
             None => Op::Delete {
-                model: ModelKind::GitLink,
+                model,
                 id: undo.link,
             },
             Some(before) => Op::Update {
-                model: ModelKind::GitLink,
+                model,
                 id: undo.link,
                 fields: before
                     .iter()
@@ -575,7 +639,7 @@ impl Tool for LinkPullRequest {
             },
         };
         let expect = vec![Expect {
-            model: ModelKind::GitLink,
+            model,
             id: undo.link,
             fields: Some(now.fields.clone()),
         }];
