@@ -950,6 +950,98 @@
           ]
         }
       }
+    },
+    {
+      "name": "mail, Slack and GitHub connection tokens",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "ml_A1b2C3d4E5f6G7h8I9j0, slk_Z9y8X7w6V5u4T3s2R1q0 and ghc_M1n2B3v4C5x6Z7l8K9j0 expired"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "[token], [token] and [token] expired"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "more provider tokens",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "gho_aB3dE5fG7hJ9kL1mN3pQ5, xoxb-1234567890-abcdefgh and sntrys_eyJpYXQiOjE3MDAwMDAwMDB9abc refused"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "[token], [token] and [token] refused"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "several name=value secrets",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "refused token=abc, secret=s3, key=k1; code=481927 signature=deadbeef"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "refused token=[token], secret=[token], key=[token]; code=[token] signature=[token]"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "base64 with - and _",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "nonce aGVsbG8td29ybGQ_Zm9vYmFy-YmF6cXV4MTIzNDU2 used"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "nonce [secret] used"
+            }
+          ]
+        }
+      }
     }
   ]
 }
