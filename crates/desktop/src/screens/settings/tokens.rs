@@ -1,4 +1,5 @@
-//! API tokens settings page with the create-token and secret dialogs.
+//! API tokens settings page with the create-token and secret dialogs. An agent token's row names
+//! the agent it acts as, and an admin renames the agent from it (`agent_rename`).
 //!
 //! Owns: `tokens_page`, `open_token_dialog`, `token_dialog`, `token_create`, `secret_dialog`.
 //! Entry points: `tokens_page`.
@@ -18,6 +19,17 @@ fn last_used(at: Option<i64>) -> String {
         "now" => "Just now".into(),
         a => format!("{a} ago"),
     }
+}
+
+/// Who a token acts as: a personal token's person, or an agent token's agent by its name now
+/// (a key keeps the name it was made with, and the agent may have been renamed since).
+fn acts_as(tk: &ApiTokenInfo) -> Option<&str> {
+    let who = if tk.agent {
+        tk.agent_name.as_deref()?
+    } else {
+        tk.owner.as_str()
+    };
+    (!who.is_empty()).then_some(who)
 }
 
 impl Tracklet {
@@ -67,7 +79,7 @@ impl Tracklet {
             .items
             .iter()
             .enumerate()
-            .map(|(i, tk)| self.render_token_row(i, tk, cx))
+            .map(|(i, tk)| self.render_token_row(i, tk, admin, cx))
             .collect();
         let status = self.render_remote_status(&list, "tokens", SettingsPage::Tokens, cx);
         let table = if rows.is_empty() {
@@ -107,8 +119,15 @@ impl Tracklet {
         )
     }
 
-    /// One token: name and owner, type, scopes, dates and the revoke button.
-    fn render_token_row(&self, i: usize, tk: &ApiTokenInfo, cx: &mut Context<Self>) -> AnyElement {
+    /// One token: name and who it acts as, type, scopes, dates, and the rename (agents, for
+    /// admins) and revoke buttons.
+    fn render_token_row(
+        &self,
+        i: usize,
+        tk: &ApiTokenInfo,
+        admin: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let t = theme(cx);
         let group: SharedString = format!("trow-{i}").into();
         let cell = |w: f32, text: String| {
@@ -128,12 +147,11 @@ impl Tracklet {
             name: tk.name.clone(),
             agent: tk.agent,
         };
-        let name = div()
+        let words = div()
             .flex_1()
             .min_w_0()
             .flex()
             .flex_col()
-            .pr(px(8.))
             .child(
                 div()
                     .min_w_0()
@@ -143,12 +161,50 @@ impl Tracklet {
                     .font_weight(FontWeight(500.))
                     .child(tk.name.clone()),
             )
-            .children((!tk.agent && !tk.owner.is_empty()).then(|| {
+            .children(acts_as(tk).map(|who| {
                 div()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
                     .text_size(t.text.small)
                     .text_color(t.colors.text_tertiary)
-                    .child(format!("Acts as {}", tk.owner))
+                    .child(format!("Acts as {who}"))
             }));
+        let renamed = tk.clone();
+        let rename = (admin && tk.agent_id.is_some()).then(|| {
+            div()
+                .id(("agent-rename", i))
+                .pressable("Rename agent")
+                .size(px(24.))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded_full()
+                .cursor_pointer()
+                .opacity(0.)
+                .group_hover(group.clone(), |s| s.opacity(1.))
+                .hover_bg(t.colors.control_active, t.radii.pill)
+                .focusable()
+                .focus_visible(|s| s.border_1().border_color(t.colors.border_focus).opacity(1.))
+                .tooltip_with_shortcut("Rename agent", None)
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.open_agent_rename(&renamed, window, cx)
+                }))
+                .when(ui::probes_enabled(), |d| {
+                    d.child(ui::probe(format!("agent-rename-{i}")))
+                })
+                .child(icon("pencil", 14., t.colors.text_secondary))
+        });
+        let name = div()
+            .flex_1()
+            .min_w_0()
+            .flex()
+            .items_center()
+            .gap(px(4.))
+            .pr(px(8.))
+            .child(words)
+            .children(rename);
         let revoke = div()
             .id(("token-revoke", i))
             .pressable("Revoke token")

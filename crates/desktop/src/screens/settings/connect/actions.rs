@@ -1,7 +1,8 @@
 //! What the "Connect agents" page does: choose, make a key, copy the setup, open the tool.
 //!
-//! Owns: `choose_connect_client`, `choose_connect_access`, `create_connect_key`,
-//! `copy_connect_setup`, `open_connect_link`, `connect_url`, `connect_as_agent`.
+//! Owns: `choose_connect_client`, `choose_connect_access`, `fill_connect_name`,
+//! `create_connect_key`, `copy_connect_setup`, `open_connect_link`, `connect_url`,
+//! `connect_as_agent`, `name_problem`.
 //! Depends on: `state`, `data::mcp_setup`, `services::api_client`.
 use super::super::*;
 use super::ConnectKey;
@@ -19,14 +20,59 @@ fn free_name(base: &str, taken: &[&str]) -> String {
         .unwrap_or_else(|| base.into())
 }
 
+/// The longest name the server takes for an agent or a key, in characters.
+pub(crate) const NAME_MAX: usize = 60;
+
+/// Why `name` (already trimmed) cannot be an agent's name, if it cannot.
+pub(crate) fn name_problem(name: &str) -> Option<&'static str> {
+    if name.is_empty() {
+        Some("Give it a name.")
+    } else if name.chars().count() > NAME_MAX {
+        Some("A name is at most 60 characters.")
+    } else {
+        None
+    }
+}
+
 impl Tracklet {
     /// The client the page calls the server with.
     fn connect_api(&self) -> ApiClient {
-        #[cfg(test)]
-        if let Some(api) = &self.settings.connect.api {
-            return api.clone();
-        }
         self.settings_api()
+    }
+
+    /// The name typed for the next key, trimmed.
+    pub(crate) fn connect_name(&self, cx: &App) -> String {
+        let input = self.settings.connect_name.input.read(cx);
+        input.text().trim().to_string()
+    }
+
+    /// Suggest a name for the next key: the tool's, numbered past those taken, or none for
+    /// another tool. A name the person typed stays unless `fresh`.
+    pub(crate) fn fill_connect_name(&mut self, fresh: bool, cx: &mut Context<Self>) {
+        let typed = self.connect_name(cx);
+        let c = &self.settings.connect;
+        if !fresh && !typed.is_empty() && typed != c.suggested {
+            return;
+        }
+        let mut taken: Vec<&str> = self
+            .lookup
+            .users
+            .values()
+            .map(|u| u.name.as_str())
+            .collect();
+        taken.extend(self.settings.tokens.items.iter().map(|t| t.name.as_str()));
+        // The one made a moment ago may not have arrived by sync yet.
+        taken.extend(c.key.iter().map(|k| k.name.as_str()));
+        let name = c
+            .client
+            .key_name()
+            .map(|base| free_name(base, &taken))
+            .unwrap_or_default();
+        self.settings
+            .connect_name
+            .input
+            .update(cx, |i, cx| i.set_text(&name, cx));
+        self.settings.connect.suggested = name;
     }
 
     /// The MCP address for the access chosen.
@@ -41,6 +87,7 @@ impl Tracklet {
 
     pub(crate) fn choose_connect_client(&mut self, client: McpClient, cx: &mut Context<Self>) {
         self.settings.connect.client = client;
+        self.fill_connect_name(false, cx);
         cx.notify();
     }
 
@@ -66,13 +113,12 @@ impl Tracklet {
             return;
         }
         let agent = self.connect_as_agent();
-        let base = self.settings.connect.client.key_name();
-        let users = &self.lookup.users;
-        let mut taken: Vec<&str> = users.values().map(|u| u.name.as_str()).collect();
-        taken.extend(self.settings.tokens.items.iter().map(|t| t.name.as_str()));
-        // The one made a moment ago may not have arrived by sync yet.
-        taken.extend(self.settings.connect.key.iter().map(|k| k.name.as_str()));
-        let name = free_name(base, &taken);
+        let name = self.connect_name(cx);
+        if let Some(problem) = name_problem(&name) {
+            self.settings.connect.error = Some(problem.into());
+            cx.notify();
+            return;
+        }
         let scopes = if self.settings.connect.read_only {
             "read"
         } else {
@@ -104,10 +150,12 @@ impl Tracklet {
                 match res {
                     Ok(new) if !new.token.is_empty() => {
                         c.key = Some(ConnectKey {
-                            name,
+                            name: new.name.unwrap_or(name),
                             secret: new.token,
                             agent,
                         });
+                        // Another key gets a name of its own.
+                        t.fill_connect_name(true, cx);
                     }
                     Ok(_) => c.error = Some("The server sent no key.".into()),
                     Err(e) => c.error = Some(e),
@@ -150,7 +198,7 @@ impl Tracklet {
     }
 
     /// `--route settings-connect --state <tool>|connect-key|connect-me|connect-error`.
-    pub(crate) fn connect_capture(&mut self, state: Option<&str>) {
+    pub(crate) fn connect_capture(&mut self, state: Option<&str>, cx: &mut Context<Self>) {
         let c = &mut self.settings.connect;
         let key = || ConnectKey {
             name: "Claude Code".into(),
@@ -170,16 +218,25 @@ impl Tracklet {
             Some("connect-error") => c.error = Some("cannot reach the server".into()),
             _ => {}
         }
+        self.fill_connect_name(true, cx);
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::free_name;
+    use super::{free_name, name_problem};
 
     #[test]
     fn a_second_key_of_a_tool_gets_a_number() {
         assert_eq!(free_name("Codex", &["Ada"]), "Codex");
         assert_eq!(free_name("Codex", &["codex", "Codex 2"]), "Codex 3");
+    }
+
+    #[test]
+    fn a_name_is_one_to_sixty_characters() {
+        assert!(name_problem("").is_some());
+        assert_eq!(name_problem("HomeControl App"), None);
+        assert_eq!(name_problem(&"é".repeat(60)), None);
+        assert!(name_problem(&"a".repeat(61)).is_some());
     }
 }

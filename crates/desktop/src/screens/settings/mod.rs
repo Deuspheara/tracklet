@@ -14,6 +14,7 @@ use web_time::Instant;
 
 mod actions;
 mod agent_actions;
+mod agent_rename;
 mod agents;
 mod capture;
 mod connect;

@@ -21,6 +21,8 @@ pub struct ApiClient {
 #[derive(Clone, Debug)]
 pub struct NewToken {
     pub token: String,
+    /// The name the server kept (trimmed), when it says.
+    pub name: Option<String>,
     #[allow(dead_code)]
     pub agent_id: Option<Uuid>,
 }
@@ -138,6 +140,7 @@ impl ApiClient {
                 .await?;
             Ok(NewToken {
                 token: j["token"].as_str().unwrap_or_default().to_string(),
+                name: j["name"].as_str().map(str::to_string),
                 agent_id: None,
             })
         }
@@ -162,6 +165,7 @@ impl ApiClient {
                 .await?;
             Ok(NewToken {
                 token: j["token"].as_str().unwrap_or_default().to_string(),
+                name: j["name"].as_str().map(str::to_string),
                 agent_id: j["agent_id"].as_str().and_then(|s| s.parse().ok()),
             })
         }

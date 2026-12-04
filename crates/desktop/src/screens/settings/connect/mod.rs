@@ -9,6 +9,7 @@ use crate::data::{KEY_PLACEHOLDER, McpClient, install_link, snippet};
 use gpui::Div;
 
 mod actions;
+pub(crate) use actions::name_problem;
 mod state;
 
 pub use state::{ConnectKey, ConnectSettings};
@@ -57,7 +58,40 @@ impl Tracklet {
         self.render_settings_frame("Connect agents", true, body.into_any_element(), cx)
     }
 
-    /// Who the key acts as, what it may do, and the button that makes it.
+    /// The name of the next key: its agent's name in comments, history and delegations.
+    fn render_connect_name(&self, as_me: bool, cx: &mut Context<Self>) -> AnyElement {
+        let desc = if as_me {
+            "What the key is called in your list of keys."
+        } else {
+            "How it shows in comments, history and when you delegate. You can rename it later \
+             under API tokens."
+        };
+        let field = &self.settings.connect_name;
+        let input = text_field(
+            "connect-name",
+            field.focused,
+            &field.input,
+            None,
+            None,
+            FieldState::default(),
+            None,
+            cx,
+        );
+        let input = probed(input, "connect-name");
+        // On a phone the field takes a line of its own under the words.
+        if self.nav.phone() {
+            let none = div().into_any_element();
+            div()
+                .child(setting_row("Name", Some(desc), none, cx))
+                .child(div().px(px(12.)).pb(px(10.)).child(input))
+                .into_any_element()
+        } else {
+            let input = div().w(px(240.)).child(input).into_any_element();
+            setting_row("Name", Some(desc), input, cx).into_any_element()
+        }
+    }
+
+    /// Who the key acts as, what it may do, its name, and the button that makes it.
     fn render_connect_key(&self, cx: &mut Context<Self>) -> Div {
         let c = &self.settings.connect;
         let admin = self.settings_my_role() >= ROLE_ADMIN;
@@ -96,7 +130,8 @@ impl Tracklet {
         } else {
             BtnKind::Primary
         };
-        let make = button("connect-create", make_label, kind, busy, cx)
+        let unnamed = self.connect_name(cx).is_empty();
+        let make = button("connect-create", make_label, kind, busy || unnamed, cx)
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.create_connect_key(cx)));
         let (title, desc) = match &c.key {
             Some(k) => (
@@ -137,6 +172,7 @@ impl Tracklet {
                 cx,
             )
             .into_any_element(),
+            self.render_connect_name(as_me, cx),
             key_row,
         ];
         div()
