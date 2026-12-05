@@ -50,7 +50,7 @@ src/
 
 Features, one folder each: `activity`, `archive`, `auth`, `commands`, `cycles`, `dashboards`,
 `documents`, `drafts`, `editor`, `favorites`, `files`, `help`, `import`, `inbox`, `initiatives`,
-`insights`, `issue-commands`, `issue-detail`, `issues`, `labels`, `palette`, `peek`, `presence`,
+`insights`, `issue-commands`, `issue-detail`, `issues`, `labels`, `link-previews`, `palette`, `peek`, `presence`,
 `projects`, `pulse`, `recurring`, `search`, `session`, `settings`, `shell`, `theme`, `triage`,
 `undo`, `updates`, `views`, `workspace`.
 

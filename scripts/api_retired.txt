@@ -1,0 +1,7 @@
+# Deliberate changes that scripts/api_compat.py would call breaking (ADR 0024). One finding per
+# line, as it prints them; "docs/api/v1.openapi.json: " before a finding of the public API.
+
+# TRK-233: the link-preview `url` was always read from the query string (TRK-183, #68); only the
+# description wrongly said path, so no caller could have sent it there. Corrected, not retired.
+GET /api/web/workspaces/{ws}/link-preview path parameter url: removed
+GET /api/web/workspaces/{ws}/link-preview query parameter url: new and required

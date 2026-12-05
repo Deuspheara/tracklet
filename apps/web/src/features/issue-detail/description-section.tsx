@@ -5,6 +5,7 @@ import { saveDescriptionMutation } from "@/api/generated/@tanstack/react-query.g
 import type { RichTextEditorProps } from "@/features/editor/rich-text-editor";
 import { SavedText } from "@/features/editor/saved-text";
 import type { Save } from "@/features/editor/use-saved-text";
+import { LinkPreviews } from "@/features/link-previews/link-preview-card";
 import { useWorkspace } from "@/features/workspace/context";
 import { invalidate } from "@/features/workspace/live";
 
@@ -47,6 +48,7 @@ export function DescriptionSection({
         className="min-h-16"
         onFiles={onFiles}
       />
+      <LinkPreviews lines={description.lines} />
     </section>
   );
 }
