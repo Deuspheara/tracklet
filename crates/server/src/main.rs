@@ -5,7 +5,7 @@
 //! build serves, used by `deploy/test/drill.py`), `--openapi` (the web API's description),
 //! `--record-types` (its row types), `--openapi-v1` (the public API's description),
 //! `--repair-integrity` (`repair`),
-//! `--adopt-workspace`, `--agent-token`, `--erase-account`, `--restart-syncs`, `--oauth-client`
+//! `--adopt-workspace`, `--agent-token`, `--erase-account`, `--erase-workspace`, `--restart-syncs`, `--oauth-client`
 //! and `--oauth-clients` (`operator`), `--send-test-error` (check `SENTRY_DSN`).
 //!
 //! Error reports (`SENTRY_DSN`, ADR 0033) start before the async runtime, as Sentry asks.
@@ -131,6 +131,7 @@ async fn run(reports: bool) -> anyhow::Result<()> {
             server::operator::FORMAT,
             server::operator::IMPORT,
             server::operator::ERASE,
+            server::operator::ERASE_WORKSPACE,
             server::operator::REVIEW,
             server::operator::RESTART_SYNCS,
             server::operator::OAUTH_CLIENT,

@@ -372,7 +372,7 @@ async fn only_a_persons_session_with_a_fresh_code_deletes(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
-async fn an_only_owner_hands_over_first_and_a_lone_workspace_waits(pool: PgPool) {
+async fn an_only_owner_hands_over_first_and_a_lone_workspace_goes_with_them(pool: PgPool) {
     let (srv, mail) = server(pool.clone(), |_| {}).await;
     let ada = phone(&srv, &mail, "ada@delete.test", "Ada's phone").await;
     let (ws, team) = workspace(&srv, &ada, "owned").await;
@@ -436,7 +436,7 @@ async fn an_only_owner_hands_over_first_and_a_lone_workspace_waits(pool: PgPool)
         .collect();
     assert_eq!(owners, [alan_id]);
 
-    // Alan's own workspace has nobody else: it would go with him, which waits on TRK-195.
+    // Alan's own workspace has nobody else: it goes with him, once he ticks it (TRK-195).
     let (solo, _) = workspace(&srv, &alan, "solo").await;
     let (_, preview) = app(&srv, Method::GET, "/account/deletion", Some(&alan), None).await;
     let outcome_of = |slug: &str| {
@@ -451,16 +451,24 @@ async fn an_only_owner_hands_over_first_and_a_lone_workspace_waits(pool: PgPool)
     assert_eq!(outcome_of("solo"), "deleted_with_you");
     // Ada's account is gone, so he alone remains in "owned" too.
     assert_eq!(outcome_of("owned"), "deleted_with_you");
-    assert_eq!(preview["workspace_deletion_supported"], false);
+    assert_eq!(preview["workspace_deletion_supported"], true);
     let code = ask_code(&srv, &mail, &alan).await;
     let (status, refused) = delete(&srv, &alan, &code, &[&solo]).await;
     assert_eq!(status, 409);
     assert_eq!(refused["reason"], "preview_changed");
-    let (status, refused) = delete(&srv, &alan, &code, &[&solo, &ws]).await;
-    assert_eq!(status, 409);
-    assert_eq!(refused["reason"], "workspace_deletion_unsupported");
+    let (status, done) = delete(&srv, &alan, &code, &[&solo, &ws]).await;
+    assert_eq!(status, 200, "{done}");
     let (status, _) = app(&srv, Method::GET, "/session", Some(&alan), None).await;
-    assert_eq!(status, 200);
+    assert_eq!(status, 401);
+    for gone in [&solo, &ws] {
+        let left: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM entities WHERE workspace_id = $1::uuid")
+                .bind(gone)
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!(left, 0);
+    }
 }
 
 #[sqlx::test(migrations = "../../migrations")]

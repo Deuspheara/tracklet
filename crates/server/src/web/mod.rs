@@ -79,6 +79,11 @@ impl WebState {
         self.cache.usage()
     }
 
+    /// Drop this replica's copy of `ws`: it is being deleted.
+    pub fn forget(&self, ws: uuid::Uuid) {
+        self.cache.forget(ws);
+    }
+
     /// End the open event streams, which would otherwise hold up a graceful shutdown.
     pub fn close_streams(&self) {
         self.closing.close();

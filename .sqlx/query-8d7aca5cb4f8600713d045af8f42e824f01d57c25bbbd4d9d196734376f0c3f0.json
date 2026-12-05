@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT w.workspace_id AS \"id!\", w.slug AS \"slug!\", w.name AS \"name!\",\n                  (SELECT count(*) FROM workspace_members o JOIN accounts a ON a.id = o.account_id\n                   WHERE o.workspace_id = w.workspace_id AND a.kind = 0 AND a.id <> $1) AS \"others!\"\n           FROM workspaces_index w\n           JOIN workspace_members m ON m.workspace_id = w.workspace_id\n           WHERE m.account_id = $1 ORDER BY w.slug",
+  "query": "SELECT w.workspace_id AS \"id!\", w.slug AS \"slug!\", w.name AS \"name!\",\n                  w.deleting_at IS NOT NULL AS \"deleting!\",\n                  (SELECT count(*) FROM workspace_members o JOIN accounts a ON a.id = o.account_id\n                   WHERE o.workspace_id = w.workspace_id AND a.kind = 0 AND a.id <> $1) AS \"others!\"\n           FROM workspaces_index w\n           JOIN workspace_members m ON m.workspace_id = w.workspace_id\n           WHERE m.account_id = $1 ORDER BY w.slug",
   "describe": {
     "columns": [
       {
@@ -38,6 +38,12 @@
       },
       {
         "ordinal": 3,
+        "name": "deleting!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
         "name": "others!",
         "type_info": "Int8",
         "origin": "Expression"
@@ -52,8 +58,9 @@
       false,
       false,
       false,
+      null,
       null
     ]
   },
-  "hash": "8f52bbe294b4e5c2062ff64e8628ee0d6a8cd3d37343a0b31b4bbb4e95776083"
+  "hash": "8d7aca5cb4f8600713d045af8f42e824f01d57c25bbbd4d9d196734376f0c3f0"
 }

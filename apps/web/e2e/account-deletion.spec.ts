@@ -67,7 +67,9 @@ test("a member deletes their account with the mailed code and is signed out", as
   await guest.close();
 });
 
-test("a workspace of one, or without another owner, stops the deletion", async ({ browser }) => {
+test("a workspace of one is ticked to go, and one without another owner stops the deletion", async ({
+  browser,
+}) => {
   const owner = await newcomer(browser, "Owner");
   const slug = unique("solo").replaceAll(" ", "-").toLowerCase().slice(0, 30);
   const made = await send(owner.page, "POST", "/core/workspaces", {
@@ -80,10 +82,12 @@ test("a workspace of one, or without another owner, stops the deletion", async (
   await toDeletion(owner.page, slug);
   const fate = owner.page.getByRole("region", { name: "Your workspaces" });
   await expect(fate.getByText(/only member: it is deleted with your account/)).toBeVisible();
-  await expect(owner.page.getByRole("status")).toContainText(
-    "cannot be deleted with your account yet",
-  );
+  // It goes with the account (TRK-195), once it is ticked.
+  await expect(owner.page.getByRole("status")).toContainText("Tick each workspace");
   await expect(owner.page.getByRole("button", { name: "Send code" })).toBeDisabled();
+  await fate.getByRole("checkbox", { name: "Delete Solo with my account" }).check();
+  await expect(owner.page.getByRole("status")).toHaveCount(0);
+  await expect(owner.page.getByRole("button", { name: "Send code" })).toBeEnabled();
 
   // Someone joins: now another owner is needed first.
   const other = await newcomer(browser, "Joining");

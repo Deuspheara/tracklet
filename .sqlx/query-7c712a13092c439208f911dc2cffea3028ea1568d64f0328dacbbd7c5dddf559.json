@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE workspaces_index SET deleting_at = coalesce(deleting_at, now()) WHERE workspace_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7c712a13092c439208f911dc2cffea3028ea1568d64f0328dacbbd7c5dddf559"
+}

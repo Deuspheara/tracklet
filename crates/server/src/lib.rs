@@ -20,6 +20,7 @@ pub mod billing;
 pub mod change_origins;
 pub mod config;
 pub mod erase;
+pub mod erase_workspace;
 pub mod error;
 pub mod github;
 pub mod hub;
