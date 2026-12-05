@@ -141,15 +141,17 @@ TOKEN_VAULT_KEYS_FILE=/run/tracklet-secrets/vault.keys
 One Sentry integration per server, its token kept in the token vault. People in Sentry create a
 Tracklet issue from a Sentry issue, or link one, in the teams that chose that Sentry project; done
 in Tracklet resolves the Sentry issue, and an issue made from Sentry follows Sentry when it is
-resolved or reopened. (Tracklet's own error reports, `SENTRY_DSN` and `SENTRY_ENVIRONMENT`, are
+resolved or reopened. An issue alert rule can file the issue by itself, with the action
+**Create a Tracklet issue** (one Tracklet issue per Sentry issue). (Tracklet's own error reports, `SENTRY_DSN` and `SENTRY_ENVIRONMENT`, are
 another matter: `docs/sentry.md`.)
 
 1. In Sentry: Settings, Developer Settings, **Create New Integration**, **Public Integration** (it
    stays unpublished: your organisation can install it).
    - Redirect URL: `https://<domain>/api/web/integrations/sentry/callback`; **Verify Install** on.
-   - Webhook URL: `https://<domain>/webhooks/connectors/sentry`; **Alert Rule Action** off.
-   - Permissions: Project **Read**, Issue & Event **Read & Write**, Organization **Read**;
-     webhooks: **issue**.
+   - Webhook URL: `https://<domain>/webhooks/connectors/sentry`; **Alert Rule Action** on.
+   - Permissions: Project **Read**, Issue & Event **Read & Write**, Organization **Read**,
+     Alerts **Read**; webhooks: **issue**. (Changing permissions later asks each organisation's
+     owner to accept them on its installation.)
    - Schema: the contents of `deploy/sentry/schema.json`.
 2. From the integration's page, in `.env`, then `./ctl.sh upgrade`:
 ```sh
@@ -162,6 +164,10 @@ TOKEN_VAULT_KEYS_FILE=/run/tracklet-secrets/vault.keys
 ```
 3. In Tracklet's web app: Settings, Connections, Sentry, **Connect an account** (an admin; start
    here, not from Sentry), then choose each team's Sentry projects: none is reachable before.
+4. To file issues from alerts: in a Sentry project, an issue alert rule with the action
+   **Create a Tracklet issue**, a team key (`ENG`) and optionally labels and a priority. The team
+   must have chosen that project. An alert that cannot be filed is kept as a dead letter of the
+   connection, with its reason.
 
 ## The token vault
 Tokens that connectors keep (GitLab's, Slack's, Sentry's) are sealed with AES-256-GCM under the vault's own keys,
