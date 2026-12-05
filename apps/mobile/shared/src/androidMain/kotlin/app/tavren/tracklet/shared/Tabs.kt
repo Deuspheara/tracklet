@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
+import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
@@ -247,6 +248,9 @@ private val single = SinglePaneSceneStrategy<NavKey>()
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 internal fun <T : Any> splitScenes(): SceneStrategy<T> = rememberListDetailSceneStrategy(
+    // Back takes off one page, as the header's arrow does. By default it would take off every page
+    // that leaves the panes as they are, and with the detail's placeholder that is all of them.
+    backNavigationBehavior = BackNavigationBehavior.PopLatest,
     directive = remember {
         PaneScaffoldDirective(
             maxHorizontalPartitions = 2,
