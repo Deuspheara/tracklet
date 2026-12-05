@@ -364,7 +364,7 @@ fn optimistic_update_then_rollback_on_rejection(cx: &mut TestAppContext) {
     view.update(vcx, |t, cx| t.on_data(cx));
     assert_eq!(prio(&fx), Some(0), "rolled back");
     let toasts = view.read_with(vcx, |t, _| t.toasts.len());
-    assert!(toasts >= 1 || !fx.sync.drain_toasts().is_empty() || true);
+    assert_eq!(toasts, 1, "the rejection is told once");
 }
 
 /// UI-thread work at 10k issues: a keystroke (coalesced title edit + incremental query update) and a

@@ -167,10 +167,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      # The runner's package lists are usually fresh enough: they are read again only when not.
       - name: system libraries of the window toolkit
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -qy --no-install-recommends libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev libvulkan-dev libasound2-dev libssl-dev pkg-config cmake clang llvm libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
+          packages="libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev libvulkan-dev libasound2-dev libssl-dev pkg-config cmake clang llvm libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev"
+          # shellcheck disable=SC2086 # a list of packages
+          sudo apt-get install -qy --no-install-recommends $packages || {
+            sudo apt-get update -q
+            sudo apt-get install -qy --no-install-recommends $packages
+          }
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -185,7 +190,7 @@ jobs:
         run: cargo clippy -p ui -p desktop -p store_web -p store_sqlite --all-targets -- -D warnings
       - name: tests, part ${{ matrix.shard }} of 3
         run: |
-          scripts/test_parallel.py --shard ${{ matrix.shard }}/3 --timed skip --no-doc \
+          scripts/test_parallel.py --shard ${{ matrix.shard }}/3 --jobs 4 --timed skip --no-doc \
             --times "$RUNNER_TEMP/test-times.tsv" -p ui -p desktop -p store_web -p store_sqlite --lib --bins
       - name: the browser build type-checks
         if: matrix.shard == 1

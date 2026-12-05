@@ -97,14 +97,12 @@ fn audit(cx: &mut TestAppContext, route: &str, state: &str, (w, h): (f32, f32)) 
     out
 }
 
-#[gpui::test]
-fn main_routes_have_no_overlap_or_overflow_at_supported_sizes(cx: &mut TestAppContext) {
+/// Every main route at one window size; one test per size, so the sizes run side by side.
+fn main_routes_fit(cx: &mut TestAppContext, sz: (f32, f32)) {
     let mut failures = vec![];
     for (route, state, _) in CASES {
-        for sz in SIZES {
-            for d in audit(cx, route, state, sz) {
-                failures.push(format!("{route}:{state} @{}x{}: {d}", sz.0, sz.1));
-            }
+        for d in audit(cx, route, state, sz) {
+            failures.push(format!("{route}:{state} @{}x{}: {d}", sz.0, sz.1));
         }
     }
     assert!(
@@ -112,6 +110,21 @@ fn main_routes_have_no_overlap_or_overflow_at_supported_sizes(cx: &mut TestAppCo
         "layout defects:\n{}",
         failures.join("\n")
     );
+}
+
+#[gpui::test]
+fn main_routes_have_no_overlap_or_overflow_at_1440x900(cx: &mut TestAppContext) {
+    main_routes_fit(cx, SIZES[0]);
+}
+
+#[gpui::test]
+fn main_routes_have_no_overlap_or_overflow_at_1100x700(cx: &mut TestAppContext) {
+    main_routes_fit(cx, SIZES[1]);
+}
+
+#[gpui::test]
+fn main_routes_have_no_overlap_or_overflow_at_960x600(cx: &mut TestAppContext) {
+    main_routes_fit(cx, SIZES[2]);
 }
 
 #[gpui::test]

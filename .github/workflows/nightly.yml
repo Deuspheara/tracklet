@@ -1,0 +1,90 @@
+# What left the pull-request checks to keep them fast (TRK-212), every night on main: slow or
+# time-dependent tests, and the ones that need a Mac. A failure opens a bug (one issue, labelled
+# `nightly`, commented on again while it stays open). A change to this file runs it on its pull
+# request, without the bug.
+name: nightly
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/nightly.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  RUST_TOOLCHAIN: "1.100.0"
+jobs:
+  # The desktop tests that assert how long something takes (TIMED in scripts/test_parallel.py),
+  # one at a time.
+  desktop-timed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: system libraries of the window toolkit
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev libvulkan-dev libasound2-dev libssl-dev pkg-config cmake clang llvm libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      # ci.yml's desktop cache, read only.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: desktop
+          save-if: false
+      - name: the timed tests
+        run: scripts/test_parallel.py --timed only -p ui -p desktop -p store_web -p store_sqlite --lib --bins
+
+  # tests/snapshot.rs and tests/crash_reports.rs drive the real Mac app.
+  desktop-mac:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with: { xcode-version: latest-stable }
+      - name: the Metal compiler
+        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: desktop-mac
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: the Mac app's snapshots and crash reports
+        run: cargo test -p desktop --test snapshot --test crash_reports
+
+  bug:
+    needs: [desktop-timed, desktop-mac]
+    if: failure() && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: open a bug, or add to the open one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          failed=$(jq -r 'to_entries[] | select(.value.result == "failure") | "- " + .key' <<<"$RESULTS")
+          body=$(printf 'The nightly run failed on %s (%s).\n\n%s\n\n%s\n' "$(date -u +%F)" "${GITHUB_SHA:0:7}" "$failed" "$RUN")
+          gh label create nightly --color B60205 --description "Found by the nightly workflow" 2>/dev/null || true
+          open=$(gh issue list --label nightly --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "Nightly checks failed" --label bug --label nightly --body "$body"
+          fi
