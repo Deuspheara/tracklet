@@ -331,9 +331,10 @@ async fn callback(
         }
         (_, keys) => keys.clone(),
     };
-    // One Slack workspace per Tracklet workspace: channels and people are kept per connection,
-    // and a second would leave half of them to the wrong token (ADR 0032).
-    if provider == Provider::Slack.name() {
+    // One Slack workspace (or Microsoft tenant) per Tracklet workspace: channels and people are
+    // kept per connection, and a second would leave half of them to the wrong token (ADR 0032,
+    // ADR 0035).
+    if provider == Provider::Slack.name() || provider == Provider::Teams.name() {
         let other: Option<String> = sqlx::query_scalar(
             "SELECT external_id FROM connections
              WHERE workspace_id = $1 AND provider = $2 AND external_id <> $3 LIMIT 1",
@@ -344,7 +345,11 @@ async fn callback(
         .fetch_optional(&st.pg)
         .await?;
         if other.is_some() {
-            let say = "another Slack workspace is connected: disconnect it first";
+            let say = if provider == Provider::Teams.name() {
+                "another Microsoft organisation is connected: disconnect it first"
+            } else {
+                "another Slack workspace is connected: disconnect it first"
+            };
             return Ok(settings(&st, entry, &slug, "problem", say));
         }
     }

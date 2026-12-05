@@ -6,13 +6,13 @@
 //! (`crate::vault`, ADR 0031).
 //!
 //! Owns: `Integrations`, `Entry`, `Applier`, `release`, `routes`, `webhook_routes`, `admin_routes`,
-//! `browser_routes`, `SyncTimes`. Tables: `connections`, `connection_streams`, `connect_states`,
+//! `browser_routes`, `deliver_chat`, `SyncTimes`. Tables: `connections`, `connection_streams`, `connect_states`,
 //! `connector_events`, `workflow_outbox`, `sync_dead_letters`, `service_heartbeats`,
 //! `operator_alerts`, `team_resources`, `connector_tokens` (through `vault`).
 //! Parts: `contract` (what server and worker agree on), `connect` (settings and the connect
 //! flow), `listing` (the list of connectors), `resources` (each team's choice), `webhook`,
 //! `outbox` (to Temporal), `sync` (applying), `schedule` (how often), `alerts` (telling the
-//! operator).
+//! operator), `slack` and `sentry` (ADR 0032), `teams` (ADR 0035).
 //! Not allowed: workflows (the worker's), or calls to a provider outside `connectors`.
 pub mod alerts;
 mod connect;
@@ -24,6 +24,7 @@ mod schedule;
 pub mod sentry;
 pub mod slack;
 pub mod sync;
+pub mod teams;
 mod webhook;
 
 pub use connect::{allow, connect_with_token, release};
@@ -69,6 +70,8 @@ pub struct Integrations {
     pub slack_signing: Option<connectors::Secret>,
     /// Sentry, with what only it does (statuses, issue links), when configured.
     pub sentry: Option<std::sync::Arc<connectors::sentry::Sentry>>,
+    /// The Teams bot (ADR 0035), when configured.
+    pub teams: Option<std::sync::Arc<connectors::teams::Teams>>,
 }
 
 impl Integrations {
@@ -180,6 +183,33 @@ impl Integrations {
             _ => Registered::bare(connectors::sentry::description()),
         };
         add(sentry, Applier::SentryIssues);
+        let mut teams_handle = None;
+        let teams = match &cfg.teams {
+            Some(c) => {
+                anyhow::ensure!(
+                    !c.app_secret.is_empty() && !c.tenant_id.is_empty(),
+                    "TEAMS_APP_SECRET and TEAMS_TENANT_ID are needed with TEAMS_APP_ID"
+                );
+                let settings = connectors::teams::Settings {
+                    login_url: c.login_url.clone(),
+                    openid_url: c.openid_url.clone(),
+                    app_id: c.app_id.clone(),
+                    app_secret: connectors::Secret::new(c.app_secret.clone()),
+                    tenant_id: c.tenant_id.clone(),
+                    callback: format!("{}/api/web/integrations/teams/callback", cfg.public_url),
+                    stand_in: c.stand_in,
+                };
+                let teams = std::sync::Arc::new(
+                    connectors::teams::Teams::new(settings)
+                        .map_err(|e| anyhow::anyhow!("TEAMS_*: {e}"))?,
+                );
+                teams_handle = Some(teams.clone());
+                connectors::teams::registered(teams)
+            }
+            None => Registered::bare(connectors::teams::description()),
+        };
+        // Nothing is read from Teams: the channels its requests tell of are only listed.
+        add(teams, Applier::ListOnly);
         if cfg.stand_in {
             let id = Provider::StandIn;
             let callback = format!("{}/api/web/integrations/{id}/callback", cfg.public_url);
@@ -195,6 +225,7 @@ impl Integrations {
                 .map(|c| connectors::Secret::new(c.signing_secret.clone())),
             slack: slack_handle,
             sentry: sentry_handle,
+            teams: teams_handle,
         })
     }
 
@@ -219,6 +250,32 @@ pub fn webhook_routes() -> Router<AppState> {
     webhook::routes()
         .merge(slack::routes())
         .merge(sentry::routes())
+        .merge(teams::routes())
+}
+
+/// Post one queued delivery of a `chat` row through its connection's product: `Ok(status)` like
+/// an address's answer (2xx taken), `Err` why not.
+pub(crate) async fn deliver_chat(
+    st: &AppState,
+    ws: uuid::Uuid,
+    connection: Option<uuid::Uuid>,
+    team_id: Option<uuid::Uuid>,
+    channel: &str,
+    body: &serde_json::Value,
+) -> Result<u16, String> {
+    let connection = connection.ok_or("no connection")?;
+    let provider: Option<String> =
+        sqlx::query_scalar("SELECT provider FROM connections WHERE id = $1 AND workspace_id = $2")
+            .bind(connection)
+            .bind(ws)
+            .fetch_optional(&st.pg)
+            .await
+            .map_err(|_| "the database did not answer".to_string())?;
+    match provider.as_deref() {
+        Some("teams") => teams::deliver(st, ws, connection, team_id, channel, body).await,
+        Some(_) => slack::notify::deliver(st, ws, Some(connection), team_id, channel, body).await,
+        None => Err("the connection is gone".into()),
+    }
 }
 
 /// Settings of a workspace's connections (the old API's shape, like the other settings).

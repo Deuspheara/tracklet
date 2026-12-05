@@ -233,10 +233,13 @@ async fn choose(
     if entry.applier == Applier::CodeLinks {
         super::sync::read_again(&st, ws, &provider).await?;
     }
-    // A team's Slack channels are where its news is posted, seen with this admin's eyes.
-    if provider == connectors::Provider::Slack.name() {
+    // A team's Slack or Teams channels are where its news is posted, seen with this admin's
+    // eyes.
+    if provider == connectors::Provider::Slack.name()
+        || provider == connectors::Provider::Teams.name()
+    {
         let ids = names.clone().unwrap_or_default();
-        super::slack::notify::routes_changed(&st, ws, team, &ids, a.account_id).await?;
+        super::slack::notify::routes_changed(&st, ws, &provider, team, &ids, a.account_id).await?;
     }
     tracing::info!(%ws, %provider, %team, account = %a.account_id, "team resources chosen");
     Ok(Json(json!({ "team": team, "resources": names })))
