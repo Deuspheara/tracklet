@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
@@ -29,8 +31,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.Chip
 import app.tavren.tracklet.designsystem.CircleButton
+import app.tavren.tracklet.designsystem.InputModality
+import app.tavren.tracklet.designsystem.LocalInputModality
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.Refreshable
+import app.tavren.tracklet.designsystem.RowMarks
+import app.tavren.tracklet.designsystem.RowPointer
 import app.tavren.tracklet.designsystem.Screen
 import app.tavren.tracklet.designsystem.ScreenAction
 import app.tavren.tracklet.designsystem.ScreenActions
@@ -39,8 +45,16 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.bottomClearance
+import app.tavren.tracklet.designsystem.commandKeys
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.designsystem.keyboardCommands
+import app.tavren.tracklet.designsystem.keyboardHome
+import app.tavren.tracklet.designsystem.pointerModality
+import app.tavren.tracklet.designsystem.rememberKeySequencer
+import app.tavren.tracklet.designsystem.rememberShortcutsHelper
 import app.tavren.tracklet.model.InboxView
+import app.tavren.tracklet.presentation.commands.Command
+import app.tavren.tracklet.presentation.commands.Scope
 import app.tavren.tracklet.presentation.message
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -59,7 +73,10 @@ internal data class InboxActions(
     val unsnooze: (NoticeRow) -> Unit = {},
     val archive: (NoticeRow) -> Unit = {},
     val turnOnPush: () -> Unit = {},
-    val declinePush: () -> Unit = {}
+    val declinePush: () -> Unit = {},
+    /** A key's command; the screen does what the inbox cannot. */
+    val key: (Command) -> InboxKey = { InboxKey.Ignored },
+    val point: (NoticeRow) -> Unit = {}
 )
 
 private fun InboxViewModel.actions(onOpen: (String) -> Unit, onCompose: () -> Unit) = InboxActions(
@@ -80,8 +97,13 @@ private fun InboxViewModel.actions(onOpen: (String) -> Unit, onCompose: () -> Un
     unsnooze = ::unsnooze,
     archive = ::archive,
     turnOnPush = ::turnOnPush,
-    declinePush = ::declinePush
+    declinePush = ::declinePush,
+    key = ::key,
+    point = ::point
 )
+
+/** The commands the inbox answers from a keyboard. */
+private val INBOX_SCOPES = listOf(Scope.Inbox, Scope.Rows, Scope.List, Scope.App, Scope.Global)
 
 /** The inbox. `onOpen` shows the issue of a notification. */
 @Composable
@@ -93,21 +115,49 @@ fun InboxScreen(onOpen: (issueId: String) -> Unit, onCompose: () -> Unit, model:
 
 @Composable
 internal fun InboxContent(state: InboxState, actions: InboxActions) {
-    Box(Modifier.fillMaxSize()) {
-        Listing(state, actions)
-        state.acting?.let { ActionsCard(it, actions) }
-        if (state.filtering) KindsCard(state.view, actions.choose) { actions.filter(false) }
+    val modality = remember { InputModality() }
+    val sequencer = rememberKeySequencer(keyboardCommands)
+    val help = rememberShortcutsHelper()
+    Box(
+        Modifier
+            .fillMaxSize()
+            .commandKeys(sequencer, INBOX_SCOPES, modality) { command ->
+                when (val asked = actions.key(command)) {
+                    InboxKey.Done -> true
+                    InboxKey.Ignored -> false
+                    InboxKey.Compose -> true.also { actions.compose() }
+                    InboxKey.Help -> true.also { help() }
+                    is InboxKey.Open -> true.also { actions.open(asked.row) }
+                }
+            }
+            .pointerModality(modality)
+            .keyboardHome()
+    ) {
+        CompositionLocalProvider(LocalInputModality provides modality) {
+            Listing(state, actions)
+            state.acting?.let { ActionsCard(it, actions) }
+            if (state.filtering) KindsCard(state.view, actions.choose) { actions.filter(false) }
+        }
     }
 }
 
 @Composable
 private fun Listing(state: InboxState, actions: InboxActions) {
+    val list = rememberTopKeptState(state.rows.firstOrNull()?.notice?.id)
+    // The cursor stays in sight as the keys move it.
+    LaunchedEffect(state.cursor) {
+        val cursor = state.cursor ?: return@LaunchedEffect
+        if (list.layoutInfo.visibleItemsInfo.none { it.key == cursor }) {
+            val index = state.rows.indexOfFirst { it.notice.id == cursor }
+            if (index >= 0) list.animateScrollToItem(index + if (state.offersPush) 1 else 0)
+        }
+    }
     Screen {
         ScreenHeader("Inbox") { HeaderActions(state.view, actions) }
         Refreshable(state.refreshing, actions.refresh, Modifier.fillMaxSize()) {
             LazyColumn(
                 Modifier.fillMaxSize(),
-                rememberTopKeptState(state.rows.firstOrNull()?.notice?.id),
+                list,
                 PaddingValues(bottom = bottomClearance())
             ) {
                 if (state.offersPush) item(key = "push") { PushOffer(actions) }
@@ -119,7 +169,16 @@ private fun Listing(state: InboxState, actions: InboxActions) {
                             row,
                             onClick = { actions.open(row) },
                             onActions = { actions.actOn(row) },
-                            onArchive = { actions.archive(row) }
+                            onArchive = { actions.archive(row) },
+                            marks = RowMarks(cursor = row.notice.id == state.cursor),
+                            pointer = remember(row, actions) {
+                                RowPointer(
+                                    onMenu = { actions.actOn(row) },
+                                    // The inbox selects nothing: a modified click opens, as any.
+                                    onModifiedClick = { _, _ -> false },
+                                    onFocus = { actions.point(row) }
+                                )
+                            }
                         )
                     }
                 }

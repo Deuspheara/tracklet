@@ -72,6 +72,9 @@ internal class FakeIssues : IssueRepository {
     val refreshed = mutableListOf<String>()
     val more = mutableListOf<String>()
     val edits = mutableListOf<IssueEdit>()
+
+    /** The issues each edit was made to, in order. */
+    val edited = mutableListOf<String>()
     val comments = mutableListOf<Pair<String, String?>>()
     val reactions = mutableListOf<Pair<String, Boolean>>()
     var failure: Failure? = null
@@ -107,6 +110,7 @@ internal class FakeIssues : IssueRepository {
 
     override suspend fun edit(issueId: String, edit: IssueEdit) {
         edits += edit
+        edited += issueId
     }
 
     /** The lines of each comment sent. */

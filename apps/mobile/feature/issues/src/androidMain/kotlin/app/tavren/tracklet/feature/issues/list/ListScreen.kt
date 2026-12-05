@@ -1,10 +1,8 @@
 package app.tavren.tracklet.feature.issues.list
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,13 +26,13 @@ fun ListScreen(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.shown() }
-    ListContent(subject, state, routes.back, model.actions(routes.open, routes.compose))
+    ListContent(subject, state, routes.back, remember(model, routes) { model.actions(routes.open, routes.compose) })
 }
 
 @Composable
 internal fun ListContent(subject: ListSubject, state: IssueListState, back: (() -> Unit)?, actions: IssueListActions) {
     val noun = if (subject is ListSubject.View) "view" else "team"
-    Box(Modifier.fillMaxSize()) {
+    ListInput(actions) {
         Screen {
             PageHeader(state.title, back, glyph = if (noun == "view") TrackletIcons.Views else TrackletIcons.Teams) {
                 ScreenActions(
@@ -54,6 +52,7 @@ internal fun ListContent(subject: ListSubject, state: IssueListState, back: (() 
             }
             IssueListBody(state, actions)
         }
+        BulkBar(state, actions)
         IssueListOverlay(state, actions)
     }
 }
