@@ -42,12 +42,12 @@ private fun SemanticsNode.where(): String = "at ${boundsInRoot.left.toInt()},${b
  * or one too small to hit.
  */
 @OptIn(ExperimentalTestApi::class)
-fun ScreenshotSuite.complaints(height: Int, content: @Composable () -> Unit): List<String> {
+fun ScreenshotSuite.complaints(height: Int, width: Int = PHONE_WIDTH, content: @Composable () -> Unit): List<String> {
     val found = mutableListOf<String>()
     runComposeUiTest {
         // A spinner never comes to rest: time is moved on by hand, enough to lay everything out.
         mainClock.autoAdvance = false
-        setContent { Box(Modifier.width(PHONE_WIDTH.dp).height(height.dp)) { content() } }
+        setContent { Box(Modifier.width(width.dp).height(height.dp)) { content() } }
         mainClock.advanceTimeBy(SETTLE_MILLIS)
         val scale = density.density
         onAllNodes(actionable).fetchSemanticsNodes().forEach { node ->

@@ -12,6 +12,7 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -29,16 +30,23 @@ private val options = RoborazziOptions(
 )
 
 /**
- * Draw `content`, `height` points tall, and compare it with the picture `name` in the module's
- * `screenshots/android`, or with `-Precord` record the picture.
+ * Draw `content`, `width` by `height` points, and compare it with the picture `name` in the
+ * module's `screenshots/android`, or with `-Precord` record the picture.
  */
-fun ScreenshotSuite.screenshot(name: String, height: Int = PHONE_HEIGHT, content: @Composable () -> Unit) {
+fun ScreenshotSuite.screenshot(
+    name: String,
+    height: Int = PHONE_HEIGHT,
+    width: Int = PHONE_WIDTH,
+    content: @Composable () -> Unit
+) {
+    // A window as wide as the picture, for what lays itself out by the window's width.
+    if (width != PHONE_WIDTH) RuntimeEnvironment.setQualifiers("+w${width}dp-h${maxOf(height, PHONE_HEIGHT)}dp")
     // Before the picture: what it leaves running (a spinner) would otherwise run on through this.
-    val found = complaints(height, content)
+    val found = complaints(height, width, content)
     captureRoboImage("screenshots/android/$name.png", options) {
         // As a preview draws it: what moves without end is held still.
         CompositionLocalProvider(LocalInspectionMode provides true) {
-            Box(Modifier.width(PHONE_WIDTH.dp).height(height.dp)) { content() }
+            Box(Modifier.width(width.dp).height(height.dp)) { content() }
         }
     }
     check(found.isEmpty()) { "$name: ${found.joinToString("; ")}" }
