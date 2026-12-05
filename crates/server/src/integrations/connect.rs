@@ -347,6 +347,31 @@ async fn callback(
             enqueue_sync(&mut tx, old, sync::STOP).await?;
         }
     }
+    // An installation installed again (Sentry: uninstalled, then installed for the same
+    // organisation) comes back under a new installation id. It is the same account: its
+    // connection moves to the new installation and keeps its id, links and team choices,
+    // instead of a second connection beside the revoked one (TRK-197). Sentry only: no other
+    // connector is known to reuse an account under a new id.
+    if let (true, false, Some(account)) = (
+        provider == Provider::Sentry.name(),
+        personal,
+        &connected.connection.account,
+    ) {
+        sqlx::query!(
+            "UPDATE connections SET external_id = $4
+             WHERE id = (SELECT id FROM connections
+                         WHERE workspace_id = $1 AND provider = $2 AND account = $3
+                           AND external_id <> $4
+                         ORDER BY revoked_at IS NULL DESC, created_at DESC LIMIT 1)
+               AND NOT EXISTS (SELECT 1 FROM connections WHERE provider = $2 AND external_id = $4)",
+            ws,
+            provider,
+            account,
+            connected.connection.external_id
+        )
+        .execute(&mut *tx)
+        .await?;
+    }
     // Reconnecting makes the person who signed in the one the tokens belong to.
     let kept = sqlx::query_scalar!(
         "INSERT INTO connections (id, workspace_id, provider, external_id, account, created_by)
