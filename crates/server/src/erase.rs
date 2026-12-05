@@ -24,7 +24,7 @@ use uuid::Uuid;
 pub const DELETED_NAME: &str = "Deleted user";
 
 /// The rows that are one person's alone, by the field naming them.
-const THEIRS: [ModelKind; 8] = [
+const THEIRS: [ModelKind; 9] = [
     ModelKind::Notification,
     ModelKind::NotificationState,
     ModelKind::Reminder,
@@ -33,6 +33,7 @@ const THEIRS: [ModelKind; 8] = [
     ModelKind::SavedDraft,
     ModelKind::Favorite,
     ModelKind::IssueWorkspace,
+    ModelKind::IssueSubscription,
 ];
 
 /// What erasing an account would do to one workspace.

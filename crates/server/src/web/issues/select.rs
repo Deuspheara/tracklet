@@ -237,11 +237,13 @@ fn candidates<'a>(
     }
 }
 
-/// Whether `me` made `issue`, has it, spoke in it or was told about it.
+/// Whether `me` follows `issue`: their own choice (TRK-194), else whether they made it, have it,
+/// spoke in it or were told about it.
 fn follows(facts: &Facts, issue: &Row, me: Uuid) -> bool {
-    issue.id_field("creator_id") == Some(me)
+    let implicit = issue.id_field("creator_id") == Some(me)
         || issue.id_field("assignee_id") == Some(me)
-        || facts.follows(me, issue.id, me)
+        || facts.follows(me, issue.id, me);
+    facts.following(me, issue.id, me, implicit)
 }
 
 /// Whether an issue finished `age_ms` ago is still listed.

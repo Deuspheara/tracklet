@@ -521,6 +521,38 @@ async fn a_branch_is_set_and_cleared_and_never_carries_a_path() {
 }
 
 #[tokio::test]
+async fn a_subscription_is_set_muted_and_cleared() {
+    let (t, log) = mock(None).await;
+    for on in [true, false] {
+        t.set_issue_subscription(Parameters(SubscriptionParams {
+            issue: "ENG-1".into(),
+            subscribed: on,
+            ..Default::default()
+        }))
+        .await
+        .unwrap();
+        let r = last(&log);
+        assert_eq!(
+            (r.method.as_str(), r.path.as_str()),
+            ("PUT", "/api/v1/issues/ENG-1/subscription")
+        );
+        assert_eq!(r.body, json!({"subscribed": on}));
+    }
+    t.set_issue_subscription(Parameters(SubscriptionParams {
+        issue: "ENG-1".into(),
+        clear: true,
+        ..Default::default()
+    }))
+    .await
+    .unwrap();
+    let r = last(&log);
+    assert_eq!(
+        (r.method.as_str(), r.path.as_str()),
+        ("DELETE", "/api/v1/issues/ENG-1/subscription")
+    );
+}
+
+#[tokio::test]
 async fn delegated_and_move_state() {
     let (t, log) = mock(None).await;
     let d = json_of(&t.list_my_delegated_issues().await.unwrap());
@@ -713,6 +745,7 @@ async fn mcp_session_over_a_duplex_pipe() {
             "remove_project_from_initiative",
             "search_issues",
             "set_issue_branch",
+            "set_issue_subscription",
             "unrelate_issues",
             "update_cycle",
             "update_dashboard",

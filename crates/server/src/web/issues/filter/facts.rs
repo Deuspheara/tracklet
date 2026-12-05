@@ -43,6 +43,9 @@ pub struct Facts {
     pub commenters: HashMap<Uuid, HashSet<Uuid>>,
     /// The issues the reader has been notified about.
     pub notified: HashSet<Uuid>,
+    /// What the reader chose to follow (true) or mute (false), by issue (TRK-194). Private: no
+    /// one else's choice is read.
+    pub chosen: HashMap<Uuid, bool>,
     /// Issues in the triage queue of a team that has one.
     pub waiting: HashSet<Uuid>,
 }
@@ -54,6 +57,15 @@ impl Facts {
             .get(&issue)
             .is_some_and(|c| c.contains(&who))
             || (who == reader && self.notified.contains(&issue))
+    }
+
+    /// Whether `who` follows `issue`, given whether they would by the implicit rule (made it,
+    /// have it, spoke in it, heard of it): the reader's own choice, when they made one, decides.
+    pub fn following(&self, who: Uuid, issue: Uuid, reader: Uuid, implicit: bool) -> bool {
+        match (who == reader).then(|| self.chosen.get(&issue)).flatten() {
+            Some(on) => *on,
+            None => implicit,
+        }
     }
 
     /// The triage queues alone, which every list needs.
@@ -124,6 +136,15 @@ impl Facts {
         f.notified = ws
             .rows_of(ModelKind::Notification, "user_id", ws.user_id())
             .filter_map(|r| r.id_field("issue_id"))
+            .collect();
+        f.chosen = ws
+            .rows_of(ModelKind::IssueSubscription, "user_id", ws.user_id())
+            .filter_map(|r| {
+                Some((
+                    r.id_field("issue_id")?,
+                    r.get("subscribed")? == &Value::Bool(true),
+                ))
+            })
             .collect();
         f
     }
