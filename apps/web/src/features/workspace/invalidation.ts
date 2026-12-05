@@ -58,6 +58,8 @@ const SHOWN_BY: Record<string, ReadId[]> = {
   issue_workspace: ["getIssue"],
   // The description's history (TRK-209): its entries are in the issue page's feed.
   issue_description_version: ["getIssue"],
+  // Whether you follow an issue (TRK-194): its page, and the lists of what you follow.
+  issue_subscription: ["getIssue", "listIssues"],
   notification: ["getInbox", "getShell", "listIssues", "getInsights"],
   notification_state: ["getInbox", "getShell"],
   project: NAMING_READS,
@@ -156,6 +158,7 @@ const OF_AN_ISSUE = new Set([
   "external_link",
   "issue_workspace",
   "issue_description_version",
+  "issue_subscription",
 ]);
 /** Kinds that change what is written in an issue, never where it stands in a list. */
 const OF_WORDS = new Set([
@@ -169,6 +172,7 @@ const OF_WORDS = new Set([
   "external_link",
   "notification",
   "notification_state",
+  "issue_subscription",
 ]);
 const WORDS = new Set(["title", "description"]);
 
@@ -228,7 +232,8 @@ function filteredOn(json: string): string[] | null {
 /** Whether new words alone can move an issue into, out of or within what `query` asks for. */
 function readsWords(query: ListQuery, change: Change): boolean {
   const has = (...models: string[]) => models.some((m) => change.models.includes(m));
-  const spoke = has("comment", "notification");
+  // What makes someone follow an issue, or stop.
+  const spoke = has("comment", "notification", "issue_subscription");
   const ordering = parseDisplay(query.display)?.ordering;
   const filtered = query.filter ? filteredOn(query.filter) : [];
   return (

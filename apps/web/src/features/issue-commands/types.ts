@@ -40,4 +40,6 @@ export interface Subject {
   inline?: (pick: Pick) => boolean;
   /** What the screen does its own way, such as leaving the page of a deleted issue. */
   own?: { delete?: () => void; archive?: () => void; duplicate?: () => void };
+  /** Whether you follow the one issue, when the screen knows (its page); lists offer both ways. */
+  following?: boolean;
 }
