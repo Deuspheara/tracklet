@@ -115,6 +115,8 @@ test("coming back asks nothing, and what changed while the stream was away appea
   const through = await relay(baseURL ?? "");
   const context = await browser.newContext({ baseURL: through.url });
   const page = await context.newPage();
+  // The page's clock is moved on instead of waited for: its timers fire as they would.
+  await page.clock.install();
   await signIn(page);
   const { ws, issue } = await mine(page);
   const net = watch(page, { full: true });
@@ -126,7 +128,7 @@ test("coming back asks nothing, and what changed while the stream was away appea
   await expect(row()).toBeVisible();
   await net.quiet();
 
-  await page.waitForTimeout(STALE_MS);
+  await page.clock.fastForward(STALE_MS);
   net.take();
   await hide(page, true);
   await hide(page, false);

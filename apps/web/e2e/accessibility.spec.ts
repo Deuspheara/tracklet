@@ -1,35 +1,42 @@
 /**
  * Every screen passes the automatic accessibility checks in both themes, can be walked with the
- * Tab key, and fits a phone.
+ * Tab key, and fits a phone. Pull requests check the dark theme; the rest runs every night
+ * (`@nightly`, see playwright.config.ts).
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
 import { everyScreen, open } from "./every-screen";
 import { signIn, test } from "./support";
 
+// Each theme's screens in two halves: CI runs the halves side by side (they only read).
 for (const theme of ["dark", "light"] as const) {
-  test(`accessibility in ${theme}`, async ({ page }) => {
-    test.setTimeout(240_000);
-    await page.addInitScript((t) => localStorage.setItem("tracklet.theme", t), theme);
-    await signIn(page);
-    const problems: string[] = [];
-    for (const screen of await everyScreen(page)) {
-      await open(page, screen);
-      const result = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21aa", "best-practice"])
-        .analyze();
-      for (const found of result.violations) {
-        problems.push(`${screen}: ${found.id} ${found.nodes[0]?.html.slice(0, 160)}`);
+  for (const half of [0, 1]) {
+    const tag = theme === "dark" ? [] : ["@nightly"];
+    test(`accessibility in ${theme}, half ${half + 1}`, { tag }, async ({ page }) => {
+      test.setTimeout(240_000);
+      await page.addInitScript((t) => localStorage.setItem("tracklet.theme", t), theme);
+      await signIn(page);
+      const problems: string[] = [];
+      const screens = await everyScreen(page);
+      const middle = Math.ceil(screens.length / 2);
+      for (const screen of half === 0 ? screens.slice(0, middle) : screens.slice(middle)) {
+        await open(page, screen);
+        const result = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa", "best-practice"])
+          .analyze();
+        for (const found of result.violations) {
+          problems.push(`${screen}: ${found.id} ${found.nodes[0]?.html.slice(0, 160)}`);
+        }
       }
-    }
-    expect(problems).toEqual([]);
-  });
+      expect(problems).toEqual([]);
+    });
+  }
 }
 
 /** As many presses of Tab as it takes to see whether focus is stuck or lost. */
 const PRESSES = 60;
 
-test("every screen can be walked with the Tab key", async ({ page }) => {
+test("every screen can be walked with the Tab key", { tag: "@nightly" }, async ({ page }) => {
   test.setTimeout(240_000);
   await signIn(page);
   const problems: string[] = [];
@@ -76,7 +83,7 @@ test("every screen can be walked with the Tab key", async ({ page }) => {
   expect([...new Set(problems)]).toEqual([]);
 });
 
-test("every screen fits a phone", async ({ page }) => {
+test("every screen fits a phone", { tag: "@nightly" }, async ({ page }) => {
   test.setTimeout(240_000);
   await signIn(page);
   const screens = await everyScreen(page);
