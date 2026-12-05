@@ -406,3 +406,54 @@ test("each edit of the description is in the feed, with its changes; an admin ma
   await expect(dialog).toHaveCount(0);
   await expect(edit).toHaveCount(0);
 });
+
+test("an issue is followed or muted from its page, and what one hears follows (TRK-194)", async ({
+  page,
+  browser,
+}) => {
+  const { ws, team } = await workspace(page);
+  const tag = unique("Followed");
+  const issue = await send(page, "POST", `/workspaces/${ws}/issues`, {
+    team_id: team.id,
+    title: tag,
+  });
+  const grace = await browser.newPage();
+  await signIn(grace, "grace2@demo.test");
+  const say = (text: string) =>
+    send(grace, "POST", `/workspaces/${ws}/issues/${issue.id}/comments`, {
+      lines: [{ kind: "paragraph", spans: [{ text }] }],
+    });
+  const heard = async () => {
+    const inbox = await send(page, "GET", `/workspaces/${ws}/inbox`);
+    return inbox.items.filter((i: { title?: string }) => i.title === tag).length;
+  };
+  const subscribedList = async () => {
+    await page.goto("/demo/my-issues?tab=subscribed");
+    return page.getByRole("main").getByText(tag);
+  };
+
+  // Made by the owner, so followed already: the bell says so.
+  await page.goto(`/demo/issue/${issue.identifier}`);
+  const bell = page.getByRole("button", { name: /^(Subscribe|Unsubscribe)$/ });
+  await expect(bell).toHaveAccessibleName("Unsubscribe");
+  await expect(bell).toHaveAttribute("aria-pressed", "true");
+
+  // Muted: no comment reaches the owner, and the issue leaves Subscribed.
+  await bell.click();
+  await expect(page.getByText(`Unsubscribed from ${issue.identifier}`)).toBeVisible();
+  await expect(bell).toHaveAccessibleName("Subscribe");
+  await say("Muted, so unheard");
+  expect(await heard()).toBe(0);
+  await expect(await subscribedList()).toHaveCount(0);
+
+  // Followed again through the command menu: the next comment arrives.
+  await page.goto(`/demo/issue/${issue.identifier}`);
+  await page.getByRole("button", { name: "Issue actions" }).click();
+  await page.getByRole("menuitem", { name: "Subscribe" }).click();
+  await expect(bell).toHaveAccessibleName("Unsubscribe");
+  await page.screenshot({ path: "screens/issue-subscribed-dark.png" });
+  await say("Heard again");
+  await expect.poll(heard).toBe(1);
+  await expect(await subscribedList()).toBeVisible();
+  await grace.close();
+});
