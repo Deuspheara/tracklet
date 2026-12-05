@@ -26,6 +26,7 @@ import { IssueStepper } from "./issue-stepper";
 import { PropertiesPanel } from "./properties-panel";
 import { Reactions } from "./reactions";
 import { RelatedSections } from "./related-sections";
+import { SubscribeButton } from "./subscribe-button";
 import { TitleField } from "./title-field";
 import { useIssueActions } from "./use-issue-actions";
 
@@ -76,6 +77,7 @@ function Issue({ identifier, detail }: { identifier: string; detail: IssueDetail
     issues: [issue],
     place: "issue",
     own: { delete: actions.trash, archive: actions.archive, duplicate: actions.duplicate },
+    following: detail.subscription.subscribed,
   };
   useIssueSubject(subject);
   const team = lookups.teams.get(issue.team_id);
@@ -99,6 +101,7 @@ function Issue({ identifier, detail }: { identifier: string; detail: IssueDetail
               id={issue.id}
               label={`${issue.identifier} ${issue.title}`}
             />
+            <SubscribeButton detail={detail} />
             <IssueActionsMenu
               subject={subject}
               deleted={detail.deleted}

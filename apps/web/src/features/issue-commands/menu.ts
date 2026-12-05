@@ -24,7 +24,7 @@ const GROUPS: string[][] = [
     "sub-issue",
     "relation",
   ],
-  ["duplicate", "favorite", "team", "copy-link", "open"],
+  ["duplicate", "favorite", "subscribe", "unsubscribe", "team", "copy-link", "open"],
   ["archive", "export", "delete"],
 ];
 
