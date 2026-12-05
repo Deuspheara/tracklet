@@ -43,7 +43,8 @@ jobs:
       - name: the timed tests
         run: scripts/test_parallel.py --timed only -p ui -p desktop -p store_web -p store_sqlite --lib --bins
 
-  # tests/snapshot.rs and tests/crash_reports.rs drive the real Mac app.
+  # tests/crash_reports.rs drives the real Mac app. tests/snapshot.rs needs to capture the screen,
+  # which hosted runners do not allow: it stays a check on a Mac (`cargo test -p desktop snapshot`).
   desktop-mac:
     runs-on: macos-26
     timeout-minutes: 45
@@ -61,8 +62,8 @@ jobs:
         with:
           shared-key: desktop-mac
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - name: the Mac app's snapshots and crash reports
-        run: cargo test -p desktop --test snapshot --test crash_reports
+      - name: the Mac app's crash reports
+        run: cargo test -p desktop --test crash_reports
 
   bug:
     needs: [desktop-timed, desktop-mac]
