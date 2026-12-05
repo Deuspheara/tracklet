@@ -151,6 +151,9 @@ pub struct Config {
     pub billing: crate::billing::BillingConfig,
     /// `OPERATOR_ALERT_EMAIL`: who is mailed when background work stops moving.
     pub alert_email: Option<String>,
+    /// `WEBHOOK_PERIOD_MS`: how often outgoing webhooks are looked for (5 s). The connectors'
+    /// tests shorten it; 200 ms at the least.
+    pub webhook_period: std::time::Duration,
     /// `READ_CACHE_MB`, in bytes: how much memory the web API's copies of workspaces may take.
     pub read_cache_bytes: usize,
     /// `READ_CACHE_WARM`: how many of the workspaces changed last are loaded at start.
@@ -733,6 +736,12 @@ impl Config {
                 var("BILLING_MOCK_ACCOUNTS"),
             ),
             alert_email: var("OPERATOR_ALERT_EMAIL").map(|v| v.trim().to_string()),
+            webhook_period: std::time::Duration::from_millis(
+                var("WEBHOOK_PERIOD_MS")
+                    .and_then(|v| v.trim().parse().ok())
+                    .unwrap_or(5_000u64)
+                    .max(200),
+            ),
             apns: var("APNS_KEY").map(|key| ApnsConfig {
                 key: decoded("APNS_KEY", &key),
                 key_id: var("APNS_KEY_ID").unwrap_or_default(),

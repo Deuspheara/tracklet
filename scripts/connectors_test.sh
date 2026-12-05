@@ -20,6 +20,9 @@ if [ -z "$SERVER_BIN" ]; then
   cargo build -q -p server
   SERVER_BIN=target/debug/server
 fi
+# Outgoing webhooks are looked for twice a second, not every five: the tests wait a period
+# between changes (apps/automations/testkit, `tick`).
+export WEBHOOK_PERIOD_MS=500
 DEV_AUTH=1 BIND_ADDR=127.0.0.1:$PORT PUBLIC_URL=http://127.0.0.1:$PORT \
   SECRET_KEY=connectors-test-secret-key-0123456789abcdef WEBHOOK_ALLOW_PRIVATE=1 \
   AUTH_MAIL_PER_IP=1000 AUTH_VERIFY_PER_IP=1000 \
