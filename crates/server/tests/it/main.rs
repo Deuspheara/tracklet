@@ -1,0 +1,41 @@
+//! Every integration test of `server` in one binary: one link instead of 37, and nextest
+//! still runs each test in a process of its own. Add a file here and a `mod` line below.
+mod support;
+
+mod account_deletion;
+mod admin;
+mod ai;
+mod api_v1_doc;
+mod attachments;
+mod billing;
+mod branch;
+mod bulk;
+mod connectors;
+mod delegate;
+mod description_history;
+mod e2e;
+mod erase;
+mod github;
+mod gitlab;
+mod import;
+mod integrations;
+mod jira_import;
+mod jobs;
+mod mcp;
+mod mcp_planning;
+mod notify_mail;
+mod oauth;
+mod operator;
+mod planning_api;
+mod presence;
+mod push;
+mod registry;
+mod reindex;
+mod review;
+mod sentry;
+mod signin;
+mod slack;
+mod web;
+mod web_budget;
+mod web_errors;
+mod webhooks;
