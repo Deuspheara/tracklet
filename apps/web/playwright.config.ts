@@ -16,7 +16,10 @@ export default defineConfig({
   use: { baseURL: web, ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
   webServer: [
     {
-      command: "cargo run -q -p server",
+      // CI hands over the server the `server-build` job made; otherwise it is built here.
+      command: process.env.TRACKLET_E2E_SERVER
+        ? JSON.stringify(process.env.TRACKLET_E2E_SERVER)
+        : "cargo run -q -p server",
       cwd: "../..",
       url: `${api}/healthz`,
       reuseExistingServer: true,
