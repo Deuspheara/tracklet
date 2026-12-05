@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """App Store pictures: each raw simulator capture in a device frame, on Tracklet's accent, under
 its French caption. Usage: frame.py <iphone-6.9|ipad-13>
-Reads screenshots/raw/<device>/1-5.png (from capture.sh) and writes screenshots/<device>/1-5.png.
+Reads screenshots/raw/<device>/1-5.png (from capture.sh) and writes screenshots/<device>/1-5.png;
+for the iPhone also screenshots/iphone-6.3/1-5.png, the size App Store Connect's iPhone slot takes.
 
 The sizes are Apple's for the 6.9" iPhone and the 13" iPad; the output is an opaque PNG.
 Needs Pillow and the SF Pro Display fonts (macOS, or Apple's download).
@@ -29,6 +30,10 @@ DEVICES = {
     "iphone-6.9": dict(size=(1320, 2868), screen=980, bezel=26, corner=122, top=560, title=104, line=54),
     "ipad-13": dict(size=(2064, 2752), screen=1500, bezel=30, corner=52, top=500, title=112, line=58),
 }
+
+
+# Copies at another size of the same shape (within 0.1%): the 6.3" iPhone, 1206 x 2622.
+COPIES = {"iphone-6.9": ("iphone-6.3", (1206, 2622))}
 
 
 def font(weight: str, size: int) -> ImageFont.FreeTypeFont:
@@ -126,6 +131,11 @@ def frame(device: str, raw: Path, out: Path, title: str, line: str) -> None:
     )
 
     canvas.convert("RGB").save(out, "PNG", optimize=True)
+    if device in COPIES:
+        name, size = COPIES[device]
+        copy = out.parent.parent / name / out.name
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        canvas.resize(size, Image.LANCZOS).convert("RGB").save(copy, "PNG", optimize=True)
 
 
 if __name__ == "__main__":

@@ -95,7 +95,9 @@ them in the order of their numbers.
 
 - `iphone-6.9` (1320 × 2868) and `ipad-13` (2064 × 2752, needed because the app runs on iPad): the
   framed pictures, a French caption over the screen in a device frame on the accent. The raw
-  captures they come from are in `screenshots/raw/`.
+  captures they come from are in `screenshots/raw/`. App Store Connect's iPhone slot refuses
+  1320 × 2868 and takes 1206 × 2622: upload `iphone-6.3`, the same pictures at that size, which
+  `frame.py` writes with the 6.9" ones.
 - `android-phone` (1200 × 2400: an emulator's 1080 × 2400 widened with the screen's own
   background, as Play takes no side more than twice the other).
 
