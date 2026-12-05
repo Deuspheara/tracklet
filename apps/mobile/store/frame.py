@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""App Store pictures: each raw simulator capture, large and running off the bottom edge, on a soft
+"""App Store and Google Play pictures: each raw simulator or emulator capture, large and running off the bottom edge, on a soft
 pastel gradient under its French caption (a small accent label, then the sentence in bold).
-Usage: frame.py <iphone-6.9|ipad-13|iphone-duo-inner|iphone-duo-outer>
-Reads screenshots/raw/<device>/1-5.png (from capture.sh) and writes screenshots/<device>/1-5.png;
+Usage: frame.py <iphone-6.9|ipad-13|iphone-duo-inner|iphone-duo-outer|android-phone>
+Reads screenshots/raw/<device>/1-5.png (from capture.sh, or capture_android.sh) and writes screenshots/<device>/1-5.png;
 for the iPhone also screenshots/iphone-6.3/1-5.png, the size App Store Connect's iPhone slot takes.
 
-The sizes are Apple's for the 6.9" iPhone and the 13" iPad; the output is an opaque PNG.
+The sizes are Apple's for the 6.9" iPhone and the 13" iPad; Android's is 9:16 at 1080 px wide, what Play
+asks of phone pictures it may promote. The output is an opaque PNG.
 Needs Pillow and the SF Pro Display fonts (macOS, or Apple's download).
 """
 import sys
@@ -34,6 +35,9 @@ DEVICES = {
     # The two displays of the iPhone Duo: unfolded (inner) and folded (outer).
     "iphone-duo-inner": dict(size=(2007, 2853), screen=1740, corner=110, top=600, label=48, sentence=100),
     "iphone-duo-outer": dict(size=(1398, 2034), screen=1180, corner=120, top=420, label=38, sentence=76),
+    # Google Play: no side more than twice the other; 9:16 and 1080 px or more to be promoted. The
+    # screen is narrower than on iOS so that a 20:9 phone shows down to its last comment.
+    "android-phone": dict(size=(1080, 1920), screen=800, corner=84, top=420, label=32, sentence=70),
 }
 
 # Copies at another size of the same shape (within 0.1%): the 6.3" iPhone, 1206 x 2622.
