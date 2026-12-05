@@ -4,6 +4,7 @@
  */
 package app.tavren.tracklet.shared
 
+import android.content.pm.PackageManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,6 +52,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -75,17 +77,31 @@ import app.tavren.tracklet.model.Team
 import app.tavren.tracklet.presentation.generated.LayoutTokens
 import app.tavren.tracklet.presentation.layout.FormFactor
 import app.tavren.tracklet.presentation.layout.Navigation
+import app.tavren.tracklet.presentation.layout.PaneLayout
 import app.tavren.tracklet.presentation.layout.paneLayout
 import kotlin.math.abs
 import org.koin.compose.koinInject
 
-/** How the window's width has the places shown: a bar, a rail or a sidebar. */
+/**
+ * How the window lays the app out: by its width, and whether it is a laptop's (a Googlebook, a
+ * desktop window), which keeps the desktop app's layout, or a tablet's.
+ */
 @Composable
-fun currentNavigation(): Navigation {
+fun currentPaneLayout(): PaneLayout {
     // The size classes begin where the layout's breakpoints do, so their lower bound is enough.
     val width = currentWindowAdaptiveInfoV2().windowSizeClass.minWidthDp
-    return paneLayout(width.toFloat(), FormFactor.Touch).navigation
+    val context = LocalContext.current
+    val form = remember(context) {
+        if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_PC)) FormFactor.Laptop else FormFactor.Touch
+    }
+    return paneLayout(width.toFloat(), form)
 }
+
+/**
+ * Whether `tab` shows its list beside the issue open from it: on a tablet from 840 points; on a
+ * laptop, as on the desktop, only the inbox does, and an issue takes the list's place elsewhere.
+ */
+fun PaneLayout.splits(tab: AppTab): Boolean = issueBesideList || (tab == AppTab.Inbox && inboxSplit)
 
 /** Where the person is: the tab in front and the page open on top of it, if any. */
 data class Here(val tab: AppTab, val kind: FavoriteKind? = null, val id: String? = null) {

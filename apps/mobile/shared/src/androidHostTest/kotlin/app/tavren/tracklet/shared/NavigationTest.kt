@@ -10,6 +10,7 @@ import app.tavren.tracklet.data.SessionState
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.SignInOptions
+import app.tavren.tracklet.presentation.layout.Pane
 import app.tavren.tracklet.testing.ScreenshotSuite
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -90,6 +91,25 @@ class NavigationTest : ScreenshotSuite() {
         )
         // Without a colour of its own, the name gives one, the same each time.
         assertEquals(teamInk(null, "Operations", dark = false), teamInk(null, "Operations", dark = false))
+    }
+
+    @Test
+    fun besideAListAnIssueChosenInItTakesTheDetailsPlace() = runComposeUiTest {
+        lateinit var stack: TabStack
+        setContent { stack = rememberTabStack(AppTab.Teams) }
+        waitForIdle()
+
+        stack.open(Favorite(FavoriteKind.Team, "t1", "Engineering"), Pane.List)
+        stack.open("ENG-1", Pane.List)
+        stack.open("ENG-2", Pane.Detail)
+        stack.split = true
+        stack.open("ENG-3", Pane.List)
+        assertEquals(listOf("Team:t1", "Issue:ENG-3"), stack.pages)
+
+        // One pane at a time, as on a phone: everything goes over what is shown.
+        stack.split = false
+        stack.open("ENG-4", Pane.List)
+        assertEquals(listOf("Team:t1", "Issue:ENG-3", "Issue:ENG-4"), stack.pages)
     }
 
     @Test
