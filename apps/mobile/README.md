@@ -78,7 +78,7 @@ Downloads go to Google's mirror of Maven Central first (`settings.gradle.kts`).
 | `core/network` | Ktor client; the JSON types stay inside |
 | `core/database` | Room over SQLite: what the phone keeps of one person's workspace, and the queue of changes |
 | `core/data` | repositories: what screens ask |
-| `core/presentation` | what both interfaces say and arrange: dates, list headings, property choices, text blocks, the editor's changes |
+| `core/presentation` | what both interfaces say and arrange: dates, list headings, property choices, text blocks, the editor's changes; for large screens, the desktop's keys (`commands`, a test keeps them as `crates/desktop/keymap.default.json` has them), the list's selection, the issue menu, the palette's search and the layout of a window by its width (`layout`, with `generated/LayoutTokens`) |
 | `core/designsystem` | Android's tokens and components; `generated/` comes from the desktop sources; `Gallery()` shows them all |
 | `core/testing` | screenshot helpers for Android's tests |
 | `feature/auth`, `issues`, `compose`, `inbox`, `search`, `browse`, `settings` | a ViewModel in `commonMain`, its Android screens in `androidMain` |
