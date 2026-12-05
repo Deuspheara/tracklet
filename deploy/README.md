@@ -498,12 +498,21 @@ unless the three settings below are set.
    (the envelope recipient) and `x-tracklet-signature`, the hex HMAC-SHA256 of
    `{timestamp}.{recipient}.{raw mail}`.
 3. Set `INBOUND_MAIL_AUTHSERV` to the name the provider's receiving server writes first in the
-   `Authentication-Results` header it adds (read it in one mail received there). A mail is taken
-   only when that topmost header says DMARC passed, or DKIM passed for the sender's domain: the
-   `From:` line alone proves nothing.
+   `Authentication-Results` header it adds (read it in one mail received there; Cloudflare's
+   documentation gives `mx.cloudflare.net`). A mail is taken only when that topmost header says
+   DMARC passed naming the `From:` domain (`header.from=`), or DKIM passed for that domain
+   (`header.d=`): the `From:` line alone proves nothing, and a mail with two `From:` lines is
+   refused.
 4. `./ctl.sh upgrade`. A workspace admin then gives a team its address with
    `POST /workspaces/{ws}/teams/{team}/inbound-address` (screens come later); a new one stops the
    old, `DELETE` removes it.
+5. Before telling anyone the address, check from outside with two mails to it:
+   - a genuine one from a member: it must become an issue. If it is refused as
+     `not_authenticated`, the provider's verdict does not name the domain; leave the feature off.
+   - one carrying a forged `Authentication-Results: <INBOUND_MAIL_AUTHSERV>; dmarc=pass
+     header.from=<a member's domain>` line, sent from an address that is not that member's (a
+     member's address in `From:`, from another mail account). It must be refused. If it becomes an
+     issue, the provider does not put its own header first: remove the settings at once.
 
 Nothing is ever answered to a sender: a refused mail (not a member, not vouched for, sent by a
 program, too many) is only counted for the team's admins, 30 days. Neither the mail nor its sender

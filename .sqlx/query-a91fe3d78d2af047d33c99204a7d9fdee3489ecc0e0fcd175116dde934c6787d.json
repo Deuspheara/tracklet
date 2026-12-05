@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT workspace_id, issue_id, user_id FROM inbound_reply_tokens\n             WHERE token = $1 AND expires_at > now()",
+  "query": "SELECT workspace_id, issue_id, user_id FROM inbound_reply_tokens\n             WHERE token_hash = $1 AND expires_at > now()",
   "describe": {
     "columns": [
       {
@@ -39,7 +39,7 @@
     ],
     "parameters": {
       "Left": [
-        "Text"
+        "Bytea"
       ]
     },
     "nullable": [
@@ -48,5 +48,5 @@
       false
     ]
   },
-  "hash": "b7d9dcc3c1c7abc708ac0cbe15bb502e6f1f3944f967509b7b6e7d12251984e8"
+  "hash": "a91fe3d78d2af047d33c99204a7d9fdee3489ecc0e0fcd175116dde934c6787d"
 }

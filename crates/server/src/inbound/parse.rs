@@ -3,8 +3,8 @@
 //!
 //! The `From:` header alone proves nothing: anyone can write any address there. A mail counts as
 //! from its sender only when the topmost `Authentication-Results` header, the one the receiving
-//! server adds, carries the server's own name (`INBOUND_MAIL_AUTHSERV`) and says DMARC passed, or
-//! DKIM passed for the `From:` domain.
+//! server adds, carries the server's own name (`INBOUND_MAIL_AUTHSERV`) and says DMARC passed
+//! naming the `From:` domain, or DKIM passed for it. A mail with more than one `From:` is refused.
 //! Owns: `Inbound`, `read`, `authenticated`, `automatic`, `trim_reply`, `clip`. Not allowed: IO.
 use mail_parser::{Message, MessageParser};
 
@@ -30,6 +30,11 @@ pub struct Inbound {
 /// Read `raw`; `None` when it has no single sender address.
 pub fn read(raw: &[u8], authserv: &str) -> Option<Inbound> {
     let message = MessageParser::new().parse(raw)?;
+    // Exactly one `From:` header (RFC 5322): with two, the one a verifier checked may not be the
+    // one read here.
+    if message.headers().all("From").count() != 1 {
+        return None;
+    }
     let from = message.from()?;
     if from.iter().count() != 1 || from.mailboxes().count() != 1 {
         return None;
@@ -59,8 +64,8 @@ pub fn read(raw: &[u8], authserv: &str) -> Option<Inbound> {
 }
 
 /// Whether the topmost `Authentication-Results` value (`results`) is the receiving server's
-/// (`authserv`) and vouches for `from_domain`: DMARC passed for it, or DKIM passed for it or for a
-/// domain it belongs to.
+/// (`authserv`) and vouches for `from_domain`: DMARC passed and names it (`header.from`), or DKIM
+/// passed for it or for a domain it belongs to.
 pub fn authenticated(results: Option<&str>, authserv: &str, from_domain: &str) -> bool {
     let Some(results) = results else {
         return false;
@@ -90,7 +95,7 @@ pub fn authenticated(results: Option<&str>, authserv: &str, from_domain: &str) -
         let props: Vec<(&str, &str)> = words.filter_map(|w| w.split_once('=')).collect();
         let prop = |name: &str| props.iter().find(|(k, _)| *k == name).map(|(_, v)| *v);
         match verdict {
-            "dmarc=pass" => prop("header.from").is_none_or(aligned),
+            "dmarc=pass" => prop("header.from").is_some_and(aligned),
             "dkim=pass" => prop("header.d")
                 .or_else(|| prop("header.i").and_then(|i| i.rsplit_once('@').map(|(_, d)| d)))
                 .is_some_and(aligned),
@@ -231,6 +236,12 @@ mod tests {
             "mx.inbound.test; dmarc=pass header.from=evil.test",
             "acme.test"
         ));
+        // A DMARC pass that does not name the `From:` domain proves nothing about it.
+        assert!(!ok("mx.inbound.test; dmarc=pass", "acme.test"));
+        assert!(!ok(
+            "mx.inbound.test; dmarc=pass (p=none) policy.dmarc=none",
+            "acme.test"
+        ));
         // A verdict hidden in a comment does not count.
         assert!(!ok(
             "mx.inbound.test; dmarc=fail (dmarc=pass header.from=acme.test)",
@@ -276,6 +287,15 @@ mod tests {
         assert!(read(&mail("To: x@y.test", "Hi"), SERVER).is_none());
         assert!(read(&mail("From: a@acme.test, b@acme.test", "Hi"), SERVER).is_none());
         assert!(read(&mail("From: nobody", "Hi"), SERVER).is_none());
+        // Two `From:` headers: refused, whichever one the verdict was about.
+        let vouched = "Authentication-Results: mx.inbound.test; dmarc=pass header.from=evil.test";
+        let raw = mail(
+            &format!("{vouched}\r\nFrom: eve@evil.test\r\nFrom: ada@acme.test"),
+            "Hi",
+        );
+        assert!(read(&raw, SERVER).is_none());
+        let raw = mail("From: ada@acme.test\r\nFrom: ada@acme.test", "Hi");
+        assert!(read(&raw, SERVER).is_none());
     }
 
     #[test]

@@ -260,6 +260,81 @@ async fn a_members_mail_becomes_an_issue_and_nothing_else_does(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn one_mail_to_two_teams_makes_an_issue_in_each(pool: PgPool) {
+    let (srv, mail) = serve(pool, true).await;
+    let eng = place(&srv, &mail).await;
+    let made = srv
+        .http
+        .post(format!("{}/api/web/workspaces/{}/teams", srv.base, eng.ws))
+        .header("cookie", format!("tl_session={}", eng.token))
+        .header("x-tracklet-web", "1")
+        .json(&json!({ "name": "Ops", "key": "OPS" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(made.status(), 200);
+    let (_, teams) = srv
+        .call(
+            Method::GET,
+            &format!("/api/v1/teams?workspace={}", eng.ws),
+            Some(&eng.token),
+            None,
+        )
+        .await;
+    let ops = Place {
+        token: eng.token.clone(),
+        ws: eng.ws,
+        team: teams["teams"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|t| t["key"] == "OPS")
+            .map(|t| support::text(&t["id"]).parse().unwrap())
+            .expect("the Ops team"),
+    };
+    let to_eng = support::text(&address(&srv, &eng, Method::POST).await["address"]);
+    let to_ops = support::text(&address(&srv, &ops, Method::POST).await["address"]);
+
+    // An unvouched copy reusing the real mail's Message-ID arrives first: it blocks nothing.
+    let forged = raw("ada@acme.test", "Both teams", "x", false, "", "two");
+    assert_eq!(
+        deliver(&srv, &to_eng, forged, SECRET).await,
+        (200, "not_authenticated".into())
+    );
+    // The real mail, sent To one team and Cc the other: one issue in each, once.
+    let real = raw(
+        "ada@acme.test",
+        "Both teams",
+        "Please look.",
+        true,
+        "",
+        "two",
+    );
+    for to in [&to_eng, &to_ops] {
+        assert_eq!(
+            deliver(&srv, to, real.clone(), SECRET).await,
+            (200, "created".into()),
+            "{to}"
+        );
+        assert_eq!(
+            deliver(&srv, to, real.clone(), SECRET).await,
+            (200, "duplicate".into()),
+            "{to}"
+        );
+    }
+    let mut teams: Vec<Uuid> = rows(&srv, eng.ws, ModelKind::Issue)
+        .await
+        .iter()
+        .filter(|i| i.str("title") == "Both teams")
+        .filter_map(|i| i.id_field("team_id"))
+        .collect();
+    teams.sort();
+    let mut want = vec![eng.team, ops.team];
+    want.sort();
+    assert_eq!(teams, want);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn a_reply_comments_as_the_person_the_mail_went_to_only(pool: PgPool) {
     let (srv, mail) = serve(pool.clone(), true).await;
     let p = place(&srv, &mail).await;
@@ -282,13 +357,24 @@ async fn a_reply_comments_as_the_person_the_mail_went_to_only(pool: PgPool) {
         to.starts_with("reply+") && to.ends_with(&format!("@{DOMAIN}")),
         "{to}"
     );
-    assert_eq!(
-        server::inbound::reply_address(&srv.state, p.ws, issue, ada)
-            .await
-            .unwrap(),
-        Some(to.clone()),
-        "one address per issue and person"
-    );
+    // A new address for each mail; the database keeps only hashes of them.
+    let later = server::inbound::reply_address(&srv.state, p.ws, issue, ada)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_ne!(later, to);
+    let token = to
+        .strip_prefix("reply+")
+        .unwrap()
+        .split('@')
+        .next()
+        .unwrap();
+    let kept: Vec<Vec<u8>> = sqlx::query_scalar("SELECT token_hash FROM inbound_reply_tokens")
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    assert_eq!(kept.len(), 2);
+    assert!(kept.iter().all(|h| h.len() == 32 && h != token.as_bytes()));
 
     let quoted = "Done, rotated.\n\nOn Sat, 5 Dec 2026, Tracklet <no-reply@acme.test> wrote:\n> ENG-1 Rotate the keys";
     let m = raw("ada@acme.test", "Re: ENG-1", quoted, true, "", "r1");
@@ -322,6 +408,20 @@ async fn a_reply_comments_as_the_person_the_mail_went_to_only(pool: PgPool) {
         (200, "not_authenticated".into())
     );
     assert_eq!(rows(&srv, p.ws, ModelKind::Comment).await.len(), 1);
+    // The address of the later mail works too.
+    let m = raw(
+        "ada@acme.test",
+        "Re: ENG-1",
+        "And the other one.",
+        true,
+        "",
+        "r5",
+    );
+    assert_eq!(
+        deliver(&srv, &later, m, SECRET).await,
+        (200, "commented".into())
+    );
+    assert_eq!(rows(&srv, p.ws, ModelKind::Comment).await.len(), 2);
 }
 
 #[sqlx::test(migrations = "../../migrations")]

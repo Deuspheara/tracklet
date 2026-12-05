@@ -293,8 +293,8 @@ async fn handle(
         }),
         Some(Destination::Reply(token)) => sqlx::query!(
             "SELECT workspace_id, issue_id, user_id FROM inbound_reply_tokens
-             WHERE token = $1 AND expires_at > now()",
-            token
+             WHERE token_hash = $1 AND expires_at > now()",
+            Sha256::digest(token.as_bytes()).to_vec()
         )
         .fetch_optional(&st.pg)
         .await?
@@ -312,8 +312,7 @@ async fn handle(
         Target::Team { team, .. } => Some(*team),
         Target::Reply { .. } => None,
     };
-    // Once per mail: by its Message-ID, else by its bytes.
-    let key = Sha256::digest(mail.message_id.as_deref().map_or(raw, str::as_bytes)).to_vec();
+    let key = mail_key(&target, &mail, raw);
     let first = sqlx::query!(
         "INSERT INTO inbound_mails (message_hash, workspace_id, team_id, outcome)
          VALUES ($1, $2, $3, 'received') ON CONFLICT DO NOTHING",
@@ -347,6 +346,24 @@ async fn handle(
     .execute(&st.pg)
     .await?;
     Ok(outcome)
+}
+
+/// What makes a mail the same mail again: its Message-ID (else its bytes) for one place (a team,
+/// or one reply address), from one sender, vouched for or not. So a mail sent to two teams makes
+/// an issue in each, and an unvouched copy reusing a real mail's Message-ID cannot block it.
+fn mail_key(target: &Target, mail: &Inbound, raw: &[u8]) -> Vec<u8> {
+    let place = match target {
+        Target::Team { team, .. } => format!("team:{team}"),
+        Target::Reply { issue, user, .. } => format!("reply:{issue}:{user}"),
+    };
+    let id = Sha256::digest(mail.message_id.as_deref().map_or(raw, str::as_bytes));
+    let mut h = Sha256::new();
+    for part in [place.as_bytes(), mail.from.as_bytes(), &id[..]] {
+        h.update((part.len() as u64).to_be_bytes());
+        h.update(part);
+    }
+    h.update([u8::from(mail.authenticated)]);
+    h.finalize().to_vec()
 }
 
 /// The address of this server's own mail (`SMTP_FROM`), lowercase.
@@ -501,19 +518,18 @@ pub async fn reply_address(
     let Some(cfg) = &st.cfg.inbound_mail else {
         return Ok(None);
     };
-    let token = sqlx::query_scalar!(
-        "INSERT INTO inbound_reply_tokens (token, workspace_id, issue_id, user_id, expires_at)
-         VALUES ($1, $2, $3, $4, now() + make_interval(days => $5))
-         ON CONFLICT (workspace_id, issue_id, user_id)
-             DO UPDATE SET expires_at = EXCLUDED.expires_at
-         RETURNING token",
-        random_text(24),
+    // A new token for each mail: only its hash is kept, so an old one cannot be given out again.
+    let token = random_text(24);
+    sqlx::query!(
+        "INSERT INTO inbound_reply_tokens (token_hash, workspace_id, issue_id, user_id, expires_at)
+         VALUES ($1, $2, $3, $4, now() + make_interval(days => $5))",
+        Sha256::digest(token.as_bytes()).to_vec(),
         ws,
         issue,
         user,
         REPLY_DAYS
     )
-    .fetch_one(&st.pg)
+    .execute(&st.pg)
     .await?;
     Ok(Some(format!("{REPLY_PREFIX}{token}@{}", cfg.domain)))
 }
@@ -719,6 +735,54 @@ mod tests {
         assert_eq!(title_of("", "\n\nFirst line\nSecond"), "First line");
         assert_eq!(title_of("", ""), "(no subject)");
         assert_eq!(title_of(&"é".repeat(400), "").chars().count(), MAX_TITLE);
+    }
+
+    #[test]
+    fn a_mail_is_the_same_only_for_one_place_sender_and_verdict() {
+        let mail = |from: &str, authenticated: bool| Inbound {
+            from: from.into(),
+            subject: String::new(),
+            text: String::new(),
+            message_id: Some("m1@acme.test".into()),
+            attachments: 0,
+            automatic: false,
+            authenticated,
+        };
+        let ws = Uuid::now_v7();
+        let team = |team| Target::Team { ws, team };
+        let (a, b) = (Uuid::now_v7(), Uuid::now_v7());
+        let ada = mail("ada@acme.test", true);
+        let key = mail_key(&team(a), &ada, b"raw");
+        assert_eq!(
+            key,
+            mail_key(&team(a), &ada, b"other bytes"),
+            "the Message-ID decides"
+        );
+        assert_ne!(key, mail_key(&team(b), &ada, b"raw"), "another team");
+        assert_ne!(
+            key,
+            mail_key(&team(a), &mail("ada@acme.test", false), b"raw"),
+            "unvouched"
+        );
+        assert_ne!(
+            key,
+            mail_key(&team(a), &mail("eve@else.test", true), b"raw"),
+            "another sender"
+        );
+        let reply = Target::Reply {
+            ws,
+            issue: a,
+            user: b,
+        };
+        assert_ne!(key, mail_key(&reply, &ada, b"raw"));
+        let no_id = Inbound {
+            message_id: None,
+            ..mail("ada@acme.test", true)
+        };
+        assert_ne!(
+            mail_key(&team(a), &no_id, b"one"),
+            mail_key(&team(a), &no_id, b"two")
+        );
     }
 
     #[test]
