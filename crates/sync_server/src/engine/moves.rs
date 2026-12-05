@@ -160,7 +160,7 @@ impl Work<'_> {
                 }
                 issue_milestone_id(to.id)
             }
-            // Only for somebody who can still read the issue.
+            // Both only for somebody who can still read the issue.
             ModelKind::IssueSubscription => match user {
                 Some(user) if self.can_notify(user, Some(to.id)).await? => {
                     issue_subscription_id(user, to.id)

@@ -526,7 +526,7 @@ async fn a_subscription_is_set_muted_and_cleared() {
     for on in [true, false] {
         t.set_issue_subscription(Parameters(SubscriptionParams {
             issue: "ENG-1".into(),
-            subscribed: on,
+            subscribed: Some(on),
             ..Default::default()
         }))
         .await
@@ -550,6 +550,16 @@ async fn a_subscription_is_set_muted_and_cleared() {
         (r.method.as_str(), r.path.as_str()),
         ("DELETE", "/api/v1/issues/ENG-1/subscription")
     );
+    // Saying nothing mutes nothing: the call is refused before anything is sent.
+    let before = log.lock().unwrap().len();
+    let silent = t
+        .set_issue_subscription(Parameters(SubscriptionParams {
+            issue: "ENG-1".into(),
+            ..Default::default()
+        }))
+        .await;
+    assert!(silent.is_err());
+    assert_eq!(log.lock().unwrap().len(), before);
 }
 
 #[tokio::test]

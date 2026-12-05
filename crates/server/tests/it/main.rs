@@ -36,6 +36,7 @@ mod review;
 mod sentry;
 mod signin;
 mod slack;
+mod subscription;
 mod web;
 mod web_budget;
 mod web_errors;

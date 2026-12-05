@@ -27,7 +27,9 @@ pub fn routes() -> Router<AppState> {
 }
 
 /// Whether `me` follows `issue`: `{subscribed, explicit}`. Their own choice decides when they made
-/// one (`explicit`); else they follow what they made, have, commented on or were notified about.
+/// one (`explicit`); else they follow what they made, have, commented on or were notified about,
+/// as My issues, Subscribed lists it. (Comment and status notifications reach only the creator,
+/// the assignee and subscribers: `sync_server`'s `audience`.)
 pub(crate) fn subscription_json(v: &View, issue: &Row, me: Uuid) -> J {
     let chosen = v
         .get(
@@ -85,30 +87,31 @@ async fn set_subscription(
         subscribed: b.subscribed,
         updated_at: st.engine.clock.now_ms(),
     };
-    let mut fields = row.to_fields();
-    let op = match v.get(ModelKind::IssueSubscription, row_id) {
-        None => Op::Insert {
+    let fields = row.to_fields();
+    let mut choice = fields.clone();
+    choice.retain(|k, _| matches!(k.as_str(), "subscribed" | "updated_at"));
+    // Made if missing (a second insert keeps what is there), then set: a row another device made
+    // in between still takes this choice.
+    let ops = vec![
+        Op::Insert {
             model: ModelKind::IssueSubscription,
             id: row_id,
             fields,
         },
-        Some(_) => {
-            fields.retain(|k, _| matches!(k.as_str(), "subscribed" | "updated_at"));
-            Op::Update {
-                model: ModelKind::IssueSubscription,
-                id: row_id,
-                fields,
-            }
-        }
-    };
-    run(&st, &ctx, vec![op]).await?;
+        Op::Update {
+            model: ModelKind::IssueSubscription,
+            id: row_id,
+            fields: choice,
+        },
+    ];
+    run(&st, &ctx, ops).await?;
     reply(&st, &a, ctx.workspace_id, issue.id).await
 }
 
 #[utoipa::path(
     delete, path = "/api/v1/issues/{id}/subscription", operation_id = "clearIssueSubscription", tag = "issues",
     params(("id" = String, Path, description = "Issue id or identifier, such as ENG-12."), Ws),
-    responses((status = 200, description = "`{subscribed, explicit}` by the implicit rule again: you follow what you made, have, commented on or were notified about.", body = Object),
+    responses((status = 200, description = "`{subscribed, explicit}` by the implicit rule again: you hear of the issues you created or are assigned, and My issues, Subscribed also lists those you commented on or were notified about.", body = Object),
         (status = 400, description = "A missing workspace.", body = ErrorBody),
         (status = 404, description = "No such issue, or no choice of yours on it.", body = ErrorBody),
         (status = 422, description = "The change was refused.", body = ErrorBody))

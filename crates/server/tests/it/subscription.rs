@@ -1,7 +1,7 @@
 //! Following an issue (TRK-194), end to end: set, muted and cleared over the public API and the
 //! web's records, answered by `get_issue` and the issue page, and honoured by My issues,
 //! Subscribed. A choice beats the implicit rule both ways; without one, the rule applies again.
-mod support;
+use crate::support;
 
 use model::*;
 use reqwest::Method;

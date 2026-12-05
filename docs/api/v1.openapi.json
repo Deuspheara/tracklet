@@ -3375,7 +3375,7 @@
         ],
         "responses": {
           "200": {
-            "description": "`{subscribed, explicit}` by the implicit rule again: you follow what you made, have, commented on or were notified about.",
+            "description": "`{subscribed, explicit}` by the implicit rule again: you hear of the issues you created or are assigned, and My issues, Subscribed also lists those you commented on or were notified about.",
             "content": {
               "application/json": {
                 "schema": {
