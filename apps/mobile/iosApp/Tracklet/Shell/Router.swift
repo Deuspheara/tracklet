@@ -30,12 +30,9 @@ enum Spot: Hashable, Codable {
     case favorite(Page)
 }
 
-/// Where a screen stands on the iPad: alone, as the list beside the detail, or as the detail.
-enum Pane {
-    case single, list, detail
-}
-
 extension EnvironmentValues {
+    /// Where a screen stands on the iPad (`Pane` of the shared `layout/Panes.kt`): alone, as the
+    /// list beside the detail, or as the detail.
     @Entry var pane: Pane = .single
     /// Drawn for the iPad's shell (`WideShell`): its glass bars and the desktop's dense rows. A
     /// phone's screens keep their own.
@@ -50,20 +47,51 @@ enum Page: Hashable, Codable {
     case view(String)
 
     /// A list of issues, which stands in the list's place on the iPad; the others are details.
-    var isList: Bool {
-        switch self {
-        case .team, .view: true
-        case .issue, .project: false
+    var isList: Bool { shared.isList }
+
+    init(_ target: Favorite) { self.init(kind: target.kind, id: target.id) }
+
+    init(_ page: OpenPage) { self.init(kind: page.kind, id: page.id) }
+
+    private init(kind: FavoriteKind, id: String) {
+        switch kind {
+        case .issue: self = .issue(id)
+        case .project: self = .project(id)
+        case .team: self = .team(id)
+        case .view: self = .view(id)
         }
     }
 
-    init(_ target: Favorite) {
-        switch target.kind {
-        case .issue: self = .issue(target.id)
-        case .project: self = .project(target.id)
-        case .team: self = .team(target.id)
-        case .view: self = .view(target.id)
+    /// The page as the shared rules (`layout/Panes.kt`) know it.
+    var shared: OpenPage {
+        switch self {
+        case .issue(let id): OpenPage(kind: .issue, id: id)
+        case .project(let id): OpenPage(kind: .project, id: id)
+        case .team(let id): OpenPage(kind: .team, id: id)
+        case .view(let id): OpenPage(kind: .view, id: id)
         }
+    }
+}
+
+/// The shared rules of the pages open over one place (`layout/Panes.kt`), which Android's tab
+/// stacks follow too, on the iPad's pages.
+private enum Rules {
+    static var panes: Shared.Panes { Shared.Panes.shared }
+
+    static func opening(_ open: [Page], _ page: Page, _ pane: Pane) -> [Page] {
+        panes.opening(open: open.map(\.shared), page: page.shared, pane: pane).map(Page.init)
+    }
+
+    static func closing(_ open: [Page], _ page: Page) -> [Page] {
+        panes.closing(open: open.map(\.shared), page: page.shared).map(Page.init)
+    }
+
+    static func list(_ open: [Page]) -> Page? { panes.list(open: open.map(\.shared)).map(Page.init) }
+
+    static func detail(_ open: [Page]) -> Page? { panes.detail(open: open.map(\.shared)).map(Page.init) }
+
+    static func overDetail(_ open: [Page]) -> [Page] {
+        panes.overDetail(open: open.map(\.shared)).map(Page.init)
     }
 }
 
@@ -91,9 +119,8 @@ final class Router {
     /// The iPad's sidebar (`WideShell`) instead of the phone's tab bar.
     let wide: Bool
     var spot: Spot { didSet { keep() } }
-    /// The pages open over each place of the iPad: the lists first, then the details. Only
-    /// `open(_:from:)` adds to them, and it keeps that order: a list comes from a list's pane, and
-    /// replaces the details.
+    /// The pages open over each place of the iPad: the lists first, then the details, by the shared
+    /// rules (`layout/Panes.kt`). Only `open(_:from:)` adds to them, and it keeps that order.
     private var pages: [Spot: [Page]] { didSet { keep() } }
     var composing = false
     var switching = false
@@ -143,22 +170,15 @@ final class Router {
     /// the list takes the detail's place; anything else goes over what is shown.
     func open(_ page: Page, from pane: Pane) {
         guard wide else { return open(page) }
-        var open = pages[spot] ?? []
-        if pane == .list {
-            // What was beside the list goes; the list stays.
-            open = open.filter(\.isList) + [page]
-        } else if open.last != page {
-            open.append(page)
-        }
-        pages[spot] = open
+        pages[spot] = Rules.opening(pages[spot] ?? [], page, pane)
     }
 
     func open(_ target: Favorite, from pane: Pane) { open(Page(target), from: pane) }
 
     /// Close `page` and what was opened over it, as going back from it does.
     func close(_ page: Page) {
-        guard wide, let at = pages[spot]?.lastIndex(of: page) else { return }
-        pages[spot]?.removeSubrange(at...)
+        guard wide, let open = pages[spot] else { return }
+        pages[spot] = Rules.closing(open, page)
     }
 
     /// Everything open over `spot`, one stack, as shown when there is no room for two panes.
@@ -170,9 +190,7 @@ final class Router {
     }
 
     /// The list shown in the list's pane, when it is not the place's own.
-    func list(of spot: Spot) -> Page? {
-        (pages[spot] ?? []).last(where: \.isList)
-    }
+    func list(of spot: Spot) -> Page? { Rules.list(pages[spot] ?? []) }
 
     /// Back from that list to the place's own.
     func closeList(of spot: Spot) {
@@ -181,17 +199,11 @@ final class Router {
     }
 
     /// The page in the detail's pane, and what was opened over it.
-    func detail(of spot: Spot) -> Page? {
-        (pages[spot] ?? []).first { !$0.isList }
-    }
+    func detail(of spot: Spot) -> Page? { Rules.detail(pages[spot] ?? []) }
 
     func overDetail(of spot: Spot) -> Binding<[Page]> {
         Binding(
-            get: {
-                let open = self.pages[spot] ?? []
-                guard let first = open.firstIndex(where: { !$0.isList }) else { return [] }
-                return Array(open[(first + 1)...])
-            },
+            get: { Rules.overDetail(self.pages[spot] ?? []) },
             set: { over in
                 let open = self.pages[spot] ?? []
                 guard let first = open.firstIndex(where: { !$0.isList }) else { return }
