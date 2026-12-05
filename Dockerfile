@@ -14,15 +14,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends cmake clang pkg
 COPY --from=planner /app/recipe.json recipe.json
 # Dependencies are cached in this layer until Cargo.toml/Cargo.lock change.
 # The `server` profile keeps line tables for error reports (ADR 0033).
-RUN cargo chef cook --profile server --recipe-path recipe.json -p server -p worker
+RUN cargo chef cook --profile server --recipe-path recipe.json -p server_bundle
 # `.sqlx/` and `migrations/` come with the source copy, before the build.
 COPY . .
-RUN cargo build --profile server -p server -p worker
+# One binary for the server and the worker (crates/server_bundle): with line tables each was about
+# 240 MB, and they hold mostly the same code. `server` and `worker` are links to it that pick its
+# mode, at the paths the Compose files and older images use (a rollback keeps working).
+RUN cargo build --profile server -p server_bundle \
+ && mkdir /out && cp target/server/tracklet-server /out/ \
+ && ln -s tracklet-server /out/server && ln -s tracklet-server /out/worker
 
 FROM gcr.io/distroless/cc-debian12
-COPY --from=builder /app/target/server/server /usr/local/bin/server
-# Runs the background workflows beside Temporal (deploy/compose.temporal.yml).
-COPY --from=builder /app/target/server/worker /usr/local/bin/worker
+# `worker` runs the background workflows beside Temporal (deploy/compose.temporal.yml). Any number
+# of containers of this image can run either mode: `server`, `worker`, or `tracklet-server <mode>`.
+COPY --from=builder /out/ /usr/local/bin/
 ENV BIND_ADDR=0.0.0.0:8080
 # Named in Sentry events (docs/sentry.md): the commit's time and hash, given by deploy/ctl.sh. Last,
 # so that a new commit rebuilds nothing above.

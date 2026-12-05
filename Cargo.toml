@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/model", "crates/protocol", "crates/bus", "crates/sync_server", "crates/sync_client", "crates/sim", "crates/server", "crates/store_sqlite", "crates/store_web", "crates/seed", "crates/bench", "crates/ui", "crates/desktop", "crates/mcp", "crates/ffi", "crates/telemetry", "crates/connectors", "crates/worker", "crates/tools"]
+members = ["crates/model", "crates/protocol", "crates/bus", "crates/sync_server", "crates/sync_client", "crates/sim", "crates/server", "crates/store_sqlite", "crates/store_web", "crates/seed", "crates/bench", "crates/ui", "crates/desktop", "crates/mcp", "crates/ffi", "crates/telemetry", "crates/connectors", "crates/worker", "crates/server_bundle", "crates/tools"]
 
 [workspace.package]
 license = "AGPL-3.0-or-later"
@@ -46,9 +46,10 @@ debug = false
 
 # The server image (Dockerfile): file and line tables of our crates, so that error reports name
 # the place in our code without uploading debug files (ADR 0033). Dependencies keep only their
-# function names: their tables would make each binary about 410 MB instead of 70 (230 MB with
-# ours only). Not compressed (`--compress-debug-sections`): the reporter would unpack them on
-# the heap, and a container under 256 MB was killed doing so.
+# function names: their tables would make the binary (server and worker in one,
+# `crates/server_bundle`) about 410 MB instead of 70 (230 MB with ours only). Not compressed
+# (`--compress-debug-sections`): the reporter would unpack them on the heap, and a container
+# under 256 MB was killed doing so.
 [profile.server]
 inherits = "release"
 debug = "line-tables-only"
