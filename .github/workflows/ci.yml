@@ -1,5 +1,6 @@
-# Every push to main and every pull request. `checks` is cheap and runs first; the other jobs run
-# only when their part changed (scripts/ci/changes.sh). Require the one job `ci-ok` to merge.
+# Every push to main and every pull request. `changes` takes seconds and runs first; the other
+# jobs run only when their part changed (scripts/ci/changes.sh), beside `checks` (formatting and
+# rules). Require the one job `ci-ok` to merge.
 name: ci
 on:
   push:
@@ -29,9 +30,9 @@ jobs:
       - name: no secret anywhere in the history
         run: gitleaks git --redact --no-banner .
 
-  checks:
+  changes:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 5
     outputs:
       server: ${{ steps.changes.outputs.server }}
       desktop: ${{ steps.changes.outputs.desktop }}
@@ -71,6 +72,15 @@ jobs:
             parts='[{"part": "the API", "files": "e2e/sign-in.spec.ts e2e/issues.spec.ts e2e/account-deletion.spec.ts e2e/records.spec.ts e2e/connected-apps.spec.ts e2e/settings.spec.ts"}]'
           fi
           echo "parts=$(jq -c '{include: .}' <<<"$parts")" | tee -a "$GITHUB_OUTPUT"
+
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -108,8 +118,8 @@ jobs:
           "$RUNNER_TEMP/ci-tools/actionlint"
 
   dependencies:
-    needs: checks
-    if: needs.checks.outputs.deps == 'true'
+    needs: changes
+    if: needs.changes.outputs.deps == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -129,8 +139,8 @@ jobs:
   # The server's lint, beside its tests: the committed query data and clippy compile the
   # workspace their own way, so they would only add to the tests' time.
   server-lint:
-    needs: checks
-    if: needs.checks.outputs.server == 'true'
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -158,8 +168,8 @@ jobs:
 
   # Three machines share the tests (nextest --partition): each compiles them, then runs a third.
   server:
-    needs: checks
-    if: needs.checks.outputs.server == 'true'
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -212,8 +222,8 @@ jobs:
 
   # The desktop crates' lint and the browser build's type check, beside the tests.
   desktop-lint:
-    needs: checks
-    if: needs.checks.outputs.desktop == 'true'
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -247,8 +257,8 @@ jobs:
   # duration, and the Mac-only ones (tests/snapshot.rs, tests/crash_reports.rs), run in the
   # nightly workflow.
   desktop:
-    needs: checks
-    if: needs.checks.outputs.desktop == 'true'
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -297,8 +307,8 @@ jobs:
           retention-days: 7
 
   web:
-    needs: checks
-    if: needs.checks.outputs.web == 'true'
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -325,8 +335,8 @@ jobs:
   # The server and the seed, built once for the browser tests and the connectors. When no Rust
   # source changed, the build of an earlier run on main is taken as it is.
   server-build:
-    needs: checks
-    if: needs.checks.outputs.web == 'true' || needs.checks.outputs.connectors == 'true'
+    needs: changes
+    if: needs.changes.outputs.web == 'true' || needs.changes.outputs.connectors == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -372,8 +382,8 @@ jobs:
   # Starts beside `server-build` and gets ready while the server compiles, then waits for its
   # build (an artifact of this run) before the tests.
   web-e2e:
-    needs: [checks, web]
-    if: needs.checks.outputs.web == 'true'
+    needs: [changes, web]
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -384,7 +394,7 @@ jobs:
     # `@nightly` run in the nightly workflow instead.
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.checks.outputs.e2e) }}
+      matrix: ${{ fromJSON(needs.changes.outputs.e2e) }}
     name: web-e2e (${{ matrix.part }})
     env:
       TRACKLET_E2E_SERVER: ${{ github.workspace }}/target/debug/server
@@ -455,8 +465,8 @@ jobs:
           retention-days: 3
 
   android:
-    needs: checks
-    if: needs.checks.outputs.mobile == 'true'
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -478,31 +488,46 @@ jobs:
             apps/mobile/**/build/reports/tests
 
   connectors:
-    needs: [checks, server-build]
-    if: needs.checks.outputs.connectors == 'true'
+    needs: [changes, server-build]
+    if: needs.changes.outputs.connectors == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - name: the database, in the background
+        run: |
+          nohup sh -c "docker compose up -d --wait postgres && touch '$RUNNER_TEMP/postgres'" >"$RUNNER_TEMP/postgres.log" 2>&1 &
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      - name: the development services
-        run: docker compose up -d --wait postgres
+      # The packages' dependencies as installed by their lock files, kept between runs.
+      - id: modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            apps/automations/zapier/node_modules
+            apps/automations/n8n/node_modules
+          key: connectors-node24-${{ hashFiles('apps/automations/zapier/package-lock.json', 'apps/automations/n8n/package-lock.json') }}
+      - name: the packages' dependencies
+        if: steps.modules.outputs.cache-hit != 'true'
+        run: |
+          (cd apps/automations/zapier && npm ci)
+          (cd apps/automations/n8n && npm ci)
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: server-build
           path: target/debug
       - run: chmod +x target/debug/server
-      - name: the packages' dependencies
-        run: |
-          (cd apps/automations/zapier && npm ci)
-          (cd apps/automations/n8n && npm ci)
       - name: Zapier and n8n against a real server
         env:
           TRACKLET_SERVER_BIN: target/debug/server
-        run: scripts/connectors_test.sh zapier n8n
+        run: |
+          until [ -e "$RUNNER_TEMP/postgres" ]; do
+            pgrep -f "docker compose up" >/dev/null || [ -e "$RUNNER_TEMP/postgres" ] || { cat "$RUNNER_TEMP/postgres.log"; exit 1; }
+            sleep 1
+          done
+          scripts/connectors_test.sh zapier n8n
       - name: Make, the app as data
         working-directory: apps/automations/make
         run: npm test
@@ -512,7 +537,7 @@ jobs:
           (cd apps/automations/n8n && npx n8n-node lint)
 
   ci-ok:
-    needs: [secrets, checks, dependencies, server-lint, server, desktop-lint, desktop, web, server-build, web-e2e, android, connectors]
+    needs: [secrets, changes, checks, dependencies, server-lint, server, desktop-lint, desktop, web, server-build, web-e2e, android, connectors]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
