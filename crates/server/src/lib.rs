@@ -19,6 +19,7 @@ pub mod attachments;
 pub mod auth;
 pub mod billing;
 pub mod change_origins;
+pub mod cli;
 pub mod config;
 pub mod erase;
 pub mod erase_workspace;

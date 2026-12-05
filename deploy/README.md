@@ -39,6 +39,10 @@ GitHub App connections (and agent runs) are carried by [Temporal](https://tempor
   starts every connection's sync again from what Tracklet's database says.
 - Temporal has **no authentication**: it is reachable by these containers only. Do not publish
   its port.
+- The worker uses the server's image: one program, `tracklet-server`, that runs as the server or
+  as the worker. `/usr/local/bin/server` and `/usr/local/bin/worker` are links to it that pick
+  the mode, or name the mode first (`tracklet-server worker --healthcheck`). Any number of
+  servers and workers can run from that one image, each container with its own command.
 - `ctl.sh` refuses to skip a Temporal minor version: deploy the releases in between first.
 - The server mails `OPERATOR_ALERT_EMAIL` (else `SUPPORT_EMAIL`) when signals wait more than
   five minutes, the worker is silent, a connection is overdue or a webhook signature is wrong.
