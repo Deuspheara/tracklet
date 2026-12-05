@@ -1028,6 +1028,11 @@ export type IssueSummary = {
 };
 
 /**
+ * What a preview shows: clients pick an icon by it.
+ */
+export type Kind = 'design' | 'video' | 'board';
+
+/**
  * One line of a text.
  */
 export type Line = {
@@ -1050,6 +1055,10 @@ export type Lines = {
 
 export type LinkOwner = {
     email: string;
+};
+
+export type LinkPreviewAnswer = {
+    preview?: Preview | null;
 };
 
 /**
@@ -1222,6 +1231,31 @@ export type PresenceUpdate = {
      * Whether you are writing in it.
      */
     typing?: boolean;
+};
+
+/**
+ * What clients show of a link.
+ */
+export type Preview = {
+    author?: string | null;
+    /**
+     * Whether the thumbnail route has an image.
+     */
+    has_thumbnail: boolean;
+    /**
+     * Names the thumbnail (`…/link-previews/{id}/thumbnail`).
+     */
+    id: string;
+    kind: Kind;
+    /**
+     * `figma`, `loom`, `youtube`, `vimeo` or `miro`.
+     */
+    provider: string;
+    /**
+     * The provider as shown to people.
+     */
+    provider_name: string;
+    title?: string | null;
 };
 
 export type Problem = {
@@ -3172,6 +3206,56 @@ export type TriageIssueResponses = {
 };
 
 export type TriageIssueResponse = TriageIssueResponses[keyof TriageIssueResponses];
+
+export type LinkPreviewData = {
+    body?: never;
+    path: {
+        ws: string;
+        /**
+         * The link, as written.
+         */
+        url: string;
+    };
+    query?: never;
+    url: '/api/web/workspaces/{ws}/link-preview';
+};
+
+export type LinkPreviewErrors = {
+    403: ErrorBody;
+    429: ErrorBody;
+};
+
+export type LinkPreviewError = LinkPreviewErrors[keyof LinkPreviewErrors];
+
+export type LinkPreviewResponses = {
+    200: LinkPreviewAnswer;
+};
+
+export type LinkPreviewResponse = LinkPreviewResponses[keyof LinkPreviewResponses];
+
+export type LinkPreviewThumbnailData = {
+    body?: never;
+    path: {
+        ws: string;
+        id: string;
+    };
+    query?: never;
+    url: '/api/web/workspaces/{ws}/link-previews/{id}/thumbnail';
+};
+
+export type LinkPreviewThumbnailErrors = {
+    404: ErrorBody;
+    502: ErrorBody;
+};
+
+export type LinkPreviewThumbnailError = LinkPreviewThumbnailErrors[keyof LinkPreviewThumbnailErrors];
+
+export type LinkPreviewThumbnailResponses = {
+    /**
+     * The image (PNG, JPEG, WebP or GIF)
+     */
+    200: unknown;
+};
 
 export type AnnouncePresenceData = {
     body: PresenceUpdate;

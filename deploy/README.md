@@ -469,6 +469,13 @@ The server can post events to your own service. Add one in the app, as an owner 
   services. Set `WEBHOOK_ALLOW_PRIVATE=1` in `.env` to call plain HTTP or your own networks.
 - Signing secrets are derived from `SECRET_KEY` and never stored.
 
+## Link previews
+Links to Figma, Loom, YouTube, Vimeo and Miro show their title, author and thumbnail. The server
+asks the provider for them by oEmbed (never the link itself), from public addresses only, and keeps
+the answer a day per workspace; thumbnails come through the server, so people's addresses reach no
+provider. The provider learns that the link was opened on this server. Set `LINK_PREVIEWS=0` to
+turn previews off.
+
 ## The browser app
 
 Set `WEB_DIR=/home/<you>/tracklet-web` in `deploy/.env` (a directory outside the checkout), then
