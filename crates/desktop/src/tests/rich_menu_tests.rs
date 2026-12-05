@@ -80,9 +80,10 @@ fn walk_menu(ctx: &str, view: &Entity<Tracklet>, input: &Entity<TextInput>, vcx:
     assert!(shown, "{ctx}: last row hidden after wrapping up");
 }
 
-fn run(trigger: &str, cx: &mut TestAppContext) {
+/// One window size per test, so the sizes run side by side.
+fn run(trigger: &str, win: (f32, f32), cx: &mut TestAppContext) {
     let _g = serial();
-    for win in SIZES {
+    {
         for (name, pick) in HOSTS {
             let ctx = format!("{name} `{trigger}` at {}x{}", win.0, win.1);
             let (_fx, view, vcx) = boot_scene(cx, win);
@@ -105,13 +106,33 @@ fn run(trigger: &str, cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn slash_menu_stays_in_the_window_and_follows_the_cursor(cx: &mut TestAppContext) {
-    run("/", cx);
+fn slash_menu_stays_in_the_window_and_follows_the_cursor_small(cx: &mut TestAppContext) {
+    run("/", SIZES[0], cx);
 }
 
 #[gpui::test]
-fn mention_menu_stays_in_the_window_and_follows_the_cursor(cx: &mut TestAppContext) {
-    run("@", cx);
+fn slash_menu_stays_in_the_window_and_follows_the_cursor_medium(cx: &mut TestAppContext) {
+    run("/", SIZES[1], cx);
+}
+
+#[gpui::test]
+fn slash_menu_stays_in_the_window_and_follows_the_cursor_large(cx: &mut TestAppContext) {
+    run("/", SIZES[2], cx);
+}
+
+#[gpui::test]
+fn mention_menu_stays_in_the_window_and_follows_the_cursor_small(cx: &mut TestAppContext) {
+    run("@", SIZES[0], cx);
+}
+
+#[gpui::test]
+fn mention_menu_stays_in_the_window_and_follows_the_cursor_medium(cx: &mut TestAppContext) {
+    run("@", SIZES[1], cx);
+}
+
+#[gpui::test]
+fn mention_menu_stays_in_the_window_and_follows_the_cursor_large(cx: &mut TestAppContext) {
+    run("@", SIZES[2], cx);
 }
 
 #[gpui::test]
