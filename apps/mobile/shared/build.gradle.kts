@@ -92,6 +92,9 @@ kotlin {
             // The frame's width decides between the bar, the rail and the sidebar.
             implementation(libs.compose.material3.adaptive)
             implementation(libs.compose.material3.navigation.suite)
+            // A list and an issue side by side, from the same back stack.
+            implementation(libs.compose.material3.adaptive.layout)
+            implementation(libs.compose.material3.adaptive.navigation3)
         }
     }
 }

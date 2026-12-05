@@ -8,11 +8,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
+import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
@@ -20,9 +27,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.SceneStrategy
+import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEvent
@@ -49,7 +57,10 @@ import app.tavren.tracklet.feature.issues.page.IssuePageScreen
 import app.tavren.tracklet.feature.issues.project.ProjectScreen
 import app.tavren.tracklet.feature.search.SearchScreen
 import app.tavren.tracklet.model.AppLink
+import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.presentation.generated.LayoutTokens
+import app.tavren.tracklet.presentation.layout.Pane
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
 import org.koin.compose.koinInject
@@ -62,23 +73,60 @@ fun rememberTabEntries(stack: TabStack, onCompose: () -> Unit): List<NavEntry<Na
         rememberSaveableStateHolderNavEntryDecorator(),
         rememberViewModelStoreNavEntryDecorator()
     ),
-    entryProvider = entryProvider {
-        entry<Route.Root> { route -> Leaving { FirstScreen(route.tab, stack, onCompose) } }
-        entry<Route.Page> { route -> Leaving { Opened(route, stack, onCompose) } }
+    entryProvider = { key ->
+        when (key) {
+            is Route.Root -> NavEntry(key, metadata = listPane) {
+                Leaving { FirstScreen(key.tab, Opener(stack, Pane.List), onCompose) }
+            }
+
+            is Route.Page -> {
+                val list = key.open().isList
+                NavEntry(key, metadata = if (list) listPane else detailPane) {
+                    Leaving { Opened(key, Opener(stack, if (list) Pane.List else Pane.Detail), onCompose) }
+                }
+            }
+
+            else -> error("not a route of a tab: $key")
+        }
     }
 )
 
+/** Opens pages on `stack` from a screen standing in `pane`. */
+private class Opener(val stack: TabStack, val pane: Pane) {
+    fun issue(name: String) = stack.open(name, pane)
+
+    fun page(target: Favorite) = stack.open(target, pane)
+}
+
+// Where each page stands when there is room for two: the lists on the left, as wide as the
+// desktop's inbox list, and an issue or a project beside them. A phone shows one at a time.
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+internal val listPane =
+    ListDetailSceneStrategy.listPane(detailPlaceholder = { NothingOpen() }) +
+        ListDetailSceneStrategy.preferredPaneSize(width = LayoutTokens.LIST_WIDTH.dp)
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+internal val detailPane = ListDetailSceneStrategy.detailPane()
+
+/** The detail's pane before anything is chosen in the list. */
 @Composable
-private fun FirstScreen(tab: AppTab, stack: TabStack, onCompose: () -> Unit) {
+private fun NothingOpen() {
+    Box(Modifier.fillMaxSize().background(Tracklet.colors.canvas), contentAlignment = Alignment.Center) {
+        Text("No issue open", style = Tracklet.type.secondary, color = Tracklet.colors.textTertiary)
+    }
+}
+
+@Composable
+private fun FirstScreen(tab: AppTab, opener: Opener, onCompose: () -> Unit) {
     val browse: @Composable (BrowseSection) -> Unit = { section ->
-        BrowseScreen(section, onOpen = stack::open, onCompose = onCompose)
+        BrowseScreen(section, onOpen = opener::page, onCompose = onCompose)
     }
     when (tab) {
-        AppTab.Inbox -> InboxScreen(onOpen = stack::open, onCompose = onCompose)
+        AppTab.Inbox -> InboxScreen(onOpen = opener::issue, onCompose = onCompose)
 
-        AppTab.MyIssues -> MyIssuesScreen(onOpen = stack::open, onCompose = onCompose)
+        AppTab.MyIssues -> MyIssuesScreen(onOpen = opener::issue, onCompose = onCompose)
 
-        AppTab.Search -> SearchScreen(onOpen = stack::open, onCompose = onCompose)
+        AppTab.Search -> SearchScreen(onOpen = opener::page, onCompose = onCompose)
 
         AppTab.Favorites -> browse(BrowseSection.Favorites)
 
@@ -88,7 +136,7 @@ private fun FirstScreen(tab: AppTab, stack: TabStack, onCompose: () -> Unit) {
             when {
                 pinned == null -> Unit
                 pinned.projectId == null -> browse(BrowseSection.Favorites)
-                else -> ProjectScreen(pinned.projectId, ListRoutes(null, stack::open, onCompose))
+                else -> ProjectScreen(pinned.projectId, ListRoutes(null, opener::issue, onCompose))
             }
         }
 
@@ -101,10 +149,11 @@ private fun FirstScreen(tab: AppTab, stack: TabStack, onCompose: () -> Unit) {
 }
 
 @Composable
-private fun Opened(page: Route.Page, stack: TabStack, onCompose: () -> Unit) {
-    val routes = ListRoutes(stack::back, stack::open, onCompose)
+private fun Opened(page: Route.Page, opener: Opener, onCompose: () -> Unit) {
+    val stack = opener.stack
+    val routes = ListRoutes(stack::back, opener::issue, onCompose)
     when (page.kind) {
-        FavoriteKind.Issue -> IssuePageScreen(page.id, IssuePageRoutes(stack::back, stack::open, onCompose))
+        FavoriteKind.Issue -> IssuePageScreen(page.id, IssuePageRoutes(stack::back, opener::issue, onCompose))
         FavoriteKind.Project -> ProjectScreen(page.id, routes)
         FavoriteKind.Team -> ListScreen(ListSubject.Team(page.id), routes)
         FavoriteKind.View -> ListScreen(ListSubject.View(page.id), routes)
@@ -143,7 +192,13 @@ fun FollowPageLinks(stack: TabStack, onFollow: () -> Unit = {}) {
  * them as Android moves its screens, and one tab gives way to another.
  */
 @Composable
-fun TabDisplay(stack: TabStack, entries: List<NavEntry<NavKey>>, modifier: Modifier = Modifier) {
+fun TabDisplay(
+    stack: TabStack,
+    entries: List<NavEntry<NavKey>>,
+    modifier: Modifier = Modifier,
+    split: Boolean = false
+) {
+    SideEffect { stack.split = split }
     // What shows round a page as it shrinks away.
     Box(modifier.background(Tracklet.colors.window)) {
         // What each tab was last drawn from, for the one that is leaving.
@@ -151,9 +206,11 @@ fun TabDisplay(stack: TabStack, entries: List<NavEntry<NavKey>>, modifier: Modif
         drawn[stack.tab] = stack to entries
         AnimatedContent(targetState = stack.tab, transitionSpec = { tabChange() }, label = "tab") { tab ->
             val (shown, pages) = if (tab == stack.tab) stack to entries else drawn.getValue(tab)
+            val scenes: SceneStrategy<NavKey> = if (split) splitScenes() else single
             NavDisplay(
                 entries = pages,
                 modifier = Modifier.fillMaxSize(),
+                sceneStrategies = listOf(scenes),
                 transitionSpec = { pageForward() },
                 popTransitionSpec = { pageBack() },
                 predictivePopTransitionSpec = { edge -> pagePredictiveBack(edge == NavigationEvent.EDGE_RIGHT) },
@@ -180,3 +237,24 @@ private fun Leaving(content: @Composable () -> Unit) {
         }
     ) { content() }
 }
+
+private val single = SinglePaneSceneStrategy<NavKey>()
+
+/**
+ * The list and the detail side by side: two panes, a hairline between them (the window's colour
+ * showing through), whatever the window's size class says, since the shell decides when to split.
+ */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+internal fun <T : Any> splitScenes(): SceneStrategy<T> = rememberListDetailSceneStrategy(
+    directive = remember {
+        PaneScaffoldDirective(
+            maxHorizontalPartitions = 2,
+            horizontalPartitionSpacerSize = 1.dp,
+            maxVerticalPartitions = 1,
+            verticalPartitionSpacerSize = 0.dp,
+            defaultPanePreferredWidth = LayoutTokens.LIST_WIDTH.dp,
+            excludedBounds = emptyList()
+        )
+    }
+)

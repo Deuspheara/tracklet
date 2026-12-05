@@ -2,12 +2,18 @@
 package app.tavren.tracklet.shared
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.savedstate.serialization.SavedStateConfiguration
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.presentation.layout.OpenPage
+import app.tavren.tracklet.presentation.layout.Pane
+import app.tavren.tracklet.presentation.layout.Panes
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -69,8 +75,18 @@ private fun pageOf(tab: AppTab, written: String): Route.Page {
     }
 }
 
+/** The page as both apps' pane rules name it. */
+internal fun Route.Page.open() = OpenPage(kind, id)
+
 /** The back stack of one tab, kept while the person is elsewhere. */
 class TabStack internal constructor(internal val tab: AppTab, internal val keys: NavBackStack<NavKey>) {
+    /**
+     * Shown as a list beside a detail: an issue chosen in the list then takes the detail's place
+     * rather than going over it ([Panes.opening]). The same stack is read either way, so a window
+     * keeps what it showed as it narrows to one pane and widens again.
+     */
+    internal var split by mutableStateOf(false)
+
     /** Showing the tab's first screen. */
     val atRoot: Boolean get() = keys.size <= 1
 
@@ -89,14 +105,21 @@ class TabStack internal constructor(internal val tab: AppTab, internal val keys:
     /** The pages open over the first screen, the topmost last, as [pageOf] reads them. */
     internal val pages: List<String> get() = keys.filterIsInstance<Route.Page>().map { it.written() }
 
-    /** Open an issue by its id or identifier. */
-    internal fun open(name: String) = push(Route.Page(tab, FavoriteKind.Issue, name))
+    /** Open an issue by its id or identifier, from a screen standing in `pane`. */
+    internal fun open(name: String, pane: Pane = Pane.Single) = push(Route.Page(tab, FavoriteKind.Issue, name), pane)
 
-    /** Open what a row of a list is of. */
-    internal fun open(target: Favorite) = push(Route.Page(tab, target.kind, target.id))
+    /** Open what a row of a list is of, from a screen standing in `pane`. */
+    internal fun open(target: Favorite, pane: Pane = Pane.Single) = push(Route.Page(tab, target.kind, target.id), pane)
 
-    private fun push(page: Route.Page) {
-        if (keys.lastOrNull() != page) keys.add(page)
+    private fun push(page: Route.Page, pane: Pane) {
+        if (keys.lastOrNull() == page) return
+        if (split && pane == Pane.List) {
+            // What was beside the list goes; the lists stay, with what they remember.
+            val open = keys.filterIsInstance<Route.Page>()
+            val kept = Panes.opening(open.map { it.open() }, page.open(), Pane.List).dropLast(1).toSet()
+            keys.removeAll { it is Route.Page && it.open() !in kept }
+        }
+        keys.add(page)
     }
 }
 
