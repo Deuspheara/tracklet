@@ -953,22 +953,33 @@ async fn add_comment(
         .await?;
     let v = view(&st, &ctx).await?;
     let r = resolve_issue(&v, &id).ok_or_else(|| ApiError::not_found("issue not found"))?;
-    if b.body.trim().is_empty() || b.body.len() > 64_000 {
+    let cid = comment_in(&st, &ctx, &r, &b.body).await?;
+    Ok(Json(json!({ "id": cid })))
+}
+
+/// Comment `body` (Markdown) on `issue` as `ctx`'s person; the engine checks they may.
+pub(crate) async fn comment_in(
+    st: &AppState,
+    ctx: &sync_server::AuthCtx,
+    issue: &Row,
+    body: &str,
+) -> ApiResult<Uuid> {
+    if body.trim().is_empty() || body.len() > 64_000 {
         return Err(ApiError::bad("comment must be 1..64000 bytes"));
     }
     let cid = Uuid::now_v7();
     let c = Comment {
         id: cid,
-        team_id: r.id_field("team_id").unwrap_or_default(),
-        issue_id: r.id,
+        team_id: issue.id_field("team_id").unwrap_or_default(),
+        issue_id: issue.id,
         author_id: ctx.user_id,
-        body: LoroBytes(markdown::from_markdown(&b.body)),
+        body: LoroBytes(markdown::from_markdown(body)),
         parent_id: None,
-        created_at: now_ms(&st),
+        created_at: now_ms(st),
     };
     run(
-        &st,
-        &ctx,
+        st,
+        ctx,
         vec![Op::Insert {
             model: ModelKind::Comment,
             id: cid,
@@ -976,7 +987,7 @@ async fn add_comment(
         }],
     )
     .await?;
-    Ok(Json(json!({ "id": cid })))
+    Ok(cid)
 }
 
 /// Who the token acts as and where: what a connection shows ("Ada in Acme") and tests with.

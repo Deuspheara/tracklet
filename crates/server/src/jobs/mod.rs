@@ -122,6 +122,9 @@ async fn maintenance(st: AppState) {
     if let Err(e) = crate::change_origins::prune(&st.pg).await {
         tracing::warn!(?e, "pruning change origins failed");
     }
+    if let Err(e) = crate::inbound::prune(&st.pg).await {
+        tracing::warn!(error = %e, "inbound mail prune failed");
+    }
     if let Err(e) = crate::oauth::prune(&st.pg).await {
         tracing::warn!(?e, "pruning expired OAuth requests and tokens failed");
     }

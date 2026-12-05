@@ -483,6 +483,32 @@ the answer a day per workspace; thumbnails come through the server, so people's 
 provider. The provider learns that the link was opened on this server. Set `LINK_PREVIEWS=0` to
 turn previews off.
 
+## Issues from email
+Each team can have an address: a mail to it from one of the team's members becomes an issue,
+written as that person. A reply to a notification mail about one issue becomes a comment. Off
+unless the three settings below are set.
+
+1. Choose a subdomain for these addresses only, such as `in.tracklet.example`, so mail for your
+   main domain is not touched. Point its MX record at a mail provider that can hand each raw mail
+   to a web address: Cloudflare Email Routing with an Email Worker
+   (`inbound-mail/worker.js`, an example not run yet), or another that signs the same way.
+2. Set `INBOUND_DOMAIN` to that subdomain and `INBOUND_MAIL_SECRET` to a random value of at least
+   32 characters, the same in the provider. The provider posts each mail to
+   `/webhooks/inbound-mail` with `x-tracklet-timestamp` (Unix seconds), `x-tracklet-recipient`
+   (the envelope recipient) and `x-tracklet-signature`, the hex HMAC-SHA256 of
+   `{timestamp}.{recipient}.{raw mail}`.
+3. Set `INBOUND_MAIL_AUTHSERV` to the name the provider's receiving server writes first in the
+   `Authentication-Results` header it adds (read it in one mail received there). A mail is taken
+   only when that topmost header says DMARC passed, or DKIM passed for the sender's domain: the
+   `From:` line alone proves nothing.
+4. `./ctl.sh upgrade`. A workspace admin then gives a team its address with
+   `POST /workspaces/{ws}/teams/{team}/inbound-address` (screens come later); a new one stops the
+   old, `DELETE` removes it.
+
+Nothing is ever answered to a sender: a refused mail (not a member, not vouched for, sent by a
+program, too many) is only counted for the team's admins, 30 days. Neither the mail nor its sender
+is kept. Attachments are not imported (the issue says how many there were).
+
 ## The browser app
 
 Set `WEB_DIR=/home/<you>/tracklet-web` in `deploy/.env` (a directory outside the checkout), then

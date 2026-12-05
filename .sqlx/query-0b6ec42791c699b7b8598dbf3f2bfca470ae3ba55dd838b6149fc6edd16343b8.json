@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO inbound_reply_tokens (token, workspace_id, issue_id, user_id, expires_at)\n         VALUES ($1, $2, $3, $4, now() + make_interval(days => $5))\n         ON CONFLICT (workspace_id, issue_id, user_id)\n             DO UPDATE SET expires_at = EXCLUDED.expires_at\n         RETURNING token",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "token",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "inbound_reply_tokens",
+            "name": "token"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "0b6ec42791c699b7b8598dbf3f2bfca470ae3ba55dd838b6149fc6edd16343b8"
+}
