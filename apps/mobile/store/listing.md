@@ -90,7 +90,17 @@ it is encrypted in transit; people can ask for deletion at the address above.
 
 ## Screenshots
 
-In `screenshots/`, from made-up data: `iphone-6.9` (1320 × 2868), `ipad-13` (2064 × 2752, needed
-because the app runs on iPad) and `android-phone` (1200 × 2400: an emulator's 1080 × 2400 widened
-with the screen's own background, as Play takes no side more than twice the other). Upload them in
-the order of their numbers. Take them again when the screens change.
+In `screenshots/`, from made-up data (`seed_store.py`: invented people on `exemple.test`). Upload
+them in the order of their numbers.
+
+- `iphone-6.9` (1320 × 2868) and `ipad-13` (2064 × 2752, needed because the app runs on iPad): the
+  framed pictures, a French caption over the screen in a device frame on the accent. The raw
+  captures they come from are in `screenshots/raw/`.
+- `android-phone` (1200 × 2400: an emulator's 1080 × 2400 widened with the screen's own
+  background, as Play takes no side more than twice the other).
+
+To take the iOS ones again when the screens change, with a stable Xcode and the release server
+built: `apps/mobile/store/capture.sh iphone-6.9 <simulator id>`, then the same with `ipad-13` on an
+iPad 13" simulator. It seeds its own `tracklet_store` database on :8098, drives the app with the
+`StoreShots` UI test (the fifth picture with the server stopped), then runs `frame.py`; change
+the captions in `frame.py` and run `python3 frame.py <device>` alone to frame again.
