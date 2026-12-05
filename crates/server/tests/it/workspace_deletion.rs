@@ -5,7 +5,7 @@
 //! refuses a shared workspace without `--force`. A provider that cannot be reached never blocks
 //! it, and a deletion that fails keeps the account and asks for a new code.
 //! Skips when the object store is down.
-mod support;
+use crate::support;
 
 use connectors::fake::gitlab::FakeGitLab;
 use futures::TryStreamExt;

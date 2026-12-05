@@ -1,4 +1,4 @@
-//! Every integration test of `sync_server` in one binary: one link instead of 30, and nextest
+//! Every integration test of `sync_server` in one binary: one link instead of 31, and nextest
 //! still runs each test in a process of its own. Add a file here and a `mod` line below.
 #[macro_use]
 mod common;
@@ -19,6 +19,7 @@ mod initiative_plans;
 mod initiatives;
 mod isolation;
 mod issue_workspaces;
+mod last_owner;
 mod moves;
 mod pg;
 mod pipeline;
