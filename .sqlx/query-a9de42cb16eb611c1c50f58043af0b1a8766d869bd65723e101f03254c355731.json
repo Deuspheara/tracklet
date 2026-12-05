@@ -1,0 +1,96 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO link_previews\n               (workspace_id, url_hash, id, url, found, provider, title, author, thumbnail_url)\n           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)\n           ON CONFLICT (workspace_id, url_hash) DO UPDATE SET\n               found = EXCLUDED.found, provider = EXCLUDED.provider, title = EXCLUDED.title,\n               author = EXCLUDED.author, thumbnail_url = EXCLUDED.thumbnail_url, fetched_at = now()\n           RETURNING id, found, provider, title, author, thumbnail_url",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "link_previews",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "found",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "link_previews",
+            "name": "found"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "provider",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "link_previews",
+            "name": "provider"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "link_previews",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "author",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "link_previews",
+            "name": "author"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "thumbnail_url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "link_previews",
+            "name": "thumbnail_url"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bytea",
+        "Uuid",
+        "Text",
+        "Bool",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "a9de42cb16eb611c1c50f58043af0b1a8766d869bd65723e101f03254c355731"
+}

@@ -3604,6 +3604,110 @@
         }
       }
     },
+    "/api/web/workspaces/{ws}/link-preview": {
+      "get": {
+        "summary": "The preview of a link to Figma, Loom, YouTube, Vimeo or Miro.",
+        "operationId": "linkPreview",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "url",
+            "in": "path",
+            "description": "The link, as written.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkPreviewAnswer"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/workspaces/{ws}/link-previews/{id}/thumbnail": {
+      "get": {
+        "summary": "The thumbnail of a preview, fetched from its provider by this server.",
+        "operationId": "linkPreviewThumbnail",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image (PNG, JPEG, WebP or GIF)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/web/workspaces/{ws}/presence": {
       "post": {
         "summary": "Tell the others which issue you have open.",
@@ -6582,6 +6686,15 @@
           }
         }
       },
+      "Kind": {
+        "type": "string",
+        "description": "What a preview shows: clients pick an icon by it.",
+        "enum": [
+          "design",
+          "video",
+          "board"
+        ]
+      },
       "Line": {
         "type": "object",
         "description": "One line of a text.",
@@ -6650,6 +6763,22 @@
         "properties": {
           "email": {
             "type": "string"
+          }
+        }
+      },
+      "LinkPreviewAnswer": {
+        "type": "object",
+        "properties": {
+          "preview": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Preview",
+                "description": "Absent: show the plain link (not an allow-listed provider, previews off, or nothing the\nprovider would say, as of a private file)."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -7066,6 +7195,51 @@
           "typing": {
             "type": "boolean",
             "description": "Whether you are writing in it."
+          }
+        }
+      },
+      "Preview": {
+        "type": "object",
+        "description": "What clients show of a link.",
+        "required": [
+          "id",
+          "provider",
+          "provider_name",
+          "kind",
+          "has_thumbnail"
+        ],
+        "properties": {
+          "author": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_thumbnail": {
+            "type": "boolean",
+            "description": "Whether the thumbnail route has an image."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Names the thumbnail (`…/link-previews/{id}/thumbnail`)."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "provider": {
+            "type": "string",
+            "description": "`figma`, `loom`, `youtube`, `vimeo` or `miro`."
+          },
+          "provider_name": {
+            "type": "string",
+            "description": "The provider as shown to people."
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
