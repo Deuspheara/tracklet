@@ -54,11 +54,11 @@ const NO_ROWS: [&str; 3] = [
     "display popover",
 ];
 
-#[gpui::test]
-fn every_popover_is_a_named_menu_or_list_with_named_rows(cx: &mut TestAppContext) {
+/// Every third popover from `part` on; three tests, so the parts run side by side.
+fn popovers_are_named(cx: &mut TestAppContext, part: usize) {
     let _g = serial();
     let mut wrong = vec![];
-    for c in CASES {
+    for c in CASES.iter().skip(part).step_by(3) {
         let (_fx, _view, vcx) = open(c.name, cx);
         let containers = of(vcx, is_container);
         let rows = of(vcx, is_row);
@@ -75,6 +75,21 @@ fn every_popover_is_a_named_menu_or_list_with_named_rows(cx: &mut TestAppContext
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[gpui::test]
+fn every_popover_is_a_named_menu_or_list_with_named_rows_1(cx: &mut TestAppContext) {
+    popovers_are_named(cx, 0);
+}
+
+#[gpui::test]
+fn every_popover_is_a_named_menu_or_list_with_named_rows_2(cx: &mut TestAppContext) {
+    popovers_are_named(cx, 1);
+}
+
+#[gpui::test]
+fn every_popover_is_a_named_menu_or_list_with_named_rows_3(cx: &mut TestAppContext) {
+    popovers_are_named(cx, 2);
 }
 
 /// `(name, role, checked)` of the rows showing.

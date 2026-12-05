@@ -674,10 +674,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests/issue_flows.rs` (409) - Issue feature flows on `TestAppContext`: due date and estimate pickers from the keyboard, relations,
 - `tests/ix_tests.rs` (428) - Interaction polish flows on `TestAppContext`: undoable comment edits, toast Undo buttons, rows
 - `tests/layout_sweep.rs` (179) - The QA sweep's routes and states, rendered headlessly with the real text system and judged by the
-- `tests/layout_tests.rs` (133) - Layout heuristics on `TestAppContext`: for the main routes of the stress workspace at the three
+- `tests/layout_tests.rs` (146) - Layout heuristics on `TestAppContext`: for the main routes of the stress workspace at the three
 - `tests/list_tests.rs` (531) - Issue list conventions with real clicks and keys: collapsing groups, editing a property from a
 - `tests/markdown_tests.rs` (56) - Markdown on real screens: a description stored as plain markdown offers to be formatted, and a
-- `tests/menu_a11y_tests.rs` (253) - Menus and lists on real screens as assistive technology sees them: every popover is read as a
+- `tests/menu_a11y_tests.rs` (268) - Menus and lists on real screens as assistive technology sees them: every popover is read as a
 - `tests/menu_key_tests.rs` (435) - Keyboard flows of every action menu (`ui::nav_menu`): open it as the UI does, drive it with
 - `tests/nav_click_tests.rs` (327) - Moving between pages with real clicks and keys: nav bar, breadcrumbs and the project switcher,
 - `tests/nav_tests.rs` (216) - Navigation and shell-state flows on `TestAppContext`: back/forward keys, route memory, restore
@@ -691,7 +691,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests/reaction_tests.rs` (280) - Reaction flows on `TestAppContext`: the picker from the keyboard (search, grid cursor, pick,
 - `tests/read_text_tests.rs` (103) - Reading text on real screens: dragging across the lines of a comment selects them, Cmd-C
 - `tests/recurrence_tests.rs` (112) - Recurring issues in the app: from the composer, from an existing issue, and changed or
-- `tests/rich_menu_tests.rs` (158) - The editor's `/` and `@` menus in the issue description and the comment composer at three
+- `tests/rich_menu_tests.rs` (179) - The editor's `/` and `@` menus in the issue description and the comment composer at three
 - `tests/scroll_tests.rs` (91) - Pages taller than the window scroll with the wheel: the overview and milestones of a project.
 - `tests/search_tests.rs` (54) - The search page finds issues by what their comments say, and opens them there.
 - `tests/settings_tests.rs` (290) - Settings and saved-view flows on `TestAppContext`: display options of saved views (apply on open,
