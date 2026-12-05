@@ -17,7 +17,9 @@ const budgets: Record<string, number> = JSON.parse(
 const STALE_MS = 31_000;
 
 test("each scenario stays within its request budget", async ({ page, context }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(120_000);
+  // The page's clock is moved on instead of waited for: its timers fire as they would.
+  await page.clock.install();
   await signIn(page);
   const { ws, team, directory } = await workspace(page);
   const mine = await send(page, "POST", `/workspaces/${ws}/issues`, {
@@ -59,7 +61,7 @@ test("each scenario stays within its request budget", async ({ page, context }) 
   });
   mine.title = `${mine.title} again`;
 
-  await page.waitForTimeout(STALE_MS);
+  await page.clock.fastForward(STALE_MS);
   await measure("returning to the tab", async () => {
     await hide(page, true);
     await hide(page, false);
@@ -72,7 +74,7 @@ test("each scenario stays within its request budget", async ({ page, context }) 
   await expect(title).toHaveValue(mine.title);
   await net.quiet();
 
-  await measure("60 s idle on an issue", () => page.waitForTimeout(60_000), 0);
+  await measure("60 s idle on an issue", () => page.clock.runFor(60_000), 0);
 
   await measure("reconnecting the event stream", async () => {
     // Offline for a moment, with one change made meanwhile.

@@ -13,6 +13,10 @@ export default defineConfig({
   // CI runs the slowest files in parts of their own and the rest in one more (TRACKLET_E2E_SKIP,
   // comma-separated file names): a new file lands in that last part by itself.
   testIgnore: (process.env.TRACKLET_E2E_SKIP ?? "").split(",").filter(Boolean),
+  // Slow checks that pull requests leave to the nightly workflow carry the tag `@nightly`.
+  // TRACKLET_E2E_NIGHTLY=1 runs just them, =all everything.
+  grep: process.env.TRACKLET_E2E_NIGHTLY === "1" ? /@nightly/ : undefined,
+  grepInvert: process.env.TRACKLET_E2E_NIGHTLY ? undefined : /@nightly/,
   // The tests share one database and watch each other's changes arrive.
   workers: 1,
   reporter: [["list"]],
@@ -42,8 +46,8 @@ export default defineConfig({
       },
     },
     {
-      command:
-        "bun run build && bunx vite preview --host 127.0.0.1 --port 4173 --strictPort --bypass-lock",
+      // CI hands over the `web` job's build (TRACKLET_E2E_DIST); otherwise it is built here.
+      command: `${process.env.TRACKLET_E2E_DIST ? "" : "bun run build && "}bunx vite preview --host 127.0.0.1 --port 4173 --strictPort --bypass-lock`,
       url: web,
       reuseExistingServer: false,
       timeout: 180_000,
