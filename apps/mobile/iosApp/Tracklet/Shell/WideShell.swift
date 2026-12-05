@@ -2,11 +2,12 @@
 import SwiftUI
 import UserNotifications
 
-/// The iPad's shell, the desktop app's sidebar (`crates/desktop/src/screens/shell/sidebar.rs`):
-/// the workspace, Inbox with its count, My issues and Search; then Workspace (Projects, Views),
-/// Favorites and Your teams. Each place shows its list and, where there is room, what was chosen
-/// in it beside it (`Panes`). A narrow window turns the sidebar into the system's tab bar and the
-/// two panes into one stack. The phone keeps `MainTabs`.
+/// The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
+/// (`crates/desktop/src/screens/shell/sidebar.rs`) in a floating glass sidebar (`GlassSidebar`),
+/// open from the large width and a rail of symbols under it; each place shows its list and, where
+/// there is room, what was chosen in it beside it (`Panes`), under glass bars; the command palette
+/// and the toasts float over them. A compact window (a narrow Split View) has the system's tab bar
+/// and one stack instead. The phone keeps `MainTabs`.
 struct WideShell: View {
     @State private var router: Router
     @State private var unread = 0
@@ -17,12 +18,132 @@ struct WideShell: View {
     @State private var teams: [BrowseRow] = []
     @State private var workspace = ""
     @State private var refused: String?
+    @State private var waiting = 0
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     init(visit: String) {
         _router = State(initialValue: Router(visit: visit, wide: true))
     }
 
     var body: some View {
+        GeometryReader { window in
+            if sizeClass == .compact {
+                tabs
+            } else {
+                glass(width: window.size.width)
+            }
+        }
+        .environment(router)
+        .sheet(isPresented: $router.configuring) {
+            SettingsScreen().environment(router).tint(Palette.accent)
+        }
+        .sheet(isPresented: $router.composing) {
+            NewIssueScreen(owner: composer).environment(router).tint(Palette.accent)
+        }
+        .onAppear(perform: restrictSize)
+        // The same duties as the phone's tabs (`MainTabs`).
+        .task { await messages.listenForRefusals() }
+        .task { await messages.listenForAnnouncements() }
+        .task { await messages.listenForAnswers() }
+        .task {
+            for await inbox in Services.shared.inbox.inbox {
+                unread = Int(inbox?.unread ?? 0)
+            }
+        }
+        .task {
+            for await count in Services.shared.sync.waiting {
+                waiting = count.intValue
+            }
+        }
+        .task {
+            for await directory in Services.shared.directory.directory {
+                workspace = directory?.workspaceName ?? ""
+            }
+        }
+        .task { await follow(.favorites) { favorites = $0 } }
+        .task { await follow(.teams) { teams = $0 } }
+        .task { await followLinks() }
+        .task {
+            for await _ in Services.shared.links.pages {
+                router.showPages()
+            }
+        }
+        .task {
+            for await calling in Services.shared.shares.calling where calling.boolValue {
+                router.compose()
+                Services.shared.shares.answered()
+            }
+        }
+        .onChange(of: unread) { _, count in
+            UNUserNotificationCenter.current().setBadgeCount(count)
+        }
+    }
+
+    /// The glass sidebar, the place in front, and what floats over them.
+    private func glass(width: CGFloat) -> some View {
+        let open = router.sidebarOpen ?? (width >= LayoutTokens.large)
+        let toggle = { withAnimation(.snappy) { router.sidebarOpen = !open } }
+        return ZStack {
+            HStack(spacing: 0) {
+                GlassSidebar(
+                    open: open,
+                    unread: unread,
+                    waiting: waiting,
+                    workspace: workspace,
+                    favorites: favorites,
+                    teams: teams,
+                    refused: refused,
+                    toggle: toggle,
+                    switchTo: switchTo
+                )
+                .padding(.leading, 8)
+                .padding(.vertical, 8)
+                place(router.spot)
+            }
+            if router.paletteShown {
+                CommandPalette(sidebarOpen: open, toggleSidebar: toggle)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.snappy(duration: 0.2), value: router.paletteShown)
+        .background { backdrop }
+        .overlay(alignment: .bottomTrailing) { ToastView(messages: messages, wide: true) }
+        .environment(\.wide, true)
+        // Turning the iPad, or resizing its window across the large width, leaves the sidebar to it.
+        .onChange(of: width >= LayoutTokens.large) { router.sidebarOpen = nil }
+    }
+
+    /// The canvas, lit from the corner the sidebar stands in, for its glass to show.
+    private var backdrop: some View {
+        ZStack {
+            Palette.canvas
+            RadialGradient(
+                colors: [Palette.accent.opacity(0.14), .clear],
+                center: .topLeading,
+                startRadius: 0,
+                endRadius: 900
+            )
+        }
+        .ignoresSafeArea()
+    }
+
+    @ViewBuilder
+    private func place(_ spot: Spot) -> some View {
+        switch spot {
+        case .inbox: Panes(spot: .inbox, empty: "No notification chosen") { InboxScreen() }
+        case .myIssues: Panes(spot: .myIssues, empty: "No issue chosen") { MyIssuesScreen() }
+        case .search: Panes(spot: .search, empty: "Nothing chosen") { SearchScreen() }
+        case .projects: Panes(spot: .projects, empty: "No project chosen") { BrowseScreen(section: .projects) }
+        case .views: Panes(spot: .views, empty: "No issue chosen") { BrowseScreen(section: .views) }
+        case .favorite(let page): favorite(page).id(spot)
+        case .team(let id):
+            Panes(spot: .team(id), empty: "No issue chosen") { IssueListScreen(subject: .team(id)).id(id) }
+                .id(spot)
+        }
+    }
+
+    /// A compact window's: the system's tab bar, its sidebar when there is room for one.
+    private var tabs: some View {
         TabView(selection: $router.spot) {
             Tab("Inbox", systemImage: "tray", value: Spot.inbox) {
                 Panes(spot: .inbox, empty: "No notification chosen") { InboxScreen() }
@@ -81,45 +202,6 @@ struct WideShell: View {
         .tabViewSidebarHeader { header }
         .tint(.primary)
         .overlay(alignment: .bottom) { ToastView(messages: messages) }
-        .environment(router)
-        .sheet(isPresented: $router.configuring) {
-            SettingsScreen().environment(router).tint(Palette.accent)
-        }
-        .sheet(isPresented: $router.composing) {
-            NewIssueScreen(owner: composer).environment(router).tint(Palette.accent)
-        }
-        .onAppear(perform: restrictSize)
-        // The same duties as the phone's tabs (`MainTabs`).
-        .task { await messages.listenForRefusals() }
-        .task { await messages.listenForAnnouncements() }
-        .task { await messages.listenForAnswers() }
-        .task {
-            for await inbox in Services.shared.inbox.inbox {
-                unread = Int(inbox?.unread ?? 0)
-            }
-        }
-        .task {
-            for await directory in Services.shared.directory.directory {
-                workspace = directory?.workspaceName ?? ""
-            }
-        }
-        .task { await follow(.favorites) { favorites = $0 } }
-        .task { await follow(.teams) { teams = $0 } }
-        .task { await followLinks() }
-        .task {
-            for await _ in Services.shared.links.pages {
-                router.showPages()
-            }
-        }
-        .task {
-            for await calling in Services.shared.shares.calling where calling.boolValue {
-                router.compose()
-                Services.shared.shares.answered()
-            }
-        }
-        .onChange(of: unread) { _, count in
-            UNUserNotificationCenter.current().setBadgeCount(count)
-        }
     }
 
     /// The desktop's sidebar header: the workspace, which opens the switcher, and New issue.
@@ -263,7 +345,7 @@ struct WideShell: View {
 }
 
 /// A place's list and what was chosen in it: side by side from the expanded width, one stack
-/// under it. Both read the same pages (`Router.stack(of:)`), so a window that is resized keeps
+/// under it. On the iPad's glass shell the bars of both float over them (`WideBars.swift`). Both read the same pages (`Router.stack(of:)`), so a window that is resized keeps
 /// what it shows.
 struct Panes<Root: View>: View {
     let spot: Spot
@@ -276,7 +358,7 @@ struct Panes<Root: View>: View {
     var body: some View {
         GeometryReader { space in
             if splits && space.size.width >= LayoutTokens.expanded {
-                split
+                split(width: space.size.width)
             } else {
                 single
             }
@@ -293,10 +375,11 @@ struct Panes<Root: View>: View {
     /// The list at the desktop's inbox width, and the detail filling the rest. Two stacks side by
     /// side rather than a `NavigationSplitView`: inside the sidebar's own split view, its list
     /// column did not keep its width.
-    private var split: some View {
+    private func split(width: CGFloat) -> some View {
         HStack(spacing: 0) {
             NavigationStack { list }
-                .frame(width: LayoutTokens.listWidth)
+                // The desktop's inbox width, narrower in a narrower window (the TRK-228 prototype).
+                .frame(width: width >= 1000 ? LayoutTokens.listWidth : 340)
                 .environment(\.pane, .list)
             Divider().ignoresSafeArea()
             NavigationStack(path: router.overDetail(of: spot)) {

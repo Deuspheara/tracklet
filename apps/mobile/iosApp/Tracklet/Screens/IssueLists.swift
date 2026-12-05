@@ -9,37 +9,76 @@ private let prefetch = 20
 /// One's own issues: assigned, created or subscribed to.
 struct MyIssuesScreen: View {
     @State private var owner = ScreenOwner()
+    @Environment(\.wide) private var wide
 
     var body: some View {
         let model = owner.models.myIssues()
         Observed(model.state) { state in
             IssueList(state: state, model: model, assignees: state.filter != .assigned) {
-                Picker("List", selection: Binding(get: { state.filter }, set: { model.choose(list: $0) })) {
-                    ForEach(MyIssuesFilter.allCases, id: \.self) { list in
-                        Text(list.name.capitalized).tag(list)
+                // The iPad has them in its glass bar instead.
+                if !wide {
+                    Picker("List", selection: Binding(get: { state.filter }, set: { model.choose(list: $0) })) {
+                        ForEach(MyIssuesFilter.allCases, id: \.self) { list in
+                            Text(list.name.capitalized).tag(list)
+                        }
                     }
+                    .pickerStyle(.segmented)
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                 }
-                .pickerStyle(.segmented)
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
             }
             .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    ComposeButton()
-                    Menu("More options", systemImage: "ellipsis") {
-                        Button("Display options", systemImage: "slider.horizontal.3") {
-                            model.open(what: ListOverlayDisplay.shared)
+                if wide {
+                    ToolbarItem(placement: .topBarTrailing) { WideComposeButton() }
+                } else {
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        ComposeButton()
+                        Menu("More options", systemImage: "ellipsis") {
+                            Button("Display options", systemImage: "slider.horizontal.3") {
+                                model.open(what: ListOverlayDisplay.shared)
+                            }
+                            Button("Filter", systemImage: "line.3.horizontal.decrease") {
+                                model.open(what: ListOverlayFilter.shared)
+                            }
+                            Button("Refresh", systemImage: "arrow.clockwise") { model.refresh() }
                         }
-                        Button("Filter", systemImage: "line.3.horizontal.decrease") {
-                            model.open(what: ListOverlayFilter.shared)
-                        }
-                        Button("Refresh", systemImage: "arrow.clockwise") { model.refresh() }
                     }
                 }
+            }
+            .wideTitle("My issues", symbol: "dot.viewfinder", wide: wide)
+            .viewBar(wide) {
+                GlassSegments(
+                    choices: MyIssuesFilter.allCases,
+                    chosen: state.filter,
+                    name: { $0.name.capitalized },
+                    choose: { model.choose(list: $0) }
+                )
+                Spacer(minLength: 0)
+                ListBarButtons(state: state, model: model)
             }
         }
         .navigationTitle("My issues")
         .askingAgain { model.shown() }
+    }
+}
+
+/// The iPad's round glass buttons of a list: its filter, which is marked while it narrows the list,
+/// and its display options.
+struct ListBarButtons: View {
+    let state: IssueListState
+    let model: IssueListViewModel
+
+    var body: some View {
+        if state.narrows {
+            GlassRoundButton(
+                title: state.choice.filter.parts > 0 ? "Filter, on" : "Filter",
+                symbol: "line.3.horizontal.decrease",
+                on: state.choice.filter.parts > 0
+            ) { model.open(what: ListOverlayFilter.shared) }
+        }
+        GlassRoundButton(title: "Display options", symbol: "slider.horizontal.3") {
+            model.open(what: ListOverlayDisplay.shared)
+        }
     }
 }
 
@@ -53,6 +92,7 @@ enum ListOf: Hashable {
 struct IssueListScreen: View {
     let subject: ListOf
     @State private var owner = ScreenOwner()
+    @Environment(\.wide) private var wide
 
     var body: some View {
         let model: IssueListViewModel = switch subject {
@@ -64,28 +104,47 @@ struct IssueListScreen: View {
             IssueList(state: state, model: model, assignees: true) { EmptyView() }
                 .navigationTitle(state.title)
                 .toolbar {
-                    ToolbarItemGroup(placement: .topBarTrailing) {
-                        ComposeButton()
-                        Menu("More options", systemImage: "ellipsis") {
-                            Button("Display options", systemImage: "slider.horizontal.3") {
-                                model.open(what: ListOverlayDisplay.shared)
+                    if wide {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Menu("More options", systemImage: "ellipsis") {
+                                favorite(state, model, noun: noun)
+                                Button("Refresh", systemImage: "arrow.clockwise") { model.refresh() }
                             }
-                            if state.narrows {
-                                Button("Filter", systemImage: "line.3.horizontal.decrease") {
-                                    model.open(what: ListOverlayFilter.shared)
+                        }
+                        ToolbarItem(placement: .topBarTrailing) { WideComposeButton() }
+                    } else {
+                        ToolbarItemGroup(placement: .topBarTrailing) {
+                            ComposeButton()
+                            Menu("More options", systemImage: "ellipsis") {
+                                Button("Display options", systemImage: "slider.horizontal.3") {
+                                    model.open(what: ListOverlayDisplay.shared)
                                 }
+                                if state.narrows {
+                                    Button("Filter", systemImage: "line.3.horizontal.decrease") {
+                                        model.open(what: ListOverlayFilter.shared)
+                                    }
+                                }
+                                favorite(state, model, noun: noun)
+                                Button("Refresh", systemImage: "arrow.clockwise") { model.refresh() }
                             }
-                            Button(
-                                state.favorite ? "Remove from favorites" : "Favorite \(noun)",
-                                systemImage: state.favorite ? "star.slash" : "star"
-                            ) { model.toggleFavorite() }
-                            Button("Refresh", systemImage: "arrow.clockwise") { model.refresh() }
                         }
                     }
+                }
+                .wideTitle(state.title, symbol: noun == "view" ? "square.stack.3d.up" : "person.2", wide: wide)
+                .viewBar(wide) {
+                    Spacer(minLength: 0)
+                    ListBarButtons(state: state, model: model)
                 }
         }
         .navigationBarTitleDisplayMode(.large)
         .askingAgain { model.shown() }
+    }
+
+    private func favorite(_ state: IssueListState, _ model: IssueListViewModel, noun: String) -> some View {
+        Button(
+            state.favorite ? "Remove from favorites" : "Favorite \(noun)",
+            systemImage: state.favorite ? "star.slash" : "star"
+        ) { model.toggleFavorite() }
     }
 }
 
@@ -239,15 +298,26 @@ struct SectionHead: View {
 }
 
 /// The issue row of a phone: priority and status beside the title's first line, the title over as
-/// many lines as it may take, its identifier under it, and who has it.
+/// many lines as it may take, its identifier under it, and who has it. On the iPad, the desktop's
+/// row: one line of priority, identifier, status, title and assignee.
 struct IssueRowView: View {
     let row: IssueRowState
     var showAssignee = true
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.wide) private var wide
     /// A line of the title, so that the glyphs stand beside the first one at every text size.
     @ScaledMetric(relativeTo: .body) private var line: CGFloat = 22
+    @ScaledMetric(relativeTo: .footnote) private var identifierWidth: CGFloat = 56
 
     var body: some View {
+        if wide && !textSize.isAccessibilitySize {
+            dense
+        } else {
+            phone
+        }
+    }
+
+    private var phone: some View {
         HStack(alignment: .top, spacing: 12) {
             PriorityGlyph(priority: row.priority).frame(height: line)
             StatusGlyph(kind: row.status, name: row.statusName).frame(height: line)
@@ -266,6 +336,30 @@ struct IssueRowView: View {
             if showAssignee, let assignee = row.assignee { Avatar(person: assignee) }
         }
         .padding(.vertical, 2)
+        .frame(minHeight: 32)
+        .contentShape(Rectangle())
+    }
+
+    private var dense: some View {
+        HStack(spacing: 10) {
+            PriorityGlyph(priority: row.priority)
+            Group {
+                if row.waiting {
+                    WaitingMark()
+                } else {
+                    Text(row.identifier).font(.footnote.monospaced()).foregroundStyle(Palette.textTertiary)
+                }
+            }
+            .lineLimit(1)
+            .frame(width: identifierWidth, alignment: .leading)
+            StatusGlyph(kind: row.status, name: row.statusName)
+            Text(row.title)
+                .font(.subheadline)
+                .lineLimit(1)
+                .foregroundStyle(.primary)
+            Spacer(minLength: 0)
+            if showAssignee, let assignee = row.assignee { Avatar(person: assignee, size: 20) }
+        }
         .frame(minHeight: 32)
         .contentShape(Rectangle())
     }

@@ -37,6 +37,9 @@ enum Pane {
 
 extension EnvironmentValues {
     @Entry var pane: Pane = .single
+    /// Drawn for the iPad's shell (`WideShell`): its glass bars and the desktop's dense rows. A
+    /// phone's screens keep their own.
+    @Entry var wide = false
 }
 
 /// A page open over a tab's first screen.
@@ -95,6 +98,10 @@ final class Router {
     var composing = false
     var switching = false
     var configuring = false
+    /// The iPad's command palette (⌘K), over every pane.
+    var paletteShown = false
+    /// The iPad's sidebar opened or folded to its rail by hand; nil leaves it to the window's width.
+    var sidebarOpen: Bool?
 
     init(visit: String, wide: Bool = false) {
         self.visit = visit
@@ -200,6 +207,7 @@ final class Router {
     func compose() {
         switching = false
         configuring = false
+        paletteShown = false
         composing = true
     }
 
@@ -208,6 +216,7 @@ final class Router {
         switching = false
         composing = false
         configuring = false
+        paletteShown = false
         selected = .myIssues
         spot = .myIssues
     }

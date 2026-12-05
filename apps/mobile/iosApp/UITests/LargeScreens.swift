@@ -33,12 +33,9 @@ final class LargeScreens: XCTestCase {
         XCTAssertTrue(app.staticTexts["Activity"].waitForExistence(timeout: 15), "the issue")
         try shot("2-issue")
         if pad {
-            // A favorite, for the sidebar's Favorites.
-            // The issue's menu, the last of the two: the list has its own.
-            let menus = app.buttons.matching(identifier: "More options")
-            menus.element(boundBy: max(menus.count - 1, 0)).tap()
+            // A favorite, for the sidebar's Favorites: the star of the issue's bar.
             let star = app.buttons["Favorite"].firstMatch
-            if star.waitForExistence(timeout: 5) { star.tap() } else { app.tap() }
+            if star.waitForExistence(timeout: 5) { star.tap() }
             settle()
             try shot("2-issue-favorite")
             // Without the sidebar the issue has room for its properties rail.
@@ -69,6 +66,17 @@ final class LargeScreens: XCTestCase {
                 project.tap()
                 settle()
                 try shot("6-project")
+            }
+            // The command palette, from the sidebar's search button.
+            let palette = app.buttons["Command palette"].firstMatch
+            if palette.waitForExistence(timeout: 5) {
+                palette.tap()
+                settle()
+                app.typeText("panier")
+                settle()
+                try shot("8-palette")
+                app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+                settle()
             }
             // Portrait: on a small iPad the two panes become one stack.
             XCUIDevice.shared.orientation = .portrait

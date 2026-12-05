@@ -20,6 +20,7 @@ private struct InboxList: View {
     let model: InboxViewModel
     @Environment(Router.self) private var router
     @Environment(\.pane) private var pane
+    @Environment(\.wide) private var wide
 
     var body: some View {
         List {
@@ -36,19 +37,32 @@ private struct InboxList: View {
         .overlay { empty }
         .refreshable { await pulled(model.state, busy: \.refreshing) { model.refresh() } }
         .toolbar {
-            // While some are left out, the way back to the filter is in sight.
-            if !state.view.kinds.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Filter, on", systemImage: "line.3.horizontal.decrease.circle.fill") {
-                        model.filter(open: true)
+            if wide {
+                // The iPad's: the filter and the rest in one glass capsule, as the desktop's inbox.
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button(
+                        state.view.kinds.isEmpty ? "Filter" : "Filter, on",
+                        systemImage: state.view.kinds.isEmpty
+                            ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill"
+                    ) { model.filter(open: true) }
+                    menu
+                }
+            } else {
+                // While some are left out, the way back to the filter is in sight.
+                if !state.view.kinds.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Filter, on", systemImage: "line.3.horizontal.decrease.circle.fill") {
+                            model.filter(open: true)
+                        }
                     }
                 }
-            }
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                ComposeButton()
-                menu
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    ComposeButton()
+                    menu
+                }
             }
         }
+        .wideTitle("Inbox", symbol: "tray", wide: wide)
         .sheet(isPresented: Binding(get: { state.filtering }, set: { if !$0 { model.filter(open: false) } })) {
             KindsSheet(view: state.view, model: model)
         }
@@ -217,29 +231,33 @@ private func symbol(of kind: NoticeKind) -> String {
 private struct NoticeLine: View {
     let row: NoticeRow
     @Environment(\.dynamicTypeSize) private var textSize
+    /// The iPad's denser line, as the desktop's inbox: one line of title, one of reason.
+    @Environment(\.wide) private var wide
 
     var body: some View {
-        HStack(spacing: 12) {
-            sender.accessibilityHidden(true)
+        let dense = wide && !textSize.isAccessibilitySize
+        HStack(spacing: dense ? 10 : 12) {
+            sender(size: dense ? 28 : 40).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     if !row.notice.read {
                         Circle().fill(Palette.accent).frame(width: 8, height: 8).accessibilityLabel("Unread")
                     }
                     Text(row.heading)
+                        .font(dense ? .subheadline : .body)
                         .fontWeight(row.notice.read ? .regular : .medium)
                         .foregroundStyle(row.notice.read ? .secondary : .primary)
-                        .lineLimit(textSize.isAccessibilitySize ? 3 : 2)
+                        .lineLimit(dense ? 1 : textSize.isAccessibilitySize ? 3 : 2)
                 }
                 // A line more than the title, so that when it happened is not cut off.
                 Text("\(row.reason) · \(when)")
-                    .font(.subheadline)
+                    .font(dense ? .footnote : .subheadline)
                     .foregroundStyle(.secondary)
-                    .lineLimit(textSize.isAccessibilitySize ? 4 : 2)
+                    .lineLimit(dense ? 1 : textSize.isAccessibilitySize ? 4 : 2)
             }
             Spacer(minLength: 0)
         }
-        .frame(minHeight: 52)
+        .frame(minHeight: dense ? 40 : 52)
         .contentShape(Rectangle())
     }
 
@@ -251,9 +269,9 @@ private struct NoticeLine: View {
 
     /// The person it came from, badged with the reason; a reminder has no sender.
     @ViewBuilder
-    private var sender: some View {
+    private func sender(size: CGFloat) -> some View {
         if let actor = row.actor, row.notice.kind != .reminder {
-            Avatar(person: actor, size: 40)
+            Avatar(person: actor, size: size)
                 .overlay(alignment: .bottomTrailing) {
                     Image(systemName: symbol(of: row.notice.kind))
                         .font(.system(size: 9, weight: .semibold))
@@ -265,7 +283,7 @@ private struct NoticeLine: View {
         } else {
             Image(systemName: symbol(of: row.notice.kind))
                 .foregroundStyle(.secondary)
-                .frame(width: 40, height: 40)
+                .frame(width: size, height: size)
                 .background(Palette.controlActive, in: Circle())
         }
     }
