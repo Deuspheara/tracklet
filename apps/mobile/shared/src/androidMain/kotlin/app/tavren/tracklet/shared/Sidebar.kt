@@ -66,6 +66,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.data.BrowseRepository
 import app.tavren.tracklet.data.DirectoryRepository
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.colorOf
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
@@ -88,6 +90,7 @@ private val RowRadius = 8.dp
 /** The desktop app's sidebar, from 1200 points: header, inbox, my issues, then its sections. */
 @Composable
 fun Sidebar(facts: SidebarFacts, here: Here, actions: FrameActions) {
+    if (LocalLook.current == Look.Material) return MaterialSidebar(facts, here, actions)
     val colors = Tracklet.colors
     Column(
         Modifier
@@ -300,7 +303,7 @@ private fun SideRow(
 }
 
 @Composable
-private fun Glyph(image: ImageVector, tint: Color) {
+internal fun Glyph(image: ImageVector, tint: Color) {
     Icon(image, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
 }
 
@@ -309,7 +312,7 @@ private fun Glyph(image: ImageVector, tint: Color) {
  * colour, made lighter on a dark window and darker on a light one so that it reads.
  */
 @Composable
-private fun TeamBadge(team: Team) {
+internal fun TeamBadge(team: Team) {
     val dark = Tracklet.colors.window.luminance() < 0.5f
     Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
         Text(
@@ -349,10 +352,10 @@ private fun hslOf(color: Color): Triple<Float, Float, Float> {
 }
 
 /** As the desktop writes a favorite issue: its identifier, two spaces, its title. */
-private fun favoriteLabel(favorite: Favorite): String =
+internal fun favoriteLabel(favorite: Favorite): String =
     if (favorite.kind == FavoriteKind.Issue) favorite.name.replaceFirst(" ", "  ") else favorite.name
 
-private fun glyphOf(kind: FavoriteKind): ImageVector = when (kind) {
+internal fun glyphOf(kind: FavoriteKind): ImageVector = when (kind) {
     FavoriteKind.Project -> TrackletIcons.Projects
     FavoriteKind.View -> TrackletIcons.Views
     FavoriteKind.Team -> TrackletIcons.Teams
