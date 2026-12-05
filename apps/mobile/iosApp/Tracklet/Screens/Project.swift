@@ -5,6 +5,7 @@ import SwiftUI
 struct ProjectScreen: View {
     let id: String
     @State private var owner = ScreenOwner()
+    @Environment(\.wide) private var wide
 
     var body: some View {
         let model = owner.models.project(id: id)
@@ -36,12 +37,28 @@ struct ProjectScreen: View {
                 }
             }
             .navigationTitle(state.name)
+            .wideTitle(state.name, symbol: "cube", wide: wide)
+            .viewBar(wide) {
+                GlassSegments(
+                    choices: ProjectTab.allCases,
+                    chosen: state.tab,
+                    name: { $0.name.capitalized },
+                    choose: { model.show(tab: $0) }
+                )
+                Spacer(minLength: 0)
+            }
         }
         .navigationBarTitleDisplayMode(.large)
         .askingAgain { model.shown() }
     }
 
+    /// The tabs of a phone's page; the iPad has them in its glass bar.
+    @ViewBuilder
     private func tabs(_ state: ProjectState, _ model: ProjectViewModel) -> some View {
+        if !wide { picker(state, model) }
+    }
+
+    private func picker(_ state: ProjectState, _ model: ProjectViewModel) -> some View {
         Picker("Page", selection: Binding(get: { state.tab }, set: { model.show(tab: $0) })) {
             ForEach(ProjectTab.allCases, id: \.self) { tab in
                 Text(tab.name.capitalized).tag(tab)
@@ -59,7 +76,14 @@ struct ProjectScreen: View {
         list: IssueListViewModel?
     ) -> some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
-            ComposeButton()
+            if wide {
+                Button(
+                    state.favorite ? "Remove from favorites" : "Favorite project",
+                    systemImage: state.favorite ? "star.fill" : "star"
+                ) { model.toggleFavorite() }
+            } else {
+                ComposeButton()
+            }
             Menu("More options", systemImage: "ellipsis") {
                 if let list {
                     Section {
