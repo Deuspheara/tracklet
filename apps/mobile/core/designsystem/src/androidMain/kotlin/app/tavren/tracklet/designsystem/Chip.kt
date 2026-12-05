@@ -1,6 +1,8 @@
 package app.tavren.tracklet.designsystem
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,9 +20,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -39,6 +45,7 @@ fun Chip(
     quiet: Boolean = false,
     leading: (@Composable () -> Unit)? = null
 ) {
+    if (LocalLook.current == Look.Material) return MaterialChip(name, onClick, label, quiet, leading)
     val words: @Composable () -> Unit = {
         // `name` already says what is shown here.
         Row(
@@ -81,6 +88,46 @@ fun Chip(
         }
     }
 }
+
+/** A tablet's chip: Material 3's, 32 points high, square-ish and outlined, as the prototype draws it. */
+@Composable
+private fun MaterialChip(
+    name: String,
+    onClick: (() -> Unit)?,
+    label: String?,
+    quiet: Boolean,
+    leading: (@Composable () -> Unit)?
+) {
+    val shape = RoundedCornerShape(MaterialChipRadius)
+    Row(
+        Modifier
+            .heightIn(min = MaterialChipHeight)
+            .clip(shape)
+            .border(1.dp, materialTones().outline, shape)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .clearAndSetSemantics {
+                contentDescription = name
+                if (onClick != null) role = Role.Button
+            }
+            .padding(start = Space.sm, end = Space.md),
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        leading?.invoke()
+        if (label != null) {
+            Text(
+                label,
+                style = Tracklet.type.caption.copy(fontWeight = FontWeight.Medium),
+                color = if (quiet) Tracklet.colors.textTertiary else Tracklet.colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+private val MaterialChipHeight = 32.dp
+private val MaterialChipRadius = 8.dp
 
 /** Smaller than a finger's target to look at; the room around it makes up for it. */
 private val ChipHeight = 38.dp

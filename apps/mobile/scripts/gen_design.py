@@ -39,6 +39,7 @@ ICONS = {
     "ChevronDown": ROOT / "assets/icons/tracklet/chevron-down.svg",
     "CaretDown": ROOT / "assets/icons/tracklet/caret-down-filled.svg",
     "Issue": ROOT / "assets/icons/lucide/circle-dot.svg",
+    "Menu": ROOT / "assets/icons/lucide/menu.svg",
     "Settings": ROOT / "assets/icons/lucide/settings.svg",
     "Projects": ROOT / "assets/icons/tracklet/box.svg",
     "Views": ROOT / "assets/icons/tracklet/layers.svg",

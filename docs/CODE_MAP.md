@@ -756,7 +756,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:database · iosMain · DatabaseModule.ios.kt` (41) - The databases live in a folder of their own under Application Support, left out of backups: what
 - `core:designsystem · androidMain · AppMark.kt` (33) - The corner of the icon's square, as a share of its side.
 - `core:designsystem · androidMain · Attaching.kt` (48) - Where a file to attach comes from: the camera, the photos or the files, each by the system's own
-- `core:designsystem · androidMain · Chip.kt` (86) - A property of an issue: what stands for it, and its value as words. `quiet` for one that is not
+- `core:designsystem · androidMain · Chip.kt` (133) - A property of an issue: what stands for it, and its value as words. `quiet` for one that is not
 - `core:designsystem · androidMain · Clock.kt` (7) - The time screens read.
 - `core:designsystem · androidMain · CodeField.kt` (110) - A mailed code of [length] digits, one box each. One real field lies under the boxes, so that
 - `core:designsystem · androidMain · Controls.kt` (169) - The screen's main action.
@@ -764,7 +764,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · Covers.kt` (48) - What lies over a whole screen. The platform shell takes its bar out of the way of it, as the
 - `core:designsystem · androidMain · DateCard.kt` (31) - A calendar over the screen. `day` and what is picked are days since 1970-01-01.
 - `core:designsystem · androidMain · DiagramDrawing.kt` (126) - Room around the drawing for the strokes at its edge, in its own units.
-- `core:designsystem · androidMain · Floating.kt` (132) - The buttons screens share, in Material's expressive shapes, and the look of the one piece that
+- `core:designsystem · androidMain · Floating.kt` (169) - The buttons screens share, in Material's expressive shapes, and the look of the one piece that
 - `core:designsystem · androidMain · Gallery.kt` (100) - Every component of the design system with sample content, for looking at them side by side and
 - `core:designsystem · androidMain · Glyphs.kt` (123) - A glyph drawn in a square view box of `size`; the generated icons are built with it.
 - `core:designsystem · androidMain · IssueRows.kt` (162) - Issues in a list, as every list of the app shows them.
@@ -782,7 +782,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · PropertyPicker.kt` (124) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
 - `core:designsystem · androidMain · RichText.kt` (320) - Descriptions and comments, line by line, as the other Tracklet apps write them.
 - `core:designsystem · androidMain · Screen.kt` (136) - The height of a bar the platform shell floats over screens; zero where the system insets it.
-- `core:designsystem · androidMain · ScreenActions.kt` (180) - Something a screen can do from its top right corner. The main one has a glyph.
+- `core:designsystem · androidMain · ScreenActions.kt` (215) - Something a screen can do from its top right corner. The main one has a glyph.
 - `core:designsystem · androidMain · Table.kt` (65) - A grid as wide as its words ask, scrolled sideways when the screen is narrower. `cell` draws
 - `core:designsystem · androidMain · TextMedia.kt` (13)
 - `core:designsystem · androidMain · TextSize.kt` (11) - From this text size on, one line holds too little of a title to tell it by.
