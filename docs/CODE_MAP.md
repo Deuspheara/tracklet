@@ -913,32 +913,35 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Design/Glyphs.swift` (129) - The glyph of a workflow status, in its colour. `name` is what is read aloud.
 - `iosApp/Tracklet/Design/Markup.swift` (96) - Writing rich text: the caret, naming people and the format bar.
 - `iosApp/Tracklet/Design/RichText.swift` (226) - Descriptions and comments, line by line, as the other Tracklet apps write them.
+- `iosApp/Tracklet/Design/WideBars.swift` (189) - The iPad's bars, as in the TRK-228 prototype (style v2): Liquid Glass for what floats over the
 - `iosApp/Tracklet/Generated/LayoutTokens.swift` (20) - Where a window's layout changes (Google's window size classes) and the panes' widths (the desktop app's), in points.
 - `iosApp/Tracklet/Generated/Palette.swift` (50) - The desktop theme's colour roles, each in the light or dark of where it is drawn.
-- `iosApp/Tracklet/Screens/Browse.swift` (89) - One of the switcher's lists: favorites, projects, views or teams.
+- `iosApp/Tracklet/Screens/Browse.swift` (101) - One of the switcher's lists: favorites, projects, views or teams.
 - `iosApp/Tracklet/Screens/DeleteAccount.swift` (129) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
 - `iosApp/Tracklet/Screens/DescriptionEditor.swift` (124) - The editor of an issue's description, over its page.
 - `iosApp/Tracklet/Screens/Entry.swift` (118) - Everything before someone is signed in: the kept session being taken up, why it could not be,
-- `iosApp/Tracklet/Screens/Inbox.swift` (344) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.
+- `iosApp/Tracklet/Screens/Inbox.swift` (362) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.
 - `iosApp/Tracklet/Screens/IssueActivity.swift` (257) - An issue's activity: recorded changes, comments, reactions and the comment bar.
-- `iosApp/Tracklet/Screens/IssueLists.swift` (287) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
+- `iosApp/Tracklet/Screens/IssueLists.swift` (383) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
 - `iosApp/Tracklet/Screens/IssueOverlays.swift` (248) - What lies over the page when something is open: a sheet, the editor of the description, or
-- `iosApp/Tracklet/Screens/IssuePage.swift` (357) - The page of the issue `name`, an id or an identifier.
+- `iosApp/Tracklet/Screens/IssuePage.swift` (428) - The page of the issue `name`, an id or an identifier.
 - `iosApp/Tracklet/Screens/IssueSections.swift` (178) - The cards of an issue's page: sub-issues, relations, files and links.
 - `iosApp/Tracklet/Screens/IssueVersions.swift` (54) - What one version of an issue's description changed, line by line, as the server drew it.
 - `iosApp/Tracklet/Screens/ListSheets.swift` (285) - The sheets of a list: display options, filter and the choices of a property.
 - `iosApp/Tracklet/Screens/NewIssue.swift` (228) - The new issue sheet: close, team and create over a title and a description.
-- `iosApp/Tracklet/Screens/Project.swift` (200) - A project: how it stands, what was written about it, and its issues.
-- `iosApp/Tracklet/Screens/Search.swift` (95) - Issues by their identifier or their words; projects, views and teams by their names.
+- `iosApp/Tracklet/Screens/Project.swift` (224) - A project: how it stands, what was written about it, and its issues.
+- `iosApp/Tracklet/Screens/Search.swift` (99) - Issues by their identifier or their words; projects, views and teams by their names.
 - `iosApp/Tracklet/Screens/Settings.swift` (386) - The settings, in the system's sheet.
 - `iosApp/Tracklet/Screens/SignIn.swift` (271) - Signing in: a welcome, the address, the code from the mail, and the question about a link
+- `iosApp/Tracklet/Shell/CommandPalette.swift` (227) - The iPad's command palette, as in the TRK-228 prototype (style v2): a glass panel with 30 pt
+- `iosApp/Tracklet/Shell/GlassSidebar.swift` (258) - The iPad's sidebar, as in the TRK-228 prototype (style v2): a glass panel floating 8 pt from
 - `iosApp/Tracklet/Shell/MainTabs.swift` (225) - The system tab bar: three places, the switcher, and search on its own.
-- `iosApp/Tracklet/Shell/Messages.swift` (74) - What is said over whatever screen is shown: that the server would not take a change, which has
-- `iosApp/Tracklet/Shell/Router.swift` (226) - The places of the tab bar.
+- `iosApp/Tracklet/Shell/Messages.swift` (75) - What is said over whatever screen is shown: that the server would not take a change, which has
+- `iosApp/Tracklet/Shell/Router.swift` (235) - The places of the tab bar.
 - `iosApp/Tracklet/Shell/Switcher.swift` (81) - A place the switcher's menu leads to.
-- `iosApp/Tracklet/Shell/WideShell.swift` (344) - The iPad's shell, the desktop app's sidebar (`crates/desktop/src/screens/shell/sidebar.rs`):
+- `iosApp/Tracklet/Shell/WideShell.swift` (427) - The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
 - `iosApp/UITests/AccessibilityAudit.swift` (213) - Apple's accessibility audit over the screens people use, at the usual text size and at the
-- `iosApp/UITests/LargeScreens.swift` (149) - Pictures of the shell on the device it runs on (TRK-220): the iPad's sidebar, its list and
+- `iosApp/UITests/LargeScreens.swift` (157) - Pictures of the shell on the device it runs on (TRK-220): the iPad's sidebar, its list and
 - `iosApp/UITests/Measurements.swift` (66) - Start time, and paging through a long list. Run against an optimised build
 - `iosApp/UITests/StoreShots.swift` (155) - The raw pictures of the App Store listing (`apps/mobile/store/listing.md`, "Screenshots"):
 - `shared · androidMain · Bar.kt` (118) - The phone's way between places: a floating bar at the foot of the screen.
