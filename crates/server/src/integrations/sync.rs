@@ -268,6 +268,22 @@ async fn waiting(st: &AppState, id: Uuid, c: &Connection, ran: &mut Ran) -> Resu
                         }
                     }
                 }
+                Some(Applier::SentryIssues) if row.kind == "event_alert" => {
+                    ran.news = true;
+                    match super::sentry::alert(st, id, body).await {
+                        Ok(wrote) => ran.changed |= wrote,
+                        // Sentry or Tracklet could not be asked: the alert waits for the next run.
+                        Err(e) if is_transient(&e) => return Err(failed(e)),
+                        // Shown to the workspace's admins as it is (TRK-232).
+                        Err(e) => match e.downcast_ref::<super::sentry::Skipped>() {
+                            Some(s) => dead_letter(st, id, &s.what, &s.problem).await?,
+                            None => {
+                                let what = format!("alert {}", row.id);
+                                dead_letter(st, id, &what, &e.to_string()).await?;
+                            }
+                        },
+                    }
+                }
                 Some(Applier::SentryIssues) => {}
                 None => {
                     let problem = "no connector on this server applies it";
