@@ -151,23 +151,24 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: cargo run --release -p sim -- --seeds 1000
 
-  desktop:
+  # The desktop crates' lint and the browser build's type check, beside the tests.
+  desktop-lint:
     needs: checks
     if: needs.checks.outputs.desktop == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      # Debug builds of the whole workspace do not fit beside the tools the runner ships with.
-      # Removing them takes up to 2 minutes: it goes on while the toolchain is set up.
-      - name: make room on the disk, in the background
-        run: |
-          nohup sh -c "sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup; touch '$RUNNER_TEMP/room'" >/dev/null 2>&1 &
+      # The runner's package lists are usually fresh enough: they are read again only when not.
       - name: system libraries of the window toolkit
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -qy --no-install-recommends libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev libvulkan-dev libasound2-dev libssl-dev pkg-config cmake clang llvm libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev
+          packages="libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev libvulkan-dev libasound2-dev libssl-dev pkg-config cmake clang llvm libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev"
+          # shellcheck disable=SC2086 # a list of packages
+          sudo apt-get install -qy --no-install-recommends $packages || {
+            sudo apt-get update -q
+            sudo apt-get install -qy --no-install-recommends $packages
+          }
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -176,19 +177,65 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: desktop
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - name: wait for the room on the disk
-        timeout-minutes: 5
-        run: |
-          until [ -e "$RUNNER_TEMP/room" ]; do sleep 2; done
-          df -h /
+          save-if: false
       - name: clippy
         run: cargo clippy -p ui -p desktop -p store_web -p store_sqlite --all-targets -- -D warnings
-      - name: tests
-        run: scripts/test_parallel.py -p ui -p desktop -p store_web -p store_sqlite
       - name: the browser build type-checks
         run: |
           TRACKLET_WEB_TOOLCHAIN="$(dirname "$(rustup which cargo)")" TRACKLET_WEB_LLVM=/usr/bin scripts/web_build.sh check
+
+  # Four machines share the tests (scripts/test_parallel.py --shard). The tests that assert a
+  # duration, and the Mac-only ones (tests/snapshot.rs, tests/crash_reports.rs), run in the
+  # nightly workflow.
+  desktop:
+    needs: checks
+    if: needs.checks.outputs.desktop == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    name: desktop (${{ matrix.shard }}/4)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # The runner's package lists are usually fresh enough: they are read again only when not.
+      - name: system libraries of the window toolkit
+        run: |
+          packages="libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev libvulkan-dev libasound2-dev libssl-dev pkg-config cmake clang llvm libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev"
+          # shellcheck disable=SC2086 # a list of packages
+          sudo apt-get install -qy --no-install-recommends $packages || {
+            sudo apt-get update -q
+            sudo apt-get install -qy --no-install-recommends $packages
+          }
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: clippy
+          targets: wasm32-unknown-unknown
+      # The one cache of both jobs: what the tests build, and clippy's and the browser build's.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: desktop
+          save-if: ${{ github.ref == 'refs/heads/main' && matrix.shard == 1 }}
+      # On main, the first machine also runs what desktop-lint does, so the cache it saves holds
+      # that job's build too.
+      - name: clippy (main only, for the cache)
+        if: github.ref == 'refs/heads/main' && matrix.shard == 1
+        run: |
+          cargo clippy -p ui -p desktop -p store_web -p store_sqlite --all-targets -- -D warnings
+          TRACKLET_WEB_TOOLCHAIN="$(dirname "$(rustup which cargo)")" TRACKLET_WEB_LLVM=/usr/bin scripts/web_build.sh check
+      - name: tests, part ${{ matrix.shard }} of 4
+        run: |
+          scripts/test_parallel.py --shard ${{ matrix.shard }}/4 --jobs 4 --timed skip --no-doc \
+            --times "$RUNNER_TEMP/test-times.tsv" -p ui -p desktop -p store_web -p store_sqlite --lib --bins
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: desktop-test-times-${{ matrix.shard }}
+          path: ${{ runner.temp }}/test-times.tsv
+          retention-days: 7
 
   web:
     needs: checks
@@ -349,7 +396,7 @@ jobs:
           (cd apps/automations/n8n && npx n8n-node lint)
 
   ci-ok:
-    needs: [secrets, checks, dependencies, server, desktop, web, server-build, web-e2e, android, connectors]
+    needs: [secrets, checks, dependencies, server, desktop-lint, desktop, web, server-build, web-e2e, android, connectors]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 2
