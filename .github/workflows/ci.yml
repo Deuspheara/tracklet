@@ -132,11 +132,17 @@ jobs:
       - name: clippy
         run: cargo clippy --workspace --exclude ui --exclude desktop --all-targets -- -D warnings
 
+  # Two machines share the tests (nextest --partition): each compiles them, then runs half.
   server:
     needs: checks
     if: needs.checks.outputs.server == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    name: server (${{ matrix.part }}/2)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -150,7 +156,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: server
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && matrix.part == 1 }}
       - run: scripts/ci/install.sh mold
       - run: scripts/ci/install.sh cargo-nextest
       # How long each crate takes to compile: target/cargo-timings, kept with the run.
@@ -167,14 +173,14 @@ jobs:
           done
       # nextest runs the test binaries side by side, each test in its own process (#[sqlx::test]
       # gives each its own database). The crates have no doc tests to run.
-      - name: tests
-        run: cargo nextest run --workspace --exclude ui --exclude desktop --profile ci
+      - name: tests, half ${{ matrix.part }}
+        run: cargo nextest run --workspace --exclude ui --exclude desktop --profile ci --partition hash:${{ matrix.part }}/2
       - run: df -h /
         if: always()
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: server-test-times
+          name: server-test-times-${{ matrix.part }}
           retention-days: 7
           path: |
             target/nextest/ci/junit.xml
