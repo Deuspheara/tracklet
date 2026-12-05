@@ -105,6 +105,7 @@ services:
       # Without it the GitHub integration is off. Deliveries arrive through Caddy.
       SECRET_KEY: ${SECRET_KEY:-}
       WEBHOOK_ALLOW_PRIVATE: ${WEBHOOK_ALLOW_PRIVATE:-}
+      LINK_PREVIEWS: ${LINK_PREVIEWS:-}
       INSTANCE_ID: server
       # The GitHub App (README.md, "The GitHub App"); without it connections are off.
       GITHUB_APP_ID: ${GITHUB_APP_ID:-}
