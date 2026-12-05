@@ -6,10 +6,13 @@ import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Inbox
 import app.tavren.tracklet.model.InboxView
 import app.tavren.tracklet.model.NoticeKind
+import app.tavren.tracklet.presentation.commands.Command
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -146,5 +149,39 @@ class InboxViewModelTest {
 
         model.declinePush()
         assertEquals(false, model.state.value.offersPush)
+    }
+
+    @Test
+    fun theKeysMoveAlongTheInboxAndActOnTheOneTheyAreOn() = runTest {
+        val model = watching()
+
+        assertEquals(InboxKey.Ignored, model.key(Command.OpenIssue))
+        model.key(Command.SelectNext)
+        model.key(Command.SelectNext)
+        assertEquals("2", model.state.value.cursor)
+
+        model.key(Command.InboxToggleUnread)
+        assertEquals("read 2 false", inbox.asked.last())
+
+        model.key(Command.SelectPrevious)
+        assertEquals("1", assertIs<InboxKey.Open>(model.key(Command.OpenIssue)).row.notice.id)
+
+        // Snoozing asks until when, among the notification's actions.
+        model.key(Command.InboxSnooze)
+        assertEquals("1", model.state.value.acting?.notice?.id)
+        assertEquals(InboxKey.Ignored, model.key(Command.SelectNext))
+        model.actOn(null)
+
+        model.key(Command.ClearSelection)
+        assertNull(model.state.value.cursor)
+    }
+
+    @Test
+    fun theCursorFollowsFocus() = runTest {
+        val model = watching()
+
+        model.point(model.state.value.rows.last())
+
+        assertEquals("2", model.state.value.cursor)
     }
 }

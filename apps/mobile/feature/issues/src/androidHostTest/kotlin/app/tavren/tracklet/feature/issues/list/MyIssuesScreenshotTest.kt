@@ -13,6 +13,7 @@ import app.tavren.tracklet.model.Project
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.presentation.IssueRowState
 import app.tavren.tracklet.presentation.IssueSection
+import app.tavren.tracklet.presentation.selection.ListSelection
 import app.tavren.tracklet.testing.LargeText
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
@@ -107,6 +108,17 @@ class MyIssuesScreenshotTest : ScreenshotSuite() {
         "actions",
         listed.copy(overlay = ListOverlay.Actions("198"), acting = issue("198", "doing"))
     )
+
+    /** TRK-218: with a keyboard or a mouse on a wide window, rows chosen with x or Ctrl-click and the bulk bar. */
+    @Test
+    fun selectedWide() = screenshot("my-issues-selected-1280", width = 1280, height = 800) {
+        TrackletTheme(dark = false) {
+            MyIssuesContent(
+                listed.copy(cursor = "204", selection = ListSelection(setOf("198", "231"))),
+                IssueListActions()
+            )
+        }
+    }
 
     /** Text twice as large: nothing may be lost or pushed out of reach. */
     @Test
