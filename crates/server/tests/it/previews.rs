@@ -160,13 +160,7 @@ async fn a_preview_is_asked_once_and_keeps_only_plain_text(pool: PgPool) {
     assert_eq!(first["author"], "Ada");
     assert_eq!(first["has_thumbnail"], true);
     assert!(first.get("html").is_none(), "{first}");
-    let again = preview(
-        &srv,
-        &ada,
-        &ws,
-        &format!("http://www.youtube.com/watch?v=ok#t=3"),
-    )
-    .await;
+    let again = preview(&srv, &ada, &ws, "http://www.youtube.com/watch?v=ok#t=3").await;
     assert_eq!(again["id"], first["id"]);
     assert_eq!(p.asked.load(Ordering::SeqCst), 1, "kept, not asked again");
 
