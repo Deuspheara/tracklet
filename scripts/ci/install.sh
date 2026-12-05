@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Install one pinned CI tool from its release archive, refusing a download whose checksum differs.
-# Linux x86-64 only (the CI runners). Usage: scripts/ci/install.sh gitleaks|actionlint|cargo-deny
+# Linux x86-64 only (the CI runners).
+# Usage: scripts/ci/install.sh gitleaks|actionlint|cargo-deny|cargo-nextest
 set -euo pipefail
 case ${1:-} in
   gitleaks)
@@ -13,7 +14,11 @@ case ${1:-} in
     v=0.22.2 name=cargo-deny-0.22.2-x86_64-unknown-linux-musl
     url=https://github.com/EmbarkStudios/cargo-deny/releases/download/$v/$name.tar.gz
     sum=9f831cfb5d03a5093c0810091a7bd3b5e4724a1288cbe5718d8ce8cef2590adf strip=1 member=$name/cargo-deny ;;
-  *) sed -n '2,3p' "$0" >&2; exit 1 ;;
+  cargo-nextest)
+    # Its releases publish no checksum: this one is the sha256 of the archive as downloaded.
+    url=https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.152/cargo-nextest-0.9.152-x86_64-unknown-linux-gnu.tar.gz
+    sum=d039b43c3e0958441b6ad0a39c8884d018b3d2e8fb9928f209074b1100b5e17a strip=0 member=cargo-nextest ;;
+  *) sed -n '2,4p' "$0" >&2; exit 1 ;;
 esac
 dir=${RUNNER_TEMP:-/tmp}/ci-tools
 mkdir -p "$dir"
