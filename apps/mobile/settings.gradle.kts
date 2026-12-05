@@ -3,6 +3,10 @@ rootProject.name = "tracklet-mobile"
 pluginManagement {
     includeBuild("build-logic")
     repositories {
+        // Maven Central through Google's mirror first: GitHub's shared runners are often refused
+        // by Central itself (429), and a release builds without a cache. Central stays as the
+        // fallback for anything the mirror has not copied yet.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         google()
         mavenCentral()
         gradlePluginPortal()
@@ -12,6 +16,8 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // Google's mirror of Maven Central first, as above.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         google()
         mavenCentral()
         // Sentry Cocoa as released on GitHub, which the iOS tests link (shared/build.gradle.kts).
