@@ -166,6 +166,13 @@ mobile-ios-check:
     cd apps/mobile && ./gradlew iosSimulatorArm64Test
     just mobile-ios
 
+# After a dependency changes (libs.versions.toml, a plugin, Gradle): the sha256 of each file Gradle
+# downloads, which every build then checks (apps/mobile/gradle/verification-metadata.xml). Runs
+# what CI and the releases run, so needs macOS. Entries are added, never removed: the Linux-only
+# files (aapt2's, Kotlin/Native's) stay; add a new one by hand when CI names it.
+mobile-verification:
+    cd apps/mobile && ./gradlew --write-verification-metadata sha256 --no-configuration-cache ktlintCheck detekt checkModuleRules :build-logic:test :androidApp:lintDebug testAndroidHostTest :androidApp:assembleDebug :androidApp:checkReleaseSize :androidApp:bundleRelease iosSimulatorArm64Test :shared:linkReleaseFrameworkIosArm64 :shared:iosLicences
+
 # Format the mobile app's Kotlin.
 mobile-format:
     cd apps/mobile && ./gradlew ktlintFormat
