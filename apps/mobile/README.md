@@ -62,6 +62,14 @@ with the demo data, whose sign-in without a code it uses. A finding fails it unl
 `excuse(_:on:)` names why it is no fault of ours. With `TEST_RUNNER_SHOTS_DIR=<folder>` it also
 writes a picture of each screen there.
 
+## Dependencies
+
+Gradle checks the sha256 of every file it downloads against `gradle/verification-metadata.xml`,
+and fails on a file it does not know. After changing a dependency, a plugin or Gradle itself,
+run `just mobile-verification` (macOS) and commit the file. A file only Linux downloads (CI names
+it when it fails) is added by hand, its sha256 checked against the repository's own checksum.
+Downloads go to Google's mirror of Maven Central first (`settings.gradle.kts`).
+
 ## Where things are
 
 | Module | What it holds |
