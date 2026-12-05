@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { RichTextEditor } from "@/features/editor/rich-text-editor";
+import { LinkPreviews } from "@/features/link-previews/link-preview-card";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
 import { ago } from "@/lib/dates";
@@ -140,11 +141,14 @@ function Comment({
             onFiles={actions.attach}
           />
         ) : (
-          <RichTextEditor
-            editable={false}
-            content={comment.lines}
-            revision={JSON.stringify(comment.lines)}
-          />
+          <>
+            <RichTextEditor
+              editable={false}
+              content={comment.lines}
+              revision={JSON.stringify(comment.lines)}
+            />
+            <LinkPreviews lines={comment.lines} />
+          </>
         )}
       </div>
       <div className="mt-1.5">
