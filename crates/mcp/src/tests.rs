@@ -472,6 +472,31 @@ fn agents_are_told_to_keep_the_description_as_the_spec() {
 }
 
 #[tokio::test]
+async fn project_changes_reads_a_window_of_a_project() {
+    let (t, log) = mock(Some("ws-1")).await;
+    t.project_changes(Parameters(ChangesParams {
+        project: "Sync and server".into(),
+        since: Some("7d".into()),
+    }))
+    .await
+    .unwrap();
+    let r = last(&log);
+    assert_eq!(
+        (r.method.as_str(), r.path.as_str()),
+        ("GET", "/api/v1/projects/Sync%20and%20server/changes")
+    );
+    assert_eq!(q(&r, "since"), Some("7d"));
+    assert_eq!(q(&r, "workspace"), Some("ws-1"));
+    t.project_changes(Parameters(ChangesParams {
+        project: "Web".into(),
+        since: None,
+    }))
+    .await
+    .unwrap();
+    assert_eq!(q(&last(&log), "since"), None);
+}
+
+#[tokio::test]
 async fn comment_posts_the_body() {
     let (t, log) = mock(None).await;
     t.comment(Parameters(CommentParams {
@@ -750,6 +775,7 @@ async fn mcp_session_over_a_duplex_pipe() {
             "move_state",
             "post_initiative_update",
             "post_project_update",
+            "project_changes",
             "read_attachment",
             "relate_issues",
             "remove_project_from_initiative",
