@@ -87,6 +87,19 @@ fn connecting(entry: &Entry) -> ApiResult<Arc<dyn Connect>> {
     })
 }
 
+/// How many of a connection's latest skipped items its page shows.
+const SKIPPED_SHOWN: i64 = 20;
+
+/// `[{what, problem, at}]`, without the row ids that only kept the order stable.
+fn skipped(rows: &J) -> J {
+    let list = rows.as_array().map(Vec::as_slice).unwrap_or_default();
+    J::Array(
+        list.iter()
+            .map(|r| json!({"what": r["what"], "problem": r["problem"], "at": r["at"]}))
+            .collect(),
+    )
+}
+
 async fn status(
     State(st): State<AppState>,
     a: Authed,
@@ -107,12 +120,19 @@ async fn status(
                   (extract(epoch FROM next_sync_at) * 1000)::bigint AS "next?",
                   EXISTS (SELECT 1 FROM connector_tokens t WHERE t.connection_id = c.id) AS "tokens!",
                   ARRAY(SELECT stream FROM connection_streams s
-                        WHERE s.connection_id = c.id ORDER BY stream) AS "repositories!"
+                        WHERE s.connection_id = c.id ORDER BY stream) AS "repositories!",
+                  (SELECT coalesce(jsonb_agg(d ORDER BY d.at DESC, d.id DESC), '[]'::jsonb)
+                   FROM (SELECT l.id, l.what, l.problem,
+                                (extract(epoch FROM l.created_at) * 1000)::bigint AS at
+                         FROM sync_dead_letters l WHERE l.connection_id = c.id
+                         ORDER BY l.created_at DESC, l.id DESC
+                         LIMIT $3) d) AS "skipped!"
            FROM connections c
            WHERE workspace_id = $1 AND provider = $2
            ORDER BY created_at"#,
         ws,
-        provider
+        provider,
+        SKIPPED_SHOWN
     )
     .fetch_all(&st.pg)
     .await?;
@@ -157,6 +177,8 @@ async fn status(
                 "problem": c.problem,
                 "repositories": c.repositories,
                 "tokens": c.tokens,
+                // What it could not apply (a delivery, a change, an alert), newest first.
+                "skipped": skipped(&c.skipped),
             })
         })
         .collect();

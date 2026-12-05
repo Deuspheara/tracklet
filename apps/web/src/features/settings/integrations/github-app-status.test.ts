@@ -13,6 +13,7 @@ const connection: Connection = {
   changed_at: null,
   problem: null,
   repositories: ["acme/app"],
+  skipped: [],
 };
 
 describe("standing", () => {
