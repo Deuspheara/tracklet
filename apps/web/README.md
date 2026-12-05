@@ -26,7 +26,7 @@ Point the app at another server with `TRACKLET_API=http://127.0.0.1:8097 bun run
 | `bun run check`                   | lint, types, unit and component tests, design tokens up to date                                         |
 | `bun run e2e:seed`                | create and fill the browser tests' own database (once)                                                  |
 | `bun run e2e`                     | build, then drive the app in a headless browser against a real server; leaves screenshots in `screens/` |
-| `cargo test -p server --test web` | the API end to end                                                                                      |
+| `cargo test -p server --test it web::` | the API end to end                                                                                 |
 
 First time for the browser tests: `bunx playwright install chromium`.
 

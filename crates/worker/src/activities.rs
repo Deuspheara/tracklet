@@ -15,7 +15,9 @@ use temporalio_sdk::activities::{ActivityContext, ActivityError};
 use uuid::Uuid;
 
 /// How often a long activity says it is still going; well within its heartbeat timeout.
-const BEAT: Duration = Duration::from_secs(5);
+fn beat() -> Duration {
+    Duration::from_secs(5).min(crate::workflows::heartbeat_timeout() / 3)
+}
 
 pub struct Activities {
     st: AppState,
@@ -30,7 +32,7 @@ impl Activities {
 /// Run `work`, heartbeating while it goes: a worker that dies is noticed in seconds.
 async fn beating<T>(ctx: &ActivityContext, work: impl Future<Output = T>) -> T {
     let mut work = std::pin::pin!(work);
-    let mut beat = tokio::time::interval(BEAT);
+    let mut beat = tokio::time::interval(beat());
     loop {
         tokio::select! {
             done = &mut work => return done,

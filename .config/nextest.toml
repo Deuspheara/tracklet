@@ -1,0 +1,8 @@
+# CI's profile: every test runs even after a failure, and the times of each go to JUnit
+# (target/nextest/ci/junit.xml), kept with the run.
+[profile.ci]
+fail-fast = false
+slow-timeout = { period = "30s" }
+
+[profile.ci.junit]
+path = "junit.xml"
