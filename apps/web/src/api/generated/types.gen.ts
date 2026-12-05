@@ -876,6 +876,23 @@ export type IssueDetail = {
     parent?: IssueLink | null;
     reactions: Array<ReactionCount>;
     relations: Array<Relation>;
+    /**
+     * Whether the reader follows the issue: hears of its comments and status changes, and finds
+     * it under My issues, Subscribed (TRK-194).
+     */
+    subscription: IssueFollowing;
+};
+
+/**
+ * Whether the reader follows an issue (TRK-194).
+ */
+export type IssueFollowing = {
+    /**
+     * Their own choice decided it (`issue_subscription`), not the implicit rule: they made the
+     * issue, have it, commented on it or were notified about it.
+     */
+    explicit: boolean;
+    subscribed: boolean;
 };
 
 /**

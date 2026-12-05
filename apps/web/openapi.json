@@ -6132,6 +6132,7 @@
           "code_links",
           "branches",
           "description_versions",
+          "subscription",
           "deleted"
         ],
         "properties": {
@@ -6212,6 +6213,27 @@
             "items": {
               "$ref": "#/components/schemas/Relation"
             }
+          },
+          "subscription": {
+            "$ref": "#/components/schemas/IssueFollowing",
+            "description": "Whether the reader follows the issue: hears of its comments and status changes, and finds\nit under My issues, Subscribed (TRK-194)."
+          }
+        }
+      },
+      "IssueFollowing": {
+        "type": "object",
+        "description": "Whether the reader follows an issue (TRK-194).",
+        "required": [
+          "subscribed",
+          "explicit"
+        ],
+        "properties": {
+          "explicit": {
+            "type": "boolean",
+            "description": "Their own choice decided it (`issue_subscription`), not the implicit rule: they made the\nissue, have it, commented on it or were notified about it."
+          },
+          "subscribed": {
+            "type": "boolean"
           }
         }
       },

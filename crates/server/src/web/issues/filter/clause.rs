@@ -240,9 +240,10 @@ impl Clause {
                     Val::Id(who) => *who,
                     _ => return false,
                 };
-                id("creator_id") == Some(who)
+                let implicit = id("creator_id") == Some(who)
                     || id("assignee_id") == Some(who)
-                    || c.facts.follows(who, issue.id, c.me)
+                    || c.facts.follows(who, issue.id, c.me);
+                c.facts.following(who, issue.id, c.me, implicit)
             }
             Field::Relation => {
                 let Val::Text(kind) = value else {

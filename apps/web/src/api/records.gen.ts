@@ -523,6 +523,14 @@ export interface IssueDescriptionVersionRecord {
   updated_at: number;
 }
 
+export interface IssueSubscriptionRecord {
+  id: string;
+  user_id: string;
+  issue_id: string;
+  subscribed: boolean;
+  updated_at: number;
+}
+
 /** Row types by the name the API knows them by. */
 export interface Records {
   workspace: WorkspaceRecord;
@@ -580,4 +588,5 @@ export interface Records {
   external_link: ExternalLinkRecord;
   issue_workspace: IssueWorkspaceRecord;
   issue_description_version: IssueDescriptionVersionRecord;
+  issue_subscription: IssueSubscriptionRecord;
 }
