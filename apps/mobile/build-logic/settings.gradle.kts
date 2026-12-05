@@ -4,24 +4,17 @@ rootProject.name = "build-logic"
 // portal alone, which sends most of their files on to Maven Central itself.
 pluginManagement {
     repositories {
-        maven {
-            name = "mavenCentralMirror"
-            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
-        }
+        // Google's mirror of Maven Central first, as in ../settings.gradle.kts.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         gradlePluginPortal()
     }
 }
 
 dependencyResolutionManagement {
     repositories {
+        // Google's mirror of Maven Central first, as in ../settings.gradle.kts.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         google()
-        // Maven Central through Google's mirror first: GitHub's shared runners are often refused
-        // by Central itself (429), and a release builds without a cache. Central stays as the
-        // fallback for anything the mirror has not copied yet.
-        maven {
-            name = "mavenCentralMirror"
-            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
-        }
         mavenCentral()
         gradlePluginPortal()
     }
