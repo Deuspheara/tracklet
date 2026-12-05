@@ -188,8 +188,24 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "21" }
+      # The downloads of main's ci android job, read only: a release never saves a cache. The
+      # key and paths are those setup-java (`cache: gradle`) writes them under, paths included,
+      # or nothing matches; without an exact key, main's newest entry. Missing, it downloads.
+      - name: Gradle's downloads, from main's cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /home/runner/.gradle/caches
+          key: setup-java-Linux-x64-gradle-${{ hashFiles('**/*.gradle*', '**/gradle.properties', '**/gradle-wrapper.properties', 'buildSrc/**/Versions.kt', 'buildSrc/**/Dependencies.kt', 'gradle/*.versions.toml', '**/versions.properties') }}
+          restore-keys: setup-java-Linux-x64-gradle-
+      - name: Gradle itself, from main's cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /home/runner/.gradle/wrapper
+          key: setup-java-Linux-x64-gradle-wrapper-${{ hashFiles('**/gradle-wrapper.properties') }}
       - name: memory for the optimised build, and the build number
         run: |
+          # What is built comes from the commit: only downloads are taken from the cache.
+          rm -rf "$HOME/.gradle/caches/build-cache-1"
           mkdir -p "$HOME/.gradle"
           echo 'org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' >>"$HOME/.gradle/gradle.properties"
           # The same number as the Mac's: the time of the commit, which only grows.
