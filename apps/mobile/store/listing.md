@@ -73,7 +73,7 @@ WITHOUT A NETWORK
 • What you have opened stays readable.
 • Changes you make wait and are sent in order when you are back online.
 
-No advertising and no analytics. What you write goes to the server you sign in to.
+No advertising and no tracking. You can delete your account from the app's settings.
 ```
 
 ## Age rating
@@ -83,10 +83,24 @@ workspace only: no public posting and no contact with strangers.
 
 ## Google Play, data safety
 
-Answers that follow "Privacy declarations": data is collected (email, name, photos and files when
-attached, other content, the push token) for app functionality and account management; none is
-shared with third parties (Apple and Google deliver notifications on the server's behalf); all of
-it is encrypted in transit; people can ask for deletion at the address above.
+Follows "Privacy declarations" and "Crashes" in `docs/mobile-release.md`, field by field:
+
+- Data is collected; all of it is encrypted in transit (HTTPS). Accounts are made by signing in
+  with an email address and a mailed code; people delete theirs in the app (Settings, "Delete
+  account") or at `https://<server>/account-deletion`, and can ask for other data to go by
+  writing to the support address.
+- Personal info, **Name** and **Email address**: required, for app functionality and account
+  management.
+- **Photos**, **Videos** and **Files and docs**: optional (only what people attach), for app
+  functionality.
+- App activity, **Other user-generated content** (issues, comments, reactions): required, for app
+  functionality.
+- **Device or other IDs** (the push token; Firebase Messaging registers the installation):
+  optional (notifications), for app functionality.
+- App info and performance, **Crash logs** and **Diagnostics** (freezes): optional ("Send crash
+  reports"), for analytics.
+- None of it is shared: Apple and Google deliver notifications and Sentry processes crash
+  reports on our behalf, which Play does not count as sharing. Nothing is processed ephemerally.
 
 ## Screenshots
 
@@ -103,11 +117,20 @@ them in the order of their numbers.
   of the iPhone Duo on iOS 27.1 (the app shows its controls in the side bar there). The inner
   display (2007 × 2853) needs the phone unfolded, which the simulator tools cannot do without
   the Simulator app; it has no pictures yet.
-- `android-phone` (1200 × 2400: an emulator's 1080 × 2400 widened with the screen's own
-  background, as Play takes no side more than twice the other).
+- `android-phone` (1080 × 1920, 9:16, which Play may promote): the same five screens and captions,
+  framed the same way, from the emulator `Phone_Pixel8_API36` (1080 × 2400) in light appearance.
+- `play/`: Play's other two pictures, `icon.png` (512 × 512, the logo full bleed: Play rounds it) and
+  `feature-graphic.png` (1024 × 500), written by `play.py` from `assets/icon.svg` and the first
+  Android picture.
 
 To take the iOS ones again when the screens change, with a stable Xcode and the release server
 built: `apps/mobile/store/capture.sh iphone-6.9 <simulator id>`, then the same with `ipad-13` on an
 iPad 13" simulator, and `iphone-duo-outer` on an iPhone Duo one (iOS 27.1 runtime). It seeds its own `tracklet_store` database on :8098, drives the app with the
 `StoreShots` UI test (the fifth picture with the server stopped), then runs `frame.py`; change
 the captions in `frame.py` and run `python3 frame.py <device>` alone to frame again.
+
+The Android ones, with an emulator booted and the server built (`cargo build -p server`):
+`apps/mobile/store/capture_android.sh <adb serial>`; it seeds its own `tracklet_store_android`
+database, signs in, drives the app with `adb` (the fifth picture with the server stopped) and runs
+`frame.py android-phone`. Then `python3 play.py` for the icon and the feature graphic. Its header
+lists the settings for a busy machine (`PORT`, `APK`, `BUILD_SLOT`).
