@@ -946,7 +946,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `shared · androidMain · Sidebar.kt` (360) - The desktop app's sidebar on a window 1200 points wide or more (`shell/sidebar.rs`): the
 - `shared · androidMain · Surroundings.kt` (28) - What every screen of the app needs around it: where the pictures and drawings of texts come from.
 - `shared · androidMain · Switcher.kt` (142) - The glyph of a tab, for a bar the platform draws with these.
-- `shared · androidMain · Tabs.kt` (260) - The screens of a tab's stack, each keeping its state while it is not shown.
+- `shared · androidMain · Tabs.kt` (264) - The screens of a tab's stack, each keeping its state while it is not shown.
 - `shared · androidMain · Theme.kt` (26) - Whether the app is drawn dark: as chosen, or as the system is.
 - `shared · androidMain · Upkeep.kt` (98) - How many notifications are unread, for the badge of the inbox.
 - `shared · androidMain · AndroidReporter.kt` (76) - Crash reports on Android: Sentry's Android SDK, set up to send errors and nothing else.
