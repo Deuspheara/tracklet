@@ -258,16 +258,10 @@ async fn delete_account(
     ClientIp(ip): ClientIp,
     Json(b): Json<DeleteRequest>,
 ) -> ApiResult<Response> {
-    // One deletion of an account at a time, on every replica: held until the answer.
-    let mut lock = st.pg.begin().await?;
+    // One deletion of an account at a time, on every replica: held until the answer, and let go
+    // before it, whatever it is, so that a retry right after never finds it still held.
     let key = format!("erase-account:{}", a.account_id);
-    let free: bool = sqlx::query_scalar!(
-        r#"SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS "free!""#,
-        key
-    )
-    .fetch_one(&mut *lock)
-    .await?;
-    if !free {
+    let Some(lock) = crate::erase::Exclusive::take(&st.pg, &key).await? else {
         // Another request is erasing the account right now: what it would do cannot be read
         // while that runs, and the session is about to end.
         return match plan_of(&st, &a).await {
@@ -277,57 +271,13 @@ async fn delete_account(
             },
             Err(_) => Err(ApiError::unauthorized()),
         };
-    }
-    let plan = plan_of(&st, &a).await?;
-    let now = describe(&st, &plan).await?;
-    if plan
-        .spaces
-        .iter()
-        .any(|s| outcome(s) == Outcome::HandoverNeeded)
-    {
-        return Ok(refused(Refusal::HandoverNeeded, now));
-    }
-    let alone: BTreeSet<Uuid> = plan
-        .spaces
-        .iter()
-        .filter(|s| s.alone())
-        .map(|s| s.id)
-        .collect();
-    let ticked: BTreeSet<Uuid> = b.delete_workspaces.iter().copied().collect();
-    if ticked != alone {
-        return Ok(refused(Refusal::PreviewChanged, now));
-    }
-    // The code last: a refusal above does not use it up.
-    match signin::redeem_erase_code(&st, &ip, &plan.email, &b.code).await {
-        Ok(()) => {}
-        Err(ApiError(StatusCode::BAD_REQUEST, error)) => {
-            let reason = CodeRefusal::BadCode;
-            return Ok(
-                (StatusCode::BAD_REQUEST, Json(CodeRefused { error, reason })).into_response(),
-            );
-        }
-        Err(e) => return Err(e),
-    }
-    // The workspaces that go with them first, each finished or not at all: one stopped part way
-    // is shown and opened nowhere, and goes with the next attempt.
-    for ws in &alone {
-        if let Err(e) = crate::erase_workspace::erase(&st, *ws).await {
-            tracing::error!(%ws, error = %e, "a workspace could not be deleted with its member");
-            return Err(ApiError(
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "a workspace could not be deleted completely, and your account was kept. \
-                 Your code is used up: send a new code and try again, which finishes it"
-                    .into(),
-            ));
-        }
-    }
-    let plan = if alone.is_empty() {
-        plan
-    } else {
-        plan_of(&st, &a).await?
     };
-    erase::erase(&st, &plan).await.map_err(ApiError::internal)?;
-    lock.commit().await?;
+    let erased = erase_locked(&st, &a, &ip, b).await;
+    lock.release().await;
+    let plan = match erased? {
+        Erased::Refused(answer) => return Ok(answer),
+        Erased::Done(plan) => plan,
+    };
     // The store reviewers' account comes back empty, so that the next reviewer can sign in.
     if crate::review::is_address(&st, &plan.email)
         && let Err(e) = crate::review::provision(&st).await
@@ -341,4 +291,64 @@ async fn delete_account(
         Json(Done { done: true }),
     );
     Ok(answer.into_response())
+}
+
+/// What [`delete_account`] did while holding the account's lock.
+enum Erased {
+    /// Nothing was deleted: this is the answer.
+    Refused(Response),
+    /// The account is gone.
+    Done(crate::erase::Plan),
+}
+
+async fn erase_locked(st: &AppState, a: &Authed, ip: &str, b: DeleteRequest) -> ApiResult<Erased> {
+    let plan = plan_of(st, a).await?;
+    let now = describe(st, &plan).await?;
+    if plan
+        .spaces
+        .iter()
+        .any(|s| outcome(s) == Outcome::HandoverNeeded)
+    {
+        return Ok(Erased::Refused(refused(Refusal::HandoverNeeded, now)));
+    }
+    let alone: BTreeSet<Uuid> = plan
+        .spaces
+        .iter()
+        .filter(|s| s.alone())
+        .map(|s| s.id)
+        .collect();
+    let ticked: BTreeSet<Uuid> = b.delete_workspaces.iter().copied().collect();
+    if ticked != alone {
+        return Ok(Erased::Refused(refused(Refusal::PreviewChanged, now)));
+    }
+    // The code last: a refusal above does not use it up.
+    match signin::redeem_erase_code(st, ip, &plan.email, &b.code).await {
+        Ok(()) => {}
+        Err(ApiError(StatusCode::BAD_REQUEST, error)) => {
+            let reason = CodeRefusal::BadCode;
+            let answer = (StatusCode::BAD_REQUEST, Json(CodeRefused { error, reason }));
+            return Ok(Erased::Refused(answer.into_response()));
+        }
+        Err(e) => return Err(e),
+    }
+    // The workspaces that go with them first, each finished or not at all: one stopped part way
+    // is shown and opened nowhere, and goes with the next attempt.
+    for ws in &alone {
+        if let Err(e) = crate::erase_workspace::erase(st, *ws).await {
+            tracing::error!(%ws, error = %e, "a workspace could not be deleted with its member");
+            return Err(ApiError(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "a workspace could not be deleted completely, and your account was kept. \
+                 Your code is used up: send a new code and try again, which finishes it"
+                    .into(),
+            ));
+        }
+    }
+    let plan = if alone.is_empty() {
+        plan
+    } else {
+        plan_of(st, a).await?
+    };
+    erase::erase(st, &plan).await.map_err(ApiError::internal)?;
+    Ok(Erased::Done(plan))
 }
