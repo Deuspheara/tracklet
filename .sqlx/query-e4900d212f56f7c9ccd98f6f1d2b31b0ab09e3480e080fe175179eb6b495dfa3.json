@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT w.workspace_id AS \"workspace_id!\", w.slug AS \"slug!\", w.name AS \"name!\" FROM workspaces_index w JOIN workspace_members m ON m.workspace_id = w.workspace_id WHERE m.account_id = $1 AND ($2::uuid IS NULL OR w.workspace_id = $2) ORDER BY w.name",
+  "query": "SELECT w.workspace_id AS \"workspace_id!\", w.slug AS \"slug!\", w.name AS \"name!\" FROM workspaces_index w JOIN workspace_members m ON m.workspace_id = w.workspace_id WHERE m.account_id = $1 AND w.deleting_at IS NULL AND ($2::uuid IS NULL OR w.workspace_id = $2) ORDER BY w.name",
   "describe": {
     "columns": [
       {
@@ -49,5 +49,5 @@
       false
     ]
   },
-  "hash": "818f675ba7c7d239e3a344ba2d3123b6d24284451b633981bd8fc79f33aab317"
+  "hash": "e4900d212f56f7c9ccd98f6f1d2b31b0ab09e3480e080fe175179eb6b495dfa3"
 }

@@ -17,7 +17,7 @@ use base64::Engine as _;
 use sha2::{Digest, Sha256};
 
 /// When the wording below last changed.
-const UPDATED: &str = "4 December 2026";
+const UPDATED: &str = "5 December 2026";
 /// How long the log of changes keeps what it recorded.
 // PLACEHOLDER (TRK-172): the period is the operator's to set (Quentin). Until then the page says
 // only that it is shortened, as before; put the number of days here when it is decided.
@@ -198,7 +198,8 @@ browser, choose \"Delete account\" and type the code mailed to your address. You
 <h2>What stays</h2><p>Issues, comments, documents and files you added where others read them stay \
 in the workspace, shown as written by \"{deleted}\". Ask if something among them should go too. If \
 you are the only owner of a workspace that has other members, make one of them owner first. If \
-you are the only member of a workspace, write to {contact}: it is deleted with your account.</p>\
+you are the only member of a workspace, tick it when you delete your account: the workspace, \
+everything in it and its files are deleted with your account.</p>\
 <h2>Copies</h2><p>{CHANGE_LOG_KEPT} {backups}</p>\
 <p class=\"small\">Last changed {UPDATED}.</p>"
     )

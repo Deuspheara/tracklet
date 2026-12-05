@@ -5027,7 +5027,7 @@
           },
           "workspace_deletion_supported": {
             "type": "boolean",
-            "description": "Whether a workspace can go with its only member yet; until then such an account is\nrefused with `workspace_deletion_unsupported`."
+            "description": "Whether a workspace can go with its only member: always, since TRK-195. Older servers\nsaid `false` and refused such an account with `workspace_deletion_unsupported`."
           },
           "workspaces": {
             "type": "array",
