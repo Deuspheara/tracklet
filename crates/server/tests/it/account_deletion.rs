@@ -156,6 +156,22 @@ async fn account_id(pool: &PgPool, email: &str) -> Option<Uuid> {
         .unwrap()
 }
 
+/// Whether someone holds the deletion lock of the account of `email`. It is let go before every
+/// answer, so a retry right after one never finds it held (TRK-227).
+async fn deletion_locked(pool: &PgPool, email: &str) -> bool {
+    let id = account_id(pool, email).await.unwrap();
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM pg_locks, hashtextextended($1, 0) AS k
+         WHERE locktype = 'advisory' AND objsubid = 1 AND granted
+           AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+           AND classid::bigint = (k >> 32) & 4294967295 AND objid::bigint = k & 4294967295)",
+    )
+    .bind(format!("erase-account:{id}"))
+    .fetch_one(pool)
+    .await
+    .unwrap()
+}
+
 /// Every text column of every table, searched for `needle`: where it is still written.
 async fn tables_naming(pool: &PgPool, needle: &str) -> Vec<String> {
     let columns: Vec<(String, String)> = sqlx::query_as(
@@ -342,6 +358,7 @@ async fn only_a_persons_session_with_a_fresh_code_deletes(pool: PgPool) {
     let wrong = if code == "000000" { "000001" } else { "000000" };
     for _ in 0..5 {
         assert_eq!(delete(&srv, &alan, wrong, &[]).await.0, 400);
+        assert!(!deletion_locked(&pool, "alan@delete.test").await);
     }
     let (status, body) = delete(&srv, &alan, &code, &[]).await;
     assert_eq!(
