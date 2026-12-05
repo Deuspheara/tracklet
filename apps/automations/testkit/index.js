@@ -82,7 +82,10 @@ async function receiver(answer = 200) {
   };
 }
 
-/** Waits (the server sends hooks every five seconds) until `check` gives something. */
+/** How often the server sends hooks: `WEBHOOK_PERIOD_MS`, as the server under test was given. */
+const PERIOD_MS = Number(process.env.WEBHOOK_PERIOD_MS) || 5000;
+
+/** Waits (the server sends hooks every period) until `check` gives something. */
 async function until(check, { seconds = 20, what = 'it' } = {}) {
   const end = Date.now() + seconds * 1000;
   for (;;) {
@@ -94,11 +97,11 @@ async function until(check, { seconds = 20, what = 'it' } = {}) {
 }
 
 /**
- * Lets the server's hook job (every five seconds) look at what happened so far. Changes made
- * to one item within one look are one event, so a test that wants a "create" and then an
- * "update" waits between them.
+ * Lets the server's hook job (every period) look at what happened so far. Changes made to one
+ * item within one look are one event, so a test that wants a "create" and then an "update"
+ * waits between them.
  */
-const tick = () => new Promise((r) => setTimeout(r, 6000));
+const tick = () => new Promise((r) => setTimeout(r, PERIOD_MS + 1000));
 
 /** `sha256=<hex>` of `raw` signed with `secret`, as Tracklet signs a delivery. */
 const signature = (secret, raw) => `sha256=${crypto.createHmac('sha256', secret).update(raw).digest('hex')}`;

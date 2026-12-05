@@ -53,7 +53,7 @@ pub fn spawn(st: &AppState, senders: Senders) {
     tokio::spawn(every(
         leader.clone(),
         Job::Webhooks,
-        seconds(5),
+        st.cfg.webhook_period,
         move || webhooks(s.clone()),
     ));
     // Deliveries gathered for a moment reach their workflow as one signal.
