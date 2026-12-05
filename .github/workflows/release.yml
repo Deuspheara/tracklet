@@ -2,7 +2,7 @@
 # the version, commits, tags and pushes. A tag with "-beta." becomes a GitHub pre-release and an
 # update on the beta channel.
 #
-#   ci        the whole of ci.yml on the tagged commit
+#   main-green  main's ci passed on the commit before the tag, which adds only the version
 #   mac       signed and notarized: disk image, update, signed feed entry     (after approval)
 #   android   signed APK and bundle; the bundle to Play internal testing once the repository
 #             variable RELEASE_PLAY is `true`                                 (after approval)
@@ -56,14 +56,51 @@ jobs:
           case $version in *-*) beta=true ;; *) beta=false ;; esac
           printf 'version=%s\nbeta=%s\n' "$version" "$beta" >>"$GITHUB_OUTPUT"
 
-  ci:
+  # ci.yml is not run again here: the tagged commit is main's last commit plus the version, and
+  # main's ci runs on that commit by itself. What it checks: the commit before the tag passed
+  # main's ci, and the tag changes nothing but the version.
+  main-green:
     needs: tag
-    uses: ./.github/workflows/ci.yml
-    secrets:
-      BLOCKED_WORDS: ${{ secrets.BLOCKED_WORDS }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: the tag changes only the version
+        run: |
+          parent=$(git rev-parse "$GITHUB_SHA^")
+          echo "PARENT=$parent" >>"$GITHUB_ENV"
+          changed=$(git diff --name-only "$parent" "$GITHUB_SHA")
+          echo "$changed"
+          unexpected=$(grep -vxE 'Cargo\.toml|Cargo\.lock|apps/mobile/version\.xcconfig' <<<"$changed" || true)
+          [ -z "$unexpected" ] ||
+            { echo "::error::the release commit changes more than the version: $unexpected"; exit 1; }
+      - name: main's ci passed on the commit before the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A release made right after a merge waits for that merge's ci, up to 40 minutes.
+          for _ in $(seq 80); do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$PARENT&branch=main&event=push" \
+              --jq '.workflow_runs | sort_by(.run_started_at) | last | [.status, .conclusion, .html_url] | @tsv')
+            IFS=$'\t' read -r status conclusion url <<<"$run"
+            [ -n "$status" ] || { echo "::error::main's ci never ran on $PARENT"; exit 1; }
+            if [ "$status" = completed ]; then
+              [ "$conclusion" = success ] || { echo "::error::main's ci on $PARENT: $conclusion ($url)"; exit 1; }
+              echo "main's ci passed on $PARENT: $url"
+              exit 0
+            fi
+            echo "main's ci on $PARENT is $status, waiting"
+            sleep 30
+          done
+          echo "::error::main's ci on $PARENT did not finish in time"
+          exit 1
 
   mac:
-    needs: [tag, ci]
+    needs: [tag, main-green]
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     environment: release
     timeout-minutes: 90
@@ -179,7 +216,7 @@ jobs:
           SENTRY_CLI=$RUNNER_TEMP/sentry/sentry-cli scripts/sentry_release.sh finalize desktop
 
   android:
-    needs: [tag, ci]
+    needs: [tag, main-green]
     runs-on: ubuntu-24.04
     environment: release
     timeout-minutes: 40
@@ -283,7 +320,7 @@ jobs:
           status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
 
   ios:
-    needs: [tag, ci]
+    needs: [tag, main-green]
     if: vars.RELEASE_IOS == 'true'
     # The iOS app names parts of the newest iOS.
     runs-on: ${{ vars.IOS_RUNNER || 'xcode-27' }}
@@ -294,6 +331,31 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "21" }
+      # What macos.yml saves on main, read only, with its keys and paths: Gradle's downloads (as
+      # setup-java's `cache: gradle`), the Kotlin/Native compiler and Sentry Cocoa's packages.
+      - name: Gradle's downloads, from main's cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /Users/runner/.gradle/caches
+          key: setup-java-macOS-arm64-gradle-${{ hashFiles('**/*.gradle*', '**/gradle.properties', '**/gradle-wrapper.properties', 'buildSrc/**/Versions.kt', 'buildSrc/**/Dependencies.kt', 'gradle/*.versions.toml', '**/versions.properties') }}
+          restore-keys: setup-java-macOS-arm64-gradle-
+      - name: Gradle itself, from main's cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /Users/runner/.gradle/wrapper
+          key: setup-java-macOS-arm64-gradle-wrapper-${{ hashFiles('**/gradle-wrapper.properties') }}
+      - name: the Kotlin/Native compiler, from main's cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/mobile/gradle/libs.versions.toml') }}
+      - name: Sentry Cocoa's packages, from main's cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/org.swift.swiftpm
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('apps/mobile/iosApp/project.yml') }}
+      - name: only downloads come from the cache
+        run: rm -rf "$HOME/.gradle/caches/build-cache-1"
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with: { xcode-version: latest }
       - run: command -v xcodegen || brew install xcodegen
