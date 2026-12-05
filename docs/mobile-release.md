@@ -16,7 +16,11 @@ in the Apple and Google consoles, is done by the owner of the accounts.
 3. Android: `scripts/mobile_release.sh android`, then upload the `.aab` to the Play Console
    (internal testing first). The `.apk` beside it is the same build, to install by hand.
 4. iOS: `scripts/mobile_release.sh ios`, then upload the `.ipa` with Transporter, or open the
-   archive in Xcode and "Distribute App".
+   archive in Xcode and "Distribute App". It needs a release Xcode: App Store Connect refuses a
+   build made by a beta (error 90534, after the upload), and the script stops before building
+   with one. With a beta selected, name a release one for the build:
+   `DEVELOPER_DIR=/Applications/Xcode-27.1.app/Contents/Developer scripts/mobile_release.sh ios`.
+   When the Xcode changes, the script throws away what the previous one compiled.
 
 Both are written to `apps/mobile/build/release/`.
 
