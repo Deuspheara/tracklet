@@ -104,6 +104,9 @@ pub struct Tracklet {
     pub insights: crate::screens::InsightsState,
     /// How the main pane arrives when its content changes (`screens/root_view/page_motion.rs`).
     pub page_motion: crate::screens::PageMotion,
+    /// The old local subscriptions file was looked at for this workspace connection
+    /// (`app/actions/subscribe.rs`).
+    pub subs_moved: bool,
 }
 
 impl gpui::EventEmitter<AppEvent> for Tracklet {}
@@ -204,6 +207,7 @@ impl Tracklet {
             help: crate::screens::HelpUi::new(window, cx),
             insights: crate::screens::InsightsState::new(cx),
             page_motion: Default::default(),
+            subs_moved: false,
         };
         me_.rebuild_query(cx);
         me_

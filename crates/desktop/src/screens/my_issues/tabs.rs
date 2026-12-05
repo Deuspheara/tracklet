@@ -14,7 +14,8 @@ impl Tracklet {
         }
     }
 
-    /// Issue ids I am subscribed to: created, assigned, or notified about.
+    /// Issue ids I follow by the implicit rule: created, assigned, or notified about. My own
+    /// choices (`IssueSubscription`) are applied on top (`apply_subscription_overrides`).
     pub(crate) fn subscribed_issue_ids(&self) -> std::collections::HashSet<Uuid> {
         let me = self.me;
         self.sync.read(|c| {
