@@ -14,13 +14,18 @@ scripts/release.sh 0.2.0           # a release
 ```
 
 It sets the version, commits, tags `v<version>` and pushes. Then approve the run on GitHub
-(Actions, `release`, "Review deployments"). The run does the whole of CI on that commit, then:
+(Actions, `release`, "Review deployments"). The run does not repeat CI: it checks that main's
+`ci` passed on the commit before the tag and that the tag changes only the version (it waits for
+that `ci` when it is still running), then:
 
 | Platform | What it publishes on the GitHub release |
 |---|---|
 | Mac | A notarized disk image, the update and its signed feed entry |
 | Android | A signed APK, to install by hand. The bundle for Google Play stays with the run for seven days, and goes to Play internal testing once set up ("Google Play" below) |
 | iOS | A build in TestFlight, once set up ("iOS" below) |
+
+Release from a main whose last commit passed `ci`: a release made right after a merge waits up
+to 40 minutes for it, and fails if it failed.
 
 If a job fails for a reason outside the code (GitHub has no free Mac runner, Apple's notary does
 not answer), use "Re-run failed jobs". Otherwise fix `main` and release the next number.
