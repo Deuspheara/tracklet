@@ -558,7 +558,20 @@ pub fn notification_state_id(notification: Uuid) -> Uuid {
     Uuid::new_v5(&NS, format!("notification_state:{notification}").as_bytes())
 }
 
-pub const ALL_METAS: [&ModelMeta; 55] = [
+// Whether a person follows an issue, as they chose it (TRK-194): `subscribed` true follows, false
+// mutes an issue they would follow anyway (created, assigned). One row per person and issue, id =
+// `issue_subscription_id(user, issue)`; no row means the implicit rule. Private to its person.
+// Appended last, so builds without it never receive it.
+entity!(IssueSubscription, IssueSubscription, Instant, GroupRule::User("user_id"), {
+    id: Uuid, None, false; user_id: Uuid, Some(K::User), true; issue_id: Uuid, Some(K::Issue), true;
+    subscribed: bool, None, false; updated_at: i64, None, false;
+});
+
+pub fn issue_subscription_id(user: Uuid, issue: Uuid) -> Uuid {
+    Uuid::new_v5(&NS, format!("issue_subscription:{user}:{issue}").as_bytes())
+}
+
+pub const ALL_METAS: [&ModelMeta; 56] = [
     &Workspace::META,
     &Team::META,
     &User::META,
@@ -614,6 +627,7 @@ pub const ALL_METAS: [&ModelMeta; 55] = [
     &ExternalLink::META,
     &IssueWorkspace::META,
     &IssueDescriptionVersion::META,
+    &IssueSubscription::META,
 ];
 
 /// Hash of the full schema, computed at compile time. Clients and servers compare it in the handshake.

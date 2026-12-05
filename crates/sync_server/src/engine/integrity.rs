@@ -48,6 +48,7 @@ pub(super) fn never_changes(kind: ModelKind, field: &str) -> bool {
         K::DocumentVersion => field == "document_id",
         K::DocumentComment => matches!(field, "document_id" | "parent_id" | "quote" | "offset"),
         K::DocumentSubscription => matches!(field, "user_id" | "document_id"),
+        K::IssueSubscription => matches!(field, "user_id" | "issue_id"),
         K::View => field == "owner_id",
         // The membership id is derived from both ends.
         K::InitiativeProject => matches!(field, "initiative_id" | "project_id"),
@@ -267,6 +268,14 @@ impl Work<'_> {
                     && parent.id_field("document_id") != id_of("document_id")
                 {
                     return rej("comment belongs to a different document");
+                }
+            }
+            ModelKind::IssueSubscription if old.is_none() => {
+                let derived = id_of("user_id")
+                    .zip(id_of("issue_id"))
+                    .map(|(u, i)| issue_subscription_id(u, i));
+                if derived != id_of("id") {
+                    return rej("subscription id must derive from its user and issue");
                 }
             }
             ModelKind::DocumentSubscription if old.is_none() => {

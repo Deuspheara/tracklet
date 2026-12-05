@@ -40,6 +40,7 @@ kinds! {
     ExternalLink => "external_link",
     IssueWorkspace => "issue_workspace",
     IssueDescriptionVersion => "issue_description_version",
+    IssueSubscription => "issue_subscription",
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

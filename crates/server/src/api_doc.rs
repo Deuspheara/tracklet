@@ -1,6 +1,6 @@
 //! The OpenAPI description of the public API, `/api/v1` (ADR 0027, "`/api/v1` as a contract").
 //!
-//! Built from the `#[utoipa::path]` annotations on the handlers of `api`, `api_agent`, `api_branch`,
+//! Built from the `#[utoipa::path]` annotations on the handlers of `api`, `api_agent`, `api_branch`, `api_subscription`,
 //! `api_projects`, `api_planning`, `ai::api` and `outgoing::subscriptions`. Committed as
 //! `docs/api/v1.openapi.json`; regenerate it with `server --openapi-v1 > docs/api/v1.openapi.json`
 //! (a test compares the two, and `scripts/api_compat.py` refuses what breaks callers, ADR 0024).
@@ -43,6 +43,8 @@ pub struct ErrorBody {
         crate::api::delegated,
         crate::api_branch::set_branch,
         crate::api_branch::clear_branch,
+        crate::api_subscription::set_subscription,
+        crate::api_subscription::clear_subscription,
         crate::api_description::list_versions,
         crate::api_description::get_version,
         crate::api_agent::add_relation,

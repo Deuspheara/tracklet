@@ -298,6 +298,37 @@ impl Work<'_> {
         self.insert_notification(id, user, kind, issue).await
     }
 
+    /// Who hears of a comment on `issue` or a change of its status (TRK-194): its assignee and
+    /// creator, and whoever subscribed to it, less whoever muted it. Assignments and mentions
+    /// address someone directly and do not ask this.
+    async fn audience(&mut self, issue: &Row) -> Result<Vec<Uuid>, Reject> {
+        let mut who: Vec<Uuid> = [issue.id_field("assignee_id"), issue.id_field("creator_id")]
+            .into_iter()
+            .flatten()
+            .collect();
+        let chosen = self
+            .tx
+            .find(ModelKind::IssueSubscription, "issue_id", issue.id)
+            .await?;
+        let (mut subscribed, mut muted) = (Vec::new(), Vec::new());
+        for row in &chosen {
+            let Some(user) = row.id_field("user_id") else {
+                continue;
+            };
+            if row.fields.get("subscribed") == Some(&Value::Bool(true)) {
+                subscribed.push(user);
+            } else {
+                muted.push(user);
+            }
+        }
+        // In a stable order, so derived notification ids do not depend on the store.
+        subscribed.sort_unstable();
+        who.extend(subscribed);
+        let mut seen = std::collections::HashSet::new();
+        who.retain(|u| !muted.contains(u) && seen.insert(*u));
+        Ok(who)
+    }
+
     /// Only notify real members of this workspace, and only about issues they can read: a
     /// mention, assignment or reaction must not announce another team's work.
     async fn can_notify(&mut self, user: Uuid, issue: Option<Uuid>) -> Result<bool, Reject> {
@@ -416,6 +447,7 @@ impl Work<'_> {
                 | ModelKind::CycleArchive
                 | ModelKind::ProjectDependency
                 | ModelKind::DocumentSubscription
+                | ModelKind::IssueSubscription
                 | ModelKind::Favorite
         );
         if exists && !repeatable {
@@ -521,10 +553,7 @@ impl Work<'_> {
                 if let Some(iid) = row.id_field("issue_id")
                     && let Some(issue) = self.tx.get(ModelKind::Issue, iid).await?
                 {
-                    for u in [issue.id_field("assignee_id"), issue.id_field("creator_id")]
-                        .into_iter()
-                        .flatten()
-                    {
+                    for u in self.audience(&issue).await? {
                         self.notify(u, NOTIF_COMMENT, Some(iid)).await?;
                     }
                 }
@@ -607,10 +636,7 @@ impl Work<'_> {
             }
             if diff.contains_key("state_id") {
                 self.leave_triage(id).await?;
-                for u in [new.id_field("assignee_id"), new.id_field("creator_id")]
-                    .into_iter()
-                    .flatten()
-                {
+                for u in self.audience(&new).await? {
                     self.notify(u, NOTIF_STATUS, Some(id)).await?;
                 }
             }
@@ -740,6 +766,7 @@ impl Work<'_> {
                                 | ModelKind::ExternalLink
                                 | ModelKind::IssueWorkspace
                                 | ModelKind::IssueDescriptionVersion
+                                | ModelKind::IssueSubscription
                                 | ModelKind::IssueActivity
                                 | ModelKind::IssueTrash
                                 | ModelKind::IssueTriage
@@ -833,6 +860,7 @@ impl Work<'_> {
                                         | ModelKind::Reminder
                                         | ModelKind::EmailPrefs
                                         | ModelKind::DocumentSubscription
+                                        | ModelKind::IssueSubscription
                                         | ModelKind::SavedDraft
                                         | ModelKind::Favorite
                                         | ModelKind::Reaction
@@ -1387,6 +1415,7 @@ impl Engine {
                 | ModelKind::EmailPrefs
                 | ModelKind::Document
                 | ModelKind::DocumentSubscription
+                | ModelKind::IssueSubscription
                 | ModelKind::SavedDraft
                 | ModelKind::Favorite
                 | ModelKind::CycleAutoAdd

@@ -12,7 +12,7 @@ use model::*;
 use protocol::{Action, Op};
 
 /// What a move takes along, in the order it is written again.
-const CARRIED: [ModelKind; 10] = [
+const CARRIED: [ModelKind; 11] = [
     ModelKind::Comment,
     ModelKind::Reaction,
     ModelKind::Attachment,
@@ -23,6 +23,7 @@ const CARRIED: [ModelKind; 10] = [
     ModelKind::Reminder,
     ModelKind::IssueWorkspace,
     ModelKind::IssueDescriptionVersion,
+    ModelKind::IssueSubscription,
 ];
 
 /// What one transaction created and removed that may add up to a move between teams.
@@ -159,7 +160,13 @@ impl Work<'_> {
                 }
                 issue_milestone_id(to.id)
             }
-            // Only for somebody who can still read the issue.
+            // Both only for somebody who can still read the issue.
+            ModelKind::IssueSubscription => match user {
+                Some(user) if self.can_notify(user, Some(to.id)).await? => {
+                    issue_subscription_id(user, to.id)
+                }
+                _ => return Ok(()),
+            },
             ModelKind::Reminder => match user {
                 Some(user) if self.can_notify(user, Some(to.id)).await? => reminder_id(user, to.id),
                 _ => return Ok(()),

@@ -403,6 +403,22 @@ struct BranchParams {
     clear: bool,
 }
 
+#[derive(Deserialize, schemars::JsonSchema, Default)]
+#[serde(deny_unknown_fields)]
+struct SubscriptionParams {
+    /// Issue identifier like "ENG-123" or its UUID.
+    issue: String,
+    /// True to hear of the issue's comments and status changes; false to stop, even for an issue
+    /// you created or are assigned. Required unless `clear` is true.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    subscribed: Option<bool>,
+    /// True to drop your choice: you then follow what you created or are assigned (comment and
+    /// status notifications), and see in your Subscribed list what you commented on or were
+    /// notified about too.
+    #[serde(default)]
+    clear: bool,
+}
+
 /// Which issues a bulk update picks, as search_issues filters them.
 #[derive(Deserialize, Serialize, schemars::JsonSchema, Default)]
 #[serde(deny_unknown_fields)]
@@ -987,6 +1003,29 @@ impl Tracklet {
         if let Some(s) = p.status {
             body["status"] = json!(s);
         }
+        self.call(reqwest::Method::PUT, &path, Some(body), &[])
+            .await
+    }
+
+    #[tool(
+        name = "set_issue_subscription",
+        description = "Follow an issue (subscribed=true) to hear of its comments and status changes, or stop (subscribed=false), even for an issue you created or are assigned. clear=true drops your choice: you then hear of the issues you created or are assigned. Commenting alone does not subscribe you. Assignments and @mentions always reach you. Answers {subscribed, explicit}."
+    )]
+    async fn set_issue_subscription(
+        &self,
+        Parameters(p): Parameters<SubscriptionParams>,
+    ) -> Result<String, ErrorData> {
+        let path = format!("/api/v1/issues/{}/subscription", segment(&p.issue));
+        if p.clear {
+            return self.call(reqwest::Method::DELETE, &path, None, &[]).await;
+        }
+        let Some(subscribed) = p.subscribed else {
+            return Err(ErrorData::invalid_params(
+                "say subscribed=true or false, or clear=true",
+                None,
+            ));
+        };
+        let body = json!({ "subscribed": subscribed });
         self.call(reqwest::Method::PUT, &path, Some(body), &[])
             .await
     }

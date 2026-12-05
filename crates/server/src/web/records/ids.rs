@@ -36,6 +36,7 @@ pub fn derived(model: ModelKind, workspace: Uuid, fields: &Fields) -> Option<Uui
             id("target_id")?,
         ),
         K::DocumentSubscription => document_subscription_id(id("user_id")?, id("document_id")?),
+        K::IssueSubscription => issue_subscription_id(id("user_id")?, id("issue_id")?),
         // Memberships follow the server's own convention (`auth`).
         K::Membership => {
             let user = id("user_id")?;

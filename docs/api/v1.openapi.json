@@ -2301,7 +2301,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The issue with its comments, relations, attachments, sub-issues, `code_links`: the pull requests (GitHub) and merge requests (GitLab), branches and commits linked to it, each `{forge: github|gitlab, kind: pull_request|branch|commit, repository, number, reference, title, state: open|draft|merged|closed, url}`, `branches`: where people and agents work on it, as `setIssueBranch` answers them, and `description_versions`: how many past versions of the description `listDescriptionVersions` has.",
+            "description": "The issue with its comments, relations, attachments, sub-issues, `code_links`: the pull requests (GitHub) and merge requests (GitLab), branches and commits linked to it, each `{forge: github|gitlab, kind: pull_request|branch|commit, repository, number, reference, title, state: open|draft|merged|closed, url}`, `branches`: where people and agents work on it, as `setIssueBranch` answers them, `description_versions`: how many past versions of the description `listDescriptionVersions` has, and `subscribed`: whether you follow the issue (`setIssueSubscription`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3246,6 +3246,186 @@
           },
           "422": {
             "description": "The body does not match the schema, or the change was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/issues/{id}/subscription": {
+      "put": {
+        "tags": [
+          "issues"
+        ],
+        "operationId": "setIssueSubscription",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Issue id or identifier, such as ENG-12.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "`{subscribed, explicit}`: whether you follow the issue now, and that your choice decided it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A missing workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token may not do this: another workspace, not a member, a missing scope or permission, or an address its grant may not use.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such issue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The body does not match the schema, or the change was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "issues"
+        ],
+        "operationId": "clearIssueSubscription",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Issue id or identifier, such as ENG-12.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "query",
+            "description": "The workspace; a token kept to one workspace may leave it out.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{subscribed, explicit}` by the implicit rule again: you hear of the issues you created or are assigned, and My issues, Subscribed also lists those you commented on or were notified about.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A missing workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token may not do this: another workspace, not a member, a missing scope or permission, or an address its grant may not use.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such issue, or no choice of yours on it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The change was refused.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6257,6 +6437,28 @@
             "format": "uuid"
           }
         }
+      },
+      "SubscriptionBody": {
+        "type": "object",
+        "description": "Follow an issue, or stop following it.",
+        "required": [
+          "subscribed"
+        ],
+        "properties": {
+          "subscribed": {
+            "type": "boolean",
+            "description": "`true` to hear of the issue's comments and status changes; `false` to stop, even for an\nissue you made or have. Assignments and mentions always reach you."
+          },
+          "workspace": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The workspace; a token kept to one workspace may leave it out."
+          }
+        },
+        "additionalProperties": false
       },
       "Tile": {
         "type": "object",
