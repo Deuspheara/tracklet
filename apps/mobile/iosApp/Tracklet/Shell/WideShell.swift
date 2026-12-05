@@ -5,7 +5,7 @@ import UserNotifications
 /// The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
 /// (`crates/desktop/src/screens/shell/sidebar.rs`) in a floating glass sidebar (`GlassSidebar`),
 /// open from the large width and a rail of symbols under it; each place shows its list and, where
-/// there is room, what was chosen in it beside it (`Panes`), under glass bars; the command palette
+/// there is room, what was chosen in it beside it (`PlacePanes`), under glass bars; the command palette
 /// and the toasts float over them. A compact window (a narrow Split View) has the system's tab bar
 /// and one stack instead. The phone keeps `MainTabs`.
 struct WideShell: View {
@@ -130,14 +130,14 @@ struct WideShell: View {
     @ViewBuilder
     private func place(_ spot: Spot) -> some View {
         switch spot {
-        case .inbox: Panes(spot: .inbox, empty: "No notification chosen") { InboxScreen() }
-        case .myIssues: Panes(spot: .myIssues, empty: "No issue chosen") { MyIssuesScreen() }
-        case .search: Panes(spot: .search, empty: "Nothing chosen") { SearchScreen() }
-        case .projects: Panes(spot: .projects, empty: "No project chosen") { BrowseScreen(section: .projects) }
-        case .views: Panes(spot: .views, empty: "No issue chosen") { BrowseScreen(section: .views) }
+        case .inbox: PlacePanes(spot: .inbox, empty: "No notification chosen") { InboxScreen() }
+        case .myIssues: PlacePanes(spot: .myIssues, empty: "No issue chosen") { MyIssuesScreen() }
+        case .search: PlacePanes(spot: .search, empty: "Nothing chosen") { SearchScreen() }
+        case .projects: PlacePanes(spot: .projects, empty: "No project chosen") { BrowseScreen(section: .projects) }
+        case .views: PlacePanes(spot: .views, empty: "No issue chosen") { BrowseScreen(section: .views) }
         case .favorite(let page): favorite(page).id(spot)
         case .team(let id):
-            Panes(spot: .team(id), empty: "No issue chosen") { IssueListScreen(subject: .team(id)).id(id) }
+            PlacePanes(spot: .team(id), empty: "No issue chosen") { IssueListScreen(subject: .team(id)).id(id) }
                 .id(spot)
         }
     }
@@ -146,21 +146,21 @@ struct WideShell: View {
     private var tabs: some View {
         TabView(selection: $router.spot) {
             Tab("Inbox", systemImage: "tray", value: Spot.inbox) {
-                Panes(spot: .inbox, empty: "No notification chosen") { InboxScreen() }
+                PlacePanes(spot: .inbox, empty: "No notification chosen") { InboxScreen() }
             }
             .badge(unread)
             Tab("My issues", systemImage: "dot.viewfinder", value: Spot.myIssues) {
-                Panes(spot: .myIssues, empty: "No issue chosen") { MyIssuesScreen() }
+                PlacePanes(spot: .myIssues, empty: "No issue chosen") { MyIssuesScreen() }
             }
             Tab(value: Spot.search, role: .search) {
-                Panes(spot: .search, empty: "Nothing chosen") { SearchScreen() }
+                PlacePanes(spot: .search, empty: "Nothing chosen") { SearchScreen() }
             }
             TabSection("Workspace") {
                 Tab("Projects", systemImage: "cube", value: Spot.projects) {
-                    Panes(spot: .projects, empty: "No project chosen") { BrowseScreen(section: .projects) }
+                    PlacePanes(spot: .projects, empty: "No project chosen") { BrowseScreen(section: .projects) }
                 }
                 Tab("Views", systemImage: "square.stack.3d.up", value: Spot.views) {
-                    Panes(spot: .views, empty: "No issue chosen") { BrowseScreen(section: .views) }
+                    PlacePanes(spot: .views, empty: "No issue chosen") { BrowseScreen(section: .views) }
                 }
             }
             if !favorites.isEmpty {
@@ -184,7 +184,7 @@ struct WideShell: View {
                     ForEach(teams, id: \.self) { row in
                         let id = row.target.id
                         Tab(value: Spot.team(id)) {
-                            Panes(spot: .team(id), empty: "No issue chosen") {
+                            PlacePanes(spot: .team(id), empty: "No issue chosen") {
                                 IssueListScreen(subject: .team(id)).id(id)
                             }
                         } label: {
@@ -258,10 +258,10 @@ struct WideShell: View {
     private func favorite(_ page: Page) -> some View {
         let spot = Spot.favorite(page)
         switch page {
-        case .issue(let id): Panes(spot: spot, splits: false, empty: "") { IssuePageScreen(name: id).id(id) }
-        case .project(let id): Panes(spot: spot, empty: "No issue chosen") { ProjectScreen(id: id).id(id) }
-        case .team(let id): Panes(spot: spot, empty: "No issue chosen") { IssueListScreen(subject: .team(id)).id(id) }
-        case .view(let id): Panes(spot: spot, empty: "No issue chosen") { IssueListScreen(subject: .view(id)).id(id) }
+        case .issue(let id): PlacePanes(spot: spot, splits: false, empty: "") { IssuePageScreen(name: id).id(id) }
+        case .project(let id): PlacePanes(spot: spot, empty: "No issue chosen") { ProjectScreen(id: id).id(id) }
+        case .team(let id): PlacePanes(spot: spot, empty: "No issue chosen") { IssueListScreen(subject: .team(id)).id(id) }
+        case .view(let id): PlacePanes(spot: spot, empty: "No issue chosen") { IssueListScreen(subject: .view(id)).id(id) }
         }
     }
 
@@ -347,7 +347,7 @@ struct WideShell: View {
 /// A place's list and what was chosen in it: side by side from the expanded width, one stack
 /// under it. On the iPad's glass shell the bars of both float over them (`WideBars.swift`). Both read the same pages (`Router.stack(of:)`), so a window that is resized keeps
 /// what it shows.
-struct Panes<Root: View>: View {
+struct PlacePanes<Root: View>: View {
     let spot: Spot
     var splits = true
     /// What the detail's pane says while nothing is chosen.
