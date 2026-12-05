@@ -89,6 +89,9 @@ kotlin {
             implementation(libs.lifecycle.viewmodel.navigation3)
             // The platform shell holds each tab's stack, so these types are part of this module.
             api(libs.navigation3.ui)
+            // The frame's width decides between the bar, the rail and the sidebar.
+            implementation(libs.compose.material3.adaptive)
+            implementation(libs.compose.material3.navigation.suite)
         }
     }
 }

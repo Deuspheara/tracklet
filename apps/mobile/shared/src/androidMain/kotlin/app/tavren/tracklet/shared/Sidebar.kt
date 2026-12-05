@@ -1,0 +1,360 @@
+/**
+ * The desktop app's sidebar on a window 1200 points wide or more (`shell/sidebar.rs`): the
+ * workspace, the inbox and my issues, then the sections the person can fold away.
+ */
+package app.tavren.tracklet.shared
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldLayout
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.data.BrowseRepository
+import app.tavren.tracklet.data.DirectoryRepository
+import app.tavren.tracklet.designsystem.Tracklet
+import app.tavren.tracklet.designsystem.colorOf
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.model.Favorite
+import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.model.Team
+import app.tavren.tracklet.presentation.generated.LayoutTokens
+import app.tavren.tracklet.presentation.layout.FormFactor
+import app.tavren.tracklet.presentation.layout.Navigation
+import app.tavren.tracklet.presentation.layout.paneLayout
+import kotlin.math.abs
+import org.koin.compose.koinInject
+
+// The sidebar, in the desktop app's measures where a finger allows them (`shell/sidebar.rs`).
+private val SideMargin = 14.dp
+private val RowInset = 6.dp
+private val RowHeight = 44.dp
+private val RowRadius = 8.dp
+
+/** The desktop app's sidebar, from 1200 points: header, inbox, my issues, then its sections. */
+@Composable
+fun Sidebar(facts: SidebarFacts, here: Here, actions: FrameActions) {
+    val colors = Tracklet.colors
+    Column(
+        Modifier
+            .width(LayoutTokens.SIDEBAR_WIDTH.dp)
+            .fillMaxHeight()
+            .background(colors.window)
+            .padding(bottom = 8.dp)
+    ) {
+        SidebarHeader(facts.workspace, searching = here.tab == AppTab.Search, actions)
+        Column(Modifier.selectableGroup()) {
+            PlaceRow(AppTab.Inbox, here, actions, count = facts.unread)
+            PlaceRow(AppTab.MyIssues, here, actions)
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).selectableGroup()) {
+            Section("Workspace") {
+                PlaceRow(AppTab.Projects, here, actions)
+                PlaceRow(AppTab.Views, here, actions)
+            }
+            if (facts.favorites.isNotEmpty()) {
+                Section("Favorites") {
+                    facts.favorites.forEach { favorite ->
+                        val tint = facts.projectColors[favorite.id]?.takeIf { favorite.kind == FavoriteKind.Project }
+                        SideRow(
+                            favoriteLabel(favorite),
+                            selected = here.tab == AppTab.Favorites && here.showing(favorite),
+                            onClick = { actions.onFavorite(favorite) }
+                        ) { ink -> Glyph(glyphOf(favorite.kind), tint?.let(::colorOf) ?: ink) }
+                    }
+                }
+            }
+            if (facts.teams.isNotEmpty()) {
+                Section("Your teams") {
+                    facts.teams.forEach { team ->
+                        SideRow(
+                            team.name,
+                            selected = here.tab == AppTab.Teams && here.kind == FavoriteKind.Team && here.id == team.id,
+                            onClick = { actions.onTeam(team) }
+                        ) { TeamBadge(team) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SidebarHeader(workspace: String, searching: Boolean, actions: FrameActions) {
+    val colors = Tracklet.colors
+    Row(
+        Modifier.fillMaxWidth().height(56.dp).padding(start = 10.dp, end = SideMargin),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // The workspace's name opens the switcher, as on the desktop.
+        Row(
+            Modifier
+                .weight(1f)
+                .height(RowHeight)
+                .clip(RoundedCornerShape(RowRadius))
+                .clickable(onClickLabel = "Switch workspace", onClick = actions.onSwitch)
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                Modifier.size(20.dp).background(colors.accent, RoundedCornerShape(6.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    TrackletIcons.Check,
+                    contentDescription = null,
+                    tint = colors.accentFg,
+                    modifier = Modifier.size(13.dp)
+                )
+            }
+            Text(
+                workspace.ifEmpty { "Tracklet" },
+                style = Tracklet.type.secondary.copy(fontWeight = FontWeight.Medium),
+                color = colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false).semantics { heading() }
+            )
+            Icon(
+                TrackletIcons.ChevronDown,
+                contentDescription = null,
+                tint = colors.textMeta,
+                modifier = Modifier.size(12.dp)
+            )
+        }
+        Box(
+            Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .then(
+                    if (searching) {
+                        Modifier.background(colors.sidebarActive).border(1.dp, colors.borderPanel, CircleShape)
+                    } else {
+                        Modifier
+                    }
+                )
+                .clickable { actions.onPlace(AppTab.Search) }
+                .semantics {
+                    contentDescription = AppTab.Search.title
+                    role = Role.Button
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                TrackletIcons.Search,
+                contentDescription = null,
+                tint = colors.textSecondary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        NewIssueButton(actions.onCompose, Modifier.padding(start = 2.dp).size(44.dp), RoundedCornerShape(22.dp), 18.dp)
+    }
+}
+
+/** A section the person can fold away, as the desktop's `Workspace` or `Your teams`. */
+@Composable
+private fun Section(title: String, rows: @Composable () -> Unit) {
+    var open by rememberSaveable(title) { mutableStateOf(true) }
+    val colors = Tracklet.colors
+    Row(
+        Modifier
+            .padding(top = 12.dp)
+            .padding(horizontal = SideMargin)
+            .fillMaxWidth()
+            .height(RowHeight)
+            .clip(RoundedCornerShape(RowRadius))
+            .clickable(onClickLabel = if (open) "Fold" else "Unfold") { open = !open }
+            .semantics {
+                heading()
+                stateDescription = if (open) "Expanded" else "Collapsed"
+            }
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            title,
+            style = Tracklet.type.caption.copy(fontWeight = FontWeight.Medium),
+            color = colors.navText
+        )
+        Icon(
+            TrackletIcons.CaretDown,
+            contentDescription = null,
+            tint = colors.navText,
+            modifier = Modifier.size(10.dp).rotate(if (open) 0f else -90f)
+        )
+    }
+    if (open) rows()
+}
+
+@Composable
+private fun PlaceRow(tab: AppTab, here: Here, actions: FrameActions, count: Int = 0) {
+    // A page opened from the place is still in it; a project or a team is a place of its own.
+    val selected = here.tab == tab && (here.kind == null || here.kind == FavoriteKind.Issue)
+    SideRow(tab.title, selected, count = count, onClick = { actions.onPlace(tab) }) { ink -> Glyph(tabIcon(tab), ink) }
+}
+
+/** A row of the sidebar: its `mark`, given the row's ink, then its label and an unread count. */
+@Composable
+private fun SideRow(
+    label: String,
+    selected: Boolean,
+    count: Int = 0,
+    onClick: () -> Unit,
+    mark: @Composable (Color) -> Unit
+) {
+    val colors = Tracklet.colors
+    val shape = RoundedCornerShape(RowRadius)
+    Row(
+        Modifier
+            .padding(horizontal = SideMargin)
+            .fillMaxWidth()
+            .height(RowHeight)
+            .clip(shape)
+            .then(if (selected) Modifier.background(colors.sidebarActive) else Modifier)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .semantics { if (count > 0) contentDescription = "$label, $count unread" }
+            .padding(horizontal = RowInset),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        val ink = if (selected) colors.text else colors.navText
+        mark(ink)
+        Text(
+            label,
+            style = Tracklet.type.secondary,
+            color = ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (count > 0) {
+            // The desktop's pill: 18 high, square-ish.
+            Box(
+                Modifier
+                    .height(18.dp)
+                    .widthIn(min = 18.dp)
+                    .background(colors.control, RoundedCornerShape(4.dp))
+                    .padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(count.toString(), style = Tracklet.type.caption, color = colors.text)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Glyph(image: ImageVector, tint: Color) {
+    Icon(image, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+}
+
+/**
+ * A team's mark, as the desktop's `team_badge` draws a team without an icon: its initial in its
+ * colour, made lighter on a dark window and darker on a light one so that it reads.
+ */
+@Composable
+private fun TeamBadge(team: Team) {
+    val dark = Tracklet.colors.window.luminance() < 0.5f
+    Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+        Text(
+            team.name.take(1),
+            style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
+            color = teamInk(team.color, team.name, dark)
+        )
+    }
+}
+
+/** The ink of a team's initial: its colour, or the one its name gives, kept off the window's. */
+internal fun teamInk(hex: String?, name: String, dark: Boolean): Color {
+    val (hue, saturation, lightness) = hex?.let { hslOf(colorOf(it)) } ?: avatarHsl(name)
+    return Color.hsl(hue, saturation, if (dark) maxOf(lightness, 0.68f) else minOf(lightness, 0.40f))
+}
+
+/** The desktop's `avatar_color`: a hue from the name, the same on every device. */
+private fun avatarHsl(name: String): Triple<Float, Float, Float> {
+    val hash = name.encodeToByteArray().fold(7u) { a, b -> a * 31u + b.toUByte().toUInt() }
+    return Triple((hash % 360u).toFloat(), 0.45f, 0.46f)
+}
+
+private fun hslOf(color: Color): Triple<Float, Float, Float> {
+    val (r, g, b) = Triple(color.red, color.green, color.blue)
+    val high = maxOf(r, g, b)
+    val low = minOf(r, g, b)
+    val lightness = (high + low) / 2
+    val chroma = high - low
+    if (chroma == 0f) return Triple(0f, 0f, lightness)
+    val saturation = chroma / (1 - abs(2 * lightness - 1))
+    val sixth = when (high) {
+        r -> ((g - b) / chroma).mod(6f)
+        g -> (b - r) / chroma + 2
+        else -> (r - g) / chroma + 4
+    }
+    return Triple(sixth * 60f, saturation.coerceIn(0f, 1f), lightness)
+}
+
+/** As the desktop writes a favorite issue: its identifier, two spaces, its title. */
+private fun favoriteLabel(favorite: Favorite): String =
+    if (favorite.kind == FavoriteKind.Issue) favorite.name.replaceFirst(" ", "  ") else favorite.name
+
+private fun glyphOf(kind: FavoriteKind): ImageVector = when (kind) {
+    FavoriteKind.Project -> TrackletIcons.Projects
+    FavoriteKind.View -> TrackletIcons.Views
+    FavoriteKind.Team -> TrackletIcons.Teams
+    FavoriteKind.Issue -> TrackletIcons.Issue
+}
