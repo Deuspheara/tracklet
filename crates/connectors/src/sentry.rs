@@ -2,7 +2,8 @@
 //! organisation from Tracklet; its installation token is kept in the server's vault and renewed
 //! with a JSON Web Token signed by the client secret (no refresh token is spent); deliveries and
 //! the issue-link component's requests are signed with that secret; issues are read and their
-//! status set with the installation's token.
+//! status set with the installation's token. An issue made from an alert is told to Sentry as an
+//! external issue (TRK-191).
 //!
 //! Sentry keeps its data in regions (US, EU): what belongs to an organisation (its issues and
 //! projects) is asked of the organisation's region (`us.sentry.io`, `de.sentry.io`), found once by
@@ -502,6 +503,36 @@ impl Sentry {
             .map(|_| ())
     }
 
+    /// Tell Sentry that issue `id` has a Tracklet issue: `web_url`, shown as `project#identifier`
+    /// (`TRK#12`) in the issue's External Issues. Needed only where Sentry did not ask for the
+    /// issue itself (an alert, TRK-191): its issue-link component keeps what Tracklet answered.
+    /// Asked of the organisation's region: Sentry serves its external issues there.
+    pub async fn link_external(
+        &self,
+        c: &ConnectionRef,
+        id: &str,
+        web_url: &str,
+        project: &str,
+        identifier: &str,
+    ) -> Result<()> {
+        let number: u64 = id
+            .parse()
+            .ok()
+            .filter(|_| is_issue_id(id))
+            .ok_or(ConnectorError::NotFound)?;
+        let (_, region) = self.place(c).await?;
+        let path = format!(
+            "/sentry-app-installations/{}/external-issues/",
+            c.external_id
+        );
+        let body = json!({
+            "issueId": number, "webUrl": web_url, "project": project, "identifier": identifier,
+        });
+        self.as_installation(c, || self.at(&region, Method::POST, &path).json(&body))
+            .await
+            .map(|_| ())
+    }
+
     /// The organisation's projects, by slug.
     async fn projects(&self, c: &ConnectionRef) -> Result<Vec<String>> {
         let (org, region) = self.place(c).await?;
@@ -693,6 +724,9 @@ impl Webhook for Sentry {
         match (event.kind.as_str(), event.action.as_deref()) {
             ("installation", Some("deleted")) => Meaning::Revoke,
             ("issue", Some("resolved" | "unresolved" | "ignored")) => Meaning::Store,
+            // An issue alert whose rule has the "Create a Tracklet issue" action (TRK-191).
+            // Metric alerts name no Sentry issue: not taken.
+            ("event_alert", Some("triggered")) => Meaning::Store,
             _ => Meaning::Ignore,
         }
     }
@@ -719,7 +753,7 @@ pub fn description() -> Description {
                   reopens it. Teams choose which Sentry projects may reach them.",
         sign_in: SignIn::Oauth,
         abilities: vec![],
-        events: vec!["issue", "installation"],
+        events: vec!["issue", "installation", "event_alert"],
         resources: Some(Resources {
             one: "project",
             many: "projects",

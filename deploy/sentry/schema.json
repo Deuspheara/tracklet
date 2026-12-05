@@ -23,6 +23,26 @@
           { "type": "text", "name": "issue", "label": "Tracklet issue (ENG-12)" }
         ]
       }
+    },
+    {
+      "type": "alert-rule-action",
+      "title": "Create a Tracklet issue",
+      "settings": {
+        "type": "alert-rule-settings",
+        "uri": "/webhooks/sentry/alert-rule-action",
+        "required_fields": [
+          { "type": "text", "name": "team", "label": "Tracklet team key (ENG)" }
+        ],
+        "optional_fields": [
+          { "type": "text", "name": "labels", "label": "Labels, comma-separated" },
+          {
+            "type": "select",
+            "name": "priority",
+            "label": "Priority",
+            "options": [["0", "None"], ["1", "Urgent"], ["2", "High"], ["3", "Medium"], ["4", "Low"]]
+          }
+        ]
+      }
     }
   ]
 }

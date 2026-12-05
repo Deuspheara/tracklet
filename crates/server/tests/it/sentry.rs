@@ -433,3 +433,224 @@ async fn installing_again_keeps_one_connection_per_organisation(pool: PgPool) {
     r.send("/webhooks/connectors/sentry", d).await;
     assert_eq!(rows().await, vec![(id, latest, true)]);
 }
+
+/// Issues of the team, by number.
+async fn issues_of(r: &Rig) -> Vec<Row> {
+    let mut found = r
+        .srv
+        .state
+        .store
+        .by_index(r.ws, ModelKind::Issue, "team_id", r.team)
+        .await
+        .unwrap();
+    found.sort_by_key(|i| i.int("number"));
+    found
+}
+
+/// What went nowhere, and why, as admins read it.
+async fn dead_letters(pool: &PgPool, connection: Uuid) -> Vec<(String, String)> {
+    sqlx::query_as(
+        "SELECT what, problem FROM sync_dead_letters WHERE connection_id = $1 ORDER BY id",
+    )
+    .bind(connection)
+    .fetch_all(pool)
+    .await
+    .unwrap()
+}
+
+/// The action's settings as Sentry sends them.
+fn chosen(pairs: &[(&str, &str)]) -> J {
+    J::Array(
+        pairs
+            .iter()
+            .map(|(name, value)| json!({ "name": name, "value": value }))
+            .collect(),
+    )
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn an_alert_files_one_issue_in_a_team_that_took_the_project(pool: PgPool) {
+    let r = rig(pool.clone()).await;
+    let (uuid, _) = r.come_back(ORG).await;
+    let (_, status) = r.as_owner(Method::GET, "/integrations/sentry", None).await;
+    let c: Uuid = text(&status["connections"][0]["id"]).parse().unwrap();
+    server::integrations::sync::reconcile(&r.srv.state, c)
+        .await
+        .unwrap();
+    let (s, j) = r
+        .srv
+        .call(
+            Method::POST,
+            "/api/v1/labels/new",
+            Some(&r.owner),
+            Some(json!({"workspace": r.ws, "name": "Crash"})),
+        )
+        .await;
+    assert_eq!(s, 200, "{j}");
+    let crash: Uuid = text(&j["id"]).parse().unwrap();
+
+    // Saving a rule: the action's settings are checked, and a mistake is said in Sentry.
+    let save = |fields: J| r.fake.alert_settings(&uuid, fields);
+    let path = "/webhooks/sentry/alert-rule-action";
+    let good = chosen(&[("team", "eng"), ("labels", "crash"), ("priority", "2")]);
+    let (s, j) = r.send(path, save(good.clone())).await;
+    assert_eq!(s, 200, "{j}");
+    for (bad, said) in [
+        (chosen(&[("team", "OPS")]), "No such Tracklet issue or team"),
+        (
+            chosen(&[("team", "ENG"), ("labels", "Crash, Flaky")]),
+            "Not a label of team ENG: Flaky.",
+        ),
+        (
+            chosen(&[("team", "ENG"), ("priority", "9")]),
+            "is not a Tracklet priority",
+        ),
+    ] {
+        let (s, j) = r.send(path, save(bad)).await;
+        assert_eq!(s, 400, "{j}");
+        assert!(text(&j["message"]).contains(said), "{j}");
+    }
+    let (mut headers, body) = save(good.clone());
+    headers.retain(|(k, _)| k != "sentry-app-signature");
+    headers.push(("sentry-app-signature".into(), "0".repeat(64)));
+    assert_eq!(r.send(path, (headers, body)).await.0, 401);
+    let (s, _) = r
+        .send(
+            path,
+            r.fake
+                .alert_settings("7d1c0a4e-41a2-4d22-9c6f-0000000000ff", good),
+        )
+        .await;
+    assert_eq!(s, 404);
+
+    // An alert fires for a project no team took: nothing is made, and the reason is kept.
+    r.fake
+        .put_issue("301", "api", "Panic in worker", "unresolved");
+    let settings = chosen(&[
+        ("team", "ENG"),
+        ("labels", "Crash, Gone"),
+        ("priority", "2"),
+    ]);
+    let fire = |id: &str, title: &str| {
+        r.fake
+            .alert(&uuid, "Worker panics", id, title, settings.clone())
+    };
+    let apply = || server::integrations::sync::apply_events(&r.srv.state, c);
+    let (s, j) = r
+        .send(
+            "/webhooks/connectors/sentry",
+            fire("301", "Panic in worker"),
+        )
+        .await;
+    assert_eq!(s, 202, "{j}");
+    apply().await.unwrap();
+    assert!(issues_of(&r).await.is_empty());
+    let kept = dead_letters(&pool, c).await;
+    assert_eq!(
+        kept,
+        vec![(
+            "alert \"Worker panics\" on project api".to_string(),
+            "team ENG does not take Sentry project api".to_string()
+        )]
+    );
+
+    // Once the team took it, the alert makes one issue, as Create does, and Sentry is told.
+    let resources = format!("/integrations/sentry/teams/{}/resources", r.team);
+    let (s, j) = r
+        .as_owner(Method::PUT, &resources, Some(json!({"resources": ["api"]})))
+        .await;
+    assert_eq!(s, 200, "{j}");
+    r.send(
+        "/webhooks/connectors/sentry",
+        fire("301", "Panic in worker!"),
+    )
+    .await;
+    apply().await.unwrap();
+    let made = issues_of(&r).await;
+    assert_eq!(made.len(), 1);
+    assert_eq!(made[0].str("title"), "Panic in worker!");
+    assert_eq!(made[0].int("priority"), 2);
+    assert_eq!(made[0].get("label_ids"), Some(&Value::Ids(vec![crash])));
+    let links = r.links(made[0].id).await;
+    assert_eq!(links.len(), 1);
+    assert_eq!(links[0].str("reference"), "API-301");
+    let told = r.fake.external_issues();
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert_eq!(
+        (told[0].0.as_str(), told[0].1.as_str()),
+        (uuid.as_str(), "301")
+    );
+    assert!(told[0].2.ends_with("/app/acme/issue/ENG-1"), "{told:?}");
+    assert_eq!((told[0].3.as_str(), told[0].4.as_str()), ("ENG", "1"));
+
+    // It fires again, and again at once: still one issue, and Sentry is not told twice.
+    let (a, b) = tokio::join!(
+        r.send("/webhooks/connectors/sentry", fire("301", "Panic again")),
+        r.send("/webhooks/connectors/sentry", fire("301", "Panic again 2")),
+    );
+    assert_eq!((a.0, b.0), (202, 202));
+    apply().await.unwrap();
+    assert_eq!(issues_of(&r).await.len(), 1);
+    assert_eq!(r.fake.external_issues().len(), 1);
+
+    // A Sentry issue linked by hand already has its Tracklet issue.
+    r.fake.put_issue("302", "api", "Timeout", "unresolved");
+    let link = r
+        .fake
+        .link_request(&uuid, 302, "api", json!({"issue": "ENG-1"}));
+    let (s, j) = r.send("/webhooks/sentry/issue-link/link", link).await;
+    assert_eq!(s, 200, "{j}");
+    r.send("/webhooks/connectors/sentry", fire("302", "Timeout"))
+        .await;
+    apply().await.unwrap();
+    assert_eq!(issues_of(&r).await.len(), 1);
+
+    // Sentry cannot be told: the issue stays, with its link, and the reason is kept.
+    r.fake.put_issue("303", "api", "Disk full", "unresolved");
+    r.fake.fail_external(true);
+    r.send("/webhooks/connectors/sentry", fire("303", "Disk full"))
+        .await;
+    apply().await.unwrap();
+    let made = issues_of(&r).await;
+    assert_eq!(made.len(), 2);
+    assert_eq!(r.links(made[1].id).await.len(), 1);
+    let kept = dead_letters(&pool, c).await;
+    assert_eq!(kept.len(), 2, "{kept:?}");
+    assert_eq!(kept[1].0, "alert \"Worker panics\" on project api");
+    assert!(
+        kept[1]
+            .1
+            .starts_with("ENG-2 was made from the alert, but Sentry was not told"),
+        "{kept:?}"
+    );
+
+    // An alert about an issue Sentry does not know: nothing is made, and the reason is kept.
+    r.fake.fail_external(false);
+    r.fake
+        .put_issue("304", "api", "Out of memory", "unresolved");
+    r.send("/webhooks/connectors/sentry", fire("999", "Unknown issue"))
+        .await;
+    apply().await.unwrap();
+    let kept = dead_letters(&pool, c).await;
+    assert_eq!(kept.len(), 3, "{kept:?}");
+    assert_eq!(kept[2].0, "alert \"Worker panics\" on Sentry issue 999");
+    assert!(
+        kept[2].1.starts_with("Sentry did not show the issue"),
+        "{kept:?}"
+    );
+    assert_eq!(issues_of(&r).await.len(), 2);
+
+    // Done in Tracklet resolves the Sentry issue an alert made it from, as for Create.
+    r.move_to("ENG-1", "Done").await;
+    r.tell().await;
+    assert_eq!(r.fake.status_of("301").as_deref(), Some("resolved"));
+
+    // Uninstalled: a late alert does nothing.
+    let d = r.fake.delivery(&uuid, "installation", "deleted", "0", "");
+    r.send("/webhooks/connectors/sentry", d).await;
+    let (s, _) = r
+        .send("/webhooks/connectors/sentry", fire("304", "Out of memory"))
+        .await;
+    assert!(s == 202 || s == 410, "{s}");
+    assert_eq!(issues_of(&r).await.len(), 2);
+}
