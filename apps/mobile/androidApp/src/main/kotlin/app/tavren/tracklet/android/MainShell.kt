@@ -30,25 +30,37 @@ import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.backShrinks
 import app.tavren.tracklet.designsystem.rises
 import app.tavren.tracklet.designsystem.sinks
+import app.tavren.tracklet.model.Favorite
+import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.presentation.layout.Navigation
 import app.tavren.tracklet.shared.AppTab
 import app.tavren.tracklet.shared.FloatingBar
 import app.tavren.tracklet.shared.FloatingBarHeight
 import app.tavren.tracklet.shared.FollowPageLinks
 import app.tavren.tracklet.shared.FollowShares
+import app.tavren.tracklet.shared.FrameActions
+import app.tavren.tracklet.shared.NavRail
 import app.tavren.tracklet.shared.NewIssueSheet
 import app.tavren.tracklet.shared.SettingsSheet
+import app.tavren.tracklet.shared.Sidebar
 import app.tavren.tracklet.shared.SwitcherMenu
 import app.tavren.tracklet.shared.TabDisplay
+import app.tavren.tracklet.shared.WideFrame
 import app.tavren.tracklet.shared.barTabs
+import app.tavren.tracklet.shared.currentNavigation
+import app.tavren.tracklet.shared.here
 import app.tavren.tracklet.shared.pinnedProject
+import app.tavren.tracklet.shared.railTabs
 import app.tavren.tracklet.shared.rememberTabEntries
 import app.tavren.tracklet.shared.rememberTabStack
+import app.tavren.tracklet.shared.show
+import app.tavren.tracklet.shared.sidebarFacts
 import app.tavren.tracklet.shared.unreadNotices
 
 /**
- * Android's frame around the tabs: a floating bar drawn solid (places and switcher in a
- * capsule, search in its own circle), the switcher as a Material bottom sheet, and the new issue
- * sheet over everything.
+ * Android's frame around the tabs: on a phone a floating bar drawn solid (places and switcher in a
+ * capsule, search in its own circle), on a wider window a rail or the sidebar beside the page
+ * ([WideFrame]); the switcher as a Material bottom sheet, and the new issue sheet over everything.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,26 +100,60 @@ fun MainShell() {
     // The list keeps its room for the bar while a card is over it.
     val barHeight = if (showsBar) FloatingBarHeight else 0.dp
     val unread = unreadNotices()
+    // A phone keeps its floating bar; a wider window has a rail, then the desktop's sidebar.
+    val navigation = currentNavigation()
 
     Box(Modifier.fillMaxSize().background(Tracklet.colors.canvas)) {
         // A sheet covers all this: a screen reader must not walk what cannot be seen.
         Box(if (composing || settings) Modifier.semantics { hideFromAccessibility() } else Modifier) {
-            CompositionLocalProvider(LocalFloatingBarHeight provides barHeight, LocalCovers provides covers) {
-                TabDisplay(stacks[tab.ordinal], entries[tab.ordinal], Modifier.fillMaxSize())
-            }
-            AnimatedVisibility(
-                visible = showBar,
-                modifier = Modifier.align(Alignment.BottomCenter),
-                enter = rises,
-                exit = sinks
-            ) {
-                FloatingBar(
-                    places = barTabs(pinned?.projectId != null),
-                    selected = tab,
-                    unread = unread,
-                    onSelect = choose,
+            if (navigation == Navigation.Bar) {
+                CompositionLocalProvider(LocalFloatingBarHeight provides barHeight, LocalCovers provides covers) {
+                    TabDisplay(stacks[tab.ordinal], entries[tab.ordinal], Modifier.fillMaxSize())
+                }
+                AnimatedVisibility(
+                    visible = showBar,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    enter = rises,
+                    exit = sinks
+                ) {
+                    FloatingBar(
+                        places = barTabs(pinned?.projectId != null),
+                        selected = tab,
+                        unread = unread,
+                        onSelect = choose,
+                        onSwitch = { switching = true }
+                    )
+                }
+            } else {
+                // The places stay beside every page, an issue's included.
+                val actions = FrameActions(
+                    onPlace = choose,
+                    onFavorite = {
+                        tab = AppTab.Favorites
+                        stacks[AppTab.Favorites.ordinal].show(it)
+                    },
+                    onTeam = {
+                        tab = AppTab.Teams
+                        stacks[AppTab.Teams.ordinal].show(Favorite(FavoriteKind.Team, it.id, it.name))
+                    },
+                    onCompose = { composing = true },
                     onSwitch = { switching = true }
                 )
+                val here = stacks[tab.ordinal].here()
+                WideFrame(
+                    navigation,
+                    side = {
+                        if (navigation == Navigation.Sidebar) {
+                            Sidebar(sidebarFacts(), here, actions)
+                        } else {
+                            NavRail(railTabs(pinned?.projectId != null), here, unread, actions)
+                        }
+                    }
+                ) {
+                    CompositionLocalProvider(LocalCovers provides covers) {
+                        TabDisplay(stacks[tab.ordinal], entries[tab.ordinal], Modifier.fillMaxSize())
+                    }
+                }
             }
         }
         if (switching) {

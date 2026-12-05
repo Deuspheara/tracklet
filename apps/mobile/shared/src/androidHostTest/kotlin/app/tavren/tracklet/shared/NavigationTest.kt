@@ -60,6 +60,27 @@ class NavigationTest : ScreenshotSuite() {
     }
 
     @Test
+    fun aRowOfTheSidebarOpensItsPageAloneAndSaysWhereThePersonIs() = runComposeUiTest {
+        lateinit var stack: TabStack
+        setContent { stack = rememberTabStack(AppTab.Teams) }
+        waitForIdle()
+
+        assertEquals(Here(AppTab.Teams), stack.here())
+        stack.open(Favorite(FavoriteKind.Team, "t1", "Engineering"))
+        stack.open("ENG-1")
+        stack.show(Favorite(FavoriteKind.Team, "t2", "Design"))
+
+        assertEquals(listOf("Team:t2"), stack.pages)
+        assertEquals(Here(AppTab.Teams, FavoriteKind.Team, "t2"), stack.here())
+    }
+
+    @Test
+    fun theRailHasEveryPlaceAndThePinnedProjectOnlyOncePinned() {
+        assertEquals(AppTab.entries - AppTab.Pinned, railTabs(pinned = false))
+        assertEquals(AppTab.entries, railTabs(pinned = true))
+    }
+
+    @Test
     fun aStackStartsWhereItIsToldTo() = runComposeUiTest {
         lateinit var stack: TabStack
         // What an older version kept has no kind: it is an issue.
