@@ -3,7 +3,7 @@
 //! leave, and nothing changes; with a second owner, either can step down. The sync protocol
 //! reaches the same rule (`sync_server/tests/last_owner.rs`); the public API and MCP have no way
 //! to change a role.
-mod support;
+use crate::support;
 
 use model::*;
 use reqwest::Method;
