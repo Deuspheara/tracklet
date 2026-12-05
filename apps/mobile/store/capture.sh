@@ -1,7 +1,7 @@
 #!/bin/sh
 # The five raw App Store pictures on one booted-or-bootable simulator, then framed with frame.py:
 # fresh made-up data in its own database, the online four, then the offline one with the server
-# stopped. Usage: apps/mobile/store/capture.sh <iphone-6.9|ipad-13> <simulator id>
+# stopped. Usage: apps/mobile/store/capture.sh <iphone-6.9|ipad-13|iphone-duo-outer> <simulator id>
 # Needs the release server (cargo build --release -p server), the compose Postgres, a stable Xcode
 # (DEVELOPER_DIR), Pillow. The app is uninstalled from the simulator first.
 set -eu

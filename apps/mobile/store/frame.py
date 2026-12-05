@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """App Store pictures: each raw simulator capture, large and running off the bottom edge, on a soft
 pastel gradient under its French caption (a small accent label, then the sentence in bold).
-Usage: frame.py <iphone-6.9|ipad-13>
+Usage: frame.py <iphone-6.9|ipad-13|iphone-duo-inner|iphone-duo-outer>
 Reads screenshots/raw/<device>/1-5.png (from capture.sh) and writes screenshots/<device>/1-5.png;
 for the iPhone also screenshots/iphone-6.3/1-5.png, the size App Store Connect's iPhone slot takes.
 
@@ -31,6 +31,9 @@ FONTS = [Path.home() / "Library/Fonts", Path("/Library/Fonts"), Path("/System/Li
 DEVICES = {
     "iphone-6.9": dict(size=(1320, 2868), screen=1180, corner=148, top=640, label=42, sentence=92),
     "ipad-13": dict(size=(2064, 2752), screen=1800, corner=64, top=600, label=50, sentence=104),
+    # The two displays of the iPhone Duo: unfolded (inner) and folded (outer).
+    "iphone-duo-inner": dict(size=(2007, 2853), screen=1740, corner=110, top=600, label=48, sentence=100),
+    "iphone-duo-outer": dict(size=(1398, 2034), screen=1180, corner=120, top=420, label=38, sentence=76),
 }
 
 # Copies at another size of the same shape (within 0.1%): the 6.3" iPhone, 1206 x 2622.
@@ -70,7 +73,7 @@ def wrapped(draw, text, face, width):
     """The fewest lines, as even as they can be: no word left alone on the last one."""
     lines = greedy(draw, text, face, width)
     low = 1
-    while len(lines) > 1 and low < width:
+    while len(lines) > 1 and width - low > 1:
         mid = (low + width) / 2
         if len(greedy(draw, text, face, mid)) == len(lines):
             width = mid
@@ -135,6 +138,7 @@ def frame(device: str, raw: Path, out: Path, label: str, sentence: str) -> None:
     ImageDraw.Draw(canvas).rounded_rectangle((x0, top, x0 + sw - 1, top + sh - 1), r,
                                              outline=(255, 255, 255), width=3)
 
+    out.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(out, "PNG", optimize=True)
     if device in COPIES:
         name, size = COPIES[device]

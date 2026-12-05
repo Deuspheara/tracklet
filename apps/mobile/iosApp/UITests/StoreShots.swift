@@ -41,7 +41,12 @@ final class StoreShots: XCTestCase {
             // Opened again, without the keyboard, the comment is seen waiting.
             back()
             open("BTQ-3")
-            XCTAssertTrue(app.staticTexts["Not sent"].waitForExistence(timeout: 30), "still waiting")
+            let waiting = app.staticTexts["Not sent"]
+            XCTAssertTrue(waiting.waitForExistence(timeout: 30), "still waiting")
+            // On a short screen (an iPhone Duo folded) the comment sits under the comment bar.
+            if waiting.frame.maxY > app.windows.firstMatch.frame.height * 0.75 {
+                app.swipeUp()
+            }
             settle()
             try shot("5", in: directory)
             return
@@ -65,7 +70,7 @@ final class StoreShots: XCTestCase {
         back()
 
         tab("Inbox")
-        XCTAssertTrue(app.navigationBars["Inbox"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Inbox"].waitForExistence(timeout: 10) || title("Inbox").exists)
         settle()
         try shot("3", in: directory)
 
@@ -111,8 +116,16 @@ final class StoreShots: XCTestCase {
         found.tap()
     }
 
+    /// The back button: in the navigation bar, or in the side bar of an iPhone Duo's screen.
     private func back() {
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let bar = app.navigationBars.buttons.element(boundBy: 0)
+        if bar.exists { return bar.tap() }
+        app.buttons["BackButton"].firstMatch.tap()
+    }
+
+    /// A screen's title: in its navigation bar, or as plain text where there is none.
+    private func title(_ name: String) -> XCUIElement {
+        app.navigationBars[name].exists ? app.navigationBars[name] : app.staticTexts[name].firstMatch
     }
 
     /// A tab: in the tab bar of a phone, at the top of an iPad.

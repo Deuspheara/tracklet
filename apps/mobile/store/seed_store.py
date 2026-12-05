@@ -141,14 +141,14 @@ v1("PATCH", f"/issues/{issue7}", {"description":
     "Un panier commencé sur le téléphone se retrouve sur l'ordinateur.\n\n"
     "- Enregistré sur le compte dès le premier article."}, agents["web"]["token"])
 time.sleep(1.2)
-v1("PUT", f"/issues/{issue7}/branch", {"branch": "btq-7-panier-web", "repository": "atelier-lune/boutique",
+v1("PUT", f"/issues/{issue7}/branch", {"branch": "btq-7-web", "repository": "atelier-lune/boutique",
                                         "status": "committed"}, agents["web"]["token"])
 v1("PATCH", f"/issues/{issue7}", {"description":
     "Un panier commencé sur le téléphone se retrouve sur l'ordinateur.\n\n"
     "- Enregistré sur le compte dès le premier article.\n"
     "- Hors ligne, les ajouts attendent le retour du réseau."}, agents["mobile"]["token"])
 time.sleep(1.2)
-v1("PUT", f"/issues/{issue7}/branch", {"branch": "btq-7-panier-mobile", "repository": "atelier-lune/boutique",
+v1("PUT", f"/issues/{issue7}/branch", {"branch": "btq-7-mobile", "repository": "atelier-lune/boutique",
                                         "status": "pushed"}, agents["mobile"]["token"])
 v1("POST", f"/issues/{ids['BTQ-2']}/comments",
    {"body": "Reproduit : le panier invité n'est pas fusionné à la connexion. Correctif en cours."},
