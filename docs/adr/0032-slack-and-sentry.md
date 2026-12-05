@@ -307,6 +307,34 @@ and the issue's numeric id (never from `webUrl` or any other host in a body), an
 pair in a server-only table, `sentry_issue_links` (connection, Sentry issue id, Tracklet issue,
 the Sentry project's slug, whether it was created from Sentry).
 
+**Alerts (TRK-191).** The schema also has Sentry's `alert-rule-action` component, **Create a
+Tracklet issue**, for issue alert rules: fields `team` (a team's key, required), `labels` (names,
+comma-separated) and `priority` (0 to 4).
+
+- **When a rule is saved**, Sentry sends the fields to `POST /webhooks/sentry/alert-rule-action`,
+  signed and checked as the issue-link requests. A team that is not found gets the fixed
+  refusal; unknown labels and priorities are named. Nothing is kept: Sentry sends the settings
+  again with every alert, and they are checked again then.
+- **When the alert fires**, Sentry delivers `event_alert` (`triggered`) to the generic webhook;
+  it is kept and applied by the sync workflow (`SentryIssues`), as `issue` is. The delivery is
+  trusted for the Sentry issue's id and the settings only: the project (the delivery names it by
+  number) and the issue are read from Sentry with the installation's token. The team must take
+  that project, as for Create. Under Create's lock, an alert for a Sentry issue that already has
+  a Tracklet issue (made, or linked by hand) changes nothing; otherwise the issue is made as
+  Create makes it (title from the event, the rule's name, level and culprit, and the link;
+  unknown labels left out), recorded as `created`, so it follows Sentry's status.
+- Sentry did not ask for that issue, so Tracklet tells it:
+  `POST /api/0/sentry-app-installations/{uuid}/external-issues/` in the organisation's region,
+  with the same `{webUrl, project, identifier}` as Create's answer.
+- An alert that cannot go anywhere (no team, a project the team did not take, an issue Sentry
+  does not know, Sentry not told) is kept as a dead letter of the connection with its reason;
+  Sentry's own outages and Tracklet's are tried again on the next run.
+- **Metric alerts** name no Sentry issue and are not taken.
+
+Not checked against the real Sentry (from its documentation and source): the exact bodies of the
+settings request and of `event_alert`, whether the settings request is signed over its body, the
+region that answers `external-issues`, and whether a trial or free plan delivers alerts.
+
 **Statuses in step.**
 
 | When | Then |
@@ -448,4 +476,4 @@ everything here is proven against stand-ins of both.
 - Private channels as notification targets (the app would have to be invited, and the channel
   list needs `groups:read`).
 - Organisation-wide Slack installs (Enterprise Grid).
-- Sentry's alert-rule action (create an issue when an alert fires).
+- Sentry's metric alerts (no Sentry issue to key on; TRK-191 takes issue alerts).

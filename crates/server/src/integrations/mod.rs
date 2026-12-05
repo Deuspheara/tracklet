@@ -46,7 +46,7 @@ pub enum Applier {
     /// Nothing is applied: the connector's streams are only listed.
     ListOnly,
     /// Sentry's deliveries: the Sentry issue is read again and the Tracklet issue made from it
-    /// follows its status (ADR 0032).
+    /// follows its status (ADR 0032); an issue alert with Tracklet's action makes one (TRK-191).
     SentryIssues,
 }
 

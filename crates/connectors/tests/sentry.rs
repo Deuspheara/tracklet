@@ -152,3 +152,56 @@ fn sentry_io_links_use_the_organisations_own_address() {
         Some("https://acme.sentry.io/issues/42/")
     );
 }
+
+#[tokio::test]
+async fn an_alert_is_kept_and_its_issue_told_in_the_organisations_region() {
+    let fake = FakeSentry::start().await.unwrap();
+    let vault = Arc::new(MemoryVault::default());
+    let sentry = Sentry::new(fake.settings(), vault.clone()).unwrap();
+    let c = connect(&fake, &sentry, &vault, "acme", "de").await.unwrap();
+    // An issue alert with Tracklet's action is kept to apply; a metric alert is not used.
+    let (headers, body) = fake.alert(&c.external_id, "Panics", "7", "Boom", serde_json::json!([]));
+    let signature = &headers
+        .iter()
+        .find(|(k, _)| k == "sentry-hook-signature")
+        .unwrap()
+        .1;
+    let event = sentry
+        .verify_webhook("event_alert", signature, &body)
+        .unwrap();
+    assert_eq!(event.action.as_deref(), Some("triggered"));
+    assert_eq!(event.external_id.as_deref(), Some(c.external_id.as_str()));
+    assert_eq!(sentry.meaning(&event), Meaning::Store);
+    let metric = ConnectorEvent {
+        kind: "metric_alert".into(),
+        action: Some("critical".into()),
+        external_id: Some(c.external_id.clone()),
+        local_id: None,
+    };
+    assert_eq!(sentry.meaning(&metric), Meaning::Ignore);
+    // The Tracklet issue made from it is told to Sentry, in the organisation's region.
+    fake.put_issue("7", "api", "Boom", "unresolved");
+    let url = "https://tracklet.example.test/app/acme/issue/ENG-3";
+    sentry
+        .link_external(&c, "7", url, "ENG", "3")
+        .await
+        .unwrap();
+    let told = fake.external_issues();
+    assert_eq!(
+        told,
+        vec![(
+            c.external_id.clone(),
+            "7".into(),
+            url.into(),
+            "ENG".into(),
+            "3".into()
+        )]
+    );
+    assert!(fake.calls().contains(&"POST de external issue".to_string()));
+    assert!(
+        sentry
+            .link_external(&c, "x7", url, "ENG", "3")
+            .await
+            .is_err()
+    );
+}

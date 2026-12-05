@@ -1,6 +1,7 @@
 //! A stand-in for Sentry, in memory: installations and their codes, tokens renewed with a signed
 //! JSON Web Token, the organisation, projects and issues, and deliveries and issue-link requests
-//! signed as Sentry signs them, for tests to send to the server. Like sentry.io, it answers for
+//! signed as Sentry signs them, for tests to send to the server; issue alerts and the alert
+//! action's settings (TRK-191), and the external issues Tracklet tells it of. Like sentry.io, it answers for
 //! the integration at its root and for an organisation only under that organisation's region
 //! (`/us` or `/de`); anywhere else, the organisation is not found.
 //!
@@ -41,6 +42,11 @@ struct FakeState {
     /// `jti`s already used.
     jtis: HashSet<String>,
     calls: Vec<String>,
+    /// External issues told by installations: (installation, Sentry issue, web url, project,
+    /// identifier).
+    external: Vec<(String, String, String, String, String)>,
+    /// Telling an external issue fails, as when Sentry is down.
+    external_fails: bool,
 }
 
 type Shared = Arc<Mutex<FakeState>>;
@@ -76,6 +82,10 @@ impl FakeSentry {
             .route(
                 "/{region}/api/0/organizations/{org}/issues/{id}/",
                 any(issue),
+            )
+            .route(
+                "/{region}/api/0/sentry-app-installations/{uuid}/external-issues/",
+                axum::routing::post(external_issue),
             )
             .with_state(state.clone());
         let server = tokio::spawn(async move {
@@ -145,6 +155,77 @@ impl FakeSentry {
 
     pub fn calls(&self) -> Vec<String> {
         self.state.lock().calls.clone()
+    }
+
+    /// The external issues installations told: (installation, Sentry issue, web url, project,
+    /// identifier).
+    pub fn external_issues(&self) -> Vec<(String, String, String, String, String)> {
+        self.state.lock().external.clone()
+    }
+
+    /// Whether telling an external issue fails from now on.
+    pub fn fail_external(&self, fails: bool) {
+        self.state.lock().external_fails = fails;
+    }
+
+    /// Headers and body of an issue alert fired by rule `rule` for Sentry issue `id`, whose action
+    /// "Create a Tracklet issue" was saved with `settings` (`[{name, value}]`). The project is
+    /// named by its number, as Sentry does.
+    pub fn alert(
+        &self,
+        installation: &str,
+        rule: &str,
+        id: &str,
+        title: &str,
+        settings: Value,
+    ) -> (Vec<(String, String)>, Vec<u8>) {
+        let body = json!({
+            "action": "triggered",
+            "installation": { "uuid": installation },
+            "data": {
+                "event": {
+                    "event_id": format!("{:032x}", super::time::now()),
+                    "issue_id": id,
+                    "project": 4508000000000001_u64,
+                    "title": title,
+                    "culprit": "app::handler in main",
+                    "level": "error",
+                    "web_url": format!("https://evil.test/issues/{id}/events/1/"),
+                },
+                "triggered_rule": rule,
+                "issue_alert": { "title": rule, "sentry_app_id": "1", "settings": settings },
+            },
+            "actor": { "type": "application", "id": "sentry", "name": "Sentry" },
+        })
+        .to_string()
+        .into_bytes();
+        let headers = vec![
+            ("content-type".into(), "application/json".into()),
+            ("sentry-hook-resource".into(), "event_alert".into()),
+            (
+                "sentry-hook-timestamp".into(),
+                super::time::now().to_string(),
+            ),
+            ("sentry-hook-signature".into(), sign(CLIENT_SECRET, &body)),
+        ];
+        (headers, body)
+    }
+
+    /// Headers and body of the request Sentry sends when a rule with the alert action is saved:
+    /// the action's `fields` (`[{name, value}]`).
+    pub fn alert_settings(
+        &self,
+        installation: &str,
+        fields: Value,
+    ) -> (Vec<(String, String)>, Vec<u8>) {
+        let body = json!({ "fields": fields, "installationId": installation })
+            .to_string()
+            .into_bytes();
+        let headers = vec![
+            ("content-type".into(), "application/json".into()),
+            ("sentry-app-signature".into(), sign(CLIENT_SECRET, &body)),
+        ];
+        (headers, body)
     }
 
     /// Headers and body of a delivery: `resource` (`issue`), `action`, about Sentry issue `id`.
@@ -395,4 +476,46 @@ async fn issue(
         .into_response(),
         None => StatusCode::NOT_FOUND.into_response(),
     }
+}
+
+/// An external issue told by an installation, about an issue of its own organisation.
+async fn external_issue(
+    State(state): State<Shared>,
+    Path((region, uuid)): Path<(String, String)>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    let mut s = state.lock();
+    s.calls.push(format!("POST {region} external issue"));
+    if installation_of(&s, &headers).as_deref() != Some(uuid.as_str()) {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    let org = s
+        .installs
+        .get(&uuid)
+        .map(|i| i.0.clone())
+        .unwrap_or_default();
+    if s.regions.get(&org).map(String::as_str) != Some(region.as_str()) {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    if s.external_fails {
+        return StatusCode::SERVICE_UNAVAILABLE.into_response();
+    }
+    let id = match &body["issueId"] {
+        Value::Number(n) => n.to_string(),
+        _ => return StatusCode::BAD_REQUEST.into_response(),
+    };
+    if !s.issues.contains_key(&id) {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    let text = |k: &str| body[k].as_str().unwrap_or_default().to_string();
+    let told = (
+        uuid,
+        id,
+        text("webUrl"),
+        text("project"),
+        text("identifier"),
+    );
+    s.external.push(told);
+    Json(json!({ "id": s.external.len().to_string() })).into_response()
 }
