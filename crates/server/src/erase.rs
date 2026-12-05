@@ -13,12 +13,41 @@
 //! TRK-172), and by the operator (`--erase-account`). A workspace whose only member they are
 //! goes first, with them (`Space::alone`, `erase_workspace`, TRK-195); `erase` itself refuses
 //! while one is left.
-//! Owns: `plan`, `erase`, `Plan`, `DELETED_NAME`. Depends on: the engine (rows), `auth`.
+//! Owns: `plan`, `erase`, `Plan`, `DELETED_NAME`, `Exclusive`. Depends on: the engine (rows),
+//! `auth`.
 use crate::state::AppState;
 use model::*;
 use protocol::{Op, ServerMsg};
 use sync_server::{testkit::system_ctx, transaction};
 use uuid::Uuid;
+
+/// One deletion at a time, on every replica: a Postgres advisory lock held by its own transaction.
+/// Let go with [`Exclusive::release`] before answering, on every path. Only dropped, it would be
+/// let go later, once the pool takes the connection back, and a retry right after the answer
+/// could still find it held and be refused as "already being deleted" (TRK-227).
+pub(crate) struct Exclusive(sqlx::Transaction<'static, sqlx::Postgres>);
+
+impl Exclusive {
+    /// The lock of `key`, or `None` while another request holds it.
+    pub(crate) async fn take(pg: &sqlx::PgPool, key: &str) -> sqlx::Result<Option<Self>> {
+        let mut tx = pg.begin().await?;
+        let free: bool = sqlx::query_scalar!(
+            r#"SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS "free!""#,
+            key
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        Ok(free.then_some(Self(tx)))
+    }
+
+    /// Lets go of the lock now. Its transaction wrote nothing; should ending it fail, the
+    /// connection is closed, which lets go too.
+    pub(crate) async fn release(self) {
+        if let Err(e) = self.0.rollback().await {
+            tracing::warn!(error = %e, "a deletion lock was let go by closing its connection");
+        }
+    }
+}
 
 /// How someone erased is shown beside what they wrote.
 pub const DELETED_NAME: &str = "Deleted user";

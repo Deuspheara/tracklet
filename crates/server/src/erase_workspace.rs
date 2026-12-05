@@ -194,16 +194,17 @@ pub async fn erase(st: &AppState, ws: Uuid) -> anyhow::Result<()> {
 /// [`erase`], stopping after `last`: an attempt that failed there, for tests.
 #[doc(hidden)]
 pub async fn erase_through(st: &AppState, ws: Uuid, last: Step) -> anyhow::Result<()> {
-    // One deletion of a workspace at a time, on every replica, held until it ends.
-    let mut lock = st.pg.begin().await?;
+    // One deletion of a workspace at a time, on every replica, held until it ends, failed or not.
     let key = format!("erase-workspace:{ws}");
-    let free: bool = sqlx::query_scalar!(
-        r#"SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS "free!""#,
-        key
-    )
-    .fetch_one(&mut *lock)
-    .await?;
-    anyhow::ensure!(free, "this workspace is already being deleted");
+    let Some(lock) = crate::erase::Exclusive::take(&st.pg, &key).await? else {
+        anyhow::bail!("this workspace is already being deleted");
+    };
+    let done = erase_locked(st, ws, last).await;
+    lock.release().await;
+    done
+}
+
+async fn erase_locked(st: &AppState, ws: Uuid, last: Step) -> anyhow::Result<()> {
     let exists = sqlx::query_scalar!(
         "SELECT workspace_id FROM workspaces_index WHERE workspace_id = $1",
         ws
@@ -227,7 +228,6 @@ pub async fn erase_through(st: &AppState, ws: Uuid, last: Step) -> anyhow::Resul
         finish(st, ws).await?;
         tracing::info!(%ws, "a workspace was deleted");
     }
-    lock.commit().await?;
     Ok(())
 }
 
