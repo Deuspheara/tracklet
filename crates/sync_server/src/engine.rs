@@ -1268,6 +1268,18 @@ impl Engine {
             st.record_tx(tx.tx_id, r.clone()).await?;
             return Ok(reply(tx.tx_id, &r));
         }
+        // Someone's write that changes or removes an owner's own membership must leave the
+        // workspace an owner (TRK-196). The server's own writes (deleting a workspace) are free.
+        let mut owner_at_stake = false;
+        if !principal.system {
+            for op in &tx.ops {
+                let (model, id) = op.target();
+                if model == ModelKind::Membership && !matches!(op, Op::Insert { .. }) {
+                    let row = st.get(model, id).await?;
+                    owner_at_stake |= row.as_ref().is_some_and(integrity::workspace_owner);
+                }
+            }
+        }
         st.savepoint().await?;
         let (outcome, mut mine) = {
             let mut w = Work {
@@ -1293,6 +1305,9 @@ impl Engine {
             }
             if outcome.is_ok() {
                 outcome = w.finish_covering().await;
+            }
+            if outcome.is_ok() && owner_at_stake {
+                outcome = w.keep_an_owner().await;
             }
             (outcome, std::mem::take(&mut w.drafts))
         };

@@ -3,7 +3,10 @@
 //! A child row's visibility comes from its own `team_id`, so that team must be the one of the
 //! issue it hangs off, and every link must stay inside what the writer is allowed to see:
 //! otherwise a client could plant rows in a group it does not belong to, or reach into one.
-//! Owns: `never_changes`, `Work::check_refs`. Entry points: called by `insert` and `update`.
+//! A workspace always keeps an owner: a write that would demote or remove the last one is
+//! refused (TRK-196).
+//! Owns: `never_changes`, `workspace_owner`, `Work::check_refs`, `Work::keep_an_owner`. Entry
+//! points: called by `insert`, `update` and after a transaction's operations.
 //! Not allowed: writing rows. Role checks live in `authz`.
 use super::{Reject, Work, rej};
 use model::*;
@@ -57,12 +60,29 @@ pub(super) fn never_changes(kind: ModelKind, field: &str) -> bool {
     }
 }
 
+/// A membership that makes its person an owner of the workspace (not of one team).
+pub(super) fn workspace_owner(row: &Row) -> bool {
+    row.model == ModelKind::Membership
+        && row.id_field("team_id").is_none()
+        && row.int("role") >= ROLE_OWNER
+}
+
 /// Whether `row` already pointed at `id` through `field`.
 fn held(row: Option<&Row>, field: &str, id: Uuid) -> bool {
     row.is_some_and(|r| r.id_field(field) == Some(id) || r.ids(field).contains(&id))
 }
 
 impl Work<'_> {
+    /// After a write that touched an owner's membership: some owner must be left.
+    pub(super) async fn keep_an_owner(&mut self) -> Result<(), Reject> {
+        let rows = self.tx.all().await?;
+        if rows.iter().any(workspace_owner) {
+            Ok(())
+        } else {
+            rej("a workspace must keep an owner: make someone else owner first")
+        }
+    }
+
     /// Admins manage every team; everyone else links only to issues they can read.
     fn may_link_to(&self, issue: &Row) -> bool {
         self.p.system
