@@ -118,7 +118,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `main.rs` (129) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
 - `tests.rs` (404) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
-- `app/mod.rs` (217) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
+- `app/mod.rs` (221) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
 - `app/actions/agent.rs` (277) - "Start an agent on this issue": which tool, in which folder, with what it is told.
 - `app/actions/comments.rs` (231) - Comments: submit the composer, reply threads, edit and delete own comments, fold threads.
 - `app/actions/copy.rs` (124) - Copy helpers for issues: identifier, URL, git branch name (configurable pattern), title.
@@ -160,7 +160,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/rich.rs` (232) - Rich-text editing for detail description and comment composer, mentions and remote cursors.
 - `app/actions/rich_images.rs` (72) - Files given to an editor (pasted, dropped or chosen): they are attached to the open issue,
 - `app/actions/shell.rs` (275) - Shell state: sidebar collapse/resize, sections, workspace switching, window-state persistence.
-- `app/actions/subscribe.rs` (292) - Subscriptions: follow or mute an issue, on top of the implicit set (creator, assignee, notified).
+- `app/actions/subscribe.rs` (358) - Subscriptions: follow or mute an issue, on top of the implicit set (creator, assignee, notified).
 - `app/actions/switcher.rs` (217) - Switching between siblings: the "go to" dropdown (project, initiative, cycle, saved view) of
 - `app/actions/tabs.rs` (122) - Opening, switching, closing and pinning tabs, and bringing the pinned ones back.
 - `app/actions/team_display.rs` (119) - A team's default display options: its list and board open with them for whoever has not

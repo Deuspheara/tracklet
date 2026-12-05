@@ -1,7 +1,9 @@
 //! Subscriptions: follow or mute an issue, on top of the implicit set (creator, assignee, notified).
 //! The choice is the server's `IssueSubscription` row (TRK-194), private to its person, so every
-//! device and the web agree. Builds before it kept choices in `subscriptions.json`; the first sync
-//! of this build moves them over once and keeps the file as `subscriptions.migrated.json`.
+//! device and the web agree. Builds before it kept choices in `subscriptions.json`, one file for
+//! every workspace on this computer. After each workspace's first full sync, this build sends the
+//! choices for that workspace's issues and writes the rest back for the others; a copy of the
+//! original is kept as `subscriptions.migrated.json`, and the file goes once nothing is left.
 //!
 //! Owns: `Tracklet::toggle_subscription`, `is_subscribed`, `apply_subscription_overrides`,
 //! `move_local_subscriptions`.
@@ -14,7 +16,6 @@ use model::*;
 use protocol::Op;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
 use sync_client::runtime::now_ms;
 use uuid::Uuid;
 use web_time::Instant;
@@ -42,25 +43,47 @@ fn read_legacy(path: &Path) -> Option<HashMap<Uuid, bool>> {
     serde_json::from_str(&text).ok()
 }
 
-/// Keep the old file aside once its choices are queued: never deleted, never read again.
-fn retire_legacy(path: &Path) -> std::io::Result<()> {
-    crate::platform::fs::rename(path, path.with_file_name("subscriptions.migrated.json"))
+/// Before the file is first changed, a copy of it as it was. Never overwritten, never deleted.
+fn keep_original(path: &Path) -> std::io::Result<()> {
+    use crate::platform::fs;
+    let backup = path.with_file_name("subscriptions.migrated.json");
+    if fs::read_to_string(&backup).is_ok() {
+        return Ok(());
+    }
+    fs::write(backup, fs::read_to_string(path)?)
 }
 
-/// Which old choices to send: only for issues still there, and never over a choice the server
-/// already holds (made on another device or the web, so newer). Sorted, for stable batches.
-pub(crate) fn to_upload(
+/// Leave only `rest` in the old file, for the other workspaces; remove it once nothing is left.
+fn write_back(path: &Path, rest: &HashMap<Uuid, bool>) -> std::io::Result<()> {
+    if rest.is_empty() {
+        return crate::platform::fs::remove_file(path);
+    }
+    let text = serde_json::to_string(rest).map_err(std::io::Error::other)?;
+    crate::platform::fs::write(path, text)
+}
+
+/// What to do with the old choices in this workspace:
+/// - a choice the server already holds wins (made on another device or the web, so newer): drop;
+/// - an issue of this workspace: send (sorted, for stable batches);
+/// - else the issue belongs to another workspace (or is gone): keep it in the file.
+pub(crate) fn plan_move(
     old: &HashMap<Uuid, bool>,
     has_choice: impl Fn(Uuid) -> bool,
     has_issue: impl Fn(Uuid) -> bool,
-) -> Vec<(Uuid, bool)> {
-    let mut out: Vec<(Uuid, bool)> = old
-        .iter()
-        .filter(|(id, _)| has_issue(**id) && !has_choice(**id))
-        .map(|(id, on)| (*id, *on))
-        .collect();
-    out.sort_unstable();
-    out
+) -> (Vec<(Uuid, bool)>, HashMap<Uuid, bool>) {
+    let (mut send, mut rest) = (Vec::new(), HashMap::new());
+    for (&id, &on) in old {
+        if has_choice(id) {
+            continue;
+        }
+        if has_issue(id) {
+            send.push((id, on));
+        } else {
+            rest.insert(id, on);
+        }
+    }
+    send.sort_unstable();
+    (send, rest)
 }
 
 /// `implicit` adjusted by the explicit choices in `choices`.
@@ -78,18 +101,9 @@ pub(crate) fn merge_overrides(
     implicit
 }
 
-/// The write that records `on` for `issue`: a change of an existing row, else a new one.
-fn choice_op(me: Uuid, issue: Uuid, on: bool, exists: bool, at: i64) -> Op {
+/// A new row for my choice. On the server, an insert of a row that already exists does nothing.
+fn insert_op(me: Uuid, issue: Uuid, on: bool, at: i64) -> Op {
     let id = issue_subscription_id(me, issue);
-    let model = ModelKind::IssueSubscription;
-    if exists {
-        let fields = [
-            ("subscribed".to_string(), Value::Bool(on)),
-            ("updated_at".to_string(), Value::Int(at)),
-        ]
-        .into();
-        return Op::Update { model, id, fields };
-    }
     let row = IssueSubscription {
         id,
         user_id: me,
@@ -98,9 +112,31 @@ fn choice_op(me: Uuid, issue: Uuid, on: bool, exists: bool, at: i64) -> Op {
         updated_at: at,
     };
     Op::Insert {
-        model,
+        model: ModelKind::IssueSubscription,
         id,
         fields: row.to_fields(),
+    }
+}
+
+/// The writes that set `on` for `issue`. An existing row is changed. Otherwise the row is
+/// inserted and then changed: before a full sync the pool may not hold a row the server has, and
+/// the insert alone would leave that row as it was.
+fn choice_ops(me: Uuid, issue: Uuid, on: bool, exists: bool, at: i64) -> Vec<Op> {
+    let id = issue_subscription_id(me, issue);
+    let fields = [
+        ("subscribed".to_string(), Value::Bool(on)),
+        ("updated_at".to_string(), Value::Int(at)),
+    ]
+    .into();
+    let update = Op::Update {
+        model: ModelKind::IssueSubscription,
+        id,
+        fields,
+    };
+    if exists {
+        vec![update]
+    } else {
+        vec![insert_op(me, issue, on, at), update]
     }
 }
 
@@ -150,8 +186,8 @@ impl Tracklet {
         let at = now_ms();
         let ops = ids
             .iter()
-            .map(|id| {
-                choice_op(
+            .flat_map(|id| {
+                choice_ops(
                     self.me,
                     *id,
                     on,
@@ -182,23 +218,29 @@ impl Tracklet {
         cx.notify();
     }
 
-    /// Once per run, after a full sync: send the choices an older build kept in this computer's
-    /// file, then keep the file aside. The writes wait in the sync outbox, which outlives a quit.
+    /// Once per workspace connection, after its first full sync: send the choices an older build
+    /// kept in this computer's file for this workspace's issues, and leave the rest in the file for
+    /// the other workspaces. The writes wait in the sync outbox, which outlives a quit. Inserts
+    /// only: a choice the server already holds is newer and stays.
     pub(crate) fn move_local_subscriptions(&mut self, cx: &mut Context<Self>) {
-        static DONE: AtomicBool = AtomicBool::new(false);
-        if DONE.load(Ordering::Relaxed) || !self.conn_is_synced() {
+        if self.subs_moved || !self.conn_is_synced() {
             return;
         }
-        DONE.store(true, Ordering::Relaxed);
+        self.subs_moved = true;
         let Some(path) = legacy_path() else {
             return;
         };
         let Some(old) = read_legacy(&path) else {
             return;
         };
+        if let Err(e) = keep_original(&path) {
+            // Without the copy, leave the file untouched and try again next time.
+            tracing::warn!("could not copy the old subscriptions file: {e}");
+            return;
+        }
         let me = self.me;
-        let send = self.sync.read(|c| {
-            to_upload(
+        let (send, rest) = self.sync.read(|c| {
+            plan_move(
                 &old,
                 |id| {
                     c.pool
@@ -212,12 +254,12 @@ impl Tracklet {
         for batch in send.chunks(AT_ONCE) {
             let ops = batch
                 .iter()
-                .map(|(id, on)| choice_op(me, *id, *on, false, at))
+                .map(|(id, on)| insert_op(me, *id, *on, at))
                 .collect();
             self.mutate(ops, cx);
         }
-        if let Err(e) = retire_legacy(&path) {
-            tracing::warn!("could not keep the old subscriptions file aside: {e}");
+        if let Err(e) = write_back(&path, &rest) {
+            tracing::warn!("could not update the old subscriptions file: {e}");
         }
     }
 }
@@ -236,57 +278,81 @@ mod tests {
     }
 
     #[test]
-    fn only_old_choices_the_server_lacks_are_sent_for_issues_still_there() {
-        let (kept, theirs, gone) = (Uuid::from_u128(1), Uuid::from_u128(2), Uuid::from_u128(3));
+    fn server_choices_win_this_workspace_is_sent_and_the_rest_is_kept() {
+        let (kept, theirs, other_ws) = (Uuid::from_u128(1), Uuid::from_u128(2), Uuid::from_u128(3));
         let muted = Uuid::from_u128(4);
-        let old: HashMap<Uuid, bool> = [(kept, true), (theirs, true), (gone, true), (muted, false)]
-            .into_iter()
-            .collect();
-        let sent = to_upload(&old, |id| id == theirs, |id| id != gone);
-        assert_eq!(sent, vec![(kept, true), (muted, false)]);
+        let old: HashMap<Uuid, bool> = [
+            (kept, true),
+            (theirs, true),
+            (other_ws, true),
+            (muted, false),
+        ]
+        .into_iter()
+        .collect();
+        let (send, rest) = plan_move(&old, |id| id == theirs, |id| id != other_ws);
+        assert_eq!(send, vec![(kept, true), (muted, false)]);
+        assert_eq!(rest, [(other_ws, true)].into_iter().collect());
     }
 
     #[test]
-    fn a_change_of_mind_updates_and_a_first_choice_inserts() {
+    fn a_change_of_mind_updates_and_a_first_choice_inserts_then_updates() {
         let (me, issue) = (Uuid::from_u128(7), Uuid::from_u128(8));
         let id = issue_subscription_id(me, issue);
-        match choice_op(me, issue, false, true, 5) {
+        let ops = choice_ops(me, issue, false, true, 5);
+        let [
             Op::Update {
                 id: got, fields, ..
-            } => {
-                assert_eq!(got, id);
-                assert_eq!(fields.get("subscribed"), Some(&Value::Bool(false)));
-            }
-            other => panic!("{other:?}"),
-        }
-        match choice_op(me, issue, true, false, 5) {
-            Op::Insert {
-                id: got, fields, ..
-            } => {
-                assert_eq!(got, id);
-                assert_eq!(fields.get("user_id"), Some(&Value::Id(me)));
-                assert_eq!(fields.get("subscribed"), Some(&Value::Bool(true)));
-            }
-            other => panic!("{other:?}"),
-        }
+            },
+        ] = ops.as_slice()
+        else {
+            panic!("{ops:?}");
+        };
+        assert_eq!(*got, id);
+        assert_eq!(fields.get("subscribed"), Some(&Value::Bool(false)));
+        let ops = choice_ops(me, issue, true, false, 5);
+        let [
+            Op::Insert { id: a, fields, .. },
+            Op::Update {
+                id: b, fields: set, ..
+            },
+        ] = ops.as_slice()
+        else {
+            panic!("{ops:?}");
+        };
+        assert_eq!((*a, *b), (id, id));
+        assert_eq!(fields.get("user_id"), Some(&Value::Id(me)));
+        assert_eq!(set.get("subscribed"), Some(&Value::Bool(true)));
     }
 
     #[test]
-    fn the_old_file_is_read_then_kept_aside_not_deleted() {
+    fn the_file_keeps_other_workspaces_choices_and_a_copy_of_the_original() {
         let dir = std::env::temp_dir().join(format!("tracklet-subs-{}", Uuid::now_v7()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("subscriptions.json");
-        let issue = Uuid::from_u128(9);
-        std::fs::write(&path, format!("{{\"{issue}\":false}}")).unwrap();
+        let backup = dir.join("subscriptions.migrated.json");
+        let (here, there) = (Uuid::from_u128(9), Uuid::from_u128(10));
+        let original = format!("{{\"{here}\":false,\"{there}\":true}}");
+        std::fs::write(&path, &original).unwrap();
+        let old = read_legacy(&path).unwrap();
+        assert_eq!(old.len(), 2);
+
+        // First workspace: sends `here`, keeps `there` in the file, copies the original.
+        keep_original(&path).unwrap();
+        let (_, rest) = plan_move(&old, |_| false, |id| id == here);
+        write_back(&path, &rest).unwrap();
         assert_eq!(
             read_legacy(&path),
-            Some([(issue, false)].into_iter().collect())
+            Some([(there, true)].into_iter().collect())
         );
-        retire_legacy(&path).unwrap();
+        assert_eq!(std::fs::read_to_string(&backup).unwrap(), original);
+
+        // Second workspace: sends `there`; the file goes, the first copy stays as it was.
+        keep_original(&path).unwrap();
+        let (_, rest) = plan_move(&read_legacy(&path).unwrap(), |_| false, |_| true);
+        write_back(&path, &rest).unwrap();
         assert!(!path.exists());
-        assert!(dir.join("subscriptions.migrated.json").exists());
-        // Gone, it is not moved twice.
         assert_eq!(read_legacy(&path), None);
+        assert_eq!(std::fs::read_to_string(&backup).unwrap(), original);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
