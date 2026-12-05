@@ -7,8 +7,9 @@
 //!    nowhere, its memberships are deleted through the engine (so it opens nowhere, on any
 //!    replica: nobody is a member), and the live connections of its members are closed.
 //! 2. What reaches outside lets go: each connection is released (the provider told and its tokens
-//!    revoked there, best effort; the vault's copies erased) and its sync stopped; the outgoing
-//!    webhooks are deleted.
+//!    revoked there, best effort: a provider that cannot be reached is logged and passed, never
+//!    blocking) and its sync stopped, then deleted with its tokens; the outgoing webhooks are
+//!    deleted.
 //! 3. Its files go from object storage: everything under `attachments/<ws>/` and `snapshots/<ws>/`.
 //! 4. Its rows go, table by table, `BATCH` at a time.
 //! 5. Last, in one transaction: its own agents' accounts, the memberships and the
@@ -284,7 +285,13 @@ async fn let_go(st: &AppState, ws: Uuid) -> anyhow::Result<()> {
         .fetch_all(&st.pg)
         .await?;
     for connection in connections {
-        crate::integrations::release(st, connection, "the workspace was deleted").await?;
+        // A provider that cannot be reached, or a token it already revoked, never keeps the
+        // workspace: `release` tells the provider best effort, and anything else that goes wrong
+        // here is logged and passed. Its tokens go with the connection's row just below.
+        let why = "the workspace was deleted";
+        if let Err(e) = crate::integrations::release(st, connection, why).await {
+            tracing::warn!(%ws, %connection, error = %e, "a connection could not be released");
+        }
         // Its workflow is told to stop, and finds the connection gone if it wakes first.
         let mut tx = st.pg.begin().await?;
         crate::integrations::outbox::enqueue_sync(

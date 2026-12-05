@@ -315,7 +315,9 @@ async fn delete_account(
             tracing::error!(%ws, error = %e, "a workspace could not be deleted with its member");
             return Err(ApiError(
                 StatusCode::INTERNAL_SERVER_ERROR,
-                "a workspace could not be deleted completely: try again".into(),
+                "a workspace could not be deleted completely, and your account was kept. \
+                 Your code is used up: send a new code and try again, which finishes it"
+                    .into(),
             ));
         }
     }

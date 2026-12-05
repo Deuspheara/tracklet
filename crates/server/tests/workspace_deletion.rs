@@ -2,16 +2,19 @@
 //! of it is left in any table or under its prefixes, another workspace is untouched, its agents,
 //! keys, connections, webhooks and live connections go; an attempt stopped part way hides it
 //! everywhere and the next attempt finishes it; the operator's command says what would go and
-//! refuses a shared workspace without `--force`. Skips when the object store is down.
+//! refuses a shared workspace without `--force`. A provider that cannot be reached never blocks
+//! it, and a deletion that fails keeps the account and asks for a new code.
+//! Skips when the object store is down.
 mod support;
 
+use connectors::fake::gitlab::FakeGitLab;
 use futures::TryStreamExt;
 use model::*;
 use object_store::{ObjectStore, path::Path as OPath};
 use protocol::RejectReason;
 use reqwest::Method;
 use serde_json::{Value as J, json};
-use server::config::{Config, S3Config};
+use server::config::{Config, GitLabConfig, S3Config};
 use server::erase_workspace::{Step, TABLES, erase_through};
 use sqlx::PgPool;
 use std::time::Duration;
@@ -32,13 +35,24 @@ fn s3(c: &mut Config) {
 
 /// The test's server, or `None` when the object store is down.
 async fn start(pool: PgPool) -> Option<(Srv, Mailbox)> {
+    start_with(pool, |_| {}).await
+}
+
+/// As `start`, with more settings.
+async fn start_with(pool: PgPool, more: impl FnOnce(&mut Config)) -> Option<(Srv, Mailbox)> {
     let endpoint = std::env::var("S3_ENDPOINT").unwrap_or_else(|_| "http://localhost:9000".into());
     let addr = endpoint.trim_start_matches("http://").to_string();
     if tokio::net::TcpStream::connect(&addr).await.is_err() {
         eprintln!("object store at {addr} is down; skipping");
         return None;
     }
-    Some(server(pool, s3).await)
+    Some(
+        server(pool, |c| {
+            s3(c);
+            more(c);
+        })
+        .await,
+    )
 }
 
 /// A request of the installed apps: their session as a bearer token.
@@ -373,6 +387,169 @@ async fn a_deletion_stopped_part_way_hides_it_and_the_next_attempt_finishes(pool
     assert_eq!(ada_id, None);
     // A finished deletion run again is done.
     erase_through(&srv.state, solo, Step::Done).await.unwrap();
+}
+
+/// An MCP tool called with `key`: the JSON-RPC answer.
+async fn mcp(srv: &Srv, key: &str, tool: &str, arguments: J) -> J {
+    let body = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+        "params": {"name": tool, "arguments": arguments}});
+    let answer = srv
+        .http
+        .post(format!("{}/mcp", srv.base))
+        .header("accept", "application/json, text/event-stream")
+        .header("mcp-protocol-version", "2025-06-18")
+        .bearer_auth(key)
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    let said = answer.text().await.unwrap();
+    serde_json::from_str(&said).unwrap_or_else(|e| panic!("{e}: {said}"))
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn once_the_door_is_closed_no_sync_key_or_assistant_gets_in(pool: PgPool) {
+    let Some((srv, mail)) = start(pool.clone()).await else {
+        return;
+    };
+    let ada = phone(&srv, &mail, "ada@solo.test").await;
+    let solo = workspace(&srv, &ada, "solo").await;
+    let (_, agent_key) = server::operator::agent_token(&srv.state, "solo", "solo bot")
+        .await
+        .unwrap();
+    // Before: the agent reads the issue over MCP, and both sync live (the desktop app and an
+    // agent's client).
+    let read = mcp(&srv, &agent_key, "get_issue", json!({"issue": "ENG-1"})).await;
+    assert!(read.to_string().contains("solo's first"), "{read}");
+    let at = tip(&pool, solo).await;
+    let mut desktop = srv.live_socket(solo, &ada, at).await;
+    let mut agent_sync = srv.live_socket(solo, &agent_key, at).await;
+
+    // An attempt that stopped right after closing the door.
+    erase_through(&srv.state, solo, Step::Door).await.unwrap();
+    assert_eq!(files(&srv, solo).await, 2, "nothing else was done yet");
+    for socket in [&mut desktop, &mut agent_sync] {
+        assert!(
+            socket
+                .rejected_within(Duration::from_secs(5), RejectReason::Unauthorized)
+                .await
+        );
+    }
+    for token in [&ada, &agent_key] {
+        // Starting to sync again, and the public API.
+        let path = format!("/sync/bootstrap?workspace={solo}");
+        let (status, _) = srv.call(Method::GET, &path, Some(token), None).await;
+        assert_eq!(status, 403, "sync");
+        let path = format!("/api/v1/issues/ENG-1?workspace={solo}");
+        let (status, _) = srv.call(Method::GET, &path, Some(token), None).await;
+        assert_eq!(status, 403, "v1");
+    }
+    let read = mcp(&srv, &agent_key, "get_issue", json!({"issue": "ENG-1"})).await;
+    let said = read.to_string();
+    assert!(!said.contains("solo's first"), "{said}");
+    assert!(said.contains("not a member"), "{said}");
+    let me = ok(&srv, Method::GET, "/me", &ada, None).await;
+    assert_eq!(me["workspaces"], json!([]));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_provider_that_cannot_be_reached_never_keeps_the_workspace(pool: PgPool) {
+    let fake = FakeGitLab::start().await.unwrap();
+    let url = fake.url.clone();
+    let Some((srv, mail)) = start_with(pool.clone(), |c| {
+        c.vault_keys = Some(
+            server::vault::VaultKeys::parse("1:AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=")
+                .unwrap(),
+        );
+        c.gitlab = Some(GitLabConfig {
+            url,
+            client_id: connectors::fake::gitlab::CLIENT_ID.into(),
+            client_secret: connectors::fake::gitlab::CLIENT_SECRET.into(),
+            unsigned_hooks: false,
+            token_url: None,
+        });
+    })
+    .await
+    else {
+        return;
+    };
+    let ada = phone(&srv, &mail, "ada@solo.test").await;
+    let solo = workspace(&srv, &ada, "solo").await;
+    // Ada connects GitLab: its tokens are kept in the vault.
+    let user = fake.user("ada");
+    fake.project("acme/app", &[user]);
+    let path = format!("/workspaces/{solo}/integrations/gitlab/connect");
+    let began = ok(&srv, Method::POST, &path, &ada, None).await;
+    let asked = text(&began["url"]);
+    let state = url::Url::parse(&asked)
+        .unwrap()
+        .query_pairs()
+        .find(|(k, _)| k == "state")
+        .unwrap()
+        .1
+        .into_owned();
+    let code = fake.code_for(user, &asked);
+    let back = format!(
+        "{}/api/web/integrations/gitlab/callback?state={state}&code={code}",
+        srv.base
+    );
+    let http = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap();
+    let answer = http
+        .get(back)
+        .header("cookie", format!("tl_session={ada}"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(answer.status().as_u16(), 303);
+    let tokens = "SELECT count(*) FROM connector_tokens t JOIN connections c ON c.id = t.connection_id WHERE c.workspace_id = $1";
+    assert_eq!(count(&pool, tokens, solo).await, 1);
+
+    // GitLab goes down for good.
+    drop(fake);
+    let code = ask_code(&srv, &mail, &ada).await;
+    let (status, done) = delete(&srv, &ada, &code, &[solo]).await;
+    assert_eq!(status, 200, "{done}");
+    assert_eq!(naming(&pool, solo).await, vec![]);
+    let left = "SELECT count(*) FROM connector_tokens";
+    let n: i64 = sqlx::query_scalar(left).fetch_one(&pool).await.unwrap();
+    assert_eq!(n, 0, "its tokens went with it");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_failed_deletion_keeps_the_account_and_asks_for_a_new_code(pool: PgPool) {
+    let Some((srv, mail)) = start(pool.clone()).await else {
+        return;
+    };
+    let ada = phone(&srv, &mail, "ada@solo.test").await;
+    let solo = workspace(&srv, &ada, "solo").await;
+    // Another deletion of the workspace holds it: this one fails.
+    let mut held = pool.begin().await.unwrap();
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(format!("erase-workspace:{solo}"))
+        .execute(&mut *held)
+        .await
+        .unwrap();
+    let code = ask_code(&srv, &mail, &ada).await;
+    let (status, failed) = delete(&srv, &ada, &code, &[solo]).await;
+    assert_eq!(status, 500, "{failed}");
+    let said = text(&failed["error"]);
+    assert!(
+        said.contains("your account was kept") && said.contains("send a new code and try again"),
+        "{said}"
+    );
+    held.rollback().await.unwrap();
+    let (status, _) = app(&srv, Method::GET, "/session", &ada, None).await;
+    assert_eq!(status, 200, "she is still signed in");
+    // The used code is refused, saying to send a new one; a new code finishes it.
+    let (status, refused) = delete(&srv, &ada, &code, &[solo]).await;
+    assert_eq!((status, &refused["reason"]), (400, &json!("bad_code")));
+    let code = ask_code(&srv, &mail, &ada).await;
+    let (status, done) = delete(&srv, &ada, &code, &[solo]).await;
+    assert_eq!(status, 200, "{done}");
+    assert_eq!(naming(&pool, solo).await, vec![]);
 }
 
 #[sqlx::test(migrations = "../../migrations")]
