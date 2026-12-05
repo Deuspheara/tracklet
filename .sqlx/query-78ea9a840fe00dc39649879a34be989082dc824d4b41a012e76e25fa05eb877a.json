@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id AS \"id!\" FROM api_tokens t JOIN workspace_members m ON m.account_id = t.account_id\n           WHERE m.workspace_id = $1\n           UNION SELECT id FROM api_tokens WHERE workspace_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "78ea9a840fe00dc39649879a34be989082dc824d4b41a012e76e25fa05eb877a"
+}

@@ -4,11 +4,13 @@
 //! Only a signed-in session of a person may do it (no key, agent or connected app), and only
 //! with a fresh code of its own purpose (`signin::request_erase_code`). What they wrote stays
 //! under `erase::DELETED_NAME`. A workspace they own alone with others in it needs another owner
-//! first; one they are the only member of would be deleted with them, ticked by them, which waits
-//! on TRK-195 and is refused until then (`workspace_deletion_supported`).
+//! first; one they are the only member of is deleted with them, ticked by them
+//! (`erase_workspace`, TRK-195). A workspace deletion that stopped part way blocks the account's
+//! with a 500, and the next attempt finishes it first.
 //! The store reviewers' account may be deleted too: it is set up again at once, empty
 //! (`review::provision`), for the next review.
-//! Owns: the `/api/web/account/deletion*` routes. Depends on: `erase`, `signin`, `review`.
+//! Owns: the `/api/web/account/deletion*` routes. Depends on: `erase`, `erase_workspace`,
+//! `signin`, `review`.
 use super::common::{Done, ErrorBody};
 use super::session::{WebAuth, WithCookie, set_cookie};
 use crate::throttle::ClientIp;
@@ -24,9 +26,6 @@ use std::collections::BTreeSet;
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
-
-/// Whether a workspace that would go with its only member can be deleted yet (TRK-195).
-const WORKSPACE_DELETION: bool = false;
 
 pub fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
@@ -78,8 +77,8 @@ pub struct DeletionPreview {
     pub goes: Goes,
     /// The name what they wrote is shown under afterwards.
     pub deleted_name: String,
-    /// Whether a workspace can go with its only member yet; until then such an account is
-    /// refused with `workspace_deletion_unsupported`.
+    /// Whether a workspace can go with its only member: always, since TRK-195. Older servers
+    /// said `false` and refused such an account with `workspace_deletion_unsupported`.
     pub workspace_deletion_supported: bool,
 }
 
@@ -100,7 +99,9 @@ pub enum Refusal {
     HandoverNeeded,
     /// The workspaces ticked are not those that would go: things changed since the preview.
     PreviewChanged,
-    /// A workspace would go with the account, which this server cannot do yet.
+    /// A workspace would go with the account, which older servers could not do. Not sent since
+    /// TRK-195; kept for the apps that know it.
+    #[allow(dead_code)]
     WorkspaceDeletionUnsupported,
     /// Another deletion of the account is running.
     InProgress,
@@ -197,7 +198,7 @@ async fn describe(st: &AppState, plan: &erase::Plan) -> ApiResult<DeletionPrevie
             connected_apps: counts.connected_apps,
         },
         deleted_name: erase::DELETED_NAME.into(),
-        workspace_deletion_supported: WORKSPACE_DELETION,
+        workspace_deletion_supported: true,
     })
 }
 
@@ -296,9 +297,6 @@ async fn delete_account(
     if ticked != alone {
         return Ok(refused(Refusal::PreviewChanged, now));
     }
-    if !alone.is_empty() && !WORKSPACE_DELETION {
-        return Ok(refused(Refusal::WorkspaceDeletionUnsupported, now));
-    }
     // The code last: a refusal above does not use it up.
     match signin::redeem_erase_code(&st, &ip, &plan.email, &b.code).await {
         Ok(()) => {}
@@ -310,6 +308,24 @@ async fn delete_account(
         }
         Err(e) => return Err(e),
     }
+    // The workspaces that go with them first, each finished or not at all: one stopped part way
+    // is shown and opened nowhere, and goes with the next attempt.
+    for ws in &alone {
+        if let Err(e) = crate::erase_workspace::erase(&st, *ws).await {
+            tracing::error!(%ws, error = %e, "a workspace could not be deleted with its member");
+            return Err(ApiError(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "a workspace could not be deleted completely, and your account was kept. \
+                 Your code is used up: send a new code and try again, which finishes it"
+                    .into(),
+            ));
+        }
+    }
+    let plan = if alone.is_empty() {
+        plan
+    } else {
+        plan_of(&st, &a).await?
+    };
     erase::erase(&st, &plan).await.map_err(ApiError::internal)?;
     lock.commit().await?;
     // The store reviewers' account comes back empty, so that the next reviewer can sign in.

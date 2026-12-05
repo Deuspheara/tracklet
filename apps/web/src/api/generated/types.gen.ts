@@ -392,8 +392,8 @@ export type DeletionPreview = {
     email: string;
     goes: Goes;
     /**
-     * Whether a workspace can go with its only member yet; until then such an account is
-     * refused with `workspace_deletion_unsupported`.
+     * Whether a workspace can go with its only member: always, since TRK-195. Older servers
+     * said `false` and refused such an account with `workspace_deletion_unsupported`.
      */
     workspace_deletion_supported: boolean;
     workspaces: Array<WorkspaceOutcome>;

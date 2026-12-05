@@ -11,6 +11,9 @@
 //! imports such a file instead of reading the source;
 //! `--erase-account <email> [--apply]` erases a person who asked for it (`erase`), saying what
 //! would go until given `--apply`;
+//! `--erase-workspace <slug> [--apply] [--force]` deletes a workspace and everything in it
+//! (`erase_workspace`), saying what would go until given `--apply`; one with more than one person
+//! in it only with `--force`;
 //! `--restart-syncs` ends every connection's workflow and has it start again, after a restore;
 //! `--vault-reseal` seals every kept token again under the vault's newest key (ADR 0031);
 //! `--connect-token <slug> <provider>` connects workspace `<slug>` with a token read from standard
@@ -34,6 +37,7 @@ pub const AGENT: &str = "--agent-token";
 pub const FORMAT: &str = "--format-markdown";
 pub const IMPORT: &str = "--import";
 pub const ERASE: &str = "--erase-account";
+pub const ERASE_WORKSPACE: &str = "--erase-workspace";
 pub const REVIEW: &str = "--review-workspace";
 pub const RESTART_SYNCS: &str = "--restart-syncs";
 pub const OAUTH_CLIENT: &str = "--oauth-client";
@@ -46,6 +50,7 @@ const USAGE: &str = "usage: server --adopt-workspace --into <slug> [--from <slug
                      \x20      server --import linear <slug> [--from <file>] [--save <file>] [--apply]\n\
                      \x20      server --import github <slug> <owner/repo> --team <KEY> [...]\n\
                      \x20      server --erase-account <email> [--apply]\n\
+                     \x20      server --erase-workspace <slug> [--apply] [--force]\n\
                      \x20      server --review-workspace\n\
                      \x20      server --restart-syncs\n\
                      \x20      server --vault-reseal\n\
@@ -85,6 +90,22 @@ pub async fn run(st: &AppState, args: &[String]) -> anyhow::Result<()> {
                 _ => anyhow::bail!(USAGE),
             };
             for line in erase_account(st, email, apply).await? {
+                println!("{line}");
+            }
+        }
+        Some(ERASE_WORKSPACE) => {
+            let [_, slug, flags @ ..] = args else {
+                anyhow::bail!(USAGE)
+            };
+            let (mut apply, mut force) = (false, false);
+            for flag in flags {
+                match flag.as_str() {
+                    "--apply" => apply = true,
+                    "--force" => force = true,
+                    other => anyhow::bail!("unknown argument `{other}`\n{USAGE}"),
+                }
+            }
+            for line in erase_workspace(st, slug, apply, force).await? {
                 println!("{line}");
             }
         }
@@ -199,6 +220,33 @@ pub async fn erase_account(st: &AppState, email: &str, apply: bool) -> anyhow::R
     if apply {
         crate::erase::erase(st, &plan).await?;
         report.push("Erased.".into());
+    } else {
+        report.push("Nothing was changed. Run again with --apply.".into());
+    }
+    Ok(report)
+}
+
+/// Delete the workspace called `slug` and everything in it. Returns the lines of the report.
+/// One with more than one person in it is refused without `force`.
+pub async fn erase_workspace(
+    st: &AppState,
+    slug: &str,
+    apply: bool,
+    force: bool,
+) -> anyhow::Result<Vec<String>> {
+    let ws = crate::erase_workspace::find(st, slug).await?;
+    let plan = crate::erase_workspace::plan(st, ws).await?;
+    let mut report = plan.lines();
+    if plan.people > 1 && !force {
+        anyhow::bail!(
+            "{}\n{slug} has {} people in it: run again with --force to delete it anyway",
+            report.join("\n"),
+            plan.people
+        );
+    }
+    if apply {
+        crate::erase_workspace::erase(st, ws).await?;
+        report.push("Deleted. Backups keep it until they are pruned.".into());
     } else {
         report.push("Nothing was changed. Run again with --apply.".into());
     }

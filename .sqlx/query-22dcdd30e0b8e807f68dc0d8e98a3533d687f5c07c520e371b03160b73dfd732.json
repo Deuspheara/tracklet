@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id FROM accounts a JOIN workspace_members m ON m.account_id = a.id\n         WHERE m.workspace_id = $1 AND a.kind = 1\n           AND NOT EXISTS (SELECT 1 FROM workspace_members o\n                           WHERE o.account_id = a.id AND o.workspace_id <> $1)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "accounts",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "22dcdd30e0b8e807f68dc0d8e98a3533d687f5c07c520e371b03160b73dfd732"
+}
