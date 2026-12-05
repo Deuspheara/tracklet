@@ -350,8 +350,13 @@ async fn callback(
     // An installation installed again (Sentry: uninstalled, then installed for the same
     // organisation) comes back under a new installation id. It is the same account: its
     // connection moves to the new installation and keeps its id, links and team choices,
-    // instead of a second connection beside the revoked one (TRK-197).
-    if let (false, Some(account)) = (personal, &connected.connection.account) {
+    // instead of a second connection beside the revoked one (TRK-197). Sentry only: no other
+    // connector is known to reuse an account under a new id.
+    if let (true, false, Some(account)) = (
+        provider == Provider::Sentry.name(),
+        personal,
+        &connected.connection.account,
+    ) {
         sqlx::query!(
             "UPDATE connections SET external_id = $4
              WHERE id = (SELECT id FROM connections
