@@ -57,12 +57,16 @@ jobs:
           WEB_APP: ${{ steps.changes.outputs.web_app }}
         run: |
           if [ "$WEB_APP" = true ]; then
+            rest="**/accessibility.spec.ts,**/budgets.spec.ts,**/freshness.spec.ts"
             parts='[
-              {"part": "accessibility", "files": "e2e/accessibility.spec.ts"},
-              {"part": "budgets and freshness", "files": "e2e/budgets.spec.ts e2e/freshness.spec.ts"},
-              {"part": "the rest, 1 of 2", "skip": "**/accessibility.spec.ts,**/budgets.spec.ts,**/freshness.spec.ts", "shard": "1/2"},
-              {"part": "the rest, 2 of 2", "skip": "**/accessibility.spec.ts,**/budgets.spec.ts,**/freshness.spec.ts", "shard": "2/2"}
+              {"part": "accessibility", "files": "e2e/accessibility.spec.ts", "workers": 2},
+              {"part": "budgets", "files": "e2e/budgets.spec.ts"},
+              {"part": "freshness", "files": "e2e/freshness.spec.ts"},
+              {"part": "the rest, 1 of 3", "skip": "REST", "shard": "1/3"},
+              {"part": "the rest, 2 of 3", "skip": "REST", "shard": "2/3"},
+              {"part": "the rest, 3 of 3", "skip": "REST", "shard": "3/3"}
             ]'
+            parts=${parts//REST/$rest}
           else
             parts='[{"part": "the API", "files": "e2e/sign-in.spec.ts e2e/issues.spec.ts e2e/account-deletion.spec.ts e2e/records.spec.ts e2e/connected-apps.spec.ts e2e/settings.spec.ts"}]'
           fi
@@ -376,7 +380,8 @@ jobs:
       contents: read
       actions: read
     # Inside a part the tests run one at a time on one database: they watch each other's changes
-    # arrive. Tests tagged `@nightly` run in the nightly workflow instead.
+    # arrive (only the accessibility checks, which just read, run two at a time). Tests tagged
+    # `@nightly` run in the nightly workflow instead.
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.checks.outputs.e2e) }}
@@ -437,10 +442,11 @@ jobs:
           FILES: ${{ matrix.files }}
           TRACKLET_E2E_SKIP: ${{ matrix.skip }}
           SHARD: ${{ matrix.shard && format('--shard={0}', matrix.shard) || '' }}
+          WORKERS: ${{ matrix.workers && format('--workers={0}', matrix.workers) || '' }}
         run: |
           bun run e2e:seed
-          # shellcheck disable=SC2086 # FILES is a list of paths
-          bun run e2e $FILES $SHARD
+          # shellcheck disable=SC2086 # lists of paths and options
+          bun run e2e $FILES $SHARD $WORKERS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
