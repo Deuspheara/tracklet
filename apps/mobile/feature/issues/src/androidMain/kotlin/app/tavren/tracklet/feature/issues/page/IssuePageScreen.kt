@@ -7,15 +7,21 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,10 +30,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.CircleButton
+import app.tavren.tracklet.designsystem.LocalPropertiesRail
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.Refreshable
 import app.tavren.tracklet.designsystem.RichText
@@ -39,7 +47,9 @@ import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.rememberCopy
+import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.IssueDetail
+import app.tavren.tracklet.presentation.generated.LayoutTokens
 import app.tavren.tracklet.presentation.message
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -161,67 +171,98 @@ private fun menu(page: IssueDetail?, favorite: Boolean, actions: PageActions): L
 private fun Body(state: IssuePageState, page: IssueDetail, routes: IssuePageRoutes, actions: PageActions) {
     val directory = state.directory ?: return
     val feed = feedOf(page)
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = Space.xl)
-    ) {
-        if (page.deleted) item(key = "deleted") { Deleted(actions::restore) }
-        item(key = "head") { Head(page, state.doing, routes.open, actions) }
-        item(key = "properties") { Properties(page.issue, directory, state.looked.milestones, actions::open) }
-        if (page.description.lines.isNotEmpty()) {
-            item(key = "description") {
-                RichText(page.description.lines, Modifier.padding(horizontal = Space.screen, vertical = Space.md))
-            }
-        } else if (page.issue.identifier.isNotEmpty() && !page.deleted) {
-            item(key = "description") {
-                WordButton("Add description…", { actions.open(Overlay.Describe) }, quiet = true)
-            }
+    val properties = @Composable { Properties(page.issue, directory, state.looked.milestones, actions::open) }
+    // On a window as wide as a desktop's, the properties stand in a rail beside the page.
+    val rail = LocalPropertiesRail.current
+    val column = @Composable { modifier: Modifier ->
+        LazyColumn(modifier, contentPadding = PaddingValues(bottom = Space.xl)) {
+            sections(state, page, directory, feed, routes, actions, properties.takeUnless { rail })
         }
-        item(key = "reactions") {
-            Reactions(
-                page.reactions,
-                onToggle = { actions.react(null, it) },
-                onAdd = { actions.open(Overlay.Reaction(null)) },
-                modifier = Modifier.padding(horizontal = Space.screen, vertical = Space.sm)
-            )
-        }
-        if (page.children.isNotEmpty()) {
-            item(key = "children") {
-                SubIssues(page, directory, routes.open) { actions.open(Overlay.SubIssue()) }
-            }
-        }
-        if (page.relations.isNotEmpty()) {
-            item(key = "relations") {
-                Relations(page, directory, routes.open) { actions.open(Overlay.Relation(it)) }
-            }
-        }
-        if (page.attachments.isNotEmpty() || page.codeLinks.isNotEmpty()) {
-            item(key = "files") { Files(page, actions::openFile) }
-        }
-        if (page.branches.isNotEmpty()) {
-            item(key = "branches") { Branches(page, directory) }
-        }
-        item(key = "activity") {
-            HorizontalDivider(Modifier.padding(top = Space.md), color = Tracklet.colors.borderSubtle)
+    }
+    if (!rail) {
+        column(Modifier.fillMaxSize())
+        return
+    }
+    Row(Modifier.fillMaxSize()) {
+        column(Modifier.weight(1f).fillMaxHeight())
+        VerticalDivider(color = Tracklet.colors.borderSubtle)
+        Column(Modifier.width(LayoutTokens.RAIL_WIDTH.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
             Text(
-                "Activity",
-                style = Tracklet.type.bodyStrong,
-                color = Tracklet.colors.text,
-                modifier = Modifier.padding(Space.screen).semantics { heading() }
+                "Properties",
+                style = Tracklet.type.secondary,
+                color = Tracklet.colors.textTertiary,
+                modifier = Modifier.padding(start = Space.screen, top = Space.md).semantics { heading() }
             )
+            properties()
         }
-        items(feed.size, key = { feed[it].key }) { index ->
-            FeedEntry(feed[index], directory, joined = index < feed.lastIndex, actions)
+    }
+}
+
+private fun LazyListScope.sections(
+    state: IssuePageState,
+    page: IssueDetail,
+    directory: Directory,
+    feed: List<FeedItem>,
+    routes: IssuePageRoutes,
+    actions: PageActions,
+    properties: (@Composable () -> Unit)?
+) {
+    if (page.deleted) item(key = "deleted") { Deleted(actions::restore) }
+    item(key = "head") { Head(page, state.doing, routes.open, actions) }
+    if (properties != null) item(key = "properties") { properties() }
+    if (page.description.lines.isNotEmpty()) {
+        item(key = "description") {
+            RichText(page.description.lines, Modifier.padding(horizontal = Space.screen, vertical = Space.md))
         }
-        state.failure?.let { failure ->
-            item(key = "failure") {
-                Text(
-                    failure.message(),
-                    style = Tracklet.type.secondary,
-                    color = Tracklet.colors.danger,
-                    modifier = Modifier.padding(Space.screen)
-                )
-            }
+    } else if (page.issue.identifier.isNotEmpty() && !page.deleted) {
+        item(key = "description") {
+            WordButton("Add description…", { actions.open(Overlay.Describe) }, quiet = true)
+        }
+    }
+    item(key = "reactions") {
+        Reactions(
+            page.reactions,
+            onToggle = { actions.react(null, it) },
+            onAdd = { actions.open(Overlay.Reaction(null)) },
+            modifier = Modifier.padding(horizontal = Space.screen, vertical = Space.sm)
+        )
+    }
+    if (page.children.isNotEmpty()) {
+        item(key = "children") {
+            SubIssues(page, directory, routes.open) { actions.open(Overlay.SubIssue()) }
+        }
+    }
+    if (page.relations.isNotEmpty()) {
+        item(key = "relations") {
+            Relations(page, directory, routes.open) { actions.open(Overlay.Relation(it)) }
+        }
+    }
+    if (page.attachments.isNotEmpty() || page.codeLinks.isNotEmpty()) {
+        item(key = "files") { Files(page, actions::openFile) }
+    }
+    if (page.branches.isNotEmpty()) {
+        item(key = "branches") { Branches(page, directory) }
+    }
+    item(key = "activity") {
+        HorizontalDivider(Modifier.padding(top = Space.md), color = Tracklet.colors.borderSubtle)
+        Text(
+            "Activity",
+            style = Tracklet.type.bodyStrong,
+            color = Tracklet.colors.text,
+            modifier = Modifier.padding(Space.screen).semantics { heading() }
+        )
+    }
+    items(feed.size, key = { feed[it].key }) { index ->
+        FeedEntry(feed[index], directory, joined = index < feed.lastIndex, actions)
+    }
+    state.failure?.let { failure ->
+        item(key = "failure") {
+            Text(
+                failure.message(),
+                style = Tracklet.type.secondary,
+                color = Tracklet.colors.danger,
+                modifier = Modifier.padding(Space.screen)
+            )
         }
     }
 }

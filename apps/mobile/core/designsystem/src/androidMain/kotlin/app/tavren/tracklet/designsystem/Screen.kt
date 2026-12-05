@@ -33,6 +33,12 @@ import androidx.compose.ui.unit.dp
 /** The height of a bar the platform shell floats over screens; zero where the system insets it. */
 val LocalFloatingBarHeight = compositionLocalOf { 0.dp }
 
+/**
+ * A window wide enough for an issue's properties to stand in a rail beside its page, as on the
+ * desktop, rather than above its description. False on phones and tablets.
+ */
+val LocalPropertiesRail = compositionLocalOf { false }
+
 /** What a scrolling screen leaves free under its last row, so that no bar hides it. */
 @Composable
 fun bottomClearance(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +

@@ -1,6 +1,7 @@
 package app.tavren.tracklet.feature.issues.page
 
 import androidx.compose.runtime.CompositionLocalProvider
+import app.tavren.tracklet.designsystem.LocalPropertiesRail
 import app.tavren.tracklet.designsystem.LocalWallClock
 import app.tavren.tracklet.designsystem.TrackletTheme
 import app.tavren.tracklet.feature.issues.names
@@ -124,6 +125,16 @@ class IssuePageScreenshotTest : ScreenshotSuite() {
 
     @Test
     fun wholeDark() = capture("page-dark", shown, dark = true, height = 1200)
+
+    // In the detail pane of a window as wide as a desktop's: the properties in a rail beside.
+    @Test
+    fun withPropertiesRail() = screenshot("issue-page-rail", height = 900, width = 1000) {
+        TrackletTheme(dark = false) {
+            CompositionLocalProvider(LocalWallClock provides still, LocalPropertiesRail provides true) {
+                IssuePageContent(shown, IssuePageRoutes({}, {}, {}), NoActions)
+            }
+        }
+    }
 
     /** Two agents on one issue: one with a pull request open, one not pushed yet. */
     @Test
