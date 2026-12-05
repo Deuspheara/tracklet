@@ -1,4 +1,5 @@
-/** One connection of any connector: its standing, what it reads, sync now, connect again, remove. */
+/** One connection of any connector: its standing, what it reads, what it skipped, sync now, connect
+ * again, remove. */
 import { cn } from "cn";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
@@ -7,6 +8,7 @@ import { ConfirmButton } from "@/components/tracklet/form";
 import { Row } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/features/workspace/context";
+import { ago } from "@/lib/dates";
 import { done, useAdminAction } from "../admin-api";
 import { type Connection, standing, summary, type Tone, type Words } from "./github-app-status";
 
@@ -47,12 +49,14 @@ export function ConnectionRow({
 }) {
   const { id: ws } = useWorkspace();
   const [listed, setListed] = useState(false);
+  const [seeSkipped, setSeeSkipped] = useState(false);
   const path = `/workspaces/${ws}/integrations/${encodeURIComponent(shown.provider)}/${connection.id}`;
   const sync = useAdminAction(ws, () => done("POST", `${path}/sync`));
   const disconnect = useAdminAction(ws, () => done("DELETE", path));
   const { label, tone } = standing(connection);
   const failed = sync.error ?? disconnect.error;
   const resources = connection.repositories;
+  const skipped = connection.skipped;
   return (
     <Row>
       <div className="min-w-0 flex-1 basis-64">
@@ -69,6 +73,17 @@ export function ConnectionRow({
           >
             <ChevronRight size={12} className={cn(listed && "rotate-90")} aria-hidden />
             {capital(shown.words.many)}
+          </button>
+        )}
+        {skipped.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={seeSkipped}
+            onClick={() => setSeeSkipped(!seeSkipped)}
+            className="-ml-1 flex items-center gap-1 rounded-md px-1 text-xs text-warn hover:bg-row-hover"
+          >
+            <ChevronRight size={12} className={cn(seeSkipped && "rotate-90")} aria-hidden />
+            {skipped.length === 1 ? "1 skipped" : `${skipped.length} skipped`}
           </button>
         )}
         {connection.problem && <p className="text-xs text-danger">{connection.problem}</p>}
@@ -105,6 +120,20 @@ export function ConnectionRow({
           </Button>
         )}
       />
+      {seeSkipped && skipped.length > 0 && (
+        <ul
+          aria-label={`Skipped by ${connection.account}`}
+          className="flex w-full flex-col border-t border-subtle pt-1"
+        >
+          {skipped.map((item) => (
+            <li key={`${item.at}-${item.what}`} className="px-1 py-1 text-xs">
+              <span className="text-fg-secondary">{item.what}</span>
+              <span className="text-fg-tertiary"> · {ago(item.at)}</span>
+              <p className="text-warn">{item.problem}</p>
+            </li>
+          ))}
+        </ul>
+      )}
       {listed && (
         <ul
           aria-label={`${capital(shown.words.many)} of ${connection.account}`}
