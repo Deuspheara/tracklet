@@ -73,6 +73,11 @@ export const githubApp = z.object({
       changed_at: z.number().nullable(),
       problem: z.string().nullable(),
       repositories: z.array(z.string()),
+      /** What it received but could not apply (an alert that reached no team…), newest first;
+       * the latest few only. */
+      skipped: z
+        .array(z.object({ what: z.string(), problem: z.string(), at: z.number() }))
+        .default([]),
     }),
   ),
   teams: z.array(githubTeam),

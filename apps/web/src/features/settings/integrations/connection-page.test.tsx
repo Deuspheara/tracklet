@@ -142,6 +142,46 @@ describe("ConnectionPage", () => {
     );
   });
 
+  it("shows admins what a connection skipped, and why", async () => {
+    const at = Date.now() - 5 * 60_000;
+    const [first] = status.connections;
+    server({
+      ...status,
+      connections: [
+        {
+          ...first,
+          skipped: [
+            {
+              what: 'alert "High error rate" on project api',
+              problem: "team ENG doesn't take project api",
+              at,
+            },
+            { what: 'alert "Errors" on project web', problem: "no team TRX", at: at - 60_000 },
+          ],
+        },
+      ],
+    });
+    inWorkspace(<ConnectionPage provider="standin" />);
+    const toggle = await screen.findByRole("button", { name: "2 skipped" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("no team TRX")).toBeNull();
+    await userEvent.click(toggle);
+    const list = screen.getByRole("list", { name: "Skipped by Stand-in account" });
+    const items = list.querySelectorAll("li");
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent(
+      'alert "High error rate" on project api · 5min agoteam ENG doesn\'t take project api',
+    );
+    expect(items[1]).toHaveTextContent("no team TRX");
+  });
+
+  it("shows nothing skipped when a connection skipped nothing", async () => {
+    server(status);
+    inWorkspace(<ConnectionPage provider="standin" />);
+    await screen.findByText("Stand-in account");
+    expect(screen.queryByRole("button", { name: /skipped/ })).toBeNull();
+  });
+
   it("lets each team choose its resources", async () => {
     const asked = server(status);
     inWorkspace(<ConnectionPage provider="standin" />);
