@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxDefaults
@@ -27,6 +28,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -35,9 +38,13 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.Avatar
+import app.tavren.tracklet.designsystem.DenseInset
+import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.LocalWallClock
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.RowMarks
 import app.tavren.tracklet.designsystem.RowPointer
 import app.tavren.tracklet.designsystem.Space
@@ -52,6 +59,9 @@ import app.tavren.tracklet.presentation.formatMoment
 
 /** The mark of an unread one. */
 private val Dot = 8.dp
+
+/** A dense row's corners on a tablet. */
+private val DenseShape = RoundedCornerShape(8.dp)
 
 /**
  * Who, what and when, with a dot while it is unread. A swipe from the end deletes it; a long
@@ -102,11 +112,13 @@ private fun Line(
     val colors = Tracklet.colors
     val read = row.notice.read
     val interactions = remember { MutableInteractionSource() }
+    // On a tablet the row is inset and rounded, as the large-screen design draws it.
+    val dense = LocalLook.current == Look.Material
+    val shape = if (dense) DenseShape else RectangleShape
+    val outer = Modifier.fillMaxWidth().background(colors.canvas)
     Row(
-        Modifier
-            .fillMaxWidth()
-            .background(colors.canvas)
-            .rowMarks(marks, interactions)
+        (if (dense) outer.padding(horizontal = DenseInset, vertical = 2.dp).clip(shape) else outer)
+            .rowMarks(marks, interactions, shape)
             .rowPointer(pointer)
             .combinedClickable(
                 interactionSource = interactions,
@@ -125,17 +137,21 @@ private fun Line(
                     }
                 )
             }
-            .heightIn(min = 68.dp)
-            .padding(horizontal = Space.screen, vertical = Space.sm),
-        horizontalArrangement = Arrangement.spacedBy(Space.md),
+            .heightIn(min = if (dense) 0.dp else 68.dp)
+            .padding(
+                horizontal = if (dense) Space.md else Space.screen,
+                vertical = if (dense) 10.dp else Space.sm
+            ),
+        horizontalArrangement = Arrangement.spacedBy(if (dense) 10.dp else Space.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Sender(row)
+        Sender(row, if (dense) 32.dp else 40.dp)
         Column(Modifier.weight(1f)) {
+            val heading = if (dense) Tracklet.type.secondary else Tracklet.type.body
             Row {
                 if (!read) {
                     // Beside the title's first line, however tall the text is.
-                    val line = with(LocalDensity.current) { Tracklet.type.body.lineHeight.toDp() }
+                    val line = with(LocalDensity.current) { heading.lineHeight.toDp() }
                     Box(
                         Modifier
                             .padding(top = (line - Dot) / 2, end = Space.sm)
@@ -145,18 +161,18 @@ private fun Line(
                 }
                 Text(
                     row.heading,
-                    style = Tracklet.type.body.copy(fontWeight = if (read) FontWeight.Normal else FontWeight.Medium),
+                    style = heading.copy(fontWeight = if (read) FontWeight.Normal else FontWeight.Medium),
                     color = if (read) colors.textTertiary else colors.text,
-                    maxLines = listTitleLines(),
+                    maxLines = if (dense) 1 else listTitleLines(),
                     overflow = TextOverflow.Ellipsis
                 )
             }
             Text(
                 "${row.reason} · ${whenSaid(row)}",
-                style = Tracklet.type.secondary,
+                style = if (dense) Tracklet.type.caption else Tracklet.type.secondary,
                 color = colors.textTertiary,
                 // A line more than the title, so that when it happened is not cut off.
-                maxLines = listTitleLines() + 1,
+                maxLines = if (dense) 1 else listTitleLines() + 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -173,18 +189,18 @@ private fun whenSaid(row: NoticeRow): String {
 
 /** The person it came from, badged with the reason; a reminder has no sender. */
 @Composable
-private fun Sender(row: NoticeRow) {
+private fun Sender(row: NoticeRow, size: Dp) {
     val colors = Tracklet.colors
     val kind = row.notice.kind
-    Box(Modifier.size(40.dp)) {
+    Box(Modifier.size(size)) {
         val actor = row.actor
         if (actor == null || kind == NoticeKind.Reminder) {
             Box(
-                Modifier.size(40.dp).background(colors.controlActive, CircleShape),
+                Modifier.size(size).background(colors.controlActive, CircleShape),
                 contentAlignment = Alignment.Center
-            ) { Icon(glyph(kind), null, tint = colors.textSecondary, modifier = Modifier.size(20.dp)) }
+            ) { Icon(glyph(kind), null, tint = colors.textSecondary, modifier = Modifier.size(size / 2)) }
         } else {
-            Avatar(actor, size = 40.dp)
+            Avatar(actor, size = size)
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
