@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE connections SET external_id = $4\n             WHERE id = (SELECT id FROM connections\n                         WHERE workspace_id = $1 AND provider = $2 AND account = $3\n                           AND external_id <> $4\n                         ORDER BY revoked_at IS NULL DESC, created_at DESC LIMIT 1)\n               AND NOT EXISTS (SELECT 1 FROM connections WHERE provider = $2 AND external_id = $4)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6e79835ecca09b0211b4956e19a35141734d165c9cfd899c69de28aa801932fa"
+}

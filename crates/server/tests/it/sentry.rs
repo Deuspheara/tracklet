@@ -380,3 +380,56 @@ async fn sentry_reaches_only_teams_that_took_its_projects(pool: PgPool) {
         .await;
     assert_eq!(s, 404);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn installing_again_keeps_one_connection_per_organisation(pool: PgPool) {
+    let r = rig(pool.clone()).await;
+    let rows = || async {
+        let found: Vec<(Uuid, String, bool)> = sqlx::query_as(
+            "SELECT id, external_id, revoked_at IS NULL FROM connections
+             WHERE provider = 'sentry' AND account = $1",
+        )
+        .bind(ORG)
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+        found
+    };
+    let (first, to) = r.come_back(ORG).await;
+    assert!(to.contains("connected="), "{to}");
+    let found = rows().await;
+    assert_eq!(found.len(), 1, "{found:?}");
+    let id = found[0].0;
+    assert_eq!(found[0], (id, first.clone(), true));
+
+    // Uninstalled in Sentry: the connection shows "Access removed".
+    let d = r.fake.delivery(&first, "installation", "deleted", "0", "");
+    assert_eq!(r.send("/webhooks/connectors/sentry", d).await.0, 202);
+    assert!(matches!(rows().await[..], [(_, _, false)]));
+
+    // Installed again, twice: still one connection, the same one, on the newest installation.
+    let mut latest = first.clone();
+    for _ in 0..2 {
+        let (again, to) = r.come_back(ORG).await;
+        assert!(to.contains("connected="), "{to}");
+        assert_ne!(again, latest);
+        assert_eq!(rows().await, vec![(id, again.clone(), true)]);
+        latest = again;
+    }
+    let (_, page) = r.as_owner(Method::GET, "/integrations/sentry", None).await;
+    let listed = page["connections"].as_array().unwrap();
+    assert_eq!(listed.len(), 1, "{page}");
+    assert_eq!(listed[0]["id"], json!(id));
+    // Its kept tokens are the newest installation's, one pair.
+    let held: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM connector_tokens WHERE connection_id = $1")
+            .bind(id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(held, 1);
+    // Deliveries of the old installation no longer reach it.
+    let d = r.fake.delivery(&first, "installation", "deleted", "0", "");
+    r.send("/webhooks/connectors/sentry", d).await;
+    assert_eq!(rows().await, vec![(id, latest, true)]);
+}
