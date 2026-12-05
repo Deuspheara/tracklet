@@ -992,7 +992,7 @@ async fn me(State(st): State<AppState>, a: Authed) -> ApiResult<Json<J>> {
     let workspaces = sqlx::query!(
         r#"SELECT w.workspace_id AS "id!", w.slug AS "slug!", w.name AS "name!"
            FROM workspaces_index w JOIN workspace_members m ON m.workspace_id = w.workspace_id
-           WHERE m.account_id = $1 AND ($2::uuid IS NULL OR w.workspace_id = $2)
+           WHERE m.account_id = $1 AND w.deleting_at IS NULL AND ($2::uuid IS NULL OR w.workspace_id = $2)
            ORDER BY w.name"#,
         a.account_id,
         a.workspace_lock

@@ -309,6 +309,11 @@ impl ReadCache {
         metrics::gauge!("tracklet_read_cache_workspaces").set(workspaces as f64);
     }
 
+    /// Drop what is held of `ws`: it is being deleted (`erase_workspace`).
+    pub fn forget(&self, ws: Uuid) {
+        self.spaces.lock().remove(&ws);
+    }
+
     /// The workspace as it was last read, however long ago; `None` when it is not in memory.
     pub fn held(&self, ws: Uuid) -> Option<Arc<Snapshot>> {
         self.spaces.lock().get(&ws)?.held()

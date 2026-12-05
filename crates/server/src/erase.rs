@@ -11,8 +11,8 @@
 //!
 //! Reached by the person themself, from the apps' settings after a mailed code (`web::account`,
 //! TRK-172), and by the operator (`--erase-account`). A workspace whose only member they are
-//! would go with them (`Space::alone`); until workspaces can be deleted (TRK-195) such an account
-//! is refused like an only owner's.
+//! goes first, with them (`Space::alone`, `erase_workspace`, TRK-195); `erase` itself refuses
+//! while one is left.
 //! Owns: `plan`, `erase`, `Plan`, `DELETED_NAME`. Depends on: the engine (rows), `auth`.
 use crate::state::AppState;
 use model::*;
@@ -49,12 +49,15 @@ pub struct Space {
     pub only_owner: bool,
     /// The other people (agents do not count) who are members.
     pub others: i64,
+    /// Its deletion was started and did not finish: it goes with them, whoever else is left.
+    pub deleting: bool,
 }
 
 impl Space {
-    /// Its only owner and its only member: nobody could take it over.
+    /// Its only owner and its only member, so nobody could take it over; or already being
+    /// deleted. It goes with them.
     pub fn alone(&self) -> bool {
-        self.only_owner && self.others == 0
+        self.deleting || (self.only_owner && self.others == 0)
     }
 }
 
@@ -65,11 +68,11 @@ pub struct Plan {
 }
 
 impl Plan {
-    /// The workspaces that need another owner first.
+    /// The workspaces that need another owner, or to be deleted, first.
     pub fn blocked_by(&self) -> Vec<&str> {
         self.spaces
             .iter()
-            .filter(|s| s.only_owner)
+            .filter(|s| s.only_owner || s.deleting)
             .map(|s| s.slug.as_str())
             .collect()
     }
@@ -86,6 +89,7 @@ pub async fn plan(st: &AppState, account: Uuid) -> anyhow::Result<Plan> {
     .ok_or_else(|| anyhow::anyhow!("no such person's account"))?;
     let memberships = sqlx::query!(
         r#"SELECT w.workspace_id AS "id!", w.slug AS "slug!", w.name AS "name!",
+                  w.deleting_at IS NOT NULL AS "deleting!",
                   (SELECT count(*) FROM workspace_members o JOIN accounts a ON a.id = o.account_id
                    WHERE o.workspace_id = w.workspace_id AND a.kind = 0 AND a.id <> $1) AS "others!"
            FROM workspaces_index w
@@ -129,6 +133,7 @@ pub async fn plan(st: &AppState, account: Uuid) -> anyhow::Result<Plan> {
             slug: found.slug,
             name: found.name,
             others: found.others,
+            deleting: found.deleting,
             personal: personal.len(),
             rows: personal.iter().copied().chain(memberships).collect(),
             named: all
@@ -150,7 +155,7 @@ pub async fn erase(st: &AppState, plan: &Plan) -> anyhow::Result<()> {
     let blocked = plan.blocked_by();
     anyhow::ensure!(
         blocked.is_empty(),
-        "the only owner of {}: give it another owner first",
+        "the only owner of {}: give it another owner, or delete it, first",
         blocked.join(", ")
     );
     let account = plan.account;
