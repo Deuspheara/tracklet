@@ -118,7 +118,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `main.rs` (129) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
 - `tests.rs` (404) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
-- `app/mod.rs` (217) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
+- `app/mod.rs` (221) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
 - `app/actions/agent.rs` (277) - "Start an agent on this issue": which tool, in which folder, with what it is told.
 - `app/actions/comments.rs` (231) - Comments: submit the composer, reply threads, edit and delete own comments, fold threads.
 - `app/actions/copy.rs` (124) - Copy helpers for issues: identifier, URL, git branch name (configurable pattern), title.
@@ -126,7 +126,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/cycle_extras.rs` (220) - More about cycles: starting one early, its description, the capacity expected from the last
 - `app/actions/cycles.rs` (14) - Cycles: manual "roll over" command (palette) on top of the automation job.
 - `app/actions/dashboards.rs` (141) - Dashboard mutations: make, rename, delete, and the charts of one.
-- `app/actions/data_sync.rs` (517) - Data sync: react to pool changes, rebuild the live query, flat list items and inbox.
+- `app/actions/data_sync.rs` (519) - Data sync: react to pool changes, rebuild the live query, flat list items and inbox.
 - `app/actions/detail.rs` (236) - Issue detail pane: open/close, title flush, sync from pool.
 - `app/actions/document_comments.rs` (141) - Comments on a passage of the open document: quoting the selection, replying, resolving.
 - `app/actions/documents.rs` (446) - Documents: creating (blank or from a template), opening and keeping the open one in step,
@@ -160,7 +160,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/rich.rs` (232) - Rich-text editing for detail description and comment composer, mentions and remote cursors.
 - `app/actions/rich_images.rs` (72) - Files given to an editor (pasted, dropped or chosen): they are attached to the open issue,
 - `app/actions/shell.rs` (275) - Shell state: sidebar collapse/resize, sections, workspace switching, window-state persistence.
-- `app/actions/subscribe.rs` (131) - Subscriptions: explicit subscribe / unsubscribe on top of the implicit set (creator, assignee, notified).
+- `app/actions/subscribe.rs` (358) - Subscriptions: follow or mute an issue, on top of the implicit set (creator, assignee, notified).
 - `app/actions/switcher.rs` (217) - Switching between siblings: the "go to" dropdown (project, initiative, cycle, saved view) of
 - `app/actions/tabs.rs` (122) - Opening, switching, closing and pinning tabs, and bringing the pinned ones back.
 - `app/actions/team_display.rs` (119) - A team's default display options: its list and board open with them for whoever has not
@@ -439,7 +439,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/my_issues/activity.rs` (198) - My issues Activity tab: timeline of `IssueHistory` changes and comments on my issues.
 - `screens/my_issues/mod.rs` (87) - My issues: tabs Assigned / Created / Subscribed / Activity over the shared issue list.
 - `screens/my_issues/state.rs` (42) - My issues state: the selected tab and its helpers.
-- `screens/my_issues/tabs.rs` (51) - My issues tab switching, tab pills and subscription query.
+- `screens/my_issues/tabs.rs` (52) - My issues tab switching, tab pills and subscription query.
 - `screens/palette/input.rs` (56) - Palette input header: the context pill showing what the palette acts on.
 - `screens/palette/mod.rs` (184) - Command palette overlay (Cmd+K): input, grouped rows, footer.
 - `screens/palette/pages.rs` (90) - Onboarding page wrapping the real palette panel ("Meet the command menu").

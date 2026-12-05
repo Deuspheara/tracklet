@@ -58,6 +58,8 @@ impl Tracklet {
             (ch, dirty)
         });
         self.notify_arrivals(&changes, cx);
+        // Once, as soon as a full sync has come in: an older build's local choices move over.
+        self.move_local_subscriptions(cx);
         for t in self.sync.drain_toasts() {
             self.toasts.push((t, Instant::now()));
         }
