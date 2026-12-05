@@ -180,6 +180,12 @@ pub struct Config {
     /// `OAUTH_DYNAMIC_REGISTRATION` (on unless `0` or `false`): AI assistants may register
     /// themselves as OAuth clients (RFC 7591).
     pub oauth_dynamic_registration: bool,
+    /// `LINK_PREVIEWS` (on unless `0` or `false`): previews of links to the allow-listed providers
+    /// (`previews`), which the server then asks about those links.
+    pub link_previews: bool,
+    /// Tests only, never from the environment: one endpoint that stands in for every preview
+    /// provider and serves their thumbnails, on any address.
+    pub link_preview_endpoint: Option<String>,
     /// Fetch Client ID Metadata Documents from private addresses. Tests only: never read from
     /// the environment.
     pub oauth_fetch_private: bool,
@@ -762,6 +768,8 @@ impl Config {
             oauth_dynamic_registration: !var("OAUTH_DYNAMIC_REGISTRATION")
                 .is_some_and(|v| v == "0" || v == "false"),
             oauth_fetch_private: false,
+            link_previews: !var("LINK_PREVIEWS").is_some_and(|v| v == "0" || v == "false"),
+            link_preview_endpoint: None,
             apple_apps: list(var("APPLE_APP_IDS")),
             android_apps: android_apps(&list(var("ANDROID_APP_CERTS"))),
         }
