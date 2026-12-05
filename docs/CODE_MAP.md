@@ -938,7 +938,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Shell/GlassSidebar.swift` (258) - The iPad's sidebar, as in the TRK-228 prototype (style v2): a glass panel floating 8 pt from
 - `iosApp/Tracklet/Shell/MainTabs.swift` (225) - The system tab bar: three places, the switcher, and search on its own.
 - `iosApp/Tracklet/Shell/Messages.swift` (75) - What is said over whatever screen is shown: that the server would not take a change, which has
-- `iosApp/Tracklet/Shell/Router.swift` (235) - The places of the tab bar.
+- `iosApp/Tracklet/Shell/Router.swift` (247) - The places of the tab bar.
 - `iosApp/Tracklet/Shell/Switcher.swift` (81) - A place the switcher's menu leads to.
 - `iosApp/Tracklet/Shell/WideShell.swift` (427) - The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
 - `iosApp/UITests/AccessibilityAudit.swift` (213) - Apple's accessibility audit over the screens people use, at the usual text size and at the
