@@ -333,7 +333,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - name: the database, in the background
-        run: nohup docker compose up -d postgres >"$RUNNER_TEMP/postgres.log" 2>&1 &
+        run: |
+          nohup sh -c "docker compose up -d --wait postgres && touch '$RUNNER_TEMP/postgres'" >"$RUNNER_TEMP/postgres.log" 2>&1 &
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
@@ -359,7 +360,10 @@ jobs:
         env:
           TRACKLET_SERVER_BIN: target/debug/server
         run: |
-          docker compose up -d --wait postgres
+          until [ -e "$RUNNER_TEMP/postgres" ]; do
+            pgrep -f "docker compose up" >/dev/null || [ -e "$RUNNER_TEMP/postgres" ] || { cat "$RUNNER_TEMP/postgres.log"; exit 1; }
+            sleep 1
+          done
           scripts/connectors_test.sh zapier n8n
       - name: Make, the app as data
         working-directory: apps/automations/make
