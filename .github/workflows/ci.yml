@@ -243,11 +243,18 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # Three parts side by side, each with its own server and database: inside a part the tests
-    # still run one at a time on one database.
+    # still run one at a time on one database. The slowest files have parts of their own (about
+    # 2, 3 and 3 minutes of tests); the last part takes every other file, new ones included.
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        include:
+          - part: accessibility
+            files: e2e/accessibility.spec.ts
+          - part: budgets and freshness
+            files: e2e/budgets.spec.ts e2e/freshness.spec.ts
+          - part: the rest
+            skip: "**/accessibility.spec.ts,**/budgets.spec.ts,**/freshness.spec.ts"
     env:
       TRACKLET_E2E_SERVER: ${{ github.workspace }}/target/debug/server
       TRACKLET_E2E_SEED: ${{ github.workspace }}/target/debug/seed
@@ -266,17 +273,21 @@ jobs:
           name: server-build
           path: target/debug
       - run: chmod +x target/debug/server target/debug/seed
-      - name: browser tests against a real server, part ${{ matrix.shard }} of 3
+      - name: browser tests against a real server, ${{ matrix.part }}
         working-directory: apps/web
+        env:
+          FILES: ${{ matrix.files }}
+          TRACKLET_E2E_SKIP: ${{ matrix.skip }}
         run: |
           bun install --frozen-lockfile
           bunx playwright install --with-deps chromium
           bun run e2e:seed
-          bun run e2e --shard=${{ matrix.shard }}/3
+          # shellcheck disable=SC2086 # FILES is a list of paths
+          bun run e2e $FILES
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-results-${{ matrix.shard }}
+          name: playwright-results-${{ strategy.job-index }}
           path: apps/web/test-results
           retention-days: 3
 
