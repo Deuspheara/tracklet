@@ -290,12 +290,15 @@ struct Panes<Root: View>: View {
         .environment(\.pane, .single)
     }
 
+    /// The list at the desktop's inbox width, and the detail filling the rest. Two stacks side by
+    /// side rather than a `NavigationSplitView`: inside the sidebar's own split view, its list
+    /// column did not keep its width.
     private var split: some View {
-        NavigationSplitView {
-            list
+        HStack(spacing: 0) {
+            NavigationStack { list }
+                .frame(width: LayoutTokens.listWidth)
                 .environment(\.pane, .list)
-                .navigationSplitViewColumnWidth(min: 320, ideal: LayoutTokens.listWidth, max: LayoutTokens.listWidth)
-        } detail: {
+            Divider().ignoresSafeArea()
             NavigationStack(path: router.overDetail(of: spot)) {
                 Group {
                     if let page = router.detail(of: spot) {
@@ -308,7 +311,6 @@ struct Panes<Root: View>: View {
             }
             .environment(\.pane, .detail)
         }
-        .navigationSplitViewStyle(.balanced)
     }
 
     /// The place's own list, or the one opened from it (a view chosen among the views).

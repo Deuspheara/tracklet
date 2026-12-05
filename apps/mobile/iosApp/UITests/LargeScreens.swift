@@ -34,16 +34,18 @@ final class LargeScreens: XCTestCase {
         try shot("2-issue")
         if pad {
             // A favorite, for the sidebar's Favorites.
-            app.buttons["More options"].firstMatch.tap()
+            // The issue's menu, the last of the two: the list has its own.
+            let menus = app.buttons.matching(identifier: "More options")
+            menus.element(boundBy: max(menus.count - 1, 0)).tap()
             let star = app.buttons["Favorite"].firstMatch
             if star.waitForExistence(timeout: 5) { star.tap() } else { app.tap() }
             settle()
             try shot("2-issue-favorite")
             // Without the sidebar the issue has room for its properties rail.
-            if tapIfThere(["Hide Sidebar", "Hide sidebar", "ToggleSidebar"]) {
+            if toggleSidebar() {
                 settle()
                 try shot("3-issue-rail")
-                _ = tapIfThere(["Show Sidebar", "Show sidebar", "ToggleSidebar"])
+                _ = toggleSidebar()
                 settle()
             }
         } else {
@@ -54,14 +56,15 @@ final class LargeScreens: XCTestCase {
         settle()
         try shot("4-inbox")
         if pad {
-            let first = app.cells.firstMatch
+            // A notification about an issue (the sidebar's rows are cells too).
+            let first = row("BTQ-2")
             if first.waitForExistence(timeout: 10) {
                 first.tap()
                 settle()
                 try shot("5-inbox-notice")
             }
             place("Projects")
-            let project = app.buttons["Paiement en un clic"].firstMatch
+            let project = row("Paiement en un clic")
             if project.waitForExistence(timeout: 15) {
                 project.tap()
                 settle()
@@ -101,7 +104,7 @@ final class LargeScreens: XCTestCase {
         for candidate in [app.tabBars.buttons[name], app.cells[name], app.buttons[name]] where candidate.exists {
             return candidate.firstMatch
         }
-        return app.buttons[name].firstMatch
+        return app.descendants(matching: .any)[name].firstMatch
     }
 
     private func place(_ name: String) {
@@ -126,15 +129,12 @@ final class LargeScreens: XCTestCase {
         settle()
     }
 
-    private func tapIfThere(_ names: [String]) -> Bool {
-        for name in names {
-            let button = app.buttons[name].firstMatch
-            if button.exists {
-                button.tap()
-                return true
-            }
-        }
-        return false
+    /// The system's button that shows or hides the sidebar.
+    private func toggleSidebar() -> Bool {
+        let button = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).firstMatch
+        guard button.exists else { return false }
+        button.tap()
+        return true
     }
 
     private func settle() {
