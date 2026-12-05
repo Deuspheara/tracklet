@@ -770,6 +770,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · IssueRows.kt` (123) - Issues in a list, as every list of the app shows them.
 - `core:designsystem · androidMain · Keyboard.kt` (19) - What the system may offer to fill a field with.
 - `core:designsystem · androidMain · Loading.kt` (77) - Something is on its way: Material's expressive indicator, whose shape turns into others. A
+- `core:designsystem · androidMain · Look.kt` (55) - Whose look the controls round the pages take.
 - `core:designsystem · androidMain · MarkupEditing.kt` (22) - What the editor does to the words being typed, in a Compose field.
 - `core:designsystem · androidMain · MarkupEditor.kt` (120) - How many people are formatKinds for a name being typed.
 - `core:designsystem · androidMain · OnBack.kt` (55) - The system's way back (the gesture, or Android's button), and what moves with it.
@@ -940,10 +941,11 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/UITests/Measurements.swift` (66) - Start time, and paging through a long list. Run against an optimised build
 - `iosApp/UITests/StoreShots.swift` (155) - The raw pictures of the App Store listing (`apps/mobile/store/listing.md`, "Screenshots"):
 - `shared · androidMain · Bar.kt` (118) - The phone's way between places: a floating bar at the foot of the screen.
-- `shared · androidMain · Frame.kt` (292) - The frame of a wide window: a rail of places from 600 points, the desktop app's sidebar from
+- `shared · androidMain · Frame.kt` (318) - The frame of a wide window: a rail of places from 600 points, the desktop app's sidebar from
+- `shared · androidMain · MaterialFrame.kt` (328) - A tablet's frame in Material 3 Expressive, as the validated prototype draws it (TRK-228, style
 - `shared · androidMain · Root.kt` (53) - Sign-in until someone is signed in, then the platform's shell around the tabs.
 - `shared · androidMain · Routes.kt` (139) - Where each tab is: its first screen and the pages open over it.
-- `shared · androidMain · Sidebar.kt` (360) - The desktop app's sidebar on a window 1200 points wide or more (`shell/sidebar.rs`): the
+- `shared · androidMain · Sidebar.kt` (363) - The desktop app's sidebar on a window 1200 points wide or more (`shell/sidebar.rs`): the
 - `shared · androidMain · Surroundings.kt` (28) - What every screen of the app needs around it: where the pictures and drawings of texts come from.
 - `shared · androidMain · Switcher.kt` (142) - The glyph of a tab, for a bar the platform draws with these.
 - `shared · androidMain · Tabs.kt` (264) - The screens of a tab's stack, each keeping its state while it is not shown.

@@ -40,6 +40,7 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldLayout
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,6 +69,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.data.BrowseRepository
 import app.tavren.tracklet.data.DirectoryRepository
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.colorOf
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
@@ -90,12 +93,21 @@ import org.koin.compose.koinInject
 fun currentPaneLayout(): PaneLayout {
     // The size classes begin where the layout's breakpoints do, so their lower bound is enough.
     val width = currentWindowAdaptiveInfoV2().windowSizeClass.minWidthDp
+    return paneLayout(width.toFloat(), currentFormFactor())
+}
+
+/** A laptop (a Googlebook, a desktop window) or a device held in the hand. */
+@Composable
+fun currentFormFactor(): FormFactor {
     val context = LocalContext.current
-    val form = remember(context) {
+    return remember(context) {
         if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_PC)) FormFactor.Laptop else FormFactor.Touch
     }
-    return paneLayout(width.toFloat(), form)
 }
+
+/** The look of a wide window's frame: a laptop keeps the desktop app's, a tablet takes Material's. */
+@Composable
+fun currentLook(): Look = if (currentFormFactor() == FormFactor.Laptop) Look.Desktop else Look.Material
 
 /**
  * Whether `tab` shows its list beside the issue open from it: on a tablet from 840 points; on a
@@ -154,34 +166,47 @@ class FrameActions(
     val onSwitch: () -> Unit = {}
 )
 
-/** `navigation` beside `content`, the page, drawn as a card on the window. */
+/**
+ * `navigation` beside `content`, the page, drawn as a card on the window, both in `look`'s look:
+ * a tablet's card is rounder and sits closer under the status bar.
+ */
 @Composable
-fun WideFrame(navigation: Navigation, side: @Composable () -> Unit, content: @Composable () -> Unit) {
+fun WideFrame(
+    navigation: Navigation,
+    side: @Composable () -> Unit,
+    look: Look = currentLook(),
+    content: @Composable () -> Unit
+) {
     val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val material = look == Look.Material
     Box(Modifier.fillMaxSize().background(Tracklet.colors.window).windowInsetsPadding(insets)) {
-        NavigationSuiteScaffoldLayout(
-            navigationSuite = side,
-            navigationSuiteType = if (navigation == Navigation.Sidebar) {
-                NavigationSuiteType.NavigationDrawer
-            } else {
-                NavigationSuiteType.WideNavigationRailCollapsed
+        CompositionLocalProvider(LocalLook provides look) {
+            NavigationSuiteScaffoldLayout(
+                navigationSuite = side,
+                navigationSuiteType = if (navigation == Navigation.Sidebar) {
+                    NavigationSuiteType.NavigationDrawer
+                } else {
+                    NavigationSuiteType.WideNavigationRailCollapsed
+                }
+            ) {
+                val shape = RoundedCornerShape(if (material) MaterialCardRadius else CardRadius)
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(top = if (material) MaterialCardTop else CardGap, end = CardGap, bottom = CardGap)
+                        .clip(shape)
+                        .border(1.dp, Tracklet.colors.borderPanel, shape)
+                        .background(Tracklet.colors.canvas)
+                ) { content() }
             }
-        ) {
-            val shape = RoundedCornerShape(CardRadius)
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(top = CardGap, end = CardGap, bottom = CardGap)
-                    .clip(shape)
-                    .border(1.dp, Tracklet.colors.borderPanel, shape)
-                    .background(Tracklet.colors.canvas)
-            ) { content() }
         }
     }
 }
 
 private val CardGap = 8.dp
 private val CardRadius = 12.dp
+private val MaterialCardRadius = 24.dp
+private val MaterialCardTop = 4.dp
 
 // The rail: a column of places, each its glyph over its name.
 private val RailWidth = 80.dp
@@ -190,6 +215,7 @@ private val RailPill = 32.dp
 /** The rail, from 600 to 1199 points: every place, the new issue above and the switcher below. */
 @Composable
 fun NavRail(places: List<AppTab>, here: Here, unread: Int, actions: FrameActions) {
+    if (LocalLook.current == Look.Material) return MaterialRail(places, here, unread, actions)
     val colors = Tracklet.colors
     Column(
         Modifier.width(RailWidth).fillMaxHeight().background(colors.window).padding(vertical = 12.dp),
