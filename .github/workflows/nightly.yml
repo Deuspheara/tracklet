@@ -1,7 +1,7 @@
 # What left the pull-request checks to keep them fast (TRK-212), every night on main: slow or
-# time-dependent tests, and the ones that need a Mac. A failure opens a bug (one issue, labelled
-# `nightly`, commented on again while it stays open). A change to this file runs it on its pull
-# request, without the bug.
+# time-dependent tests, the long sync simulation, and the ones that need a Mac. A failure opens a
+# bug (one issue, labelled `nightly`, commented on again while it stays open). A change to this
+# file runs it on its pull request, without the bug.
 name: nightly
 on:
   schedule:
@@ -65,8 +65,26 @@ jobs:
       - name: the Mac app's crash reports
         run: cargo test -p desktop --test crash_reports
 
+  # 1,000 seeds of the sync simulation with the release build (pull requests run ten; the weekly
+  # workflow 10,000).
+  simulation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      # The weekly simulation's cache.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: simulation
+          save-if: false
+      - run: cargo run --release -p sim -- --seeds 1000
+
   bug:
-    needs: [desktop-timed, desktop-mac]
+    needs: [desktop-timed, desktop-mac, simulation]
     if: failure() && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5

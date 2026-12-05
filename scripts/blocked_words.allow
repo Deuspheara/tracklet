@@ -2,7 +2,7 @@
 # and files where a listed word has its everyday mathematical meaning.
 crates/server/src/import/linear.rs
 crates/server/src/web/issues/import.rs
-crates/server/tests/import.rs
+crates/server/tests/it/import.rs
 crates/desktop/src/data/csv_import
 crates/desktop/src/screens/import/mod.rs
 crates/desktop/src/screens/settings/workspace.rs
