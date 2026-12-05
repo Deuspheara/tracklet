@@ -105,6 +105,8 @@ pub async fn rig_with(pool: PgPool, floor_secs: u64, issues: usize, model: Optio
         ("TEMPORAL_NAMESPACE", "tracklet".into()),
         ("TEMPORAL_TASK_QUEUE", queue.clone()),
         ("SYNC_FLOOR_SECS", floor_secs.to_string()),
+        // A killed worker's activity goes to the next one in seconds, not after 30.
+        ("ACTIVITY_HEARTBEAT_SECS", "3".into()),
         ("GITHUB_APP_ID", settings.app_id),
         ("GITHUB_APP_SLUG", settings.slug),
         ("GITHUB_APP_PRIVATE_KEY", key),

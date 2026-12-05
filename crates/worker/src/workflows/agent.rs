@@ -29,7 +29,7 @@ fn options() -> ActivityOptions {
         schedule_to_close: Duration::from_secs(30 * 60),
         start_to_close: Duration::from_secs(10 * 60),
     })
-    .heartbeat_timeout(Duration::from_secs(30))
+    .heartbeat_timeout(super::heartbeat_timeout())
     .retry_policy(
         RetryPolicy::builder()
             .initial_interval(Duration::from_secs(1))

@@ -148,11 +148,12 @@ async fn a_lost_delivery_is_found_and_marks_the_webhooks_failing(pool: PgPool) {
     assert!((13 * 60_000..=17 * 60_000).contains(&wait), "{wait} ms");
 }
 
+// The timer's cases, each on a rig of its own so they run side by side. Every wait is capped at
+// five seconds (the shortest floor).
 #[sqlx::test(migrations = "../../migrations")]
-async fn the_timer_reconciles_and_survives_limits_failures_and_revocation(pool: PgPool) {
-    // Every wait is capped at five seconds.
-    let rig = rig(pool, 5, 5).await;
-    let installation = rig.connect().await;
+async fn the_timer_reconciles_and_survives_limits_and_failures(pool: PgPool) {
+    let rig = rig(pool, 5, 3).await;
+    rig.connect().await;
     rig.synced().await;
 
     // Nobody says anything: the timer finds it.
@@ -166,6 +167,13 @@ async fn the_timer_reconciles_and_survives_limits_failures_and_revocation(pool: 
     rig.fake.fail(2);
     rig.fake.put_pull(REPO, Pull::open(3, "ENG-3", "c"));
     eventually!("after server errors", rig.links(3).await == [GIT_OPEN]);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_timer_reads_nothing_while_suspended(pool: PgPool) {
+    let rig = rig(pool, 5, 1).await;
+    let installation = rig.connect().await;
+    rig.synced().await;
 
     // Suspended: nothing is read until it is back.
     rig.fake.suspend(installation, true);
@@ -180,9 +188,10 @@ async fn the_timer_reconciles_and_survives_limits_failures_and_revocation(pool: 
     // Let the workflow hear of it before the next change.
     tokio::time::sleep(Duration::from_secs(1)).await;
     rig.fake.forget_calls();
-    rig.fake.put_pull(REPO, Pull::open(4, "ENG-4", "d"));
+    rig.fake.put_pull(REPO, Pull::open(1, "ENG-1", "d"));
+    // Longer than the floor: the timer would have read it by now.
     tokio::time::sleep(Duration::from_secs(7)).await;
-    assert_eq!(rig.links(4).await, [] as [i64; 0]);
+    assert_eq!(rig.links(1).await, [] as [i64; 0]);
     assert_eq!(
         rig.fake.calls(),
         [] as [String; 0],
@@ -194,9 +203,14 @@ async fn the_timer_reconciles_and_survives_limits_failures_and_revocation(pool: 
         .deliver(&rig.fake.installation_delivery(installation, "unsuspend"))
         .await;
     assert_eq!(s, 202);
-    eventually!("read again once back", rig.links(4).await == [GIT_OPEN]);
+    eventually!("read again once back", rig.links(1).await == [GIT_OPEN]);
+}
 
-    // Withdrawn without a word: found out by asking.
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_timer_finds_an_app_withdrawn_without_a_word(pool: PgPool) {
+    let rig = rig(pool, 5, 0).await;
+    let installation = rig.connect().await;
+    rig.synced().await;
     rig.fake.uninstall(installation);
     eventually!("found revoked", rig.connection().await["revoked"] == true);
 }
@@ -264,7 +278,7 @@ async fn a_killed_worker_loses_nothing_and_links_once(pool: PgPool) {
         "killed midway, at {at_kill}"
     );
     rig.start_worker();
-    // The dead worker's activity is given up after its heartbeat timeout (30 s) and run again.
+    // The dead worker's activity is given up after its heartbeat timeout (3 s here) and run again.
     eventually!(
         "every pull request is linked",
         count(&rig).await == MANY as i64,
