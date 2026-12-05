@@ -1,5 +1,6 @@
 package app.tavren.tracklet.shared
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import app.tavren.tracklet.data.LinkInbox
@@ -78,6 +79,17 @@ class NavigationTest : ScreenshotSuite() {
     fun theRailHasEveryPlaceAndThePinnedProjectOnlyOncePinned() {
         assertEquals(AppTab.entries - AppTab.Pinned, railTabs(pinned = false))
         assertEquals(AppTab.entries, railTabs(pinned = true))
+    }
+
+    @Test
+    fun aTeamsInitialIsKeptOffTheWindowsShade() {
+        val blue = "#5e6ad2"
+        assertTrue(
+            teamInk(blue, "Engineering", dark = true).luminance() >
+                teamInk(blue, "Engineering", dark = false).luminance()
+        )
+        // Without a colour of its own, the name gives one, the same each time.
+        assertEquals(teamInk(null, "Operations", dark = false), teamInk(null, "Operations", dark = false))
     }
 
     @Test

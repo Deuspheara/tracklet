@@ -70,8 +70,10 @@ class ShellScreenshotTest : ScreenshotSuite() {
         ),
         teams = listOf(
             Team("t1", "ENG", "Engineering", emptyList(), emptyList(), color = "#5e6ad2"),
-            Team("t2", "DES", "Design", emptyList(), emptyList(), color = "#e5484d")
-        )
+            Team("t2", "DES", "Design", emptyList(), emptyList(), color = "#e5484d"),
+            Team("t3", "OPS", "Operations", emptyList(), emptyList())
+        ),
+        projectColors = mapOf("p1" to "#26b5ce")
     )
 
     private fun wide(name: String, width: Int, height: Int, here: Here = Here(AppTab.MyIssues), dark: Boolean = false) =

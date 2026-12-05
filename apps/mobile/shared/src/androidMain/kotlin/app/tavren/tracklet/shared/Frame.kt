@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -57,6 +58,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -74,6 +76,7 @@ import app.tavren.tracklet.presentation.generated.LayoutTokens
 import app.tavren.tracklet.presentation.layout.FormFactor
 import app.tavren.tracklet.presentation.layout.Navigation
 import app.tavren.tracklet.presentation.layout.paneLayout
+import kotlin.math.abs
 import org.koin.compose.koinInject
 
 /** How the window's width has the places shown: a bar, a rail or a sidebar. */
@@ -107,7 +110,9 @@ data class SidebarFacts(
     val unread: Int = 0,
     val favorites: List<Favorite> = emptyList(),
     /** The teams the person is in. */
-    val teams: List<Team> = emptyList()
+    val teams: List<Team> = emptyList(),
+    /** Each project's colour, `#rrggbb`, which tints its favorite. */
+    val projectColors: Map<String, String> = emptyMap()
 )
 
 /** The sidebar's facts, as the phone knows them. */
@@ -119,7 +124,8 @@ fun sidebarFacts(): SidebarFacts {
     val favorites by browse.favorites.collectAsStateWithLifecycle(emptyList())
     val unread = unreadNotices()
     val mine = names?.let { found -> found.teams.filter { found.myId in it.memberIds } }.orEmpty()
-    return SidebarFacts(names?.workspaceName.orEmpty(), unread, favorites, mine)
+    val tints = names?.projects?.associate { it.id to it.color }.orEmpty()
+    return SidebarFacts(names?.workspaceName.orEmpty(), unread, favorites, mine, tints)
 }
 
 /** What the rail and the sidebar do. */
@@ -241,7 +247,7 @@ private fun RailItem(tab: AppTab, selected: Boolean, marked: Boolean, name: Stri
 }
 
 @Composable
-private fun NewIssueButton(
+internal fun NewIssueButton(
     onClick: () -> Unit,
     modifier: Modifier,
     shape: RoundedCornerShape,
@@ -267,223 +273,4 @@ private fun NewIssueButton(
             modifier = Modifier.size(glyph)
         )
     }
-}
-
-// The sidebar, in the desktop app's measures where a finger allows them (`shell/sidebar.rs`).
-private val SideMargin = 10.dp
-private val RowHeight = 44.dp
-private val RowRadius = 8.dp
-
-/** The desktop app's sidebar, from 1200 points: header, inbox, my issues, then its sections. */
-@Composable
-fun Sidebar(facts: SidebarFacts, here: Here, actions: FrameActions) {
-    val colors = Tracklet.colors
-    Column(
-        Modifier
-            .width(LayoutTokens.SIDEBAR_WIDTH.dp)
-            .fillMaxHeight()
-            .background(colors.window)
-            .padding(bottom = 8.dp)
-    ) {
-        SidebarHeader(facts.workspace, searching = here.tab == AppTab.Search, actions)
-        Column(Modifier.selectableGroup()) {
-            PlaceRow(AppTab.Inbox, here, actions, count = facts.unread)
-            PlaceRow(AppTab.MyIssues, here, actions)
-        }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).selectableGroup()) {
-            Section("Workspace") {
-                PlaceRow(AppTab.Projects, here, actions)
-                PlaceRow(AppTab.Views, here, actions)
-            }
-            if (facts.favorites.isNotEmpty()) {
-                Section("Favorites") {
-                    facts.favorites.forEach { favorite ->
-                        SideRow(
-                            favorite.name,
-                            glyphOf(favorite.kind),
-                            selected = here.tab == AppTab.Favorites && here.showing(favorite)
-                        ) { actions.onFavorite(favorite) }
-                    }
-                }
-            }
-            if (facts.teams.isNotEmpty()) {
-                Section("Your teams") {
-                    facts.teams.forEach { team ->
-                        SideRow(
-                            team.name,
-                            TrackletIcons.Teams,
-                            selected = here.tab == AppTab.Teams && here.kind == FavoriteKind.Team && here.id == team.id,
-                            tint = team.color?.let(::colorOf)
-                        ) { actions.onTeam(team) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SidebarHeader(workspace: String, searching: Boolean, actions: FrameActions) {
-    val colors = Tracklet.colors
-    Row(
-        Modifier.fillMaxWidth().height(56.dp).padding(start = SideMargin - 2.dp, end = SideMargin),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // The workspace's name opens the switcher, as on the desktop.
-        Row(
-            Modifier
-                .weight(1f)
-                .height(RowHeight)
-                .clip(RoundedCornerShape(RowRadius))
-                .clickable(onClickLabel = "Switch workspace", onClick = actions.onSwitch)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                Modifier.size(20.dp).background(colors.accent, RoundedCornerShape(6.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    TrackletIcons.Check,
-                    contentDescription = null,
-                    tint = colors.accentFg,
-                    modifier = Modifier.size(13.dp)
-                )
-            }
-            Text(
-                workspace.ifEmpty { "Tracklet" },
-                style = Tracklet.type.secondary.copy(fontWeight = FontWeight.Medium),
-                color = colors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).semantics { heading() }
-            )
-            Icon(
-                TrackletIcons.ChevronDown,
-                contentDescription = null,
-                tint = colors.textMeta,
-                modifier = Modifier.size(12.dp)
-            )
-        }
-        Box(
-            Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .then(if (searching) Modifier.background(colors.controlActive) else Modifier)
-                .clickable { actions.onPlace(AppTab.Search) }
-                .semantics {
-                    contentDescription = AppTab.Search.title
-                    role = Role.Button
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                TrackletIcons.Search,
-                contentDescription = null,
-                tint = colors.textSecondary,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-        NewIssueButton(actions.onCompose, Modifier.padding(start = 2.dp).size(44.dp), RoundedCornerShape(22.dp), 18.dp)
-    }
-}
-
-/** A section the person can fold away, as the desktop's `Workspace` or `Your teams`. */
-@Composable
-private fun Section(title: String, rows: @Composable () -> Unit) {
-    var open by rememberSaveable(title) { mutableStateOf(true) }
-    val colors = Tracklet.colors
-    Row(
-        Modifier
-            .padding(top = 12.dp)
-            .padding(horizontal = SideMargin)
-            .fillMaxWidth()
-            .height(RowHeight)
-            .clip(RoundedCornerShape(RowRadius))
-            .clickable(onClickLabel = if (open) "Fold" else "Unfold") { open = !open }
-            .semantics {
-                heading()
-                stateDescription = if (open) "Expanded" else "Collapsed"
-            }
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Text(
-            title,
-            style = Tracklet.type.caption.copy(fontWeight = FontWeight.Medium),
-            color = colors.navText
-        )
-        Icon(
-            TrackletIcons.ChevronDown,
-            contentDescription = null,
-            tint = colors.navText,
-            modifier = Modifier.size(10.dp).rotate(if (open) 0f else -90f)
-        )
-    }
-    if (open) rows()
-}
-
-@Composable
-private fun PlaceRow(tab: AppTab, here: Here, actions: FrameActions, count: Int = 0) {
-    // A page opened from the place is still in it; a project or a team is a place of its own.
-    val selected = here.tab == tab && (here.kind == null || here.kind == FavoriteKind.Issue)
-    SideRow(tab.title, tabIcon(tab), selected, count = count) { actions.onPlace(tab) }
-}
-
-@Composable
-private fun SideRow(
-    label: String,
-    image: ImageVector,
-    selected: Boolean,
-    tint: Color? = null,
-    count: Int = 0,
-    onClick: () -> Unit
-) {
-    val colors = Tracklet.colors
-    val shape = RoundedCornerShape(RowRadius)
-    Row(
-        Modifier
-            .padding(horizontal = SideMargin)
-            .fillMaxWidth()
-            .height(RowHeight)
-            .clip(shape)
-            .then(if (selected) Modifier.background(colors.sidebarActive) else Modifier)
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .semantics { if (count > 0) contentDescription = "$label, $count unread" }
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        val ink = if (selected) colors.text else colors.navText
-        Icon(image, contentDescription = null, tint = tint ?: ink, modifier = Modifier.size(18.dp))
-        Text(
-            label,
-            style = Tracklet.type.secondary,
-            color = ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        if (count > 0) {
-            Box(
-                Modifier
-                    .heightIn(min = 20.dp)
-                    .widthIn(min = 20.dp)
-                    .background(colors.control, RoundedCornerShape(4.dp))
-                    .padding(horizontal = 5.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(count.toString(), style = Tracklet.type.caption, color = colors.text)
-            }
-        }
-    }
-}
-
-private fun glyphOf(kind: FavoriteKind): ImageVector = when (kind) {
-    FavoriteKind.Project -> TrackletIcons.Projects
-    FavoriteKind.View -> TrackletIcons.Views
-    FavoriteKind.Team -> TrackletIcons.Teams
-    FavoriteKind.Issue -> TrackletIcons.MyIssues
 }
