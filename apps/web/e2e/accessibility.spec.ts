@@ -1,6 +1,7 @@
 /**
  * Every screen passes the automatic accessibility checks in both themes, can be walked with the
- * Tab key, and fits a phone.
+ * Tab key, and fits a phone. Pull requests check the dark theme; the rest runs every night
+ * (`@nightly`, see playwright.config.ts).
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
@@ -8,7 +9,8 @@ import { everyScreen, open } from "./every-screen";
 import { signIn, test } from "./support";
 
 for (const theme of ["dark", "light"] as const) {
-  test(`accessibility in ${theme}`, async ({ page }) => {
+  const tag = theme === "dark" ? [] : ["@nightly"];
+  test(`accessibility in ${theme}`, { tag }, async ({ page }) => {
     test.setTimeout(240_000);
     await page.addInitScript((t) => localStorage.setItem("tracklet.theme", t), theme);
     await signIn(page);
@@ -29,7 +31,7 @@ for (const theme of ["dark", "light"] as const) {
 /** As many presses of Tab as it takes to see whether focus is stuck or lost. */
 const PRESSES = 60;
 
-test("every screen can be walked with the Tab key", async ({ page }) => {
+test("every screen can be walked with the Tab key", { tag: "@nightly" }, async ({ page }) => {
   test.setTimeout(240_000);
   await signIn(page);
   const problems: string[] = [];
@@ -76,7 +78,7 @@ test("every screen can be walked with the Tab key", async ({ page }) => {
   expect([...new Set(problems)]).toEqual([]);
 });
 
-test("every screen fits a phone", async ({ page }) => {
+test("every screen fits a phone", { tag: "@nightly" }, async ({ page }) => {
   test.setTimeout(240_000);
   await signIn(page);
   const screens = await everyScreen(page);

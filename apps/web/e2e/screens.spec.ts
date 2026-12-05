@@ -1,6 +1,7 @@
 /**
  * Every screen in both themes and on a phone, as pictures in `test-results/screens` to compare
- * with the desktop captures in `target/captures`.
+ * with the desktop captures in `target/captures`. The pictures are compared by hand: they are
+ * taken every night (`@nightly`), not on pull requests.
  */
 import { expect, type Page } from "@playwright/test";
 import { signIn, test, workspace } from "./support";
@@ -15,7 +16,7 @@ async function settled(page: Page) {
 }
 
 for (const theme of ["dark", "light"] as const) {
-  test(`screens in ${theme}`, async ({ page }) => {
+  test(`screens in ${theme}`, { tag: "@nightly" }, async ({ page }) => {
     await page.addInitScript((t) => localStorage.setItem("tracklet.theme", t), theme);
     await page.goto("/sign-in");
     await expect(page.getByLabel("Email address")).toBeVisible();
@@ -69,7 +70,7 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
-test("screens on a phone", async ({ page }) => {
+test("screens on a phone", { tag: "@nightly" }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/sign-in");
   await page.getByLabel("Email address").fill("ada0@demo.test");
