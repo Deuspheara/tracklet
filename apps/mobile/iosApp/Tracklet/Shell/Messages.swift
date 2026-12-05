@@ -46,9 +46,10 @@ final class Messages {
     }
 }
 
-/// A note above the bar.
+/// A note above the bar; on the iPad, a glass capsule in the window's corner.
 struct ToastView: View {
     let messages: Messages
+    var wide = false
 
     var body: some View {
         ZStack {
@@ -60,12 +61,12 @@ struct ToastView: View {
                             .font(.subheadline.weight(.semibold))
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .glassPanel(cornerRadius: 18)
+                .padding(.horizontal, wide ? 20 : 16)
+                .padding(.vertical, wide ? 14 : 12)
+                .glassPanel(cornerRadius: wide ? 30 : 18)
                 .padding(.horizontal, 20)
-                // Clear of the tab bar.
-                .padding(.bottom, 64)
+                // Clear of the tab bar; the iPad has none.
+                .padding(.bottom, wide ? 20 : 64)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }

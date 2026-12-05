@@ -6,6 +6,8 @@ struct IssuePageScreen: View {
     let name: String
     @State private var owner = ScreenOwner()
     @Environment(Router.self) private var router
+    @Environment(\.pane) private var pane
+    @Environment(\.wide) private var wide
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
@@ -16,14 +18,15 @@ struct IssuePageScreen: View {
                 .toolbar { toolbar(state, model) }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarVisibility(.hidden, for: .tabBar)
+        .toolbarVisibility(router.wide ? .automatic : .hidden, for: .tabBar)
         .background(Palette.canvas)
         .askingAgain { model.shown() }
         .task {
             for await event in model.leads {
                 switch onEnum(of: event) {
-                case .leave: dismiss()
-                case .open(let to): router.open(.issue(to.issueId))
+                // On the iPad the issue may be the detail beside a list, which has no way back.
+                case .leave: router.wide ? router.close(.issue(name)) : dismiss()
+                case .open(let to): router.open(.issue(to.issueId), from: pane)
                 case .browse(let file):
                     if let url = URL(string: file.address) { openURL(url) }
                 }
@@ -51,50 +54,115 @@ struct IssuePageScreen: View {
         }
     }
 
-    /// Everything for an issue the server has, little for one it has not.
+    /// Everything for an issue the server has, little for one it has not. On the iPad, where the
+    /// issue is said in the bar (`IssueCrumbs`), its link and its star stand beside the menu.
     @ToolbarContentBuilder
     private func toolbar(_ state: IssuePageState, _ model: IssuePageViewModel) -> some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            ComposeButton()
-            Menu("More options", systemImage: "ellipsis") {
+        if wide {
+            ToolbarItem(placement: .topBarLeading) {
+                if let page = state.page { IssueCrumbs(issue: page.issue, directory: state.directory) }
+            }
+            ToolbarItemGroup(placement: .topBarTrailing) {
                 if let page = state.page, !page.issue.identifier.isEmpty, !page.deleted {
-                    Section {
-                        Button("Edit description", systemImage: "square.and.pencil") {
-                            model.open(overlay: OverlayDescribe.shared)
-                        }
-                        Button("Attach file", systemImage: "paperclip") { model.open(overlay: OverlayAttach.shared) }
-                        Button("Add sub-issue", systemImage: "arrow.turn.down.right") {
-                            model.open(overlay: OverlaySubIssue(title: ""))
-                        }
-                        Button("Add relation", systemImage: "link.badge.plus") {
-                            model.open(overlay: OverlayRelationKinds.shared)
-                        }
-                        Button("Remind me", systemImage: "bell") { model.open(overlay: OverlayRemind.shared) }
-                    }
-                    Section {
-                        Button(
-                            state.favorite ? "Remove from favorites" : "Favorite",
-                            systemImage: state.favorite ? "star.slash" : "star"
-                        ) { model.toggleFavorite() }
-                        Button("Copy link", systemImage: "link") {
-                            guard let address = model.webAddress() else { return }
-                            UIPasteboard.general.string = address
-                            model.announce(words: "Link copied")
-                        }
-                        Button("Copy ID", systemImage: "number") {
-                            UIPasteboard.general.string = page.issue.identifier
-                            model.announce(words: "\(page.issue.identifier) copied")
-                        }
-                    }
-                    Section {
-                        Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicate() }
-                        Button("Archive", systemImage: "archivebox") { model.archive() }
-                        Button("Delete", systemImage: "trash", role: .destructive) { model.delete() }
-                    }
+                    Button("Copy link", systemImage: "link") { copyLink(model) }
+                    Button(
+                        state.favorite ? "Remove from favorites" : "Favorite",
+                        systemImage: state.favorite ? "star.fill" : "star"
+                    ) { model.toggleFavorite() }
                 }
-                Button("Refresh", systemImage: "arrow.clockwise") { model.refresh() }
+                menu(state, model)
+            }
+        } else {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                ComposeButton()
+                menu(state, model)
             }
         }
+    }
+
+    private func menu(_ state: IssuePageState, _ model: IssuePageViewModel) -> some View {
+        Menu("More options", systemImage: "ellipsis") {
+            if let page = state.page, !page.issue.identifier.isEmpty, !page.deleted {
+                Section {
+                    Button("Edit description", systemImage: "square.and.pencil") {
+                        model.open(overlay: OverlayDescribe.shared)
+                    }
+                    Button("Attach file", systemImage: "paperclip") { model.open(overlay: OverlayAttach.shared) }
+                    Button("Add sub-issue", systemImage: "arrow.turn.down.right") {
+                        model.open(overlay: OverlaySubIssue(title: ""))
+                    }
+                    Button("Add relation", systemImage: "link.badge.plus") {
+                        model.open(overlay: OverlayRelationKinds.shared)
+                    }
+                    Button("Remind me", systemImage: "bell") { model.open(overlay: OverlayRemind.shared) }
+                }
+                Section {
+                    Button(
+                        state.favorite ? "Remove from favorites" : "Favorite",
+                        systemImage: state.favorite ? "star.slash" : "star"
+                    ) { model.toggleFavorite() }
+                    Button("Copy link", systemImage: "link") { copyLink(model) }
+                    Button("Copy ID", systemImage: "number") {
+                        UIPasteboard.general.string = page.issue.identifier
+                        model.announce(words: "\(page.issue.identifier) copied")
+                    }
+                }
+                Section {
+                    Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicate() }
+                    Button("Archive", systemImage: "archivebox") { model.archive() }
+                    Button("Delete", systemImage: "trash", role: .destructive) { model.delete() }
+                }
+            }
+            Button("Refresh", systemImage: "arrow.clockwise") { model.refresh() }
+        }
+    }
+
+    private func copyLink(_ model: IssuePageViewModel) {
+        guard let address = model.webAddress() else { return }
+        UIPasteboard.general.string = address
+        model.announce(words: "Link copied")
+    }
+}
+
+/// Where the issue is, in the iPad's bar: its team, its identifier and its title.
+private struct IssueCrumbs: View {
+    let issue: Issue
+    let directory: Directory?
+
+    var body: some View {
+        let team = directory?.team(id: issue.teamId)
+        HStack(spacing: 6) {
+            if let team {
+                Text(String(team.name.prefix(1)).uppercased())
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 18, height: 18)
+                    .background(
+                        team.color.map { Color(server: $0) } ?? Palette.accent,
+                        in: RoundedRectangle(cornerRadius: 5)
+                    )
+                Text(team.name).foregroundStyle(.secondary)
+                chevron
+            }
+            if !issue.identifier.isEmpty {
+                Text(issue.identifier).font(.subheadline.monospaced()).foregroundStyle(.secondary)
+                chevron
+            }
+            Text(shortened(issue.title, to: 44)).fontWeight(.medium).foregroundStyle(.primary)
+        }
+        .font(.subheadline)
+        .lineLimit(1)
+        .padding(.horizontal, 6)
+        // A bar's item is offered no width of its own: it takes what it needs.
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(issue.identifier.isEmpty ? issue.title : "\(issue.identifier), \(issue.title)")
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.tertiary)
     }
 }
 
@@ -104,19 +172,55 @@ private struct IssueBody: View {
     let directory: Directory
     let model: IssuePageViewModel
     @Environment(Router.self) private var router
+    @Environment(\.pane) private var pane
+
+    /// The width the page has: on a wide iPad pane the properties stand in a rail beside it.
+    @State private var width: CGFloat = 0
 
     var body: some View {
+        // The desktop app's issue page: the content, at most its width, and the properties rail
+        // once the pane is as wide as the content may be (the TRK-228 prototype).
+        let rail = router.wide && width >= LayoutTokens.contentMax
+        HStack(alignment: .top, spacing: 0) {
+            content(rail: rail)
+                .frame(maxWidth: rail ? LayoutTokens.contentMax : .infinity)
+                .frame(maxWidth: .infinity)
+            if rail {
+                Divider().ignoresSafeArea(edges: .bottom)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Properties")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .accessibilityAddTraits(.isHeader)
+                        properties(vertical: true)
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(width: LayoutTokens.railWidth)
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+
+    private func properties(vertical: Bool) -> some View {
+        IssueProperties(
+            issue: page.issue,
+            directory: directory,
+            milestones: state.looked.milestones,
+            vertical: vertical,
+            open: { model.open(overlay: $0) }
+        )
+    }
+
+    private func content(rail: Bool) -> some View {
         let feed = FeedKt.feedOf(page: page)
-        ScrollView {
+        return ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
                 if page.deleted { deleted }
                 IssueHead(page: page, doing: state.doing, model: model)
-                IssueProperties(
-                    issue: page.issue,
-                    directory: directory,
-                    milestones: state.looked.milestones,
-                    open: { model.open(overlay: $0) }
-                )
+                if !rail { properties(vertical: false) }
                 description
                 Reactions(reactions: page.reactions) { model.react(commentId: nil, emoji: $0) } add: {
                     model.open(overlay: OverlayReaction(commentId: nil))
@@ -177,12 +281,17 @@ private struct IssueHead: View {
     @State private var title = ""
     @FocusState private var editing: Bool
     @Environment(Router.self) private var router
+    @Environment(\.pane) private var pane
+    @Environment(\.wide) private var wide
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(page.issue.identifier.isEmpty ? "New issue · not sent" : page.issue.identifier)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            // The iPad has it in its bar (`IssueCrumbs`).
+            if !wide || page.issue.identifier.isEmpty {
+                Text(page.issue.identifier.isEmpty ? "New issue · not sent" : page.issue.identifier)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             TextField("Issue title", text: $title, axis: .vertical)
                 .font(.title2.weight(.bold))
                 .remeasuredWithTextSize()
@@ -211,7 +320,7 @@ private struct IssueHead: View {
                 }
             if let parent = page.parent {
                 Button {
-                    router.open(.issue(parent.id))
+                    router.open(.issue(parent.id), from: pane)
                 } label: {
                     HStack(spacing: 8) {
                         Text("Sub-issue of").foregroundStyle(.secondary)
@@ -231,10 +340,15 @@ struct IssueProperties: View {
     let issue: Issue
     let directory: Directory
     var milestones: [Milestone] = []
+    /// One under the other, in the iPad's properties rail.
+    var vertical = false
     let open: (any Overlay) -> Void
 
     var body: some View {
-        Flow {
+        let layout = vertical
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(Flow())
+        layout {
             let status = directory.state(id: issue.stateId)
             Chip(name: "Status: \(status?.name ?? "")", label: status?.name ?? "Status", action: pick(.status)) {
                 StatusGlyph(kind: status?.kind ?? .backlog)

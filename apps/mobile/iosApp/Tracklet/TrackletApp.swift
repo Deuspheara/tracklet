@@ -69,8 +69,13 @@ struct RootView: View {
                 Observed(Services.shared.session.state) { state in
                     switch onEnum(of: state) {
                     case .signedIn(let here):
-                        // Another account or workspace starts with new screens.
-                        MainTabs(visit: here.visit).id(here.visit)
+                        // Another account or workspace starts with new screens. The iPad has the
+                        // desktop app's sidebar; the phone, its tab bar.
+                        if UIDevice.current.userInterfaceIdiom == .pad {
+                            WideShell(visit: here.visit).id(here.visit)
+                        } else {
+                            MainTabs(visit: here.visit).id(here.visit)
+                        }
                     case .restoring, .signedOut, .stalled:
                         EntryView()
                     }
