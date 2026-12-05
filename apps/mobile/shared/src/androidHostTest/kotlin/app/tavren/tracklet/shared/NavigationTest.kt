@@ -1,5 +1,6 @@
 package app.tavren.tracklet.shared
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
 import app.tavren.tracklet.data.LinkInbox
@@ -57,6 +58,38 @@ class NavigationTest : ScreenshotSuite() {
         stack.back()
         assertTrue(stack.showsBar)
         assertEquals(listOf("Project:p"), stack.pages)
+    }
+
+    @Test
+    fun aRowOfTheSidebarOpensItsPageAloneAndSaysWhereThePersonIs() = runComposeUiTest {
+        lateinit var stack: TabStack
+        setContent { stack = rememberTabStack(AppTab.Teams) }
+        waitForIdle()
+
+        assertEquals(Here(AppTab.Teams), stack.here())
+        stack.open(Favorite(FavoriteKind.Team, "t1", "Engineering"))
+        stack.open("ENG-1")
+        stack.show(Favorite(FavoriteKind.Team, "t2", "Design"))
+
+        assertEquals(listOf("Team:t2"), stack.pages)
+        assertEquals(Here(AppTab.Teams, FavoriteKind.Team, "t2"), stack.here())
+    }
+
+    @Test
+    fun theRailHasEveryPlaceAndThePinnedProjectOnlyOncePinned() {
+        assertEquals(AppTab.entries - AppTab.Pinned, railTabs(pinned = false))
+        assertEquals(AppTab.entries, railTabs(pinned = true))
+    }
+
+    @Test
+    fun aTeamsInitialIsKeptOffTheWindowsShade() {
+        val blue = "#5e6ad2"
+        assertTrue(
+            teamInk(blue, "Engineering", dark = true).luminance() >
+                teamInk(blue, "Engineering", dark = false).luminance()
+        )
+        // Without a colour of its own, the name gives one, the same each time.
+        assertEquals(teamInk(null, "Operations", dark = false), teamInk(null, "Operations", dark = false))
     }
 
     @Test

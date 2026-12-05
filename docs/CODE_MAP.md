@@ -714,7 +714,7 @@ Kotlin paths are shortened: `module · source set · file`.
 
 - `androidApp · main · KeystoreVault.kt` (72) - [Vault] in private preferences, each value encrypted under a key that never leaves the Android
 - `androidApp · main · MainActivity.kt` (102) - The system's bars take the app's look, which may not be the system's.
-- `androidApp · main · MainShell.kt` (242) - Android's frame around the tabs: a floating bar drawn solid (places and switcher in a
+- `androidApp · main · MainShell.kt` (190) - Android's frame around the tabs: on a phone a floating bar drawn solid (places and switcher in a
 - `androidApp · main · MessagingService.kt` (12) - Firebase shows a notification by itself while the app is away. In front, the app follows the
 - `androidApp · main · Push.kt` (93) - Android's part of push: Firebase, set up from the build's settings, the permission, the token and
 - `androidApp · main · ShareIntent.kt` (76) - Reading what another app shared with this one.
@@ -844,7 +844,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · Palette.kt` (82) - The command palette's order and search, the desktop app's (`crates/desktop/src/app/actions/palette.rs`):
 - `core:presentation · commonMain · ListSelection.kt` (100) - The cursor and the multi-selection of a list of issues, as the desktop app keeps them
 - `core:testing · androidMain · Accessibility.kt` (75) - What every screen drawn in a test is also held to.
-- `core:testing · androidMain · ScreenshotSuite.android.kt` (45) - A class of tests that draw the app, on the JVM.
+- `core:testing · androidMain · ScreenshotSuite.android.kt` (53) - A class of tests that draw the app, on the JVM.
 - `core:testing · androidMain · ScreenshotSuite.kt` (5) - A phone's screen in points.
 - `feature:auth · androidMain · EntryScreen.kt` (120) - Everything before someone is signed in: the kept session being taken up, why it could not be,
 - `feature:auth · androidMain · Page.kt` (93) - The widest a form grows on a tablet.
@@ -938,8 +938,11 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/UITests/AccessibilityAudit.swift` (213) - Apple's accessibility audit over the screens people use, at the usual text size and at the
 - `iosApp/UITests/Measurements.swift` (66) - Start time, and paging through a long list. Run against an optimised build
 - `iosApp/UITests/StoreShots.swift` (155) - The raw pictures of the App Store listing (`apps/mobile/store/listing.md`, "Screenshots"):
+- `shared · androidMain · Bar.kt` (118) - The phone's way between places: a floating bar at the foot of the screen.
+- `shared · androidMain · Frame.kt` (276) - The frame of a wide window: a rail of places from 600 points, the desktop app's sidebar from
 - `shared · androidMain · Root.kt` (53) - Sign-in until someone is signed in, then the platform's shell around the tabs.
 - `shared · androidMain · Routes.kt` (116) - Where each tab is: its first screen and the pages open over it.
+- `shared · androidMain · Sidebar.kt` (360) - The desktop app's sidebar on a window 1200 points wide or more (`shell/sidebar.rs`): the
 - `shared · androidMain · Surroundings.kt` (28) - What every screen of the app needs around it: where the pictures and drawings of texts come from.
 - `shared · androidMain · Switcher.kt` (142) - The glyph of a tab, for a bar the platform draws with these.
 - `shared · androidMain · Tabs.kt` (182) - The screens of a tab's stack, each keeping its state while it is not shown.

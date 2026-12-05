@@ -82,8 +82,8 @@ Downloads go to Google's mirror of Maven Central first (`settings.gradle.kts`).
 | `core/designsystem` | Android's tokens and components; `generated/` comes from the desktop sources; `Gallery()` shows them all |
 | `core/testing` | screenshot helpers for Android's tests |
 | `feature/auth`, `issues`, `compose`, `inbox`, `search`, `browse`, `settings` | a ViewModel in `commonMain`, its Android screens in `androidMain` |
-| `shared` | wires the app together; builds the iOS framework (`iosMain/Bridge.kt` is what Swift asks); Android's tabs and switcher |
-| `androidApp` | Android's floating bar and sheets |
+| `shared` | wires the app together; builds the iOS framework (`iosMain/Bridge.kt` is what Swift asks); Android's tabs and switcher, and its frame by the window's width: the floating bar on a phone, a rail from 600 points, the desktop's sidebar from 1200 (`Bar.kt`, `Frame.kt`) |
+| `androidApp` | Android's shell (`MainShell`): which frame, and the sheets |
 | `iosApp` | the iOS app in SwiftUI (`project.yml` generates the project): `Shell` (tabs, switcher, messages), `Screens`, `Design`, `Core` |
 
 ## The SwiftUI app
