@@ -19,6 +19,7 @@ private struct InboxList: View {
     let state: InboxState
     let model: InboxViewModel
     @Environment(Router.self) private var router
+    @Environment(\.pane) private var pane
 
     var body: some View {
         List {
@@ -98,7 +99,7 @@ private struct InboxList: View {
             model.opened(row: row)
             // One that is about no issue has nothing to show but what can be done with it.
             if let issue = row.notice.issue {
-                router.open(.issue(issue.id))
+                router.open(.issue(issue.id), from: pane)
             } else {
                 model.actOn(row: row)
             }

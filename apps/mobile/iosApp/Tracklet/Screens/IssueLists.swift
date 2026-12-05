@@ -97,6 +97,7 @@ struct IssueList<Top: View>: View {
     let assignees: Bool
     @ViewBuilder var top: Top
     @Environment(Router.self) private var router
+    @Environment(\.pane) private var pane
 
     var body: some View {
         List {
@@ -138,14 +139,14 @@ struct IssueList<Top: View>: View {
 
     private func line(_ row: IssueRowState) -> some View {
         Button {
-            router.open(.issue(row.id))
+            router.open(.issue(row.id), from: pane)
         } label: {
             IssueRowView(row: row, showAssignee: assignees)
         }
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
         .contextMenu {
-            Button("Open issue", systemImage: "arrow.up.right.square") { router.open(.issue(row.id)) }
+            Button("Open issue", systemImage: "arrow.up.right.square") { router.open(.issue(row.id), from: pane) }
             Divider()
             ForEach(ListLabelsKt.quickProperties, id: \.self) { property in
                 Button("Change \(property.title.lowercased())", systemImage: symbol(of: property)) {

@@ -6,6 +6,7 @@ struct IssuePageScreen: View {
     let name: String
     @State private var owner = ScreenOwner()
     @Environment(Router.self) private var router
+    @Environment(\.pane) private var pane
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
@@ -16,14 +17,15 @@ struct IssuePageScreen: View {
                 .toolbar { toolbar(state, model) }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarVisibility(.hidden, for: .tabBar)
+        .toolbarVisibility(router.wide ? .automatic : .hidden, for: .tabBar)
         .background(Palette.canvas)
         .askingAgain { model.shown() }
         .task {
             for await event in model.leads {
                 switch onEnum(of: event) {
-                case .leave: dismiss()
-                case .open(let to): router.open(.issue(to.issueId))
+                // On the iPad the issue may be the detail beside a list, which has no way back.
+                case .leave: router.wide ? router.close(.issue(name)) : dismiss()
+                case .open(let to): router.open(.issue(to.issueId), from: pane)
                 case .browse(let file):
                     if let url = URL(string: file.address) { openURL(url) }
                 }
@@ -104,19 +106,54 @@ private struct IssueBody: View {
     let directory: Directory
     let model: IssuePageViewModel
     @Environment(Router.self) private var router
+    @Environment(\.pane) private var pane
+
+    /// The width the page has: on a wide iPad pane the properties stand in a rail beside it.
+    @State private var width: CGFloat = 0
 
     var body: some View {
+        // The desktop app's issue page: the content, at most its width, and the properties rail.
+        let rail = router.wide && width >= LayoutTokens.expanded
+        HStack(alignment: .top, spacing: 0) {
+            content(rail: rail)
+                .frame(maxWidth: rail ? LayoutTokens.contentMax : .infinity)
+                .frame(maxWidth: .infinity)
+            if rail {
+                Divider().ignoresSafeArea(edges: .bottom)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Properties")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .accessibilityAddTraits(.isHeader)
+                        properties(vertical: true)
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(width: LayoutTokens.railWidth)
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+
+    private func properties(vertical: Bool) -> some View {
+        IssueProperties(
+            issue: page.issue,
+            directory: directory,
+            milestones: state.looked.milestones,
+            vertical: vertical,
+            open: { model.open(overlay: $0) }
+        )
+    }
+
+    private func content(rail: Bool) -> some View {
         let feed = FeedKt.feedOf(page: page)
-        ScrollView {
+        return ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
                 if page.deleted { deleted }
                 IssueHead(page: page, doing: state.doing, model: model)
-                IssueProperties(
-                    issue: page.issue,
-                    directory: directory,
-                    milestones: state.looked.milestones,
-                    open: { model.open(overlay: $0) }
-                )
+                if !rail { properties(vertical: false) }
                 description
                 Reactions(reactions: page.reactions) { model.react(commentId: nil, emoji: $0) } add: {
                     model.open(overlay: OverlayReaction(commentId: nil))
@@ -177,6 +214,7 @@ private struct IssueHead: View {
     @State private var title = ""
     @FocusState private var editing: Bool
     @Environment(Router.self) private var router
+    @Environment(\.pane) private var pane
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -211,7 +249,7 @@ private struct IssueHead: View {
                 }
             if let parent = page.parent {
                 Button {
-                    router.open(.issue(parent.id))
+                    router.open(.issue(parent.id), from: pane)
                 } label: {
                     HStack(spacing: 8) {
                         Text("Sub-issue of").foregroundStyle(.secondary)
@@ -231,10 +269,15 @@ struct IssueProperties: View {
     let issue: Issue
     let directory: Directory
     var milestones: [Milestone] = []
+    /// One under the other, in the iPad's properties rail.
+    var vertical = false
     let open: (any Overlay) -> Void
 
     var body: some View {
-        Flow {
+        let layout = vertical
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(Flow())
+        layout {
             let status = directory.state(id: issue.stateId)
             Chip(name: "Status: \(status?.name ?? "")", label: status?.name ?? "Status", action: pick(.status)) {
                 StatusGlyph(kind: status?.kind ?? .backlog)

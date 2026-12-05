@@ -7,6 +7,7 @@ struct SearchScreen: View {
     @State private var owner = ScreenOwner()
     @State private var words = ""
     @Environment(Router.self) private var router
+    @Environment(\.pane) private var pane
 
     var body: some View {
         let model = owner.models.search()
@@ -70,7 +71,7 @@ struct SearchScreen: View {
 
     private func line(_ hit: Hit) -> some View {
         Button {
-            router.open(hit.target)
+            router.open(hit.target, from: pane)
         } label: {
             HStack(spacing: 12) {
                 if let status = hit.status {

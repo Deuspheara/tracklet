@@ -22,12 +22,37 @@ enum Behind: String {
     }
 }
 
+/// A place of the iPad's sidebar, the desktop app's: the inbox, one's issues, search, the
+/// workspace's pages, each favorite and each team.
+enum Spot: Hashable, Codable {
+    case inbox, myIssues, search, projects, views
+    case team(String)
+    case favorite(Page)
+}
+
+/// Where a screen stands on the iPad: alone, as the list beside the detail, or as the detail.
+enum Pane {
+    case single, list, detail
+}
+
+extension EnvironmentValues {
+    @Entry var pane: Pane = .single
+}
+
 /// A page open over a tab's first screen.
 enum Page: Hashable, Codable {
     case issue(String)
     case project(String)
     case team(String)
     case view(String)
+
+    /// A list of issues, which stands in the list's place on the iPad; the others are details.
+    var isList: Bool {
+        switch self {
+        case .team, .view: true
+        case .issue, .project: false
+        }
+    }
 
     init(_ target: Favorite) {
         switch target.kind {
@@ -51,18 +76,27 @@ final class Router {
         var selected: String
         var behind: String
         var paths: [String: [Page]]
+        // The iPad's (absent from what older builds kept).
+        var spot: Spot?
+        var pages: [Spot: [Page]]?
     }
 
     let visit: String
     var selected: Place { didSet { keep() } }
     var behind: Behind { didSet { keep() } }
     private var paths: [Place: [Page]] { didSet { keep() } }
+    /// The iPad's sidebar (`WideShell`) instead of the phone's tab bar.
+    let wide: Bool
+    var spot: Spot { didSet { keep() } }
+    /// The pages open over each place of the iPad: the lists first, then the details.
+    private var pages: [Spot: [Page]] { didSet { keep() } }
     var composing = false
     var switching = false
     var configuring = false
 
-    init(visit: String) {
+    init(visit: String, wide: Bool = false) {
         self.visit = visit
+        self.wide = wide
         let kept = UserDefaults.standard.data(forKey: Self.key)
             .flatMap { try? JSONDecoder().decode(Kept.self, from: $0) }
             .flatMap { $0.visit == visit ? $0 : nil }
@@ -71,6 +105,8 @@ final class Router {
         paths = Dictionary(uniqueKeysWithValues: (kept?.paths ?? [:]).compactMap { name, pages in
             Place(rawValue: name).map { ($0, pages) }
         })
+        spot = kept?.spot ?? .myIssues
+        pages = kept?.pages ?? [:]
     }
 
     /// Nothing of what was read stays after signing out.
@@ -94,6 +130,73 @@ final class Router {
 
     func open(_ target: Favorite) { open(Page(target)) }
 
+    /// Open a page from a screen standing in `pane`. On the iPad, an issue or a project chosen in
+    /// the list takes the detail's place; anything else goes over what is shown.
+    func open(_ page: Page, from pane: Pane) {
+        guard wide else { return open(page) }
+        var open = pages[spot] ?? []
+        if pane == .list {
+            // What was beside the list goes; the list stays.
+            open = open.filter(\.isList) + [page]
+        } else if open.last != page {
+            open.append(page)
+        }
+        pages[spot] = Self.ordered(open)
+    }
+
+    func open(_ target: Favorite, from pane: Pane) { open(Page(target), from: pane) }
+
+    /// Close `page` and what was opened over it, as going back from it does.
+    func close(_ page: Page) {
+        guard wide, let at = pages[spot]?.lastIndex(of: page) else { return }
+        pages[spot]?.removeSubrange(at...)
+    }
+
+    /// Everything open over `spot`, one stack, as shown when there is no room for two panes.
+    func stack(of spot: Spot) -> Binding<[Page]> {
+        Binding(
+            get: { self.pages[spot] ?? [] },
+            set: { self.pages[spot] = Self.ordered($0) }
+        )
+    }
+
+    /// The list shown in the list's pane, when it is not the place's own.
+    func list(of spot: Spot) -> Page? {
+        (pages[spot] ?? []).last(where: \.isList)
+    }
+
+    /// Back from that list to the place's own.
+    func closeList(of spot: Spot) {
+        guard let last = list(of: spot) else { return }
+        close(last)
+    }
+
+    /// The page in the detail's pane, and what was opened over it.
+    func detail(of spot: Spot) -> Page? {
+        (pages[spot] ?? []).first { !$0.isList }
+    }
+
+    func overDetail(of spot: Spot) -> Binding<[Page]> {
+        Binding(
+            get: {
+                let open = self.pages[spot] ?? []
+                guard let first = open.firstIndex(where: { !$0.isList }) else { return [] }
+                return Array(open[(first + 1)...])
+            },
+            set: { over in
+                let open = self.pages[spot] ?? []
+                guard let first = open.firstIndex(where: { !$0.isList }) else { return }
+                self.pages[spot] = Array(open[...first]) + over
+            }
+        )
+    }
+
+    /// The lists first, then the details: a list opened over a detail replaces nothing.
+    private static func ordered(_ open: [Page]) -> [Page] {
+        let lists = open.prefix(while: \.isList)
+        return Array(lists) + open.dropFirst(lists.count)
+    }
+
     func back() {
         paths[selected]?.removeLast()
     }
@@ -110,6 +213,7 @@ final class Router {
         composing = false
         configuring = false
         selected = .myIssues
+        spot = .myIssues
     }
 
     private func keep() {
@@ -117,7 +221,9 @@ final class Router {
             visit: visit,
             selected: selected.rawValue,
             behind: behind.rawValue,
-            paths: Dictionary(uniqueKeysWithValues: paths.map { ($0.key.rawValue, $0.value) })
+            paths: Dictionary(uniqueKeysWithValues: paths.map { ($0.key.rawValue, $0.value) }),
+            spot: spot,
+            pages: pages
         )
         UserDefaults.standard.set(try? JSONEncoder().encode(kept), forKey: Self.key)
     }

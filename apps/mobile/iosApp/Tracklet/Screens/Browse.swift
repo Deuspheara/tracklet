@@ -8,6 +8,7 @@ struct BrowseScreen: View {
     let section: BrowseSection
     @State private var owner = ScreenOwner()
     @Environment(Router.self) private var router
+    @Environment(\.pane) private var pane
 
     var body: some View {
         let model = owner.models.browse(section: section)
@@ -58,7 +59,7 @@ struct BrowseScreen: View {
 
     private func line(_ row: BrowseRow) -> some View {
         Button {
-            router.open(row.target)
+            router.open(row.target, from: pane)
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: symbol(of: row.target.kind))

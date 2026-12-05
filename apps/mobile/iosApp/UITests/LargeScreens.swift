@@ -1,0 +1,149 @@
+/// Pictures of the shell on the device it runs on (TRK-220): the iPad's sidebar, its list and
+/// detail side by side, the properties rail and the narrow window; on a phone, the same steps,
+/// to show that its screens did not change. Driven like `StoreShots`, against a development
+/// server with the data of `apps/mobile/store/seed_store.py`; `SHOTS_DIR` says where the pictures
+/// go, and without it the test is skipped.
+
+import XCTest
+
+@MainActor
+final class LargeScreens: XCTestCase {
+    private var app: XCUIApplication!
+    private var directory = ""
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    func testShell() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let directory = env["SHOTS_DIR"] else { throw XCTSkip("SHOTS_DIR is not set") }
+        self.directory = directory
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        XCUIDevice.shared.orientation = pad ? .landscapeLeft : .portrait
+        app = XCUIApplication()
+        app.launch()
+        try signIn(env["STORE_EMAIL"] ?? "camille@exemple.test")
+
+        place("My issues")
+        XCTAssertTrue(row("BTQ-1").waitForExistence(timeout: 20), "the list")
+        try shot("1-my-issues")
+
+        open("BTQ-1")
+        XCTAssertTrue(app.staticTexts["Activity"].waitForExistence(timeout: 15), "the issue")
+        try shot("2-issue")
+        if pad {
+            // A favorite, for the sidebar's Favorites.
+            app.buttons["More options"].firstMatch.tap()
+            let star = app.buttons["Favorite"].firstMatch
+            if star.waitForExistence(timeout: 5) { star.tap() } else { app.tap() }
+            settle()
+            try shot("2-issue-favorite")
+            // Without the sidebar the issue has room for its properties rail.
+            if tapIfThere(["Hide Sidebar", "Hide sidebar", "ToggleSidebar"]) {
+                settle()
+                try shot("3-issue-rail")
+                _ = tapIfThere(["Show Sidebar", "Show sidebar", "ToggleSidebar"])
+                settle()
+            }
+        } else {
+            back()
+        }
+
+        place("Inbox")
+        settle()
+        try shot("4-inbox")
+        if pad {
+            let first = app.cells.firstMatch
+            if first.waitForExistence(timeout: 10) {
+                first.tap()
+                settle()
+                try shot("5-inbox-notice")
+            }
+            place("Projects")
+            let project = app.buttons["Paiement en un clic"].firstMatch
+            if project.waitForExistence(timeout: 15) {
+                project.tap()
+                settle()
+                try shot("6-project")
+            }
+            // Portrait: on a small iPad the two panes become one stack.
+            XCUIDevice.shared.orientation = .portrait
+            place("My issues")
+            settle()
+            try shot("7-portrait")
+            XCUIDevice.shared.orientation = .landscapeLeft
+            settle()
+        }
+    }
+
+    private func signIn(_ email: String) throws {
+        let start = app.buttons["Get started"]
+        if !start.waitForExistence(timeout: 8) {
+            XCTAssertTrue(placeButton("My issues").waitForExistence(timeout: 20), "signed in already")
+            return
+        }
+        start.tap()
+        let address = app.textFields["Email address"]
+        XCTAssertTrue(address.waitForExistence(timeout: 10))
+        address.tap()
+        address.typeText(email)
+        app.buttons["Sign in without a code"].firstMatch.tap()
+        let signedIn = placeButton("My issues").waitForExistence(timeout: 30)
+        if !signedIn { try shot("failed") }
+        XCTAssertTrue(signedIn, "signed in (see failed.png)")
+        let notNow = app.buttons["Not now"]
+        if notNow.waitForExistence(timeout: 3) { notNow.tap() }
+    }
+
+    /// A place: a tab of the phone's bar, or a row of the iPad's sidebar or its tab bar.
+    private func placeButton(_ name: String) -> XCUIElement {
+        for candidate in [app.tabBars.buttons[name], app.cells[name], app.buttons[name]] where candidate.exists {
+            return candidate.firstMatch
+        }
+        return app.buttons[name].firstMatch
+    }
+
+    private func place(_ name: String) {
+        let button = placeButton(name)
+        XCTAssertTrue(button.waitForExistence(timeout: 10), name)
+        button.tap()
+    }
+
+    private func row(_ key: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", key)).firstMatch
+    }
+
+    private func open(_ key: String) {
+        let found = row(key)
+        XCTAssertTrue(found.waitForExistence(timeout: 15), key)
+        found.tap()
+    }
+
+    private func back() {
+        let bar = app.navigationBars.buttons.element(boundBy: 0)
+        if bar.exists { bar.tap() }
+        settle()
+    }
+
+    private func tapIfThere(_ names: [String]) -> Bool {
+        for name in names {
+            let button = app.buttons[name].firstMatch
+            if button.exists {
+                button.tap()
+                return true
+            }
+        }
+        return false
+    }
+
+    private func settle() {
+        Thread.sleep(forTimeInterval: 2)
+    }
+
+    private func shot(_ name: String) throws {
+        settle()
+        let file = URL(fileURLWithPath: directory).appendingPathComponent("\(name).png")
+        try XCUIScreen.main.screenshot().pngRepresentation.write(to: file)
+    }
+}
