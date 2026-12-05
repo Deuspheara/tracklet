@@ -37,6 +37,7 @@ mod reindex;
 mod review;
 mod sentry;
 mod signin;
+mod skipped;
 mod slack;
 mod subscription;
 mod web;
