@@ -7,6 +7,8 @@ import { useNavigate } from "@tanstack/react-router";
 import {
   Archive,
   ArrowUpRight,
+  Bell,
+  BellOff,
   Bot,
   Box,
   CalendarDays,
@@ -37,6 +39,7 @@ import { archive, useWrite } from "@/api/records";
 import { useFavorites, useToggleFavorite } from "@/features/favorites/store";
 import { exportHref } from "@/features/insights/export";
 import { COPY_FIELDS, useCopyIssue } from "@/features/issues/copy";
+import { useSetSubscription } from "@/features/issues/subscription";
 import { useIssueChanges } from "@/features/issues/use-bulk";
 import { useShell } from "@/features/shell/shell-state";
 import { record } from "@/features/undo/store";
@@ -73,6 +76,7 @@ export function useIssueCommands() {
   const favorites = useFavorites();
   const toggleFavorite = useToggleFavorite();
   const copy = useCopyIssue();
+  const setSubscription = useSetSubscription();
   const duplicate = useMutation({
     ...duplicateIssueMutation(),
     onSuccess: (made) => {
@@ -185,6 +189,20 @@ export function useIssueCommands() {
             run: () => copy(first, field),
           }))
         : []),
+      subject.following !== true && {
+        id: "subscribe",
+        label: single ? "Subscribe to issue" : "Subscribe to issues",
+        menu: "Subscribe",
+        icon: Bell,
+        run: () => void setSubscription(issues, true),
+      },
+      subject.following !== false && {
+        id: "unsubscribe",
+        label: single ? "Unsubscribe from issue" : "Unsubscribe from issues",
+        menu: "Unsubscribe",
+        icon: BellOff,
+        run: () => void setSubscription(issues, false),
+      },
       single && {
         id: "favorite",
         label: starred ? "Remove from favorites" : "Add to favorites",

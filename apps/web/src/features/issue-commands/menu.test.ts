@@ -21,4 +21,13 @@ describe("the right-click menu", () => {
       ["duplicate", "favorite", "team", "copy-link"],
     ]);
   });
+
+  it("offers following an issue beside its favorite (TRK-194)", () => {
+    const commands = ["team", "unsubscribe", "favorite", "subscribe"].map(
+      (id) => ({ id }) as IssueCommand,
+    );
+    expect(menuGroups(commands).map((g) => g.map((c) => c.id))).toEqual([
+      ["favorite", "subscribe", "unsubscribe", "team"],
+    ]);
+  });
 });

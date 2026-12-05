@@ -137,3 +137,27 @@ test("a new version of a description reads again only its issue's page (TRK-209)
   expect(plan(page("z"), edited)).toBe("keep");
   expect(plan(list({}), edited)).toBe("keep");
 });
+
+test("following an issue reads again its page and the lists of what one follows (TRK-194)", () => {
+  const followed: Change = changeOf({
+    models: ["issue_subscription"],
+    changed: { issue_subscription: ["s"] },
+    removed: {},
+    issues: ["a"],
+    fields: {},
+    cursor: 8,
+    resync: false,
+  });
+  const page = (id: string): Held => ({
+    id: "getIssue",
+    data: { issue: { id }, children: [], relations: [] },
+  });
+  expect(plan(page("a"), followed)).toBe("refetch");
+  expect(plan(page("z"), followed)).toBe("keep");
+  // My issues, Subscribed, and a list filtered by subscriber can gain or lose an issue.
+  expect(plan(list({ subscribed: true }, ["b"]), followed)).toBe("refetch");
+  const bySubscriber = { clauses: [{ f: "subscriber", o: "is", v: [{ t: "me" }] }] };
+  expect(plan(list({ filter: JSON.stringify(bySubscriber) }, ["b"]), followed)).toBe("refetch");
+  // Any other list keeps where its issues stand.
+  expect(plan(list({}, ["b"]), followed)).toBe("keep");
+});
