@@ -143,7 +143,7 @@ private fun Badge(count: Int, modifier: Modifier) {
         Text(
             if (count > 99) "99+" else count.toString(),
             style = Tracklet.type.caption.copy(fontSize = 10.sp, lineHeight = 12.sp),
-            color = Color.White
+            color = Tracklet.colors.accentFg
         )
     }
 }
