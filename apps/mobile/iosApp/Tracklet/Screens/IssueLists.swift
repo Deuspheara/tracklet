@@ -209,7 +209,7 @@ struct IssueList<Top: View>: View {
             Divider()
             ForEach(ListLabelsKt.quickProperties, id: \.self) { property in
                 Button("Change \(property.title.lowercased())", systemImage: symbol(of: property)) {
-                    model.open(what: ListOverlayProperty(issueId: row.id, property: property))
+                    model.open(what: ListOverlayProperty(issueId: row.id, property: property, targets: [row.id]))
                 }
             }
         }
