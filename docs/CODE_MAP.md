@@ -810,7 +810,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · TextEditing.kt` (269) - Editing rich text as plain text without losing what plain text cannot say.
 - `core:model · commonMain · Vault.kt` (12) - Where the platform keeps small secrets for the app: the iOS Keychain, or preferences encrypted
 - `core:network · androidMain · Platform.android.kt` (10)
-- `core:network · commonMain · KtorTrackletApi.kt` (720) - Marks requests as the app's own; the server refuses writes without it.
+- `core:network · commonMain · KtorTrackletApi.kt` (736) - Marks requests as the app's own; the server refuses writes without it.
 - `core:network · commonMain · NetworkModule.kt` (7)
 - `core:network · commonMain · Platform.kt` (10) - This phone's system as the server names it.
 - `core:network · commonMain · TrackletApi.kt` (256) - The server's web API as the app uses it. Failures are `TrackletException`.

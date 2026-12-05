@@ -106,6 +106,9 @@ private val passing =
 
 private const val KEY_HEADER = "Idempotency-Key"
 
+/** What the server says of an error it does not explain. */
+private const val BARE_SERVER_ERROR = "internal error"
+
 /**
  * [TrackletApi] over Ktor. The session is held here and nowhere else, so that the app decides where
  * it is kept: a token of its own, or the browser app's cookie from a server that has no tokens yet.
@@ -208,6 +211,9 @@ class KtorTrackletApi(
         if (response.status == HttpStatusCode.Conflict) {
             val refused = response.read<DeletionRefusedAnswer>()
             return DeletionAnswer.Refused(refused.refusal(), refused.preview.toModel())
+        }
+        if (response.status == HttpStatusCode.InternalServerError) {
+            throw TrackletException(deletionFailure(response))
         }
         if (!response.status.isSuccess()) throw TrackletException(failureOf(response))
         // The server has ended every session of the account, this one too.
@@ -699,6 +705,16 @@ class KtorTrackletApi(
         response.status == HttpStatusCode.UpgradeRequired -> Failure.Outdated
         response.status.value >= 500 -> Failure.Unexpected
         else -> refusal(response)
+    }
+
+    /**
+     * A deletion that failed on the server says what holds now (the account was kept, the code is
+     * used up), so it is shown in its words. Its bare "internal error" says nothing and is not.
+     */
+    private suspend fun deletionFailure(response: HttpResponse): Failure {
+        val failure = refusal(response)
+        val bare = failure is Failure.Refused && failure.reason.trim().equals(BARE_SERVER_ERROR, ignoreCase = true)
+        return if (bare) Failure.Unexpected else failure
     }
 
     /** A no in the server's words. */
