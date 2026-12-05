@@ -139,8 +139,8 @@ jobs:
   # The server's lint, beside its tests: the committed query data and clippy compile the
   # workspace their own way, so they would only add to the tests' time.
   server-lint:
-    needs: checks
-    if: needs.checks.outputs.server == 'true'
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -168,8 +168,8 @@ jobs:
 
   # Three machines share the tests (nextest --partition): each compiles them, then runs a third.
   server:
-    needs: checks
-    if: needs.checks.outputs.server == 'true'
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -222,8 +222,8 @@ jobs:
 
   # The desktop crates' lint and the browser build's type check, beside the tests.
   desktop-lint:
-    needs: checks
-    if: needs.checks.outputs.desktop == 'true'
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -257,8 +257,8 @@ jobs:
   # duration, and the Mac-only ones (tests/snapshot.rs, tests/crash_reports.rs), run in the
   # nightly workflow.
   desktop:
-    needs: checks
-    if: needs.checks.outputs.desktop == 'true'
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -382,8 +382,8 @@ jobs:
   # Starts beside `server-build` and gets ready while the server compiles, then waits for its
   # build (an artifact of this run) before the tests.
   web-e2e:
-    needs: [checks, web]
-    if: needs.checks.outputs.web == 'true'
+    needs: [changes, web]
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -394,7 +394,7 @@ jobs:
     # `@nightly` run in the nightly workflow instead.
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.checks.outputs.e2e) }}
+      matrix: ${{ fromJSON(needs.changes.outputs.e2e) }}
     name: web-e2e (${{ matrix.part }})
     env:
       TRACKLET_E2E_SERVER: ${{ github.workspace }}/target/debug/server

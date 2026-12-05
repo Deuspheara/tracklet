@@ -65,8 +65,70 @@ jobs:
       - name: the Mac app's crash reports
         run: cargo test -p desktop --test crash_reports
 
+  # 1,000 seeds of the sync simulation with the release build (pull requests run ten; the weekly
+  # workflow 10,000).
+  simulation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      # The weekly simulation's cache.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: simulation
+          save-if: false
+      - run: cargo run --release -p sim -- --seeds 1000
+
+  # The browser checks tagged `@nightly`: the light theme's accessibility, the Tab walk, the phone
+  # fit, the screen pictures (kept with the run, to compare by hand) and the slower copies.
+  web-e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      TRACKLET_E2E_SERVER: ${{ github.workspace }}/target/debug/server
+      TRACKLET_E2E_SEED: ${{ github.workspace }}/target/debug/seed
+      TRACKLET_E2E_NIGHTLY: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: the development services
+        run: |
+          docker compose up -d --wait postgres minio mailpit
+          docker compose up minio-init
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      # ci.yml's server cache, read only.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: server
+          save-if: false
+      - run: cargo build -p server -p seed
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.3"
+      - name: the nightly browser checks
+        working-directory: apps/web
+        run: |
+          bun install --frozen-lockfile
+          bunx playwright install chromium --only-shell
+          bun run e2e:seed
+          bun run e2e
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: web-screens
+          path: |
+            apps/web/screens
+            apps/web/test-results
+          retention-days: 7
+
   bug:
-    needs: [desktop-timed, desktop-mac]
+    needs: [desktop-timed, desktop-mac, simulation, web-e2e]
     if: failure() && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
