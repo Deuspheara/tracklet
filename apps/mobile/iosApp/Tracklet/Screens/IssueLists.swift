@@ -360,7 +360,9 @@ struct IssueRowView: View {
             Spacer(minLength: 0)
             if showAssignee, let assignee = row.assignee { Avatar(person: assignee, size: 20) }
         }
-        .frame(minHeight: 32)
+        // With the list's own insets, the desktop's 44 pt row.
+        .padding(.vertical, -4)
+        .frame(minHeight: 28)
         .contentShape(Rectangle())
     }
 }

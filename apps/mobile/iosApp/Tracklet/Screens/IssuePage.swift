@@ -148,13 +148,15 @@ private struct IssueCrumbs: View {
                 Text(issue.identifier).font(.subheadline.monospaced()).foregroundStyle(.secondary)
                 chevron
             }
-            Text(issue.title).fontWeight(.medium).foregroundStyle(.primary)
+            Text(shortened(issue.title, to: 44)).fontWeight(.medium).foregroundStyle(.primary)
         }
         .font(.subheadline)
         .lineLimit(1)
-        .frame(maxWidth: 460, alignment: .leading)
         .padding(.horizontal, 6)
+        // A bar's item is offered no width of its own: it takes what it needs.
+        .fixedSize()
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(issue.identifier.isEmpty ? issue.title : "\(issue.identifier), \(issue.title)")
     }
 
     private var chevron: some View {

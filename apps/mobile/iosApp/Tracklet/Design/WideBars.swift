@@ -56,19 +56,29 @@ extension View {
     }
 }
 
-/// A place's title in the top bar: its symbol and its name.
+/// A place's title in the top bar: its symbol and its name. Drawn at its own size: a bar's item
+/// is offered no width of its own, and a `Label` there shows its icon only.
 struct WideTitle: View {
     let title: String
     let symbol: String
 
     var body: some View {
-        Label(title, systemImage: symbol)
-            .labelStyle(.titleAndIcon)
-            .font(.subheadline.weight(.semibold))
-            .lineLimit(1)
-            .padding(.horizontal, 6)
-            .accessibilityAddTraits(.isHeader)
+        HStack(spacing: 8) {
+            Image(systemName: symbol).foregroundStyle(.secondary)
+            Text(title).foregroundStyle(.primary)
+        }
+        .font(.subheadline.weight(.semibold))
+        .lineLimit(1)
+        .padding(.horizontal, 6)
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
+}
+
+/// `words` cut to `most` characters, for a bar that cannot cut them itself.
+func shortened(_ words: String, to most: Int) -> String {
+    words.count > most ? String(words.prefix(most - 1)).trimmingCharacters(in: .whitespaces) + "…" : words
 }
 
 /// The round tinted "+" at the end of a list's bar: the one main action, as the HIG has it.
@@ -115,7 +125,8 @@ struct GlassSegments<Choice: Hashable>: View {
                         .font(.subheadline.weight(on ? .semibold : .medium))
                         .foregroundStyle(on ? Color.primary : Color.secondary)
                         .lineLimit(1)
-                        .padding(.horizontal, 14)
+                        .fixedSize()
+                        .padding(.horizontal, 12)
                         .frame(minHeight: 32)
                         .background {
                             if on {
