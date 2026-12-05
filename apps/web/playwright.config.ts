@@ -10,13 +10,19 @@ const web = "http://127.0.0.1:4173";
 
 export default defineConfig({
   testDir: "./e2e",
+  // CI runs the slowest files in parts of their own and the rest in one more (TRACKLET_E2E_SKIP,
+  // comma-separated file names): a new file lands in that last part by itself.
+  testIgnore: (process.env.TRACKLET_E2E_SKIP ?? "").split(",").filter(Boolean),
   // The tests share one database and watch each other's changes arrive.
   workers: 1,
   reporter: [["list"]],
   use: { baseURL: web, ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
   webServer: [
     {
-      command: "cargo run -q -p server",
+      // CI hands over the server the `server-build` job made; otherwise it is built here.
+      command: process.env.TRACKLET_E2E_SERVER
+        ? JSON.stringify(process.env.TRACKLET_E2E_SERVER)
+        : "cargo run -q -p server",
       cwd: "../..",
       url: `${api}/healthz`,
       reuseExistingServer: true,

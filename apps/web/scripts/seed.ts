@@ -25,9 +25,11 @@ if (
 ) {
   run("docker", [...psql, "-qc", `CREATE DATABASE ${NAME}`]);
 }
-const seed = ["run", "-q", "-p", "seed", "--", "--reset", "--issues", "600", "--comments", "500"];
+const args = ["--reset", "--issues", "600", "--comments", "500", "--out", "target/web-seed.json"];
+// CI hands over the seed the `server-build` job made; otherwise it is built here.
+const built = process.env.TRACKLET_E2E_SEED;
 console.log(
-  run("cargo", [...seed, "--out", "target/web-seed.json"], {
+  run(built ?? "cargo", built ? args : ["run", "-q", "-p", "seed", "--", ...args], {
     DATABASE_URL: `postgres://tracklet:tracklet@localhost:5432/${NAME}`,
   }),
 );
