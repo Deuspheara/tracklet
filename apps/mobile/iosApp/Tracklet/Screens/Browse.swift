@@ -8,6 +8,8 @@ struct BrowseScreen: View {
     let section: BrowseSection
     @State private var owner = ScreenOwner()
     @Environment(Router.self) private var router
+    @Environment(\.pane) private var pane
+    @Environment(\.wide) private var wide
 
     var body: some View {
         let model = owner.models.browse(section: section)
@@ -39,12 +41,13 @@ struct BrowseScreen: View {
             .refreshable { await pulled(model.state, busy: \.refreshing) { model.refresh() } }
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    ComposeButton()
+                    if !wide { ComposeButton() }
                     Menu("More options", systemImage: "ellipsis") {
                         Button("Refresh", systemImage: "arrow.clockwise") { model.refresh() }
                     }
                 }
             }
+            .wideTitle(name, symbol: symbol(of: section), wide: wide)
         }
         .navigationTitle(name)
         .askingAgain { model.shown() }
@@ -58,7 +61,7 @@ struct BrowseScreen: View {
 
     private func line(_ row: BrowseRow) -> some View {
         Button {
-            router.open(row.target)
+            router.open(row.target, from: pane)
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: symbol(of: row.target.kind))
@@ -84,5 +87,15 @@ struct BrowseScreen: View {
         }
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
+    }
+}
+
+/// The sidebar's symbol of one of the switcher's lists.
+func symbol(of section: BrowseSection) -> String {
+    switch section {
+    case .projects: "cube"
+    case .views: "square.stack.3d.up"
+    case .teams: "person.2"
+    case .favorites: "star"
     }
 }

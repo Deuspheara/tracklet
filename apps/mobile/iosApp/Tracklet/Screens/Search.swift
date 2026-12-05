@@ -7,6 +7,8 @@ struct SearchScreen: View {
     @State private var owner = ScreenOwner()
     @State private var words = ""
     @Environment(Router.self) private var router
+    @Environment(\.pane) private var pane
+    @Environment(\.wide) private var wide
 
     var body: some View {
         let model = owner.models.search()
@@ -57,8 +59,11 @@ struct SearchScreen: View {
         .onChange(of: words) { _, typed in model.type(words: typed) }
         .onAppear { words = model.state.value.words }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { ComposeButton() }
+            ToolbarItem(placement: .topBarTrailing) {
+                if wide { WideComposeButton() } else { ComposeButton() }
+            }
         }
+        .wideTitle("Search", symbol: "magnifyingglass", wide: wide)
     }
 
     private func emptyWords(_ state: SearchState) -> String {
@@ -70,7 +75,7 @@ struct SearchScreen: View {
 
     private func line(_ hit: Hit) -> some View {
         Button {
-            router.open(hit.target)
+            router.open(hit.target, from: pane)
         } label: {
             HStack(spacing: 12) {
                 if let status = hit.status {

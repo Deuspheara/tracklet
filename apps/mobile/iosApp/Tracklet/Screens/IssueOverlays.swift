@@ -76,6 +76,7 @@ private struct OverlaySheet: View {
     let directory: Directory
     let model: IssuePageViewModel
     @Environment(Router.self) private var router
+    @Environment(\.pane) private var pane
 
     var body: some View {
         if let overlay = state.doing.overlay {
@@ -129,7 +130,7 @@ private struct OverlaySheet: View {
                         List {
                             Button("Open issue") {
                                 model.close()
-                                router.open(.issue(relation.issue.id))
+                                router.open(.issue(relation.issue.id), from: pane)
                             }
                             Button("Remove relation", role: .destructive) { model.unrelate(relationId: relation.id) }
                         }

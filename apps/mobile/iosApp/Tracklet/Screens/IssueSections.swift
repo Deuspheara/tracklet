@@ -65,6 +65,7 @@ struct SubIssues: View {
     let directory: Directory
     let model: IssuePageViewModel
     @Environment(Router.self) private var router
+    @Environment(\.pane) private var pane
 
     var body: some View {
         let done = page.children.filter { directory.state(id: $0.stateId)?.kind == .done }.count
@@ -74,7 +75,7 @@ struct SubIssues: View {
                 Entry(words: child.identifier.isEmpty
                     ? "\(child.title) · not sent"
                     : "\(child.identifier): \(child.title)") {
-                    router.open(.issue(child.id))
+                    router.open(.issue(child.id), from: pane)
                 } mark: {
                     StateMark(directory: directory, stateId: child.stateId)
                 }
@@ -93,6 +94,7 @@ struct Relations: View {
     let directory: Directory
     let model: IssuePageViewModel
     @Environment(Router.self) private var router
+    @Environment(\.pane) private var pane
 
     var body: some View {
         Card(title: "Relations") {
@@ -101,13 +103,13 @@ struct Relations: View {
                     words: "\(relation.issue.identifier): \(relation.issue.title)",
                     detail: relation.kind.title()
                 ) {
-                    router.open(.issue(relation.issue.id))
+                    router.open(.issue(relation.issue.id), from: pane)
                 } mark: {
                     StateMark(directory: directory, stateId: relation.issue.stateId)
                 }
                 .contextMenu {
                     Button("Open issue", systemImage: "arrow.up.right.square") {
-                        router.open(.issue(relation.issue.id))
+                        router.open(.issue(relation.issue.id), from: pane)
                     }
                     Button("Remove relation", systemImage: "trash", role: .destructive) {
                         model.unrelate(relationId: relation.id)
