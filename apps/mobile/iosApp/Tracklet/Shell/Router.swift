@@ -88,7 +88,9 @@ final class Router {
     /// The iPad's sidebar (`WideShell`) instead of the phone's tab bar.
     let wide: Bool
     var spot: Spot { didSet { keep() } }
-    /// The pages open over each place of the iPad: the lists first, then the details.
+    /// The pages open over each place of the iPad: the lists first, then the details. Only
+    /// `open(_:from:)` adds to them, and it keeps that order: a list comes from a list's pane, and
+    /// replaces the details.
     private var pages: [Spot: [Page]] { didSet { keep() } }
     var composing = false
     var switching = false
@@ -141,7 +143,7 @@ final class Router {
         } else if open.last != page {
             open.append(page)
         }
-        pages[spot] = Self.ordered(open)
+        pages[spot] = open
     }
 
     func open(_ target: Favorite, from pane: Pane) { open(Page(target), from: pane) }
@@ -156,7 +158,7 @@ final class Router {
     func stack(of spot: Spot) -> Binding<[Page]> {
         Binding(
             get: { self.pages[spot] ?? [] },
-            set: { self.pages[spot] = Self.ordered($0) }
+            set: { self.pages[spot] = $0 }
         )
     }
 
@@ -189,12 +191,6 @@ final class Router {
                 self.pages[spot] = Array(open[...first]) + over
             }
         )
-    }
-
-    /// The lists first, then the details: a list opened over a detail replaces nothing.
-    private static func ordered(_ open: [Page]) -> [Page] {
-        let lists = open.prefix(while: \.isList)
-        return Array(lists) + open.dropFirst(lists.count)
     }
 
     func back() {
