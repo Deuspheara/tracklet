@@ -2,6 +2,8 @@
 # (target/nextest/ci/junit.xml), kept with the run.
 [profile.ci]
 fail-fast = false
+# Most tests wait on Postgres or Temporal more than they compute: twice the 4 cores keeps them busy.
+test-threads = 8
 slow-timeout = { period = "30s" }
 
 [profile.ci.junit]

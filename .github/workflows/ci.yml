@@ -121,7 +121,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: server-lint
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: true # TEMPORARY, to measure a warm run on the pull request
       - name: sqlx-cli (kept in the cache)
         run: command -v sqlx || cargo install sqlx-cli --version 0.9.1 --locked --no-default-features --features postgres,rustls
       - name: migrations and committed query data (.sqlx/) are current
