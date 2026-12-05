@@ -88,6 +88,28 @@ archive() {
         CURRENT_PROJECT_VERSION="$build" "$@" archive
 }
 
+# App Store Connect refuses a build made by a beta Xcode (error 90534), after the upload. A beta's
+# Info.plist names the beta icon; `xcodebuild -version` does not say "beta". DEVELOPER_DIR picks
+# another Xcode. What the previous Xcode compiled is thrown away when it changes: the shared Kotlin
+# framework holds Swift compiled by it, which the next one refuses to link.
+release_xcode() {
+    developer=${DEVELOPER_DIR:-$(xcode-select -p)}
+    app=${developer%/Contents/Developer}
+    if [ "$(plutil -extract CFBundleIconName raw "$app/Contents/Info.plist" 2>/dev/null)" = XcodeBeta ]; then
+        echo "$app is a beta: App Store Connect refuses its builds. Set DEVELOPER_DIR to a release" >&2
+        echo "Xcode's Contents/Developer, or select one with xcode-select (docs/mobile-release.md)." >&2
+        exit 1
+    fi
+    xcode=$(plutil -extract ProductBuildVersion raw "$app/Contents/version.plist")
+    stamp="$mobile/build/ios-release/xcode-build"
+    if [ "$(cat "$stamp" 2>/dev/null)" != "$xcode" ]; then
+        rm -rf "$mobile/build/ios-release" "$mobile/shared/build/xcode-frameworks"
+        mkdir -p "$mobile/build/ios-release"
+        echo "$xcode" >"$stamp"
+    fi
+    echo "Xcode $(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist") ($xcode)"
+}
+
 case $what in
 android)
     upload_key
@@ -102,6 +124,7 @@ android)
     ;;
 ios)
     : "${DEVELOPMENT_TEAM:?the Apple developer team id}"
+    release_xcode
     set -- -allowProvisioningUpdates
     if [ -n "${TRACKLET_APPSTORE_KEY:-}" ]; then
         set -- "$@" -authenticationKeyPath "$TRACKLET_APPSTORE_KEY" \
