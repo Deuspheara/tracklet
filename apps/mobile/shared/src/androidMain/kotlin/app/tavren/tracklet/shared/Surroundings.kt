@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import app.tavren.tracklet.data.Media
 import app.tavren.tracklet.designsystem.LocalTextMedia
 import app.tavren.tracklet.model.Diagram
+import app.tavren.tracklet.model.LinkPreview
 import app.tavren.tracklet.presentation.TextMedia
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
@@ -22,6 +23,10 @@ internal fun Surroundings(content: @Composable () -> Unit) {
             override suspend fun address(link: String): String? = media.address(link)
 
             override suspend fun diagram(source: String): Diagram? = media.diagram(source)
+
+            override suspend fun preview(link: String): LinkPreview? = media.preview(link)
+
+            override suspend fun thumbnail(previewId: String): ByteArray? = media.thumbnail(previewId)
         }
     }
     CompositionLocalProvider(LocalTextMedia provides texts, content = content)

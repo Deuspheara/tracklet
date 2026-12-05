@@ -261,7 +261,11 @@ private struct IssueBody: View {
     @ViewBuilder
     private var description: some View {
         if !page.description_.lines.isEmpty {
-            RichText(lines: page.description_.lines).padding(.vertical, 4)
+            VStack(alignment: .leading, spacing: 0) {
+                RichText(lines: page.description_.lines)
+                LinkPreviews(lines: page.description_.lines)
+            }
+            .padding(.vertical, 4)
         } else if !page.issue.identifier.isEmpty && !page.deleted {
             Button { model.open(overlay: OverlayDescribe.shared) } label: {
                 Text("Add description…")

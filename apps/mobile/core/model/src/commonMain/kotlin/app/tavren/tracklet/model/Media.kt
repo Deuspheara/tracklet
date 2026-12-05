@@ -37,3 +37,20 @@ fun attachedFile(link: String): String? =
 
 /** Whether the text of a diagram's lines is of a kind the server can draw. */
 fun isFlowchart(source: String): Boolean = Regex("^\\s*(graph|flowchart)\\s").containsMatchIn(source)
+
+/** What a link previews as: an icon is chosen by it when there is no thumbnail. */
+enum class PreviewKind { Design, Video, Board }
+
+/**
+ * What the server says of a link to Figma, Loom, YouTube, Vimeo or Miro. `id` names its thumbnail,
+ * which the server fetches: the app never asks the link itself.
+ */
+data class LinkPreview(
+    val id: String,
+    val provider: String,
+    val providerName: String,
+    val kind: PreviewKind,
+    val title: String?,
+    val author: String?,
+    val hasThumbnail: Boolean
+)

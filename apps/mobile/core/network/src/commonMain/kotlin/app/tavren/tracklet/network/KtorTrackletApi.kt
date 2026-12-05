@@ -17,6 +17,7 @@ import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.IssuePage
 import app.tavren.tracklet.model.IssueQuery
 import app.tavren.tracklet.model.Line
+import app.tavren.tracklet.model.LinkPreview
 import app.tavren.tracklet.model.LiveEvent
 import app.tavren.tracklet.model.MailPrefs
 import app.tavren.tracklet.model.Milestone
@@ -56,6 +57,7 @@ import io.ktor.client.request.prepareGet
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -604,6 +606,15 @@ class KtorTrackletApi(
     override suspend fun diagram(source: String): Diagram = call {
         post(url("text/diagram")) { json(DiagramBody(source)) }
     }.read<DiagramAnswer>().toModel()
+
+    override suspend fun linkPreview(workspace: String, link: String): LinkPreview? = call {
+        // The link goes as a query parameter, encoded: a path could not hold it.
+        get(url("workspaces/$workspace/link-preview")) { parameter("url", link) }
+    }.read<LinkPreviewAnswer>().preview?.toModel()
+
+    override suspend fun linkPreviewThumbnail(workspace: String, previewId: String): ByteArray = call {
+        get(url("workspaces/$workspace/link-previews/$previewId/thumbnail"))
+    }.bodyAsBytes()
 
     private suspend fun signIn(request: suspend HttpClient.() -> HttpResponse): Session {
         val answer = call(request).read<SessionAnswer>()
