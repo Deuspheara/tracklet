@@ -521,6 +521,16 @@ struct HistoryParams {
 }
 
 #[derive(Deserialize, schemars::JsonSchema, Default)]
+#[serde(deny_unknown_fields)]
+struct ChangesParams {
+    /// Project name or id (see list_projects).
+    project: String,
+    /// From when: "24h", "7d", a date "YYYY-MM-DD", "YYYY-MM-DDTHH:MMZ", or milliseconds since
+    /// 1970. The last 24 hours when left out.
+    since: Option<String>,
+}
+
+#[derive(Deserialize, schemars::JsonSchema, Default)]
 struct MoveParams {
     /// Issue identifier like "ENG-123" or its UUID.
     issue: String,
@@ -783,6 +793,22 @@ impl Tracklet {
             path.push_str(&segment(&v));
         }
         self.call(reqwest::Method::GET, &path, None, &[]).await
+    }
+
+    #[tool(
+        name = "project_changes",
+        description = "What happened in a project since a time (default: the last 24 hours, at most 30 days): new and closed issues, status moves, assignments, comments, description edits, branches and pull requests, grouped by issue, with a summary and who did what. Use it to catch up instead of opening every issue. You see only what you may read."
+    )]
+    async fn project_changes(
+        &self,
+        Parameters(p): Parameters<ChangesParams>,
+    ) -> Result<String, ErrorData> {
+        let mut q = vec![];
+        if let Some(since) = p.since {
+            q.push(("since", since));
+        }
+        let path = format!("/api/v1/projects/{}/changes", segment(&p.project));
+        self.call(reqwest::Method::GET, &path, None, &q).await
     }
 
     #[tool(
