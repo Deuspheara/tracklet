@@ -120,6 +120,14 @@ class MyIssuesScreenshotTest : ScreenshotSuite() {
         }
     }
 
+    /** A narrow list pane with issues selected: the bulk bar scrolls rather than breaking its words. */
+    @Test
+    fun selectedNarrow() = screenshot("my-issues-selected-420", width = 420, height = 700) {
+        TrackletTheme(dark = false) {
+            MyIssuesContent(listed.copy(selection = ListSelection(setOf("198", "231"))), IssueListActions())
+        }
+    }
+
     /** Text twice as large: nothing may be lost or pushed out of reach. */
     @Test
     fun largeText() = screenshot("my-issues-large") {

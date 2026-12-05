@@ -870,7 +870,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:inbox · commonMain · InboxModule.kt` (8)
 - `feature:inbox · commonMain · InboxViewModel.kt` (234) - One notification, with who it came from.
 - `feature:issues · androidMain · DescriptionEditor.kt` (144) - The editor of an issue's description, over its page.
-- `feature:issues · androidMain · BulkBar.kt` (60) - The bar over a list while issues are selected, as the desktop's floating bulk bar
+- `feature:issues · androidMain · BulkBar.kt` (72) - The bar over a list while issues are selected, as the desktop's floating bulk bar
 - `feature:issues · androidMain · IssueListBody.kt` (284) - How many rows from the end the next page is asked for.
 - `feature:issues · androidMain · ListScreen.kt` (58) - Where a page over a list leads. `back` is null where it is the first screen.
 - `feature:issues · androidMain · MyIssuesScreen.kt` (56)
