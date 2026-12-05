@@ -28,7 +28,10 @@ Point the app at another server with `TRACKLET_API=http://127.0.0.1:8097 bun run
 | `bun run e2e`                     | build, then drive the app in a headless browser against a real server; leaves screenshots in `screens/` |
 | `cargo test -p server --test it web::` | the API end to end                                                                                 |
 
-First time for the browser tests: `bunx playwright install chromium`.
+First time for the browser tests: `bunx playwright install chromium`. `bun run e2e` leaves out the
+slow checks tagged `@nightly` (the light theme's accessibility, the Tab walk, the phone fit, the
+screen pictures), which the nightly workflow runs: `TRACKLET_E2E_NIGHTLY=1` runs just them, `=all`
+everything.
 
 ## Where things are
 
