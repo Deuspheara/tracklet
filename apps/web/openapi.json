@@ -3620,7 +3620,7 @@
           },
           {
             "name": "url",
-            "in": "path",
+            "in": "query",
             "description": "The link, as written.",
             "required": true,
             "schema": {
