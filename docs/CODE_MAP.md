@@ -714,7 +714,7 @@ Kotlin paths are shortened: `module · source set · file`.
 
 - `androidApp · main · KeystoreVault.kt` (72) - [Vault] in private preferences, each value encrypted under a key that never leaves the Android
 - `androidApp · main · MainActivity.kt` (102) - The system's bars take the app's look, which may not be the system's.
-- `androidApp · main · MainShell.kt` (190) - Android's frame around the tabs: on a phone a floating bar drawn solid (places and switcher in a
+- `androidApp · main · MainShell.kt` (201) - Android's frame around the tabs: on a phone a floating bar drawn solid (places and switcher in a
 - `androidApp · main · MessagingService.kt` (12) - Firebase shows a notification by itself while the app is away. In front, the app follows the
 - `androidApp · main · Push.kt` (93) - Android's part of push: Firebase, set up from the build's settings, the permission, the token and
 - `androidApp · main · ShareIntent.kt` (76) - Reading what another app shared with this one.
@@ -778,7 +778,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · Press.kt` (10) - What a press looks like: Material's ripple.
 - `core:designsystem · androidMain · PropertyPicker.kt` (124) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
 - `core:designsystem · androidMain · RichText.kt` (320) - Descriptions and comments, line by line, as the other Tracklet apps write them.
-- `core:designsystem · androidMain · Screen.kt` (130) - The height of a bar the platform shell floats over screens; zero where the system insets it.
+- `core:designsystem · androidMain · Screen.kt` (136) - The height of a bar the platform shell floats over screens; zero where the system insets it.
 - `core:designsystem · androidMain · ScreenActions.kt` (180) - Something a screen can do from its top right corner. The main one has a glyph.
 - `core:designsystem · androidMain · Table.kt` (65) - A grid as wide as its words ask, scrolled sideways when the screen is narrower. `cell` draws
 - `core:designsystem · androidMain · TextMedia.kt` (13)
@@ -840,6 +840,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · Keys.kt` (91) - Keys as the desktop app's keymap writes them (`crates/desktop/keymap.default.json`): `cmd-k`,
 - `core:presentation · commonMain · Shortcuts.kt` (160) - The commands both apps can run from the keyboard, with the desktop app's keys. The registry is a
 - `core:presentation · commonMain · PaneLayout.kt` (92) - How a window of a given width is laid out, the same on Android and the iPad (plan of TRK-214,
+- `core:presentation · commonMain · Panes.kt` (48) - What is open over a place of a wide window, and in which pane: a list of issues on the left,
 - `core:presentation · commonMain · IssueMenu.kt` (146) - The menu of one or more issues, the desktop app's (`crates/desktop/src/screens/menus/items.rs`):
 - `core:presentation · commonMain · Palette.kt` (82) - The command palette's order and search, the desktop app's (`crates/desktop/src/app/actions/palette.rs`):
 - `core:presentation · commonMain · ListSelection.kt` (100) - The cursor and the multi-selection of a list of issues, as the desktop app keeps them
@@ -872,7 +873,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · Activity.kt` (220) - A recorded change, on the line that joins the changes.
 - `feature:issues · androidMain · CommentBar.kt` (107) - The comment bar: a floating field, with the send button once there is something to send.
 - `feature:issues · androidMain · Head.kt` (197) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
-- `feature:issues · androidMain · IssuePageScreen.kt` (240) - What the page can lead to.
+- `feature:issues · androidMain · IssuePageScreen.kt` (281) - What the page can lead to.
 - `feature:issues · androidMain · Overlays.kt` (146) - The card over the page, when one is open.
 - `feature:issues · androidMain · Sections.kt` (170) - A quiet card of related things under a heading.
 - `feature:issues · androidMain · Versions.kt` (77) - What one version of the description changed, line by line, as the server drew it.
@@ -939,13 +940,13 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/UITests/Measurements.swift` (66) - Start time, and paging through a long list. Run against an optimised build
 - `iosApp/UITests/StoreShots.swift` (155) - The raw pictures of the App Store listing (`apps/mobile/store/listing.md`, "Screenshots"):
 - `shared · androidMain · Bar.kt` (118) - The phone's way between places: a floating bar at the foot of the screen.
-- `shared · androidMain · Frame.kt` (276) - The frame of a wide window: a rail of places from 600 points, the desktop app's sidebar from
+- `shared · androidMain · Frame.kt` (292) - The frame of a wide window: a rail of places from 600 points, the desktop app's sidebar from
 - `shared · androidMain · Root.kt` (53) - Sign-in until someone is signed in, then the platform's shell around the tabs.
-- `shared · androidMain · Routes.kt` (116) - Where each tab is: its first screen and the pages open over it.
+- `shared · androidMain · Routes.kt` (139) - Where each tab is: its first screen and the pages open over it.
 - `shared · androidMain · Sidebar.kt` (360) - The desktop app's sidebar on a window 1200 points wide or more (`shell/sidebar.rs`): the
 - `shared · androidMain · Surroundings.kt` (28) - What every screen of the app needs around it: where the pictures and drawings of texts come from.
 - `shared · androidMain · Switcher.kt` (142) - The glyph of a tab, for a bar the platform draws with these.
-- `shared · androidMain · Tabs.kt` (182) - The screens of a tab's stack, each keeping its state while it is not shown.
+- `shared · androidMain · Tabs.kt` (260) - The screens of a tab's stack, each keeping its state while it is not shown.
 - `shared · androidMain · Theme.kt` (26) - Whether the app is drawn dark: as chosen, or as the system is.
 - `shared · androidMain · Upkeep.kt` (98) - How many notifications are unread, for the badge of the inbox.
 - `shared · androidMain · AndroidReporter.kt` (76) - Crash reports on Android: Sentry's Android SDK, set up to send errors and nothing else.

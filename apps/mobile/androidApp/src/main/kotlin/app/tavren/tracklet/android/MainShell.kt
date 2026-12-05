@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.Covers
 import app.tavren.tracklet.designsystem.LocalCovers
 import app.tavren.tracklet.designsystem.LocalFloatingBarHeight
+import app.tavren.tracklet.designsystem.LocalPropertiesRail
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.backShrinks
 import app.tavren.tracklet.designsystem.rises
@@ -47,7 +48,7 @@ import app.tavren.tracklet.shared.SwitcherMenu
 import app.tavren.tracklet.shared.TabDisplay
 import app.tavren.tracklet.shared.WideFrame
 import app.tavren.tracklet.shared.barTabs
-import app.tavren.tracklet.shared.currentNavigation
+import app.tavren.tracklet.shared.currentPaneLayout
 import app.tavren.tracklet.shared.here
 import app.tavren.tracklet.shared.pinnedProject
 import app.tavren.tracklet.shared.railTabs
@@ -55,6 +56,7 @@ import app.tavren.tracklet.shared.rememberTabEntries
 import app.tavren.tracklet.shared.rememberTabStack
 import app.tavren.tracklet.shared.show
 import app.tavren.tracklet.shared.sidebarFacts
+import app.tavren.tracklet.shared.splits
 import app.tavren.tracklet.shared.unreadNotices
 
 /**
@@ -101,7 +103,8 @@ fun MainShell() {
     val barHeight = if (showsBar) FloatingBarHeight else 0.dp
     val unread = unreadNotices()
     // A phone keeps its floating bar; a wider window has a rail, then the desktop's sidebar.
-    val navigation = currentNavigation()
+    val layout = currentPaneLayout()
+    val navigation = layout.navigation
 
     Box(Modifier.fillMaxSize().background(Tracklet.colors.canvas)) {
         // A sheet covers all this: a screen reader must not walk what cannot be seen.
@@ -150,8 +153,16 @@ fun MainShell() {
                         }
                     }
                 ) {
-                    CompositionLocalProvider(LocalCovers provides covers) {
-                        TabDisplay(stacks[tab.ordinal], entries[tab.ordinal], Modifier.fillMaxSize())
+                    CompositionLocalProvider(
+                        LocalCovers provides covers,
+                        LocalPropertiesRail provides layout.propertiesRail
+                    ) {
+                        TabDisplay(
+                            stacks[tab.ordinal],
+                            entries[tab.ordinal],
+                            Modifier.fillMaxSize(),
+                            split = layout.splits(tab)
+                        )
                     }
                 }
             }

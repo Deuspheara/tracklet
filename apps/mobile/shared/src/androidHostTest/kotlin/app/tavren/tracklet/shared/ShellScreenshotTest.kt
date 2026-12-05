@@ -10,6 +10,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.ui.NavDisplay
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.TrackletTheme
@@ -117,4 +119,35 @@ class ShellScreenshotTest : ScreenshotSuite() {
 
     @Test
     fun railOnTheInbox() = wide("shell-700-inbox", width = 700, height = 1000, here = Here(AppTab.Inbox))
+
+    // A tablet's inbox: the list as wide as the desktop's, the issue beside it.
+    private fun split(name: String, open: Boolean) = screenshot(name, height = 800, width = 1280) {
+        TrackletTheme(dark = false) {
+            WideFrame(Navigation.Sidebar, side = { Sidebar(facts, Here(AppTab.Inbox), FrameActions()) }) {
+                val list = NavEntry("inbox", metadata = listPane) { SamplePage("Inbox") }
+                val issue = NavEntry("ENG-12", metadata = detailPane) { SamplePage("ENG-12 Name the release") }
+                Box(Modifier.fillMaxSize().background(Tracklet.colors.window)) {
+                    NavDisplay(
+                        if (open) {
+                            listOf(
+                                list,
+                                issue
+                            )
+                        } else {
+                            listOf(list)
+                        },
+                        sceneStrategies = listOf(splitScenes()),
+                        onBack = {
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun listBesideTheIssue() = split("shell-1280-split", open = true)
+
+    @Test
+    fun listWithNothingOpen() = split("shell-1280-split-empty", open = false)
 }
