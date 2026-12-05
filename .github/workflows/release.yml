@@ -356,8 +356,9 @@ jobs:
           key: swiftpm-${{ runner.os }}-${{ hashFiles('apps/mobile/iosApp/project.yml') }}
       - name: only downloads come from the cache
         run: rm -rf "$HOME/.gradle/caches/build-cache-1"
+      # A release Xcode: App Store Connect refuses a build made by a beta (`latest` includes them).
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
-        with: { xcode-version: latest }
+        with: { xcode-version: latest-stable }
       - run: command -v xcodegen || brew install xcodegen
       - name: the App Store Connect key, and the build number
         env:
