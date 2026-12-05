@@ -34,6 +34,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -110,6 +111,9 @@ private class FakeSettings : SettingsRepository {
     var deleted: Pair<String, List<String>>? = null
     var answer: DeletionAnswer = DeletionAnswer.Deleted
 
+    /** Failures of the next deletions only, one each. */
+    val deletionFailures = ArrayDeque<Failure>()
+
     override suspend fun deletionPreview(): DeletionPreview {
         failure?.let { throw TrackletException(it) }
         return preview
@@ -122,6 +126,7 @@ private class FakeSettings : SettingsRepository {
 
     override suspend fun deleteAccount(code: String, workspaces: List<String>): DeletionAnswer {
         failure?.let { throw TrackletException(it) }
+        deletionFailures.removeFirstOrNull()?.let { throw TrackletException(it) }
         deleted = code to workspaces
         return answer
     }
@@ -329,6 +334,35 @@ class SettingsViewModelTest {
         model.deleteAccount()
 
         assertEquals("654321" to listOf("s"), settings.deleted)
+    }
+
+    @Test
+    fun aDeletionThatFailedOnTheServerSaysSoAndANewCodeFinishesIt() = runTest {
+        val said = "a workspace could not be deleted completely, and your account was kept. " +
+            "Your code is used up: send a new code and try again, which finishes it"
+        settings.preview = deletable(fate("s", Fate.DeletedWithYou, others = 0))
+        settings.deletionFailures += Failure.Refused(said)
+        val model = watching()
+        model.go(SettingsPage.DeleteAccount)
+        model.tick("s")
+        model.sendDeletionCode()
+        model.deletionCode("111111")
+
+        model.deleteAccount()
+
+        val failed = model.state.value
+        assertEquals(Failure.Refused(said), failed.failure)
+        assertTrue(failed.deletion.codeSent)
+        assertFalse(session.forgotten)
+
+        model.sendDeletionCode()
+        assertEquals(2, settings.codes)
+        assertNull(model.state.value.failure)
+        model.deletionCode("222222")
+        model.deleteAccount()
+
+        assertEquals("222222" to listOf("s"), settings.deleted)
+        assertTrue(session.forgotten)
     }
 
     @Test

@@ -257,6 +257,29 @@ class TrackletApiTest {
     }
 
     @Test
+    fun aDeletionThatFailedOnTheServerIsTheServersWords() = runTest {
+        val said = "a workspace could not be deleted completely, and your account was kept. " +
+            "Your code is used up: send a new code and try again, which finishes it"
+        val api = api { json("""{"error":"$said"}""", HttpStatusCode.InternalServerError) }
+        api.resume("app_secret")
+
+        val failed = assertFailsWith<TrackletException> { api.deleteAccount("123456", listOf("w3")) }
+
+        assertEquals(Failure.Refused(said), failed.failure)
+        assertEquals("app_secret", api.sessionSecret)
+    }
+
+    @Test
+    fun aDeletionThatFailedOnTheServerWithoutWordsIsUnexpected() = runTest {
+        val api = api { json("""{"error":"internal error"}""", HttpStatusCode.InternalServerError) }
+        api.resume("app_secret")
+
+        val failed = assertFailsWith<TrackletException> { api.deleteAccount("123456", emptyList()) }
+
+        assertEquals(Failure.Unexpected, failed.failure)
+    }
+
+    @Test
     fun aReadIsAskedAgainWhileTheServerIsBrieflyAway() = runTest {
         val api = api {
             if (requests.size < 3) json("{}", HttpStatusCode.ServiceUnavailable) else json(session)

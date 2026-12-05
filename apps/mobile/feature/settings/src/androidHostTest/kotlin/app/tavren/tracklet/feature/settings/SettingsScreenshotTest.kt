@@ -130,6 +130,19 @@ class SettingsScreenshotTest : ScreenshotSuite() {
         )
     )
 
+    /** TRK-213: the server kept the account and used the code up; it says so, and a new code is offered. */
+    @Test
+    fun deleteAccountServerFailed() = capture(
+        "delete-server-failed",
+        deleting(
+            Deletion(deletable(solo), ticked = setOf("s"), codeSent = true, code = "123456"),
+            Failure.Refused(
+                "a workspace could not be deleted completely, and your account was kept. " +
+                    "Your code is used up: send a new code and try again, which finishes it"
+            )
+        )
+    )
+
     @Test
     fun deleteAccountDark() = capture("delete-dark", deleting(Deletion(deletable(solo))), dark = true)
 
