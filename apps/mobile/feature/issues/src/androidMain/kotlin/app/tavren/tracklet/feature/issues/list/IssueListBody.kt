@@ -1,6 +1,7 @@
 package app.tavren.tracklet.feature.issues.list
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -17,15 +19,26 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.tavren.tracklet.designsystem.InputModality
 import app.tavren.tracklet.designsystem.Loading
+import app.tavren.tracklet.designsystem.LocalInputModality
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PropertyPicker
 import app.tavren.tracklet.designsystem.Refreshable
+import app.tavren.tracklet.designsystem.RowMarks
+import app.tavren.tracklet.designsystem.RowPointer
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.bottomClearance
+import app.tavren.tracklet.designsystem.commandKeys
+import app.tavren.tracklet.designsystem.issueItemIndex
 import app.tavren.tracklet.designsystem.issueSectionItems
+import app.tavren.tracklet.designsystem.keyboardCommands
+import app.tavren.tracklet.designsystem.keyboardHome
+import app.tavren.tracklet.designsystem.pointerModality
+import app.tavren.tracklet.designsystem.rememberKeySequencer
+import app.tavren.tracklet.designsystem.rememberShortcutsHelper
 import app.tavren.tracklet.feature.issues.parts.ActionsCard
 import app.tavren.tracklet.feature.issues.parts.DisplayCard
 import app.tavren.tracklet.feature.issues.parts.FilterCard
@@ -33,6 +46,9 @@ import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.IssueFilter
 import app.tavren.tracklet.model.ListChoice
 import app.tavren.tracklet.model.MyIssuesFilter
+import app.tavren.tracklet.presentation.IssueProperty
+import app.tavren.tracklet.presentation.commands.Command
+import app.tavren.tracklet.presentation.commands.Scope
 import app.tavren.tracklet.presentation.message
 
 /** How many rows from the end the next page is asked for. */
@@ -49,7 +65,17 @@ internal data class IssueListActions(
     val close: () -> Unit = {},
     val see: (ListChoice) -> Unit = {},
     val edit: (IssueEdit) -> Unit = {},
-    val favorite: () -> Unit = {}
+    val favorite: () -> Unit = {},
+    /** A key's command; the screen does what the list cannot. */
+    val key: (Command) -> ListKey = { ListKey.Ignored },
+    /** A click with Shift or Control: true when it selected. */
+    val click: (id: String, shift: Boolean, primary: Boolean) -> Boolean = { _, _, _ -> false },
+    val point: (id: String) -> Unit = {},
+    /** A row's menu, from the secondary button. */
+    val menu: (id: String) -> Unit = {},
+    /** One property of every selected issue, from the bulk bar. */
+    val pick: (IssueProperty) -> Unit = {},
+    val clearSelection: () -> Unit = {}
 )
 
 internal fun IssueListViewModel.actions(open: (id: String) -> Unit, compose: () -> Unit) = IssueListActions(
@@ -62,8 +88,45 @@ internal fun IssueListViewModel.actions(open: (id: String) -> Unit, compose: () 
     close = ::close,
     see = ::see,
     edit = ::edit,
-    favorite = ::toggleFavorite
+    favorite = ::toggleFavorite,
+    key = ::key,
+    click = ::click,
+    point = ::point,
+    menu = ::menu,
+    pick = ::pickForSelection,
+    clearSelection = ::clearSelection
 )
+
+/** The commands a list answers from a keyboard. */
+private val LIST_SCOPES = listOf(Scope.Rows, Scope.ListRows, Scope.AllRows, Scope.List, Scope.App, Scope.Global)
+
+/**
+ * A list's screen with a keyboard and a mouse: its keys, where they arrive, and the modality its
+ * rows read. Without a keyboard or a mouse it changes nothing.
+ */
+@Composable
+internal fun ListInput(actions: IssueListActions, content: @Composable () -> Unit) {
+    val modality = remember { InputModality() }
+    val sequencer = rememberKeySequencer(keyboardCommands)
+    val help = rememberShortcutsHelper()
+    Box(
+        Modifier
+            .fillMaxSize()
+            .commandKeys(sequencer, LIST_SCOPES, modality) { command ->
+                when (val asked = actions.key(command)) {
+                    ListKey.Done -> true
+                    ListKey.Ignored -> false
+                    ListKey.Compose -> true.also { actions.compose() }
+                    ListKey.Help -> true.also { help() }
+                    is ListKey.Open -> true.also { actions.open(asked.issueId) }
+                }
+            }
+            .pointerModality(modality)
+            .keyboardHome()
+    ) {
+        CompositionLocalProvider(LocalInputModality provides modality) { content() }
+    }
+}
 
 /**
  * The issues of a list under whatever heads its screen. `assignees` for one where they differ.
@@ -95,6 +158,12 @@ private fun Narrowed(state: IssueListState, actions: IssueListActions) {
     }
 }
 
+private fun pointerOf(id: String, actions: IssueListActions) = RowPointer(
+    onMenu = { actions.menu(id) },
+    onModifiedClick = { shift, primary -> actions.click(id, shift, primary) },
+    onFocus = { actions.point(id) }
+)
+
 /** The card lying over a list, if one does. */
 @Composable
 internal fun IssueListOverlay(state: IssueListState, actions: IssueListActions) {
@@ -115,13 +184,14 @@ internal fun IssueListOverlay(state: IssueListState, actions: IssueListActions) 
         )
 
         is ListOverlay.Actions -> state.acting?.let { issue ->
+            val many = over.targets.size
             ActionsCard(
-                issue.identifier.ifEmpty { issue.title },
+                if (many > 1) "$many issues" else issue.identifier.ifEmpty { issue.title },
                 onOpen = {
                     actions.close()
                     actions.open(issue.id)
                 },
-                onChange = { actions.show(ListOverlay.Property(issue.id, it)) },
+                onChange = { actions.show(ListOverlay.Property(issue.id, it, over.targets)) },
                 onClose = actions.close
             )
         }
@@ -149,6 +219,16 @@ private fun Rows(state: IssueListState, actions: IssueListActions, assignees: Bo
     LaunchedEffect(nearEnd, state.hasMore, state.sections) {
         if (nearEnd && state.hasMore && state.failure == null) actions.more()
     }
+    // The cursor stays in sight as the keys move it.
+    LaunchedEffect(state.cursor) {
+        val cursor = state.cursor ?: return@LaunchedEffect
+        if (list.layoutInfo.visibleItemsInfo.none { it.key == cursor }) {
+            val index = issueItemIndex(state.sections, cursor)
+            if (index >= 0) list.animateScrollToItem(index)
+        }
+    }
+    // One per row, so that a row's pointer input is not started anew at each change.
+    val pointers = remember(actions) { mutableMapOf<String, RowPointer>() }
     Refreshable(state.refreshing, actions.refresh, Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -180,7 +260,9 @@ private fun Rows(state: IssueListState, actions: IssueListActions, assignees: Bo
                 showAssignee = assignees,
                 onOpen = actions.open,
                 onAdd = { actions.compose() },
-                onActions = { actions.show(ListOverlay.Actions(it)) }
+                onActions = { actions.show(ListOverlay.Actions(it)) },
+                marks = { id -> RowMarks(selected = id in state.selection.selected, cursor = id == state.cursor) },
+                pointer = { id -> pointers.getOrPut(id) { pointerOf(id, actions) } }
             )
             state.failure?.let { failure ->
                 item(key = "failure") {

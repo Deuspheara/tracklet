@@ -23,10 +23,13 @@ import app.tavren.tracklet.model.SavedFilter
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.presentation.IssueProperty
+import app.tavren.tracklet.presentation.commands.Command
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -178,5 +181,109 @@ class IssueListViewModelTest {
             assertTrue("views" in browse.refreshed)
             assertEquals(emptyList(), issues.refreshed)
         }
+    }
+
+    private fun TestScope.three(model: IssueListViewModel) {
+        issues.lists.value = mapOf("assignee=me" to listed("1" to "doing", "2" to "todo", "3" to "todo"))
+        assertEquals(listOf("1", "2", "3"), model.state.value.order)
+    }
+
+    @Test
+    fun theKeysMoveTheCursorAndOpenWhereItIs() = test { model ->
+        three(model)
+
+        assertEquals(ListKey.Done, model.key(Command.SelectNext))
+        assertEquals("1", model.state.value.cursor)
+        model.key(Command.SelectNext)
+        model.key(Command.SelectNext)
+        model.key(Command.SelectNext)
+        assertEquals("3", model.state.value.cursor)
+        model.key(Command.SelectPrevious)
+
+        assertEquals(ListKey.Open("2"), model.key(Command.OpenIssue))
+        assertEquals(ListKey.Compose, model.key(Command.CreateIssue))
+        assertEquals(ListKey.Done, model.key(Command.ClearSelection))
+        assertNull(model.state.value.cursor)
+        // Nothing left to clear: Escape goes on, to go back.
+        assertEquals(ListKey.Ignored, model.key(Command.ClearSelection))
+    }
+
+    @Test
+    fun xShiftAndSelectAllSelectAndEscapeClears() = test { model ->
+        three(model)
+        model.key(Command.SelectNext)
+
+        model.key(Command.ToggleSelect)
+        model.key(Command.ExtendSelectionDown)
+        assertEquals(setOf("1", "2"), model.state.value.selection.selected)
+        assertEquals("2", model.state.value.cursor)
+
+        model.key(Command.SelectAll)
+        assertEquals(setOf("1", "2", "3"), model.state.value.selection.selected)
+        model.key(Command.ClearSelection)
+        assertEquals(emptySet(), model.state.value.selection.selected)
+        assertEquals("2", model.state.value.cursor)
+    }
+
+    @Test
+    fun shiftAndControlClicksSelectAndAPlainClickOpens() = test { model ->
+        three(model)
+
+        assertTrue(model.click("1", shift = false, primary = true))
+        assertTrue(model.click("3", shift = true, primary = false))
+        assertEquals(setOf("1", "2", "3"), model.state.value.selection.selected)
+        assertTrue(model.click("2", shift = false, primary = true))
+        assertEquals(setOf("1", "3"), model.state.value.selection.selected)
+        assertFalse(model.click("2", shift = false, primary = false))
+    }
+
+    @Test
+    fun aPropertyKeyOrTheBulkBarSetsItOnEverySelectedIssue() = test { model ->
+        three(model)
+        model.click("1", shift = false, primary = true)
+        model.click("3", shift = false, primary = true)
+        model.key(Command.SelectNext)
+        model.key(Command.SelectNext)
+        model.key(Command.SelectNext)
+
+        // The cursor is on 3, which is selected: the key reaches the whole selection.
+        model.key(Command.PickPriority)
+        val over = assertIs<ListOverlay.Property>(model.state.value.overlay)
+        assertEquals(IssueProperty.Priority, over.property)
+        assertEquals(listOf("1", "3"), over.targets)
+        // Keys do nothing while a card lies over the list.
+        assertEquals(ListKey.Ignored, model.key(Command.SelectNext))
+
+        model.edit(IssueEdit.SetPriority(Priority.High))
+        assertEquals(listOf("1", "3"), issues.edited)
+
+        model.close()
+        model.pickForSelection(IssueProperty.Status)
+        assertEquals(listOf("1", "3"), assertIs<ListOverlay.Property>(model.state.value.overlay).targets)
+    }
+
+    @Test
+    fun theMenuOfARowOutsideTheSelectionIsForItAlone() = test { model ->
+        three(model)
+        model.click("1", shift = false, primary = true)
+
+        model.menu("2")
+        assertEquals(listOf("2"), assertIs<ListOverlay.Actions>(model.state.value.overlay).targets)
+        model.close()
+        model.menu("1")
+        assertEquals(listOf("1"), assertIs<ListOverlay.Actions>(model.state.value.overlay).targets)
+    }
+
+    @Test
+    fun theCursorFollowsFocusAndForgetsRowsNoLongerShown() = test { model ->
+        three(model)
+        model.point("3")
+        model.click("3", shift = false, primary = true)
+        assertEquals("3", model.state.value.cursor)
+
+        issues.lists.value = mapOf("assignee=me" to listed("1" to "doing"))
+
+        assertNull(model.state.value.cursor)
+        assertTrue(model.state.value.selection.isEmpty)
     }
 }

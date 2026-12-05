@@ -15,6 +15,8 @@ import app.tavren.tracklet.model.Notice
 import app.tavren.tracklet.model.NoticeKind
 import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.presentation.commands.Command
+import app.tavren.tracklet.presentation.selection.moveCursor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -59,11 +61,30 @@ data class InboxState(
     val offersPush: Boolean = false,
     val loading: Boolean = true,
     val refreshing: Boolean = false,
-    val failure: Failure? = null
+    val failure: Failure? = null,
+    /** The notification the keyboard is on, if it has been used. */
+    val cursor: String? = null
 )
+
+/** What a key asked of the inbox that its screen does. */
+sealed interface InboxKey {
+    /** Done, or nothing to do: the key is used. */
+    data object Done : InboxKey
+
+    /** Not the inbox's: the key goes on. */
+    data object Ignored : InboxKey
+
+    data class Open(val row: NoticeRow) : InboxKey
+
+    data object Compose : InboxKey
+
+    /** The list of shortcuts. */
+    data object Help : InboxKey
+}
 
 /** What is open or under way, which is not kept. */
 private data class Here(
+    val cursor: String? = null,
     val actingOn: String? = null,
     val filtering: Boolean = false,
     val refreshing: Boolean = false,
@@ -88,7 +109,8 @@ private fun present(kept: Inbox?, names: Directory?, view: InboxView, here: Here
         filtering = here.filtering,
         loading = kept == null && here.failure == null,
         refreshing = here.refreshing,
-        failure = here.failure
+        failure = here.failure,
+        cursor = here.cursor?.takeIf { id -> rows.any { it.notice.id == id } }
     )
 }
 
@@ -114,6 +136,51 @@ class InboxViewModel(
     fun choose(view: InboxView) {
         viewModelScope.launch { inbox.choose(view) }
     }
+
+    /** A key's command, where nothing lies over the inbox. */
+    fun key(command: Command): InboxKey {
+        val shown = state.value
+        if (shown.acting != null || shown.filtering) return InboxKey.Ignored
+        val order = shown.rows.map { it.notice.id }
+        val row = shown.rows.firstOrNull { it.notice.id == shown.cursor }
+        return when {
+            command == Command.CreateIssue -> InboxKey.Compose
+
+            command == Command.OpenHelp -> InboxKey.Help
+
+            command == Command.SelectNext || command == Command.SelectPrevious -> {
+                if (order.isEmpty()) return InboxKey.Ignored
+                val next = moveCursor(order, shown.cursor, if (command == Command.SelectNext) 1 else -1)
+                here.update { it.copy(cursor = next) }
+                InboxKey.Done
+            }
+
+            command == Command.ClearSelection && row != null -> {
+                here.update { it.copy(cursor = null) }
+                InboxKey.Done
+            }
+
+            row == null -> InboxKey.Ignored
+
+            command == Command.OpenIssue -> InboxKey.Open(row)
+
+            command == Command.InboxToggleUnread -> {
+                setRead(row, !row.notice.read)
+                InboxKey.Done
+            }
+
+            // Snoozing asks until when: the actions hold the choices.
+            command == Command.InboxSnooze || command == Command.OpenIssueMenu -> {
+                actOn(row)
+                InboxKey.Done
+            }
+
+            else -> InboxKey.Ignored
+        }
+    }
+
+    /** The keyboard's focus came to a row: the cursor follows it. */
+    fun point(row: NoticeRow) = here.update { it.copy(cursor = row.notice.id) }
 
     fun actOn(row: NoticeRow?) = here.update { it.copy(actingOn = row?.notice?.id) }
 

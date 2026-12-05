@@ -19,7 +19,10 @@ import app.tavren.tracklet.model.MyIssuesFilter
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.presentation.IssueProperty
 import app.tavren.tracklet.presentation.IssueSection
+import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.issueSections
+import app.tavren.tracklet.presentation.selection.ListSelection
+import app.tavren.tracklet.presentation.selection.moveCursor
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,12 +47,42 @@ sealed interface ListOverlay {
     /** What narrows it. */
     data object Filter : ListOverlay
 
-    /** What can be done to one issue. */
-    data class Actions(val issueId: String) : ListOverlay
+    /** What can be done to one issue, or to all of `targets` with it. */
+    data class Actions(val issueId: String, val targets: List<String> = listOf(issueId)) : ListOverlay
 
-    /** The choices of one property of one issue. */
-    data class Property(val issueId: String, val property: IssueProperty) : ListOverlay
+    /** The choices of one property of one issue, set on all of `targets`. */
+    data class Property(val issueId: String, val property: IssueProperty, val targets: List<String> = listOf(issueId)) :
+        ListOverlay
 }
+
+/** What a key asked of a list that its screen does, beyond the list itself. */
+sealed interface ListKey {
+    /** Done, or nothing to do: the key is used. */
+    data object Done : ListKey
+
+    /** Not this list's: the key goes on. */
+    data object Ignored : ListKey
+
+    data class Open(val issueId: String) : ListKey
+
+    data object Compose : ListKey
+
+    /** The list of shortcuts. */
+    data object Help : ListKey
+}
+
+/** The property each picking command opens. */
+private val PICKED = mapOf(
+    Command.PickStatus to IssueProperty.Status,
+    Command.PickAssignee to IssueProperty.Assignee,
+    Command.PickPriority to IssueProperty.Priority,
+    Command.PickLabel to IssueProperty.Labels,
+    Command.PickDue to IssueProperty.Due,
+    Command.PickEstimate to IssueProperty.Estimate
+)
+
+/** The keyboard's cursor and the selection, over the rows the list shows. */
+private data class Picking(val cursor: String? = null, val selection: ListSelection = ListSelection())
 
 data class IssueListState(
     /** What the list is called: a team's or a view's name, say. */
@@ -73,8 +106,14 @@ data class IssueListState(
     val narrows: Boolean = true,
     /** The view this list is of is no longer there. */
     val missing: Boolean = false,
-    val favorite: Boolean = false
-)
+    val favorite: Boolean = false,
+    /** The row the keyboard is on, if it has been used. */
+    val cursor: String? = null,
+    val selection: ListSelection = ListSelection()
+) {
+    /** The ids of the rows, in the order they are shown. */
+    val order: List<String> get() = sections.flatMap { section -> section.rows.map { it.id } }
+}
 
 /** What is being asked of the server, and how it went. */
 private data class Asking(
@@ -101,6 +140,7 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
     private val which = MutableStateFlow(MyIssuesFilter.Assigned)
     private val asking = MutableStateFlow(Asking())
     private val overlay = MutableStateFlow<ListOverlay?>(null)
+    private val picking = MutableStateFlow(Picking())
     private val names = from.directory.directory
 
     /** Null while there is no knowing what the list is of; `missing` says it never will be. */
@@ -152,7 +192,7 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
         own != null && all.any { it.kind == own.kind && it.id == own.id }
     }
 
-    private val shownList = combine(listed, names, asking, overlay) { listed, directory, asked, over ->
+    private val shownList = combine(listed, names, asking, overlay, picking) { listed, directory, asked, over, picked ->
         if (listed == null) return@combine IssueListState(directory = directory, failure = asked.failure)
         val (chosen, list) = listed
         val sections = issueSections(
@@ -181,7 +221,11 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
             acting = list.issues.firstOrNull { it.id == about },
             directory = directory,
             narrows = chosen.source.asks.saved == null
-        )
+        ).let { shown ->
+            // Only rows that are shown can be pointed at or selected.
+            val order = shown.order
+            shown.copy(cursor = picked.cursor?.takeIf { it in order }, selection = picked.selection.within(order))
+        }
     }
 
     val state = combine(shownList, missing, kept) { list, gone, favorite ->
@@ -209,6 +253,7 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
         if (list == which.value) return
         asking.value = Asking()
         overlay.value = null
+        picking.value = Picking()
         which.value = list
     }
 
@@ -252,10 +297,96 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
         viewModelScope.launch { from.issues.choose(chosen.source.name, choice) }
     }
 
-    /** Change the issue the overlay is about. */
+    /** Change the issues the overlay is about. */
     fun edit(edit: IssueEdit) {
-        val issue = state.value.acting ?: return
-        viewModelScope.launch { from.issues.edit(issue.id, edit) }
+        val targets = when (val over = overlay.value) {
+            is ListOverlay.Property -> over.targets
+            is ListOverlay.Actions -> over.targets
+            else -> return
+        }
+        viewModelScope.launch { targets.forEach { from.issues.edit(it, edit) } }
+    }
+
+    /** A key's command, where nothing lies over the list. */
+    fun key(command: Command): ListKey {
+        val shown = state.value
+        if (shown.overlay != null) return ListKey.Ignored
+        val order = shown.order
+        val cursor = shown.cursor
+        val selection = shown.selection
+        val property = PICKED[command]
+        return when {
+            command == Command.CreateIssue -> ListKey.Compose
+
+            command == Command.OpenHelp -> ListKey.Help
+
+            order.isEmpty() -> ListKey.Ignored
+
+            command == Command.SelectNext || command == Command.SelectPrevious -> {
+                val delta = if (command == Command.SelectNext) 1 else -1
+                pick { it.copy(cursor = moveCursor(order, cursor, delta)) }
+            }
+
+            command == Command.ExtendSelectionUp || command == Command.ExtendSelectionDown -> {
+                val extended = selection.extend(cursor, if (command == Command.ExtendSelectionUp) -1 else 1, order)
+                pick { Picking(extended.cursor, extended.selection) }
+            }
+
+            command == Command.SelectAll -> pick { it.copy(selection = selection.selectAll(order)) }
+
+            command == Command.ClearSelection -> when {
+                !selection.isEmpty -> pick { it.copy(selection = selection.cleared()) }
+                cursor != null -> pick { it.copy(cursor = null) }
+                else -> ListKey.Ignored
+            }
+
+            cursor == null -> ListKey.Ignored
+
+            command == Command.ToggleSelect -> pick { it.copy(selection = selection.toggle(cursor)) }
+
+            command == Command.OpenIssue -> ListKey.Open(cursor)
+
+            command == Command.OpenIssueMenu -> menu(cursor).let { ListKey.Done }
+
+            property != null -> {
+                overlay.value = ListOverlay.Property(cursor, property, selection.targets(cursor, order))
+                ListKey.Done
+            }
+
+            else -> ListKey.Ignored
+        }
+    }
+
+    /** A click with Shift (a range) or the main modifier (one more): true when it selected. */
+    fun click(id: String, shift: Boolean, primary: Boolean): Boolean {
+        val shown = state.value
+        val result = shown.selection.click(id, shift, primary, shown.order)
+        picking.update { Picking(id, result.selection) }
+        return result.selecting
+    }
+
+    /** The keyboard's focus came to a row: the cursor follows it. */
+    fun point(id: String) = picking.update { it.copy(cursor = id) }
+
+    /** The menu of a row: for the whole selection when the row is in it. */
+    fun menu(id: String) {
+        val shown = state.value
+        overlay.value = ListOverlay.Actions(id, shown.selection.targets(id, shown.order))
+    }
+
+    /** One property of every selected issue. */
+    fun pickForSelection(property: IssueProperty) {
+        val shown = state.value
+        val targets = shown.order.filter { it in shown.selection.selected }
+        val first = targets.firstOrNull() ?: return
+        overlay.value = ListOverlay.Property(first, property, targets)
+    }
+
+    fun clearSelection() = picking.update { it.copy(selection = ListSelection()) }
+
+    private fun pick(change: (Picking) -> Picking): ListKey {
+        picking.update(change)
+        return ListKey.Done
     }
 
     /** Keep this team or view at hand, or let it go. */

@@ -5,6 +5,8 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.KeyboardShortcutGroup
+import android.view.Menu
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -14,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
+import app.tavren.tracklet.designsystem.shortcutGroups
 import app.tavren.tracklet.shared.TrackletRoot
 import app.tavren.tracklet.shared.appInFront
 import app.tavren.tracklet.shared.appIsDark
@@ -70,6 +73,12 @@ class MainActivity : ComponentActivity() {
         // Turning the phone stops and starts the activity; the app never left.
         if (!isChangingConfigurations) appInFront(false)
         super.onStop()
+    }
+
+    /** Meta+/ lists the keys of the shared registry the screens answer. */
+    override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        data.addAll(shortcutGroups())
     }
 
     override fun onNewIntent(intent: Intent) {

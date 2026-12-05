@@ -1,10 +1,8 @@
 package app.tavren.tracklet.feature.issues.list
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,13 +24,13 @@ fun MyIssuesScreen(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.shown() }
-    MyIssuesContent(state, model.actions(onOpen, onCompose))
+    MyIssuesContent(state, remember(model, onOpen, onCompose) { model.actions(onOpen, onCompose) })
 }
 
 @Composable
 internal fun MyIssuesContent(state: IssueListState, actions: IssueListActions) {
     // The cards cover the whole screen, so they are drawn after it.
-    Box(Modifier.fillMaxSize()) {
+    ListInput(actions) {
         Screen {
             ScreenHeader("My issues") {
                 ScreenActions(
@@ -52,6 +50,7 @@ internal fun MyIssuesContent(state: IssueListState, actions: IssueListActions) {
             // In your own list the assignee is always you.
             IssueListBody(state, actions, assignees = state.filter != MyIssuesFilter.Assigned)
         }
+        BulkBar(state, actions)
         IssueListOverlay(state, actions)
     }
 }

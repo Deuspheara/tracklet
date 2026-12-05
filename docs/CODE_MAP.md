@@ -713,7 +713,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 Kotlin paths are shortened: `module · source set · file`.
 
 - `androidApp · main · KeystoreVault.kt` (72) - [Vault] in private preferences, each value encrypted under a key that never leaves the Android
-- `androidApp · main · MainActivity.kt` (102) - The system's bars take the app's look, which may not be the system's.
+- `androidApp · main · MainActivity.kt` (111) - The system's bars take the app's look, which may not be the system's.
 - `androidApp · main · MainShell.kt` (201) - Android's frame around the tabs: on a phone a floating bar drawn solid (places and switcher in a
 - `androidApp · main · MessagingService.kt` (12) - Firebase shows a notification by itself while the app is away. In front, the app follows the
 - `androidApp · main · Push.kt` (93) - Android's part of push: Firebase, set up from the build's settings, the permission, the token and
@@ -767,8 +767,9 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · Floating.kt` (132) - The buttons screens share, in Material's expressive shapes, and the look of the one piece that
 - `core:designsystem · androidMain · Gallery.kt` (100) - Every component of the design system with sample content, for looking at them side by side and
 - `core:designsystem · androidMain · Glyphs.kt` (123) - A glyph drawn in a square view box of `size`; the generated icons are built with it.
-- `core:designsystem · androidMain · IssueRows.kt` (123) - Issues in a list, as every list of the app shows them.
+- `core:designsystem · androidMain · IssueRows.kt` (162) - Issues in a list, as every list of the app shows them.
 - `core:designsystem · androidMain · Keyboard.kt` (19) - What the system may offer to fill a field with.
+- `core:designsystem · androidMain · Keys.kt` (194) - A hardware keyboard's keys as the shared commands (`presentation.commands`): Control stands for
 - `core:designsystem · androidMain · Loading.kt` (77) - Something is on its way: Material's expressive indicator, whose shape turns into others. A
 - `core:designsystem · androidMain · Look.kt` (55) - Whose look the controls round the pages take.
 - `core:designsystem · androidMain · MarkupEditing.kt` (22) - What the editor does to the words being typed, in a Compose field.
@@ -776,6 +777,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · OnBack.kt` (55) - The system's way back (the gesture, or Android's button), and what moves with it.
 - `core:designsystem · androidMain · PageHeader.kt` (64) - The head of a page of a team, a project or a view: the way back, if there is one, and the
 - `core:designsystem · androidMain · Picker.kt` (202) - A choice floating over the screen: a card of options, drawn solid.
+- `core:designsystem · androidMain · Pointer.kt` (157) - A mouse or a trackpad over the rows of a list, as on the desktop (`crates/ui/src/modality.rs`):
 - `core:designsystem · androidMain · Press.kt` (10) - What a press looks like: Material's ripple.
 - `core:designsystem · androidMain · PropertyPicker.kt` (124) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
 - `core:designsystem · androidMain · RichText.kt` (320) - Descriptions and comments, line by line, as the other Tracklet apps write them.
@@ -863,14 +865,15 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:compose · commonMain · KeptDrafts.kt` (57) - A file chosen for a new issue; what it holds is kept under `id`.
 - `feature:compose · commonMain · NewIssueViewModel.kt` (317) - The draft as an issue, which the pickers read.
 - `feature:inbox · androidMain · InboxCards.kt` (92) - The cards over the inbox: what to do to one notification, and which kinds to see.
-- `feature:inbox · androidMain · InboxScreen.kt` (240) - Everything the inbox screen can ask for.
-- `feature:inbox · androidMain · NoticeLine.kt` (180) - The mark of an unread one.
+- `feature:inbox · androidMain · InboxScreen.kt` (299) - Everything the inbox screen can ask for.
+- `feature:inbox · androidMain · NoticeLine.kt` (209) - The mark of an unread one.
 - `feature:inbox · commonMain · InboxModule.kt` (8)
-- `feature:inbox · commonMain · InboxViewModel.kt` (167) - One notification, with who it came from.
+- `feature:inbox · commonMain · InboxViewModel.kt` (234) - One notification, with who it came from.
 - `feature:issues · androidMain · DescriptionEditor.kt` (144) - The editor of an issue's description, over its page.
-- `feature:issues · androidMain · IssueListBody.kt` (202) - How many rows from the end the next page is asked for.
-- `feature:issues · androidMain · ListScreen.kt` (59) - Where a page over a list leads. `back` is null where it is the first screen.
-- `feature:issues · androidMain · MyIssuesScreen.kt` (57)
+- `feature:issues · androidMain · BulkBar.kt` (60) - The bar over a list while issues are selected, as the desktop's floating bulk bar
+- `feature:issues · androidMain · IssueListBody.kt` (284) - How many rows from the end the next page is asked for.
+- `feature:issues · androidMain · ListScreen.kt` (58) - Where a page over a list leads. `back` is null where it is the first screen.
+- `feature:issues · androidMain · MyIssuesScreen.kt` (56)
 - `feature:issues · androidMain · Activity.kt` (220) - A recorded change, on the line that joins the changes.
 - `feature:issues · androidMain · CommentBar.kt` (107) - The comment bar: a floating field, with the send button once there is something to send.
 - `feature:issues · androidMain · Head.kt` (197) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
@@ -883,7 +886,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · ProjectScreen.kt` (129) - What the project's page can ask for.
 - `feature:issues · commonMain · IssuesModule.kt` (21)
 - `feature:issues · commonMain · DescriptionViewModel.kt` (188) - Null while the text is being opened.
-- `feature:issues · commonMain · IssueListViewModel.kt` (296) - What lies over the list.
+- `feature:issues · commonMain · IssueListViewModel.kt` (427) - What lies over the list.
 - `feature:issues · commonMain · ListSubject.kt` (52) - What a list of issues is of.
 - `feature:issues · commonMain · Feed.kt` (88) - One entry of an issue's activity.
 - `feature:issues · commonMain · IssuePageViewModel.kt` (499) - What lies over the page.

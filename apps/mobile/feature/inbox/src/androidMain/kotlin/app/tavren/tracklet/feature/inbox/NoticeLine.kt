@@ -1,8 +1,10 @@
 package app.tavren.tracklet.feature.inbox
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,10 +38,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.LocalWallClock
+import app.tavren.tracklet.designsystem.RowMarks
+import app.tavren.tracklet.designsystem.RowPointer
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.listTitleLines
+import app.tavren.tracklet.designsystem.rowMarks
+import app.tavren.tracklet.designsystem.rowPointer
 import app.tavren.tracklet.model.NoticeKind
 import app.tavren.tracklet.presentation.ago
 import app.tavren.tracklet.presentation.formatMoment
@@ -53,7 +59,14 @@ private val Dot = 8.dp
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun NoticeLine(row: NoticeRow, onClick: () -> Unit, onActions: () -> Unit, onArchive: () -> Unit) {
+internal fun NoticeLine(
+    row: NoticeRow,
+    onClick: () -> Unit,
+    onActions: () -> Unit,
+    onArchive: () -> Unit,
+    marks: RowMarks = RowMarks(),
+    pointer: RowPointer? = null
+) {
     // Not saved with the list: a row brought back must not come back swiped away.
     val threshold = SwipeToDismissBoxDefaults.positionalThreshold
     val swipe = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, threshold) }
@@ -72,20 +85,36 @@ internal fun NoticeLine(row: NoticeRow, onClick: () -> Unit, onActions: () -> Un
             }
         }
     ) {
-        Line(row, onClick, onActions, onArchive)
+        Line(row, onClick, onActions, onArchive, marks, pointer)
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Line(row: NoticeRow, onClick: () -> Unit, onActions: () -> Unit, onArchive: () -> Unit) {
+private fun Line(
+    row: NoticeRow,
+    onClick: () -> Unit,
+    onActions: () -> Unit,
+    onArchive: () -> Unit,
+    marks: RowMarks,
+    pointer: RowPointer?
+) {
     val colors = Tracklet.colors
     val read = row.notice.read
+    val interactions = remember { MutableInteractionSource() }
     Row(
         Modifier
             .fillMaxWidth()
             .background(colors.canvas)
-            .combinedClickable(onLongClick = onActions, onLongClickLabel = "Actions", onClick = onClick)
+            .rowMarks(marks, interactions)
+            .rowPointer(pointer)
+            .combinedClickable(
+                interactionSource = interactions,
+                indication = LocalIndication.current,
+                onLongClick = onActions,
+                onLongClickLabel = "Actions",
+                onClick = onClick
+            )
             .semantics {
                 if (!read) contentDescription = "Unread"
                 // A swipe cannot be made with a screen reader.
