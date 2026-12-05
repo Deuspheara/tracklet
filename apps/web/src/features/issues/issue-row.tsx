@@ -139,7 +139,9 @@ export function IssueRow({
           }
         />
       )}
-      <Link {...to} className="ml-1.5 min-w-0 flex-1 truncate font-medium text-fg">
+      {/* A floor for the title, so in a narrow list (a laptop with the insights panel open) the
+          pills shrink before the title does. Rows with room are wider than it anyway. */}
+      <Link {...to} className="ml-1.5 min-w-[min(12rem,35%)] flex-1 truncate font-medium text-fg">
         {issue.title}
       </Link>
       <div className="ml-3 flex min-w-0 shrink items-center justify-end gap-1 max-md:hidden">
