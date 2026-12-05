@@ -1,6 +1,12 @@
+/// Ten seeds on every change (`SIM_SEEDS` asks for more): the nightly run checks 1,000 seeds with
+/// the release build (`cargo run --release -p sim -- --seeds 1000`), the weekly one 10,000.
 #[test]
-fn a_hundred_seeds_converge() {
-    for seed in 0..100 {
+fn the_first_seeds_converge() {
+    let seeds = std::env::var("SIM_SEEDS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(10);
+    for seed in 0..seeds {
         sim::run_seed(seed, 800).unwrap_or_else(|e| panic!("{e}"));
     }
 }

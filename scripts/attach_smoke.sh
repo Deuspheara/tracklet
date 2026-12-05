@@ -3,5 +3,5 @@
 # presign -> PUT -> insert Attachment -> presigned GET -> byte-compare, plus the authz/limit cases.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-cargo test -q -p server --test attachments -- --nocapture
+cargo test -q -p server --test it attachments:: -- --nocapture
 echo "attach smoke: ok"

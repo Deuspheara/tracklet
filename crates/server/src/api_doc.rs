@@ -8,7 +8,7 @@
 //! may answer 401 (no valid token) or 403 (not allowed): `Refusals` adds those to each one.
 //!
 //! Owns: `openapi_v1_json`, `ErrorBody`. Not allowed: describing a route that is not served; a new
-//! `/api/v1` route needs its annotation here too (the test `tests/api_v1_doc.rs` checks it).
+//! `/api/v1` route needs its annotation here too (the test `tests/it/api_v1_doc.rs` checks it).
 use serde::Serialize;
 use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
 use utoipa::openapi::{ContentBuilder, OpenApi as Document, Ref, ResponseBuilder};
