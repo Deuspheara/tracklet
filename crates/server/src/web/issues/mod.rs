@@ -30,6 +30,7 @@ pub mod query;
 mod relations;
 mod repeat;
 mod select;
+mod subscription;
 mod triage;
 
 pub use triage::waiting_counts;

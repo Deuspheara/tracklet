@@ -12,6 +12,7 @@ pub mod api_issue_fields;
 pub mod api_labels;
 pub mod api_planning;
 pub mod api_projects;
+pub mod api_subscription;
 pub mod app_links;
 pub mod attachment_links;
 pub mod attachments;
@@ -81,6 +82,7 @@ pub fn router(st: AppState) -> Router {
         .merge(api_projects::routes())
         .merge(api_agent::routes())
         .merge(api_branch::routes())
+        .merge(api_subscription::routes())
         .merge(api_description::routes())
         .merge(api_bulk::routes())
         .merge(api_planning::routes())

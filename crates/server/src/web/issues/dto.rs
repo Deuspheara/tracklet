@@ -208,6 +208,15 @@ pub struct IssueBranch {
     pub updated_at: i64,
 }
 
+/// Whether the reader follows an issue (TRK-194).
+#[derive(Serialize, ToSchema)]
+pub struct IssueFollowing {
+    pub subscribed: bool,
+    /// Their own choice decided it (`issue_subscription`), not the implicit rule: they made the
+    /// issue, have it, commented on it or were notified about it.
+    pub explicit: bool,
+}
+
 /// One version of an issue's description.
 #[derive(Serialize, ToSchema)]
 pub struct DescriptionVersion {
@@ -271,6 +280,9 @@ pub struct IssueDetail {
     /// Past versions of the description, newest first, without their text: each one person's
     /// stretch of edits (TRK-209). `getDescriptionVersion` has the text and the change.
     pub description_versions: Vec<DescriptionVersion>,
+    /// Whether the reader follows the issue: hears of its comments and status changes, and finds
+    /// it under My issues, Subscribed (TRK-194).
+    pub subscription: IssueFollowing,
     /// Deleted, and restorable for a while.
     pub deleted: bool,
 }
