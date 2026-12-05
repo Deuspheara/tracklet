@@ -3211,12 +3211,13 @@ export type LinkPreviewData = {
     body?: never;
     path: {
         ws: string;
+    };
+    query: {
         /**
          * The link, as written.
          */
         url: string;
     };
-    query?: never;
     url: '/api/web/workspaces/{ws}/link-preview';
 };
 
