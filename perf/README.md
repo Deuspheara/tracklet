@@ -2,7 +2,7 @@
 
 `web-budgets.json` holds what the web API may cost. Two checks enforce it:
 
-- `cargo test -p server --test web_budget` — database statements per read of a workspace already
+- `cargo test -p server --test it web_budget::` — database statements per read of a workspace already
   in memory.
 - `bun run e2e budgets` (in `apps/web`) — requests the browser app makes per scenario; the table
   it counted is written to `apps/web/screens/budgets.md`.

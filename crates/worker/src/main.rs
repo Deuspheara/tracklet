@@ -48,6 +48,12 @@ async fn run(reports: bool) -> anyhow::Result<()> {
         .with(reports.then(server::telemetry::errors::layer))
         .init();
     cfg.validate().map_err(anyhow::Error::msg)?;
+    if let Some(secs) = std::env::var("ACTIVITY_HEARTBEAT_SECS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+    {
+        worker::workflows::set_heartbeat_timeout(Duration::from_secs(secs));
+    }
     let bus: Arc<dyn Bus> = match &cfg.nats_url {
         Some(url) => Arc::new(NatsBus::connect(url).await?),
         None => {

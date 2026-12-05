@@ -1,5 +1,5 @@
 {
-  "about": "What the web API may cost. `statements`: database statements per read of a workspace in memory; `statements_after_a_change`: when the copy in memory has to catch up first (crates/server/tests/web_budget.rs, bench web --budgets). `statements_per_heartbeat`: for the presence post of someone with an issue open. `requests`: requests the browser app may make per scenario (apps/web/e2e/budgets.spec.ts).",
+  "about": "What the web API may cost. `statements`: database statements per read of a workspace in memory; `statements_after_a_change`: when the copy in memory has to catch up first (crates/server/tests/it/web_budget.rs, bench web --budgets). `statements_per_heartbeat`: for the presence post of someone with an issue open. `requests`: requests the browser app may make per scenario (apps/web/e2e/budgets.spec.ts).",
   "statements": {
     "/api/web/session": 3,
     "/api/web/workspaces/{ws}/directory": 2,
