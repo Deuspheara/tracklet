@@ -2,9 +2,10 @@
 //! decide the order of steps and the waits; activities do the work, through the same code and
 //! the same sync engine as the server.
 //!
-//! Owns: `run`. Parts: `workflows` (deterministic, no IO), `activities`.
+//! Owns: `run`. Parts: `workflows` (deterministic, no IO), `activities`, `cli` (the command line).
 //! Not allowed: serving requests, or workflows that touch the outside world themselves.
 pub mod activities;
+pub mod cli;
 pub mod workflows;
 
 use server::AppState;
