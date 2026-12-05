@@ -10,5 +10,10 @@ kotlin {
             api(project(":core:model"))
             api(libs.datetime)
         }
+        // The keys' test reads the desktop app's keymap, a JSON file of the repository.
+        getByName("androidHostTest").dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.serialization.json)
+        }
     }
 }

@@ -836,6 +836,13 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
 - `core:presentation · commonMain · TextBlocks.kt` (88) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (12) - What a text shows that is not in it. The app provides it; without it, names stand in.
+- `core:presentation · commonMain · KeySequencer.kt` (56) - Keys as they are pressed, turned into commands, sequences such as `g i` included.
+- `core:presentation · commonMain · Keys.kt` (91) - Keys as the desktop app's keymap writes them (`crates/desktop/keymap.default.json`): `cmd-k`,
+- `core:presentation · commonMain · Shortcuts.kt` (160) - The commands both apps can run from the keyboard, with the desktop app's keys. The registry is a
+- `core:presentation · commonMain · PaneLayout.kt` (92) - How a window of a given width is laid out, the same on Android and the iPad (plan of TRK-214,
+- `core:presentation · commonMain · IssueMenu.kt` (146) - The menu of one or more issues, the desktop app's (`crates/desktop/src/screens/menus/items.rs`):
+- `core:presentation · commonMain · Palette.kt` (82) - The command palette's order and search, the desktop app's (`crates/desktop/src/app/actions/palette.rs`):
+- `core:presentation · commonMain · ListSelection.kt` (100) - The cursor and the multi-selection of a list of issues, as the desktop app keeps them
 - `core:testing · androidMain · Accessibility.kt` (75) - What every screen drawn in a test is also held to.
 - `core:testing · androidMain · ScreenshotSuite.android.kt` (45) - A class of tests that draw the app, on the JVM.
 - `core:testing · androidMain · ScreenshotSuite.kt` (5) - A phone's screen in points.
@@ -905,6 +912,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Design/Glyphs.swift` (129) - The glyph of a workflow status, in its colour. `name` is what is read aloud.
 - `iosApp/Tracklet/Design/Markup.swift` (96) - Writing rich text: the caret, naming people and the format bar.
 - `iosApp/Tracklet/Design/RichText.swift` (226) - Descriptions and comments, line by line, as the other Tracklet apps write them.
+- `iosApp/Tracklet/Generated/LayoutTokens.swift` (20) - Where a window's layout changes (Google's window size classes) and the panes' widths (the desktop app's), in points.
 - `iosApp/Tracklet/Generated/Palette.swift` (50) - The desktop theme's colour roles, each in the light or dark of where it is drawn.
 - `iosApp/Tracklet/Screens/Browse.swift` (88) - One of the switcher's lists: favorites, projects, views or teams.
 - `iosApp/Tracklet/Screens/DeleteAccount.swift` (129) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.

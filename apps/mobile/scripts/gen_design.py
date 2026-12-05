@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes what the apps take from the desktop app's sources, as the web app's `tokens.css` is:
 the design system's colours from `crates/ui/src/theme.rs` and icons from the SVGs in
-`assets/icons`; the logo, the launcher icons and the launch screens from `assets/icon.svg`
+`assets/icons`; the layout's breakpoints and the panes' widths; the logo, the launcher icons and the launch screens from `assets/icon.svg`
 (see `brand.py`).
 
 Run from anywhere. `--check` fails when a generated file is out of date.
@@ -174,6 +174,66 @@ object Motion {{
 """
 
 
+# Google's window size classes, in dp (points on the iPad):
+# https://developer.android.com/develop/ui/compose/layouts/adaptive/use-window-size-classes
+BREAKPOINTS = {"MEDIUM": 600, "EXPANDED": 840, "LARGE": 1200, "EXTRA_LARGE": 1600, "MEDIUM_HEIGHT": 480}
+WINDOW_STATE = ROOT / "crates/desktop/src/services/window_state.rs"
+# The panes' widths, from the desktop app: token, its source and its constant there.
+PANES = {
+    "SIDEBAR_MIN": (WINDOW_STATE, "SIDEBAR_MIN"),
+    "SIDEBAR_WIDTH": (WINDOW_STATE, "SIDEBAR_DEFAULT"),
+    "SIDEBAR_MAX": (WINDOW_STATE, "SIDEBAR_MAX"),
+    "RAIL_MIN": (WINDOW_STATE, "RAIL_MIN"),
+    "RAIL_WIDTH": (WINDOW_STATE, "RAIL_DEFAULT"),
+    "RAIL_MAX": (WINDOW_STATE, "RAIL_MAX"),
+    "LIST_WIDTH": (THEME, "INBOX_COL_W"),
+    "CONTENT_MAX": (THEME, "CONTENT_MAX"),
+    "PALETTE_WIDTH": (THEME, "PALETTE_W"),
+}
+LAYOUT_KT = MOBILE / "core/presentation/src/commonMain/kotlin/app/tavren/tracklet/presentation/generated/LayoutTokens.kt"
+
+
+def layout_tokens() -> dict[str, float]:
+    """The breakpoints, then the desktop's pane widths."""
+    tokens: dict[str, float] = dict(BREAKPOINTS)
+    for token, (path, name) in PANES.items():
+        found = re.search(rf"pub const {name}: f32 = ([0-9.]+);", path.read_text())
+        if not found:
+            raise SystemExit(f"{path.name}: no constant {name}")
+        tokens[token] = float(found[1])
+    return tokens
+
+
+LAYOUT_DOC = "Where a window's layout changes (Google's window size classes) and the panes' widths (the desktop app's)"
+
+
+def layout_kotlin() -> str:
+    rows = "\n".join(f"    const val {name} = {number(value)}f" for name, value in layout_tokens().items())
+    return f"""// Generated from crates/desktop and crates/ui by apps/mobile/scripts/gen_design.py. Do not edit.
+package app.tavren.tracklet.presentation.generated
+
+/** {LAYOUT_DOC}, in dp or points. */
+object LayoutTokens {{
+{rows}
+}}
+"""
+
+
+def layout_swift() -> str:
+    def name(token: str) -> str:
+        first, *rest = token.lower().split("_")
+        return first + "".join(part.title() for part in rest)
+    rows = "\n".join(f"    static let {name(token)}: CGFloat = {number(value)}" for token, value in layout_tokens().items())
+    return f"""// Generated from crates/desktop and crates/ui by apps/mobile/scripts/gen_design.py. Do not edit.
+import CoreGraphics
+
+/// {LAYOUT_DOC}, in points.
+enum LayoutTokens {{
+{rows}
+}}
+"""
+
+
 def number(value: float) -> str:
     return f"{value:.3f}".rstrip("0").rstrip(".") or "0"
 
@@ -292,7 +352,7 @@ enum Palette {{
 def ios_files() -> dict[Path, str]:
     catalog = IOS / "Glyphs.xcassets"
     info = '{\n  "info" : { "author" : "xcode", "version" : 1 }\n}\n'
-    files = {IOS / "Palette.swift": swift_palette(), catalog / "Contents.json": info}
+    files = {IOS / "Palette.swift": swift_palette(), IOS / "LayoutTokens.swift": layout_swift(), catalog / "Contents.json": info}
     for name in IOS_ICONS:
         asset = catalog / f"{name}.imageset"
         files[asset / "glyph.svg"] = ICONS[name].read_text()
@@ -308,7 +368,8 @@ def ios_files() -> dict[Path, str]:
 def main() -> None:
     source = THEME.read_text()
     canvas = {mode: palette(source, mode)["canvas"] for mode in ("light", "dark")}
-    files = {OUT / "Colors.kt": colours_file(), OUT / "Icons.kt": icons_file(), OUT / "Motion.kt": motion_file()}
+    files = {OUT / "Colors.kt": colours_file(), OUT / "Icons.kt": icons_file(), OUT / "Motion.kt": motion_file(),
+             LAYOUT_KT: layout_kotlin()}
     files |= brand.files(MOBILE, ROOT / "assets/icon.svg", OUT, PACKAGE, canvas)
     files |= ios_files()
     if "--check" in sys.argv:
