@@ -114,7 +114,7 @@ jobs:
       # Removing them takes up to 2 minutes: it goes on while the toolchain is set up.
       - name: make room on the disk, in the background
         run: |
-          nohup sh -c 'sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup; touch "$RUNNER_TEMP/room"' >/dev/null 2>&1 &
+          nohup sh -c "sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup; touch '$RUNNER_TEMP/room'" >/dev/null 2>&1 &
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -163,7 +163,7 @@ jobs:
       # Removing them takes up to 2 minutes: it goes on while the toolchain is set up.
       - name: make room on the disk, in the background
         run: |
-          nohup sh -c 'sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup; touch "$RUNNER_TEMP/room"' >/dev/null 2>&1 &
+          nohup sh -c "sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup; touch '$RUNNER_TEMP/room'" >/dev/null 2>&1 &
       - name: system libraries of the window toolkit
         run: |
           sudo apt-get update -q
