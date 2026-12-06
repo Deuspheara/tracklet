@@ -98,14 +98,25 @@ struct WideComposeButton: View {
     }
 }
 
+/// A list's tabs and buttons under its top bar. In a pane narrower than they are (the 340-point
+/// list beside a detail), they scroll sideways: drawn at their own width, they would widen the
+/// whole list past its pane, under the sidebar and the divider.
 private struct WideViewBar<Content: View>: View {
     let content: Content
 
     var body: some View {
-        HStack(spacing: 8) { content }
-            .padding(.horizontal, 12)
+        ViewThatFits(in: .horizontal) {
+            bar
+            ScrollView(.horizontal, showsIndicators: false) { bar }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // At these sizes the tabs and the two buttons fit the 400-point list (`LayoutTokens.listWidth`).
+    private var bar: some View {
+        HStack(spacing: 6) { content }
+            .padding(.horizontal, 8)
             .padding(.vertical, 6)
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -126,7 +137,7 @@ struct GlassSegments<Choice: Hashable>: View {
                         .foregroundStyle(on ? Color.primary : Color.secondary)
                         .lineLimit(1)
                         .fixedSize()
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 10)
                         .frame(minHeight: 32)
                         .background {
                             if on {
