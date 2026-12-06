@@ -1,0 +1,39 @@
+package app.tavren.tracklet.data
+
+import app.tavren.tracklet.model.CycleSummary
+import app.tavren.tracklet.model.RolledOver
+import app.tavren.tracklet.network.TrackletApi
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
+
+/** Cycles, which the server counts and changes in several rows at once: they need it now. */
+interface CyclesRepository {
+    /** The cycles of these teams, team by team, oldest first. */
+    suspend fun cycles(teamIds: List<String>): List<CycleSummary>
+
+    /** Start an upcoming cycle today; the one running ends yesterday. */
+    suspend fun start(cycleId: String, today: Long)
+
+    /** Move the unfinished issues of a cycle into the next one, which is made if there is none. */
+    suspend fun rollOver(cycleId: String): RolledOver
+}
+
+class DefaultCyclesRepository(private val api: TrackletApi, private val places: Places, private val fetches: Fetches) :
+    CyclesRepository {
+    override suspend fun cycles(teamIds: List<String>): List<CycleSummary> {
+        val place = places.require()
+        return fetches.owned { teamIds.flatMap { api.cycles(place.workspace, it) } }
+    }
+
+    @OptIn(ExperimentalUuidApi::class)
+    override suspend fun start(cycleId: String, today: Long) {
+        val place = places.require()
+        fetches.owned { api.startCycle(place.workspace, cycleId, today, Uuid.random().toString()) }
+    }
+
+    @OptIn(ExperimentalUuidApi::class)
+    override suspend fun rollOver(cycleId: String): RolledOver {
+        val place = places.require()
+        return fetches.owned { api.rollOverCycle(place.workspace, cycleId, Uuid.random().toString()) }
+    }
+}

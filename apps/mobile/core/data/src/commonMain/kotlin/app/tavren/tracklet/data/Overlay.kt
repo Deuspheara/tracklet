@@ -57,6 +57,7 @@ private fun IssueQuery.admits(issue: Issue, directory: Directory?): Boolean {
         (creator == null || issue.creatorId == creator) &&
         (team == null || issue.teamId == team) &&
         (project == null || issue.projectId == project) &&
+        (cycle == null || issue.cycleId == cycle) &&
         (view.subIssues || issue.parentId == null) &&
         (view.completed != Completed.None || directory?.state(issue.stateId)?.kind !in finished) &&
         filter.admits(issue, directory)

@@ -62,6 +62,8 @@ data class IssueQuery(
     val subscribed: Boolean = false,
     val team: String? = null,
     val project: String? = null,
+    /** The issues of one cycle. */
+    val cycle: String? = null,
     /** Words to be found in the title, identifier, description or a comment. */
     val text: String? = null,
     /** A saved view, whose own filter says what is listed. */
@@ -77,6 +79,7 @@ data class IssueQuery(
             "subscribed".takeIf { subscribed },
             team?.let { "team=$it" },
             project?.let { "project=$it" },
+            cycle?.let { "cycle=$it" },
             text?.let { "text=$it" },
             // A filter changed elsewhere is another question: its old answer is not shown for it.
             saved?.let { "saved=${it.viewId},${it.json.hashCode()}" },
