@@ -1,0 +1,90 @@
+package app.tavren.tracklet.feature.issues
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
+import app.tavren.tracklet.designsystem.TrackletTheme
+import app.tavren.tracklet.feature.issues.agent.AgentActions
+import app.tavren.tracklet.feature.issues.agent.AgentContent
+import app.tavren.tracklet.feature.issues.agent.AgentState
+import app.tavren.tracklet.model.AgentBlock
+import app.tavren.tracklet.model.AgentChatSummary
+import app.tavren.tracklet.model.AgentTurn
+import app.tavren.tracklet.testing.ScreenshotSuite
+import app.tavren.tracklet.testing.screenshot
+import kotlin.test.Test
+
+/** TRK-254: the agent, wide windows. */
+class AgentScreenshotTest : ScreenshotSuite() {
+    private val chats = listOf(
+        AgentChatSummary("c1", "Plan the checkout project", "running", 0),
+        AgentChatSummary("c2", "Which issues are late?", "done", 0),
+        AgentChatSummary("c3", "Move the loyalty issues to next cycle", "done", 0)
+    )
+
+    private fun turn(prompt: String, status: String, blocks: List<AgentBlock>, live: List<AgentBlock> = emptyList()) =
+        AgentTurn("r", prompt, status, null, null, 0, blocks, live)
+
+    private val finished = turn(
+        "Which issues are late?",
+        "done",
+        listOf(
+            AgentBlock.Tool("search_issues", "done", "Searched 3 issues due before today", null),
+            AgentBlock.Text("Three issues are late: TRK-12 and TRK-15 on Checkout, and TRK-31 on Delivery.")
+        )
+    )
+
+    private val going = turn(
+        "Plan the checkout project",
+        "running",
+        listOf(AgentBlock.Tool("list_projects", "done", "Read the project Checkout", null)),
+        listOf(
+            AgentBlock.Text("The project has two milestones. I would start with"),
+            AgentBlock.Calling("create_issue")
+        )
+    )
+
+    private val open = AgentState(chats = chats, loading = false, open = "c2", turns = listOf(finished))
+
+    @Composable
+    private fun Window(look: Look, dark: Boolean, state: AgentState) {
+        TrackletTheme(dark = dark) {
+            CompositionLocalProvider(LocalLook provides look) { AgentContent(state, AgentActions()) }
+        }
+    }
+
+    @Test
+    fun answered() = screenshot("agent-answered-1000", width = 1000, height = 520) {
+        Window(Look.Material, false, open)
+    }
+
+    @Test
+    fun answeredDark() = screenshot("agent-answered-dark-1000", width = 1000, height = 520) {
+        Window(Look.Desktop, true, open)
+    }
+
+    @Test
+    fun writing() = screenshot("agent-writing-1000", width = 1000, height = 520) {
+        Window(Look.Material, false, open.copy(open = "c1", turns = listOf(going)))
+    }
+
+    @Test
+    fun waitingForApproval() = screenshot("agent-waiting-1000", width = 1000, height = 520) {
+        Window(Look.Material, false, open.copy(open = "c1", turns = listOf(going.copy(status = "waiting"))))
+    }
+
+    @Test
+    fun unavailable() = screenshot("agent-unavailable-1000", width = 1000, height = 360) {
+        Window(
+            Look.Material,
+            false,
+            open.copy(unavailable = "The agent is off in this workspace. An admin can turn it on.")
+        )
+    }
+
+    @Test
+    fun empty() = screenshot("agent-empty-1000", width = 1000, height = 360) {
+        Window(Look.Material, false, AgentState(loading = false))
+    }
+}

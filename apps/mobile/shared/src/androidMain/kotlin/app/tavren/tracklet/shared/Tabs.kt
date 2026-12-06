@@ -49,6 +49,7 @@ import app.tavren.tracklet.designsystem.tabChange
 import app.tavren.tracklet.feature.browse.BrowseScreen
 import app.tavren.tracklet.feature.browse.BrowseSection
 import app.tavren.tracklet.feature.inbox.InboxScreen
+import app.tavren.tracklet.feature.issues.agent.AgentScreen
 import app.tavren.tracklet.feature.issues.cycles.CyclesScreen
 import app.tavren.tracklet.feature.issues.dashboards.DashboardsScreen
 import app.tavren.tracklet.feature.issues.documents.DocumentsScreen
@@ -157,6 +158,8 @@ private fun FirstScreen(tab: AppTab, opener: Opener, onCompose: () -> Unit) {
         AppTab.Initiatives -> InitiativesScreen()
 
         AppTab.Documents -> DocumentsScreen()
+
+        AppTab.Agent -> AgentScreen()
 
         AppTab.Dashboards -> DashboardsScreen()
 
