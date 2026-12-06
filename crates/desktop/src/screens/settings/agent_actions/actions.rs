@@ -65,6 +65,13 @@ impl Tracklet {
         .detach();
     }
 
+    /// After a request's answer: read the page again, unless the person has left it meanwhile.
+    fn refresh_agent_actions_if_shown(&mut self, cx: &mut Context<Self>) {
+        if self.view == View::Settings(PAGE) {
+            self.refresh_agent_actions(cx);
+        }
+    }
+
     /// Read the page again, and the open run while it goes.
     pub(crate) fn refresh_agent_actions(&mut self, cx: &mut Context<Self>) {
         if !self.settings.remote_enabled {
@@ -140,7 +147,7 @@ impl Tracklet {
                     }
                     Err(e) => t.settings_toast(e),
                 }
-                t.refresh_agent_actions(cx);
+                t.refresh_agent_actions_if_shown(cx);
                 cx.notify();
             });
         })
@@ -234,7 +241,7 @@ impl Tracklet {
                     t.settings_toast(format!("Not saved: {e}"));
                 }
                 // The server's rules are the truth.
-                t.refresh_agent_actions(cx);
+                t.refresh_agent_actions_if_shown(cx);
             });
         })
         .detach();
