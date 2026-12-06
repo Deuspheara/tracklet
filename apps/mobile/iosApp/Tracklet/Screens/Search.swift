@@ -92,6 +92,7 @@ struct SearchScreen: View {
             }
             .frame(minHeight: 32)
             .contentShape(Rectangle())
+            .pointerRow()
         }
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)

@@ -34,6 +34,7 @@ struct WideShell: View {
             }
         }
         .environment(router)
+        .focusedSceneValue(\.router, router)
         .sheet(isPresented: $router.configuring) {
             SettingsScreen().environment(router).tint(Palette.accent)
         }

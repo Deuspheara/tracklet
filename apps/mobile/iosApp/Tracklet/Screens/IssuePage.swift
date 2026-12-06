@@ -16,6 +16,7 @@ struct IssuePageScreen: View {
         Observed(model.state) { state in
             content(state, model)
                 .toolbar { toolbar(state, model) }
+                .answeringKeys([.issue]) { answer($0, state, model) }
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbarVisibility(router.wide ? .automatic : .hidden, for: .tabBar)
@@ -52,6 +53,43 @@ struct IssuePageScreen: View {
                 if !state.loading { Button("Try again") { model.refresh() } }
             }
         }
+    }
+
+    /// The registry's keys of an issue's page, for an issue the server has.
+    private func answer(_ command: Shared.Command, _ state: IssuePageState, _ model: IssuePageViewModel) -> Bool {
+        if command == .closeIssue {
+            router.wide ? router.close(.issue(name)) : dismiss()
+            return true
+        }
+        guard let page = state.page, !page.issue.identifier.isEmpty, !page.deleted else { return false }
+        let property: IssueProperty? = switch command {
+        case .pickStatus: .status
+        case .pickAssignee: .assignee
+        case .pickPriority: .priority
+        case .pickLabel: .labels
+        case .pickDue: .due
+        case .pickEstimate: .estimate
+        default: nil
+        }
+        if let property {
+            model.open(overlay: OverlayProperty(property: property))
+            return true
+        }
+        switch command {
+        case .addRelation: model.open(overlay: OverlayRelationKinds.shared)
+        case .addSubIssue: model.open(overlay: OverlaySubIssue(title: ""))
+        case .duplicateIssue: model.duplicate()
+        case .deleteIssue: model.delete()
+        case .copyIssueId:
+            UIPasteboard.general.string = page.issue.identifier
+            model.announce(words: "\(page.issue.identifier) copied")
+        case .copyLink:
+            guard let address = model.webAddress() else { return false }
+            UIPasteboard.general.string = address
+            model.announce(words: "Link copied")
+        default: return false
+        }
+        return true
     }
 
     /// Everything for an issue the server has, little for one it has not. On the iPad, where the

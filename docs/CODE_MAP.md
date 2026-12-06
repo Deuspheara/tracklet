@@ -891,7 +891,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · ProjectScreen.kt` (129) - What the project's page can ask for.
 - `feature:issues · commonMain · IssuesModule.kt` (21)
 - `feature:issues · commonMain · DescriptionViewModel.kt` (188) - Null while the text is being opened.
-- `feature:issues · commonMain · IssueListViewModel.kt` (427) - What lies over the list.
+- `feature:issues · commonMain · IssueListViewModel.kt` (570) - What lies over the list.
 - `feature:issues · commonMain · ListSubject.kt` (52) - What a list of issues is of.
 - `feature:issues · commonMain · Feed.kt` (88) - One entry of an issue's activity.
 - `feature:issues · commonMain · IssuePageViewModel.kt` (499) - What lies over the page.
@@ -911,7 +911,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/ShareExtension/ShareViewController.swift` (153) - The group the app and this extension both belong to.
 - `iosApp/Tracklet/KeychainVault.swift` (43) - The shared code's vault in the Keychain. Values stay on this device and are readable after its
 - `iosApp/Tracklet/Push.swift` (98) - iOS's part of push: the permission, the device's token, and what pressing a notification opens.
-- `iosApp/Tracklet/TrackletApp.swift` (101) - The app: it starts the shared code and shows sign-in, the tabs or that it must be updated.
+- `iosApp/Tracklet/TrackletApp.swift` (114) - The app: it starts the shared code and shows sign-in, the tabs or that it must be updated.
 - `iosApp/Tracklet/Core/Models.swift` (100) - The shared types as SwiftUI takes them: lists, colours and days.
 - `iosApp/Tracklet/Core/Observing.swift` (58) - The shared view models of one screen: made when first asked for, ended when the screen goes.
 - `iosApp/Tracklet/Core/Typed.swift` (48) - Text fields that keep their own words while the screen's state catches up.
@@ -920,37 +920,42 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Design/Components.swift` (128) - The small pieces screens share: empty states, rows of choices and the glass of the system.
 - `iosApp/Tracklet/Design/Diagrams.swift` (116) - A diagram written as text: its drawing, or the text while that is asked for and for what
 - `iosApp/Tracklet/Design/Glyphs.swift` (129) - The glyph of a workflow status, in its colour. `name` is what is read aloud.
+- `iosApp/Tracklet/Design/IssueMenu.swift` (140) - The desktop's menu of one or more issues (`issueMenu` in the shared code), as a list's rows
 - `iosApp/Tracklet/Design/LinkPreviews.swift` (108) - Compact cards under a text for its links to Figma, Loom, YouTube, Vimeo or Miro, as the web app
 - `iosApp/Tracklet/Design/Markup.swift` (96) - Writing rich text: the caret, naming people and the format bar.
 - `iosApp/Tracklet/Design/RichText.swift` (226) - Descriptions and comments, line by line, as the other Tracklet apps write them.
 - `iosApp/Tracklet/Design/WideBars.swift` (200) - The iPad's bars, as in the TRK-228 prototype (style v2): Liquid Glass for what floats over the
 - `iosApp/Tracklet/Generated/LayoutTokens.swift` (20) - Where a window's layout changes (Google's window size classes) and the panes' widths (the desktop app's), in points.
 - `iosApp/Tracklet/Generated/Palette.swift` (50) - The desktop theme's colour roles, each in the light or dark of where it is drawn.
-- `iosApp/Tracklet/Screens/Browse.swift` (101) - One of the switcher's lists: favorites, projects, views or teams.
+- `iosApp/Tracklet/Screens/Browse.swift` (102) - One of the switcher's lists: favorites, projects, views or teams.
 - `iosApp/Tracklet/Screens/DeleteAccount.swift` (129) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
 - `iosApp/Tracklet/Screens/DescriptionEditor.swift` (124) - The editor of an issue's description, over its page.
 - `iosApp/Tracklet/Screens/Entry.swift` (118) - Everything before someone is signed in: the kept session being taken up, why it could not be,
-- `iosApp/Tracklet/Screens/Inbox.swift` (362) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.
+- `iosApp/Tracklet/Screens/Inbox.swift` (408) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.
 - `iosApp/Tracklet/Screens/IssueActivity.swift` (260) - An issue's activity: recorded changes, comments, reactions and the comment bar.
-- `iosApp/Tracklet/Screens/IssueLists.swift` (383) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
+- `iosApp/Tracklet/Screens/IssueLists.swift` (455) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
 - `iosApp/Tracklet/Screens/IssueOverlays.swift` (248) - What lies over the page when something is open: a sheet, the editor of the description, or
-- `iosApp/Tracklet/Screens/IssuePage.swift` (432) - The page of the issue `name`, an id or an identifier.
+- `iosApp/Tracklet/Screens/IssuePage.swift` (470) - The page of the issue `name`, an id or an identifier.
 - `iosApp/Tracklet/Screens/IssueSections.swift` (178) - The cards of an issue's page: sub-issues, relations, files and links.
 - `iosApp/Tracklet/Screens/IssueVersions.swift` (54) - What one version of an issue's description changed, line by line, as the server drew it.
 - `iosApp/Tracklet/Screens/ListSheets.swift` (285) - The sheets of a list: display options, filter and the choices of a property.
 - `iosApp/Tracklet/Screens/NewIssue.swift` (228) - The new issue sheet: close, team and create over a title and a description.
 - `iosApp/Tracklet/Screens/Project.swift` (224) - A project: how it stands, what was written about it, and its issues.
-- `iosApp/Tracklet/Screens/Search.swift` (99) - Issues by their identifier or their words; projects, views and teams by their names.
+- `iosApp/Tracklet/Screens/Search.swift` (100) - Issues by their identifier or their words; projects, views and teams by their names.
 - `iosApp/Tracklet/Screens/Settings.swift` (386) - The settings, in the system's sheet.
+- `iosApp/Tracklet/Screens/ShortcutHelp.swift` (89) - The keyboard shortcuts (`?` or ⌘/), read from the shared registry so that they cannot drift
 - `iosApp/Tracklet/Screens/SignIn.swift` (271) - Signing in: a welcome, the address, the code from the mail, and the question about a link
 - `iosApp/Tracklet/Shell/CommandPalette.swift` (424) - The iPad's command palette (⌘K), as in the TRK-228 prototype (style v2) and the desktop app's
 - `iosApp/Tracklet/Shell/GlassSidebar.swift` (258) - The iPad's sidebar, as in the TRK-228 prototype (style v2): a glass panel floating 8 pt from
-- `iosApp/Tracklet/Shell/MainTabs.swift` (225) - The system tab bar: three places, the switcher, and search on its own.
+- `iosApp/Tracklet/Shell/Keyboard.swift` (341) - A hardware keyboard, as on the desktop: the shared registry's keys (`Shortcuts`), sequences such
+- `iosApp/Tracklet/Shell/MainTabs.swift` (227) - The system tab bar: three places, the switcher, and search on its own.
+- `iosApp/Tracklet/Shell/MenuBar.swift` (84) - The iPad's menu bar, and the list a held Command key shows: the registry's commands with their
 - `iosApp/Tracklet/Shell/Messages.swift` (75) - What is said over whatever screen is shown: that the server would not take a change, which has
 - `iosApp/Tracklet/Shell/Router.swift` (251) - The places of the tab bar.
 - `iosApp/Tracklet/Shell/Switcher.swift` (81) - A place the switcher's menu leads to.
-- `iosApp/Tracklet/Shell/WideShell.swift` (427) - The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
+- `iosApp/Tracklet/Shell/WideShell.swift` (428) - The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
 - `iosApp/UITests/AccessibilityAudit.swift` (215) - Apple's accessibility audit over the screens people use, at the usual text size and at the
+- `iosApp/UITests/KeyboardAndPointer.swift` (199) - The iPad with a keyboard and a pointer (TRK-221): the registry's keys on a list and an issue,
 - `iosApp/UITests/LargeScreens.swift` (164) - Pictures of the shell on the device it runs on (TRK-220): the iPad's sidebar, its list and
 - `iosApp/UITests/Measurements.swift` (66) - Start time, and paging through a long list. Run against an optimised build
 - `iosApp/UITests/StoreShots.swift` (158) - The raw pictures of the App Store listing (`apps/mobile/store/listing.md`, "Screenshots"):

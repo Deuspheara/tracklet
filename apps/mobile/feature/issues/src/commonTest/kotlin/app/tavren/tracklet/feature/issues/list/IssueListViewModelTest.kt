@@ -1,6 +1,9 @@
 package app.tavren.tracklet.feature.issues.list
 
+import app.tavren.tracklet.data.Announcement
+import app.tavren.tracklet.data.Announcements
 import app.tavren.tracklet.data.IssueList
+import app.tavren.tracklet.feature.issues.FakeActions
 import app.tavren.tracklet.feature.issues.FakeBrowse
 import app.tavren.tracklet.feature.issues.FakeDirectory
 import app.tavren.tracklet.feature.issues.FakeIssues
@@ -24,6 +27,8 @@ import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.presentation.IssueProperty
 import app.tavren.tracklet.presentation.commands.Command
+import app.tavren.tracklet.presentation.menu.IssueAction
+import app.tavren.tracklet.presentation.menu.MenuItem
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -36,6 +41,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -47,6 +53,8 @@ class IssueListViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val issues = FakeIssues()
     private val browse = FakeBrowse()
+    private val actions = FakeActions()
+    private val announcements = Announcements()
 
     @BeforeTest
     fun main() = Dispatchers.setMain(dispatcher)
@@ -56,7 +64,8 @@ class IssueListViewModelTest {
 
     private fun test(subject: ListSubject = ListSubject.Mine, body: suspend TestScope.(IssueListViewModel) -> Unit) =
         runTest(dispatcher) {
-            val model = IssueListViewModel(subject, ListSources(issues, FakeDirectory(), FakeSession(), browse))
+            val sources = ListSources(issues, FakeDirectory(), FakeSession(), browse, actions, announcements)
+            val model = IssueListViewModel(subject, sources)
             // The state is only kept current while someone looks.
             model.state.launchIn(backgroundScope)
             body(model)
@@ -285,5 +294,52 @@ class IssueListViewModelTest {
 
         assertNull(model.state.value.cursor)
         assertTrue(model.state.value.selection.isEmpty)
+    }
+
+    @Test
+    fun aChangeFromTheMenuReachesEverySelectedIssueAndKeepsTheirOtherLabels() = test { model ->
+        val one = issue("1", "todo").copy(labelIds = listOf("bug"))
+        val two = issue("2", "todo").copy(labelIds = listOf("ui"))
+        issues.lists.value = mapOf("assignee=me" to IssueList(listOf(one, two), groups, 2, loaded = true))
+        model.click("1", shift = false, primary = true)
+        model.click("2", shift = false, primary = true)
+
+        val header = model.state.value.rowMenu("1").first()
+        assertEquals(MenuItem.Header("2 issues selected"), header)
+        model.perform(IssueAction.Labels, "1")
+        model.edit(IssueEdit.Labels(listOf("bug", "urgent")))
+        assertEquals(
+            listOf<Pair<String, IssueEdit>>(
+                "1" to IssueEdit.Labels(listOf("bug", "urgent")),
+                "2" to IssueEdit.Labels(listOf("ui", "urgent"))
+            ),
+            issues.editsBy
+        )
+    }
+
+    @Test
+    fun archivingSelectedIssuesOffersUndoAndLetsThemGo() = test { model ->
+        issues.lists.value = mapOf("assignee=me" to listed("1" to "todo", "2" to "todo"))
+        model.key(Command.SelectAll)
+        val said = mutableListOf<Announcement>()
+        backgroundScope.launch { announcements.all.collect { said += it } }
+
+        model.perform(IssueAction.Archive, "2")
+        assertEquals(listOf("archive 1 true", "archive 2 true"), actions.done)
+        assertEquals("2 issues archived", said.single().words)
+        assertTrue(model.state.value.selection.isEmpty)
+        said.single().act()
+        assertEquals(listOf("archive 1 false", "archive 2 false"), actions.done.drop(2))
+    }
+
+    @Test
+    fun aListsMenuOffersOnlyWhatItCanDo() = test { model ->
+        issues.lists.value = mapOf("assignee=me" to listed("1" to "todo"))
+
+        val actions = model.state.value.rowMenu("1").filterIsInstance<MenuItem.Entry>().map { it.action }
+        assertTrue(IssueAction.Status in actions && IssueAction.Archive in actions)
+        assertFalse(IssueAction.Recurring in actions || IssueAction.Export in actions)
+        assertEquals("ENG-1", model.clipboard(IssueAction.CopyId, "1"))
+        assertEquals("https://server.test/app/demo/issue/ENG-1", model.clipboard(IssueAction.CopyUrl, "1"))
     }
 }

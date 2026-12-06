@@ -21,12 +21,23 @@ private struct InboxList: View {
     @Environment(Router.self) private var router
     @Environment(\.pane) private var pane
     @Environment(\.wide) private var wide
+    /// The keyboard's row: the inbox keeps no selection of its own.
+    @State private var cursor: String?
 
     var body: some View {
+        ScrollViewReader { scroller in
+            rows.onChange(of: cursor) { _, cursor in
+                if let cursor { withAnimation { scroller.scrollTo(cursor) } }
+            }
+        }
+        .answeringKeys([.inbox, .rows], run: answer)
+    }
+
+    private var rows: some View {
         List {
             if state.offersPush { pushOffer }
             ForEach(state.rows, id: \.notice.id) { row in
-                line(row)
+                line(row).id(row.notice.id)
             }
             if state.filteredOut > 0 { filteredOut }
             if let failure = state.failure, !state.rows.isEmpty {
@@ -110,17 +121,18 @@ private struct InboxList: View {
 
     private func line(_ row: NoticeRow) -> some View {
         Button {
-            model.opened(row: row)
-            // One that is about no issue has nothing to show but what can be done with it.
-            if let issue = row.notice.issue {
-                router.open(.issue(issue.id), from: pane)
-            } else {
-                model.actOn(row: row)
-            }
+            open(row)
         } label: {
-            NoticeLine(row: row)
+            NoticeLine(row: row).pointerRow()
         }
-        .listRowBackground(Color.clear)
+        .listRowBackground(
+            // The keyboard's row, as in issue lists: a short accent bar at its leading edge.
+            Color.clear.overlay(alignment: .leading) {
+                if isPad && cursor == row.notice.id {
+                    Capsule().fill(Palette.accent).frame(width: 2).padding(.vertical, 10).offset(x: 4)
+                }
+            }
+        )
         .listRowSeparator(.hidden)
         .swipeActions(edge: .trailing) {
             Button("Delete", systemImage: "trash", role: .destructive) { model.archive(row: row) }
@@ -151,6 +163,40 @@ private struct InboxList: View {
             }
             Button("Delete notification", systemImage: "trash", role: .destructive) { model.archive(row: row) }
         }
+    }
+
+    private func open(_ row: NoticeRow) {
+        model.opened(row: row)
+        // One that is about no issue has nothing to show but what can be done with it.
+        if let issue = row.notice.issue {
+            router.open(.issue(issue.id), from: pane)
+        } else {
+            model.actOn(row: row)
+        }
+    }
+
+    /// The registry's keys of the inbox, on the keyboard's row.
+    private func answer(_ command: Shared.Command) -> Bool {
+        let ids = state.rows.map(\.notice.id)
+        switch command {
+        case .selectNext, .selectPrevious:
+            let delta = command == .selectNext ? 1 : -1
+            let at = cursor.flatMap { ids.firstIndex(of: $0) }
+            cursor = at.map { ids[min(max($0 + delta, 0), ids.count - 1)] } ?? ids.first
+            return cursor != nil
+        default:
+            break
+        }
+        guard let row = state.rows.first(where: { $0.notice.id == cursor }) else { return false }
+        switch command {
+        case .openIssue: open(row)
+        case .inboxToggleUnread: model.setRead(row: row, read: !row.notice.read)
+        case .inboxSnooze: model.actOn(row: row)
+        case .archive, .deleteIssue: model.archive(row: row)
+        case .clearSelection: cursor = nil
+        default: return false
+        }
+        return true
     }
 
     private var pushOffer: some View {
