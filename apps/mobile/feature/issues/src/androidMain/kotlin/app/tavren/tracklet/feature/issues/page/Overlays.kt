@@ -3,6 +3,9 @@ package app.tavren.tracklet.feature.issues.page
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import app.tavren.tracklet.designsystem.AttachCard
+import app.tavren.tracklet.designsystem.ChoiceDialog
+import app.tavren.tracklet.designsystem.ConfirmCard
+import app.tavren.tracklet.designsystem.EmojiStrip
 import app.tavren.tracklet.designsystem.LocalWallClock
 import app.tavren.tracklet.designsystem.PickerCard
 import app.tavren.tracklet.designsystem.PickerRow
@@ -46,14 +49,12 @@ internal fun PageOverlay(state: IssuePageState, actions: PageActions, onOpen: (S
             }
         }
 
-        is Overlay.Reaction -> PickerCard("Reaction", actions::close) {
-            items(offeredEmoji.size, key = { offeredEmoji[it].sign }) { index ->
-                val (emoji, name) = offeredEmoji[index]
-                PickerRow(name, false, { actions.react(overlay.commentId, emoji) }, {
-                    Text(emoji, style = Tracklet.type.body)
-                })
-            }
-        }
+        is Overlay.Reaction -> EmojiStrip(
+            "Reaction",
+            offeredEmoji.map { it.sign to it.name },
+            { actions.react(overlay.commentId, it) },
+            actions::close
+        )
 
         is Overlay.SubIssue -> PickerCard(
             "New sub-issue",
@@ -116,14 +117,18 @@ internal fun PageOverlay(state: IssuePageState, actions: PageActions, onOpen: (S
             }
         }
 
-        is Overlay.DeleteComment -> PickerCard("Delete this comment?", actions::close) {
-            item(key = "delete") { PickerRow("Delete for good", false, { actions.deleteComment(overlay.id) }) }
-            item(key = "keep") { PickerRow("Keep it", false, actions::close) }
-        }
+        is Overlay.DeleteComment -> ConfirmCard(
+            "Delete this comment?",
+            "This cannot be undone.",
+            "Delete for good",
+            { actions.deleteComment(overlay.id) },
+            actions::close,
+            keep = "Keep it"
+        )
 
         is Overlay.Version -> VersionCard(state.looked.version, actions::close)
 
-        Overlay.Remind -> PickerCard("Remind me", actions::close) {
+        Overlay.Remind -> ChoiceDialog("Remind me", actions::close) {
             val choices = reminderChoices(clock.now())
             items(choices.size, key = { choices[it].first }) { index ->
                 val (name, at) = choices[index]

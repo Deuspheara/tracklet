@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -227,9 +228,38 @@ internal fun Keycap(label: String) {
 @Composable
 internal fun PopoverCard(title: String, onClose: () -> Unit, search: PickerSearch?, options: LazyListScope.() -> Unit) {
     val style = popoverStyle(LocalLook.current)
+    PopoverFrame(title, onClose) {
+        if (search != null) {
+            PopoverSearch(search, style)
+        } else {
+            // Without a search to say what it is for, the card says it.
+            Text(
+                title,
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textTertiary,
+                modifier = Modifier.padding(horizontal = Space.lg, vertical = Space.sm).semantics { heading() }
+            )
+        }
+        PopoverList(options = options)
+    }
+}
+
+/**
+ * The card of a popover with whatever it holds: where the person acted, or at `at` (in the window)
+ * when the thing that opened it is a place and not a press. Closed as [PopoverCard] is.
+ */
+@Composable
+fun PopoverFrame(
+    title: String,
+    onClose: () -> Unit,
+    at: Offset? = null,
+    width: Dp? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val style = popoverStyle(LocalLook.current)
     // Where it was asked for, when it was: a later press does not move it.
     val anchor = LocalMenuAnchor.current
-    val opened = remember { anchor.point }
+    val opened = remember { at ?: anchor.point }
     val close by rememberUpdatedState(onClose)
     val back = backShrinks(onBack = onClose)
     var origin by remember { mutableStateOf(Offset.Zero) }
@@ -246,7 +276,7 @@ internal fun PopoverCard(title: String, onClose: () -> Unit, search: PickerSearc
         Column(
             back
                 .placedAt(opened?.let { it - origin }, EdgeGap, FromTop)
-                .width(style.width)
+                .width(width ?: style.width)
                 .popoverSurface(style)
                 .pointerInput(Unit) { detectTapGestures {} }
                 .onPreviewKeyEvent {
@@ -259,21 +289,9 @@ internal fun PopoverCard(title: String, onClose: () -> Unit, search: PickerSearc
                     isTraversalGroup = true
                 }
                 .focusRequester(focus)
-                .focusGroup()
-        ) {
-            if (search != null) {
-                PopoverSearch(search, style)
-            } else {
-                // Without a search to say what it is for, the card says it.
-                Text(
-                    title,
-                    style = Tracklet.type.caption,
-                    color = Tracklet.colors.textTertiary,
-                    modifier = Modifier.padding(horizontal = Space.lg, vertical = Space.sm).semantics { heading() }
-                )
-            }
-            PopoverList(options = options)
-        }
+                .focusGroup(),
+            content = content
+        )
     }
 }
 
