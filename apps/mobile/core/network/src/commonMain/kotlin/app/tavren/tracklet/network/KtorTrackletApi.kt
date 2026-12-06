@@ -1,6 +1,7 @@
 package app.tavren.tracklet.network
 
 import app.tavren.tracklet.model.AppInfo
+import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.DeletionAnswer
 import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.Description
@@ -32,6 +33,7 @@ import app.tavren.tracklet.model.PushPlatform
 import app.tavren.tracklet.model.PushPrefs
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Reminder
+import app.tavren.tracklet.model.RolledOver
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.Session
 import app.tavren.tracklet.model.Shortcuts
@@ -261,6 +263,18 @@ class KtorTrackletApi(
         }
     }.read<IssuePageAnswer>().toModel()
 
+    override suspend fun cycles(workspace: String, team: String): List<CycleSummary> = call {
+        get(url("workspaces/$workspace/cycles")) { parameter("team", team) }
+    }.read<List<CycleSummaryDto>>().map { it.toModel() }
+
+    override suspend fun startCycle(workspace: String, cycleId: String, today: Long, key: String) {
+        call { post(url("workspaces/$workspace/cycles/$cycleId/start")) { write(key, CycleStartBody(today)) } }
+    }
+
+    override suspend fun rollOverCycle(workspace: String, cycleId: String, key: String): RolledOver = call {
+        post(url("workspaces/$workspace/cycles/$cycleId/rollover")) { header(KEY_HEADER, key) }
+    }.read<RolledOverAnswer>().toModel()
+
     override suspend fun insights(
         workspace: String,
         query: IssueQuery,
@@ -289,7 +303,7 @@ class KtorTrackletApi(
         parameter("display", query.view.parameter())
         // A saved view says itself what it lists; some of what it says is about today.
         val saved = query.saved
-        parameter("filter", saved?.json ?: query.filter.parameter())
+        parameter("filter", saved?.json ?: query.filter.parameter(query.cycle))
         if (saved != null) parameter("today", today())
     }
 

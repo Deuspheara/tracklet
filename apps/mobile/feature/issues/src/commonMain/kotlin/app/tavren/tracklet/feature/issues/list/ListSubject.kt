@@ -15,6 +15,8 @@ sealed interface ListSubject {
 
     data class Project(val id: String) : ListSubject
 
+    data class Cycle(val id: String) : ListSubject
+
     /** A saved view. */
     data class View(val id: String) : ListSubject
 }
