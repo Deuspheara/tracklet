@@ -36,6 +36,7 @@ import app.tavren.tracklet.model.SignInOptions
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.model.Team
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.model.ViewDraft
 import app.tavren.tracklet.model.WorkflowState
 import app.tavren.tracklet.model.WorkspaceRef
 import kotlinx.coroutines.CompletableDeferred
@@ -196,6 +197,18 @@ internal class FakeBrowse : BrowseRepository {
 
     override suspend fun refreshProjects(force: Boolean) = ask("projects")
     override suspend fun refreshViews(force: Boolean) = ask("views")
+    val savedViews = mutableListOf<ViewDraft>()
+    val deletedViews = mutableListOf<String>()
+
+    override suspend fun saveView(view: ViewDraft) {
+        ask("save view")
+        savedViews += view
+    }
+
+    override suspend fun deleteView(viewId: String) {
+        ask("delete view")
+        deletedViews += viewId
+    }
     override suspend fun refreshUpdates(projectId: String, force: Boolean) = ask("updates $projectId")
 
     override suspend fun refreshFavorites(force: Boolean) = Unit

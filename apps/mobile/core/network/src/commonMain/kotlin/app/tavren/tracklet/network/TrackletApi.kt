@@ -31,6 +31,7 @@ import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.Session
 import app.tavren.tracklet.model.Shortcuts
 import app.tavren.tracklet.model.SignInOptions
+import app.tavren.tracklet.model.ViewDraft
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -198,6 +199,11 @@ interface BrowseApi {
 
     /** The saved views you may read. */
     suspend fun views(workspace: String): List<SavedView>
+
+    /** Keep a view: a new one, or the named one changed. `userId` owns a new one. */
+    suspend fun saveView(workspace: String, userId: String, view: ViewDraft, key: String)
+
+    suspend fun deleteView(workspace: String, viewId: String, key: String)
 
     /** What was written about a project, the newest first. */
     suspend fun projectUpdates(workspace: String, projectId: String): List<ProjectUpdate>

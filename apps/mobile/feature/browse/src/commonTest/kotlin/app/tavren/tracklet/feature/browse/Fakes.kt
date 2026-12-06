@@ -12,6 +12,7 @@ import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.Team
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.model.ViewDraft
 import kotlinx.coroutines.flow.MutableStateFlow
 
 internal val names = Directory(
@@ -64,6 +65,10 @@ internal class FakeBrowse : BrowseRepository {
     override fun updates(projectId: String) = MutableStateFlow<List<ProjectUpdate>?>(null)
     override suspend fun refreshProjects(force: Boolean) = ask("projects $force")
     override suspend fun refreshViews(force: Boolean) = ask("views $force")
+
+    override suspend fun saveView(view: ViewDraft) = ask("save view")
+
+    override suspend fun deleteView(viewId: String) = ask("delete view")
     override suspend fun refreshFavorites(force: Boolean) = ask("favorites $force")
     override suspend fun refreshUpdates(projectId: String, force: Boolean) = ask("updates")
     override suspend fun toggleFavorite(favorite: Favorite) = error("not used")

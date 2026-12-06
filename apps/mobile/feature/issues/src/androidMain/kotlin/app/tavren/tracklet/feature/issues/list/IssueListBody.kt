@@ -43,13 +43,19 @@ import app.tavren.tracklet.designsystem.rememberKeySequencer
 import app.tavren.tracklet.designsystem.rememberShortcutsHelper
 import app.tavren.tracklet.feature.issues.parts.ActionsCard
 import app.tavren.tracklet.feature.issues.parts.DisplayCard
+import app.tavren.tracklet.feature.issues.parts.DisplayMenu
+import app.tavren.tracklet.feature.issues.parts.FilterBar
 import app.tavren.tracklet.feature.issues.parts.FilterCard
+import app.tavren.tracklet.feature.issues.parts.FilterMenu
 import app.tavren.tracklet.feature.issues.parts.RowContextMenu
 import app.tavren.tracklet.feature.issues.parts.RowMenuActions
+import app.tavren.tracklet.feature.issues.parts.ViewCard
+import app.tavren.tracklet.feature.issues.parts.ViewKeeping
 import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.IssueFilter
 import app.tavren.tracklet.model.ListChoice
 import app.tavren.tracklet.model.MyIssuesFilter
+import app.tavren.tracklet.model.ViewScope
 import app.tavren.tracklet.presentation.IssueProperty
 import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.commands.Scope
@@ -84,7 +90,10 @@ internal data class IssueListActions(
     /** An entry of a row's menu. */
     val perform: (IssueAction, String) -> Unit = { _, _ -> },
     /** The words Copy puts on the clipboard. */
-    val clipboard: (IssueAction, String) -> String? = { _, _ -> null }
+    val clipboard: (IssueAction, String) -> String? = { _, _ -> null },
+    /** Keep the list as a view, or change the view it is of. */
+    val saveView: (String, ViewScope) -> Unit = { _, _ -> },
+    val deleteView: () -> Unit = {}
 )
 
 internal fun IssueListViewModel.actions(open: (id: String) -> Unit, compose: () -> Unit) = IssueListActions(
@@ -105,7 +114,9 @@ internal fun IssueListViewModel.actions(open: (id: String) -> Unit, compose: () 
     pick = ::pickForSelection,
     clearSelection = ::clearSelection,
     perform = ::perform,
-    clipboard = ::clipboard
+    clipboard = ::clipboard,
+    saveView = ::saveView,
+    deleteView = ::deleteView
 )
 
 /** The commands a list answers from a keyboard. */
@@ -155,6 +166,15 @@ internal fun IssueListBody(state: IssueListState, actions: IssueListActions, ass
 private fun Narrowed(state: IssueListState, actions: IssueListActions) {
     val parts = if (state.narrows) state.choice.filter.parts else 0
     if (parts == 0) return
+    if (LocalLook.current != Look.Phone) {
+        FilterBar(
+            state.choice.filter,
+            state.directory,
+            { actions.show(ListOverlay.Filter) },
+            { actions.see(state.choice.copy(filter = it)) }
+        )
+        return
+    }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Space.sm),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -181,16 +201,45 @@ internal fun IssueListOverlay(state: IssueListState, actions: IssueListActions) 
     when (val over = state.overlay) {
         null -> Unit
 
-        ListOverlay.Display -> DisplayCard(
-            state.choice.view,
-            { actions.see(state.choice.copy(view = it)) },
-            actions.close
-        )
+        ListOverlay.Display -> if (LocalLook.current == Look.Phone) {
+            DisplayCard(
+                state.choice.view,
+                { actions.see(state.choice.copy(view = it)) },
+                actions.close
+            )
+        } else {
+            DisplayMenu(
+                state.choice.view,
+                { actions.see(state.choice.copy(view = it)) },
+                state.keeping(),
+                { actions.show(ListOverlay.SaveView) },
+                actions.close
+            )
+        }
 
-        ListOverlay.Filter -> FilterCard(
-            state.choice.filter,
-            state.directory,
-            { actions.see(state.choice.copy(filter = it)) },
+        ListOverlay.Filter -> if (LocalLook.current == Look.Phone) {
+            FilterCard(
+                state.choice.filter,
+                state.directory,
+                { actions.see(state.choice.copy(filter = it)) },
+                actions.close
+            )
+        } else {
+            FilterMenu(
+                state.choice.filter,
+                state.directory,
+                { actions.see(state.choice.copy(filter = it)) },
+                state.keeping(),
+                { actions.show(ListOverlay.SaveView) },
+                actions.close
+            )
+        }
+
+        ListOverlay.SaveView -> ViewCard(
+            state.savedView,
+            state.team,
+            actions.saveView,
+            actions.deleteView,
             actions.close
         )
 
@@ -304,4 +353,10 @@ private fun Rows(state: IssueListState, actions: IssueListActions, assignees: Bo
             }
         }
     }
+}
+
+/** What the list's popovers offer of keeping it as a view: a list of one's own saved, or a view's own. */
+private fun IssueListState.keeping(): ViewKeeping = when {
+    savedView != null -> if (canEditView) ViewKeeping.Edit else ViewKeeping.None
+    else -> ViewKeeping.Save
 }
