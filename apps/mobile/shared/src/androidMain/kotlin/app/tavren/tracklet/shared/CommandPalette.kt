@@ -140,6 +140,7 @@ private val PALETTE_GENERAL = listOf(
     Command.GoProjects to "Go to",
     Command.GoViews to "Go to",
     Command.GoCycles to "Go to",
+    Command.GoInitiatives to "Go to",
     Command.GoTeam to "Go to",
     Command.OpenSearch to "Go to",
     Command.CreateIssue to "General",
@@ -484,6 +485,7 @@ private fun commandIcon(command: Command): ImageVector = when (command) {
     Command.GoProjects -> TrackletIcons.Projects
     Command.GoViews -> TrackletIcons.Views
     Command.GoCycles -> TrackletIcons.Cycle
+    Command.GoInitiatives -> TrackletIcons.Workspace
     Command.GoTeam -> TrackletIcons.Teams
     Command.OpenSearch -> TrackletIcons.Search
     Command.CreateIssue -> TrackletIcons.Compose

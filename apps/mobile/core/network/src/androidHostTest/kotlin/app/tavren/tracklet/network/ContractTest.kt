@@ -5,6 +5,8 @@ import app.tavren.tracklet.model.Completed
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.Grouping
+import app.tavren.tracklet.model.Health
+import app.tavren.tracklet.model.InitiativeStatus
 import app.tavren.tracklet.model.InsightMeasure
 import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.IssueFilter
@@ -313,6 +315,10 @@ private val calls = listOf(
     Call("cycles") { cycles("w", "t") },
     Call("startCycle") { startCycle("w", "c", 20_000, "k") },
     Call("rollOverCycle", RolledOverAnswer.serializer()) { rollOverCycle("w", "c", "k") },
+    Call("initiatives") { initiatives("w") },
+    Call("postInitiativeUpdate") { postInitiativeUpdate("w", "i", "u", Health.AtRisk, "words", 5, "k") },
+    Call("setInitiativeStatus") { setInitiativeStatus("w", "i", InitiativeStatus.Active, "k") },
+    Call("archiveInitiative") { archiveInitiative("w", "i", 5, "k") },
     Call("insights", InsightsAnswer.serializer()) {
         val everything = IssueQuery(team = "t", filter = IssueFilter(priorities = setOf(Priority.Low)))
         insights("w", everything, InsightMeasure.LeadTime, Grouping.Project, Grouping.Priority)
