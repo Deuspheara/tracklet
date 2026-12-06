@@ -116,11 +116,14 @@ final class StoreShots: XCTestCase {
         found.tap()
     }
 
-    /// The back button: in the navigation bar, or in the side bar of an iPhone Duo's screen.
+    /// The back button: in the navigation bar, or in the side bar of an iPhone Duo's screen. On an
+    /// iPad the list stays beside the issue and there is none: a bar's first button is then another
+    /// (the "+" of a new issue, whose sheet took the next touch: TRK-238).
     private func back() {
-        let bar = app.navigationBars.buttons.element(boundBy: 0)
+        let bar = app.navigationBars.buttons["BackButton"].firstMatch
         if bar.exists { return bar.tap() }
-        app.buttons["BackButton"].firstMatch.tap()
+        let side = app.buttons["BackButton"].firstMatch
+        if side.exists { side.tap() }
     }
 
     /// A screen's title: in its navigation bar, or as plain text where there is none.

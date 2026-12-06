@@ -197,6 +197,7 @@ final class AccessibilityAudit: XCTestCase {
 
 extension XCUIApplication {
     /// The app opens where it was left: close the sheet and the pages that may be over the tabs.
+    /// Only a back button is pressed: a bar's first button may be another, the iPad's "+" (TRK-238).
     @MainActor
     func backToTheTabs() {
         let tabs = tabBars.buttons["Inbox"]
@@ -204,9 +205,10 @@ extension XCUIApplication {
         for closing in ["Cancel", "Close"] where buttons[closing].firstMatch.exists {
             buttons[closing].firstMatch.tap()
         }
+        let back = navigationBars.buttons["BackButton"].firstMatch
         var pages = 0
-        while !tabs.exists && pages < 4 && navigationBars.buttons.firstMatch.exists {
-            navigationBars.buttons.element(boundBy: 0).tap()
+        while !tabs.exists && pages < 4 && back.exists {
+            back.tap()
             pages += 1
         }
     }
