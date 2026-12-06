@@ -364,6 +364,8 @@ internal class FakeApi : TrackletApi {
     }
 
     override suspend fun duplicate(workspace: String, issueId: String, key: String): Issue = error("not used")
+    override suspend fun rankIssue(workspace: String, issueId: String, others: List<String>, index: Int, key: String) =
+        answer("rank $issueId")
     override suspend fun relate(
         workspace: String,
         issueId: String,

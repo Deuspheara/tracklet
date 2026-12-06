@@ -22,6 +22,7 @@ import app.tavren.tracklet.model.ListChoice
 import app.tavren.tracklet.model.ListLayout
 import app.tavren.tracklet.model.ListView
 import app.tavren.tracklet.model.MyIssuesFilter
+import app.tavren.tracklet.model.Ordering
 import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.SavedFilter
 import app.tavren.tracklet.model.SavedView
@@ -29,6 +30,7 @@ import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.model.ViewDraft
 import app.tavren.tracklet.model.ViewScope
 import app.tavren.tracklet.model.served
+import app.tavren.tracklet.presentation.CardMove
 import app.tavren.tracklet.presentation.IssueProperty
 import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.menu.IssueAction
@@ -384,6 +386,7 @@ class IssueListViewModelTest {
     @Test
     fun shiftVSwitchesToABoardWhoseArrowsGoAcrossItsColumns() = test { model ->
         three(model)
+        issues.lists.value += BOARD to issues.lists.value.getValue("assignee=me")
         assertEquals(ListLayout.List, model.state.value.choice.view.layout)
 
         assertEquals(ListKey.Done, model.key(Command.ToggleListBoard))
@@ -407,12 +410,79 @@ class IssueListViewModelTest {
     }
 
     @Test
-    fun theLayoutOfAWindowIsNotAskedOfTheServer() = test { model ->
+    fun aBoardAsksTheServerForTheOrderCardsWerePutInAndNothingElseOfItsLayout() = test { model ->
         three(model)
+        issues.lists.value += BOARD to issues.lists.value.getValue("assignee=me")
         model.key(Command.ToggleListBoard)
 
-        // The same question as before: only a window's drawing of the answer changed.
         assertEquals(listOf("1", "2", "3"), model.state.value.order)
-        assertEquals(ListView(), model.state.value.choice.view.served())
+        assertEquals(ListView(ordering = Ordering.Manual), model.state.value.choice.view.served())
+    }
+
+    private fun TestScope.board(model: IssueListViewModel) {
+        three(model)
+        issues.lists.value += BOARD to issues.lists.value.getValue("assignee=me")
+        model.key(Command.ToggleListBoard)
+        assertEquals(listOf("In Progress", "Todo"), model.state.value.columns.map { it.name })
+    }
+
+    @Test
+    fun aCardPutInAnotherColumnTakesItsStatusIsRankedThereAndCanBeUndone() = test { model ->
+        board(model)
+        val said = mutableListOf<Announcement>()
+        backgroundScope.launch { announcements.all.collect { said += it } }
+
+        model.moveCard(CardMove("1", "Todo", 1))
+
+        assertEquals(listOf<Pair<String, IssueEdit>>("1" to IssueEdit.State("todo")), issues.editsBy)
+        assertEquals(listOf("place 1 2,3 1"), actions.done)
+        val toast = said.single()
+        assertEquals("ENG-1 moved to Todo", toast.words)
+        assertEquals("Undo", toast.action)
+
+        toast.act()
+        assertEquals("1" to IssueEdit.State("doing"), issues.editsBy.last())
+        assertEquals("place 1  0", actions.done.last())
+    }
+
+    @Test
+    fun aCardPutElsewhereInItsOwnColumnIsOnlyRanked() = test { model ->
+        board(model)
+        val said = mutableListOf<Announcement>()
+        backgroundScope.launch { announcements.all.collect { said += it } }
+
+        model.moveCard(CardMove("2", "Todo", 1))
+
+        assertEquals(emptyList<Pair<String, IssueEdit>>(), issues.editsBy)
+        assertEquals(listOf("place 2 3 1"), actions.done)
+        assertEquals(emptyList<Announcement>(), said)
+    }
+
+    @Test
+    fun shiftAndAnArrowMoveTheCardUnderTheCursor() = test { model ->
+        board(model)
+        model.key(Command.SelectNext)
+
+        model.key(Command.MoveCardRight)
+
+        assertEquals(listOf<Pair<String, IssueEdit>>("1" to IssueEdit.State("todo")), issues.editsBy)
+        assertEquals(listOf("place 1 2,3 0"), actions.done)
+    }
+
+    @Test
+    fun aCardThatCouldNotBeRankedIsSaidNotToHaveMoved() = test { model ->
+        board(model)
+        val said = mutableListOf<Announcement>()
+        backgroundScope.launch { announcements.all.collect { said += it } }
+        actions.failure = Failure.Unreachable
+
+        model.moveCard(CardMove("1", "Todo", 0))
+
+        assertEquals(listOf("The card was not moved"), said.map { it.words })
+    }
+
+    private companion object {
+        /** What the fake lists a board's list under: the order cards were put in by hand. */
+        const val BOARD = "assignee=me&view=Status,Manual,All,true"
     }
 }

@@ -24,11 +24,16 @@ import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.model.ViewDraft
 import app.tavren.tracklet.model.ViewScope
+import app.tavren.tracklet.presentation.BoardColumn
+import app.tavren.tracklet.presentation.CardMove
 import app.tavren.tracklet.presentation.IssueProperty
 import app.tavren.tracklet.presentation.IssueSection
+import app.tavren.tracklet.presentation.Landing
 import app.tavren.tracklet.presentation.boardColumns
+import app.tavren.tracklet.presentation.cardMoveByKey
 import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.issueSections
+import app.tavren.tracklet.presentation.landing
 import app.tavren.tracklet.presentation.menu.IssueAction
 import app.tavren.tracklet.presentation.menu.MenuFacts
 import app.tavren.tracklet.presentation.menu.MenuItem
@@ -37,6 +42,7 @@ import app.tavren.tracklet.presentation.menu.issueMenu
 import app.tavren.tracklet.presentation.moveOnBoard
 import app.tavren.tracklet.presentation.selection.ListSelection
 import app.tavren.tracklet.presentation.selection.moveCursor
+import app.tavren.tracklet.presentation.undoing
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -106,6 +112,14 @@ private val BOARD_MOVES = mapOf(
     Command.SelectNext to (0 to 1)
 )
 
+/** How far a card goes across the columns of a board and down its column, for each key. */
+private val CARD_MOVES = mapOf(
+    Command.MoveCardLeft to (-1 to 0),
+    Command.MoveCardRight to (1 to 0),
+    Command.MoveCardUp to (0 to -1),
+    Command.MoveCardDown to (0 to 1)
+)
+
 /** The keyboard's cursor and the selection, over the rows the list shows. */
 private data class Picking(val cursor: String? = null, val selection: ListSelection = ListSelection())
 
@@ -140,7 +154,9 @@ data class IssueListState(
     val team: String? = null,
     /** The row the keyboard is on, if it has been used. */
     val cursor: String? = null,
-    val selection: ListSelection = ListSelection()
+    val selection: ListSelection = ListSelection(),
+    /** The columns of a board, empty ones included; empty unless the list is laid out as one. */
+    val columns: List<BoardColumn> = emptyList()
 ) {
     /** The ids of the rows, in the order they are shown. */
     val order: List<String> get() = sections.flatMap { section -> section.rows.map { it.id } }
@@ -255,7 +271,14 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
             overlay = over,
             acting = list.issues.firstOrNull { it.id == about },
             directory = directory,
-            narrows = chosen.source.asks.saved == null
+            narrows = chosen.source.asks.saved == null,
+            columns = if (chosen.choice.view.layout == ListLayout.Board) {
+                val own = (subject as? ListSubject.Team)?.id
+                val teams = listOfNotNull(own).ifEmpty { list.issues.map { it.teamId }.distinct() }
+                boardColumns(sections, chosen.choice.view.grouping, directory, teams)
+            } else {
+                emptyList()
+            }
         ).let { shown ->
             // Only rows that are shown can be pointed at or selected.
             val order = shown.order
@@ -400,6 +423,66 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
         }
     }
 
+    /**
+     * Put a card in a column of the board at a place, `index` of the column's other cards before it.
+     * It takes on what the column stands for (a status, a priority…), is ranked among the others,
+     * and, when it changed column, is said to have moved, with Undo.
+     */
+    fun moveCard(move: CardMove) {
+        val shown = state.value
+        val column = shown.columns.firstOrNull { it.key == move.column } ?: return
+        val grouping = shown.choice.view.grouping
+        val old = shown.columns.firstOrNull { c -> c.rows.any { it.id == move.issueId } } ?: return
+        val others = column.rows.map { it.id }.filter { it != move.issueId }
+        val before = old.rows.map { it.id }.filter { it != move.issueId }
+        val oldIndex = old.rows.indexOfFirst { it.id == move.issueId }
+        viewModelScope.launch {
+            val issue = listed.first()?.second?.issues?.firstOrNull { it.id == move.issueId } ?: return@launch
+            val landing = landing(grouping, column, issue, shown.directory)
+            if (landing is Landing.Refused) {
+                from.announcements.say(Announcement(landing.why))
+                return@launch
+            }
+            val edit = (landing as? Landing.Edit)?.edit
+            val back = edit?.let { undoing(it, issue) }
+            val failure = attempt {
+                edit?.let { from.issues.edit(move.issueId, it) }
+                from.actions.place(move.issueId, others, move.index.coerceIn(0, others.size))
+            }
+            chosen.value?.let { ask(it, force = true) }
+            if (failure != null) {
+                from.announcements.say(Announcement("The card was not moved"))
+            } else if (edit != null) {
+                from.announcements.say(
+                    Announcement("${issue.identifier} moved to ${column.name}", "Undo") {
+                        back?.let { from.issues.edit(move.issueId, it) }
+                        from.actions.place(move.issueId, before, oldIndex.coerceIn(0, before.size))
+                        chosen.value?.let { ask(it, force = true) }
+                    }
+                )
+            }
+        }
+    }
+
+    /** Whether `command` is a key of the board, which then did it: the cursor goes, or the card with it. */
+    private fun boardKey(command: Command, shown: IssueListState): Boolean {
+        val cursor = shown.cursor
+        val goes = BOARD_MOVES[command]
+        val carries = CARD_MOVES[command]
+        when {
+            goes != null -> {
+                val next = moveOnBoard(shown.columns, cursor, goes.first, goes.second)
+                picking.update { it.copy(cursor = next) }
+            }
+
+            carries != null && cursor != null ->
+                cardMoveByKey(shown.columns, cursor, carries.first, carries.second)?.let(::moveCard)
+
+            else -> return false
+        }
+        return true
+    }
+
     /** A key's command, where nothing lies over the list. */
     fun key(command: Command): ListKey {
         val shown = state.value
@@ -423,11 +506,7 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
 
             order.isEmpty() -> ListKey.Ignored
 
-            onBoard && command in BOARD_MOVES -> {
-                val (across, down) = BOARD_MOVES.getValue(command)
-                val next = moveOnBoard(boardColumns(shown.sections), cursor, across, down)
-                pick { it.copy(cursor = next) }
-            }
+            onBoard && boardKey(command, shown) -> ListKey.Done
 
             command == Command.SelectNext || command == Command.SelectPrevious -> {
                 val delta = if (command == Command.SelectNext) 1 else -1

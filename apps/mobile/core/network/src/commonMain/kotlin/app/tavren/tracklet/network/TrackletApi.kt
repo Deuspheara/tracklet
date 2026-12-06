@@ -167,6 +167,9 @@ interface IssueApi {
 interface IssueActionsApi {
     suspend fun setArchived(workspace: String, issueId: String, archived: Boolean, key: String)
 
+    /** Put an issue among the other issues of its column, `index` of them before it, as a board does. */
+    suspend fun rankIssue(workspace: String, issueId: String, others: List<String>, index: Int, key: String)
+
     /** Delete it, to be restored for a while, or restore it. */
     suspend fun setTrashed(workspace: String, issueId: String, trashed: Boolean, key: String): IssueDetail
     suspend fun duplicate(workspace: String, issueId: String, key: String): Issue
