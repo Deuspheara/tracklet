@@ -25,6 +25,7 @@ pub fn routes(st: AppState) -> Router<AppState> {
         .merge(crate::import::runs::routes())
         .merge(crate::ai::routes())
         .merge(crate::outgoing::routes())
+        .merge(crate::inbound::admin_routes())
         .merge(crate::attachments::presign_routes())
         .route_layer(middleware::from_fn_with_state(st, present_session));
     Router::new().nest("/api/web/core", core)

@@ -28,6 +28,7 @@ pub mod error;
 pub mod github;
 pub mod hub;
 pub mod import;
+pub mod inbound;
 pub mod integrations;
 pub mod jobs;
 pub mod mail;
@@ -92,6 +93,8 @@ pub fn router(st: AppState) -> Router {
         .merge(api_planning::routes())
         .merge(github::routes())
         .merge(outgoing::routes())
+        .merge(inbound::admin_routes())
+        .merge(inbound::webhook_routes())
         .merge(oauth::routes());
     crate::mcp::with_mcp(api, st.clone())
         .layer(CorsLayer::permissive())
@@ -115,6 +118,7 @@ pub fn router(st: AppState) -> Router {
 pub fn webhook_router(st: AppState) -> Router {
     github::webhook_routes()
         .merge(integrations::webhook_routes())
+        .merge(inbound::webhook_routes())
         .layer(
             TraceLayer::new_for_http()
                 .make_span_with(telemetry::request_span)
