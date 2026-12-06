@@ -102,9 +102,10 @@ async fn the_list_shows_github_and_gitlab_always_and_the_stand_in_when_asked(poo
         .iter()
         .map(|c| c["connector"]["id"].as_str().unwrap())
         .collect();
-    assert_eq!(ids, ["github", "gitlab", "sentry", "slack"]);
-    // Slack and Sentry without their settings: known, not configured (ADR 0032).
+    assert_eq!(ids, ["github", "gitlab", "sentry", "slack", "teams"]);
+    // Slack, Sentry and Teams without their settings: known, not configured (ADR 0032, 0035).
     assert_eq!(j["connectors"][3]["configured"], false);
+    assert_eq!(j["connectors"][4]["configured"], false);
     // GitLab without its settings: known, nothing it can do (ADR 0031).
     assert_eq!(j["connectors"][1]["configured"], false);
     assert_eq!(j["connectors"][1]["connector"]["sign_in"], "oauth");
