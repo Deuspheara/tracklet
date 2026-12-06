@@ -17,6 +17,7 @@ enum class Command(val desktop: String, val title: String) {
     CopyGitBranch("tracklet::CopyGitBranch", "Copy git branch name"),
     ToggleSidebar("tracklet::ToggleSidebar", "Show or hide the sidebar"),
     ToggleListBoard("tracklet::ToggleListBoard", "Switch between list and board"),
+    ToggleInsights("insights::ToggleInsights", "Show or hide insights"),
     ColumnLeft("board::ColumnLeft", "Card in the column to the left"),
     ColumnRight("board::ColumnRight", "Card in the column to the right"),
     MoveCardUp("board::MoveCardUp", "Move the card up"),
@@ -112,6 +113,7 @@ object Shortcuts {
         bind(Scope.Global, Command.GoForward, "cmd-]")
         bind(Scope.Global, Command.CopyLink, "cmd-alt-l")
         bind(Scope.Global, Command.CopyGitBranch, "cmd-shift-.")
+        bind(Scope.App, Command.ToggleInsights, "cmd-shift-i")
         bind(Scope.App, Command.OpenHelp, "?", "shift-/")
         bind(Scope.App, Command.ToggleSidebar, "[")
 

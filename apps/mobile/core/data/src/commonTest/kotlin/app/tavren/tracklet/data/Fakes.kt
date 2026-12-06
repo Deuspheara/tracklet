@@ -14,7 +14,10 @@ import app.tavren.tracklet.model.Diagram
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
+import app.tavren.tracklet.model.Grouping
 import app.tavren.tracklet.model.Inbox
+import app.tavren.tracklet.model.InsightMeasure
+import app.tavren.tracklet.model.Insights
 import app.tavren.tracklet.model.Issue
 import app.tavren.tracklet.model.IssueDetail
 import app.tavren.tracklet.model.IssueEdit
@@ -43,6 +46,7 @@ import app.tavren.tracklet.model.SignInOptions
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.model.Team
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.model.TrendUnit
 import app.tavren.tracklet.model.Vault
 import app.tavren.tracklet.model.ViewDraft
 import app.tavren.tracklet.model.WorkflowState
@@ -288,6 +292,17 @@ internal class FakeApi : TrackletApi {
         answer("list ${query.key} ${cursor.orEmpty()}".trim())
         gate?.await()
         return IssuePage(listed, emptyList(), listed.size, nextCursor = null)
+    }
+
+    override suspend fun insights(
+        workspace: String,
+        query: IssueQuery,
+        measure: InsightMeasure,
+        by: Grouping,
+        segment: Grouping?
+    ): Insights {
+        answer("insights ${query.key} ${measure.wire} $by $segment")
+        return Insights(listed.size, listed.size.toDouble(), emptyList(), emptyList(), TrendUnit.Week, emptyList())
     }
 
     override suspend fun issue(workspace: String, name: String): IssueDetail {
