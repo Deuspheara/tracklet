@@ -16,7 +16,10 @@ import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.Grouping
+import app.tavren.tracklet.model.Health
 import app.tavren.tracklet.model.Inbox
+import app.tavren.tracklet.model.Initiative
+import app.tavren.tracklet.model.InitiativeStatus
 import app.tavren.tracklet.model.InsightMeasure
 import app.tavren.tracklet.model.Insights
 import app.tavren.tracklet.model.Issue
@@ -308,6 +311,30 @@ internal class FakeApi : TrackletApi {
         answer("roll over cycle $cycleId")
         return RolledOver("next", "Cycle 2", 3)
     }
+    override suspend fun initiatives(workspace: String): List<Initiative> {
+        answer("initiatives")
+        return emptyList()
+    }
+
+    override suspend fun postInitiativeUpdate(
+        workspace: String,
+        initiativeId: String,
+        authorId: String,
+        health: Health,
+        body: String,
+        at: Long,
+        key: String
+    ) = answer("initiative update $initiativeId $health")
+
+    override suspend fun setInitiativeStatus(
+        workspace: String,
+        initiativeId: String,
+        status: InitiativeStatus,
+        key: String
+    ) = answer("initiative status $initiativeId $status")
+
+    override suspend fun archiveInitiative(workspace: String, initiativeId: String, at: Long, key: String) =
+        answer("archive initiative $initiativeId")
 
     override suspend fun insights(
         workspace: String,

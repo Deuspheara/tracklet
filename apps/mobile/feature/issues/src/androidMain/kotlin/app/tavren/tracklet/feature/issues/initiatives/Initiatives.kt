@@ -1,0 +1,445 @@
+/** Initiatives on a wide window: the list by status, and a page with projects, sub-initiatives and updates. */
+package app.tavren.tracklet.feature.issues.initiatives
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.Avatar
+import app.tavren.tracklet.designsystem.CapsuleChoice
+import app.tavren.tracklet.designsystem.Chip
+import app.tavren.tracklet.designsystem.ModalCard
+import app.tavren.tracklet.designsystem.Notice
+import app.tavren.tracklet.designsystem.PageHeader
+import app.tavren.tracklet.designsystem.PrimaryButton
+import app.tavren.tracklet.designsystem.Refreshable
+import app.tavren.tracklet.designsystem.Screen
+import app.tavren.tracklet.designsystem.ScreenAction
+import app.tavren.tracklet.designsystem.ScreenActions
+import app.tavren.tracklet.designsystem.ScreenHeader
+import app.tavren.tracklet.designsystem.Space
+import app.tavren.tracklet.designsystem.Tracklet
+import app.tavren.tracklet.designsystem.WordButton
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.model.Health
+import app.tavren.tracklet.model.Initiative
+import app.tavren.tracklet.model.InitiativeStatus
+import app.tavren.tracklet.model.ProjectInfo
+import app.tavren.tracklet.model.ProjectUpdate
+import app.tavren.tracklet.presentation.ago
+import app.tavren.tracklet.presentation.formatDay
+import app.tavren.tracklet.presentation.initiativeProgress
+import app.tavren.tracklet.presentation.label
+import app.tavren.tracklet.presentation.message
+import org.koin.compose.viewmodel.koinViewModel
+
+/** What the initiatives' screens ask of their model. */
+internal data class InitiativesActions(
+    val show: (String?) -> Unit = {},
+    val refresh: () -> Unit = {},
+    val writing: (Boolean) -> Unit = {},
+    val post: (Health, String) -> Unit = { _, _ -> },
+    val status: (InitiativeStatus) -> Unit = {},
+    val archive: () -> Unit = {}
+)
+
+/** The initiatives of the workspace. */
+@Composable
+fun InitiativesScreen(model: InitiativesViewModel = koinViewModel()) {
+    val state by model.state.collectAsStateWithLifecycle()
+    val actions = remember(model) {
+        InitiativesActions(
+            model::show,
+            model::refresh,
+            model::writing,
+            model::postUpdate,
+            model::setStatus,
+            model::archive
+        )
+    }
+    InitiativesContent(state, actions)
+}
+
+@Composable
+internal fun InitiativesContent(state: InitiativesState, actions: InitiativesActions) {
+    val open = state.opened
+    Screen {
+        Column(Modifier.fillMaxSize()) {
+            if (open == null) InitiativeList(state, actions) else InitiativePage(state, open, actions)
+        }
+    }
+    if (state.writing) {
+        ModalCard("Write an update", { actions.writing(false) }, width = 520.dp, height = 380.dp) {
+            UpdateForm(actions.post)
+        }
+    }
+}
+
+@Composable
+private fun InitiativeList(state: InitiativesState, actions: InitiativesActions) {
+    ScreenHeader("Initiatives")
+    val failure = state.failure
+    when {
+        state.sections.isEmpty() && state.loading -> Notice("Loading initiatives…", loading = true)
+
+        state.sections.isEmpty() && failure != null -> Notice(failure.message()) {
+            WordButton("Try again", actions.refresh)
+        }
+
+        state.sections.isEmpty() -> Notice("No initiatives yet")
+
+        else -> Refreshable(false, actions.refresh, Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize()) {
+                state.sections.forEach { section ->
+                    item(key = "head-${section.status}") {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.sm),
+                            horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                section.status.label,
+                                Modifier.semantics { heading() },
+                                style = Tracklet.type.secondary,
+                                color = Tracklet.colors.textSecondary
+                            )
+                            Text(
+                                "${section.initiatives.size}",
+                                style = Tracklet.type.caption,
+                                color = Tracklet.colors.textTertiary
+                            )
+                        }
+                    }
+                    items(section.initiatives, key = { it.id }) { initiative ->
+                        InitiativeRow(state, initiative) { actions.show(initiative.id) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InitiativeRow(state: InitiativesState, initiative: Initiative, onClick: () -> Unit) {
+    val progress = initiativeProgress(initiative, state.projects)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = Space.screen, vertical = Space.md)
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(Space.md),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(TrackletIcons.Workspace, null, Modifier.size(16.dp), tint = Tracklet.colors.accent)
+        Column(Modifier.weight(1f)) {
+            Text(
+                initiative.name,
+                style = Tracklet.type.body,
+                color = Tracklet.colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            state.parent(initiative)?.let {
+                Text(
+                    "Under ${it.name}",
+                    style = Tracklet.type.caption,
+                    color = Tracklet.colors.textTertiary,
+                    maxLines = 1
+                )
+            }
+        }
+        HealthMark(initiative.health, Modifier.size(width = 96.dp, height = 20.dp))
+        Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+            state.directory?.person(initiative.ownerId)?.let { Avatar(it, size = 20.dp) }
+        }
+        Text(
+            initiative.targetOn?.let { formatDay(it, state.today) }.orEmpty(),
+            Modifier.size(width = 96.dp, height = 20.dp),
+            style = Tracklet.type.caption,
+            color = Tracklet.colors.textSecondary,
+            maxLines = 1,
+            softWrap = false
+        )
+        ProgressBar(progress, Modifier.size(width = 80.dp, height = 6.dp))
+    }
+}
+
+/** A dot and the words for how it goes; nothing before an update has been written. */
+@Composable
+private fun HealthMark(health: Health?, modifier: Modifier = Modifier) {
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (health != null) {
+            Box(Modifier.size(8.dp).background(health.colour(), CircleShape))
+            Text(health.label(), style = Tracklet.type.caption, color = Tracklet.colors.textSecondary, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun Health.colour(): Color = when (this) {
+    Health.OnTrack -> Tracklet.colors.ok
+    Health.AtRisk -> Tracklet.colors.warn
+    Health.OffTrack -> Tracklet.colors.danger
+}
+
+@Composable
+private fun ProgressBar(percent: Int?, modifier: Modifier) {
+    Box(modifier.clip(CircleShape).background(Tracklet.colors.controlActive)) {
+        Box(Modifier.fillMaxWidth((percent ?: 0) / 100f).fillMaxSize().background(Tracklet.colors.accent))
+    }
+}
+
+@Composable
+private fun InitiativePage(state: InitiativesState, initiative: Initiative, actions: InitiativesActions) {
+    val menu = buildList {
+        add(ScreenAction("Write an update", { actions.writing(true) }, TrackletIcons.Comment))
+        InitiativeStatus.entries.forEachIndexed { index, status ->
+            add(
+                ScreenAction(
+                    "Mark ${status.label.lowercase()}",
+                    { actions.status(status) },
+                    checked = (initiative.status == status).takeIf { it },
+                    startsGroup = index == 0
+                )
+            )
+        }
+        add(ScreenAction("Archive", actions.archive, TrackletIcons.Archive, startsGroup = true, destructive = true))
+        add(ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle))
+    }
+    PageHeader(initiative.name, { actions.show(null) }, TrackletIcons.Workspace) {
+        ScreenActions(
+            primary = ScreenAction("Write an update", { actions.writing(true) }, TrackletIcons.Comment),
+            menu = menu
+        )
+    }
+    val progress = initiativeProgress(initiative, state.projects)
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            horizontal = Space.screen,
+            vertical = Space.sm
+        ),
+        verticalArrangement = Arrangement.spacedBy(Space.sm)
+    ) {
+        item {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Space.lg),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Chip("Status", null, initiative.status.label)
+                        initiative.health?.let { Chip("Health", null, it.label()) }
+                        state.directory?.person(initiative.ownerId)?.let { Chip("Owner", null, it.name) }
+                        initiative.targetOn?.let { Chip("Target", null, "Target ${formatDay(it, state.today)}") }
+                    }
+                    state.parent(initiative)?.let {
+                        Text(
+                            "Under ${it.name}",
+                            Modifier.clickable { actions.show(it.id) },
+                            style = Tracklet.type.secondary,
+                            color = Tracklet.colors.textLink
+                        )
+                    }
+                }
+                Ring(progress)
+            }
+        }
+        val words = initiative.description.ifBlank { initiative.summary }
+        if (words.isNotBlank()) {
+            item { Text(words, style = Tracklet.type.body, color = Tracklet.colors.text) }
+        }
+        item { SectionHead("Projects", initiative.projectIds.size) }
+        val projects = initiative.projectIds.mapNotNull { state.projects[it] }
+        if (projects.isEmpty()) item { Empty("No projects yet") }
+        items(projects, key = { "project-${it.id}" }) { ProjectLine(state, it) }
+        val children = state.children(initiative)
+        if (children.isNotEmpty()) {
+            item { SectionHead("Sub-initiatives", children.size) }
+            items(children, key = { "sub-${it.id}" }) { child ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { actions.show(child.id) }.padding(vertical = Space.sm),
+                    horizontalArrangement = Arrangement.spacedBy(Space.md),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(TrackletIcons.Workspace, null, Modifier.size(16.dp), tint = Tracklet.colors.accent)
+                    Text(
+                        child.name,
+                        Modifier.weight(1f),
+                        style = Tracklet.type.body,
+                        color = Tracklet.colors.text,
+                        maxLines = 1
+                    )
+                    HealthMark(child.health)
+                }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { SectionHead("Updates", initiative.updates.size) }
+                WordButton("Write an update", { actions.writing(true) })
+            }
+        }
+        if (initiative.updates.isEmpty()) item { Empty("No updates yet") }
+        items(initiative.updates, key = { "update-${it.id}" }) { UpdateCard(state, it) }
+    }
+}
+
+@Composable
+private fun SectionHead(name: String, count: Int) {
+    Row(
+        Modifier.padding(top = Space.md),
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(name, Modifier.semantics { heading() }, style = Tracklet.type.bodyStrong, color = Tracklet.colors.text)
+        Text("$count", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+    }
+}
+
+@Composable
+private fun Empty(words: String) {
+    Text(words, style = Tracklet.type.secondary, color = Tracklet.colors.textTertiary)
+}
+
+@Composable
+private fun ProjectLine(state: InitiativesState, project: ProjectInfo) {
+    val percent = if (project.issues == 0) null else project.done * 100 / project.issues
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = Space.sm).semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(Space.md),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(TrackletIcons.Projects, null, Modifier.size(16.dp), tint = Tracklet.colors.textSecondary)
+        Text(project.name, Modifier.weight(1f), style = Tracklet.type.body, color = Tracklet.colors.text, maxLines = 1)
+        HealthMark(project.health, Modifier.size(width = 96.dp, height = 20.dp))
+        Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+            state.directory?.person(project.leadId)?.let { Avatar(it, size = 20.dp) }
+        }
+        ProgressBar(percent, Modifier.size(width = 80.dp, height = 6.dp))
+        Text(
+            "${percent ?: 0}%",
+            Modifier.size(width = 36.dp, height = 18.dp),
+            style = Tracklet.type.caption,
+            color = Tracklet.colors.textSecondary
+        )
+    }
+}
+
+@Composable
+private fun UpdateCard(state: InitiativesState, update: ProjectUpdate) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Space.md))
+            .background(Tracklet.colors.card)
+            .padding(Space.md),
+        verticalArrangement = Arrangement.spacedBy(Space.sm)
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
+            val author = state.directory?.person(update.authorId)
+            author?.let { Avatar(it, size = 20.dp) }
+            Text(author?.name.orEmpty(), style = Tracklet.type.secondary, color = Tracklet.colors.text)
+            Text(ago(update.at), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+            Box(Modifier.weight(1f))
+            HealthMark(update.health)
+        }
+        Text(update.body, style = Tracklet.type.body, color = Tracklet.colors.text)
+    }
+}
+
+/** The share done, as a ring with its number. */
+@Composable
+private fun Ring(percent: Int?) {
+    val track = Tracklet.colors.borderStrong
+    val arc = Tracklet.colors.accent
+    Box(
+        Modifier.size(56.dp).semantics { contentDescription = "${percent ?: 0} percent done" },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = Stroke(5.dp.toPx(), cap = StrokeCap.Round)
+            val inset = stroke.width / 2
+            val box = Size(size.width - stroke.width, size.height - stroke.width)
+            drawArc(track, 0f, 360f, false, Offset(inset, inset), box, style = stroke)
+            drawArc(arc, -90f, 360f * (percent ?: 0) / 100f, false, Offset(inset, inset), box, style = stroke)
+        }
+        Text("${percent ?: 0}%", style = Tracklet.type.caption, color = Tracklet.colors.text)
+    }
+}
+
+@Composable
+private fun UpdateForm(onPost: (Health, String) -> Unit) {
+    var health by remember { mutableStateOf(Health.OnTrack) }
+    var body by remember { mutableStateOf("") }
+    Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        CapsuleChoice(Health.entries.map { it to it.label() }, health) { health = it }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .clip(RoundedCornerShape(Space.md))
+                .background(Tracklet.colors.input)
+                .padding(Space.md)
+        ) {
+            BasicTextField(
+                body,
+                { body = it },
+                Modifier.fillMaxSize(),
+                textStyle = Tracklet.type.body.copy(color = Tracklet.colors.text),
+                cursorBrush = SolidColor(Tracklet.colors.accent),
+                decorationBox = { field ->
+                    if (body.isEmpty()) {
+                        Text("How is it going?", style = Tracklet.type.body, color = Tracklet.colors.textTertiary)
+                    }
+                    field()
+                }
+            )
+        }
+        PrimaryButton("Post update", { onPost(health, body) }, enabled = body.isNotBlank())
+    }
+}
