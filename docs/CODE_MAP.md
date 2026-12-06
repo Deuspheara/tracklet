@@ -714,7 +714,7 @@ Kotlin paths are shortened: `module · source set · file`.
 
 - `androidApp · main · KeystoreVault.kt` (72) - [Vault] in private preferences, each value encrypted under a key that never leaves the Android
 - `androidApp · main · MainActivity.kt` (111) - The system's bars take the app's look, which may not be the system's.
-- `androidApp · main · MainShell.kt` (201) - Android's frame around the tabs: on a phone a floating bar drawn solid (places and switcher in a
+- `androidApp · main · MainShell.kt` (275) - Android's frame around the tabs: on a phone a floating bar drawn solid (places and switcher in a
 - `androidApp · main · MessagingService.kt` (12) - Firebase shows a notification by itself while the app is away. In front, the app follows the
 - `androidApp · main · Push.kt` (93) - Android's part of push: Firebase, set up from the build's settings, the permission, the token and
 - `androidApp · main · ShareIntent.kt` (76) - Reading what another app shared with this one.
@@ -769,7 +769,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · Glyphs.kt` (123) - A glyph drawn in a square view box of `size`; the generated icons are built with it.
 - `core:designsystem · androidMain · IssueRows.kt` (239) - Issues in a list, as every list of the app shows them.
 - `core:designsystem · androidMain · Keyboard.kt` (19) - What the system may offer to fill a field with.
-- `core:designsystem · androidMain · Keys.kt` (194) - A hardware keyboard's keys as the shared commands (`presentation.commands`): Control stands for
+- `core:designsystem · androidMain · Keys.kt` (264) - A hardware keyboard's keys as the shared commands (`presentation.commands`): Control stands for
 - `core:designsystem · androidMain · Loading.kt` (77) - Something is on its way: Material's expressive indicator, whose shape turns into others. A
 - `core:designsystem · androidMain · Look.kt` (55) - Whose look the controls round the pages take.
 - `core:designsystem · androidMain · MarkupEditing.kt` (22) - What the editor does to the words being typed, in a Compose field.
@@ -870,14 +870,14 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:inbox · commonMain · InboxModule.kt` (8)
 - `feature:inbox · commonMain · InboxViewModel.kt` (234) - One notification, with who it came from.
 - `feature:issues · androidMain · DescriptionEditor.kt` (144) - The editor of an issue's description, over its page.
-- `feature:issues · androidMain · BulkBar.kt` (60) - The bar over a list while issues are selected, as the desktop's floating bulk bar
+- `feature:issues · androidMain · BulkBar.kt` (72) - The bar over a list while issues are selected, as the desktop's floating bulk bar
 - `feature:issues · androidMain · IssueListBody.kt` (284) - How many rows from the end the next page is asked for.
 - `feature:issues · androidMain · ListScreen.kt` (58) - Where a page over a list leads. `back` is null where it is the first screen.
 - `feature:issues · androidMain · MyIssuesScreen.kt` (56)
 - `feature:issues · androidMain · Activity.kt` (220) - A recorded change, on the line that joins the changes.
 - `feature:issues · androidMain · CommentBar.kt` (107) - The comment bar: a floating field, with the send button once there is something to send.
 - `feature:issues · androidMain · Head.kt` (197) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
-- `feature:issues · androidMain · IssuePageScreen.kt` (281) - What the page can lead to.
+- `feature:issues · androidMain · IssuePageScreen.kt` (310) - What the page can lead to.
 - `feature:issues · androidMain · Overlays.kt` (146) - The card over the page, when one is open.
 - `feature:issues · androidMain · Sections.kt` (170) - A quiet card of related things under a heading.
 - `feature:issues · androidMain · Versions.kt` (77) - What one version of the description changed, line by line, as the server drew it.
