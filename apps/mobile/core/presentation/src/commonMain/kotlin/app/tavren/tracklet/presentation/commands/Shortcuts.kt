@@ -16,6 +16,9 @@ enum class Command(val desktop: String, val title: String) {
     CopyLink("tracklet::CopyLink", "Copy link"),
     CopyGitBranch("tracklet::CopyGitBranch", "Copy git branch name"),
     ToggleSidebar("tracklet::ToggleSidebar", "Show or hide the sidebar"),
+    ToggleListBoard("tracklet::ToggleListBoard", "Switch between list and board"),
+    ColumnLeft("board::ColumnLeft", "Card in the column to the left"),
+    ColumnRight("board::ColumnRight", "Card in the column to the right"),
 
     CreateIssue("tracklet::CreateIssue", "New issue"),
     OpenSearch("tracklet::OpenSearch", "Search"),
@@ -77,6 +80,9 @@ enum class Scope(val desktop: String) {
     /** Every page of issues but the inbox. */
     AllRows("IssueList && !Inbox && !Insights && !TextInput"),
 
+    /** A board of issues. */
+    Board("IssueList && Board && !Insights && !TextInput"),
+
     /** The inbox's own keys, over those of [Rows]. */
     Inbox("IssueList && Inbox && !TextInput"),
 
@@ -106,6 +112,7 @@ object Shortcuts {
         bind(Scope.App, Command.ToggleSidebar, "[")
 
         bind(Scope.List, Command.CreateIssue, "c")
+        bind(Scope.List, Command.ToggleListBoard, "shift-v")
         bind(Scope.List, Command.OpenSearch, "/")
         bind(Scope.List, Command.GoInbox, "g i")
         bind(Scope.List, Command.GoMyIssues, "g m")
@@ -125,6 +132,9 @@ object Shortcuts {
         bind(Scope.ListRows, Command.ExtendSelectionUp, "shift-up")
         bind(Scope.ListRows, Command.ExtendSelectionDown, "shift-down")
         bind(Scope.AllRows, Command.SelectAll, "cmd-a")
+
+        bind(Scope.Board, Command.ColumnLeft, "left")
+        bind(Scope.Board, Command.ColumnRight, "right")
 
         bind(Scope.Inbox, Command.InboxToggleUnread, "shift-u")
         bind(Scope.Inbox, Command.InboxSnooze, "h")

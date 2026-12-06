@@ -122,19 +122,22 @@ internal fun IssueListViewModel.actions(open: (id: String) -> Unit, compose: () 
 /** The commands a list answers from a keyboard. */
 private val LIST_SCOPES = listOf(Scope.Rows, Scope.ListRows, Scope.AllRows, Scope.List, Scope.App, Scope.Global)
 
+/** A board's: the arrows go between its columns, and ranges of rows are a list's. */
+private val BOARD_SCOPES = listOf(Scope.Rows, Scope.AllRows, Scope.Board, Scope.List, Scope.App, Scope.Global)
+
 /**
  * A list's screen with a keyboard and a mouse: its keys, where they arrive, and the modality its
  * rows read. Without a keyboard or a mouse it changes nothing.
  */
 @Composable
-internal fun ListInput(actions: IssueListActions, content: @Composable () -> Unit) {
+internal fun ListInput(actions: IssueListActions, board: Boolean = false, content: @Composable () -> Unit) {
     val modality = remember { InputModality() }
     val sequencer = rememberKeySequencer(keyboardCommands)
     val help = rememberShortcutsHelper()
     Box(
         Modifier
             .fillMaxSize()
-            .commandKeys(sequencer, LIST_SCOPES, modality) { command ->
+            .commandKeys(sequencer, if (board) BOARD_SCOPES else LIST_SCOPES, modality) { command ->
                 when (val asked = actions.key(command)) {
                     ListKey.Done -> true
                     ListKey.Ignored -> false
@@ -158,7 +161,9 @@ internal fun ListInput(actions: IssueListActions, content: @Composable () -> Uni
 internal fun IssueListBody(state: IssueListState, actions: IssueListActions, assignees: Boolean = true) {
     Narrowed(state, actions)
     // Each list, and each way of seeing it, keeps its own scroll position.
-    key(state.title, state.filter, state.choice) { Rows(state, actions, assignees) }
+    key(state.title, state.filter, state.choice) {
+        if (state.onBoard()) IssueBoard(state, actions, assignees) else Rows(state, actions, assignees)
+    }
 }
 
 /** Says that not everything is listed, and takes the filters off. */
