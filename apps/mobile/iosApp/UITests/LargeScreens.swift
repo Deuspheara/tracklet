@@ -38,6 +38,23 @@ final class LargeScreens: XCTestCase {
             if star.waitForExistence(timeout: 5) { star.tap() }
             settle()
             try shot("2-issue-favorite")
+            // The command palette, from the sidebar's search button.
+            let palette = app.buttons["Command palette"].firstMatch
+            if palette.waitForExistence(timeout: 5) {
+                palette.tap()
+                settle()
+                try shot("8-palette")
+                app.typeText("panier")
+                settle()
+                try shot("9-palette-search")
+                app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+                settle()
+                // Without a hardware keyboard, a tap beside the panel closes it.
+                if app.textFields["Type a command or search…"].exists {
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.97)).tap()
+                    settle()
+                }
+            }
             // Without the sidebar the issue has room for its properties rail.
             if toggleSidebar() {
                 settle()
@@ -66,17 +83,6 @@ final class LargeScreens: XCTestCase {
                 project.tap()
                 settle()
                 try shot("6-project")
-            }
-            // The command palette, from the sidebar's search button.
-            let palette = app.buttons["Command palette"].firstMatch
-            if palette.waitForExistence(timeout: 5) {
-                palette.tap()
-                settle()
-                app.typeText("panier")
-                settle()
-                try shot("8-palette")
-                app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
-                settle()
             }
             // Portrait: on a small iPad the two panes become one stack.
             XCUIDevice.shared.orientation = .portrait
