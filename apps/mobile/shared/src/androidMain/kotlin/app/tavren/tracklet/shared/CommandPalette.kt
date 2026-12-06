@@ -283,7 +283,7 @@ internal fun PaletteView(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = style.scrim))
+                .background(Tracklet.colors.overlay)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClose() }
                 .semantics { contentDescription = "Close the palette" }
         )
@@ -495,7 +495,6 @@ private data class PaletteStyle(
     val surface: Color,
     val border: Color?,
     val divider: Color,
-    val scrim: Float,
     val searchIcon: Boolean,
     val fieldHeight: Dp,
     val fieldPadding: Dp,
@@ -523,7 +522,6 @@ private fun paletteStyle(look: Look): PaletteStyle {
             surface = tones.surfaceHigh,
             border = null,
             divider = tones.outline,
-            scrim = 0.32f,
             searchIcon = true,
             fieldHeight = 64.dp,
             fieldPadding = 20.dp,
@@ -541,7 +539,6 @@ private fun paletteStyle(look: Look): PaletteStyle {
             surface = colors.popover,
             border = colors.borderStrong,
             divider = colors.borderPanel,
-            scrim = 0.27f,
             searchIcon = false,
             fieldHeight = 48.dp,
             fieldPadding = 16.dp,
