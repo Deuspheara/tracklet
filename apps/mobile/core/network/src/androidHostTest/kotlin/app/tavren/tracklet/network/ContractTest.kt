@@ -392,6 +392,7 @@ private val calls = listOf(
     },
     Call("deleteView") { deleteView("w", "v", "k") },
     Call("projectUpdates") { projectUpdates("w", "p") },
+    Call("setProjectDates") { setProjectDates("w", "p", 1L, 2L, "k") },
     Call("mailPrefs") { mailPrefs("w", "u") },
     Call("shortcuts") { shortcuts("w", "u") },
     Call("setFavorite") { setFavorite("w", "u", Favorite(FavoriteKind.Team, "t", "Eng"), true, "k") },

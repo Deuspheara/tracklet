@@ -493,6 +493,23 @@ class KtorTrackletApi(
         records(workspace, key, rowWrite("delete", "view", viewId))
     }
 
+    override suspend fun setProjectDates(
+        workspace: String,
+        projectId: String,
+        startOn: Long,
+        targetOn: Long,
+        key: String
+    ) {
+        records(
+            workspace,
+            key,
+            rowWrite("update", "project", projectId) {
+                put("start_date", startOn)
+                put("target_date", targetOn)
+            }
+        )
+    }
+
     override suspend fun projectUpdates(workspace: String, projectId: String): List<ProjectUpdate> = call {
         get(url("workspaces/$workspace/records/project_update")) {
             parameter("field", "project_id")

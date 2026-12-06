@@ -1,0 +1,382 @@
+/** The projects timeline on a wide window: bars on a calendar, and a rail with the chosen project. */
+package app.tavren.tracklet.feature.issues.timeline
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.CapsuleChoice
+import app.tavren.tracklet.designsystem.Notice
+import app.tavren.tracklet.designsystem.PrimaryButton
+import app.tavren.tracklet.designsystem.Screen
+import app.tavren.tracklet.designsystem.ScreenHeader
+import app.tavren.tracklet.designsystem.Space
+import app.tavren.tracklet.designsystem.Tracklet
+import app.tavren.tracklet.designsystem.WordButton
+import app.tavren.tracklet.designsystem.colorOf
+import app.tavren.tracklet.model.Directory
+import app.tavren.tracklet.model.Favorite
+import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.model.ProjectInfo
+import app.tavren.tracklet.presentation.DragMode
+import app.tavren.tracklet.presentation.TimelineZoom
+import app.tavren.tracklet.presentation.draggedDates
+import app.tavren.tracklet.presentation.duration
+import app.tavren.tracklet.presentation.formatDay
+import app.tavren.tracklet.presentation.label
+import app.tavren.tracklet.presentation.message
+import app.tavren.tracklet.presentation.monthMarks
+import app.tavren.tracklet.presentation.snapDays
+import org.koin.compose.viewmodel.koinViewModel
+
+private val NAMES_WIDTH = 220.dp
+private val ROW_HEIGHT = 44.dp
+private val AXIS_HEIGHT = 40.dp
+private val BAR_HEIGHT = 26.dp
+private val HANDLE_WIDTH = 10.dp
+private val RAIL_WIDTH = 300.dp
+
+/** What the timeline asks of its model. */
+internal data class TimelineActions(
+    val zoom: (TimelineZoom) -> Unit = {},
+    val select: (String?) -> Unit = {},
+    val setDates: (String, Long, Long) -> Unit = { _, _, _ -> },
+    val open: (Favorite) -> Unit = {},
+    val refresh: () -> Unit = {}
+)
+
+/** The projects of the workspace on a calendar. */
+@Composable
+fun TimelineScreen(onOpen: (Favorite) -> Unit, model: TimelineViewModel = koinViewModel()) {
+    val state by model.state.collectAsStateWithLifecycle()
+    val actions = remember(model, onOpen) {
+        TimelineActions(model::zoom, model::select, model::setDates, onOpen, model::refresh)
+    }
+    TimelineContent(state, actions)
+}
+
+/** A line of the timeline: a heading, a project with dates or one without. */
+private sealed interface Line {
+    data class Heading(val words: String) : Line
+
+    data class Dated(val project: ProjectInfo) : Line
+
+    data class Unscheduled(val project: ProjectInfo) : Line
+}
+
+private fun TimelineState.lines(): List<Line> = rows.dated.map { Line.Dated(it) } +
+    listOfNotNull(Line.Heading("No dates").takeIf { rows.undated.isNotEmpty() }) +
+    rows.undated.map { Line.Unscheduled(it) }
+
+@Composable
+internal fun TimelineContent(state: TimelineState, actions: TimelineActions) {
+    Screen {
+        Row(Modifier.fillMaxSize()) {
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                ScreenHeader("Timeline") {
+                    CapsuleChoice(TimelineZoom.entries.map { it to it.label }, state.zoom, actions.zoom)
+                }
+                val failure = state.failure
+                when {
+                    state.loading -> Notice("Loading projects…", loading = true)
+                    failure != null -> Notice(failure.message()) { WordButton("Try again", actions.refresh) }
+                    state.rows.dated.isEmpty() && state.rows.undated.isEmpty() -> Notice("No projects yet")
+                    else -> Calendar(state, actions)
+                }
+            }
+            state.project?.let { project ->
+                Rail(project, state, actions)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Calendar(state: TimelineState, actions: TimelineActions) {
+    val zoom = state.zoom
+    val span = state.rows.span(state.today)
+    val density = LocalDensity.current
+    val lines = state.lines()
+    val across = remember(zoom, span) { zoom.pxPerDay.dp * (span.last - span.first + 1).toFloat() }
+    val sideways = rememberScrollState()
+    LaunchedEffect(zoom, span.first) {
+        val today = (state.today - span.first) * zoom.pxPerDay * density.density
+        sideways.scrollTo((today - TODAY_LEAD.value * density.density).toInt().coerceAtLeast(0))
+    }
+    val grid = Tracklet.colors.borderStrong
+    val now = Tracklet.colors.accent
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Row(Modifier.fillMaxWidth()) {
+            Column(Modifier.width(NAMES_WIDTH)) {
+                Box(Modifier.height(AXIS_HEIGHT))
+                lines.forEach { line -> NameCell(line, state.selected, actions) }
+            }
+            Box(Modifier.weight(1f).horizontalScroll(sideways)) {
+                Column(
+                    Modifier
+                        .width(across)
+                        .drawBehind {
+                            val per = zoom.pxPerDay * density.density
+                            monthMarks(span).forEach { mark ->
+                                val x = (mark.day - span.first) * per
+                                drawLine(grid, Offset(x, 0f), Offset(x, size.height), 1f)
+                            }
+                            val x = (state.today - span.first) * per + per / 2
+                            drawLine(now, Offset(x, 0f), Offset(x, size.height), 2f * density.density)
+                        }
+                ) {
+                    Axis(span, zoom)
+                    lines.forEach { line -> Lane(line, span, state, actions) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NameCell(line: Line, selected: String?, actions: TimelineActions) {
+    when (line) {
+        is Line.Heading -> Box(Modifier.fillMaxWidth().height(ROW_HEIGHT).padding(horizontal = Space.screen)) {
+            Text(
+                line.words,
+                Modifier.align(Alignment.CenterStart),
+                style = Tracklet.type.secondary,
+                color = Tracklet.colors.textSecondary
+            )
+        }
+
+        is Line.Dated -> ProjectName(line.project, selected, actions)
+
+        is Line.Unscheduled -> ProjectName(line.project, selected, actions)
+    }
+}
+
+@Composable
+private fun ProjectName(project: ProjectInfo, selected: String?, actions: TimelineActions) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(ROW_HEIGHT)
+            .background(if (project.id == selected) Tracklet.colors.controlActive else Tracklet.colors.canvas)
+            .clickable { actions.select(project.id) }
+            .padding(horizontal = Space.screen),
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.width(10.dp).height(10.dp).clip(CircleShape).background(colorOf(project.color)))
+        Text(
+            project.name,
+            style = Tracklet.type.body,
+            color = Tracklet.colors.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun Axis(span: LongRange, zoom: TimelineZoom) {
+    val per = zoom.pxPerDay.dp
+    Box(Modifier.fillMaxWidth().height(AXIS_HEIGHT)) {
+        monthMarks(span).forEach { mark ->
+            Text(
+                listOfNotNull(mark.name, mark.year?.toString()).joinToString(" "),
+                Modifier.offset(x = per * (mark.day - span.first).toFloat() + Space.sm).align(Alignment.CenterStart),
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textSecondary,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun Lane(line: Line, span: LongRange, state: TimelineState, actions: TimelineActions) {
+    Box(Modifier.fillMaxWidth().height(ROW_HEIGHT)) {
+        when (line) {
+            is Line.Dated -> Bar(line.project, span, state, actions)
+
+            is Line.Unscheduled -> Text(
+                "Not scheduled",
+                Modifier.align(Alignment.CenterStart).padding(start = Space.screen),
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textTertiary
+            )
+
+            is Line.Heading -> Unit
+        }
+    }
+}
+
+/** A project's bar: pressed to choose it, dragged to move it, and its ends dragged to resize it. */
+@Composable
+private fun Bar(project: ProjectInfo, span: LongRange, state: TimelineState, actions: TimelineActions) {
+    val start = project.startOn ?: return
+    val target = project.targetOn ?: return
+    val zoom = state.zoom
+    val density = LocalDensity.current.density
+    var mode by remember { mutableStateOf<DragMode?>(null) }
+    var travelled by remember { mutableFloatStateOf(0f) }
+    // What was last let go, until the server's answer brings the same dates.
+    var settled by remember(start, target) { mutableStateOf<Pair<Long, Long>?>(null) }
+    val days = mode?.let { snapDays(travelled / zoom.pxPerDay, zoom.snapsToWeeks) } ?: 0L
+    val (from, to) = mode?.let { draggedDates(it, start, target, days) } ?: settled ?: (start to target)
+
+    fun drag(how: DragMode) = Modifier.pointerInput(project.id, zoom, start, target) {
+        detectDragGestures(
+            onDragStart = {
+                mode = how
+                travelled = 0f
+            },
+            onDrag = { change, amount ->
+                change.consume()
+                travelled += amount.x / density
+            },
+            onDragEnd = {
+                val done = mode?.let {
+                    draggedDates(it, start, target, snapDays(travelled / zoom.pxPerDay, zoom.snapsToWeeks))
+                }
+                mode = null
+                if (done != null && done != (start to target)) {
+                    settled = done
+                    actions.setDates(project.id, done.first, done.second)
+                }
+            },
+            onDragCancel = { mode = null }
+        )
+    }
+
+    val tint = colorOf(project.color)
+    val chosen = project.id == state.selected
+    val width = zoom.pxPerDay.dp * (to - from + 1).toFloat()
+    Box(
+        Modifier
+            .offset(x = zoom.pxPerDay.dp * (from - span.first).toFloat(), y = (ROW_HEIGHT - BAR_HEIGHT) / 2)
+            .width(width)
+            .height(BAR_HEIGHT)
+            .clip(RoundedCornerShape(Space.sm))
+            .background(tint.copy(alpha = if (chosen) 0.5f else 0.3f))
+            .pointerInput(project.id) { detectTapGestures(onTap = { actions.select(project.id) }) }
+            .then(drag(DragMode.Move))
+            .semantics {
+                contentDescription = "${project.name}, ${formatDay(from, state.today)} to ${formatDay(to, state.today)}"
+            }
+    ) {
+        Text(
+            project.duration(),
+            Modifier.align(Alignment.CenterStart).padding(start = HANDLE_WIDTH + Space.xs),
+            style = Tracklet.type.caption,
+            color = Tracklet.colors.text,
+            maxLines = 1
+        )
+        Handle(Modifier.align(Alignment.CenterStart), tint, drag(DragMode.ResizeStart))
+        Handle(Modifier.align(Alignment.CenterEnd), tint, drag(DragMode.ResizeEnd))
+    }
+}
+
+@Composable
+private fun Handle(modifier: Modifier, tint: Color, drag: Modifier) {
+    Box(modifier.width(HANDLE_WIDTH).fillMaxHeight().then(drag), contentAlignment = Alignment.Center) {
+        Box(Modifier.width(3.dp).height(12.dp).clip(CircleShape).background(tint))
+    }
+}
+
+/** What is known of the chosen project, beside the calendar. */
+@Composable
+private fun Rail(project: ProjectInfo, state: TimelineState, actions: TimelineActions) {
+    Column(
+        Modifier
+            .width(RAIL_WIDTH)
+            .fillMaxHeight()
+            .background(Tracklet.colors.card)
+            .verticalScroll(rememberScrollState())
+            .padding(Space.lg),
+        verticalArrangement = Arrangement.spacedBy(Space.md)
+    ) {
+        Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                project.name,
+                Modifier.weight(1f),
+                style = Tracklet.type.bodyStrong,
+                color = Tracklet.colors.text
+            )
+            WordButton("Close", { actions.select(null) }, quiet = true)
+        }
+        if (project.summary.isNotBlank()) {
+            Text(project.summary, style = Tracklet.type.secondary, color = Tracklet.colors.textSecondary)
+        }
+        Fact("Status", project.status.label())
+        Fact("Health", project.health?.label() ?: "No update")
+        Fact("Lead", leadName(project, state.directory))
+        Fact("Start", project.startOn?.let { formatDay(it, state.today) } ?: "Not set")
+        Fact("Target", project.targetOn?.let { formatDay(it, state.today) } ?: "Not set")
+        project.duration().takeIf { it.isNotEmpty() }?.let { Fact("Length", it) }
+        Fact("Issues", if (project.issues == 0) "None" else "${project.done} of ${project.issues} done")
+        if (project.issues > 0) Progress(project.done * 1f / project.issues)
+        if (project.startOn == null || project.targetOn == null) {
+            PrimaryButton("Schedule from today", {
+                actions.setDates(project.id, state.today, state.today + SCHEDULED_DAYS - 1)
+            })
+        }
+        WordButton("Open project", { actions.open(Favorite(FavoriteKind.Project, project.id, project.name)) })
+    }
+}
+
+private fun leadName(project: ProjectInfo, directory: Directory?): String =
+    directory?.person(project.leadId)?.name ?: if (project.leadId == null) "No lead" else "Someone"
+
+@Composable
+private fun Fact(name: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+        Text(name, Modifier.width(72.dp), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+        Text(value, style = Tracklet.type.secondary, color = Tracklet.colors.text)
+    }
+}
+
+@Composable
+private fun Progress(fraction: Float) {
+    Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Tracklet.colors.controlActive)) {
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().background(Tracklet.colors.accent))
+    }
+}
+
+private val TODAY_LEAD: Dp = 200.dp
+private const val SCHEDULED_DAYS = 28L

@@ -589,6 +589,16 @@ internal class FakeApi : TrackletApi {
         answer("delete view $viewId")
     }
 
+    override suspend fun setProjectDates(
+        workspace: String,
+        projectId: String,
+        startOn: Long,
+        targetOn: Long,
+        key: String
+    ) {
+        answer("dates $projectId $startOn $targetOn")
+    }
+
     override suspend fun projectUpdates(workspace: String, projectId: String): List<ProjectUpdate> {
         answer("updates $projectId")
         return emptyList()

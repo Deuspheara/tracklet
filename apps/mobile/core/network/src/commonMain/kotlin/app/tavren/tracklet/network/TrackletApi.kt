@@ -264,6 +264,9 @@ interface BrowseApi {
 
     /** What was written about a project, the newest first. */
     suspend fun projectUpdates(workspace: String, projectId: String): List<ProjectUpdate>
+
+    /** Move a project's start and target, as days counted since 1970-01-01. */
+    suspend fun setProjectDates(workspace: String, projectId: String, startOn: Long, targetOn: Long, key: String)
 }
 
 /** What a person chose for themself that the server keeps. */

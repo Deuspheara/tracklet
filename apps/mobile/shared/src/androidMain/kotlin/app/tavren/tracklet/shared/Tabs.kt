@@ -59,6 +59,7 @@ import app.tavren.tracklet.feature.issues.list.MyIssuesScreen
 import app.tavren.tracklet.feature.issues.page.IssuePageRoutes
 import app.tavren.tracklet.feature.issues.page.IssuePageScreen
 import app.tavren.tracklet.feature.issues.project.ProjectScreen
+import app.tavren.tracklet.feature.issues.timeline.TimelineScreen
 import app.tavren.tracklet.feature.search.SearchScreen
 import app.tavren.tracklet.model.AppLink
 import app.tavren.tracklet.model.Favorite
@@ -155,6 +156,7 @@ private fun FirstScreen(tab: AppTab, opener: Opener, onCompose: () -> Unit) {
         AppTab.Initiatives -> InitiativesScreen()
 
         AppTab.Dashboards -> DashboardsScreen()
+        AppTab.Timeline -> TimelineScreen(onOpen = opener::page)
     }
 }
 
