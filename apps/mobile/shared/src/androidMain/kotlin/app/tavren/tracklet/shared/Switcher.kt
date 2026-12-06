@@ -104,10 +104,8 @@ fun SwitcherMenu(current: AppTab, onChoose: (AppTab) -> Unit, onSettings: () -> 
             HorizontalDivider(Modifier.padding(vertical = Space.sm), color = Tracklet.colors.borderSubtle)
         }
         // The pinned project has its own place in the bar.
-        AppTab.entries.filter { it != AppTab.Pinned && it != AppTab.Search && it != AppTab.Cycles }.forEach { tab ->
-        AppTab.entries.filter {
-            it != AppTab.Pinned && it != AppTab.Search && it != AppTab.Initiatives
-        }.forEach { tab ->
+        val hidden = setOf(AppTab.Pinned, AppTab.Search, AppTab.Cycles, AppTab.Initiatives)
+        AppTab.entries.filter { it !in hidden }.forEach { tab ->
             Entry(tab.title, tab.icon, selected = tab == current) { onChoose(tab) }
         }
     }

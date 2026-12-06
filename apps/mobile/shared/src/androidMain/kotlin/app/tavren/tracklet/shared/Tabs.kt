@@ -150,6 +150,7 @@ private fun FirstScreen(tab: AppTab, opener: Opener, onCompose: () -> Unit) {
         AppTab.Teams -> browse(BrowseSection.Teams)
 
         AppTab.Cycles -> CyclesScreen(onOpen = opener::issue, onCompose = onCompose)
+
         AppTab.Initiatives -> InitiativesScreen()
     }
 }

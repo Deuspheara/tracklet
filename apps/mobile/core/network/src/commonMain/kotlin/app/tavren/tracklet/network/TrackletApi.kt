@@ -132,6 +132,7 @@ interface IssueApi {
 
     /** Move the unfinished issues of a cycle into the next one, which is made if there is none. */
     suspend fun rollOverCycle(workspace: String, cycleId: String, key: String): RolledOver
+
     /** Every initiative that is not archived, with its projects, parent and updates. */
     suspend fun initiatives(workspace: String): List<Initiative>
 
