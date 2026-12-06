@@ -944,10 +944,10 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Shell/Router.swift` (251) - The places of the tab bar.
 - `iosApp/Tracklet/Shell/Switcher.swift` (81) - A place the switcher's menu leads to.
 - `iosApp/Tracklet/Shell/WideShell.swift` (427) - The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
-- `iosApp/UITests/AccessibilityAudit.swift` (213) - Apple's accessibility audit over the screens people use, at the usual text size and at the
-- `iosApp/UITests/LargeScreens.swift` (163) - Pictures of the shell on the device it runs on (TRK-220): the iPad's sidebar, its list and
+- `iosApp/UITests/AccessibilityAudit.swift` (215) - Apple's accessibility audit over the screens people use, at the usual text size and at the
+- `iosApp/UITests/LargeScreens.swift` (164) - Pictures of the shell on the device it runs on (TRK-220): the iPad's sidebar, its list and
 - `iosApp/UITests/Measurements.swift` (66) - Start time, and paging through a long list. Run against an optimised build
-- `iosApp/UITests/StoreShots.swift` (155) - The raw pictures of the App Store listing (`apps/mobile/store/listing.md`, "Screenshots"):
+- `iosApp/UITests/StoreShots.swift` (158) - The raw pictures of the App Store listing (`apps/mobile/store/listing.md`, "Screenshots"):
 - `shared · androidMain · Bar.kt` (118) - The phone's way between places: a floating bar at the foot of the screen.
 - `shared · androidMain · Frame.kt` (318) - The frame of a wide window: a rail of places from 600 points, the desktop app's sidebar from
 - `shared · androidMain · MaterialFrame.kt` (328) - A tablet's frame in Material 3 Expressive, as the validated prototype draws it (TRK-228, style

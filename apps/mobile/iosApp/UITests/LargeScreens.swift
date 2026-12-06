@@ -137,8 +137,9 @@ final class LargeScreens: XCTestCase {
         found.tap()
     }
 
+    /// Only a back button: on an iPad a bar's first button may be the "+" of a new issue.
     private func back() {
-        let bar = app.navigationBars.buttons.element(boundBy: 0)
+        let bar = app.navigationBars.buttons["BackButton"].firstMatch
         if bar.exists { bar.tap() }
         settle()
     }
