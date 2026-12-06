@@ -14,8 +14,10 @@ import app.tavren.tracklet.model.ListView
 import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.StateKind
+import app.tavren.tracklet.presentation.BoardColumn
 import app.tavren.tracklet.presentation.IssueRowState
 import app.tavren.tracklet.presentation.IssueSection
+import app.tavren.tracklet.presentation.boardColumns
 import app.tavren.tracklet.presentation.selection.ListSelection
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
@@ -60,7 +62,9 @@ class BoardScreenshotTest : ScreenshotSuite() {
         directory = names,
         choice = ListChoice(ListView(layout = ListLayout.Board)),
         cursor = "204",
-        selection = ListSelection()
+        selection = ListSelection(),
+        // A column no issue is in yet, which a card can be put in.
+        columns = boardColumns(sections) + BoardColumn("Canceled", "Canceled", emptyList())
     )
 
     @Composable

@@ -38,6 +38,9 @@ interface IssueActions {
     /** A copy of the issue, made by the server now; gives its id. */
     suspend fun duplicate(issueId: String): String
 
+    /** Put an issue among the others of its column, `index` of them before it: asked of the server now. */
+    suspend fun place(issueId: String, others: List<String>, index: Int)
+
     /** The milestones of a project: the server's, or the ones kept when it cannot be asked. */
     suspend fun milestones(projectId: String): List<Milestone>
 }
@@ -82,6 +85,12 @@ class DefaultIssueActions(
             place.store.saveIssues(listOf(copy))
             copy.id
         }
+    }
+
+    @OptIn(ExperimentalUuidApi::class)
+    override suspend fun place(issueId: String, others: List<String>, index: Int) {
+        val place = places.require()
+        fetches.owned { api.rankIssue(place.workspace, issueId, others, index, Uuid.random().toString()) }
     }
 
     override suspend fun milestones(projectId: String): List<Milestone> {

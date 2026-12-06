@@ -343,6 +343,7 @@ private val calls = listOf(
     Call("readAllNotices", InboxAnswer.serializer()) { readAllNotices("w", 5, "k") },
     Call("setArchived") { setArchived("w", "i", true, "k") },
     Call("setArchived") { setArchived("w", "i", false, "k") },
+    Call("rankIssue") { rankIssue("w", "i", listOf("a", "b"), 1, "k") },
     Call("setTrashed", IssueDetailAnswer.serializer()) { setTrashed("w", "i", true, "k") },
     Call("setTrashed", IssueDetailAnswer.serializer()) { setTrashed("w", "i", false, "k") },
     Call("duplicate", IssueDto.serializer()) { duplicate("w", "i", "k") },

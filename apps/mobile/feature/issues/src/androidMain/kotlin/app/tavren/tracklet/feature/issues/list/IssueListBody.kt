@@ -56,6 +56,7 @@ import app.tavren.tracklet.model.IssueFilter
 import app.tavren.tracklet.model.ListChoice
 import app.tavren.tracklet.model.MyIssuesFilter
 import app.tavren.tracklet.model.ViewScope
+import app.tavren.tracklet.presentation.CardMove
 import app.tavren.tracklet.presentation.IssueProperty
 import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.commands.Scope
@@ -93,7 +94,9 @@ internal data class IssueListActions(
     val clipboard: (IssueAction, String) -> String? = { _, _ -> null },
     /** Keep the list as a view, or change the view it is of. */
     val saveView: (String, ViewScope) -> Unit = { _, _ -> },
-    val deleteView: () -> Unit = {}
+    val deleteView: () -> Unit = {},
+    /** A card of the board put in a column, at a place in it. */
+    val move: (CardMove) -> Unit = {}
 )
 
 internal fun IssueListViewModel.actions(open: (id: String) -> Unit, compose: () -> Unit) = IssueListActions(
@@ -116,7 +119,8 @@ internal fun IssueListViewModel.actions(open: (id: String) -> Unit, compose: () 
     perform = ::perform,
     clipboard = ::clipboard,
     saveView = ::saveView,
-    deleteView = ::deleteView
+    deleteView = ::deleteView,
+    move = ::moveCard
 )
 
 /** The commands a list answers from a keyboard. */
