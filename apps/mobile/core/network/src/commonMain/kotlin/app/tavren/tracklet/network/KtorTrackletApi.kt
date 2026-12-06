@@ -11,7 +11,10 @@ import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.Grouping
+import app.tavren.tracklet.model.Health
 import app.tavren.tracklet.model.Inbox
+import app.tavren.tracklet.model.Initiative
+import app.tavren.tracklet.model.InitiativeStatus
 import app.tavren.tracklet.model.InsightMeasure
 import app.tavren.tracklet.model.Insights
 import app.tavren.tracklet.model.Issue
@@ -121,6 +124,7 @@ private const val BARE_SERVER_ERROR = "internal error"
  *
  * `engine` is the platform's when absent. `system` is the platform's name as the server knows it.
  */
+@Suppress("LargeClass")
 class KtorTrackletApi(
     private val info: AppInfo,
     private val engine: HttpClientEngine? = null,
@@ -260,6 +264,45 @@ class KtorTrackletApi(
             parameter("cursor", cursor)
         }
     }.read<IssuePageAnswer>().toModel()
+
+    override suspend fun initiatives(workspace: String): List<Initiative> = call {
+        get(url("workspaces/$workspace/records")) { parameter("of", INITIATIVE_LISTINGS) }
+    }.read<ManyRecordsAnswer>().toInitiatives()
+
+    override suspend fun postInitiativeUpdate(
+        workspace: String,
+        initiativeId: String,
+        authorId: String,
+        health: Health,
+        body: String,
+        at: Long,
+        key: String
+    ) {
+        records(
+            workspace,
+            key,
+            rowWrite("insert", "initiative_update", fields = {
+                put("initiative_id", initiativeId)
+                put("author_id", authorId)
+                put("health", health.number())
+                put("body", body)
+                put("created_at", at)
+            })
+        )
+    }
+
+    override suspend fun setInitiativeStatus(
+        workspace: String,
+        initiativeId: String,
+        status: InitiativeStatus,
+        key: String
+    ) {
+        records(workspace, key, rowWrite("update", "initiative", initiativeId) { put("status", status.ordinal) })
+    }
+
+    override suspend fun archiveInitiative(workspace: String, initiativeId: String, at: Long, key: String) {
+        records(workspace, key, rowWrite("update", "initiative", initiativeId) { put("archived_at", at) })
+    }
 
     override suspend fun insights(
         workspace: String,

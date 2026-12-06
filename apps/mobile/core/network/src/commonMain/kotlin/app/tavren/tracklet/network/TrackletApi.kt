@@ -9,7 +9,10 @@ import app.tavren.tracklet.model.Diagram
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.Grouping
+import app.tavren.tracklet.model.Health
 import app.tavren.tracklet.model.Inbox
+import app.tavren.tracklet.model.Initiative
+import app.tavren.tracklet.model.InitiativeStatus
 import app.tavren.tracklet.model.InsightMeasure
 import app.tavren.tracklet.model.Insights
 import app.tavren.tracklet.model.Issue
@@ -118,6 +121,23 @@ interface WorkspaceApi :
 /** Issues, their pages and what is written on them. */
 interface IssueApi {
     suspend fun issues(workspace: String, query: IssueQuery, cursor: String?): IssuePage
+
+    /** Every initiative that is not archived, with its projects, parent and updates. */
+    suspend fun initiatives(workspace: String): List<Initiative>
+
+    suspend fun postInitiativeUpdate(
+        workspace: String,
+        initiativeId: String,
+        authorId: String,
+        health: Health,
+        body: String,
+        at: Long,
+        key: String
+    )
+
+    suspend fun setInitiativeStatus(workspace: String, initiativeId: String, status: InitiativeStatus, key: String)
+
+    suspend fun archiveInitiative(workspace: String, initiativeId: String, at: Long, key: String)
 
     /** Figures about the issues `query` lists: `measure` split by `by`, and by `segment` within that. */
     suspend fun insights(
