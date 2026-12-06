@@ -29,6 +29,7 @@ import app.tavren.tracklet.model.Reminder
 import app.tavren.tracklet.model.SignInOptions
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.model.ViewDraft
 import app.tavren.tracklet.model.paragraphs
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -49,6 +50,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class TrackletApiTest {
     private val requests = mutableListOf<HttpRequestData>()
@@ -431,6 +436,43 @@ class TrackletApiTest {
             ),
             requests.map { it.body.toByteArray().decodeToString() }
         )
+        assertEquals(listOf("k1", "k2", "k3"), requests.map { it.headers["Idempotency-Key"] })
+    }
+
+    @Test
+    fun aViewIsKeptWithItsFilterAndLayoutAndChangedWithoutThem() = runTest {
+        val api = api { json("""{"ids":["r"],"versions":[]}""") }
+        val filter = IssueFilter(setOf(StateKind.Done), setOf(Priority.Urgent))
+
+        api.saveView("w", "u", ViewDraft(null, "Urgent", "t", true, filter to ListView(Grouping.Priority)), "k1")
+        api.saveView("w", "u", ViewDraft("v", "Renamed", null, false), "k2")
+        api.deleteView("w", "v", "k3")
+
+        val sent = requests.map { Json.parseToJsonElement(it.body.toByteArray().decodeToString()).jsonObject }
+        val kept = sent[0].getValue("writes").jsonArray.single().jsonObject
+        assertEquals("insert", kept.getValue("action").jsonPrimitive.content)
+        val fields = kept.getValue("fields").jsonObject
+        assertEquals(
+            listOf("Urgent", "u", "t", "true"),
+            listOf("name", "owner_id", "team_id", "shared").map { fields.getValue(it).jsonPrimitive.content }
+        )
+        // The filter is stored as text: the clauses, and the layout in `display`.
+        val stored = Json.parseToJsonElement(fields.getValue("filter").jsonPrimitive.content).jsonObject
+        assertEquals(
+            """[{"f":"status","o":"is","v":[3]},{"f":"priority","o":"is","v":[1]}]""",
+            stored.getValue("clauses").toString()
+        )
+        assertEquals(
+            """{"grouping":"Priority","ordering":"Priority","completed":"All","show_sub_issues":true}""",
+            stored.getValue("display").toString()
+        )
+        // A change leaves the filter as it is.
+        assertEquals(
+            """{"writes":[{"action":"update","model":"view","id":"v",""" +
+                """"fields":{"name":"Renamed","team_id":null,"shared":false}}]}""",
+            sent[1].toString()
+        )
+        assertEquals("""{"writes":[{"action":"delete","model":"view","id":"v"}]}""", sent[2].toString())
         assertEquals(listOf("k1", "k2", "k3"), requests.map { it.headers["Idempotency-Key"] })
     }
 
