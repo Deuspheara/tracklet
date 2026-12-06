@@ -195,6 +195,9 @@ pub(super) fn issue_state(
                 d.scroll.scroll_to_bottom();
             }
         }
+        // Cards of links to Figma, Loom and YouTube under comments (TRK-234), as the server would
+        // answer; a link without a preview stays plain.
+        "link-previews" => link_previews(t, open, cx),
         "comments" => {
             let body = |s: &str| richtext::from_plain(s);
             let root = t.add_comment_body(
@@ -231,4 +234,80 @@ pub(super) fn issue_state(
         _ => return false,
     }
     true
+}
+
+/// Two comments with links, and the previews the server would give for them.
+fn link_previews(t: &mut Tracklet, open: Uuid, cx: &mut gpui::Context<Tracklet>) {
+    use crate::services::link_previews::{LinkPreview, Shown, decode, keep};
+    let loom = "https://www.loom.com/share/checkout-walkthrough";
+    let figma = "https://www.figma.com/file/k3y/Checkout?node-id=12";
+    let video = "https://youtu.be/talk";
+    let workspace = crate::api_client::ApiClient::from_sync(&t.sync).workspace;
+    let thumbnail = decode(include_bytes!("../../../assets/fixture-attachment.png").to_vec());
+    let card = |n: u128,
+                provider: &str,
+                name: &str,
+                kind: &str,
+                title: Option<&str>,
+                author: Option<&str>| {
+        LinkPreview {
+            id: Uuid::from_u128(0x11c0 + n),
+            provider: provider.into(),
+            provider_name: name.into(),
+            kind: kind.into(),
+            title: title.map(str::to_string),
+            author: author.map(str::to_string),
+            has_thumbnail: n != 2,
+        }
+    };
+    keep(
+        cx,
+        (workspace, loom.into()),
+        Shown::Card(
+            card(
+                1,
+                "loom",
+                "Loom",
+                "video",
+                Some("Checkout walk-through"),
+                Some("Maya Chen"),
+            ),
+            thumbnail.clone(),
+        ),
+    );
+    keep(
+        cx,
+        (workspace, figma.into()),
+        Shown::Card(
+            card(
+                2,
+                "figma",
+                "Figma",
+                "design",
+                Some("Checkout — delivery date"),
+                None,
+            ),
+            None,
+        ),
+    );
+    keep(cx, (workspace, video.into()), Shown::Plain);
+    t.add_comment_body(
+        open,
+        model::markdown::from_markdown(&format!(
+            "Recorded the flow: {loom}\n\nThe mockup is in [Figma]({figma}), and the talk is {video}."
+        )),
+        None,
+        cx,
+    );
+    t.add_comment_body(
+        open,
+        richtext::from_plain(
+            "Docs: https://github.com/tavren/tracklet/pull/74 (no card for other sites)",
+        ),
+        None,
+        cx,
+    );
+    if let Some(d) = &mut t.detail {
+        d.scroll.scroll_to_bottom();
+    }
 }

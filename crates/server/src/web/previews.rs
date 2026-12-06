@@ -9,8 +9,7 @@ use crate::{error::*, previews, state::AppState};
 use axum::{
     Json,
     extract::{Path, Query},
-    http::header,
-    response::{IntoResponse, Response},
+    response::Response,
 };
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
@@ -62,14 +61,5 @@ struct ThumbnailPath {
         (status = 404, body = ErrorBody), (status = 502, body = ErrorBody)))]
 async fn thumbnail(ws: Workspace, Path(p): Path<ThumbnailPath>) -> ApiResult<Response> {
     let (kind, body) = previews::thumbnail(ws.state(), ws.id(), ws.user_id(), p.id).await?;
-    Ok((
-        [
-            (header::CONTENT_TYPE, kind),
-            (header::X_CONTENT_TYPE_OPTIONS, "nosniff".into()),
-            (header::CONTENT_SECURITY_POLICY, "default-src 'none'".into()),
-            (header::CACHE_CONTROL, "private, max-age=86400".into()),
-        ],
-        body,
-    )
-        .into_response())
+    Ok(previews::image_response(kind, body))
 }

@@ -58,6 +58,12 @@ impl Tracklet {
             branches,
         } = self.collect_issue_data(id, &l, &t, cx);
         let issue = issue?;
+        let desc_previews = match issue.get("description") {
+            Some(Value::Bytes(b)) => {
+                self.render_link_previews("description", &crate::data::shown(b), cx)
+            }
+            _ => None,
+        };
         let attachment_el = self.attachment_section(id, &attachments, cx);
         let bar = ReactionBar {
             issue: id,
@@ -102,6 +108,7 @@ impl Tracklet {
                 id,
                 title,
                 desc,
+                desc_previews,
                 scroll,
                 attachments: attachment_el,
                 reactions: chips,

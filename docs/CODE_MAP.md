@@ -116,7 +116,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `cli.rs` (231) - Command line of the `tracklet` binary: what a list of arguments asks for, decided before
 - `keymap.rs` (192) - Key bindings live in a JSON file the user can override:
 - `main.rs` (129) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
-- `tests.rs` (404) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
+- `tests.rs` (405) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
 - `app/mod.rs` (221) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
 - `app/actions/agent.rs` (277) - "Start an agent on this issue": which tool, in which folder, with what it is told.
@@ -235,7 +235,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/capture/github.rs` (272) - `--route issue --state github[-activity]`: the open issue as a delivery from GitHub leaves it, with a
 - `harness/capture/import.rs` (96) - `--route import [--state mapping|menu|running|report|error]`: the CSV import dialog over the
 - `harness/capture/insights.rs` (153) - Insights capture states: `--route team|board|my-issues|project-detail|cycle-detail|saved-view
-- `harness/capture/issue_states.rs` (234) - Capture states of the issue detail (`--route issue --state <name>`): pickers, relations, sub-issue
+- `harness/capture/issue_states.rs` (313) - Capture states of the issue detail (`--route issue --state <name>`): pickers, relations, sub-issue
 - `harness/capture/mod.rs` (36) - `--capture <out.png> --route <r> [--fixture <name>] --theme dark|light --size WxH
 - `harness/capture/popover_states.rs` (167) - `--route popover --state <name>`: every popover / menu open state, for the popover capture sweep.
 - `harness/capture/qa_states.rs` (61) - Capture states used by the layout QA sweep and the layout probes: toasts with Undo, a crowded
@@ -420,12 +420,12 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/insights/parts/table.rs` (288) - The values of the breakdown as a table: one row per value, its segments when expanded.
 - `screens/insights/parts/trend.rs` (150) - The time series: created vs completed per day, week or month, as grouped columns and a
 - `screens/issue_detail/activity.rs` (510) - Activity feed: collects comments, history events, sub-issues and attachments, merges consecutive events and renders the feed.
-- `screens/issue_detail/comment_card.rs` (243) - One comment of the activity feed: author header with hover actions, rich body, reply thread controls.
+- `screens/issue_detail/comment_card.rs` (249) - One comment of the activity feed: author header with hover actions, rich body, reply thread controls.
 - `screens/issue_detail/composer.rs` (111) - Comment composer at the end of the issue's activity.
-- `screens/issue_detail/content.rs` (183) - Scrolling content column of the issue detail: title, description, attachments, sub-issues, activity.
+- `screens/issue_detail/content.rs` (187) - Scrolling content column of the issue detail: title, description, attachments, sub-issues, activity.
 - `screens/issue_detail/description_history.rs` (304) - The history of an issue's description (TRK-209): one activity entry per kept version ("edited
 - `screens/issue_detail/git_links.rs` (532) - Code section of the issue detail: the branch each person or agent works on (TRK-208), with a
-- `screens/issue_detail/mod.rs` (145) - Issue detail pane: orchestrates the content column, composer and properties rail (its bar is
+- `screens/issue_detail/mod.rs` (152) - Issue detail pane: orchestrates the content column, composer and properties rail (its bar is
 - `screens/issue_detail/properties_panel.rs` (588) - Properties rail of the issue detail (status, priority, assignee, labels, project, cycle, due date).
 - `screens/issue_detail/relations.rs` (151) - Relations section of the issue detail: blocks / blocked by / related / duplicate rows with remove.
 - `screens/issue_detail/state.rs` (137) - Data gathered once per frame for the issue detail: facts about the issue plus activity, sub-issues and attachments.
@@ -563,8 +563,9 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/shared/exit.rs` (286) - Deleted / archived rows leaving a list: a snapshot of the row stays where it was while it fades
 - `screens/shared/inline_edit.rs` (158) - Inline property editing: wraps a property drawn on a list row or board card so that a click
 - `screens/shared/layout_probe.rs` (131) - Layout QA probes: name a scroll/column container and its child blocks so a test can assert that
+- `screens/shared/link_previews.rs` (161) - The cards of a text's links to Figma, Loom, YouTube, Vimeo and Miro (TRK-234), under an issue's
 - `screens/shared/list_height.rs` (23) - Eases the height of a modal's result list when its rows change (command palette), so the
-- `screens/shared/mod.rs` (29) - Pieces shared by several screens: drag payloads, row data, view titles, modal frame,
+- `screens/shared/mod.rs` (30) - Pieces shared by several screens: drag payloads, row data, view titles, modal frame,
 - `screens/shared/modal.rs` (237) - Shared modal frame (scrim + settling panel) and the option row used by pickers and the palette.
 - `screens/shared/popover.rs` (35) - Glue between `Tracklet` screens and `ui::anchored_popover`: dismiss closures and trigger lookup.
 - `screens/shared/presence.rs` (228) - Presence: keep an overlay on screen for its exit animation after its state is gone.
@@ -612,7 +613,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/api_admin.rs` (200) - Account administration endpoints (`crates/server/src/admin.rs`): pending invitations and API /
 - `services/api_ai.rs` (426) - The agent endpoints (`crates/server/src/ai/api.rs`): what waits for a person, what agents
 - `services/api_chats.rs` (290) - Chats with the agent (`crates/server/src/ai/chats.rs`): the person's past chats, one chat with
-- `services/api_client.rs` (227) - Small HTTP client for the server's account-level endpoints that are not part of sync:
+- `services/api_client.rs` (255) - Small HTTP client for the server's account-level endpoints that are not part of sync:
 - `services/api_connected_apps.rs` (122) - The apps a person connected by OAuth (`crates/server/src/oauth/grants.rs`): the list of this
 - `services/api_connectors.rs` (300) - The connector registry's endpoints (`crates/server/src/integrations`, ADR 0030): every
 - `services/api_github.rs` (228) - The GitHub integration endpoints (`crates/server/src/github/admin.rs`): the connection and its
@@ -624,8 +625,9 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/deep_link.rs` (383) - Deep links (`tracklet://issue/ENG-12`, `tracklet://team-projects/ENG`,
 - `services/global_hotkey.rs` (166) - A system-wide shortcut (⌃⌥N) that starts a new issue while another app is in front, through
 - `services/launch_config.rs` (100) - Launch settings for an app started from Finder, where shell environment variables are absent:
+- `services/link_previews.rs` (228) - Link previews (TRK-234): the title, provider and thumbnail of a link to Figma, Loom, YouTube,
 - `services/list_prefs.rs` (121) - Persisted layout of the issue lists and boards: collapsed groups per view, hidden and collapsed
-- `services/mod.rs` (36) - Side-effect adapters: HTTP account client, attachments upload/cache, desktop notifications, deep links,
+- `services/mod.rs` (37) - Side-effect adapters: HTTP account client, attachments upload/cache, desktop notifications, deep links,
 - `services/new_issue_link.rs` (146) - Links that open the composer filled in:
 - `services/open_requests.rs` (75) - Requests to open something, coming from outside the window: a `tracklet://` URL handed over by
 - `services/paths.rs` (195) - The user directories Tracklet keeps files in, and the one switch that moves all of them to a
@@ -675,6 +677,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests/ix_tests.rs` (428) - Interaction polish flows on `TestAppContext`: undoable comment edits, toast Undo buttons, rows
 - `tests/layout_sweep.rs` (179) - The QA sweep's routes and states, rendered headlessly with the real text system and judged by the
 - `tests/layout_tests.rs` (146) - Layout heuristics on `TestAppContext`: for the main routes of the stress workspace at the three
+- `tests/link_preview_tests.rs` (70) - Link preview cards (TRK-234): a comment's allow-listed link shows a card once the server has
 - `tests/list_tests.rs` (531) - Issue list conventions with real clicks and keys: collapsing groups, editing a property from a
 - `tests/markdown_tests.rs` (56) - Markdown on real screens: a description stored as plain markdown offers to be formatted, and a
 - `tests/menu_a11y_tests.rs` (268) - Menus and lists on real screens as assistive technology sees them: every popover is read as a
