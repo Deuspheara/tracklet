@@ -2,6 +2,7 @@ package app.tavren.tracklet.designsystem
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -13,6 +14,7 @@ import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MenuItemShapes
@@ -130,6 +132,7 @@ private fun Entry(action: ScreenAction, shapes: MenuItemShapes, onClose: () -> U
 @Composable
 fun ScreenActions(primary: ScreenAction, menu: List<ScreenAction> = emptyList()) {
     val glyph = requireNotNull(primary.glyph)
+    if (LocalLook.current == Look.Material) return PlainActions(primary, glyph, menu)
     // Material's shapes and behaviour in our solid colours.
     val container = Tracklet.colors.controlActive
     val content = Tracklet.colors.text
@@ -178,3 +181,35 @@ fun ScreenActions(primary: ScreenAction, menu: List<ScreenAction> = emptyList())
         ActionMenu(menu, open) { open = false }
     }
 }
+
+/** A tablet's actions: Material 3's 40 point standard icon buttons, the menu behind the second. */
+@Composable
+private fun PlainActions(primary: ScreenAction, glyph: ImageVector, menu: List<ScreenAction>) {
+    val ink = Tracklet.colors.textSecondary
+    Row {
+        IconButton(onClick = primary.run, modifier = Modifier.size(MaterialIconButton)) {
+            Icon(glyph, contentDescription = primary.label, tint = ink, modifier = Modifier.size(20.dp))
+        }
+        if (menu.isNotEmpty()) {
+            var open by remember { mutableStateOf(false) }
+            Box {
+                IconButton(
+                    onClick = { open = true },
+                    modifier = Modifier.size(MaterialIconButton).semantics {
+                        stateDescription = if (open) "Open" else "Closed"
+                    }
+                ) {
+                    Icon(
+                        TrackletIcons.More,
+                        contentDescription = "More options",
+                        tint = ink,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                ActionMenu(menu, open) { open = false }
+            }
+        }
+    }
+}
+
+private val MaterialIconButton = 40.dp
