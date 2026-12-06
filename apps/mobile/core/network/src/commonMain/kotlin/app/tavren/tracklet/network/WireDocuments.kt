@@ -3,6 +3,8 @@ package app.tavren.tracklet.network
 
 import app.tavren.tracklet.model.Description
 import app.tavren.tracklet.model.Document
+import app.tavren.tracklet.model.DocumentComment
+import app.tavren.tracklet.model.DocumentVersion
 import app.tavren.tracklet.model.Line
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -71,3 +73,29 @@ internal fun documentSave(id: String, title: String?, lines: List<Line>?, base: 
 
 private fun linesJson(lines: List<Line>): JsonElement =
     JsonArray(lines.map { reader.encodeToJsonElement(LineDto.serializer(), it.toDto()) })
+
+internal fun RecordsAnswer.toDocumentComments(): List<DocumentComment> = rows.mapNotNull { row ->
+    val id = row.words("id") ?: return@mapNotNull null
+    DocumentComment(
+        id = id,
+        authorId = row.words("author_id").orEmpty(),
+        parentId = row.words("parent_id"),
+        quote = row.words("quote").orEmpty(),
+        offset = row.number("offset") ?: 0,
+        body = row.words("body").orEmpty(),
+        resolvedAt = row.number("resolved_at"),
+        createdAt = row.number("created_at") ?: 0
+    )
+}.sortedBy { it.createdAt }
+
+/** The versions of a document, the newest first. */
+internal fun RecordsAnswer.toDocumentVersions(): List<DocumentVersion> = rows.mapNotNull { row ->
+    val id = row.words("id") ?: return@mapNotNull null
+    DocumentVersion(
+        id = id,
+        title = row.words("title").orEmpty(),
+        authorId = row.words("author_id").orEmpty(),
+        createdAt = row.number("created_at") ?: 0,
+        text = row.text("content")
+    )
+}.sortedByDescending { it.createdAt }
