@@ -75,6 +75,7 @@ ICONS = {
     "Pin": ROOT / "assets/icons/lucide/pin.svg",
     "Offline": ROOT / "assets/icons/lucide/wifi-off.svg",
     "Trash": ROOT / "assets/icons/lucide/trash-2.svg",
+    "ChevronRight": ROOT / "assets/icons/lucide/chevron-right.svg",
     "Design": ROOT / "assets/icons/lucide/pen-tool.svg",
     "Video": ROOT / "assets/icons/lucide/play.svg",
     "Board": ROOT / "assets/icons/lucide/layout-dashboard.svg",

@@ -188,7 +188,7 @@ fun PickerRow(
         // The chosen one stands out on a fill of the accent (a wide window's: its look's own).
         selected -> if (wide) style.selected else MaterialTheme.colorScheme.tertiaryContainer
 
-        hovered && wide -> Tracklet.colors.rowHover
+        hovered && wide -> style.hover
 
         else -> Color.Transparent
     }
@@ -226,7 +226,7 @@ fun PickerRow(
             Icon(
                 TrackletIcons.Check,
                 contentDescription = null,
-                tint = Tracklet.colors.text,
+                tint = if (wide) style.check else Tracklet.colors.text,
                 modifier = Modifier.size(20.dp)
             )
         }

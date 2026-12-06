@@ -379,6 +379,12 @@ object TrackletIcons {
         }
     }
 
+    val ChevronRight: ImageVector by lazy {
+        icon("ChevronRight", 24f) {
+            shape("m9 18 6-6-6-6", stroke = 1.5f)
+        }
+    }
+
     val Design: ImageVector by lazy {
         icon("Design", 24f) {
             shape("M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z", stroke = 1.5f)

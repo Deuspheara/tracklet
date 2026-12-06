@@ -11,13 +11,16 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -101,15 +104,20 @@ internal data class PopoverStyle(
     val radius: Dp,
     val surface: Color,
     val border: Color?,
+    val divider: Color,
     val rowHeight: Dp,
     val rowRadius: Dp,
-    val selected: Color
+    val selected: Color,
+    val onSelected: Color,
+    val hover: Color,
+    val check: Color
 )
 
 /**
- * A tablet's is a Material 3 menu: 12 corners on the high surface, rows lit in the secondary
- * container. A laptop's is the desktop's: 8 corners on the popover with a strong border and the
- * hover fill. Rows are 44 high in both: the repo's touch size, which a laptop's screen may need.
+ * The validated prototype's popover (TRK-241). A tablet's is a Material 3 menu: 16 corners on the
+ * high surface, 12 corner rows, the chosen one lit in the secondary container. A laptop's is the
+ * desktop's: 8 corners on the popover with a strong border, 6 corner rows, the hover fill. Rows
+ * are 44 high in both: the repo's touch size, which a laptop's screen may need.
  */
 @Composable
 internal fun popoverStyle(look: Look): PopoverStyle {
@@ -118,12 +126,16 @@ internal fun popoverStyle(look: Look): PopoverStyle {
         val tones = materialTones()
         PopoverStyle(
             width = 320.dp,
-            radius = 12.dp,
+            radius = 16.dp,
             surface = tones.surfaceHigh,
             border = null,
+            divider = tones.outline,
             rowHeight = 44.dp,
-            rowRadius = 8.dp,
-            selected = tones.secondary
+            rowRadius = 12.dp,
+            selected = tones.secondary,
+            onSelected = tones.onSecondary,
+            hover = colors.text.copy(alpha = 0.10f),
+            check = tones.onSecondary
         )
     } else {
         PopoverStyle(
@@ -131,16 +143,82 @@ internal fun popoverStyle(look: Look): PopoverStyle {
             radius = 8.dp,
             surface = colors.popover,
             border = colors.borderStrong,
+            divider = colors.borderPanel,
             rowHeight = 44.dp,
             rowRadius = 6.dp,
-            selected = colors.popoverHover
+            selected = colors.popoverHover,
+            onSelected = colors.text,
+            hover = colors.popoverHover,
+            check = colors.accent
         )
     }
 }
 
-private val EdgeGap = 8.dp
+internal val EdgeGap = 8.dp
 private val FromTop = 64.dp
 private val ListMax = 360.dp
+
+/** The card itself, in `look`: the surface, its corners, its border and its shadow. */
+@Composable
+internal fun Modifier.popoverSurface(style: PopoverStyle): Modifier {
+    val shape = RoundedCornerShape(style.radius)
+    return this
+        .shadow(12.dp, shape)
+        .background(style.surface, shape)
+        .let { if (style.border != null) it.border(1.dp, style.border, shape) else it }
+        .clip(shape)
+}
+
+/** The search row on top of a card: 48 high, a line under it. */
+@Composable
+internal fun PopoverSearch(search: PickerSearch, style: PopoverStyle, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Row(
+            Modifier.fillMaxWidth().height(48.dp).padding(horizontal = Space.lg),
+            horizontalArrangement = Arrangement.spacedBy(Space.md),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                TrackletIcons.Search,
+                contentDescription = null,
+                tint = Tracklet.colors.textTertiary,
+                modifier = Modifier.size(18.dp)
+            )
+            PlainField(
+                search.words,
+                search.onChange,
+                search.hint,
+                style = Tracklet.type.body,
+                keyboard = KeyboardOptions(autoCorrectEnabled = false),
+                singleLine = true,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(style.divider))
+    }
+}
+
+/** What a card holds, in its list: 4 in from the edge. */
+@Composable
+fun PopoverList(modifier: Modifier = Modifier, options: LazyListScope.() -> Unit) {
+    LazyColumn(modifier.heightIn(max = ListMax), contentPadding = PaddingValues(Space.xs), content = options)
+}
+
+/** A key as a cap, to the right of a line. */
+@Composable
+internal fun Keycap(label: String) {
+    Box(
+        Modifier
+            .heightIn(min = 18.dp)
+            .widthIn(min = 18.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .background(Tracklet.colors.controlActive)
+            .padding(horizontal = 5.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary, maxLines = 1)
+    }
+}
 
 /**
  * A card of options at the point the person acted: below it, or above it when there is no room,
@@ -165,15 +243,11 @@ internal fun PopoverCard(title: String, onClose: () -> Unit, search: PickerSearc
             // Plain touch handling: a clickable here would read the whole card as one button.
             .pointerInput(Unit) { detectTapGestures { close() } }
     ) {
-        val shape = RoundedCornerShape(style.radius)
         Column(
             back
                 .placedAt(opened?.let { it - origin }, EdgeGap, FromTop)
                 .width(style.width)
-                .shadow(12.dp, shape)
-                .background(style.surface, shape)
-                .let { if (style.border != null) it.border(1.dp, style.border, shape) else it }
-                .clip(shape)
+                .popoverSurface(style)
                 .pointerInput(Unit) { detectTapGestures {} }
                 .onPreviewKeyEvent {
                     val escape = it.key == Key.Escape && it.type == KeyEventType.KeyDown
@@ -186,45 +260,19 @@ internal fun PopoverCard(title: String, onClose: () -> Unit, search: PickerSearc
                 }
                 .focusRequester(focus)
                 .focusGroup()
-                .padding(Space.xs)
         ) {
-            Text(
-                title,
-                style = Tracklet.type.caption,
-                color = Tracklet.colors.textTertiary,
-                modifier = Modifier
-                    .padding(horizontal = Space.md, vertical = Space.sm)
-                    .semantics { heading() }
-            )
             if (search != null) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Space.xs, vertical = Space.xs)
-                        .background(Tracklet.colors.controlActive, RoundedCornerShape(style.rowRadius))
-                        .heightIn(min = style.rowHeight)
-                        .padding(horizontal = Space.md),
-                    horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        TrackletIcons.Search,
-                        contentDescription = null,
-                        tint = Tracklet.colors.textTertiary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    PlainField(
-                        search.words,
-                        search.onChange,
-                        search.hint,
-                        style = Tracklet.type.body,
-                        keyboard = KeyboardOptions(autoCorrectEnabled = false),
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                PopoverSearch(search, style)
+            } else {
+                // Without a search to say what it is for, the card says it.
+                Text(
+                    title,
+                    style = Tracklet.type.caption,
+                    color = Tracklet.colors.textTertiary,
+                    modifier = Modifier.padding(horizontal = Space.lg, vertical = Space.sm).semantics { heading() }
+                )
             }
-            LazyColumn(Modifier.heightIn(max = ListMax), content = options)
+            PopoverList(options = options)
         }
     }
 }
@@ -233,7 +281,7 @@ internal fun PopoverCard(title: String, onClose: () -> Unit, search: PickerSearc
  * Places a card at `point` (in its parent): under it, or over it when it would run past the foot,
  * and kept `gap` inside every edge. Without a point it sits centred, `top` from the top.
  */
-private fun Modifier.placedAt(point: Offset?, gap: Dp, top: Dp): Modifier = layout { measurable, constraints ->
+internal fun Modifier.placedAt(point: Offset?, gap: Dp, top: Dp): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
     val g = gap.roundToPx()
     val width = constraints.maxWidth

@@ -56,4 +56,44 @@ class PopoverScreenshotTest : ScreenshotSuite() {
     fun nearTheFoot() = screenshot("popover-flipped", height = 520, width = 1100) {
         Choice(Look.Desktop, 900.dp, 480.dp, false)
     }
+
+    @Composable
+    private fun Menu(look: Look, x: Dp, y: Dp) {
+        val point = with(LocalDensity.current) { Offset(x.toPx(), y.toPx()) }
+        val anchor = MenuAnchor().apply { this.point = point }
+        TrackletTheme(dark = true) {
+            CompositionLocalProvider(LocalLook provides look, LocalMenuAnchor provides anchor) {
+                Screen {
+                    Box(Modifier.fillMaxSize()) {
+                        Text("A list of issues, behind the menu.", Modifier.padding(Space.screen))
+                        val choices: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+                            PopoverList { items(statuses) { PickerRow(it, selected = it == "Todo", onClick = {}) } }
+                        }
+                        ContextMenu(
+                            "BTQ-1",
+                            listOf(
+                                MenuPart.Line("Status", sub = choices),
+                                MenuPart.Line("Assign", sub = choices),
+                                MenuPart.Line("Priority", sub = choices),
+                                MenuPart.Separator,
+                                MenuPart.Line("Copy ID", keys = listOf("Ctrl", "Shift", "C")),
+                                MenuPart.Line("Archive", keys = listOf("E")),
+                                MenuPart.Line("Delete…", danger = true)
+                            ),
+                            onClose = {},
+                            showing = 0
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun tabletMenu() = screenshot("context-menu-m3-1000", height = 560, width = 1000) {
+        Menu(Look.Material, 300.dp, 60.dp)
+    }
+
+    @Test
+    fun laptopMenu() = screenshot("context-menu-1366", height = 560, width = 1366) { Menu(Look.Desktop, 500.dp, 60.dp) }
 }
