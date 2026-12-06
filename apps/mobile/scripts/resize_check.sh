@@ -7,13 +7,14 @@
 # Run it inside the build slot, after building the server (cargo build -p server) and the app
 # (./gradlew :androidApp:assembleDebug):
 #   build-slot apps/mobile/scripts/resize_check.sh [avd] [output dir]
+# With MODE=keys it checks the keyboard instead (Ctrl+K, g i, j/k, Tab, Esc); the pictures show each step.
 # AVD defaults to Store_Tablet_API36 (medium_tablet, 1280 x 800 dp). The emulator and the dev
 # server are stopped, and the database dropped, when it ends, however it ends.
 export PATH=/opt/homebrew/bin:$PATH ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}
 ADB=$ANDROID_HOME/platform-tools/adb
 avd=${1:-Store_Tablet_API36}
 out=${2:-/tmp/resize-check}
-tree=$(cd "$(dirname "$0")/../../.." && pwd)
+tree=${TREE:-$(cd "$(dirname "$0")/../../.." && pwd)}
 serial=emulator-5602
 log=/tmp/resize-check-log; mkdir -p "$out" "$log"
 app=app.tavren.tracklet
@@ -131,6 +132,38 @@ adb shell dumpsys input_method | grep -q 'mInputShown=true' && adb shell input k
 tap "Sign in without a code"
 wait_for "~BTQ-" 60 >/dev/null
 at=$(find_node "Not now"); [ -n "$at" ] && adb shell input tap $at && sleep 1
+# Keyboard: each key must change the screen, and Esc must put it back.
+if [ "${MODE:-}" = keys ]; then
+    key() { adb shell input keyevent "$@"; sleep 2; }
+    combo() { adb shell input keycombination "$@"; sleep 2; }
+    step() { # name, expectation (changes|same-as <name>)
+        shot "$1"
+    }
+    moved() { cmp -s "$out/$1.png" "$out/$2.png" && { echo "FAIL $3 (the screen did not change)"; fails=$((fails + 1)); } || echo "PASS $3"; }
+    same() { cmp -s "$out/$1.png" "$out/$2.png" && echo "PASS $3" || { echo "FAIL $3 (the screen is not as before)"; fails=$((fails + 1)); }; }
+    sleep 3; shot k0-list
+    combo KEYCODE_CTRL_LEFT KEYCODE_K
+    if [ -n "$(find_node "Command or search")" ]; then echo "PASS Ctrl+K opens the palette"; else echo "FAIL Ctrl+K opens the palette"; fails=$((fails + 1)); fi
+    shot k1-palette
+    key KEYCODE_ESCAPE; shot k2-after-esc
+    [ -z "$(find_node "Command or search")" ] && echo "PASS Esc closes the palette" || { echo "FAIL Esc closes the palette"; fails=$((fails + 1)); }
+    key KEYCODE_G KEYCODE_I; shot k3-inbox
+    moved k0-list k3-inbox "g i goes to the Inbox"
+    key KEYCODE_G KEYCODE_M; shot k4-my-issues
+    moved k3-inbox k4-my-issues "g m goes back to My issues"
+    key KEYCODE_J; shot k5-j
+    key KEYCODE_J; shot k6-jj
+    moved k5-j k6-jj "j moves the cursor down"
+    key KEYCODE_K; shot k7-k
+    same k5-j k7-k "k moves it back up"
+    key KEYCODE_TAB; shot k8-tab
+    moved k7-k k8-tab "Tab moves the focus"
+    key KEYCODE_ENTER; sleep 2; shot k9-enter
+    [ -n "$(find_node "Activity")" ] && echo "PASS Enter opens the issue under the cursor" || { echo "FAIL Enter opens the issue"; fails=$((fails + 1)); }
+    key KEYCODE_ESCAPE; shot k10-esc-back
+    echo "failures: $fails"
+    exit $fails
+fi
 tap "~BTQ-1"
 wait_for "Activity" 60 >/dev/null
 type_into "Comment" "brouillon"
