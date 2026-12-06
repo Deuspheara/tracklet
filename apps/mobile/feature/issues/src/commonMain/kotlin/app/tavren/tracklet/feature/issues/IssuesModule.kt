@@ -11,6 +11,7 @@ import app.tavren.tracklet.feature.issues.list.ListSubject
 import app.tavren.tracklet.feature.issues.page.IssuePageViewModel
 import app.tavren.tracklet.feature.issues.page.PageSources
 import app.tavren.tracklet.feature.issues.project.ProjectViewModel
+import app.tavren.tracklet.feature.issues.timeline.TimelineViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -21,6 +22,7 @@ val issuesModule = module {
     viewModel { CyclesViewModel(get(), get(), get(), get()) }
     viewModel { InitiativesViewModel(get(), get(), get(), get()) }
     viewModel { DashboardsViewModel(get(), get(), get(), get()) }
+    viewModel { TimelineViewModel(get(), get(), get(), get()) }
     viewModel { (id: String) -> ProjectViewModel(id, get(), get()) }
     factory { PageSources(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { (name: String) -> DescriptionViewModel(name, get(), get(), get()) }
