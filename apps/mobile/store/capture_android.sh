@@ -8,12 +8,16 @@
 # at 10.0.2.2:$PORT; PORT (8098, the debug build's default) may be another when 8098 is taken,
 # and the sign-in screen is then told the address. BUILD_SLOT=<command> runs the app build through
 # it, on a machine that limits builds at once; APK=<file> installs that build instead.
+# DEVICE names the pictures (frame.py's device; android-phone by default): android-tablet-7 turns
+# the screen to portrait, android-tablet-10 and android-laptop keep it in landscape. Phone:
+# Phone_Pixel8_API36; tablets: an AVD of the medium_tablet profile; laptop: desktop_large.
 set -eu
 serial=$1
 store=$(cd "$(dirname "$0")" && pwd)
 tree=$(cd "$store/../../.." && pwd)
 server_bin=${SERVER:-$tree/target/debug/server}
-out=$store/screenshots/raw/android-phone
+device=${DEVICE:-android-phone}
+out=$store/screenshots/raw/$device
 port=${PORT:-8098}
 db=tracklet_store_android
 url=http://127.0.0.1:$port
@@ -125,21 +129,34 @@ type_into() { # field, text
     echo "could not type: $2" >&2
     exit 1
 }
-# A tab of the bottom bar. Its icons are not always in the hierarchy while the app is busy, so
-# the bar's own places are touched: the AVD Phone_Pixel8_API36, 1080 x 2400.
+# A tab. On a phone, the bottom bar's icons are not always in the hierarchy while the app is busy,
+# so the bar's own places are touched (Phone_Pixel8_API36, 1080 x 2400); the rail and the side bar
+# of larger screens name their items.
 tab() { # Inbox | My issues
-    case $1 in
-        Inbox) adb shell input tap 154 2232 ;;
-        "My issues") adb shell input tap 347 2232 ;;
-    esac
+    if [ "$device" = android-phone ]; then
+        case $1 in
+            Inbox) adb shell input tap 154 2232 ;;
+            "My issues") adb shell input tap 347 2232 ;;
+        esac
+    else
+        at=$(find_node "$1")
+        [ -n "$at" ] || at=$(wait_for "~$1," 30) || exit 1
+        # shellcheck disable=SC2086
+        adb shell input tap $at
+    fi
     sleep 2
 }
+# The screen's size as it is turned now, for gestures.
+size() { adb shell wm size | tail -1 | tr -d '\r' | sed 's/.*: //'; }
 # Scrolls the page up a little at a time until `$1` shows; stops with failed.png when it does not.
 reveal() {
     n=0
     while [ -z "$(find_node "$1")" ]; do
         [ $n -ge 8 ] && { wait_for "$1" 1 >/dev/null; return; }
-        adb shell input swipe 540 1500 540 1000 400
+        # In the right half of the screen: the issue, also when it stands beside its list.
+        w=${screen%x*} h=${screen#*x}
+        [ "$turned" = portrait ] && { t=$w; w=$h; h=$t; }
+        adb shell input swipe $((w * 3 / 4)) $((h * 3 / 4)) $((w * 3 / 4)) $((h / 2)) 400
         sleep 2
         n=$((n + 1))
     done
@@ -162,6 +179,16 @@ adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS 2>/dev/null || t
 server fresh
 python3 -I "$store/seed_store.py" "$url" >/dev/null
 bars online
+# Turned as the pictures are: a tablet's natural way is landscape.
+screen=$(size)
+turned=natural
+adb shell settings put system accelerometer_rotation 0
+if [ "$device" = android-tablet-7 ]; then
+    adb shell settings put system user_rotation 1
+    turned=portrait
+else
+    adb shell settings put system user_rotation 0
+fi
 adb shell am start -W -n "$app/.android.MainActivity" >/dev/null
 
 # Sign in as the viewer, without a code.
@@ -174,6 +201,8 @@ if [ "$port" != 8098 ]; then
 fi
 type_into "#0" "camille@exemple.test"
 adb shell input keyevent KEYCODE_ESCAPE 2>/dev/null || true
+# In landscape the keyboard covers the button: close it first.
+adb shell dumpsys input_method | grep -q 'mInputShown=true' && adb shell input keyevent KEYCODE_BACK && sleep 1
 tap "Sign in without a code"
 wait_for "~BTQ-" 45 >/dev/null
 at=$(find_node "Not now"); [ -n "$at" ] && adb shell input tap $at && sleep 1
@@ -217,5 +246,5 @@ settle; shot 5
 
 demo exit
 server stop
-python3 "$store/frame.py" android-phone
-echo "raw: $out; framed: $store/screenshots/android-phone (database $db is left for a look; drop it when done)"
+python3 "$store/frame.py" "$device"
+echo "raw: $out; framed: $store/screenshots/$device (database $db is left for a look; drop it when done)"
