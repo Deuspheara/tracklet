@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.GlyphButton
+import app.tavren.tracklet.designsystem.LinkPreviews
 import app.tavren.tracklet.designsystem.LocalWallClock
 import app.tavren.tracklet.designsystem.RichText
 import app.tavren.tracklet.designsystem.Space
@@ -156,6 +157,7 @@ private fun Said(comment: Comment, directory: Directory, actions: PageActions, m
             }
         }
         RichText(comment.lines, style = Tracklet.type.secondary)
+        LinkPreviews(comment.lines)
         if (!comment.pending) {
             Reactions(
                 comment.reactions,

@@ -22,6 +22,7 @@ import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.IssueLink
 import app.tavren.tracklet.model.IssueQuery
 import app.tavren.tracklet.model.Line
+import app.tavren.tracklet.model.LinkPreview
 import app.tavren.tracklet.model.ListChoice
 import app.tavren.tracklet.model.Milestone
 import app.tavren.tracklet.model.NewIssue
@@ -285,6 +286,10 @@ internal class FakeMedia : Media {
     override suspend fun address(link: String): String? = found
 
     override suspend fun diagram(source: String): Diagram? = null
+
+    override suspend fun preview(link: String): LinkPreview? = null
+
+    override suspend fun thumbnail(previewId: String): ByteArray? = null
 }
 
 internal class FakeDrafts : Drafts {

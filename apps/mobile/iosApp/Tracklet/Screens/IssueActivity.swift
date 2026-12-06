@@ -133,7 +133,10 @@ private struct Said: View {
                     .accessibilityLabel("Comment actions")
                 }
             }
-            RichText(lines: comment.lines, font: .subheadline)
+            VStack(alignment: .leading, spacing: 0) {
+                RichText(lines: comment.lines, font: .subheadline)
+                LinkPreviews(lines: comment.lines)
+            }
             if !comment.pending {
                 Reactions(reactions: comment.reactions) { model.react(commentId: comment.id, emoji: $0) } add: {
                     model.open(overlay: OverlayReaction(commentId: comment.id))

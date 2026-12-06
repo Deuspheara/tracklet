@@ -734,7 +734,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · IssueRepository.kt` (213) - Issues of the current workspace. The flows give what the phone keeps, with unsent changes
 - `core:data · commonMain · LinkInbox.kt` (45) - The link the system handed to the app, held until the screen that answers it is there: a link
 - `core:data · commonMain · Live.kt` (215) - What keeps the app current while it is in front. The platform says when it is.
-- `core:data · commonMain · Media.kt` (72) - What texts and issues show that is not in them: attached files and drawn diagrams.
+- `core:data · commonMain · Media.kt` (118) - What texts and issues show that is not in them: attached files, drawn diagrams, link previews.
 - `core:data · commonMain · Outbox.kt` (176) - A change the server would not take, which is therefore undone on the phone.
 - `core:data · commonMain · Overlay.kt` (119) - What the phone shows: the server's last answers with the changes still waiting to be sent laid
 - `core:data · commonMain · PageOverlay.kt` (131) - An issue's page with the changes still waiting to be sent laid over it.
@@ -770,6 +770,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · IssueRows.kt` (239) - Issues in a list, as every list of the app shows them.
 - `core:designsystem · androidMain · Keyboard.kt` (19) - What the system may offer to fill a field with.
 - `core:designsystem · androidMain · Keys.kt` (264) - A hardware keyboard's keys as the shared commands (`presentation.commands`): Control stands for
+- `core:designsystem · androidMain · LinkPreviews.kt` (170) - Compact cards under a text for its links to Figma, Loom, YouTube, Vimeo or Miro, as the web app
 - `core:designsystem · androidMain · Loading.kt` (77) - Something is on its way: Material's expressive indicator, whose shape turns into others. A
 - `core:designsystem · androidMain · Look.kt` (55) - Whose look the controls round the pages take.
 - `core:designsystem · androidMain · MarkupEditing.kt` (22) - What the editor does to the words being typed, in a Compose field.
@@ -802,9 +803,10 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Issue.kt` (128) - The order is the server's numbering.
 - `core:model · commonMain · IssueDetail.kt` (132) - Everything an issue's page shows.
 - `core:model · commonMain · Licences.kt` (25) - Something the app ships with: a library, or what comes inside one.
+- `core:model · commonMain · LinkPreviews.kt` (61) - Which links of a text get a preview card, as the web app picks them
 - `core:model · commonMain · ListView.kt` (44) - What a list's headings are.
 - `core:model · commonMain · Live.kt` (27) - Rows that changed on the server, as far as it can list them.
-- `core:model · commonMain · Media.kt` (39) - A step of a project that issues are grouped towards.
+- `core:model · commonMain · Media.kt` (56) - A step of a project that issues are grouped towards.
 - `core:model · commonMain · Push.kt` (41) - Notifications pushed to the phone.
 - `core:model · commonMain · Settings.kt` (40) - What a person chooses for themself.
 - `core:model · commonMain · SharedContent.kt` (28) - What another app hands to Tracklet to make an issue of.
@@ -813,13 +815,13 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · TextEditing.kt` (269) - Editing rich text as plain text without losing what plain text cannot say.
 - `core:model · commonMain · Vault.kt` (12) - Where the platform keeps small secrets for the app: the iOS Keychain, or preferences encrypted
 - `core:network · androidMain · Platform.android.kt` (10)
-- `core:network · commonMain · KtorTrackletApi.kt` (736) - Marks requests as the app's own; the server refuses writes without it.
+- `core:network · commonMain · KtorTrackletApi.kt` (747) - Marks requests as the app's own; the server refuses writes without it.
 - `core:network · commonMain · NetworkModule.kt` (7)
 - `core:network · commonMain · Platform.kt` (10) - This phone's system as the server names it.
-- `core:network · commonMain · TrackletApi.kt` (256) - The server's web API as the app uses it. Failures are `TrackletException`.
+- `core:network · commonMain · TrackletApi.kt` (266) - The server's web API as the app uses it. Failures are `TrackletException`.
 - `core:network · commonMain · Wire.kt` (154) - The JSON of `/api/web` (`apps/web/openapi.json`) and its translation to the app's types.
 - `core:network · commonMain · WireAccount.kt` (79) - Deleting one's own account as `/api/web/account/deletion` writes it.
-- `core:network · commonMain · WireActions.kt` (131) - What is done to an issue as a whole, and what a text shows that is not in it.
+- `core:network · commonMain · WireActions.kt` (154) - What is done to an issue as a whole, and what a text shows that is not in it.
 - `core:network · commonMain · WireBrowse.kt` (105) - Projects, saved views and updates as `/api/web` writes them.
 - `core:network · commonMain · WireEvents.kt` (77) - The event stream of `/api/web`: Server-Sent Events and what they carry.
 - `core:network · commonMain · WireInbox.kt` (48) - The inbox as `/api/web` writes it.
@@ -838,7 +840,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · PageWords.kt` (100) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
 - `core:presentation · commonMain · TextBlocks.kt` (88) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
-- `core:presentation · commonMain · TextMedia.kt` (12) - What a text shows that is not in it. The app provides it; without it, names stand in.
+- `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
 - `core:presentation · commonMain · KeySequencer.kt` (56) - Keys as they are pressed, turned into commands, sequences such as `g i` included.
 - `core:presentation · commonMain · Keys.kt` (91) - Keys as the desktop app's keymap writes them (`crates/desktop/keymap.default.json`): `cmd-k`,
 - `core:presentation · commonMain · Shortcuts.kt` (160) - The commands both apps can run from the keyboard, with the desktop app's keys. The registry is a
@@ -874,10 +876,10 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · IssueListBody.kt` (284) - How many rows from the end the next page is asked for.
 - `feature:issues · androidMain · ListScreen.kt` (58) - Where a page over a list leads. `back` is null where it is the first screen.
 - `feature:issues · androidMain · MyIssuesScreen.kt` (56)
-- `feature:issues · androidMain · Activity.kt` (220) - A recorded change, on the line that joins the changes.
+- `feature:issues · androidMain · Activity.kt` (222) - A recorded change, on the line that joins the changes.
 - `feature:issues · androidMain · CommentBar.kt` (107) - The comment bar: a floating field, with the send button once there is something to send.
 - `feature:issues · androidMain · Head.kt` (197) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
-- `feature:issues · androidMain · IssuePageScreen.kt` (310) - What the page can lead to.
+- `feature:issues · androidMain · IssuePageScreen.kt` (314) - What the page can lead to.
 - `feature:issues · androidMain · Overlays.kt` (146) - The card over the page, when one is open.
 - `feature:issues · androidMain · Sections.kt` (170) - A quiet card of related things under a heading.
 - `feature:issues · androidMain · Versions.kt` (77) - What one version of the description changed, line by line, as the server drew it.
@@ -915,6 +917,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Design/Components.swift` (128) - The small pieces screens share: empty states, rows of choices and the glass of the system.
 - `iosApp/Tracklet/Design/Diagrams.swift` (116) - A diagram written as text: its drawing, or the text while that is asked for and for what
 - `iosApp/Tracklet/Design/Glyphs.swift` (129) - The glyph of a workflow status, in its colour. `name` is what is read aloud.
+- `iosApp/Tracklet/Design/LinkPreviews.swift` (108) - Compact cards under a text for its links to Figma, Loom, YouTube, Vimeo or Miro, as the web app
 - `iosApp/Tracklet/Design/Markup.swift` (96) - Writing rich text: the caret, naming people and the format bar.
 - `iosApp/Tracklet/Design/RichText.swift` (226) - Descriptions and comments, line by line, as the other Tracklet apps write them.
 - `iosApp/Tracklet/Design/WideBars.swift` (200) - The iPad's bars, as in the TRK-228 prototype (style v2): Liquid Glass for what floats over the
@@ -925,10 +928,10 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/DescriptionEditor.swift` (124) - The editor of an issue's description, over its page.
 - `iosApp/Tracklet/Screens/Entry.swift` (118) - Everything before someone is signed in: the kept session being taken up, why it could not be,
 - `iosApp/Tracklet/Screens/Inbox.swift` (362) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.
-- `iosApp/Tracklet/Screens/IssueActivity.swift` (257) - An issue's activity: recorded changes, comments, reactions and the comment bar.
+- `iosApp/Tracklet/Screens/IssueActivity.swift` (260) - An issue's activity: recorded changes, comments, reactions and the comment bar.
 - `iosApp/Tracklet/Screens/IssueLists.swift` (383) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
 - `iosApp/Tracklet/Screens/IssueOverlays.swift` (248) - What lies over the page when something is open: a sheet, the editor of the description, or
-- `iosApp/Tracklet/Screens/IssuePage.swift` (428) - The page of the issue `name`, an id or an identifier.
+- `iosApp/Tracklet/Screens/IssuePage.swift` (432) - The page of the issue `name`, an id or an identifier.
 - `iosApp/Tracklet/Screens/IssueSections.swift` (178) - The cards of an issue's page: sub-issues, relations, files and links.
 - `iosApp/Tracklet/Screens/IssueVersions.swift` (54) - What one version of an issue's description changed, line by line, as the server drew it.
 - `iosApp/Tracklet/Screens/ListSheets.swift` (285) - The sheets of a list: display options, filter and the choices of a property.
@@ -954,7 +957,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `shared · androidMain · Root.kt` (53) - Sign-in until someone is signed in, then the platform's shell around the tabs.
 - `shared · androidMain · Routes.kt` (139) - Where each tab is: its first screen and the pages open over it.
 - `shared · androidMain · Sidebar.kt` (363) - The desktop app's sidebar on a window 1200 points wide or more (`shell/sidebar.rs`): the
-- `shared · androidMain · Surroundings.kt` (28) - What every screen of the app needs around it: where the pictures and drawings of texts come from.
+- `shared · androidMain · Surroundings.kt` (33) - What every screen of the app needs around it: where the pictures and drawings of texts come from.
 - `shared · androidMain · Switcher.kt` (142) - The glyph of a tab, for a bar the platform draws with these.
 - `shared · androidMain · Tabs.kt` (264) - The screens of a tab's stack, each keeping its state while it is not shown.
 - `shared · androidMain · Theme.kt` (26) - Whether the app is drawn dark: as chosen, or as the system is.
@@ -966,7 +969,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `shared · commonMain · CrashReports.kt` (100) - Crash reports from the phone to Sentry (docs/sentry.md): errors only, from official builds,
 - `shared · commonMain · Scrub.kt` (256) - The `before_send` rules every Tracklet reporter shares (docs/sentry.md, "What leaves a device"),
 - `shared · commonMain · Throttle.kt` (66) - Events of one kind per window. The server's and the Mac app's throttle has the same numbers.
-- `shared · iosMain · Bridge.kt` (177) - What the SwiftUI app asks the shared code for.
+- `shared · iosMain · Bridge.kt` (185) - What the SwiftUI app asks the shared code for.
 - `shared · iosMain · SharedFolder.kt` (80) - What the share extension left for the app: one folder for each share in the app group's
 - `shared · iosMain · IosReporter.kt` (153) - Crash reports on iOS: Sentry Cocoa, set up to send crashes and errors and nothing else. The
 

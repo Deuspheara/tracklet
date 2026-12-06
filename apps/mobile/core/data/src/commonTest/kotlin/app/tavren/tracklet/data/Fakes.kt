@@ -21,12 +21,14 @@ import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.IssuePage
 import app.tavren.tracklet.model.IssueQuery
 import app.tavren.tracklet.model.Line
+import app.tavren.tracklet.model.LinkPreview
 import app.tavren.tracklet.model.LiveEvent
 import app.tavren.tracklet.model.MailPrefs
 import app.tavren.tracklet.model.Milestone
 import app.tavren.tracklet.model.NewAttachment
 import app.tavren.tracklet.model.NewIssue
 import app.tavren.tracklet.model.PendingChange
+import app.tavren.tracklet.model.PreviewKind
 import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectUpdate
@@ -414,6 +416,16 @@ internal class FakeApi : TrackletApi {
     override suspend fun diagram(source: String): Diagram {
         answer("diagram")
         return Diagram(1f, 1f, emptyList(), emptyList())
+    }
+
+    override suspend fun linkPreview(workspace: String, link: String): LinkPreview? {
+        answer("preview $link")
+        return if ("none" in link) null else LinkPreview("p", "loom", "Loom", PreviewKind.Video, "Demo", null, true)
+    }
+
+    override suspend fun linkPreviewThumbnail(workspace: String, previewId: String): ByteArray {
+        answer("thumbnail $previewId")
+        return byteArrayOf(7)
     }
     override suspend fun signOutDevice(id: String) = error("not used")
     override suspend fun accountDeletion(): DeletionPreview = error("not used")
