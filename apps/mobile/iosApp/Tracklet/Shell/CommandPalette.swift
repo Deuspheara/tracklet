@@ -1,82 +1,90 @@
 @preconcurrency import Shared
 import SwiftUI
 
-/// The iPad's command palette, as in the TRK-228 prototype (style v2): a glass panel with 30 pt
-/// corners over a dimmed window, a field, and what it finds. Without words it lists where to go
-/// and what to do; with words, those that match and the workspace's issues, projects, views and
-/// teams, as Search finds them. The arrows choose, Return runs, Escape closes. The sidebar's
-/// search button opens it, and ⌘K once the menu bar has it (TRK-221).
+/// The iPad's command palette (⌘K), as in the TRK-228 prototype (style v2) and the desktop app's
+/// (`crates/desktop/src/app/actions/palette.rs`): a glass panel with 30 pt corners over a dimmed
+/// window, the issue it acts on in a pill above the field, then what it offers. The entries and
+/// their order come from the shared palette (`presentation/palette/Palette.kt`): the actions on
+/// the issue in front first, then going somewhere, creating, and every project, view and team by
+/// name; typed words keep the best eight by the desktop's fuzzy match. From two characters the
+/// issues found by the shared search follow. Each entry shows its key from the shared registry
+/// (`Shortcuts.kt`). Arrows choose, Return runs, Escape closes.
+///
+/// The issue's actions run as their keys do, through the screen in front (`\.runCommand`); while
+/// nothing answers commands, they are left out.
 struct CommandPalette: View {
     let sidebarOpen: Bool
     let toggleSidebar: () -> Void
     @Environment(Router.self) private var router
+    @Environment(\.runCommand) private var runCommand
     @State private var owner = ScreenOwner()
     @State private var words = ""
     @State private var at = 0
     @FocusState private var typing: Bool
 
     var body: some View {
-        let model = owner.models.search()
-        Observed(model.state) { state in
-            let listed = self.items(state)
+        let search = owner.models.search()
+        let projects = owner.models.browse(section: .projects)
+        let views = owner.models.browse(section: .views)
+        let teams = owner.models.browse(section: .teams)
+        Observed(search.state) { found in
+            Observed(projects.state) { projects in
+                Observed(views.state) { views in
+                    Observed(teams.state) { teams in
+                        palette(
+                            places: rows(projects) + rows(views) + rows(teams),
+                            found: found
+                        )
+                    }
+                }
+            }
+        }
+        .onChange(of: words) { _, now in
+            // The shared search looks for issues from two characters, as the desktop's does.
+            search.type(words: now.trimmingCharacters(in: .whitespaces).count >= 2 ? now : "")
+            at = 0
+        }
+        .onAppear {
+            search.look(type: .issues)
+            search.type(words: "")
+            for model in [projects, views, teams] { model.shown() }
+            typing = true
+        }
+    }
+
+    private func palette(places: [BrowseRow], found: SearchState) -> some View {
+        let items = items(places: places, found: found)
+        return GeometryReader { space in
             ZStack(alignment: .top) {
                 Color.black.opacity(0.22)
                     .ignoresSafeArea()
                     .onTapGesture(perform: close)
                     .accessibilityHidden(true)
-                panel(listed)
+                // The list ends above the on-screen keyboard when there is no hardware one.
+                panel(items, listHeight: min(440, max(120, space.size.height - 64 - 24 - 120)))
                     .frame(maxWidth: LayoutTokens.paletteWidth)
                     .padding(.horizontal, 24)
                     .padding(.top, 64)
+                    .frame(maxWidth: .infinity)
             }
-        }
-        .onChange(of: words) { _, now in
-            model.type(words: now)
-            at = 0
-        }
-        .onAppear {
-            model.type(words: "")
-            typing = true
         }
     }
 
-    private func panel(_ items: [Item]) -> some View {
-        VStack(spacing: 0) {
-            TextField("Type a command or search…", text: $words)
-                .font(.title3)
-                .textFieldStyle(.plain)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .focused($typing)
-                .submitLabel(.go)
-                .onSubmit { run(items, at) }
-                .onKeyPress(.downArrow) {
-                    at = min(at + 1, max(items.count - 1, 0))
-                    return .handled
-                }
-                .onKeyPress(.upArrow) {
-                    at = max(at - 1, 0)
-                    return .handled
-                }
-                .onKeyPress(.escape) {
-                    close()
-                    return .handled
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 16)
+    // MARK: Drawing
+
+    private func panel(_ items: [Item], listHeight: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let issue = issueInFront {
+                IssuePill(id: issue).padding(.horizontal, 16).padding(.top, 14)
+            }
+            field(items)
             Divider()
             ScrollViewReader { scroller in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                             if index == 0 || items[index - 1].group != item.group {
-                                Text(item.group)
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(Palette.textTertiary)
-                                    .padding(.horizontal, 14)
-                                    .padding(.top, 10)
-                                    .padding(.bottom, 4)
-                                    .accessibilityAddTraits(.isHeader)
+                                heading(item.group)
                             }
                             line(item, on: index == at) { run(items, index) }
                                 .id(item.id)
@@ -90,7 +98,7 @@ struct CommandPalette: View {
                     }
                     .padding(6)
                 }
-                .frame(maxHeight: 420)
+                .frame(maxHeight: listHeight)
                 .fixedSize(horizontal: false, vertical: true)
                 .onChange(of: at) { _, now in
                     if items.indices.contains(now) { scroller.scrollTo(items[now].id) }
@@ -103,12 +111,48 @@ struct CommandPalette: View {
         .accessibilityAction(.escape, close)
     }
 
+    private func field(_ items: [Item]) -> some View {
+        TextField("Type a command or search…", text: $words)
+            .font(.title3)
+            .textFieldStyle(.plain)
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+            .focused($typing)
+            .submitLabel(.go)
+            .onSubmit { run(items, at) }
+            .onKeyPress(.downArrow) {
+                at = min(at + 1, max(items.count - 1, 0))
+                return .handled
+            }
+            .onKeyPress(.upArrow) {
+                at = max(at - 1, 0)
+                return .handled
+            }
+            .onKeyPress(.escape) {
+                close()
+                return .handled
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+    }
+
+    private func heading(_ group: String) -> some View {
+        Text(group)
+            .font(.caption.weight(.medium))
+            .foregroundStyle(Palette.textTertiary)
+            .padding(.horizontal, 14)
+            .padding(.top, 10)
+            .padding(.bottom, 4)
+            .accessibilityAddTraits(.isHeader)
+    }
+
     private func line(_ item: Item, on: Bool, run: @escaping () -> Void) -> some View {
         Button(action: run) {
             HStack(spacing: 10) {
                 item.icon.frame(width: 20)
                 Text(item.title).font(.subheadline).foregroundStyle(.primary).lineLimit(1)
                 Spacer(minLength: 0)
+                if !item.keys.isEmpty { KeyCaps(label: item.keys) }
             }
             .padding(.horizontal, 10)
             .frame(minHeight: 42)
@@ -119,13 +163,15 @@ struct CommandPalette: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityHint(item.keys.isEmpty ? "" : "Shortcut \(item.keys)")
     }
 
     private func run(_ items: [Item], _ index: Int) {
         guard items.indices.contains(index) else { return }
         let item = items[index]
         close()
-        item.run()
+        // The screen in front gets the keyboard back before the command reaches it.
+        DispatchQueue.main.async { item.run() }
     }
 
     private func close() {
@@ -139,50 +185,136 @@ struct CommandPalette: View {
         let group: String
         let title: String
         let icon: AnyView
+        let keys: String
         let run: () -> Void
     }
 
-    private func items(_ state: SearchState) -> [Item] {
+    /// The issue the palette acts on: the one beside the list, or the favorite in front.
+    private var issueInFront: String? {
+        if case .favorite(.issue(let id)) = router.spot { return id }
+        if case .issue(let id) = router.detail(of: router.spot) { return id }
+        return nil
+    }
+
+    private func items(places: [BrowseRow], found: SearchState) -> [Item] {
+        var known: [String: Item] = [:]
+        var entries: [PaletteEntry] = []
+        func add(_ item: Item, _ group: PaletteGroup) {
+            known[item.id] = item
+            entries.append(PaletteEntry(id: item.id, title: item.title, group: group, hint: item.keys))
+        }
+        if issueInFront != nil, let runCommand {
+            for command in issueActions {
+                add(action(command, scope: .issue, group: "Issue", run: runCommand), .issueAction)
+            }
+        }
+        for item in general() { add(item, .other) }
+        for row in places { add(place(row), .other) }
         let typed = words.trimmingCharacters(in: .whitespaces)
-        let commands = commands().filter { typed.isEmpty || matches($0.title, typed) }
-        // Without words Search lists what was seen last.
-        let hits = state.hits.prefix(typed.isEmpty ? 5 : 20).map { hit in
+        let shown = PaletteKt.paletteResults(entries: entries, query: typed, issueInFront: issueInFront != nil)
+            .compactMap { known[$0.id] }
+        guard typed.count >= 2 else { return shown }
+        // The issues the shared search found, after the commands, as on the desktop.
+        let issues = found.hits.filter { $0.target.kind == .issue }.prefix(Int(PaletteKt.PALETTE_SHOWN)).map { hit in
             Item(
-                id: "hit-\(hit.target.kind.name)-\(hit.target.id)",
-                group: typed.isEmpty ? "Recently viewed" : group(of: hit.target.kind),
+                id: "issue-\(hit.target.id)",
+                group: "Issues",
                 title: hit.target.name,
                 icon: icon(of: hit),
+                keys: "",
                 run: { open(hit.target) }
             )
         }
-        // Search's hits come grouped by kind already; commands first when nothing is typed.
-        return typed.isEmpty ? commands + hits : hits + commands
+        return shown + issues
     }
 
-    private func commands() -> [Item] {
-        func go(_ spot: Spot, _ title: String, _ symbol: String) -> Item {
-            Item(id: "go-\(title)", group: "Go to", title: title, icon: glyph(symbol)) { router.spot = spot }
-        }
+    /// The actions on an issue, in the desktop's palette order.
+    private var issueActions: [Shared.Command] {
+        typealias C = Shared.Command
         return [
-            go(.inbox, "Inbox", "tray"),
-            go(.myIssues, "My issues", "dot.viewfinder"),
-            go(.projects, "Projects", "cube"),
-            go(.views, "Views", "square.stack.3d.up"),
-            go(.search, "Search", "magnifyingglass"),
-            Item(id: "new", group: "General", title: "New issue", icon: glyph("square.and.pencil")) {
+            C.pickStatus, C.pickAssignee, C.pickPriority, C.pickLabel, C.pickDue, C.pickEstimate,
+            C.addSubIssue, C.addRelation, C.toggleSubscribe, C.copyIssueId, C.copyLink,
+            C.duplicateIssue, C.deleteIssue,
+        ]
+    }
+
+    private func action(
+        _ command: Shared.Command,
+        scope: Scope,
+        group: String,
+        run: @escaping (Shared.Command) -> Bool
+    ) -> Item {
+        Item(
+            id: "command-\(command.name)",
+            group: group,
+            title: command.title,
+            icon: glyph(commandSymbol(command)),
+            keys: keys(command, scope),
+            run: { _ = run(command) }
+        )
+    }
+
+    /// Going somewhere and the window's own commands.
+    private func general() -> [Item] {
+        func go(_ spot: Spot, _ command: Shared.Command, _ symbol: String) -> Item {
+            Item(
+                id: "go-\(command.name)",
+                group: "Go to",
+                title: command.title,
+                icon: glyph(symbol),
+                keys: keys(command, .list),
+                run: { router.spot = spot }
+            )
+        }
+        func other(_ id: String, _ title: String, _ symbol: String, _ keys: String, _ run: @escaping () -> Void) -> Item {
+            Item(id: id, group: "General", title: title, icon: glyph(symbol), keys: keys, run: run)
+        }
+        var items = [
+            go(.inbox, .goInbox, "tray"),
+            go(.myIssues, .goMyIssues, "dot.viewfinder"),
+            go(.projects, .goProjects, "cube"),
+            go(.views, .goViews, "square.stack.3d.up"),
+            go(.search, .openSearch, "magnifyingglass"),
+            other("new", Shared.Command.createIssue.title, "square.and.pencil", keys(.createIssue, .list)) {
                 router.compose()
             },
-            Item(
-                id: "sidebar",
-                group: "General",
-                title: sidebarOpen ? "Fold the sidebar" : "Open the sidebar",
-                icon: glyph("sidebar.left"),
-                run: toggleSidebar
+            other(
+                "sidebar",
+                sidebarOpen ? "Hide the sidebar" : "Show the sidebar",
+                "sidebar.left",
+                keys(.toggleSidebar, .app),
+                toggleSidebar
             ),
-            Item(id: "settings", group: "General", title: "Settings", icon: glyph("gearshape")) {
+            other("settings", Shared.Command.openSettings.title, "gearshape", keys(.openSettings, .global)) {
                 router.configuring = true
             },
         ]
+        if let runCommand {
+            items.append(action(.openHelp, scope: .global, group: "General", run: runCommand))
+        }
+        return items
+    }
+
+    /// A project, a view or a team by its name: it opens in its place of the sidebar.
+    private func place(_ row: BrowseRow) -> Item {
+        let target = row.target
+        let noun = switch target.kind {
+        case .project: "Project"
+        case .view: "View"
+        case .team: "Team"
+        case .issue: "Issue"
+        }
+        return Item(
+            id: "\(target.kind.name)-\(target.id)",
+            group: "\(noun)s",
+            title: target.name,
+            icon: AnyView(
+                Image(systemName: symbol(of: target.kind))
+                    .foregroundStyle(row.color.isEmpty ? Color.secondary : Color(server: row.color))
+            ),
+            keys: "",
+            run: { open(target) }
+        )
     }
 
     /// An issue opens beside the list in front; a project, a view or a team in its own place.
@@ -198,30 +330,95 @@ struct CommandPalette: View {
         router.open(target, from: .list)
     }
 
-    private func group(of kind: FavoriteKind) -> String {
-        switch kind {
-        case .issue: "Issues"
-        case .project: "Projects"
-        case .view: "Views"
-        case .team: "Teams"
-        }
+    private func rows(_ state: BrowseState) -> [BrowseRow] {
+        state.groups.flatMap(\.rows)
+    }
+
+    /// The key of `command` where it counts, as the iPad's menus write it.
+    private func keys(_ command: Shared.Command, _ scope: Scope) -> String {
+        Shortcuts_.shared.keysFor(command: command, scope: scope)?.label(style: .apple) ?? ""
     }
 
     private func icon(of hit: Hit) -> AnyView {
         if let status = hit.status {
             return AnyView(StatusGlyph(kind: status.kind, name: status.name))
         }
-        return AnyView(
-            Image(systemName: symbol(of: hit.target.kind))
-                .foregroundStyle(hit.color.isEmpty ? Color.secondary : Color(server: hit.color))
-        )
+        return glyph(symbol(of: hit.target.kind))
     }
 
     private func glyph(_ symbol: String) -> AnyView {
         AnyView(Image(systemName: symbol).foregroundStyle(.secondary))
     }
 
-    private func matches(_ title: String, _ typed: String) -> Bool {
-        title.range(of: typed, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+    private func commandSymbol(_ command: Shared.Command) -> String {
+        switch command {
+        case .pickStatus: "circle.dashed"
+        case .pickAssignee: "person.crop.circle"
+        case .pickPriority: "chart.bar"
+        case .pickLabel: "tag"
+        case .pickDue: "calendar"
+        case .pickEstimate: "triangle"
+        case .addSubIssue: "arrow.turn.down.right"
+        case .addRelation: "link.badge.plus"
+        case .toggleSubscribe: "bell"
+        case .copyIssueId: "number"
+        case .copyLink: "link"
+        case .duplicateIssue: "plus.square.on.square"
+        case .deleteIssue: "trash"
+        case .openHelp: "keyboard"
+        default: "command"
+        }
+    }
+}
+
+/// The issue the palette acts on: its identifier and title, as the desktop's context pill.
+private struct IssuePill: View {
+    let id: String
+    @State private var owner = ScreenOwner()
+
+    var body: some View {
+        let model = owner.models.issuePage(name: id)
+        // A frame of the pill's height while the issue loads: an empty view is never put on
+        // screen, and its loading would never start.
+        Observed(model.state) { state in
+            ZStack(alignment: .leading) {
+                Color.clear.frame(width: 1, height: 24)
+                if let issue = state.page?.issue {
+                    pill(issue)
+                }
+            }
+        }
+        .askingAgain { model.shown() }
+    }
+
+    private func pill(_ issue: Issue) -> some View {
+        HStack(spacing: 6) {
+            Text(issue.identifier).font(.caption.monospaced()).foregroundStyle(.secondary)
+            Text(issue.title).font(.caption).foregroundStyle(.primary).lineLimit(1)
+        }
+        .padding(.horizontal, 10)
+        .frame(minHeight: 24)
+        .background(Palette.control, in: Capsule())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Acting on \(issue.identifier), \(issue.title)")
+    }
+}
+
+/// A key as a keycap: `⇧⌘C`, or `G I` for a sequence.
+private struct KeyCaps: View {
+    let label: String
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(Array(label.split(separator: " ").enumerated()), id: \.offset) { _, part in
+                Text(part)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 6)
+                    .frame(minWidth: 20, minHeight: 20)
+                    .background(Palette.control, in: RoundedRectangle(cornerRadius: 5))
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
