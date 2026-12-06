@@ -427,9 +427,16 @@ test("an issue is followed or muted from its page, and what one hears follows (T
     const inbox = await send(page, "GET", `/workspaces/${ws}/inbox`);
     return inbox.items.filter((i: { title?: string }) => i.title === tag).length;
   };
+  // Filtered to this issue: earlier tests fill the list, which draws only the rows in view.
+  const onlyThis = encodeURIComponent(
+    JSON.stringify({ clauses: [{ f: "title", o: "is", v: [{ t: tag }] }] }),
+  );
   const subscribedList = async () => {
-    await page.goto("/demo/my-issues?tab=subscribed");
-    return page.getByRole("main").getByText(tag);
+    await page.goto(`/demo/my-issues?tab=subscribed&filter=${onlyThis}`);
+    await expect(page.getByRole("heading", { name: "My issues" })).toBeVisible();
+    await expect(page.getByRole("status", { name: /Loading/ })).toHaveCount(0);
+    // The row's link: the filter bar also shows the title.
+    return page.getByRole("main").getByRole("link", { name: tag });
   };
 
   // Made by the owner, so followed already: the bell says so.
