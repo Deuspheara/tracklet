@@ -8,13 +8,13 @@ import app.tavren.tracklet.database.refreshedOrder
 import app.tavren.tracklet.model.Account
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.Dashboard
-import app.tavren.tracklet.model.Document
 import app.tavren.tracklet.model.DeletionAnswer
 import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.Description
 import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.Diagram
 import app.tavren.tracklet.model.Directory
+import app.tavren.tracklet.model.Document
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.Grouping

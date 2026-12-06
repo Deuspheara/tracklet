@@ -55,6 +55,7 @@ private val AppTab.icon: ImageVector
         AppTab.Initiatives -> TrackletIcons.Workspace
         AppTab.Dashboards -> TrackletIcons.Board
         AppTab.Timeline -> TrackletIcons.Calendar
+        AppTab.Documents -> TrackletIcons.Paperclip
         AppTab.Search -> TrackletIcons.Search
     }
 
