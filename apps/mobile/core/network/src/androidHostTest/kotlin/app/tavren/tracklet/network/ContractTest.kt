@@ -356,6 +356,8 @@ private val calls = listOf(
     Call("attachmentLink") { attachmentLink("w", "a") },
     Call("attach") { attach("w", NewAttachment("a", "i", "a.png", "image/png", 1), byteArrayOf(1), "k") },
     Call("diagram", DiagramAnswer.serializer()) { diagram("graph TD; a-->b") },
+    Call("linkPreview", LinkPreviewAnswer.serializer()) { linkPreview("w", "https://loom.com/share/a") },
+    Call("linkPreviewThumbnail") { linkPreviewThumbnail("w", "p") },
     Call("projects", ListSerializer(ProjectInfoDto.serializer())) { projects("w") },
     Call("views") { views("w") },
     Call("projectUpdates") { projectUpdates("w", "p") },

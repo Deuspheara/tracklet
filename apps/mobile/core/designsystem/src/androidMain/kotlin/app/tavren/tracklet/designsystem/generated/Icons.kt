@@ -379,6 +379,30 @@ object TrackletIcons {
         }
     }
 
+    val Design: ImageVector by lazy {
+        icon("Design", 24f) {
+            shape("M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z", stroke = 1.5f)
+            shape("m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18", stroke = 1.5f)
+            shape("m2.3 2.3 7.286 7.286", stroke = 1.5f)
+            shape("M9 11a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z", stroke = 1.5f)
+        }
+    }
+
+    val Video: ImageVector by lazy {
+        icon("Video", 24f) {
+            shape("M6 3L20 12 6 21 6 3z", stroke = 1.5f)
+        }
+    }
+
+    val Board: ImageVector by lazy {
+        icon("Board", 24f) {
+            shape("M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z", stroke = 1.5f)
+            shape("M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z", stroke = 1.5f)
+            shape("M15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1z", stroke = 1.5f)
+            shape("M4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1z", stroke = 1.5f)
+        }
+    }
+
     val StatusBacklog: ImageVector by lazy {
         icon("StatusBacklog", 14f) {
             shape("M12.5 7A5.5 5.5 0 0 1 12.276 8.554M11.213 10.535A5.5 5.5 0 0 1 10.043 11.582M7.955 12.416A5.5 5.5 0 0 1 6.386 12.466M4.25 11.763A5.5 5.5 0 0 1 3.016 10.792M1.832 8.881A5.5 5.5 0 0 1 1.511 7.344M1.832 5.119A5.5 5.5 0 0 1 2.574 3.735M4.25 2.237A5.5 5.5 0 0 1 5.708 1.654M7.955 1.584A5.5 5.5 0 0 1 9.446 2.074M11.213 3.465A5.5 5.5 0 0 1 12.04 4.799", stroke = 1.5f)

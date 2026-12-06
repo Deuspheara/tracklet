@@ -14,12 +14,14 @@ import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.IssueFilter
 import app.tavren.tracklet.model.IssueQuery
 import app.tavren.tracklet.model.LineKind
+import app.tavren.tracklet.model.LinkPreview
 import app.tavren.tracklet.model.ListView
 import app.tavren.tracklet.model.LiveEvent
 import app.tavren.tracklet.model.MyIssuesFilter
 import app.tavren.tracklet.model.NewAttachment
 import app.tavren.tracklet.model.NewIssue
 import app.tavren.tracklet.model.Ordering
+import app.tavren.tracklet.model.PreviewKind
 import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.Progress
 import app.tavren.tracklet.model.RelationKind
@@ -461,6 +463,45 @@ class TrackletApiTest {
 
         assertEquals("http://files.test/signed", api.attachmentLink("w", "a"))
         assertEquals(1, requests.size)
+    }
+
+    @Test
+    fun aLinkIsAskedAboutAsAnEncodedParameter() = runTest {
+        val api = api {
+            json(
+                """{"preview":{"id":"p1","provider":"figma","provider_name":"Figma","kind":"design",""" +
+                    """"title":"Board","author":"","has_thumbnail":true}}"""
+            )
+        }
+
+        val preview = api.linkPreview("w", "https://www.figma.com/file/a?node=1&x=2")
+
+        assertEquals(LinkPreview("p1", "figma", "Figma", PreviewKind.Design, "Board", null, true), preview)
+        val asked = requests.single().url
+        assertEquals("/api/web/workspaces/w/link-preview", asked.encodedPath)
+        assertEquals("https://www.figma.com/file/a?node=1&x=2", asked.parameters["url"])
+    }
+
+    @Test
+    fun aLinkWithoutAPreviewOrOfAnUnknownKindHasNone() = runTest {
+        val api = api { request ->
+            if (request.url.parameters["url"] == "a") {
+                json("""{"preview":null}""")
+            } else {
+                json("""{"preview":{"id":"p","provider":"x","provider_name":"X","kind":"sound"}}""")
+            }
+        }
+
+        assertNull(api.linkPreview("w", "a"))
+        assertNull(api.linkPreview("w", "b"))
+    }
+
+    @Test
+    fun aThumbnailComesAsItsBytes() = runTest {
+        val api = api { respond(byteArrayOf(1, 2, 3), HttpStatusCode.OK) }
+
+        assertTrue(byteArrayOf(1, 2, 3).contentEquals(api.linkPreviewThumbnail("w", "p1")))
+        assertEquals("/api/web/workspaces/w/link-previews/p1/thumbnail", requests.single().url.encodedPath)
     }
 
     @Test
