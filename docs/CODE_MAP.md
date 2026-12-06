@@ -116,7 +116,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `cli.rs` (231) - Command line of the `tracklet` binary: what a list of arguments asks for, decided before
 - `keymap.rs` (192) - Key bindings live in a JSON file the user can override:
 - `main.rs` (129) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
-- `tests.rs` (405) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
+- `tests.rs` (407) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
 - `app/mod.rs` (221) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
 - `app/actions/agent.rs` (277) - "Start an agent on this issue": which tool, in which folder, with what it is told.
