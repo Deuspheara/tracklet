@@ -32,6 +32,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/v1/me", get(me))
         .route("/api/v1/me/delegated", get(delegated))
         .merge(crate::attachments::routes())
+        .merge(crate::link_previews::routes())
 }
 
 #[derive(Deserialize, Default, IntoParams)]

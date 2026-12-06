@@ -7,6 +7,7 @@ pub mod flowchart;
 pub mod fracindex;
 pub mod git;
 pub mod initiative;
+pub mod link_preview;
 pub mod markdown;
 pub mod meta;
 pub mod reaction;

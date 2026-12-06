@@ -65,7 +65,7 @@ pub fn image_dims(b: &[u8]) -> Option<(u32, u32)> {
     None
 }
 
-pub(super) fn image_format(b: &[u8]) -> Option<gpui::ImageFormat> {
+pub(crate) fn image_format(b: &[u8]) -> Option<gpui::ImageFormat> {
     use gpui::ImageFormat as F;
     Some(if b.starts_with(b"\x89PNG") {
         F::Png

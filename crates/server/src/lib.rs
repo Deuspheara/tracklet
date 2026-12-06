@@ -31,6 +31,7 @@ pub mod import;
 pub mod inbound;
 pub mod integrations;
 pub mod jobs;
+pub mod link_previews;
 pub mod mail;
 pub mod mail_html;
 pub mod mcp;

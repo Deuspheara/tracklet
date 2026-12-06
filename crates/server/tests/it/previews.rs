@@ -276,3 +276,90 @@ async fn previews_can_be_turned_off(pool: PgPool) {
     assert_eq!(preview(&srv, &ada, &ws, &yt("ok")).await, J::Null);
     assert_eq!(p.asked.load(Ordering::SeqCst), 0);
 }
+
+/// The desktop's routes (`/api/link-preview`), for the bearer session it holds: the same answers
+/// as the web API's, to members only.
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_desktop_asks_with_its_session(pool: PgPool) {
+    let p = provider().await;
+    let srv = serve(pool, &p, true).await;
+    let ada = cookie(&srv, "ada@previews.test").await;
+    let ws = workspace(&srv, &ada, "previews").await;
+    let token = ada.split_once('=').unwrap().1.to_string();
+    let ask = |bearer: Option<String>, path: String| {
+        let mut req = srv.http.get(format!("{}{path}", srv.base));
+        if let Some(t) = bearer {
+            req = req.bearer_auth(t);
+        }
+        req.send()
+    };
+    let q = url::form_urlencoded::Serializer::new(String::new())
+        .append_pair("workspace", &ws)
+        .append_pair("url", &yt("ok"))
+        .finish();
+    let preview_path = format!("/api/link-preview?{q}");
+
+    let r = ask(None, preview_path.clone()).await.unwrap();
+    assert_eq!(r.status(), 401, "no token");
+
+    let r = ask(Some(token.clone()), preview_path.clone())
+        .await
+        .unwrap();
+    assert_eq!(r.status(), 200);
+    let seen = r.json::<J>().await.unwrap()["preview"].clone();
+    assert_eq!(seen["provider_name"], "YouTube");
+    assert_eq!(seen["title"], "A talk");
+    assert_eq!(seen["has_thumbnail"], true);
+    let id = seen["id"].as_str().unwrap().to_string();
+    assert_eq!(
+        preview(&srv, &ada, &ws, &yt("ok")).await["id"],
+        seen["id"],
+        "the same preview as the web's"
+    );
+    let thumb_path = format!("/api/link-previews/{id}/thumbnail?workspace={ws}");
+    let image = ask(Some(token.clone()), thumb_path.clone()).await.unwrap();
+    assert_eq!(image.status(), 200);
+    assert_eq!(image.headers()[header::CONTENT_TYPE], "image/png");
+    assert_eq!(image.headers()[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
+    assert_eq!(
+        image.headers()[header::CONTENT_SECURITY_POLICY],
+        "default-src 'none'"
+    );
+    assert_eq!(image.bytes().await.unwrap().as_ref(), b"PNG!");
+
+    let r = ask(Some(token.clone()), "/api/link-preview?url=x".into())
+        .await
+        .unwrap();
+    assert_eq!(r.status(), 400, "which workspace");
+
+    let eve = cookie(&srv, "eve@else.test").await;
+    let eve = eve.split_once('=').unwrap().1.to_string();
+    let r = ask(Some(eve.clone()), preview_path).await.unwrap();
+    assert_eq!(r.status(), 403, "not a member");
+    let r = ask(Some(eve), thumb_path).await.unwrap();
+    assert_eq!(r.status(), 403, "not a member");
+
+    // A key pinned to one workspace asks nothing of another, even one its owner is in.
+    let other = workspace(&srv, &ada, "elsewhere").await;
+    let (s, made) = srv
+        .call(
+            Method::POST,
+            &format!("/workspaces/{ws}/tokens"),
+            Some(&token),
+            Some(json!({ "name": "key", "scopes": "read" })),
+        )
+        .await;
+    assert_eq!(s, 200, "{made}");
+    let key = made["token"].as_str().unwrap().to_string();
+    let elsewhere = format!("/api/link-preview?workspace={other}&url=x");
+    let r = ask(Some(key.clone()), elsewhere).await.unwrap();
+    assert_eq!(r.status(), 403, "pinned to another workspace");
+    let r = ask(
+        Some(key),
+        format!("/api/link-previews/{id}/thumbnail?workspace={other}"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(r.status(), 403, "pinned to another workspace");
+    assert_eq!(p.asked.load(Ordering::SeqCst), 1, "asked once in all");
+}

@@ -15,7 +15,7 @@ mod section;
 mod state;
 mod upload;
 
-pub(crate) use cache::fetch_image;
 #[allow(unused_imports)]
 pub use cache::image_dims;
+pub(crate) use cache::{fetch_image, image_format};
 pub use state::*;
