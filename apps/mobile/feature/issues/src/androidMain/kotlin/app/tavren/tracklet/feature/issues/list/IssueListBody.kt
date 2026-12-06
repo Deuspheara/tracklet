@@ -2,8 +2,10 @@ package app.tavren.tracklet.feature.issues.list
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,11 +31,13 @@ import app.tavren.tracklet.designsystem.PropertyPicker
 import app.tavren.tracklet.designsystem.Refreshable
 import app.tavren.tracklet.designsystem.RowMarks
 import app.tavren.tracklet.designsystem.RowPointer
+import app.tavren.tracklet.designsystem.ScreenAction
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.bottomClearance
 import app.tavren.tracklet.designsystem.commandKeys
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.issueItemIndex
 import app.tavren.tracklet.designsystem.issueSectionItems
 import app.tavren.tracklet.designsystem.keyboardCommands
@@ -96,7 +100,9 @@ internal data class IssueListActions(
     val saveView: (String, ViewScope) -> Unit = { _, _ -> },
     val deleteView: () -> Unit = {},
     /** A card of the board put in a column, at a place in it. */
-    val move: (CardMove) -> Unit = {}
+    val move: (CardMove) -> Unit = {},
+    /** Show the figures about the list beside it, or hide them. */
+    val toggleInsights: () -> Unit = {}
 )
 
 internal fun IssueListViewModel.actions(open: (id: String) -> Unit, compose: () -> Unit) = IssueListActions(
@@ -120,7 +126,8 @@ internal fun IssueListViewModel.actions(open: (id: String) -> Unit, compose: () 
     clipboard = ::clipboard,
     saveView = ::saveView,
     deleteView = ::deleteView,
-    move = ::moveCard
+    move = ::moveCard,
+    toggleInsights = ::toggleInsights
 )
 
 /** The commands a list answers from a keyboard. */
@@ -163,12 +170,22 @@ internal fun ListInput(actions: IssueListActions, board: Boolean = false, conten
  */
 @Composable
 internal fun IssueListBody(state: IssueListState, actions: IssueListActions, assignees: Boolean = true) {
-    Narrowed(state, actions)
-    // Each list, and each way of seeing it, keeps its own scroll position.
-    key(state.title, state.filter, state.choice) {
-        if (state.onBoard()) IssueBoard(state, actions, assignees) else Rows(state, actions, assignees)
+    Row(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            Narrowed(state, actions)
+            // Each list, and each way of seeing it, keeps its own scroll position.
+            key(state.title, state.filter, state.choice) {
+                if (state.onBoard()) IssueBoard(state, actions, assignees) else Rows(state, actions, assignees)
+            }
+        }
+        // The figures are of every issue the list holds, which a phone has no room to show beside it.
+        if (state.insights && LocalLook.current != Look.Phone) InsightsPanel(state.asks)
     }
 }
+
+/** What a wide window's menu offers of the figures beside the list. */
+internal fun IssueListState.insightsAction(actions: IssueListActions) =
+    ScreenAction(if (insights) "Hide insights" else "Show insights", actions.toggleInsights, TrackletIcons.Estimate)
 
 /** Says that not everything is listed, and takes the filters off. */
 @Composable

@@ -8,7 +8,10 @@ import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.Diagram
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Favorite
+import app.tavren.tracklet.model.Grouping
 import app.tavren.tracklet.model.Inbox
+import app.tavren.tracklet.model.InsightMeasure
+import app.tavren.tracklet.model.Insights
 import app.tavren.tracklet.model.Issue
 import app.tavren.tracklet.model.IssueDetail
 import app.tavren.tracklet.model.IssueEdit
@@ -115,6 +118,15 @@ interface WorkspaceApi :
 /** Issues, their pages and what is written on them. */
 interface IssueApi {
     suspend fun issues(workspace: String, query: IssueQuery, cursor: String?): IssuePage
+
+    /** Figures about the issues `query` lists: `measure` split by `by`, and by `segment` within that. */
+    suspend fun insights(
+        workspace: String,
+        query: IssueQuery,
+        measure: InsightMeasure,
+        by: Grouping,
+        segment: Grouping?
+    ): Insights
 
     /** The page of one issue, named by its id or its identifier. */
     suspend fun issue(workspace: String, name: String): IssueDetail

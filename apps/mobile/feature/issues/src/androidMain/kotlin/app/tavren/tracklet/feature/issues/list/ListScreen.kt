@@ -6,6 +6,8 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.PageHeader
 import app.tavren.tracklet.designsystem.Screen
 import app.tavren.tracklet.designsystem.ScreenAction
@@ -46,6 +48,7 @@ internal fun ListContent(subject: ListSubject, state: IssueListState, back: (() 
                             actions.favorite,
                             TrackletIcons.Star
                         ),
+                        state.insightsAction(actions).takeIf { LocalLook.current != Look.Phone },
                         ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle)
                     )
                 )

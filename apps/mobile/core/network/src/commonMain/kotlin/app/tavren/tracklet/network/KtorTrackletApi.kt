@@ -10,7 +10,10 @@ import app.tavren.tracklet.model.Diagram
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
+import app.tavren.tracklet.model.Grouping
 import app.tavren.tracklet.model.Inbox
+import app.tavren.tracklet.model.InsightMeasure
+import app.tavren.tracklet.model.Insights
 import app.tavren.tracklet.model.Issue
 import app.tavren.tracklet.model.IssueDetail
 import app.tavren.tracklet.model.IssueEdit
@@ -253,20 +256,42 @@ class KtorTrackletApi(
 
     override suspend fun issues(workspace: String, query: IssueQuery, cursor: String?): IssuePage = call {
         get(url("workspaces/$workspace/issues")) {
-            parameter("assignee", query.assignee)
-            parameter("creator", query.creator)
-            if (query.subscribed) parameter("subscribed", true)
-            parameter("team", query.team)
-            parameter("project", query.project)
-            parameter("q", query.text)
-            parameter("display", query.view.parameter())
-            // A saved view says itself what it lists; some of what it says is about today.
-            val saved = query.saved
-            parameter("filter", saved?.json ?: query.filter.parameter())
-            if (saved != null) parameter("today", today())
+            asking(query)
             parameter("cursor", cursor)
         }
     }.read<IssuePageAnswer>().toModel()
+
+    override suspend fun insights(
+        workspace: String,
+        query: IssueQuery,
+        measure: InsightMeasure,
+        by: Grouping,
+        segment: Grouping?
+    ): Insights = call {
+        get(url("workspaces/$workspace/insights")) {
+            asking(query)
+            // The figures are about the issues the list holds, whatever it is on the page.
+            if (query.saved == null) parameter("today", today())
+            parameter("measure", measure.wire)
+            parameter("by", by.name)
+            parameter("segment", segment?.name)
+        }
+    }.read<InsightsAnswer>().toModel()
+
+    /** What `query` asks of the server, which is the same of a list and of its figures. */
+    private fun HttpRequestBuilder.asking(query: IssueQuery) {
+        parameter("assignee", query.assignee)
+        parameter("creator", query.creator)
+        if (query.subscribed) parameter("subscribed", true)
+        parameter("team", query.team)
+        parameter("project", query.project)
+        parameter("q", query.text)
+        parameter("display", query.view.parameter())
+        // A saved view says itself what it lists; some of what it says is about today.
+        val saved = query.saved
+        parameter("filter", saved?.json ?: query.filter.parameter())
+        if (saved != null) parameter("today", today())
+    }
 
     override suspend fun issue(workspace: String, name: String): IssueDetail = call {
         get(url("workspaces/$workspace/issues/$name"))

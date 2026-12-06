@@ -485,4 +485,13 @@ class IssueListViewModelTest {
         /** What the fake lists a board's list under: the order cards were put in by hand. */
         const val BOARD = "assignee=me&view=Status,Manual,All,true"
     }
+
+    @Test
+    fun theFiguresBesideTheListAreShownAndHiddenByTheirKey() = test { model ->
+        assertEquals(false, model.state.value.insights)
+        assertEquals(ListKey.Done, model.key(Command.ToggleInsights))
+        assertEquals(true, model.state.value.insights)
+        model.toggleInsights()
+        assertEquals(false, model.state.value.insights)
+    }
 }
