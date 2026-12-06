@@ -1,0 +1,456 @@
+/** Cycles on a wide window: the list of them, and a page with the scope chart, stats and issues. */
+package app.tavren.tracklet.feature.issues.cycles
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.Chip
+import app.tavren.tracklet.designsystem.Loading
+import app.tavren.tracklet.designsystem.ModalCard
+import app.tavren.tracklet.designsystem.Notice
+import app.tavren.tracklet.designsystem.PageHeader
+import app.tavren.tracklet.designsystem.Refreshable
+import app.tavren.tracklet.designsystem.Screen
+import app.tavren.tracklet.designsystem.ScreenAction
+import app.tavren.tracklet.designsystem.ScreenActions
+import app.tavren.tracklet.designsystem.ScreenHeader
+import app.tavren.tracklet.designsystem.Space
+import app.tavren.tracklet.designsystem.Tracklet
+import app.tavren.tracklet.designsystem.WordButton
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.feature.issues.list.InsightsViewModel
+import app.tavren.tracklet.feature.issues.list.IssueListActions
+import app.tavren.tracklet.feature.issues.list.IssueListBody
+import app.tavren.tracklet.feature.issues.list.IssueListOverlay
+import app.tavren.tracklet.feature.issues.list.IssueListViewModel
+import app.tavren.tracklet.feature.issues.list.ListInput
+import app.tavren.tracklet.feature.issues.list.ListSubject
+import app.tavren.tracklet.feature.issues.list.actions
+import app.tavren.tracklet.model.CycleSummary
+import app.tavren.tracklet.model.Issue
+import app.tavren.tracklet.model.IssueQuery
+import app.tavren.tracklet.model.TrendUnit
+import app.tavren.tracklet.presentation.CyclePhase
+import app.tavren.tracklet.presentation.ScopeSeries
+import app.tavren.tracklet.presentation.daysLeft
+import app.tavren.tracklet.presentation.formatDay
+import app.tavren.tracklet.presentation.message
+import app.tavren.tracklet.presentation.percentDone
+import app.tavren.tracklet.presentation.phase
+import app.tavren.tracklet.presentation.scopeSeries
+import app.tavren.tracklet.presentation.timing
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+/** What the cycles' screens ask of their model. */
+internal data class CyclesActions(
+    val show: (String?) -> Unit = {},
+    val refresh: () -> Unit = {},
+    val start: (String) -> Unit = {},
+    val rollOver: (String) -> Unit = {},
+    val adding: (Boolean) -> Unit = {},
+    val add: (String) -> Unit = {}
+)
+
+/** The cycles of the teams the person is in. */
+@Composable
+fun CyclesScreen(onOpen: (id: String) -> Unit, onCompose: () -> Unit, model: CyclesViewModel = koinViewModel()) {
+    val state by model.state.collectAsStateWithLifecycle()
+    val actions = remember(model) {
+        CyclesActions(model::show, model::refresh, model::start, model::rollOver, model::adding, model::add)
+    }
+    val cycle = state.opened
+    CyclesContent(
+        state,
+        actions,
+        scope = { ScopeCard(it, state.today) },
+        issues = { if (cycle != null) CycleIssues(cycle.id, onOpen, onCompose) }
+    )
+}
+
+/** The issues of a cycle, as any list of issues is shown. */
+@Composable
+private fun CycleIssues(id: String, onOpen: (String) -> Unit, onCompose: () -> Unit) {
+    val model: IssueListViewModel = koinViewModel(key = "cycle-issues-$id") { parametersOf(ListSubject.Cycle(id)) }
+    val state by model.state.collectAsStateWithLifecycle()
+    val actions: IssueListActions = remember(model) { model.actions(onOpen, onCompose) }
+    ListInput(actions) {
+        IssueListBody(state, actions)
+        IssueListOverlay(state, actions)
+    }
+}
+
+/** `scope` is the open cycle's chart and `issues` its list of issues. */
+@Composable
+internal fun CyclesContent(
+    state: CyclesState,
+    actions: CyclesActions,
+    scope: @Composable (CycleSummary) -> Unit = {},
+    issues: @Composable () -> Unit = {}
+) {
+    val cycle = state.opened
+    Screen {
+        Column(Modifier.fillMaxSize()) {
+            if (cycle == null) CycleList(state, actions) else CyclePage(state, cycle, actions, scope, issues)
+        }
+    }
+    state.addable?.let { found ->
+        ModalCard("Add issues", { actions.adding(false) }, width = 520.dp, height = 480.dp) {
+            Addable(found, actions.add)
+        }
+    }
+}
+
+@Composable
+private fun CycleList(state: CyclesState, actions: CyclesActions) {
+    ScreenHeader("Cycles")
+    val failure = state.failure
+    when {
+        state.sections.isEmpty() && state.loading -> Notice("Loading cycles…", loading = true)
+
+        state.sections.isEmpty() && failure != null -> Notice(failure.message()) {
+            WordButton("Try again", actions.refresh)
+        }
+
+        state.sections.isEmpty() -> Notice("No cycles yet")
+
+        else -> Refreshable(false, actions.refresh, Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize()) {
+                state.sections.forEach { section ->
+                    item(key = "head-${section.phase}") {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.sm),
+                            horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                section.phase.title,
+                                Modifier.semantics { heading() },
+                                style = Tracklet.type.secondary,
+                                color = Tracklet.colors.textSecondary
+                            )
+                            Text(
+                                "${section.cycles.size}",
+                                style = Tracklet.type.caption,
+                                color = Tracklet.colors.textTertiary
+                            )
+                        }
+                    }
+                    items(section.cycles, key = { it.id }) { cycle ->
+                        CycleRowView(state, cycle) { actions.show(cycle.id) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CycleRowView(state: CyclesState, cycle: CycleSummary, onClick: () -> Unit) {
+    val phase = cycle.phase(state.today)
+    val counts = when (phase) {
+        CyclePhase.Current -> "${cycle.progress.total} issues · ${cycle.progress.done} done"
+        CyclePhase.Past -> "${cycle.progress.done} of ${cycle.progress.total} done"
+        CyclePhase.Upcoming -> if (cycle.progress.total == 0) "Empty" else "${cycle.progress.total} issues"
+    }
+    val team = state.teams[cycle.teamId].orEmpty()
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = Space.screen, vertical = Space.md)
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(Space.md),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(cycle.title, Modifier.weight(1f), style = Tracklet.type.body, color = Tracklet.colors.text, maxLines = 1)
+        if (state.teams.size > 1) {
+            Text(team, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary, maxLines = 1)
+        }
+        Text(
+            "${formatDay(cycle.startsOn, state.today)} → ${formatDay(cycle.endsOn, state.today)}",
+            style = Tracklet.type.caption,
+            color = Tracklet.colors.textSecondary
+        )
+        Text(
+            counts,
+            Modifier.padding(start = Space.sm),
+            style = Tracklet.type.caption,
+            color = Tracklet.colors.textSecondary
+        )
+        Bar(cycle.percentDone() / 100f, Modifier.padding(start = Space.sm).size(width = 80.dp, height = 6.dp))
+    }
+}
+
+@Composable
+private fun Glyph(image: ImageVector) {
+    Icon(image, null, Modifier.size(14.dp), tint = Tracklet.colors.textSecondary)
+}
+
+@Composable
+private fun Bar(fraction: Float, modifier: Modifier) {
+    Box(modifier.clip(CircleShape).background(Tracklet.colors.controlActive)) {
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxSize().background(Tracklet.colors.accent))
+    }
+}
+
+@Composable
+private fun ColumnScope.CyclePage(
+    state: CyclesState,
+    cycle: CycleSummary,
+    actions: CyclesActions,
+    scope: @Composable (CycleSummary) -> Unit,
+    issues: @Composable () -> Unit
+) {
+    val phase = cycle.phase(state.today)
+    val menu = listOfNotNull(
+        ScreenAction("Add issues", { actions.adding(true) }, TrackletIcons.Plus),
+        ScreenAction("Start now", { actions.start(cycle.id) }, TrackletIcons.Clock).takeIf {
+            phase == CyclePhase.Upcoming && !state.busy
+        },
+        ScreenAction("Roll over unfinished issues", { actions.rollOver(cycle.id) }, TrackletIcons.Cycle).takeIf {
+            phase != CyclePhase.Upcoming && cycle.progress.done < cycle.progress.total && !state.busy
+        },
+        ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle)
+    )
+    PageHeader(cycle.title, { actions.show(null) }, TrackletIcons.Cycle) {
+        ScreenActions(primary = ScreenAction("Add issues", { actions.adding(true) }, TrackletIcons.Plus), menu = menu)
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = Space.screen),
+        verticalArrangement = Arrangement.spacedBy(Space.md)
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
+            Chip(
+                "Dates",
+                null,
+                "${formatDay(cycle.startsOn, state.today)} → ${formatDay(cycle.endsOn, state.today)}",
+                leading = { Glyph(TrackletIcons.Calendar) }
+            )
+            Chip("When", null, cycle.timing(state.today))
+            state.teams[cycle.teamId]?.takeIf { state.teams.size > 1 }?.let { Chip("Team", null, it) }
+        }
+        if (cycle.description.isNotBlank()) {
+            Text(cycle.description, style = Tracklet.type.secondary, color = Tracklet.colors.textSecondary)
+        }
+        Stats(cycle, state.today)
+        scope(cycle)
+    }
+    Box(Modifier.weight(1f).fillMaxWidth().padding(top = Space.sm)) { issues() }
+}
+
+@Composable
+private fun Stats(cycle: CycleSummary, today: Long) {
+    val left = cycle.daysLeft(today)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+        Stat("Scope", "${cycle.progress.total}", "${cycle.points.total} points", Modifier.weight(1f))
+        Stat(
+            "Started",
+            "${cycle.started}",
+            "${percentOf(cycle.started, cycle.progress.total)} of scope",
+            Modifier.weight(1f)
+        )
+        Stat("Done", "${cycle.progress.done}", "${cycle.percentDone()}% of scope", Modifier.weight(1f))
+        Stat(
+            "Remaining",
+            "${cycle.progress.total - cycle.progress.done}",
+            if (left >
+                0
+            ) {
+                "$left ${if (left == 1L) "day" else "days"} left"
+            } else {
+                "${cycle.points.total - cycle.points.done} points"
+            },
+            Modifier.weight(1f)
+        )
+    }
+}
+
+private fun percentOf(part: Int, whole: Int) = if (whole == 0) "0%" else "${part * 100 / whole}%"
+
+@Composable
+private fun Stat(name: String, value: String, note: String, modifier: Modifier) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(Space.md))
+            .background(Tracklet.colors.card)
+            .padding(Space.md)
+            .semantics(mergeDescendants = true) { contentDescription = "$name $value, $note" },
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(name, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+        Text(value, style = Tracklet.type.title, color = Tracklet.colors.text)
+        Text(note, style = Tracklet.type.caption, color = Tracklet.colors.textSecondary, maxLines = 1)
+    }
+}
+
+/** The scope chart: how the issues in the cycle grew and how many were finished, day by day. */
+@Composable
+private fun ScopeCard(cycle: CycleSummary, today: Long, model: InsightsViewModel = koinViewModel(key = "cycle-trend")) {
+    val figures by model.state.collectAsStateWithLifecycle()
+    LaunchedEffect(cycle.id) { model.about(IssueQuery(cycle = cycle.id)) }
+    val series = figures.insights?.let { scopeSeries(cycle, it.trend, it.unit, today) }
+    ScopeChart(cycle, series, today, figures.insights?.unit ?: TrendUnit.Day)
+}
+
+@Composable
+internal fun ScopeChart(cycle: CycleSummary, series: ScopeSeries?, today: Long, unit: TrendUnit) {
+    val scopeColour = Tracklet.colors.textTertiary
+    val doneColour = Tracklet.colors.accent
+    val guide = Tracklet.colors.borderSubtle
+    val markColour = Tracklet.colors.textQuaternary
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Space.md))
+            .background(Tracklet.colors.card)
+            .padding(Space.md),
+        verticalArrangement = Arrangement.spacedBy(Space.sm)
+    ) {
+        Text("Scope", style = Tracklet.type.bodyStrong, color = Tracklet.colors.text)
+        if (series == null) {
+            Box(Modifier.fillMaxWidth().height(CHART_HEIGHT), contentAlignment = Alignment.Center) {
+                Loading("Loading the chart")
+            }
+        } else {
+            val most = (series.scope.maxOrNull() ?: 1).coerceAtLeast(1)
+            Canvas(
+                Modifier
+                    .fillMaxWidth()
+                    .height(CHART_HEIGHT)
+                    .semantics { contentDescription = "Scope and finished issues of ${cycle.title}, day by day" }
+            ) {
+                val days = series.scope.size
+                val step = size.width / (days - 1).coerceAtLeast(1)
+                fun y(value: Int) = size.height - size.height * value / most
+                listOf(0f, 0.5f, 1f).forEach {
+                    drawLine(guide, Offset(0f, size.height * it), Offset(size.width, size.height * it), 1.dp.toPx())
+                }
+                // The scope steps up as issues join; the finished issues climb day by day.
+                val scope = Path()
+                series.scope.forEachIndexed { index, value ->
+                    val x = step * index
+                    if (index == 0) {
+                        scope.moveTo(x, y(value))
+                    } else {
+                        scope.lineTo(x, y(series.scope[index - 1]))
+                        scope.lineTo(x, y(value))
+                    }
+                }
+                drawPath(scope, scopeColour, style = Stroke(2.dp.toPx()))
+                val done = Path()
+                series.completed.forEachIndexed { index, value ->
+                    if (index == 0) done.moveTo(0f, y(value)) else done.lineTo(step * index, y(value))
+                }
+                drawPath(done, doneColour, style = Stroke(2.dp.toPx()))
+                series.today?.let {
+                    drawLine(
+                        markColour,
+                        Offset(step * it, 0f),
+                        Offset(step * it, size.height),
+                        1.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))
+                    )
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    formatDay(cycle.startsOn, today),
+                    style = Tracklet.type.caption,
+                    color = Tracklet.colors.textTertiary
+                )
+                Text(
+                    formatDay(cycle.endsOn, today),
+                    style = Tracklet.type.caption,
+                    color = Tracklet.colors.textTertiary
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+                Key("Scope", scopeColour)
+                Key("Done", doneColour)
+                if (unit != TrendUnit.Day) {
+                    Text(
+                        "by ${unit.name.lowercase()}",
+                        style = Tracklet.type.caption,
+                        color = Tracklet.colors.textTertiary
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val CHART_HEIGHT = 140.dp
+
+@Composable
+private fun Key(name: String, colour: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+        Box(Modifier.size(8.dp).background(colour, CircleShape))
+        Text(name, style = Tracklet.type.caption, color = Tracklet.colors.textSecondary)
+    }
+}
+
+@Composable
+private fun Addable(found: List<Issue>, onAdd: (String) -> Unit) {
+    if (found.isEmpty()) {
+        Notice("Every issue of the team is in a cycle already", modifier = Modifier.fillMaxWidth())
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize()) {
+        items(found, key = { it.id }) { issue ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { onAdd(issue.id) }
+                    .padding(horizontal = Space.lg, vertical = Space.md),
+                horizontalArrangement = Arrangement.spacedBy(Space.md),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(issue.identifier, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+                Text(
+                    issue.title,
+                    Modifier.weight(1f),
+                    style = Tracklet.type.secondary,
+                    color = Tracklet.colors.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}

@@ -77,8 +77,8 @@ class ShortcutsTest {
         val keys = KeySequencer()
         val scopes = listOf(Scope.List)
         keys.press(chord("g"), scopes, false, 0)
-        val create = keys.press(chord("c"), scopes, false, 100)
-        assertEquals(Command.CreateIssue, (create as KeyOutcome.Run).shortcut.command)
+        val search = keys.press(chord("/"), scopes, false, 100)
+        assertEquals(Command.OpenSearch, (search as KeyOutcome.Run).shortcut.command)
     }
 
     @Test

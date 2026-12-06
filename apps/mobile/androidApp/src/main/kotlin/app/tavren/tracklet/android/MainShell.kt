@@ -324,6 +324,7 @@ private val PLACES = mapOf(
     Command.GoTeam to AppTab.Teams,
     Command.GoProjects to AppTab.Projects,
     Command.GoViews to AppTab.Views,
+    Command.GoCycles to AppTab.Cycles,
     Command.OpenSearch to AppTab.Search
 )
 

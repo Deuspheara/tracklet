@@ -167,6 +167,7 @@ internal fun MaterialSidebar(facts: SidebarFacts, here: Here, actions: FrameActi
             SectionLabel("Workspace")
             Place(AppTab.Projects, here, actions)
             Place(AppTab.Views, here, actions)
+            Place(AppTab.Cycles, here, actions)
             if (facts.favorites.isNotEmpty()) {
                 SectionLabel("Favorites")
                 facts.favorites.forEach { favorite ->
