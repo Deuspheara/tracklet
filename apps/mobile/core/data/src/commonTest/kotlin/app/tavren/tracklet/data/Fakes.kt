@@ -24,6 +24,8 @@ import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.Grouping
 import app.tavren.tracklet.model.Health
+import app.tavren.tracklet.model.ImportColumn
+import app.tavren.tracklet.model.ImportReport
 import app.tavren.tracklet.model.Inbox
 import app.tavren.tracklet.model.Initiative
 import app.tavren.tracklet.model.InitiativeStatus
@@ -675,6 +677,18 @@ internal class FakeApi : TrackletApi {
     override suspend fun askAgent(workspace: String, prompt: String, chatId: String?, key: String): AgentStart {
         answer("ask agent $prompt")
         return AgentStart("run", chatId ?: "run")
+    }
+
+    override suspend fun importIssues(
+        workspace: String,
+        team: String,
+        csv: String,
+        columns: List<ImportColumn?>?,
+        dryRun: Boolean,
+        key: String
+    ): ImportReport {
+        answer("import $team")
+        return ImportReport(emptyList(), emptyList(), 0, 0, emptyList(), emptyList(), emptyList(), emptyList())
     }
 
     override suspend fun triageQueue(workspace: String, team: String, snoozed: Boolean): TriageQueue {

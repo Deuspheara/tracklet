@@ -146,8 +146,13 @@ fun Modifier.keyboardHome(keyboard: Boolean = hasHardwareKeyboard()): Modifier {
 @Composable
 fun rememberShortcutsHelper(): () -> Unit {
     val context = LocalContext.current
-    return remember(context) { { context.activity()?.requestShowKeyboardShortcuts() } }
+    // A wide window shows its own card, built from the same registry.
+    val own = LocalShortcutsSheet.current
+    return remember(context, own) { own ?: { context.activity()?.requestShowKeyboardShortcuts() ?: Unit } }
 }
+
+/** Where a wide window's own list of shortcuts is opened from; null where the system's list is used. */
+val LocalShortcutsSheet = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 private tailrec fun Context.activity(): Activity? = when (this) {
     is Activity -> this
