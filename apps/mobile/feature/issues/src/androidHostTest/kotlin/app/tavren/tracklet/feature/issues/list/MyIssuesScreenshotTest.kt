@@ -1,5 +1,8 @@
 package app.tavren.tracklet.feature.issues.list
 
+import androidx.compose.runtime.CompositionLocalProvider
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.TrackletTheme
 import app.tavren.tracklet.feature.issues.issue
 import app.tavren.tracklet.feature.issues.names
@@ -127,4 +130,22 @@ class MyIssuesScreenshotTest : ScreenshotSuite() {
             TrackletTheme(dark = false) { MyIssuesContent(listed, IssueListActions()) }
         }
     }
+
+    /** TRK-231: a tablet's list pane, its rows dense and rounded, with the cursor and a selection. */
+    private fun tablet(name: String, dark: Boolean) = screenshot(name, width = 600, height = 560) {
+        TrackletTheme(dark = dark) {
+            CompositionLocalProvider(LocalLook provides Look.Material) {
+                MyIssuesContent(
+                    listed.copy(cursor = "204", selection = ListSelection(setOf("198"))),
+                    IssueListActions()
+                )
+            }
+        }
+    }
+
+    @Test
+    fun tabletList() = tablet("my-issues-m3-list", dark = false)
+
+    @Test
+    fun tabletListDark() = tablet("my-issues-m3-list-dark", dark = true)
 }

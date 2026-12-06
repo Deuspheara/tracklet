@@ -233,7 +233,7 @@ private fun MenuButton(onClick: () -> Unit) {
             .semantics { contentDescription = "Workspace and settings" },
         contentAlignment = Alignment.Center
     ) {
-        Icon(TrackletIcons.Switcher, contentDescription = null, tint = Tracklet.colors.textSecondary)
+        Icon(TrackletIcons.Menu, contentDescription = null, tint = Tracklet.colors.textSecondary)
     }
 }
 

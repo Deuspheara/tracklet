@@ -1,7 +1,9 @@
 package app.tavren.tracklet.feature.inbox
 
 import androidx.compose.runtime.CompositionLocalProvider
+import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.LocalWallClock
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.TrackletTheme
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.InboxView
@@ -100,4 +102,20 @@ class InboxScreenshotTest : ScreenshotSuite() {
             }
         }
     }
+
+    /** TRK-231: a tablet's inbox pane, its rows dense and rounded. */
+    private fun tablet(name: String, dark: Boolean) = screenshot(name, width = 600, height = 560) {
+        TrackletTheme(dark = dark) {
+            CompositionLocalProvider(
+                LocalWallClock provides WallClock({ NOW }, { TimeZone.UTC }),
+                LocalLook provides Look.Material
+            ) { InboxContent(listed, InboxActions()) }
+        }
+    }
+
+    @Test
+    fun tabletList() = tablet("inbox-m3-list", dark = false)
+
+    @Test
+    fun tabletListDark() = tablet("inbox-m3-list-dark", dark = true)
 }

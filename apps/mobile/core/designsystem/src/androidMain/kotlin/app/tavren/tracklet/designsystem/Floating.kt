@@ -20,6 +20,9 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
@@ -35,6 +38,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 private val RaisedShadow = Color(0x33000000)
@@ -95,6 +99,7 @@ fun CircleButton(image: ImageVector, name: String, onClick: () -> Unit, enabled:
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <T> CapsuleChoice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    if (LocalLook.current == Look.Material) return SegmentedChoice(options, selected, onSelect)
     // With large text the buttons no longer fit side by side: the row scrolls.
     Row(
         Modifier
@@ -126,6 +131,38 @@ fun <T> CapsuleChoice(options: List<Pair<T, String>>, selected: T, onSelect: (T)
                 )
             ) {
                 Text(label, style = Tracklet.type.secondary, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** A tablet's choice: Material 3's outlined segmented button, the chosen one ticked. */
+@Composable
+private fun <T> SegmentedChoice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    val tones = materialTones()
+    SingleChoiceSegmentedButtonRow(
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Space.lg, vertical = Space.xs)
+    ) {
+        options.forEachIndexed { index, (value, label) ->
+            val chosen = value == selected
+            SegmentedButton(
+                selected = chosen,
+                onClick = { onSelect(value) },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                modifier = Modifier.semantics {
+                    role = Role.Tab
+                    this.selected = chosen
+                },
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = tones.secondary,
+                    activeContentColor = tones.onSecondary,
+                    activeBorderColor = tones.outline,
+                    inactiveContainerColor = Color.Transparent,
+                    inactiveContentColor = Tracklet.colors.textSecondary,
+                    inactiveBorderColor = tones.outline
+                )
+            ) {
+                Text(label, style = Tracklet.type.caption.copy(fontWeight = FontWeight.Medium), maxLines = 1)
             }
         }
     }
