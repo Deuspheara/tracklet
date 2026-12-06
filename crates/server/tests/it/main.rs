@@ -41,6 +41,7 @@ mod signin;
 mod skipped;
 mod slack;
 mod subscription;
+mod teams;
 mod web;
 mod web_budget;
 mod web_errors;
