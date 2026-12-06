@@ -520,6 +520,10 @@ class KtorTrackletApi(
         records(workspace, key, rowWrite(if (archived) "archive" else "unarchive", "issue", issueId))
     }
 
+    override suspend fun rankIssue(workspace: String, issueId: String, others: List<String>, index: Int, key: String) {
+        call { put(url("workspaces/$workspace/issues/$issueId/rank")) { write(key, RankBody(others, index)) } }
+    }
+
     override suspend fun setTrashed(workspace: String, issueId: String, trashed: Boolean, key: String): IssueDetail =
         call {
             val issue = url("workspaces/$workspace/issues/$issueId")

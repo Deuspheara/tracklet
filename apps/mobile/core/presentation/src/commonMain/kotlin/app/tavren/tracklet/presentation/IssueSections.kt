@@ -24,7 +24,15 @@ data class IssueRowState(
 )
 
 /** `key` tells the section from the others, even from one of the same name. */
-data class IssueSection(val name: String, val rows: List<IssueRowState>, val key: String = name)
+data class IssueSection(
+    val name: String,
+    val rows: List<IssueRowState>,
+    val key: String = name,
+    /** What its issues have: the priority's number or an id; null for statuses and for "none". */
+    val value: String? = null,
+    /** For a status heading, the statuses it stands for (those of each team that has one of its name). */
+    val stateIds: List<String> = emptyList()
+)
 
 fun Issue.row(directory: Directory?, waiting: Boolean = false): IssueRowState {
     val state = directory?.state(stateId)
@@ -83,9 +91,21 @@ fun issueSections(
         }
         sections.getValue(key).second.add(issue)
     }
+    val byKey = groups.associateBy { it.value ?: it.name }
     return sections.mapNotNull { (key, section) ->
         val (name, held) = section
-        if (held.isEmpty()) null else IssueSection(name, held.map { it.row(directory, it.id in waiting) }, key)
+        val group = byKey[key]
+        if (held.isEmpty()) {
+            null
+        } else {
+            IssueSection(
+                name,
+                held.map { it.row(directory, it.id in waiting) },
+                key,
+                group?.value,
+                group?.stateIds.orEmpty()
+            )
+        }
     }
 }
 

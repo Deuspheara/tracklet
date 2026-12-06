@@ -350,6 +350,9 @@ internal data class NewCommentBody(
 )
 
 @Serializable
+internal data class RankBody(val others: List<String>, val index: Int)
+
+@Serializable
 internal data class CommentEditBody(val lines: List<LineDto>)
 
 @Serializable
