@@ -33,6 +33,9 @@ enum class AppTab(val title: String) {
     Views("Views"),
     Teams("Teams"),
 
+    /** A wide window's: phones do not have it. */
+    Initiatives("Initiatives"),
+
     /** Stands apart from the others, in its own circle. */
     Search("Search")
 }
