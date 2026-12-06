@@ -6,10 +6,14 @@ import { Avatar, NoAvatar } from "@/components/tracklet/avatar";
 import { Dot, Pill } from "@/components/tracklet/pill";
 import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { StatusIcon } from "@/components/tracklet/status-icon";
+import { useShell } from "@/features/shell/shell-state";
+import { useForm } from "@/features/shell/use-form";
+import { useLongPress } from "@/features/shell/use-long-press";
 import { useWorkspace } from "@/features/workspace/context";
 import { age, formatDate, formatDay, today } from "@/lib/dates";
 import type { Props } from "./display/model";
 import { EstimatePill } from "./estimate-pill";
+import { useIssueOpener } from "./issue-opener";
 import { MilestonePill } from "./milestone-pill";
 import {
   AssigneePicker,
@@ -69,6 +73,17 @@ export function IssueRow({
     to: "/$slug/issue/$identifier",
     params: { slug, identifier: issue.identifier },
   } as const;
+  // Beside a list (tablets), the issue opens in the pane, and the open one is marked.
+  const opener = useIssueOpener();
+  const open = opener?.current === issue.identifier;
+  const go = () => (opener ? opener.open(issue.identifier) : void navigate(to));
+  // A finger held on a row puts the cursor on it and opens the command menu, as a right click
+  // would; only on tablets.
+  const { openPalette } = useShell();
+  const press = useLongPress(() => {
+    onHover();
+    openPalette();
+  }, useForm() === "tablet");
   const menuProps = (name: RowMenu) => ({
     open: menu === name,
     onOpenChange: (open: boolean) => onMenu(open ? name : null),
@@ -80,12 +95,17 @@ export function IssueRow({
     // biome-ignore lint/a11y/useKeyWithClickEvents: Enter is bound by the list
     // biome-ignore lint/a11y/noStaticElementInteractions: see above
     <div
+      data-issue-row=""
       data-active={active || undefined}
+      data-issue-open={open || undefined}
+      aria-current={open || undefined}
       onMouseMove={onHover}
+      {...press.handlers}
       onClick={(e) => {
+        if (press.swallowClick()) return;
         if ((e.target as Element).closest("a, button, input, label")) return;
         if (e.shiftKey || e.metaKey || e.ctrlKey) onCheck(e.shiftKey);
-        else void navigate(to);
+        else go();
       }}
       className={`group relative flex h-full cursor-pointer items-center pr-(--size-row-pad-r) pl-(--size-row-pad-l) data-active:bg-row-hover max-sm:pl-3 ${checked ? "bg-row-selected" : ""}`}
     >
@@ -141,10 +161,23 @@ export function IssueRow({
       )}
       {/* A floor for the title, so in a narrow list (a laptop with the insights panel open) the
           pills shrink before the title does. Rows with room are wider than it anyway. */}
-      <Link {...to} className="ml-1.5 min-w-[min(12rem,35%)] flex-1 truncate font-medium text-fg">
+      <Link
+        {...to}
+        onClick={(e) => {
+          if (press.swallowClick()) e.preventDefault();
+          else if (opener && !(e.metaKey || e.ctrlKey || e.shiftKey)) {
+            e.preventDefault();
+            opener.open(issue.identifier);
+          }
+        }}
+        className="ml-1.5 min-w-[min(12rem,35%)] flex-1 truncate font-medium text-fg"
+      >
         {issue.title}
       </Link>
-      <div className="ml-3 flex min-w-0 shrink items-center justify-end gap-1 max-md:hidden">
+      <div
+        data-row-extras=""
+        className="ml-3 flex min-w-0 shrink items-center justify-end gap-1 max-md:hidden"
+      >
         <LabelPicker
           teamId={issue.team_id}
           value={issue.label_ids}

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { listSearch } from "@/features/issues/filters";
 import { MyIssuesPage } from "@/features/issues/my-issues-page";
+import { SplitView } from "@/features/issues/split-view";
 
 export const Route = createFileRoute("/$slug/my-issues")({
   validateSearch: listSearch.extend(MyIssuesPage.search),
@@ -8,5 +9,8 @@ export const Route = createFileRoute("/$slug/my-issues")({
 });
 
 function MyIssues() {
-  return <MyIssuesPage.Component tab={Route.useSearch().tab ?? "assigned"} />;
+  const tab = Route.useSearch().tab ?? "assigned";
+  const page = <MyIssuesPage.Component tab={tab} />;
+  // The activity tab lists events, not issues to open beside it.
+  return tab === "activity" ? page : <SplitView>{page}</SplitView>;
 }
