@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { FilePlus, Paperclip } from "lucide-react";
+import { ChevronLeft, FilePlus, Maximize2, Paperclip } from "lucide-react";
+import type { ReactNode } from "react";
 import { errorStatus } from "@/api/errors";
 import type { IssueDetail } from "@/api/generated";
 import { getIssueOptions } from "@/api/generated/@tanstack/react-query.gen";
@@ -17,6 +18,7 @@ import { useUpdateIssue } from "@/features/issues/mutations";
 import { useAnnounce } from "@/features/presence/use-announce";
 import { Viewers } from "@/features/presence/viewers";
 import { PageHeader } from "@/features/shell/page-header";
+import { useForm } from "@/features/shell/use-form";
 import { useWorkspace } from "@/features/workspace/context";
 import { ActivitySection } from "./activity-section";
 import { DescriptionSection } from "./description-section";
@@ -24,23 +26,42 @@ import { IssueActionsMenu } from "./issue-actions-menu";
 import { IssueReference } from "./issue-reference";
 import { IssueStepper } from "./issue-stepper";
 import { PropertiesPanel } from "./properties-panel";
+import { PropertyChips } from "./property-chips";
 import { Reactions } from "./reactions";
 import { RelatedSections } from "./related-sections";
 import { SubscribeButton } from "./subscribe-button";
 import { TitleField } from "./title-field";
 import { useIssueActions } from "./use-issue-actions";
 
-export function IssuePage({ identifier }: { identifier: string }) {
+/** An issue shown beside a list (tablets) rather than as a page of its own. */
+export interface Pane {
+  /** Back to the list, when the issue took its place. */
+  onBack?: () => void;
+}
+
+/** What starts the header of an issue in a pane: a way back, or nothing beside the list. */
+function paneLead(pane?: Pane): ReactNode | undefined {
+  if (!pane) return undefined;
+  return pane.onBack ? (
+    <IconButton label="Back to the list" onClick={pane.onBack}>
+      <ChevronLeft size={16} />
+    </IconButton>
+  ) : null;
+}
+
+export function IssuePage({ identifier, pane }: { identifier: string; pane?: Pane }) {
   const { id: ws } = useWorkspace();
   const query = useQuery(getIssueOptions({ path: { ws, issue: identifier } }));
   if (query.data) {
     // Another issue is another page: its editors start afresh.
-    return <Issue key={query.data.issue.id} identifier={identifier} detail={query.data} />;
+    return (
+      <Issue key={query.data.issue.id} identifier={identifier} detail={query.data} pane={pane} />
+    );
   }
   const missing = errorStatus(query.error) === 404;
   return (
     <>
-      <PageHeader crumbs={[identifier]} />
+      <PageHeader crumbs={[identifier]} lead={paneLead(pane)} />
       {query.isPending ? (
         <div
           role="status"
@@ -66,8 +87,20 @@ export function IssuePage({ identifier }: { identifier: string }) {
   );
 }
 
-function Issue({ identifier, detail }: { identifier: string; detail: IssueDetail }) {
+function Issue({
+  identifier,
+  detail,
+  pane,
+}: {
+  identifier: string;
+  detail: IssueDetail;
+  pane?: Pane;
+}) {
   const { slug, lookups } = useWorkspace();
+  // On a tablet the properties follow the room the issue has, not the window: chips under the
+  // title below 760px, the rail beside the text from there.
+  const form = useForm();
+  const fluid = pane !== undefined || form === "tablet";
   const update = useUpdateIssue();
   const { issue } = detail;
   const actions = useIssueActions(identifier, issue.id);
@@ -92,9 +125,21 @@ function Issue({ identifier, detail }: { identifier: string; detail: IssueDetail
           </Link>,
           issue.identifier,
         ]}
+        lead={paneLead(pane)}
         actions={
           <>
             <Viewers issueId={issue.id} />
+            {pane && (
+              <Link
+                to="/$slug/issue/$identifier"
+                params={{ slug, identifier: issue.identifier }}
+                aria-label="Open as a page"
+                title="Open as a page"
+                className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+              >
+                <Maximize2 size={14} />
+              </Link>
+            )}
             <IssueStepper identifier={issue.identifier} />
             <FavoriteButton
               kind="issue"
@@ -111,76 +156,102 @@ function Issue({ identifier, detail }: { identifier: string; detail: IssueDetail
         }
       />
       {/* The rail sits beside the text, or under it in a narrow window. */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-        <div className="min-w-0 flex-1 lg:overflow-y-auto">
-          {/* Whatever is typed in the issue's texts is told to whoever else has it open. */}
-          <article className="mx-auto w-full max-w-[808px] px-6 pt-10 pb-16" onInput={typed}>
-            {detail.deleted && (
-              <div
-                role="status"
-                className="mb-4 flex items-center justify-between rounded-lg border border-subtle bg-raised px-3 py-2"
-              >
-                <span className="text-fg-secondary">This issue is deleted.</span>
-                <Button size="sm" variant="outline" onClick={actions.restore}>
-                  Restore
-                </Button>
-              </div>
-            )}
-            <TitleField title={issue.title} onSave={(title) => update(issue.id, { title })} />
-            {detail.parent && (
-              <div className="-mx-2 mt-1">
-                <IssueReference
-                  issue={detail.parent}
-                  note="Sub-issue of"
-                  remove={{
-                    label: "Remove the parent",
-                    run: () => update(issue.id, { parent_id: null }),
-                  }}
+      <div className={fluid ? FLUID.frame : PAGE.frame}>
+        <div className={fluid ? FLUID.body : PAGE.body}>
+          <div className={fluid ? FLUID.text : PAGE.text}>
+            {/* Whatever is typed in the issue's texts is told to whoever else has it open. */}
+            <article className="mx-auto w-full max-w-[808px] px-6 pt-10 pb-16" onInput={typed}>
+              {detail.deleted && (
+                <div
+                  role="status"
+                  className="mb-4 flex items-center justify-between rounded-lg border border-subtle bg-raised px-3 py-2"
+                >
+                  <span className="text-fg-secondary">This issue is deleted.</span>
+                  <Button size="sm" variant="outline" onClick={actions.restore}>
+                    Restore
+                  </Button>
+                </div>
+              )}
+              <TitleField title={issue.title} onSave={(title) => update(issue.id, { title })} />
+              {fluid && (
+                <div className="@min-[760px]:hidden">
+                  <PropertyChips issue={issue} onChange={(patch) => update(issue.id, patch)} />
+                </div>
+              )}
+              {detail.parent && (
+                <div className="-mx-2 mt-1">
+                  <IssueReference
+                    issue={detail.parent}
+                    note="Sub-issue of"
+                    remove={{
+                      label: "Remove the parent",
+                      run: () => update(issue.id, { parent_id: null }),
+                    }}
+                  />
+                </div>
+              )}
+              <div className="mt-4">
+                <DescriptionSection
+                  issue={identifier}
+                  description={detail.description}
+                  onFiles={actions.attach}
                 />
               </div>
-            )}
-            <div className="mt-4">
-              <DescriptionSection
-                issue={identifier}
-                description={detail.description}
-                onFiles={actions.attach}
-              />
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <Reactions reactions={detail.reactions} onToggle={(emoji) => actions.react(emoji)} />
-              <span className="flex">
-                <IconButton
-                  label="Attach files"
-                  onClick={() => void pickFiles().then(actions.attach)}
-                >
-                  <Paperclip size={15} />
-                </IconButton>
-                <IconButton
-                  label="Add a document"
-                  onClick={() =>
-                    void createDocument({ issue_id: issue.id, team_id: issue.team_id })
-                  }
-                >
-                  <FilePlus size={15} />
-                </IconButton>
-              </span>
-            </div>
-            <RelatedSections detail={detail} actions={actions} />
-            <ActivitySection detail={detail} actions={actions} />
-          </article>
+              <div className="flex items-center justify-between gap-2">
+                <Reactions
+                  reactions={detail.reactions}
+                  onToggle={(emoji) => actions.react(emoji)}
+                />
+                <span className="flex">
+                  <IconButton
+                    label="Attach files"
+                    onClick={() => void pickFiles().then(actions.attach)}
+                  >
+                    <Paperclip size={15} />
+                  </IconButton>
+                  <IconButton
+                    label="Add a document"
+                    onClick={() =>
+                      void createDocument({ issue_id: issue.id, team_id: issue.team_id })
+                    }
+                  >
+                    <FilePlus size={15} />
+                  </IconButton>
+                </span>
+              </div>
+              <RelatedSections detail={detail} actions={actions} />
+              <ActivitySection detail={detail} actions={actions} />
+            </article>
+          </div>
+          <aside aria-label="Properties" className={fluid ? FLUID.rail : PAGE.rail}>
+            <PropertiesPanel
+              issue={issue}
+              milestoneId={issue.milestone_id ?? null}
+              parent={detail.parent}
+              onChange={(patch) => update(issue.id, patch)}
+            />
+          </aside>
         </div>
-        <aside
-          aria-label="Properties"
-          className="shrink-0 border-t border-subtle lg:w-[260px] lg:overflow-y-auto lg:border-t-0 lg:border-l lg:bg-raised"
-        >
-          <PropertiesPanel
-            issue={issue}
-            milestoneId={issue.milestone_id ?? null}
-            parent={detail.parent}
-            onChange={(patch) => update(issue.id, patch)}
-          />
-        </aside>
       </div>
     </>
   );
 }
+
+/** The issue's own page on a phone or desktop: the rail moves beside the text from `lg`. */
+const PAGE = {
+  frame: "contents",
+  body: "flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden",
+  text: "min-w-0 flex-1 lg:overflow-y-auto",
+  rail: "shrink-0 border-t border-subtle lg:w-[260px] lg:overflow-y-auto lg:border-t-0 lg:border-l lg:bg-raised",
+};
+
+/**
+ * On a tablet, by the room the issue has: chips under the title and the rail under the text, then
+ * the rail beside the text from 760px.
+ */
+const FLUID = {
+  frame: "@container flex min-h-0 flex-1 flex-col",
+  body: "flex min-h-0 flex-1 flex-col overflow-y-auto @min-[760px]:flex-row @min-[760px]:overflow-hidden",
+  text: "min-w-0 flex-1 @min-[760px]:overflow-y-auto",
+  rail: "shrink-0 border-t border-subtle @min-[760px]:w-[260px] @min-[760px]:overflow-y-auto @min-[760px]:border-t-0 @min-[760px]:border-l @min-[760px]:bg-raised",
+};
