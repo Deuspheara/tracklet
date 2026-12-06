@@ -674,6 +674,21 @@ internal class FakeApi : TrackletApi {
         return AgentStart("run", chatId ?: "run")
     }
 
+    override suspend fun decideAgentApproval(
+        workspace: String,
+        approvalId: String,
+        approve: Boolean,
+        batch: Int?,
+        key: String
+    ): Boolean {
+        answer("decide $approvalId $approve")
+        return false
+    }
+
+    override suspend fun undoAgentCall(workspace: String, callId: String, key: String) {
+        answer("undo $callId")
+    }
+
     override suspend fun stopAgent(workspace: String, runId: String, key: String) {
         answer("stop agent $runId")
     }

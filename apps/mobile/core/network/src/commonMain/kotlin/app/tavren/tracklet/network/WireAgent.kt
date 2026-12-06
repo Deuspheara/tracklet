@@ -11,7 +11,9 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 
 private fun JsonElement?.obj(): JsonObject? = this as? JsonObject
@@ -38,9 +40,22 @@ internal fun JsonObject.toAgentChats(): AgentChats = AgentChats(
 
 private fun JsonObject.toBlock(): AgentBlock? = when (this["type"].words()) {
     "text" -> AgentBlock.Text(line("text"))
+
     "thinking" -> AgentBlock.Thinking(line("text"))
+
     "calling" -> AgentBlock.Calling(line("name"))
-    "tool" -> AgentBlock.Tool(line("name"), line("status"), line("summary"), this["problem"].words())
+
+    "tool" -> AgentBlock.Tool(
+        line("name"),
+        line("status"),
+        line("summary"),
+        this["problem"].words(),
+        call = this["call"].words(),
+        canUndo = (this["can_undo"] as? JsonPrimitive)?.booleanOrNull == true,
+        approval = this["approval"].obj()?.toAgentApproval(),
+        result = if (line("status") == "done") this["result"].toAgentResult() else null
+    )
+
     else -> null
 }
 
@@ -58,7 +73,8 @@ internal fun JsonObject.toAgentChat(): AgentChat = AgentChat(
             blocks = turn["blocks"].list().mapNotNull { it.toBlock() },
             live = turn["live"].list().mapNotNull { it.toBlock() }
         )
-    }
+    },
+    batch = (this["batch"] as? JsonPrimitive)?.intOrNull ?: 0
 )
 
 internal fun JsonObject.toAgentStart(): AgentStart? {

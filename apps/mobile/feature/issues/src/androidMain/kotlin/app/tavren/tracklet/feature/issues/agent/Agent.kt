@@ -55,6 +55,8 @@ internal data class AgentActions(
     val open: (String?) -> Unit = {},
     val send: (String) -> Unit = {},
     val stop: () -> Unit = {},
+    val decide: (String, Boolean, Int?) -> Unit = { _, _, _ -> },
+    val undo: (String) -> Unit = {},
     val refresh: () -> Unit = {}
 )
 
@@ -62,7 +64,10 @@ internal data class AgentActions(
 @Composable
 fun AgentScreen(model: AgentViewModel = koinViewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
-    val actions = remember(model) { AgentActions(model::open, model::send, model::stop, model::refresh) }
+    val actions =
+        remember(model) {
+            AgentActions(model::open, model::send, model::stop, model::decide, model::undo, model::refresh)
+        }
     AgentContent(state, actions)
 }
 
@@ -151,7 +156,7 @@ private fun Conversation(state: AgentState, actions: AgentActions) {
                     color = Tracklet.colors.textSecondary
                 )
             }
-            state.turns.forEach { turn -> Turn(turn) }
+            state.turns.forEach { turn -> Turn(turn, state.batch, actions) }
         }
         val unavailable = state.unavailable
         if (unavailable != null) {
@@ -168,7 +173,7 @@ private fun Conversation(state: AgentState, actions: AgentActions) {
 }
 
 @Composable
-private fun Turn(turn: AgentTurn) {
+private fun Turn(turn: AgentTurn, batch: Int, actions: AgentActions) {
     Column(Modifier.widthIn(max = MEASURE), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Text(
             turn.prompt,
@@ -179,16 +184,9 @@ private fun Turn(turn: AgentTurn) {
             style = Tracklet.type.body,
             color = Tracklet.colors.text
         )
-        (turn.blocks + turn.live).forEach { block -> Block(block) }
+        (turn.blocks + turn.live).forEach { block -> Block(block, batch, actions) }
         if (turn.going && turn.live.isEmpty()) {
             Text("Working…", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
-        }
-        if (turn.status == "waiting") {
-            Text(
-                "Waiting for an approval. Decide it on the desktop or the web for now.",
-                style = Tracklet.type.caption,
-                color = Tracklet.colors.warn
-            )
         }
         turn.problem?.let { Text(it, style = Tracklet.type.caption, color = Tracklet.colors.danger) }
         if (turn.stoppedBy != null) Text("Stopped", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
@@ -196,7 +194,7 @@ private fun Turn(turn: AgentTurn) {
 }
 
 @Composable
-private fun Block(block: AgentBlock) {
+private fun Block(block: AgentBlock, batch: Int, actions: AgentActions) {
     when (block) {
         is AgentBlock.Text -> Text(block.text, style = Tracklet.type.body, color = Tracklet.colors.text)
 
@@ -213,33 +211,9 @@ private fun Block(block: AgentBlock) {
             color = Tracklet.colors.textTertiary
         )
 
-        is AgentBlock.Tool -> Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(Space.sm))
-                .background(Tracklet.colors.card)
-                .padding(Space.sm),
-            horizontalArrangement = Arrangement.spacedBy(Space.sm),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                block.summary.ifEmpty { block.name.words() },
-                Modifier.weight(1f),
-                style = Tracklet.type.secondary,
-                color = Tracklet.colors.text,
-                maxLines = 2
-            )
-            Text(
-                block.problem ?: block.status.replaceFirstChar { it.uppercase() },
-                style = Tracklet.type.caption,
-                color = if (block.problem != null) Tracklet.colors.danger else Tracklet.colors.textSecondary
-            )
-        }
+        is AgentBlock.Tool -> Step(block, batch, actions)
     }
 }
-
-/** `create_issue` as words. */
-private fun String.words() = replace('_', ' ')
 
 @Composable
 private fun Composer(state: AgentState, actions: AgentActions) {
