@@ -1,0 +1,311 @@
+/** The figures about a list's issues, in a panel beside it where the window is wide. */
+package app.tavren.tracklet.feature.issues.list
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.CapsuleChoice
+import app.tavren.tracklet.designsystem.Loading
+import app.tavren.tracklet.designsystem.Notice
+import app.tavren.tracklet.designsystem.Space
+import app.tavren.tracklet.designsystem.Tracklet
+import app.tavren.tracklet.designsystem.WordButton
+import app.tavren.tracklet.model.Grouping
+import app.tavren.tracklet.model.INSIGHT_SPLITS
+import app.tavren.tracklet.model.InsightBar
+import app.tavren.tracklet.model.InsightMeasure
+import app.tavren.tracklet.model.InsightPeriod
+import app.tavren.tracklet.model.Insights
+import app.tavren.tracklet.model.IssueQuery
+import app.tavren.tracklet.presentation.barFractions
+import app.tavren.tracklet.presentation.figure
+import app.tavren.tracklet.presentation.message
+import app.tavren.tracklet.presentation.periodName
+import app.tavren.tracklet.presentation.share
+import org.koin.compose.viewmodel.koinViewModel
+
+/** How wide the panel is. */
+private val PanelWidth = 360.dp
+
+private val BarHeight = 10.dp
+private val TrendHeight = 140.dp
+
+/** What the panel's controls ask of it. */
+internal data class InsightsActions(
+    val measure: (InsightMeasure) -> Unit = {},
+    val splitBy: (Grouping) -> Unit = {},
+    val segmentBy: (Grouping?) -> Unit = {},
+    val tab: (InsightsTab) -> Unit = {},
+    val refresh: () -> Unit = {}
+)
+
+/** The figures about the issues `query` lists. */
+@Composable
+internal fun InsightsPanel(query: IssueQuery, model: InsightsViewModel = koinViewModel()) {
+    val state by model.state.collectAsStateWithLifecycle()
+    LaunchedEffect(query) { model.about(query) }
+    InsightsContent(
+        state,
+        InsightsActions(model::measure, model::splitBy, model::segmentBy, model::tab, model::refresh)
+    )
+}
+
+@Composable
+internal fun InsightsContent(state: InsightsState, actions: InsightsActions) {
+    Column(
+        Modifier
+            .width(PanelWidth)
+            .fillMaxHeight()
+            .background(Tracklet.colors.canvas)
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = Space.md),
+        verticalArrangement = Arrangement.spacedBy(Space.md)
+    ) {
+        Text(
+            "Insights",
+            Modifier.padding(horizontal = Space.lg).semantics { heading() },
+            style = Tracklet.type.bodyStrong,
+            color = Tracklet.colors.text
+        )
+        CapsuleChoice(InsightsTab.entries.map { it to it.name }, state.tab, actions.tab)
+        // What was made and completed is always counted.
+        if (state.tab == InsightsTab.Breakdown) {
+            Labelled("Measure") {
+                CapsuleChoice(InsightMeasure.entries.map { it to it.label }, state.measure, actions.measure)
+            }
+            Labelled("Split by") { CapsuleChoice(INSIGHT_SPLITS.map { it to it.name }, state.by, actions.splitBy) }
+            if (!state.measure.duration) {
+                val segments = listOf<Grouping?>(null) + INSIGHT_SPLITS.filter { it != state.by }
+                Labelled("Segment by") {
+                    CapsuleChoice(segments.map { it to (it?.name ?: "None") }, state.segment, actions.segmentBy)
+                }
+            }
+        }
+        Figures(state, actions)
+    }
+}
+
+@Composable
+private fun Labelled(label: String, content: @Composable () -> Unit) {
+    Column {
+        Text(
+            label,
+            Modifier.padding(horizontal = Space.lg),
+            style = Tracklet.type.caption,
+            color = Tracklet.colors.textTertiary
+        )
+        content()
+    }
+}
+
+@Composable
+private fun Figures(state: InsightsState, actions: InsightsActions) {
+    val insights = state.insights
+    val failure = state.failure
+    when {
+        failure != null -> Notice(failure.message(), modifier = Modifier.fillMaxWidth()) {
+            WordButton("Try again", actions.refresh)
+        }
+
+        insights == null -> Box(Modifier.fillMaxWidth().padding(Space.xl), contentAlignment = Alignment.Center) {
+            Loading("Loading insights")
+        }
+
+        insights.issues == 0 -> Notice("No issues to measure", modifier = Modifier.fillMaxWidth())
+
+        else -> {
+            val headline = if (state.tab == InsightsTab.Trend || state.measure == InsightMeasure.Count) {
+                "${insights.issues} issues"
+            } else {
+                "${figure(insights.value, state.measure)} · ${insights.issues} issues"
+            }
+            Text(
+                headline,
+                Modifier.padding(horizontal = Space.lg),
+                style = Tracklet.type.title,
+                color = Tracklet.colors.text
+            )
+            if (state.tab == InsightsTab.Breakdown) Breakdown(state, insights) else Trend(insights)
+        }
+    }
+}
+
+/** The colour of the nth segment: the series wraps, which a handful of segments never reach. */
+@Composable
+private fun seriesColour(index: Int): Color {
+    val series = listOf(
+        Tracklet.colors.accent,
+        Tracklet.colors.info,
+        Tracklet.colors.ok,
+        Tracklet.colors.warn,
+        Tracklet.colors.urgent,
+        Tracklet.colors.danger
+    )
+    return series[index % series.size]
+}
+
+@Composable
+private fun Breakdown(state: InsightsState, insights: Insights) {
+    val fractions = barFractions(insights.bars)
+    val total = insights.bars.sumOf { it.issues }
+    Column(Modifier.padding(horizontal = Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        insights.bars.forEachIndexed { index, bar -> BarRow(state.measure, bar, fractions[index], insights, total) }
+        if (insights.segments.isNotEmpty() && !state.measure.duration) {
+            Legend(insights.segments.map { it.name })
+        }
+    }
+}
+
+@Composable
+private fun BarRow(measure: InsightMeasure, bar: InsightBar, fraction: Float, insights: Insights, total: Int) {
+    val value = figure(bar.value, measure)
+    Column(
+        Modifier.semantics(mergeDescendants = true) { contentDescription = "${bar.name}: $value" },
+        verticalArrangement = Arrangement.spacedBy(Space.xs)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                bar.name,
+                Modifier.weight(1f),
+                style = Tracklet.type.secondary,
+                color = Tracklet.colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                "$value · ${share(bar.issues, total)}",
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textSecondary
+            )
+        }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(BarHeight)
+                .clip(RoundedCornerShape(BarHeight / 2))
+                .background(Tracklet.colors.controlActive)
+        ) {
+            val parts = bar.parts.filter { it.value > 0 }
+            Row(Modifier.fillMaxWidth(fraction).fillMaxHeight()) {
+                if (parts.isEmpty()) {
+                    Box(Modifier.fillMaxSize().background(Tracklet.colors.accent))
+                } else {
+                    parts.forEach { part ->
+                        val at = insights.segments.indexOfFirst { it.key == part.key }.coerceAtLeast(0)
+                        Box(Modifier.weight(part.value.toFloat()).fillMaxHeight().background(seriesColour(at)))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Legend(names: List<String>) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+        names.forEachIndexed { index, name ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.sm)
+            ) {
+                Box(Modifier.size(8.dp).background(seriesColour(index), CircleShape))
+                Text(name, style = Tracklet.type.caption, color = Tracklet.colors.textSecondary, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Trend(insights: Insights) {
+    val created = Tracklet.colors.accent
+    val completed = Tracklet.colors.ok
+    val grid = Tracklet.colors.borderSubtle
+    val periods = insights.trend
+    if (periods.isEmpty()) {
+        Notice("Nothing was made or completed yet", modifier = Modifier.fillMaxWidth())
+        return
+    }
+    val most = periods.maxOf { maxOf(it.created, it.completed) }.coerceAtLeast(1)
+    Column(Modifier.padding(horizontal = Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(TrendHeight)
+                .semantics {
+                    contentDescription = "Issues created and completed per ${insights.unit.name.lowercase()}"
+                }
+        ) {
+            val step = if (periods.size > 1) size.width / (periods.size - 1) else 0f
+            fun y(value: Int) = size.height - size.height * value / most
+            // Three guides: the top, the middle and the foot.
+            listOf(0f, 0.5f, 1f).forEach {
+                drawLine(grid, Offset(0f, size.height * it), Offset(size.width, size.height * it), 1.dp.toPx())
+            }
+            fun line(value: (InsightPeriod) -> Int, colour: Color) {
+                val path = Path()
+                periods.forEachIndexed { index, period ->
+                    val at = Offset(step * index, y(value(period)))
+                    if (index == 0) path.moveTo(at.x, at.y) else path.lineTo(at.x, at.y)
+                }
+                drawPath(path, colour, style = Stroke(2.dp.toPx()))
+            }
+            line({ it.created }, created)
+            line({ it.completed }, completed)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                periodName(periods.first(), insights.unit),
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textTertiary
+            )
+            Text(
+                periodName(periods.last(), insights.unit),
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textTertiary
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
+            Key("Created", created, periods.sumOf { it.created })
+            Key("Completed", completed, periods.sumOf { it.completed })
+        }
+    }
+}
+
+@Composable
+private fun Key(name: String, colour: Color, count: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+        Box(Modifier.size(8.dp).background(colour, CircleShape))
+        Text("$name $count", style = Tracklet.type.caption, color = Tracklet.colors.textSecondary)
+    }
+}

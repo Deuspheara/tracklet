@@ -7,6 +7,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.CapsuleChoice
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Screen
 import app.tavren.tracklet.designsystem.ScreenAction
 import app.tavren.tracklet.designsystem.ScreenActions
@@ -35,9 +37,10 @@ internal fun MyIssuesContent(state: IssueListState, actions: IssueListActions) {
             ScreenHeader("My issues") {
                 ScreenActions(
                     primary = ScreenAction("New issue", actions.compose, TrackletIcons.Compose),
-                    menu = listOf(
+                    menu = listOfNotNull(
                         ScreenAction("Display options", { actions.show(ListOverlay.Display) }, TrackletIcons.List),
                         ScreenAction("Filter", { actions.show(ListOverlay.Filter) }, TrackletIcons.Filter),
+                        state.insightsAction(actions).takeIf { LocalLook.current != Look.Phone },
                         ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle)
                     )
                 )

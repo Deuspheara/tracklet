@@ -156,7 +156,11 @@ data class IssueListState(
     val cursor: String? = null,
     val selection: ListSelection = ListSelection(),
     /** The columns of a board, empty ones included; empty unless the list is laid out as one. */
-    val columns: List<BoardColumn> = emptyList()
+    val columns: List<BoardColumn> = emptyList(),
+    /** What the list asks of the server: the figures of [InsightsViewModel] are about the same issues. */
+    val asks: IssueQuery = IssueQuery(),
+    /** Whether the figures lie beside the list, where the window is wide. */
+    val insights: Boolean = false
 ) {
     /** The ids of the rows, in the order they are shown. */
     val order: List<String> get() = sections.flatMap { section -> section.rows.map { it.id } }
@@ -192,6 +196,7 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
     private val asking = MutableStateFlow(Asking())
     private val overlay = MutableStateFlow<ListOverlay?>(null)
     private val picking = MutableStateFlow(Picking())
+    private val insights = MutableStateFlow(false)
     private val names = from.directory.directory
 
     /** Null while there is no knowing what the list is of; `missing` says it never will be. */
@@ -278,7 +283,8 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
                 boardColumns(sections, chosen.choice.view.grouping, directory, teams)
             } else {
                 emptyList()
-            }
+            },
+            asks = chosen.query
         ).let { shown ->
             // Only rows that are shown can be pointed at or selected.
             val order = shown.order
@@ -290,8 +296,9 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
         (subject as? ListSubject.View)?.let { own -> views?.firstOrNull { it.id == own.id } }
     }
 
-    val state = combine(shownList, missing, kept, view) { list, gone, favorite, saved ->
+    val state = combine(shownList, missing, kept, view, insights) { list, gone, favorite, saved, figures ->
         list.copy(
+            insights = figures,
             missing = gone,
             loading = list.loading && !gone,
             favorite = favorite,
@@ -349,6 +356,9 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
             if (chosen.value == asked) asking.update { it.copy(loadingMore = false, failure = failure) }
         }
     }
+
+    /** Show the figures about the list beside it, or hide them. */
+    fun toggleInsights() = insights.update { !it }
 
     fun open(what: ListOverlay) {
         overlay.value = what
@@ -496,6 +506,8 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
             command == Command.CreateIssue -> ListKey.Compose
 
             command == Command.OpenHelp -> ListKey.Help
+
+            command == Command.ToggleInsights -> toggleInsights().let { ListKey.Done }
 
             command == Command.ToggleListBoard -> {
                 val view = shown.choice.view
