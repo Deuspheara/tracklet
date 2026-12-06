@@ -119,6 +119,10 @@ them in the order of their numbers.
   the Simulator app; it has no pictures yet.
 - `android-phone` (1080 × 1920, 9:16, which Play may promote): the same five screens and captions,
   framed the same way, from the emulator `Phone_Pixel8_API36` (1080 × 2400) in light appearance.
+- `android-tablet-7` (1600 × 2560, portrait: the rail), `android-tablet-10` (2560 × 1600, landscape:
+  the side bar, the list and the issue side by side) and `android-laptop` (1920 × 1080, the exact
+  16:9 of Play's "Chromebook" slot): the same five screens and captions, from an emulator of the
+  `medium_tablet` profile (turned for the 7" one) and one of the `desktop_large` profile.
 - `play/`: Play's other two pictures, `icon.png` (512 × 512, the logo full bleed: Play rounds it) and
   `feature-graphic.png` (1024 × 500), written by `play.py` from `assets/icon.svg` and the first
   Android picture.
@@ -133,4 +137,5 @@ The Android ones, with an emulator booted and the server built (`cargo build -p 
 `apps/mobile/store/capture_android.sh <adb serial>`; it seeds its own `tracklet_store_android`
 database, signs in, drives the app with `adb` (the fifth picture with the server stopped) and runs
 `frame.py android-phone`. Then `python3 play.py` for the icon and the feature graphic. Its header
-lists the settings for a busy machine (`PORT`, `APK`, `BUILD_SLOT`).
+lists the settings for a busy machine (`PORT`, `APK`, `BUILD_SLOT`). `DEVICE=android-tablet-7`,
+`android-tablet-10` or `android-laptop` takes the large-screen ones on the matching emulator.

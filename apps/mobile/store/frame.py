@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """App Store and Google Play pictures: each raw simulator or emulator capture, large and running off the bottom edge, on a soft
 pastel gradient under its French caption (a small accent label, then the sentence in bold).
-Usage: frame.py <iphone-6.9|ipad-13|iphone-duo-inner|iphone-duo-outer|android-phone>
+Usage: frame.py <iphone-6.9|ipad-13|iphone-duo-inner|iphone-duo-outer|android-phone|
+                 android-tablet-7|android-tablet-10|android-laptop>
 Reads screenshots/raw/<device>/1-5.png (from capture.sh, or capture_android.sh) and writes screenshots/<device>/1-5.png;
 for the iPhone also screenshots/iphone-6.3/1-5.png, the size App Store Connect's iPhone slot takes.
 
@@ -38,6 +39,11 @@ DEVICES = {
     # Google Play: no side more than twice the other; 9:16 and 1080 px or more to be promoted. The
     # screen is narrower than on iOS so that a 20:9 phone shows down to its last comment.
     "android-phone": dict(size=(1080, 1920), screen=800, corner=84, top=420, label=32, sentence=70),
+    # Play's tablet slots take any shape up to 2.3:1; its laptop ("Chromebook") slot exactly 16:9.
+    # The tablets are a medium_tablet emulator (2560 x 1600), turned to portrait for the 7" one.
+    "android-tablet-7": dict(size=(1600, 2560), screen=1360, corner=72, top=560, label=46, sentence=96),
+    "android-tablet-10": dict(size=(2560, 1600), screen=2120, corner=56, top=300, label=44, sentence=88),
+    "android-laptop": dict(size=(1920, 1080), screen=1580, corner=36, top=210, label=30, sentence=60),
 }
 
 # Copies at another size of the same shape (within 0.1%): the 6.3" iPhone, 1206 x 2622.
