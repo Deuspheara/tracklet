@@ -44,6 +44,11 @@ impl Tracklet {
             Some(Value::Bytes(b)) => crate::data::shown(b),
             _ => Default::default(),
         };
+        // Cards of its links to Figma, Loom, YouTube, Vimeo or Miro, under the text.
+        let previews = match v.editor {
+            Some(_) => None,
+            None => self.render_link_previews(&format!("comment-{cid}"), &body, cx),
+        };
         let group: SharedString = format!("comment-{n}").into();
         let hover_btn =
             |bid: &'static str, name: &'static str, tp: &'static str, cx: &mut Context<Self>| {
@@ -87,6 +92,7 @@ impl Tracklet {
                     ui::read_order(r.int("created_at")),
                     cx,
                 ))
+                .children(previews)
                 .into_any_element(),
         };
         let thread_toggle = (v.depth == 0 && v.replies > 0).then(|| {

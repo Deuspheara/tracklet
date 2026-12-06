@@ -28,6 +28,8 @@ pub(crate) struct ContentParts {
     pub composer: Div,
     /// Offer to format a description stored as plain markdown.
     pub format: Option<AnyElement>,
+    /// Cards of the description's links (`shared::link_previews`).
+    pub desc_previews: Option<AnyElement>,
 }
 
 /// From this window width the issue's text stands 48 px off the edges.
@@ -45,6 +47,7 @@ impl Tracklet {
             id,
             title,
             desc,
+            desc_previews,
             scroll,
             attachments: attachment_el,
             reactions,
@@ -102,7 +105,8 @@ impl Tracklet {
                             .text_size(px(14.8))
                             .line_height(px(24.))
                             .text_color(t.colors.text_secondary)
-                            .child(desc),
+                            .child(desc)
+                            .children(desc_previews),
                     )
                     .children(attachment_el)
                     .child(

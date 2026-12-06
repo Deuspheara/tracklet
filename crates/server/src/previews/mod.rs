@@ -7,12 +7,14 @@
 //! is kept of the answer; its `html` (a player) is dropped. Thumbnails are fetched by the server
 //! too, from the provider's own image hosts only, so a person's address reaches no provider.
 //! Kept per workspace, so one workspace learns nothing of what another opened.
-//! Owns: `look_up`, `thumbnail`, table `link_previews`. Entry points: `web::previews`.
+//! Owns: `look_up`, `thumbnail`, `image_response`, table `link_previews`.
+//! Entry points: `web::previews` (the web app), `link_previews` (the desktop app).
 //! Not allowed: fetching anything but a provider's endpoint or its thumbnail hosts.
 pub mod providers;
 
 use crate::{error::*, outgoing::send::pinned_client, state::AppState, throttle};
-use axum::http::StatusCode;
+use axum::http::{StatusCode, header};
+use axum::response::{IntoResponse, Response};
 use providers::{Kind, Provider};
 use sha2::{Digest, Sha256};
 use std::time::Duration;
@@ -251,6 +253,21 @@ pub async fn look_up(
     .fetch_one(&st.pg)
     .await?;
     Ok(row.preview())
+}
+
+/// A thumbnail as served, by every route that serves one: its type, never sniffed, never run,
+/// kept a day by the browser only.
+pub fn image_response(kind: String, body: Vec<u8>) -> Response {
+    (
+        [
+            (header::CONTENT_TYPE, kind),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff".into()),
+            (header::CONTENT_SECURITY_POLICY, "default-src 'none'".into()),
+            (header::CACHE_CONTROL, "private, max-age=86400".into()),
+        ],
+        body,
+    )
+        .into_response()
 }
 
 /// The thumbnail of preview `id` of workspace `ws`, as its type and bytes.

@@ -13,6 +13,7 @@ pub(crate) mod due;
 pub(crate) mod exit;
 pub(crate) mod inline_edit;
 pub(crate) mod layout_probe;
+pub(crate) mod link_previews;
 pub(crate) mod list_height;
 pub(crate) mod modal;
 pub(crate) mod popover;
