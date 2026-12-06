@@ -7,8 +7,12 @@ package app.tavren.tracklet.shared
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,6 +55,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -61,6 +66,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -86,19 +92,45 @@ private val SideMargin = 14.dp
 private val RowInset = 6.dp
 private val RowHeight = 44.dp
 private val RowRadius = 8.dp
+private val TeamRowIndent = 14.dp
+private val HandleWidth = 10.dp
 
 /** The desktop app's sidebar, from 1200 points: header, inbox, my issues, then its sections. */
 @Composable
 fun Sidebar(facts: SidebarFacts, here: Here, actions: FrameActions) {
     if (LocalLook.current == Look.Material) return MaterialSidebar(facts, here, actions)
     val colors = Tracklet.colors
-    Column(
+    val width = rememberedWidth(LayoutTokens.SIDEBAR_WIDTH)
+    Box(Modifier.width(width.value.dp).fillMaxHeight().background(colors.window)) {
+        SidebarBody(facts, here, actions)
+        ResizeHandle(width)
+    }
+}
+
+/** A strip on the sidebar's edge to drag: it widens or narrows the sidebar, and is remembered. */
+@Composable
+private fun BoxScope.ResizeHandle(width: Remembered<Float>) {
+    val density = LocalDensity.current
+    Box(
         Modifier
-            .width(LayoutTokens.SIDEBAR_WIDTH.dp)
+            .align(Alignment.CenterEnd)
+            .width(HandleWidth)
             .fillMaxHeight()
-            .background(colors.window)
-            .padding(bottom = 8.dp)
-    ) {
+            .draggable(
+                rememberDraggableState { delta -> width.preview(clampSidebar(width.value + delta / density.density)) },
+                Orientation.Horizontal,
+                onDragStopped = { width.value = width.value }
+            )
+            .semantics {
+                contentDescription = "Sidebar width"
+                role = Role.Button
+            }
+    )
+}
+
+@Composable
+private fun SidebarBody(facts: SidebarFacts, here: Here, actions: FrameActions) {
+    Column(Modifier.fillMaxSize().padding(bottom = 8.dp)) {
         SidebarHeader(facts.workspace, searching = here.tab == AppTab.Search, actions)
         Column(Modifier.selectableGroup()) {
             PlaceRow(AppTab.Inbox, here, actions, count = facts.unread)
@@ -129,15 +161,46 @@ fun Sidebar(facts: SidebarFacts, here: Here, actions: FrameActions) {
             }
             if (facts.teams.isNotEmpty()) {
                 Section("Your teams") {
-                    facts.teams.forEach { team ->
-                        SideRow(
-                            team.name,
-                            selected = here.tab == AppTab.Teams && here.kind == FavoriteKind.Team && here.id == team.id,
-                            onClick = { actions.onTeam(team) }
-                        ) { TeamBadge(team) }
-                    }
+                    facts.teams.forEach { team -> TeamFolder(team, here, actions) }
                 }
             }
+        }
+    }
+}
+
+/** A team as a folder, as the desktop's: its name with a caret, and its rows when it is open. */
+@Composable
+private fun TeamFolder(team: Team, here: Here, actions: FrameActions) {
+    val inTeam = here.tab == AppTab.Teams && here.kind == FavoriteKind.Team && here.id == team.id
+    val folder = rememberedOpen("team:${team.id}", inTeam)
+    val open = folder.value
+    val colors = Tracklet.colors
+    SideRow(
+        team.name,
+        selected = false,
+        onClick = { folder.value = !open },
+        modifier = Modifier.semantics { stateDescription = if (open) "Expanded" else "Collapsed" },
+        trailing = {
+            Icon(
+                TrackletIcons.CaretDown,
+                contentDescription = null,
+                tint = colors.navText,
+                modifier = Modifier.size(10.dp).rotate(if (open) 0f else -90f)
+            )
+        }
+    ) { TeamBadge(team) }
+    if (open) {
+        SideRow("Issues", inTeam, onClick = { actions.onTeam(team) }, indent = TeamRowIndent) {
+            Glyph(TrackletIcons.Issue, if (inTeam) colors.text else colors.navText)
+        }
+        // These places list the whole workspace for now: a team's own pages come later.
+        listOf(AppTab.Cycles, AppTab.Projects, AppTab.Views).forEach { tab ->
+            SideRow(
+                tab.title,
+                selected = false,
+                onClick = { actions.onPlace(tab) },
+                indent = TeamRowIndent
+            ) { ink -> Glyph(tabIcon(tab), ink) }
         }
     }
 }
@@ -218,7 +281,8 @@ private fun SidebarHeader(workspace: String, searching: Boolean, actions: FrameA
 /** A section the person can fold away, as the desktop's `Workspace` or `Your teams`. */
 @Composable
 private fun Section(title: String, rows: @Composable () -> Unit) {
-    var open by rememberSaveable(title) { mutableStateOf(true) }
+    val memory = rememberedOpen("section:$title", true)
+    val open = memory.value
     val colors = Tracklet.colors
     Row(
         Modifier
@@ -227,7 +291,7 @@ private fun Section(title: String, rows: @Composable () -> Unit) {
             .fillMaxWidth()
             .height(RowHeight)
             .clip(RoundedCornerShape(RowRadius))
-            .clickable(onClickLabel = if (open) "Fold" else "Unfold") { open = !open }
+            .clickable(onClickLabel = if (open) "Fold" else "Unfold") { memory.value = !open }
             .semantics {
                 heading()
                 stateDescription = if (open) "Expanded" else "Collapsed"
@@ -265,13 +329,16 @@ private fun SideRow(
     selected: Boolean,
     count: Int = 0,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    indent: Dp = 0.dp,
+    trailing: (@Composable () -> Unit)? = null,
     mark: @Composable (Color) -> Unit
 ) {
     val colors = Tracklet.colors
     val shape = RoundedCornerShape(RowRadius)
     Row(
-        Modifier
-            .padding(horizontal = SideMargin)
+        modifier
+            .padding(start = SideMargin + indent, end = SideMargin)
             .fillMaxWidth()
             .height(RowHeight)
             .clip(shape)
@@ -292,6 +359,7 @@ private fun SideRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
+        trailing?.invoke()
         if (count > 0) {
             // The desktop's pill: 18 high, square-ish.
             Box(

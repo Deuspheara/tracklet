@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavEntry
@@ -25,6 +27,7 @@ import app.tavren.tracklet.presentation.layout.paneLayout
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
+import kotlinx.coroutines.runBlocking
 
 /** A page as plain as can be, so that the pictures are of the frame around it. */
 @Composable
@@ -86,21 +89,26 @@ class ShellScreenshotTest : ScreenshotSuite() {
         height: Int,
         here: Here = Here(AppTab.MyIssues),
         dark: Boolean = false,
-        look: Look = Look.Desktop
+        look: Look = Look.Desktop,
+        kept: Map<String, String> = emptyMap()
     ) = screenshot(name, height = height, width = width) {
+        val memory =
+            remember { ForgetfulSidebarMemory().also { m -> runBlocking { kept.forEach { (k, v) -> m.note(k, v) } } } }
         TrackletTheme(dark = dark) {
-            val navigation = paneLayout(width.toFloat(), FormFactor.Touch).navigation
-            WideFrame(
-                navigation,
-                side = {
-                    if (navigation == Navigation.Sidebar) {
-                        Sidebar(facts, here, FrameActions())
-                    } else {
-                        NavRail(railTabs(pinned = false), here, facts.unread, FrameActions())
-                    }
-                },
-                look = look
-            ) { SamplePage(here.tab.title) }
+            CompositionLocalProvider(LocalSidebarMemory provides memory) {
+                val navigation = paneLayout(width.toFloat(), FormFactor.Touch).navigation
+                WideFrame(
+                    navigation,
+                    side = {
+                        if (navigation == Navigation.Sidebar) {
+                            Sidebar(facts, here, FrameActions())
+                        } else {
+                            NavRail(railTabs(pinned = false), here, facts.unread, FrameActions())
+                        }
+                    },
+                    look = look
+                ) { SamplePage(here.tab.title) }
+            }
         }
     }
 
@@ -125,6 +133,15 @@ class ShellScreenshotTest : ScreenshotSuite() {
     @Test
     fun onATeam() =
         wide("shell-1280-team", width = 1280, height = 800, here = Here(AppTab.Teams, FavoriteKind.Team, "t1"))
+
+    // What the person left: the workspace section folded, the sidebar wider, a team's folder open.
+    @Test
+    fun remembered() = wide(
+        "shell-1280-remembered",
+        width = 1280,
+        height = 800,
+        kept = mapOf("open:section:Workspace" to "0", "width" to "320.0", "open:team:t2" to "1")
+    )
 
     @Test
     fun railOnTheInbox() = wide("shell-700-inbox", width = 700, height = 1000, here = Here(AppTab.Inbox))
