@@ -34,6 +34,9 @@ struct ListSheet: View {
             case .actions:
                 // Rows offer these in the system's context menu instead.
                 Color.clear.onAppear { model.close() }
+            case .saveView:
+                // Saved views are kept from wide windows only; phones never open this.
+                Color.clear.onAppear { model.close() }
             }
         }
     }
