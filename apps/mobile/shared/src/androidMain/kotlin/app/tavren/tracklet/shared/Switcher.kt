@@ -112,7 +112,8 @@ fun SwitcherMenu(current: AppTab, onChoose: (AppTab) -> Unit, onSettings: () -> 
             AppTab.Cycles,
             AppTab.Initiatives,
             AppTab.Dashboards,
-            AppTab.Timeline
+            AppTab.Timeline,
+            AppTab.Documents
         )
         AppTab.entries.filter { it !in hidden }.forEach { tab ->
             Entry(tab.title, tab.icon, selected = tab == current) { onChoose(tab) }

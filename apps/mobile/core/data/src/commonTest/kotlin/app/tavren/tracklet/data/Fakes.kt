@@ -8,6 +8,7 @@ import app.tavren.tracklet.database.refreshedOrder
 import app.tavren.tracklet.model.Account
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.Dashboard
+import app.tavren.tracklet.model.Document
 import app.tavren.tracklet.model.DeletionAnswer
 import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.Description
@@ -587,6 +588,37 @@ internal class FakeApi : TrackletApi {
 
     override suspend fun deleteView(workspace: String, viewId: String, key: String) {
         answer("delete view $viewId")
+    }
+
+    override suspend fun documents(workspace: String): List<Document> {
+        answer("documents")
+        return emptyList()
+    }
+
+    override suspend fun createDocument(
+        workspace: String,
+        id: String,
+        teamId: String?,
+        creatorId: String,
+        at: Long,
+        key: String
+    ) {
+        answer("create document $id")
+    }
+
+    override suspend fun saveDocument(
+        workspace: String,
+        id: String,
+        title: String?,
+        lines: List<Line>?,
+        base: String,
+        key: String
+    ) {
+        answer("save document $id")
+    }
+
+    override suspend fun archiveDocument(workspace: String, id: String, at: Long, key: String) {
+        answer("archive document $id")
     }
 
     override suspend fun setProjectDates(

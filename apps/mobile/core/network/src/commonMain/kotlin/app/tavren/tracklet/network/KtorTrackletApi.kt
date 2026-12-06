@@ -3,6 +3,7 @@ package app.tavren.tracklet.network
 import app.tavren.tracklet.model.AppInfo
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.Dashboard
+import app.tavren.tracklet.model.Document
 import app.tavren.tracklet.model.DeletionAnswer
 import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.Description
@@ -491,6 +492,51 @@ class KtorTrackletApi(
 
     override suspend fun deleteView(workspace: String, viewId: String, key: String) {
         records(workspace, key, rowWrite("delete", "view", viewId))
+    }
+
+    override suspend fun documents(workspace: String): List<Document> = call {
+        get(url("workspaces/$workspace/records/document"))
+    }.read<RecordsAnswer>().toDocuments()
+
+    override suspend fun createDocument(
+        workspace: String,
+        id: String,
+        teamId: String?,
+        creatorId: String,
+        at: Long,
+        key: String
+    ) {
+        records(
+            workspace,
+            key,
+            rowWrite("insert", "document", id) {
+                put("title", "")
+                put("team_id", teamId)
+                put("creator_id", creatorId)
+                put("created_at", at)
+            }
+        )
+    }
+
+    override suspend fun saveDocument(
+        workspace: String,
+        id: String,
+        title: String?,
+        lines: List<Line>?,
+        base: String,
+        key: String
+    ) {
+        val response = reaching {
+            client.post(url("workspaces/$workspace/records")) { write(key, documentSave(id, title, lines, base)) }
+        }
+        heard(response)
+        // The server does not say how the text reads now: the page asks again.
+        if (response.status == HttpStatusCode.Conflict) throw TrackletException(Failure.Conflict(Description()))
+        if (!response.status.isSuccess()) throw TrackletException(failureOf(response))
+    }
+
+    override suspend fun archiveDocument(workspace: String, id: String, at: Long, key: String) {
+        records(workspace, key, rowWrite("update", "document", id) { put("archived_at", at) })
     }
 
     override suspend fun setProjectDates(
