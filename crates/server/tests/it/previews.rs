@@ -338,5 +338,28 @@ async fn the_desktop_asks_with_its_session(pool: PgPool) {
     assert_eq!(r.status(), 403, "not a member");
     let r = ask(Some(eve), thumb_path).await.unwrap();
     assert_eq!(r.status(), 403, "not a member");
+
+    // A key pinned to one workspace asks nothing of another, even one its owner is in.
+    let other = workspace(&srv, &ada, "elsewhere").await;
+    let (s, made) = srv
+        .call(
+            Method::POST,
+            &format!("/workspaces/{ws}/tokens"),
+            Some(&token),
+            Some(json!({ "name": "key", "scopes": "read" })),
+        )
+        .await;
+    assert_eq!(s, 200, "{made}");
+    let key = made["token"].as_str().unwrap().to_string();
+    let elsewhere = format!("/api/link-preview?workspace={other}&url=x");
+    let r = ask(Some(key.clone()), elsewhere).await.unwrap();
+    assert_eq!(r.status(), 403, "pinned to another workspace");
+    let r = ask(
+        Some(key),
+        format!("/api/link-previews/{id}/thumbnail?workspace={other}"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(r.status(), 403, "pinned to another workspace");
     assert_eq!(p.asked.load(Ordering::SeqCst), 1, "asked once in all");
 }

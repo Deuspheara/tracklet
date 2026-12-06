@@ -1,7 +1,9 @@
 //! Link previews for the desktop app (TRK-234): the same answers as the web API's
 //! (`web::previews`), for a bearer token as the desktop holds one. The web API takes only an
 //! installed app's token, and the desktop's session is not one; these routes sit beside
-//! `/api/attachments`, which it already calls the same way.
+//! `/api/attachments`, which it already calls the same way. Any bearer token that reads the
+//! workspace may ask, a personal API key too, as for attachments: what it learns is what the web
+//! shows that person, and `previews` limits how often anyone asks a provider.
 //!
 //! Owns: `GET /api/link-preview?workspace=&url=` and
 //! `GET /api/link-previews/{id}/thumbnail?workspace=`.
@@ -10,8 +12,7 @@ use crate::{error::*, previews, state::*};
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
-    http::header,
-    response::{IntoResponse, Response},
+    response::Response,
     routing::get,
 };
 use serde::Deserialize;
@@ -69,14 +70,5 @@ async fn thumbnail(
 ) -> ApiResult<Response> {
     let (ws, user) = reader(&st, &a, q.workspace).await?;
     let (kind, body) = previews::thumbnail(&st, ws, user, id).await?;
-    Ok((
-        [
-            (header::CONTENT_TYPE, kind),
-            (header::X_CONTENT_TYPE_OPTIONS, "nosniff".into()),
-            (header::CONTENT_SECURITY_POLICY, "default-src 'none'".into()),
-            (header::CACHE_CONTROL, "private, max-age=86400".into()),
-        ],
-        body,
-    )
-        .into_response())
+    Ok(previews::image_response(kind, body))
 }
