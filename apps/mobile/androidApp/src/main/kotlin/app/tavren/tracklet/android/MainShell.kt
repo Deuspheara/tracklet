@@ -44,6 +44,7 @@ import app.tavren.tracklet.presentation.commands.Scope
 import app.tavren.tracklet.presentation.commands.Shortcuts
 import app.tavren.tracklet.presentation.layout.Navigation
 import app.tavren.tracklet.shared.AppTab
+import app.tavren.tracklet.shared.CommandPalette
 import app.tavren.tracklet.shared.FloatingBar
 import app.tavren.tracklet.shared.FloatingBarHeight
 import app.tavren.tracklet.shared.FollowPageLinks
@@ -51,14 +52,17 @@ import app.tavren.tracklet.shared.FollowShares
 import app.tavren.tracklet.shared.FrameActions
 import app.tavren.tracklet.shared.NavRail
 import app.tavren.tracklet.shared.NewIssueSheet
+import app.tavren.tracklet.shared.PaletteTarget
 import app.tavren.tracklet.shared.SettingsSheet
 import app.tavren.tracklet.shared.Sidebar
 import app.tavren.tracklet.shared.SwitcherMenu
 import app.tavren.tracklet.shared.TabDisplay
 import app.tavren.tracklet.shared.WideFrame
 import app.tavren.tracklet.shared.barTabs
+import app.tavren.tracklet.shared.currentLook
 import app.tavren.tracklet.shared.currentPaneLayout
 import app.tavren.tracklet.shared.here
+import app.tavren.tracklet.shared.openFound
 import app.tavren.tracklet.shared.pinnedProject
 import app.tavren.tracklet.shared.railTabs
 import app.tavren.tracklet.shared.rememberTabEntries
@@ -80,6 +84,7 @@ fun MainShell() {
     var composing by rememberSaveable { mutableStateOf(false) }
     var switching by rememberSaveable { mutableStateOf(false) }
     var settings by rememberSaveable { mutableStateOf(false) }
+    var palette by rememberSaveable { mutableStateOf(false) }
     // Every tab keeps its own stack and screens.
     val stacks = AppTab.entries.map { rememberTabStack(it) }
     val entries = stacks.map { stack -> rememberTabEntries(stack, onCompose = { composing = true }) }
@@ -127,7 +132,10 @@ fun MainShell() {
         val place = PLACES[command]
         when {
             // A sheet lies over everything: the keys are its own.
-            composing || switching || settings -> false
+            composing || switching || settings || palette -> false
+
+            // The palette is a wide window's; a phone has its search.
+            command == Command.OpenPalette -> (navigation != Navigation.Bar).also { palette = it }
 
             pageKeys.run(command) -> true
 
@@ -147,7 +155,7 @@ fun MainShell() {
 
     Box(Modifier.fillMaxSize().background(Tracklet.colors.canvas).then(keys)) {
         // A sheet covers all this: a screen reader must not walk what cannot be seen.
-        Box(if (composing || settings) Modifier.semantics { hideFromAccessibility() } else Modifier) {
+        Box(if (composing || settings || palette) Modifier.semantics { hideFromAccessibility() } else Modifier) {
             if (navigation == Navigation.Bar) {
                 CompositionLocalProvider(
                     LocalFloatingBarHeight provides barHeight,
@@ -211,6 +219,39 @@ fun MainShell() {
                 }
             }
         }
+        if (palette) {
+            val stack = stacks[tab.ordinal]
+            val here = stack.here()
+            CommandPalette(
+                currentLook(),
+                issueId = here.id.takeIf { here.kind == FavoriteKind.Issue && pageKeys.listening },
+                onChoose = { chosen ->
+                    when (chosen) {
+                        is PaletteTarget.Run -> {
+                            val place = PLACES[chosen.command]
+                            when (chosen.command) {
+                                Command.CreateIssue -> composing = true
+                                Command.OpenSettings -> settings = true
+                                Command.OpenHelp -> help()
+                                else -> if (place != null) choose(place) else pageKeys.run(chosen.command)
+                            }
+                        }
+
+                        is PaletteTarget.Open -> {
+                            val target = chosen.target
+                            val place = FOUND_PLACES[target.kind]
+                            if (place == null) {
+                                stack.openFound(target)
+                            } else {
+                                tab = place
+                                stacks[place.ordinal].show(target)
+                            }
+                        }
+                    }
+                },
+                onClose = { palette = false }
+            )
+        }
         if (switching) {
             ModalBottomSheet(
                 onDismissRequest = { switching = false },
@@ -254,8 +295,16 @@ private val PLACES = mapOf(
     Command.OpenSearch to AppTab.Search
 )
 
+/** Where the palette opens a project, a view or a team; an issue opens in the tab in front. */
+private val FOUND_PLACES = mapOf(
+    FavoriteKind.Project to AppTab.Projects,
+    FavoriteKind.View to AppTab.Views,
+    FavoriteKind.Team to AppTab.Teams
+)
+
 /** What the shell answers from a keyboard, an issue page's keys included. */
 private val shellCommands: Set<Command> = PLACES.keys + setOf(
+    Command.OpenPalette,
     Command.CreateIssue,
     Command.OpenSettings,
     Command.OpenHelp,
