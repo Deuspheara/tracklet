@@ -32,7 +32,7 @@ fun ListScreen(
 @Composable
 internal fun ListContent(subject: ListSubject, state: IssueListState, back: (() -> Unit)?, actions: IssueListActions) {
     val noun = if (subject is ListSubject.View) "view" else "team"
-    ListInput(actions) {
+    ListInput(actions, board = state.onBoard()) {
         Screen {
             PageHeader(state.title, back, glyph = if (noun == "view") TrackletIcons.Views else TrackletIcons.Teams) {
                 ScreenActions(
