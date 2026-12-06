@@ -12,8 +12,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import app.tavren.tracklet.designsystem.ChoiceDialog
 import app.tavren.tracklet.designsystem.LocalWallClock
-import app.tavren.tracklet.designsystem.PickerCard
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.model.DiffChange
@@ -25,7 +25,7 @@ import app.tavren.tracklet.presentation.ago
 internal fun VersionCard(look: VersionLook?, onClose: () -> Unit) {
     val detail = look?.detail
     val clock = LocalWallClock.current
-    PickerCard(detail?.let { "Version ${it.version.number}" } ?: "Description", onClose) {
+    ChoiceDialog(detail?.let { "Version ${it.version.number}" } ?: "Description", onClose, width = 560.dp) {
         when {
             detail != null -> {
                 item(key = "who") {
