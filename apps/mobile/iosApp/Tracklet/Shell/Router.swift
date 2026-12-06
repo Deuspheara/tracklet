@@ -37,6 +37,10 @@ extension EnvironmentValues {
     /// Drawn for the iPad's shell (`WideShell`): its glass bars and the desktop's dense rows. A
     /// phone's screens keep their own.
     @Entry var wide = false
+    /// Runs a command of the shared registry on the screen in front, as its key does; false when
+    /// nothing there answers it. Set by the keyboard's support (TRK-221); the command palette
+    /// offers the issue's actions only when it is.
+    @Entry var runCommand: ((Shared.Command) -> Bool)? = nil
 }
 
 /// A page open over a tab's first screen.

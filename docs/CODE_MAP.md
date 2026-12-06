@@ -937,15 +937,15 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/Search.swift` (99) - Issues by their identifier or their words; projects, views and teams by their names.
 - `iosApp/Tracklet/Screens/Settings.swift` (386) - The settings, in the system's sheet.
 - `iosApp/Tracklet/Screens/SignIn.swift` (271) - Signing in: a welcome, the address, the code from the mail, and the question about a link
-- `iosApp/Tracklet/Shell/CommandPalette.swift` (227) - The iPad's command palette, as in the TRK-228 prototype (style v2): a glass panel with 30 pt
+- `iosApp/Tracklet/Shell/CommandPalette.swift` (424) - The iPad's command palette (⌘K), as in the TRK-228 prototype (style v2) and the desktop app's
 - `iosApp/Tracklet/Shell/GlassSidebar.swift` (258) - The iPad's sidebar, as in the TRK-228 prototype (style v2): a glass panel floating 8 pt from
 - `iosApp/Tracklet/Shell/MainTabs.swift` (225) - The system tab bar: three places, the switcher, and search on its own.
 - `iosApp/Tracklet/Shell/Messages.swift` (75) - What is said over whatever screen is shown: that the server would not take a change, which has
-- `iosApp/Tracklet/Shell/Router.swift` (247) - The places of the tab bar.
+- `iosApp/Tracklet/Shell/Router.swift` (251) - The places of the tab bar.
 - `iosApp/Tracklet/Shell/Switcher.swift` (81) - A place the switcher's menu leads to.
 - `iosApp/Tracklet/Shell/WideShell.swift` (427) - The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
 - `iosApp/UITests/AccessibilityAudit.swift` (213) - Apple's accessibility audit over the screens people use, at the usual text size and at the
-- `iosApp/UITests/LargeScreens.swift` (157) - Pictures of the shell on the device it runs on (TRK-220): the iPad's sidebar, its list and
+- `iosApp/UITests/LargeScreens.swift` (163) - Pictures of the shell on the device it runs on (TRK-220): the iPad's sidebar, its list and
 - `iosApp/UITests/Measurements.swift` (66) - Start time, and paging through a long list. Run against an optimised build
 - `iosApp/UITests/StoreShots.swift` (155) - The raw pictures of the App Store listing (`apps/mobile/store/listing.md`, "Screenshots"):
 - `shared · androidMain · Bar.kt` (118) - The phone's way between places: a floating bar at the foot of the screen.
