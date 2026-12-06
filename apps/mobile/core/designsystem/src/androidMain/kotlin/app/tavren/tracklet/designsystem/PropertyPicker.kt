@@ -3,6 +3,7 @@ package app.tavren.tracklet.designsystem
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -74,6 +75,44 @@ fun PropertyPicker(
                     } else {
                         onEdit(edit)
                         if (!property.several) onClose()
+                    }
+                },
+                { Leading(option.mark) },
+                detail = option.detail
+            )
+        }
+    }
+}
+
+/**
+ * The options of `property` for `issue` as the card beside a menu's line holds them: a search when
+ * the property is searched, then the choices. A choice is reported, and `onDone` follows it unless
+ * the property takes several.
+ */
+@Composable
+fun ColumnScope.PropertyChoices(
+    property: IssueProperty,
+    issue: Issue,
+    directory: Directory,
+    onEdit: (IssueEdit) -> Unit,
+    onDone: () -> Unit
+) {
+    var words by remember(property) { mutableStateOf("") }
+    val clock = LocalWallClock.current
+    val style = popoverStyle(LocalLook.current)
+    if (property.searched) PopoverSearch(PickerSearch(words, { words = it }, "${property.title}…"), style)
+    PopoverList {
+        val options = propertyOptions(property, issue, directory, words, emptyList(), clock.today())
+        items(options.size, key = { options[it].key }) { index ->
+            val option = options[index]
+            val edit = option.edit
+            PickerRow(
+                option.title,
+                option.selected,
+                {
+                    if (edit != null) {
+                        onEdit(edit)
+                        if (!property.several) onDone()
                     }
                 },
                 { Leading(option.mark) },
