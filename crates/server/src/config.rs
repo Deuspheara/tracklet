@@ -178,6 +178,9 @@ pub struct Config {
     /// `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET`, `SLACK_APP_ID`: the Slack
     /// app (ADR 0032). `None` without them.
     pub slack: Option<SlackConfig>,
+    /// `TEAMS_APP_ID`, `TEAMS_APP_SECRET`, `TEAMS_TENANT_ID`: the Teams bot (ADR 0035). `None`
+    /// without them.
+    pub teams: Option<TeamsConfig>,
     /// `SENTRY_URL`, `SENTRY_CLIENT_ID`, `SENTRY_CLIENT_SECRET`, `SENTRY_APP_SLUG`: the Sentry
     /// integration (ADR 0032). `None` without them.
     pub sentry: Option<SentryConfig>,
@@ -392,6 +395,53 @@ fn slack(var: &impl Fn(&str) -> Option<String>, stand_in: bool) -> Option<SlackC
         app_id: var("SLACK_APP_ID").unwrap_or_default(),
         api_url: address("SLACK_API_URL", "https://slack.com/api"),
         web_url: address("SLACK_WEB_URL", "https://slack.com"),
+    })
+}
+
+/// The server's Teams bot (ADR 0035): an Entra app registration and an Azure Bot of the
+/// operator's tenant.
+#[derive(Clone)]
+pub struct TeamsConfig {
+    pub app_id: String,
+    pub app_secret: String,
+    pub tenant_id: String,
+    /// `TEAMS_LOGIN_URL`, `TEAMS_OPENID_URL`: a stand-in's addresses, taken only with
+    /// `CONNECTOR_STAND_IN=1`; Microsoft's own otherwise.
+    pub login_url: String,
+    pub openid_url: String,
+    /// `CONNECTOR_STAND_IN=1`: any `serviceUrl` is taken (a stand-in's), never in production.
+    pub stand_in: bool,
+}
+
+impl std::fmt::Debug for TeamsConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TeamsConfig")
+            .field("app_id", &self.app_id)
+            .field("tenant_id", &self.tenant_id)
+            .field("login_url", &self.login_url)
+            .finish_non_exhaustive()
+    }
+}
+
+fn teams(var: &impl Fn(&str) -> Option<String>, stand_in: bool) -> Option<TeamsConfig> {
+    let id = var("TEAMS_APP_ID")?;
+    let address = |k: &str, default: &str| {
+        var(k)
+            .filter(|_| stand_in)
+            .unwrap_or_else(|| default.into())
+    };
+    Some(TeamsConfig {
+        app_id: id.trim().to_string(),
+        app_secret: var("TEAMS_APP_SECRET").unwrap_or_default(),
+        tenant_id: var("TEAMS_TENANT_ID")
+            .map(|t| t.trim().to_string())
+            .unwrap_or_default(),
+        login_url: address("TEAMS_LOGIN_URL", "https://login.microsoftonline.com"),
+        openid_url: address(
+            "TEAMS_OPENID_URL",
+            "https://login.botframework.com/v1/.well-known/openidconfiguration",
+        ),
+        stand_in,
     })
 }
 
@@ -771,6 +821,10 @@ impl Config {
             vault_problem: vault.1,
             gitlab: gitlab(&var),
             slack: slack(
+                &var,
+                var("CONNECTOR_STAND_IN").is_some_and(|v| v.trim() == "1"),
+            ),
+            teams: teams(
                 &var,
                 var("CONNECTOR_STAND_IN").is_some_and(|v| v.trim() == "1"),
             ),

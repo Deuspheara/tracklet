@@ -137,6 +137,35 @@ TOKEN_VAULT_KEYS_FILE=/run/tracklet-secrets/vault.keys
 4. In Tracklet's web app: Settings, Connections, Slack, **Connect an account** (an admin), then
    choose each team's channels. People link themselves under Settings, Notifications.
 
+## Microsoft Teams
+One Teams bot per server. It posts each team's news to the Teams channels an admin chooses. No
+token is kept per connection: the bot's own credentials are the server's. Private and shared
+channels are never offered or posted to. People's own notifications and creating issues from
+Teams come later (ADR 0035).
+
+1. In the Azure portal of your own tenant (an Azure subscription is needed):
+   - **App registrations**, **New registration**, with supported account types *Accounts in any
+     organizational directory (multitenant)* and the redirect address (Web)
+     `https://tracklet.example.com/api/web/integrations/teams/callback`. Under Certificates &
+     secrets, add a **client secret**.
+   - **Create a resource**, **Azure Bot**, type of app *Single Tenant*, using that app's id. Set
+     its messaging endpoint to `https://tracklet.example.com/webhooks/teams/messages`, then under
+     Channels add **Microsoft Teams**.
+2. In `.env`, then `./ctl.sh upgrade`:
+```sh
+TEAMS_APP_ID=<Application (client) ID>
+TEAMS_APP_SECRET=<client secret>
+TEAMS_TENANT_ID=<Directory (tenant) ID of the bot's registration>
+```
+3. Copy `deploy/teams/manifest.json`, replace every `tracklet.example.com` with your domain and
+   both `00000000-0000-0000-0000-000000000000` with the app id; zip it with two icons
+   (`color.png` 192×192, `outline.png` 32×32, white on transparent). Each organisation's Teams
+   admin uploads that package (Teams admin center, Manage apps, **Upload new app**), or allows
+   custom apps and someone uploads it in Teams (Apps, **Manage your apps**, **Upload an app**).
+4. In Tracklet's web app: Settings, Connections, Microsoft Teams, **Connect an account** (an admin,
+   signing in with a work account of that organisation). Then add the Tracklet app to a team in
+   Teams: its channels appear on the connection screen, and an admin chooses each Tracklet team's.
+
 ## Sentry
 One Sentry integration per server, its token kept in the token vault. People in Sentry create a
 Tracklet issue from a Sentry issue, or link one, in the teams that chose that Sentry project; done

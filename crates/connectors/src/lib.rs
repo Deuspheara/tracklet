@@ -7,8 +7,8 @@
 //! Parts: `describe` (what a connector is, for screens), `registry` (a connector and its
 //! abilities), `tokens` (`Secret`, `Tokens` and the vault's interface, ADR 0031), `github` (a
 //! GitHub App called directly), `gitlab` (GitLab over OAuth), `slack` and `sentry` (ADR 0032),
-//! `standin` (a connector with no outside service), `fake` (stand-ins for GitHub, GitLab, Slack
-//! and Sentry, for tests).
+//! `teams` (ADR 0035), `standin` (a connector with no outside service), `fake` (stand-ins for
+//! GitHub, GitLab, Slack, Sentry and Teams, for tests).
 //! Not allowed: product rules (what a pull request means for an issue), storage, workflows.
 pub mod describe;
 #[cfg(feature = "fake")]
@@ -19,6 +19,7 @@ mod registry;
 pub mod sentry;
 pub mod slack;
 pub mod standin;
+pub mod teams;
 pub mod tokens;
 
 pub use describe::{Ability, Description, Resources, SignIn};
@@ -43,6 +44,7 @@ impl Provider {
     pub const Gitlab: Provider = Provider(Cow::Borrowed("gitlab"));
     pub const Slack: Provider = Provider(Cow::Borrowed("slack"));
     pub const Sentry: Provider = Provider(Cow::Borrowed("sentry"));
+    pub const Teams: Provider = Provider(Cow::Borrowed("teams"));
 
     pub fn new(id: impl Into<String>) -> Self {
         Provider(Cow::Owned(id.into()))

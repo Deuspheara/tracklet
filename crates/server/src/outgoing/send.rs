@@ -86,7 +86,7 @@ async fn attempt(st: &AppState, id: Uuid, hook: &Hook, d: &Due) -> Result<u16, S
             let body: serde_json::Value =
                 serde_json::from_str(&d.body).map_err(|_| "not a delivery".to_string())?;
             return if hook.kind == "chat" {
-                crate::integrations::slack::notify::deliver(
+                crate::integrations::deliver_chat(
                     st,
                     hook.workspace,
                     hook.connection,

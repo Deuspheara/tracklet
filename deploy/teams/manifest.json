@@ -1,0 +1,34 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "1.0.0",
+  "id": "00000000-0000-0000-0000-000000000000",
+  "developer": {
+    "name": "Tracklet",
+    "websiteUrl": "https://tracklet.example.com",
+    "privacyUrl": "https://tracklet.example.com/privacy",
+    "termsOfUseUrl": "https://tracklet.example.com/terms"
+  },
+  "name": {
+    "short": "Tracklet",
+    "full": "Tracklet issue tracking"
+  },
+  "description": {
+    "short": "Your Tracklet teams' news in Teams channels.",
+    "full": "Tracklet posts each team's new issues and status changes to the Teams channels a Tracklet admin chooses. Add the app to a team; its standard channels can then be chosen in Tracklet. Private and shared channels are never used."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#0F766E",
+  "bots": [
+    {
+      "botId": "00000000-0000-0000-0000-000000000000",
+      "scopes": ["team"],
+      "isNotificationOnly": true,
+      "supportsFiles": false
+    }
+  ],
+  "validDomains": ["tracklet.example.com"]
+}

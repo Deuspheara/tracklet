@@ -7,7 +7,7 @@
 //!   the app, the way phones are pushed: the same pending notifications, each once by a cursor kept
 //!   with the link, the kinds they chose (`chat_prefs`).
 //!
-//! Owns: `run`, `deliver`, `routes_changed`, `kinds`, `set_kinds`. Tables: `chat_identities`,
+//! Owns: `run`, `deliver`, `news` and `routes_changed` (Teams' too), `kinds`, `set_kinds`. Tables: `chat_identities`,
 //! `chat_prefs`, `webhooks` (kind `chat`).
 //! Not allowed: posting to a channel shared with another organisation, or a comment's text.
 use super::requests::shown;
@@ -175,23 +175,40 @@ async fn tell(
     Ok(sent)
 }
 
-/// Keep `team`'s channel rows in step with the channels it chose (`ids`), queued from now on with
-/// the eyes of `admin`.
+/// Keep `team`'s channel rows of chat product `provider` (Slack, Teams) in step with the
+/// channels it chose there (`ids`), queued from now on with the eyes of `admin`. The rows of
+/// another product are left as they are.
 pub(crate) async fn routes_changed(
     st: &AppState,
     ws: Uuid,
+    provider: &str,
     team: Uuid,
     ids: &[String],
     admin: Uuid,
 ) -> sqlx::Result<()> {
-    let connection = super::link::connection_of(st, ws).await?;
+    // The workspace's live connection of that product (one at most: see `connect`).
+    let connection: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM connections
+         WHERE workspace_id = $1 AND provider = $2 AND revoked_at IS NULL
+         ORDER BY created_at LIMIT 1",
+    )
+    .bind(ws)
+    .bind(provider)
+    .fetch_optional(&st.pg)
+    .await?;
     let mut tx = st.pg.begin().await?;
-    sqlx::query("DELETE FROM webhooks WHERE workspace_id = $1 AND kind = 'chat' AND team_id = $2")
-        .bind(ws)
-        .bind(team)
-        .execute(&mut *tx)
-        .await?;
-    if let Some((connection, _)) = connection {
+    sqlx::query(
+        "DELETE FROM webhooks
+         WHERE workspace_id = $1 AND kind = 'chat' AND team_id = $2
+           AND connection_id IN (SELECT id FROM connections
+                                 WHERE workspace_id = $1 AND provider = $3)",
+    )
+    .bind(ws)
+    .bind(team)
+    .bind(provider)
+    .execute(&mut *tx)
+    .await?;
+    if let Some(connection) = connection {
         let cursor = st.store.last_sync_id(ws).await.unwrap_or(0);
         let now = st.engine.clock.now_ms();
         for id in ids {
@@ -245,20 +262,46 @@ pub(crate) async fn deliver(
     .map_err(|_| "the database did not answer".to_string())?;
     let team = team.ok_or("Slack is no longer connected")?;
     let c = ConnectionRef::new(Provider::Slack, team).local(connection);
+    let Some((issue, lead)) = news(st, ws, team_id, body).await? else {
+        return Ok(204);
+    };
+    match slack.open_channel(&c, channel).await {
+        Ok(true) => {}
+        Ok(false) => return Err("the channel is gone, private or shared".into()),
+        Err(e) => return Err(slack_error(&e)),
+    }
+    match slack
+        .post(&c, channel, say::issue_message(&issue, Some(&lead)))
+        .await
+    {
+        Ok(()) => Ok(200),
+        Err(e) => Err(slack_error(&e)),
+    }
+}
+
+/// What a queued delivery of a `chat` row tells of, read again now: the issue as shown and what
+/// happened to it ("Ada created", "Ada moved it to Done"). `None`: nothing to tell any more (the
+/// issue is gone, or moved to another team than the row's).
+pub(crate) async fn news(
+    st: &AppState,
+    ws: Uuid,
+    team_id: Option<Uuid>,
+    body: &Value,
+) -> Result<Option<(say::Shown, String)>, String> {
     let issue = body["issue"]
         .as_str()
         .and_then(|i| Uuid::parse_str(i).ok())
         .ok_or("no issue")?;
     // Read again now: what was removed meanwhile is not announced.
     let Ok(Some(row)) = st.store.get(ws, ModelKind::Issue, issue).await else {
-        return Ok(204);
+        return Ok(None);
     };
     // An issue that moved to another team since is not that team's news any more.
     if team_id.is_none() || row.id_field("team_id") != team_id {
-        return Ok(204);
+        return Ok(None);
     }
     let Some(issue) = shown(st, ws, &row).await else {
-        return Ok(204);
+        return Ok(None);
     };
     let actor = match body["actor"].as_str().and_then(|a| Uuid::parse_str(a).ok()) {
         Some(a) => match model::connector_actor_name(ws, a) {
@@ -279,18 +322,7 @@ pub(crate) async fn deliver(
         (_, Some(who)) => format!("{who} moved it to {}", issue.status),
         (_, None) => format!("Moved to {}", issue.status),
     };
-    match slack.open_channel(&c, channel).await {
-        Ok(true) => {}
-        Ok(false) => return Err("the channel is gone, private or shared".into()),
-        Err(e) => return Err(slack_error(&e)),
-    }
-    match slack
-        .post(&c, channel, say::issue_message(&issue, Some(&lead)))
-        .await
-    {
-        Ok(()) => Ok(200),
-        Err(e) => Err(slack_error(&e)),
-    }
+    Ok(Some((issue, lead)))
 }
 
 fn slack_error(e: &ConnectorError) -> String {
