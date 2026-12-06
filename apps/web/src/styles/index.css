@@ -286,3 +286,44 @@ select.field-select {
     font-weight: 600;
   }
 }
+
+/*
+ * Tablets: a finger in place of a mouse (features/shell/form.ts). Every rule here starts with
+ * `[data-form="tablet"]`, so phones and desktops never match one. The look stays dense; only what
+ * is touched grows.
+ */
+:root[data-form="tablet"] {
+  --size-sidebar-item-h: 36px;
+  --size-sidebar-pitch: 37.3px;
+  --size-picker-row-h: 40px;
+}
+/* Icon buttons keep their 28px look and take a 44px touch. */
+:root[data-form="tablet"] [data-icon-button]:not(.absolute, .fixed, .sticky) {
+  position: relative;
+}
+:root[data-form="tablet"] [data-icon-button]::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+/* Nothing hovers: the open row and the row under the cursor show their box. */
+:root[data-form="tablet"] [data-issue-row]:is([data-issue-open], [data-active]) > label {
+  opacity: 1;
+}
+/* The issue open beside the list. */
+:root[data-form="tablet"] [data-issue-open] {
+  background: var(--t-row-selected);
+  box-shadow: inset 2px 0 0 var(--t-accent);
+}
+/* A finger held on a row opens our menu, not the browser's link preview. */
+:root[data-form="tablet"] [data-issue-row] {
+  -webkit-touch-callout: none;
+}
+/* The list column beside an open issue keeps what the prototype keeps: id, status, title and
+   assignee. The pills, dates, export and insights wait for the full list. */
+:root[data-form="tablet"] [data-split="list"] :is([data-row-extras], [data-issue-row] time),
+:root[data-form="tablet"]
+  [data-split="list"]
+  :is([aria-label="Export as CSV"], [aria-label="Insights"]) {
+  display: none;
+}

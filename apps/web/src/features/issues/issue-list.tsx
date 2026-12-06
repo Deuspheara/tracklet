@@ -20,6 +20,7 @@ import { draftFor } from "./draft-for";
 import { GroupHeader } from "./group-header";
 import { newHeading } from "./heading";
 import { IssueMenu } from "./issue-menu";
+import { useIssueOpener } from "./issue-opener";
 import { IssueRow, isRowMenu, type RowMenu } from "./issue-row";
 import { useUpdateIssue } from "./mutations";
 import { type IssueFilters, useIssueList } from "./queries";
@@ -50,6 +51,7 @@ export function IssueList({
   const { slug, lookups } = useWorkspace();
   const { createIssue } = useShell();
   const navigate = useNavigate();
+  const opener = useIssueOpener();
   const update = useUpdateIssue();
   const list = useIssueList(filters);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -146,7 +148,8 @@ export function IssueList({
       const row = rows.find((r) => r.key === cursor);
       if (row?.kind === "issue") {
         const identifier = row.issue.identifier;
-        void navigate({ to: "/$slug/issue/$identifier", params: { slug, identifier } });
+        if (opener) opener.open(identifier);
+        else void navigate({ to: "/$slug/issue/$identifier", params: { slug, identifier } });
       }
     },
     peek: () => setPeeking((open) => !open && cursor !== null),

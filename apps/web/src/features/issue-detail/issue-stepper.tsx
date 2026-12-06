@@ -3,14 +3,19 @@ import { useNavigate } from "@tanstack/react-router";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { orderAround, useSiblingCommands } from "@/features/commands/siblings";
+import { useIssueOpener } from "@/features/issues/issue-opener";
 import { useWorkspace } from "@/features/workspace/context";
 
 export function IssueStepper({ identifier }: { identifier: string }) {
   const { slug } = useWorkspace();
   const navigate = useNavigate();
+  const opener = useIssueOpener();
   const found = orderAround(identifier);
+  // Beside a list, the next issue opens there too.
   const go = (to: string) =>
-    void navigate({ to: "/$slug/issue/$identifier", params: { slug, identifier: to } });
+    opener
+      ? opener.open(to)
+      : void navigate({ to: "/$slug/issue/$identifier", params: { slug, identifier: to } });
   useSiblingCommands(found, go);
   if (!found) return null;
   const { previous, next, at, of } = found;

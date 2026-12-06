@@ -9,11 +9,17 @@ import { CommandPalette } from "@/features/palette/command-palette";
 import { SettingsNav } from "@/features/settings/nav";
 import { useWorkspace } from "@/features/workspace/context";
 import { useLiveUpdates } from "@/features/workspace/live";
+import { LARGE_QUERY } from "./form";
 import { ResizeHandle } from "./resize-handle";
 import { type IssueDraft, type Shell, ShellContext } from "./shell-state";
 import { Sidebar } from "./sidebar";
+import { SidebarRail } from "./sidebar-rail";
 import { useSidebarWidth } from "./sidebar-width";
+import { useForm, useMedia } from "./use-form";
 import { useNarrow } from "./use-narrow";
+
+/** The full sidebar's width on a tablet: fixed, as nothing drags its edge with a finger. */
+const TABLET_SIDEBAR_W = 260;
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { id, lookups } = useWorkspace();
@@ -26,24 +32,31 @@ export function AppShell({ children }: { children: ReactNode }) {
     select: (s) => s.matches.some((m) => m.routeId.startsWith("/$slug/settings")),
   });
   const sidebar = settings ? <SettingsNav /> : <Sidebar online={online} />;
+  // A tablet shows the rail, and the full sidebar from 1200px; below that, the full sidebar
+  // slides over the page when asked. Settings keep their own sidebar.
+  const tablet = useForm() === "tablet" && !settings;
+  const large = useMedia(LARGE_QUERY);
   // A narrow window opens on the page; the sidebar slides over it when asked.
   const [wide, setWide] = useState(true);
   const [overlay, setOverlay] = useState(false);
   const [draft, setDraft] = useState<IssueDraft | null>(null);
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
-  const sidebarOpen = narrow ? overlay : wide;
-  const [sidebarWidth, resizeSidebar] = useSidebarWidth();
+  const overlaid = narrow || (tablet && !large);
+  const sidebarOpen = overlaid ? overlay : wide;
+  const railed = tablet && !(large && wide);
+  const [storedWidth, resizeSidebar] = useSidebarWidth();
+  const sidebarWidth = tablet ? TABLET_SIDEBAR_W : storedWidth;
 
   const shell = useMemo<Shell>(
     () => ({
       createIssue: (next = {}) => setDraft({ teamId: teamOfPage, ...next }),
       openPalette: () => setPalette(true),
       openHelp: () => setHelp(true),
-      toggleSidebar: () => (narrow ? setOverlay((open) => !open) : setWide((open) => !open)),
+      toggleSidebar: () => (overlaid ? setOverlay((open) => !open) : setWide((open) => !open)),
       sidebarOpen,
     }),
-    [narrow, sidebarOpen, teamOfPage],
+    [overlaid, sidebarOpen, teamOfPage],
   );
 
   return (
@@ -52,14 +65,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         className="flex h-full overflow-hidden bg-window"
         style={{ "--size-sidebar-w": `${sidebarWidth}px` } as CSSProperties}
       >
-        {sidebarOpen && !narrow && (
+        {railed && (
+          <aside aria-label="Sidebar" className="flex shrink-0">
+            <SidebarRail />
+          </aside>
+        )}
+        {sidebarOpen && !overlaid && (
           // A landmark, so that the sidebar and its edge are found by it.
           <aside aria-label="Sidebar" className="flex shrink-0">
             {sidebar}
-            <ResizeHandle width={sidebarWidth} onResize={resizeSidebar} />
+            {!tablet && <ResizeHandle width={sidebarWidth} onResize={resizeSidebar} />}
           </aside>
         )}
-        {sidebarOpen && narrow && (
+        {sidebarOpen && overlaid && (
           <div className="fixed inset-0 z-40 flex">
             {/* Choosing a page closes the overlay. */}
             {/* biome-ignore lint/a11y/useKeyWithClickEvents: the links inside take the keyboard */}
@@ -79,7 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
         <main
-          className={`flex min-w-0 flex-1 flex-col overflow-hidden bg-canvas md:my-2 md:mr-2 md:rounded-lg md:border md:border-panel ${sidebarOpen && !narrow ? "" : "md:ml-2"}`}
+          className={`flex min-w-0 flex-1 flex-col overflow-hidden bg-canvas md:my-2 md:mr-2 md:rounded-lg md:border md:border-panel ${(sidebarOpen && !overlaid) || railed ? "" : "md:ml-2"}`}
         >
           {children}
         </main>
