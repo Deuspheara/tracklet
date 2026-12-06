@@ -5,6 +5,7 @@ import app.tavren.tracklet.model.ListChoice
 import app.tavren.tracklet.model.MyIssuesFilter
 import app.tavren.tracklet.model.SavedFilter
 import app.tavren.tracklet.model.SavedView
+import app.tavren.tracklet.model.served
 
 /** What a list of issues is of. */
 sealed interface ListSubject {
@@ -31,9 +32,9 @@ internal data class ListSource(
 ) {
     /** The question as `choice` lays it out and narrows it; a saved view narrows itself. */
     fun asked(choice: ListChoice): IssueQuery = if (asks.saved == null) {
-        asks.copy(view = choice.view, filter = choice.filter)
+        asks.copy(view = choice.view.served(), filter = choice.filter)
     } else {
-        asks.copy(view = choice.view)
+        asks.copy(view = choice.view.served())
     }
 }
 

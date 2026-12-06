@@ -18,6 +18,7 @@ import app.tavren.tracklet.model.Issue
 import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.IssueQuery
 import app.tavren.tracklet.model.ListChoice
+import app.tavren.tracklet.model.ListLayout
 import app.tavren.tracklet.model.MyIssuesFilter
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.TrackletException
@@ -25,6 +26,7 @@ import app.tavren.tracklet.model.ViewDraft
 import app.tavren.tracklet.model.ViewScope
 import app.tavren.tracklet.presentation.IssueProperty
 import app.tavren.tracklet.presentation.IssueSection
+import app.tavren.tracklet.presentation.boardColumns
 import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.issueSections
 import app.tavren.tracklet.presentation.menu.IssueAction
@@ -32,6 +34,7 @@ import app.tavren.tracklet.presentation.menu.MenuFacts
 import app.tavren.tracklet.presentation.menu.MenuItem
 import app.tavren.tracklet.presentation.menu.copyMenu
 import app.tavren.tracklet.presentation.menu.issueMenu
+import app.tavren.tracklet.presentation.moveOnBoard
 import app.tavren.tracklet.presentation.selection.ListSelection
 import app.tavren.tracklet.presentation.selection.moveCursor
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -93,6 +96,14 @@ private val PICKED = mapOf(
     Command.PickLabel to IssueProperty.Labels,
     Command.PickDue to IssueProperty.Due,
     Command.PickEstimate to IssueProperty.Estimate
+)
+
+/** How far the cursor goes across the columns of a board and down its column, for each key. */
+private val BOARD_MOVES = mapOf(
+    Command.ColumnLeft to (-1 to 0),
+    Command.ColumnRight to (1 to 0),
+    Command.SelectPrevious to (0 to -1),
+    Command.SelectNext to (0 to 1)
 )
 
 /** The keyboard's cursor and the selection, over the rows the list shows. */
@@ -397,12 +408,26 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
         val cursor = shown.cursor
         val selection = shown.selection
         val property = PICKED[command]
+        val onBoard = shown.choice.view.layout == ListLayout.Board
         return when {
             command == Command.CreateIssue -> ListKey.Compose
 
             command == Command.OpenHelp -> ListKey.Help
 
+            command == Command.ToggleListBoard -> {
+                val view = shown.choice.view
+                val layout = if (view.layout == ListLayout.Board) ListLayout.List else ListLayout.Board
+                see(shown.choice.copy(view = view.copy(layout = layout)))
+                ListKey.Done
+            }
+
             order.isEmpty() -> ListKey.Ignored
+
+            onBoard && command in BOARD_MOVES -> {
+                val (across, down) = BOARD_MOVES.getValue(command)
+                val next = moveOnBoard(boardColumns(shown.sections), cursor, across, down)
+                pick { it.copy(cursor = next) }
+            }
 
             command == Command.SelectNext || command == Command.SelectPrevious -> {
                 val delta = if (command == Command.SelectNext) 1 else -1

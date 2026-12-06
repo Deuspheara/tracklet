@@ -30,7 +30,7 @@ fun MyIssuesScreen(
 @Composable
 internal fun MyIssuesContent(state: IssueListState, actions: IssueListActions) {
     // The cards cover the whole screen, so they are drawn after it.
-    ListInput(actions) {
+    ListInput(actions, board = state.onBoard()) {
         Screen {
             ScreenHeader("My issues") {
                 ScreenActions(
