@@ -11,6 +11,11 @@ import app.tavren.tracklet.model.DescriptionVersionDetail
 import app.tavren.tracklet.model.DiffChange
 import app.tavren.tracklet.model.DiffHunk
 import app.tavren.tracklet.model.DiffLine
+import app.tavren.tracklet.model.InsightBar
+import app.tavren.tracklet.model.InsightPart
+import app.tavren.tracklet.model.InsightPeriod
+import app.tavren.tracklet.model.InsightSegment
+import app.tavren.tracklet.model.Insights
 import app.tavren.tracklet.model.Issue
 import app.tavren.tracklet.model.IssueBranch
 import app.tavren.tracklet.model.IssueDetail
@@ -27,6 +32,7 @@ import app.tavren.tracklet.model.Reaction
 import app.tavren.tracklet.model.Relation
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Span
+import app.tavren.tracklet.model.TrendUnit
 import app.tavren.tracklet.model.paragraphs
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -388,3 +394,48 @@ internal fun IssueEdit.toBody(): JsonObject {
 }
 
 internal fun priority(value: Int) = Priority.entries.getOrElse(value) { Priority.None }
+
+@Serializable
+internal data class InsightsAnswer(
+    val issues: Int,
+    val value: Double,
+    val bars: List<BarDto>,
+    val segments: List<SegmentDto>,
+    val period: String,
+    val trend: List<PeriodDto>
+) {
+    @Serializable
+    data class BarDto(val key: String, val name: String, val value: Double, val issues: Int, val parts: List<PartDto>)
+
+    @Serializable
+    data class PartDto(val key: String, val value: Double, val issues: Int)
+
+    @Serializable
+    data class SegmentDto(val key: String, val name: String)
+
+    @Serializable
+    data class PeriodDto(val start: Long, val created: Int, val completed: Int)
+
+    fun toModel() = Insights(
+        issues = issues,
+        value = value,
+        bars = bars.map { bar ->
+            InsightBar(
+                bar.key,
+                bar.name,
+                bar.value,
+                bar.issues,
+                bar.parts.map {
+                    InsightPart(it.key, it.value, it.issues)
+                }
+            )
+        },
+        segments = segments.map { InsightSegment(it.key, it.name) },
+        unit = when (period) {
+            "day" -> TrendUnit.Day
+            "month" -> TrendUnit.Month
+            else -> TrendUnit.Week
+        },
+        trend = trend.map { InsightPeriod(it.start, it.created, it.completed) }
+    )
+}

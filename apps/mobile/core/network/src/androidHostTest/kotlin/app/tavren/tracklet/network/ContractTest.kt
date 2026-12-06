@@ -5,6 +5,7 @@ import app.tavren.tracklet.model.Completed
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.Grouping
+import app.tavren.tracklet.model.InsightMeasure
 import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.IssueFilter
 import app.tavren.tracklet.model.IssueQuery
@@ -218,7 +219,7 @@ private fun unpromised(type: SerialDescriptor, schema: JsonObject, at: String): 
         PrimitiveKind.STRING -> "string"
         PrimitiveKind.BOOLEAN -> "boolean"
         PrimitiveKind.INT, PrimitiveKind.LONG -> "integer"
-        PrimitiveKind.FLOAT -> "number"
+        PrimitiveKind.FLOAT, PrimitiveKind.DOUBLE -> "number"
         else -> error("$at: a kind the check does not know, ${type.kind}")
     }
     // A named set of words is written as a string with its values.
@@ -308,6 +309,10 @@ private val calls = listOf(
             filter = IssueFilter(priorities = setOf(Priority.Low))
         )
         issues("w", everything, "next")
+    },
+    Call("insights", InsightsAnswer.serializer()) {
+        val everything = IssueQuery(team = "t", filter = IssueFilter(priorities = setOf(Priority.Low)))
+        insights("w", everything, InsightMeasure.LeadTime, Grouping.Project, Grouping.Priority)
     },
     Call("issue", IssueDetailAnswer.serializer()) { issue("w", "ENG-1") },
     Call("createIssue", IssueDto.serializer()) {
