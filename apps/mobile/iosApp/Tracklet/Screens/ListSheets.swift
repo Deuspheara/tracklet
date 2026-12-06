@@ -112,7 +112,9 @@ private struct DisplaySheet: View {
             grouping: grouping ?? view.grouping,
             ordering: ordering ?? view.ordering,
             completed: completed ?? view.completed,
-            subIssues: subIssues ?? view.subIssues
+            subIssues: subIssues ?? view.subIssues,
+            layout: view.layout,
+            lanes: view.lanes
         ))
     }
 }
