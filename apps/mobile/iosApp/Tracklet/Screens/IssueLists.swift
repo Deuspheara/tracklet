@@ -157,15 +157,29 @@ struct IssueList<Top: View>: View {
     @ViewBuilder var top: Top
     @Environment(Router.self) private var router
     @Environment(\.pane) private var pane
+    @Environment(\.wide) private var wide
 
     var body: some View {
+        ScrollViewReader { scroller in
+            rows
+                // The keyboard's row stays in sight.
+                .onChange(of: state.cursor) { _, cursor in
+                    if let cursor { withAnimation { scroller.scrollTo(cursor) } }
+                }
+        }
+        .answeringKeys([.listRows, .allRows, .rows]) { command in
+            answer(command)
+        }
+    }
+
+    private var rows: some View {
         List {
             top
             narrowed
             ForEach(state.sections) { section in
                 Section {
                     ForEach(section.rows) { row in
-                        line(row)
+                        line(row).id(row.id)
                     }
                 } header: {
                     SectionHead(name: section.name) { router.compose() }
@@ -198,22 +212,81 @@ struct IssueList<Top: View>: View {
 
     private func line(_ row: IssueRowState) -> some View {
         Button {
-            router.open(.issue(row.id), from: pane)
+            // Shift or Command with a click picks, as on the desktop; a plain click opens.
+            if !isPad || !model.click(id: row.id, shift: HeldKeys.shift, primary: HeldKeys.command) {
+                router.open(.issue(row.id), from: pane)
+            }
         } label: {
             IssueRowView(row: row, showAssignee: assignees)
+                .pointerRow()
         }
-        .listRowBackground(Color.clear)
+        .listRowBackground(background(of: row))
+        .flushRow(wide)
         .listRowSeparator(.hidden)
+        .accessibilityAddTraits(state.selection.selected.contains(row.id) ? .isSelected : [])
         .contextMenu {
-            Button("Open issue", systemImage: "arrow.up.right.square") { router.open(.issue(row.id), from: pane) }
-            Divider()
-            ForEach(ListLabelsKt.quickProperties, id: \.self) { property in
-                Button("Change \(property.title.lowercased())", systemImage: symbol(of: property)) {
-                    model.open(what: ListOverlayProperty(issueId: row.id, property: property, targets: [row.id]))
-                }
+            if isPad {
+                IssueMenu(id: row.id, model: model) { router.open(.issue(row.id), from: pane) }
+            } else {
+                phoneMenu(row)
             }
         }
         .onAppear { more(after: row) }
+    }
+
+    /// A phone's long press: the issue and its quick properties.
+    @ViewBuilder
+    private func phoneMenu(_ row: IssueRowState) -> some View {
+        Button("Open issue", systemImage: "arrow.up.right.square") { router.open(.issue(row.id), from: pane) }
+        Divider()
+        ForEach(ListLabelsKt.quickProperties, id: \.self) { property in
+            Button("Change \(property.title.lowercased())", systemImage: symbol(of: property)) {
+                model.open(what: ListOverlayProperty(issueId: row.id, property: property, targets: [row.id]))
+            }
+        }
+    }
+
+    /// Picked rows and the keyboard's row are marked; the others lie on the canvas, as on a phone.
+    @ViewBuilder
+    private func background(of row: IssueRowState) -> some View {
+        if isPad {
+            marks(of: row)
+        } else {
+            Color.clear
+        }
+    }
+
+    private func marks(of row: IssueRowState) -> some View {
+        let picked = state.selection.selected.contains(row.id)
+        let cursor = state.cursor == row.id
+        // The TRK-228 prototype (v2, iPad): the selected fill on a 12 pt corner, and the keyboard's
+        // row marked by a short accent bar at its leading edge.
+        return RoundedRectangle(cornerRadius: 12)
+            .fill(picked ? Palette.rowSelected : Color.clear)
+            .overlay(alignment: .leading) {
+                if cursor {
+                    Capsule().fill(Palette.accent).frame(width: 2).padding(.vertical, 10).offset(x: -4)
+                }
+            }
+            .padding(.horizontal, 8)
+    }
+
+    /// The registry's keys of a list's rows: the shared list's own (`IssueListViewModel.key`), then
+    /// the menu's entries on the keyboard's row or what is selected. A new issue and the shortcuts
+    /// are the window's (`Router.run`).
+    private func answer(_ command: Shared.Command) -> Bool {
+        switch onEnum(of: model.key(command: command)) {
+        case .done: return true
+        case .open(let open):
+            router.open(.issue(open.issueId), from: pane)
+            return true
+        case .compose, .help: return false
+        case .ignored: break
+        }
+        let at = state.cursor ?? state.order.first { state.selection.selected.contains($0) }
+        guard let at, let action = IssueMenu.action(for: command) else { return false }
+        IssueMenu.run(action, on: at, model: model) { router.open(.issue(at), from: pane) }
+        return true
     }
 
     private func more(after row: IssueRowState) {
@@ -360,9 +433,8 @@ struct IssueRowView: View {
             Spacer(minLength: 0)
             if showAssignee, let assignee = row.assignee { Avatar(person: assignee, size: 20) }
         }
-        // With the list's own insets, the desktop's 44 pt row.
-        .padding(.vertical, -4)
-        .frame(minHeight: 28)
+        // The TRK-228 prototype's iPad row: 44 pt, its insets taken off (`IssueLists.line`).
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
     }
 }

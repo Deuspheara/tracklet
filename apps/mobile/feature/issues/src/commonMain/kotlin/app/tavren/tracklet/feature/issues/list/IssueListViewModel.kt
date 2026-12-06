@@ -2,8 +2,11 @@ package app.tavren.tracklet.feature.issues.list
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.tavren.tracklet.data.Announcement
+import app.tavren.tracklet.data.Announcements
 import app.tavren.tracklet.data.BrowseRepository
 import app.tavren.tracklet.data.DirectoryRepository
+import app.tavren.tracklet.data.IssueActions
 import app.tavren.tracklet.data.IssueRepository
 import app.tavren.tracklet.data.SessionRepository
 import app.tavren.tracklet.data.SessionState
@@ -21,6 +24,11 @@ import app.tavren.tracklet.presentation.IssueProperty
 import app.tavren.tracklet.presentation.IssueSection
 import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.issueSections
+import app.tavren.tracklet.presentation.menu.IssueAction
+import app.tavren.tracklet.presentation.menu.MenuFacts
+import app.tavren.tracklet.presentation.menu.MenuItem
+import app.tavren.tracklet.presentation.menu.copyMenu
+import app.tavren.tracklet.presentation.menu.issueMenu
 import app.tavren.tracklet.presentation.selection.ListSelection
 import app.tavren.tracklet.presentation.selection.moveCursor
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -132,7 +140,9 @@ class ListSources(
     val issues: IssueRepository,
     val directory: DirectoryRepository,
     val session: SessionRepository,
-    val browse: BrowseRepository
+    val browse: BrowseRepository,
+    val actions: IssueActions,
+    val announcements: Announcements
 )
 
 class IssueListViewModel(private val subject: ListSubject, private val from: ListSources) : ViewModel() {
@@ -304,7 +314,23 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
             is ListOverlay.Actions -> over.targets
             else -> return
         }
-        viewModelScope.launch { targets.forEach { from.issues.edit(it, edit) } }
+        val shown = state.value.acting
+        viewModelScope.launch {
+            if (edit !is IssueEdit.Labels || targets.size == 1 || shown == null) {
+                targets.forEach { from.issues.edit(it, edit) }
+                return@launch
+            }
+            // Labels added to or taken off the issue shown are added to or taken off each, so that
+            // their other labels stay.
+            val added = edit.labelIds - shown.labelIds.toSet()
+            val removed = shown.labelIds.toSet() - edit.labelIds.toSet()
+            val issues = listed.first()?.second?.issues.orEmpty().associateBy { it.id }
+            for (id in targets) {
+                val had = issues[id]?.labelIds ?: continue
+                val now = (had - removed) + added.filter { it !in had }
+                if (now != had) from.issues.edit(id, IssueEdit.Labels(now))
+            }
+        }
     }
 
     /** A key's command, where nothing lies over the list. */
@@ -384,6 +410,75 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
 
     fun clearSelection() = picking.update { it.copy(selection = ListSelection()) }
 
+    /**
+     * What Copy ID, Copy URL and Copy title put on the clipboard, one line per issue an action on
+     * `id` reaches, said over the screen; null when nothing can be copied.
+     */
+    fun clipboard(action: IssueAction, id: String): String? {
+        val shown = state.value
+        val rows = shown.sections.flatMap { it.rows }.associateBy { it.id }
+        val copied = shown.targets(id).mapNotNull { rows[it] }.filter { it.identifier.isNotEmpty() }
+        val workspace = from.session.workspaceSlug
+        val lines = when (action) {
+            IssueAction.CopyId -> copied.map { it.identifier }
+
+            IssueAction.CopyTitle -> copied.map { it.title }
+
+            IssueAction.CopyUrl -> if (workspace == null) {
+                emptyList()
+            } else {
+                copied.map { "${from.session.server}/app/$workspace/issue/${it.identifier}" }
+            }
+
+            else -> emptyList()
+        }
+        if (lines.isEmpty()) return null
+        from.announcements.say(Announcement(if (lines.size == 1) "Copied" else "${lines.size} copied"))
+        return lines.joinToString("\n")
+    }
+
+    /**
+     * An entry of [rowMenu] chosen for `id`. The pages open the property's sheet over every issue
+     * reached; Open and Copy are the screen's to do.
+     */
+    fun perform(action: IssueAction, id: String) {
+        val ids = state.value.targets(id)
+        val property = ACTION_PROPERTIES[action]
+        if (property != null) {
+            overlay.value = ListOverlay.Property(id, property, ids)
+            return
+        }
+
+        // Archive or delete, with Undo; what was selected goes with them.
+        fun setAside(done: String, put: suspend (String, Boolean) -> Unit) {
+            val rows = state.value.sections.flatMap { it.rows }.associateBy { it.id }
+            val one = rows[ids.first()]?.identifier?.ifEmpty { null } ?: "Issue"
+            val name = if (ids.size == 1) one else "${ids.size} issues"
+            clearSelection()
+            viewModelScope.launch {
+                ids.forEach { put(it, true) }
+                from.announcements.say(Announcement("$name $done", "Undo") { ids.forEach { put(it, false) } })
+            }
+        }
+        when (action) {
+            IssueAction.AssignToMe -> viewModelScope.launch {
+                ids.forEach { from.issues.edit(it, IssueEdit.Assignee(me)) }
+            }
+
+            IssueAction.Duplicate -> viewModelScope.launch {
+                if (attempt { from.actions.duplicate(id) } == null) {
+                    from.announcements.say(Announcement("Issue duplicated"))
+                }
+            }
+
+            IssueAction.Archive -> setAside("archived") { issue, on -> from.actions.archive(issue, on) }
+
+            IssueAction.Delete -> setAside("deleted") { issue, on -> from.actions.trash(issue, on) }
+
+            else -> Unit
+        }
+    }
+
     private fun pick(change: (Picking) -> Picking): ListKey {
         picking.update(change)
         return ListKey.Done
@@ -425,3 +520,51 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
         failed.failure
     }
 }
+
+/** What an action on `id` reaches: the selection when `id` is in it, else `id` alone. */
+private fun IssueListState.targets(id: String): List<String> = selection.targets(id, order)
+
+/**
+ * The desktop's menu of the issues an action on `id` reaches, without what a list cannot do here
+ * yet (the iPad's right click). The Copy page is [listCopyEntries].
+ */
+fun IssueListState.rowMenu(id: String): List<MenuItem> =
+    issueMenu(MenuFacts(count = targets(id).size, onIssuePage = false)).filter { item ->
+        item !is MenuItem.Entry || item.action in LIST_ACTIONS
+    }
+
+/** The entries of the Copy page that a list offers. */
+fun listCopyEntries(): List<MenuItem.Entry> = copyMenu().filter { it.action in LIST_ACTIONS }
+
+/** The property page each menu entry opens. */
+private val ACTION_PROPERTIES = mapOf(
+    IssueAction.Status to IssueProperty.Status,
+    IssueAction.Assign to IssueProperty.Assignee,
+    IssueAction.Priority to IssueProperty.Priority,
+    IssueAction.Labels to IssueProperty.Labels,
+    IssueAction.DueDate to IssueProperty.Due,
+    IssueAction.Estimate to IssueProperty.Estimate,
+    IssueAction.Project to IssueProperty.Project,
+    IssueAction.Cycle to IssueProperty.Cycle
+)
+
+/** What a list's menu does here; the rest of the desktop's needs the issue's own page for now. */
+private val LIST_ACTIONS = setOf(
+    IssueAction.Status,
+    IssueAction.Assign,
+    IssueAction.AssignToMe,
+    IssueAction.Priority,
+    IssueAction.Labels,
+    IssueAction.DueDate,
+    IssueAction.Estimate,
+    IssueAction.Project,
+    IssueAction.Cycle,
+    IssueAction.Duplicate,
+    IssueAction.Copy,
+    IssueAction.Open,
+    IssueAction.Archive,
+    IssueAction.Delete,
+    IssueAction.CopyId,
+    IssueAction.CopyUrl,
+    IssueAction.CopyTitle
+)

@@ -84,6 +84,7 @@ struct BrowseScreen: View {
             }
             .frame(minHeight: 36)
             .contentShape(Rectangle())
+            .pointerRow()
         }
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)

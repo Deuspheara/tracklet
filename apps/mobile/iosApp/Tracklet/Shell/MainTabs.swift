@@ -62,6 +62,8 @@ struct MainTabs: View {
         .tint(.primary)
         .overlay(alignment: .bottom) { ToastView(messages: messages) }
         .environment(router)
+        // The menu bar's way to the places of this window.
+        .focusedSceneValue(\.router, router)
         .sheet(isPresented: $router.configuring) {
             SettingsScreen().environment(router).tint(Palette.accent)
         }

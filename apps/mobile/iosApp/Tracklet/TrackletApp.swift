@@ -7,6 +7,8 @@ import SwiftUI
 struct TrackletApp: App {
     @UIApplicationDelegateAdaptor private var push: PushAppDelegate
     @Environment(\.scenePhase) private var phase
+    /// The hardware keyboard's sequences and the shortcuts sheet, for the views and the menu bar.
+    @State private var keyboard = Keyboard()
 
     init() {
         BridgeKt.startTrackletOnIos(vault: KeychainVault(), device: UIDevice.current.name)
@@ -15,9 +17,11 @@ struct TrackletApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .environment(keyboard)
                 // Mailed links, both the web addresses of the associated server and our scheme.
                 .onOpenURL { url in _ = StartKt.openLink(address: url.absoluteString) }
         }
+        .commands { MenuBar(keyboard: keyboard) }
         // In front the app follows the server's changes. A passing state (a system sheet, the
         // app switcher) changes nothing.
         .onChange(of: phase, initial: true) { _, now in
@@ -27,7 +31,9 @@ struct TrackletApp: App {
                 SharedFolderKt.receiveFromShareExtension()
                 StartKt.appInFront(inFront: true)
                 push.look()
-            case .background: StartKt.appInFront(inFront: false)
+            case .background:
+                StartKt.appInFront(inFront: false)
+                keyboard.reset()
             default: break
             }
         }
@@ -45,8 +51,15 @@ var defaultServer: String {
 
 /// Sign-in until someone is signed in, then the tabs.
 struct RootView: View {
+    @Environment(Keyboard.self) private var keyboard
+
     var body: some View {
+        @Bindable var keyboard = keyboard
         screens
+            .background { if isPad { KeyCatcher() } }
+            .sheet(isPresented: $keyboard.helping) {
+                ShortcutHelp { keyboard.helping = false }.tint(Palette.accent)
+            }
             .task {
                 for await chosen in Services.shared.appearance.theme {
                     show(chosen)

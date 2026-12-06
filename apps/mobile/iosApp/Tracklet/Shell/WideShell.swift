@@ -20,6 +20,7 @@ struct WideShell: View {
     @State private var refused: String?
     @State private var waiting = 0
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(Keyboard.self) private var keyboard
 
     init(visit: String) {
         _router = State(initialValue: Router(visit: visit, wide: true))
@@ -34,6 +35,9 @@ struct WideShell: View {
             }
         }
         .environment(router)
+        .focusedSceneValue(\.router, router)
+        // The palette's issue actions run as their keys do, through the screen in front.
+        .environment(\.runCommand) { keyboard.run($0) }
         .sheet(isPresented: $router.configuring) {
             SettingsScreen().environment(router).tint(Palette.accent)
         }
