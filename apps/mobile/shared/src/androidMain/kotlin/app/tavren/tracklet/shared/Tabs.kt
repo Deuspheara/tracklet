@@ -50,6 +50,7 @@ import app.tavren.tracklet.feature.browse.BrowseScreen
 import app.tavren.tracklet.feature.browse.BrowseSection
 import app.tavren.tracklet.feature.inbox.InboxScreen
 import app.tavren.tracklet.feature.issues.cycles.CyclesScreen
+import app.tavren.tracklet.feature.issues.dashboards.DashboardsScreen
 import app.tavren.tracklet.feature.issues.initiatives.InitiativesScreen
 import app.tavren.tracklet.feature.issues.list.ListRoutes
 import app.tavren.tracklet.feature.issues.list.ListScreen
@@ -152,6 +153,8 @@ private fun FirstScreen(tab: AppTab, opener: Opener, onCompose: () -> Unit) {
         AppTab.Cycles -> CyclesScreen(onOpen = opener::issue, onCompose = onCompose)
 
         AppTab.Initiatives -> InitiativesScreen()
+
+        AppTab.Dashboards -> DashboardsScreen()
     }
 }
 

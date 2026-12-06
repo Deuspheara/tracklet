@@ -53,6 +53,7 @@ private val AppTab.icon: ImageVector
         AppTab.Teams -> TrackletIcons.Teams
         AppTab.Cycles -> TrackletIcons.Cycle
         AppTab.Initiatives -> TrackletIcons.Workspace
+        AppTab.Dashboards -> TrackletIcons.Board
         AppTab.Search -> TrackletIcons.Search
     }
 
@@ -104,7 +105,7 @@ fun SwitcherMenu(current: AppTab, onChoose: (AppTab) -> Unit, onSettings: () -> 
             HorizontalDivider(Modifier.padding(vertical = Space.sm), color = Tracklet.colors.borderSubtle)
         }
         // The pinned project has its own place in the bar.
-        val hidden = setOf(AppTab.Pinned, AppTab.Search, AppTab.Cycles, AppTab.Initiatives)
+        val hidden = setOf(AppTab.Pinned, AppTab.Search, AppTab.Cycles, AppTab.Initiatives, AppTab.Dashboards)
         AppTab.entries.filter { it !in hidden }.forEach { tab ->
             Entry(tab.title, tab.icon, selected = tab == current) { onChoose(tab) }
         }

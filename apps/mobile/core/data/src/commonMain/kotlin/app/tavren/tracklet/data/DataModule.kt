@@ -26,6 +26,7 @@ val dataModule = module {
     single<InboxRepository> { DefaultInboxRepository(get(), get(), get(), get()) }
     single<IssueActions> { DefaultIssueActions(get(), get(), get(), get()) }
     single<InsightsRepository> { DefaultInsightsRepository(get(), get(), get()) }
+    single<DashboardsRepository> { DefaultDashboardsRepository(get(), get(), get()) }
     single<CyclesRepository> { DefaultCyclesRepository(get(), get(), get()) }
     single<InitiativesRepository> { DefaultInitiativesRepository(get(), get(), get()) }
     single<Media> { DefaultMedia(get(), get(), get()) }

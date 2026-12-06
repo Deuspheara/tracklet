@@ -7,6 +7,7 @@ import app.tavren.tracklet.database.LocalStores
 import app.tavren.tracklet.database.refreshedOrder
 import app.tavren.tracklet.model.Account
 import app.tavren.tracklet.model.CycleSummary
+import app.tavren.tracklet.model.Dashboard
 import app.tavren.tracklet.model.DeletionAnswer
 import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.Description
@@ -311,6 +312,25 @@ internal class FakeApi : TrackletApi {
         answer("roll over cycle $cycleId")
         return RolledOver("next", "Cycle 2", 3)
     }
+    override suspend fun dashboards(workspace: String): List<Dashboard> {
+        answer("dashboards")
+        return emptyList()
+    }
+
+    override suspend fun createDashboard(
+        workspace: String,
+        id: String,
+        name: String,
+        creatorId: String,
+        at: Long,
+        key: String
+    ) = answer("create dashboard $name")
+
+    override suspend fun renameDashboard(workspace: String, id: String, name: String, key: String) =
+        answer("rename dashboard $id $name")
+
+    override suspend fun deleteDashboard(workspace: String, id: String, key: String) = answer("delete dashboard $id")
+
     override suspend fun initiatives(workspace: String): List<Initiative> {
         answer("initiatives")
         return emptyList()

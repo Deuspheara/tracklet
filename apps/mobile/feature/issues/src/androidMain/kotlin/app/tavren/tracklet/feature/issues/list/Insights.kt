@@ -156,7 +156,7 @@ private fun Figures(state: InsightsState, actions: InsightsActions) {
                 style = Tracklet.type.title,
                 color = Tracklet.colors.text
             )
-            if (state.tab == InsightsTab.Breakdown) Breakdown(state, insights) else Trend(insights)
+            if (state.tab == InsightsTab.Breakdown) Breakdown(state.measure, insights) else Trend(insights)
         }
     }
 }
@@ -176,12 +176,12 @@ private fun seriesColour(index: Int): Color {
 }
 
 @Composable
-private fun Breakdown(state: InsightsState, insights: Insights) {
+internal fun Breakdown(measure: InsightMeasure, insights: Insights) {
     val fractions = barFractions(insights.bars)
     val total = insights.bars.sumOf { it.issues }
     Column(Modifier.padding(horizontal = Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-        insights.bars.forEachIndexed { index, bar -> BarRow(state.measure, bar, fractions[index], insights, total) }
-        if (insights.segments.isNotEmpty() && !state.measure.duration) {
+        insights.bars.forEachIndexed { index, bar -> BarRow(measure, bar, fractions[index], insights, total) }
+        if (insights.segments.isNotEmpty() && !measure.duration) {
             Legend(insights.segments.map { it.name })
         }
     }
@@ -247,7 +247,7 @@ private fun Legend(names: List<String>) {
 }
 
 @Composable
-private fun Trend(insights: Insights) {
+internal fun Trend(insights: Insights) {
     val created = Tracklet.colors.accent
     val completed = Tracklet.colors.ok
     val grid = Tracklet.colors.borderSubtle
