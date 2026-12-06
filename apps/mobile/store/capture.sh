@@ -3,21 +3,24 @@
 # fresh made-up data in its own database, the online four, then the offline one with the server
 # stopped. Usage: apps/mobile/store/capture.sh <iphone-6.9|ipad-13|iphone-duo-outer> <simulator id>
 # Needs the release server (cargo build --release -p server), the compose Postgres, a stable Xcode
-# (DEVELOPER_DIR), Pillow. The app is uninstalled from the simulator first.
+# (DEVELOPER_DIR), Pillow. The app is uninstalled from the simulator first. SERVER=<path> and
+# DB=<name> use another server build and another database.
 set -eu
 device=$1 sim=$2
 store=$(cd "$(dirname "$0")" && pwd)
 tree=$(cd "$store/../../.." && pwd)
 out=$store/screenshots/raw/$device
-db=tracklet_store
+db=${DB:-tracklet_store}
 url=http://127.0.0.1:8098
+# SERVER=<path> runs another build of the server.
+server_bin=${SERVER:-$tree/target/release/server}
 log=${TMPDIR:-/tmp}/tracklet-store
 mkdir -p "$out" "$log"
 rm -f "$out"/[1-5].png "$out"/failed.png
 
 server() { # stop | fresh | keep
-    pkill -f "$tree/target/release/server" 2>/dev/null || true
-    while pgrep -f "$tree/target/release/server" >/dev/null; do sleep 0.5; done
+    pkill -f "$server_bin" 2>/dev/null || true
+    while pgrep -f "$server_bin" >/dev/null; do sleep 0.5; done
     [ "$1" = stop ] && return
     if [ "$1" = fresh ]; then
         (cd "$tree" && docker compose exec -T postgres psql -q -U tracklet -d postgres \
@@ -25,7 +28,7 @@ server() { # stop | fresh | keep
     fi
     (cd "$tree" && DATABASE_URL=postgres://tracklet:tracklet@localhost:5432/$db DEV_AUTH=1 \
         BIND_ADDR=127.0.0.1:8098 PUBLIC_URL=$url \
-        nohup perl -MPOSIX -e 'setsid; exec @ARGV' "$tree/target/release/server" >"$log/server.log" 2>&1 &)
+        nohup perl -MPOSIX -e 'setsid; exec @ARGV' "$server_bin" >"$log/server.log" 2>&1 &)
     until curl -fsS "$url/healthz" >/dev/null 2>&1; do sleep 0.5; done
 }
 bars() {
@@ -46,6 +49,10 @@ xcrun simctl bootstatus "$sim" -b >/dev/null
     -quiet >"$log/build.log" 2>&1) || { tail -20 "$log/build.log"; exit 1; }
 xcrun simctl uninstall "$sim" app.tavren.tracklet 2>/dev/null || true
 
+# Another server on the port would answer for this one.
+if curl -fsS "$url/healthz" >/dev/null 2>&1 && ! pgrep -f "$server_bin" >/dev/null; then
+    echo "something else answers on $url: stop it first"; exit 1
+fi
 server fresh
 python3 -I "$store/seed_store.py" "$url" >/dev/null
 bars --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4
