@@ -324,8 +324,10 @@ comma-separated) and `priority` (0 to 4).
   Create makes it (title from the event, the rule's name, level and culprit, and the link;
   unknown labels left out), recorded as `created`, so it follows Sentry's status.
 - Sentry did not ask for that issue, so Tracklet tells it:
-  `POST /api/0/sentry-app-installations/{uuid}/external-issues/` in the organisation's region,
-  with the same `{webUrl, project, identifier}` as Create's answer.
+  `POST /api/0/sentry-app-installations/{uuid}/external-issues/` at Sentry's own address (where
+  its documentation puts it); when that answers not found, once more in the organisation's region
+  (TRK-261: the region alone answered not found in production), with the same
+  `{webUrl, project, identifier}` as Create's answer.
 - An alert that cannot go anywhere (no team, a project the team did not take, an issue Sentry
   does not know, Sentry not told) is kept as a dead letter of the connection with its reason;
   Sentry's own outages and Tracklet's are tried again on the next run.

@@ -314,7 +314,12 @@ async fn learn(
     .execute(&st.pg)
     .await?;
     sqlx::query(
-        "INSERT INTO connection_streams (connection_id, stream) VALUES ($1, $2)
+        "INSERT INTO connection_streams (connection_id, stream, label)
+         SELECT connection_id, channel,
+                coalesce(team_name, 'Team') || ' › '
+                || coalesce(channel_name,
+                            CASE WHEN channel = team THEN 'General' ELSE 'Channel' END)
+         FROM teams_channels WHERE connection_id = $1 AND channel = $2
          ON CONFLICT DO NOTHING",
     )
     .bind(linked.id)

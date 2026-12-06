@@ -506,7 +506,9 @@ impl Sentry {
     /// Tell Sentry that issue `id` has a Tracklet issue: `web_url`, shown as `project#identifier`
     /// (`TRK#12`) in the issue's External Issues. Needed only where Sentry did not ask for the
     /// issue itself (an alert, TRK-191): its issue-link component keeps what Tracklet answered.
-    /// Asked of the organisation's region: Sentry serves its external issues there.
+    /// Asked first at Sentry's own address, where its documentation puts this call (as for the
+    /// installation's authorizations); only when that says not found, at the organisation's
+    /// region (TRK-261: the region alone answered not found in production).
     pub async fn link_external(
         &self,
         c: &ConnectionRef,
@@ -520,7 +522,6 @@ impl Sentry {
             .ok()
             .filter(|_| is_issue_id(id))
             .ok_or(ConnectorError::NotFound)?;
-        let (_, region) = self.place(c).await?;
         let path = format!(
             "/sentry-app-installations/{}/external-issues/",
             c.external_id
@@ -528,7 +529,21 @@ impl Sentry {
         let body = json!({
             "issueId": number, "webUrl": web_url, "project": project, "identifier": identifier,
         });
-        self.as_installation(c, || self.at(&region, Method::POST, &path).json(&body))
+        match self.tell(c, &self.settings.url, &path, &body).await {
+            Err(ConnectorError::NotFound) => {
+                let (_, region) = self.place(c).await?;
+                if region == self.settings.url {
+                    return Err(ConnectorError::NotFound);
+                }
+                self.tell(c, &region, &path, &body).await
+            }
+            other => other,
+        }
+    }
+
+    /// One call that tells an external issue, at `base`.
+    async fn tell(&self, c: &ConnectionRef, base: &str, path: &str, body: &Value) -> Result<()> {
+        self.as_installation(c, || self.at(base, Method::POST, path).json(body))
             .await
             .map(|_| ())
     }
