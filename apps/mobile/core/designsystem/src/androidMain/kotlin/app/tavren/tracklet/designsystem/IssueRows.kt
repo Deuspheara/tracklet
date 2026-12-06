@@ -13,16 +13,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.model.Priority
@@ -112,6 +118,9 @@ fun IssueRow(
     marks: RowMarks = RowMarks(),
     pointer: RowPointer? = null
 ) {
+    if (LocalLook.current == Look.Material) {
+        return DenseIssueRow(row, showAssignee, onClick, onActions, marks, pointer)
+    }
     val line = with(LocalDensity.current) { Tracklet.type.body.lineHeight.toDp() }
     val interactions = remember { MutableInteractionSource() }
     Row(
@@ -154,6 +163,74 @@ fun IssueRow(
         }
     }
 }
+
+/** A dense row's corners, as the large-screen design rounds them. */
+private val DenseShape = RoundedCornerShape(8.dp)
+
+/**
+ * The issue row of an Android tablet (style v2, `prototypes/large-screens/index.html`): one line
+ * of 44 with priority, identifier, status, title and who has it, inset and rounded so that its
+ * marks read as a pill.
+ */
+@Composable
+private fun DenseIssueRow(
+    row: IssueRowState,
+    showAssignee: Boolean,
+    onClick: () -> Unit,
+    onActions: (() -> Unit)?,
+    marks: RowMarks,
+    pointer: RowPointer?
+) {
+    val interactions = remember { MutableInteractionSource() }
+    val colors = Tracklet.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = DenseInset)
+            .clip(DenseShape)
+            .rowMarks(marks, interactions, DenseShape)
+            .rowPointer(pointer)
+            .combinedClickable(
+                interactionSource = interactions,
+                indication = LocalIndication.current,
+                onClick = onClick,
+                onLongClick = onActions,
+                onLongClickLabel = onActions?.let { "Issue actions" }
+            )
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        PriorityGlyph(row.priority)
+        if (row.waiting) {
+            Box(Modifier.width(52.dp)) { WaitingMark() }
+        } else {
+            Text(
+                row.identifier,
+                style = Tracklet.type.caption.copy(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+                color = colors.textQuaternary,
+                maxLines = 1,
+                modifier = Modifier.width(52.dp)
+            )
+        }
+        StatusGlyph(row.status, row.statusName, size = 16.dp)
+        Text(
+            row.title,
+            style = Tracklet.type.secondary,
+            color = colors.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (showAssignee) {
+            row.assignee?.let { Avatar(it, size = 20.dp) }
+        }
+    }
+}
+
+/** How far a dense row stands in from the list's sides. */
+val DenseInset = 6.dp
 
 /** Says that something is still to be sent. */
 @Composable
