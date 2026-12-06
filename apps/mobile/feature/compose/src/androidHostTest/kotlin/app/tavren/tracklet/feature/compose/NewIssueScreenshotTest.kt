@@ -52,4 +52,17 @@ class NewIssueScreenshotTest : ScreenshotSuite() {
             TrackletTheme(dark = false) { NewIssueContent(written, {}, {}, underStatusBar = true) }
         }
     }
+
+    // TRK-257: the Drafts page of a wide window.
+    @Test
+    fun draftsPage() = screenshot("drafts-1000", width = 1000, height = 320) {
+        TrackletTheme { DraftsContent(DraftsState(written.toKept(), loading = false), {}, {}) }
+    }
+
+    @Test
+    fun draftsEmpty() = screenshot("drafts-empty-1000", width = 1000, height = 320) {
+        TrackletTheme { DraftsContent(DraftsState(null, loading = false), {}, {}) }
+    }
+
+    private fun NewIssueState.toKept() = KeptDraft(issue = issue, description = description)
 }

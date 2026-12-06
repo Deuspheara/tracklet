@@ -26,6 +26,7 @@ import app.tavren.tracklet.model.PushPrefs
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Span
 import app.tavren.tracklet.model.StateKind
+import app.tavren.tracklet.model.TriageVerdict
 import app.tavren.tracklet.model.ViewDraft
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -101,13 +102,20 @@ private object Description {
     private fun component(name: String) =
         document.getValue("components").jsonObject.getValue("schemas").jsonObject.getValue(name).jsonObject
 
-    private fun merged(parts: List<JsonObject>) = JsonObject(
-        mapOf(
-            "type" to JsonPrimitive("object"),
-            "properties" to JsonObject(parts.flatMap { it.properties().entries }.associate { it.toPair() }),
-            "required" to JsonArray(parts.flatMap { it.required() }.map { JsonPrimitive(it) })
+    /** A part that is one of several shapes (`oneOf`) adds all their properties, none of them required. */
+    private fun merged(parts: List<JsonObject>): JsonObject {
+        val plain = parts.filter { "oneOf" !in it }
+        val either = parts.filter { "oneOf" in it }
+            .flatMap { part -> part.getValue("oneOf").jsonArray.map { resolve(it.jsonObject).first } }
+        return JsonObject(
+            mapOf(
+                "type" to JsonPrimitive("object"),
+                "properties" to
+                    JsonObject((plain + either).flatMap { it.properties().entries }.associate { it.toPair() }),
+                "required" to JsonArray(plain.flatMap { it.required() }.map { JsonPrimitive(it) })
+            )
         )
-    )
+    }
 
     /** `["string", "null"]` read as a string that may be null. */
     private fun withoutNull(schema: JsonObject): Pair<JsonObject, Boolean> {
@@ -406,6 +414,9 @@ private val calls = listOf(
     Call("agentChats") { agentChats("w") },
     Call("agentChat") { agentChat("w", "c") },
     Call("askAgent") { askAgent("w", "p", null, "k") },
+    Call("triageQueue") { triageQueue("w", "t", true) },
+    Call("decideTriage") { decideTriage("w", "i", TriageVerdict.Snooze(3), "k") },
+    Call("teamArchive") { teamArchive("w", "t") },
     Call("stopAgent") { stopAgent("w", "r", "k") },
     Call("decideAgentApproval") { decideAgentApproval("w", "a", true, 3, "k") },
     Call("undoAgentCall") { undoAgentCall("w", "c", "k") },
