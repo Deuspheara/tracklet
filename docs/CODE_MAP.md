@@ -1002,7 +1002,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/IssuePage.swift` (470) - The page of the issue `name`, an id or an identifier.
 - `iosApp/Tracklet/Screens/IssueSections.swift` (178) - The cards of an issue's page: sub-issues, relations, files and links.
 - `iosApp/Tracklet/Screens/IssueVersions.swift` (54) - What one version of an issue's description changed, line by line, as the server drew it.
-- `iosApp/Tracklet/Screens/ListSheets.swift` (290) - The sheets of a list: display options, filter and the choices of a property.
+- `iosApp/Tracklet/Screens/ListSheets.swift` (293) - The sheets of a list: display options, filter and the choices of a property.
 - `iosApp/Tracklet/Screens/NewIssue.swift` (228) - The new issue sheet: close, team and create over a title and a description.
 - `iosApp/Tracklet/Screens/Project.swift` (224) - A project: how it stands, what was written about it, and its issues.
 - `iosApp/Tracklet/Screens/Search.swift` (100) - Issues by their identifier or their words; projects, views and teams by their names.
