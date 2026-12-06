@@ -19,6 +19,7 @@ import app.tavren.tracklet.model.IssueFilter
 import app.tavren.tracklet.model.IssueGroup
 import app.tavren.tracklet.model.IssueQuery
 import app.tavren.tracklet.model.ListChoice
+import app.tavren.tracklet.model.ListLayout
 import app.tavren.tracklet.model.ListView
 import app.tavren.tracklet.model.MyIssuesFilter
 import app.tavren.tracklet.model.Priority
@@ -27,6 +28,7 @@ import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.model.ViewDraft
 import app.tavren.tracklet.model.ViewScope
+import app.tavren.tracklet.model.served
 import app.tavren.tracklet.presentation.IssueProperty
 import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.menu.IssueAction
@@ -377,5 +379,40 @@ class IssueListViewModelTest {
         assertFalse(IssueAction.Recurring in actions || IssueAction.Export in actions)
         assertEquals("ENG-1", model.clipboard(IssueAction.CopyId, "1"))
         assertEquals("https://server.test/app/demo/issue/ENG-1", model.clipboard(IssueAction.CopyUrl, "1"))
+    }
+
+    @Test
+    fun shiftVSwitchesToABoardWhoseArrowsGoAcrossItsColumns() = test { model ->
+        three(model)
+        assertEquals(ListLayout.List, model.state.value.choice.view.layout)
+
+        assertEquals(ListKey.Done, model.key(Command.ToggleListBoard))
+        assertEquals(ListLayout.Board, model.state.value.choice.view.layout)
+
+        // Columns: In Progress holds 1; Todo holds 2 and 3.
+        model.key(Command.SelectNext)
+        assertEquals("1", model.state.value.cursor)
+        model.key(Command.ColumnRight)
+        assertEquals("2", model.state.value.cursor)
+        model.key(Command.SelectNext)
+        assertEquals("3", model.state.value.cursor)
+        // Down stops at the foot of the column, where a list would go on to the next.
+        model.key(Command.SelectNext)
+        assertEquals("3", model.state.value.cursor)
+        model.key(Command.ColumnLeft)
+        assertEquals("1", model.state.value.cursor)
+
+        model.key(Command.ToggleListBoard)
+        assertEquals(ListLayout.List, model.state.value.choice.view.layout)
+    }
+
+    @Test
+    fun theLayoutOfAWindowIsNotAskedOfTheServer() = test { model ->
+        three(model)
+        model.key(Command.ToggleListBoard)
+
+        // The same question as before: only a window's drawing of the answer changed.
+        assertEquals(listOf("1", "2", "3"), model.state.value.order)
+        assertEquals(ListView(), model.state.value.choice.view.served())
     }
 }

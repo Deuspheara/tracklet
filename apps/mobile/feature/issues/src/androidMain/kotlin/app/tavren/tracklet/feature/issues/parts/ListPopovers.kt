@@ -48,11 +48,13 @@ import app.tavren.tracklet.model.Completed
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Grouping
 import app.tavren.tracklet.model.IssueFilter
+import app.tavren.tracklet.model.ListLayout
 import app.tavren.tracklet.model.ListView
 import app.tavren.tracklet.model.Ordering
 import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.presentation.label
+import app.tavren.tracklet.presentation.makesLanes
 
 /** What a list's popovers may offer of keeping it as a view. */
 internal enum class ViewKeeping { None, Save, Edit }
@@ -105,12 +107,33 @@ internal fun DisplayMenu(
     val parts = buildList {
         add(
             MenuPart.Line(
+                "Layout",
+                leading = { Glyph(TrackletIcons.Projects) },
+                detail = view.layout.name,
+                sub = choices(ListLayout.entries, view.layout, { it.name }) { onChange(view.copy(layout = it)) }
+            )
+        )
+        add(
+            MenuPart.Line(
                 "Group by",
                 leading = { Glyph(TrackletIcons.Views) },
                 detail = view.grouping.label(),
                 sub = choices(Grouping.entries, view.grouping, { it.label() }) { onChange(view.copy(grouping = it)) }
             )
         )
+        if (view.layout == ListLayout.Board) {
+            val lanes = listOf(Grouping.None) + Grouping.entries.filter { it.makesLanes }
+            add(
+                MenuPart.Line(
+                    "Lanes",
+                    leading = { Glyph(TrackletIcons.Views) },
+                    detail = if (view.lanes == Grouping.None) "None" else view.lanes.name,
+                    sub = choices(lanes, view.lanes, { if (it == Grouping.None) "None" else it.name }) {
+                        onChange(view.copy(lanes = it))
+                    }
+                )
+            )
+        }
         add(
             MenuPart.Line(
                 "Order by",
@@ -134,9 +157,15 @@ internal fun DisplayMenu(
                 checkbox = view.subIssues
             )
         )
-        if (view != ListView()) {
+        if (view.copy(layout = ListLayout.List) != ListView()) {
             add(MenuPart.Separator)
-            add(MenuPart.Line("Reset display", { onChange(ListView()) }, { Glyph(TrackletIcons.Close) }))
+            add(
+                MenuPart.Line(
+                    "Reset display",
+                    { onChange(ListView(layout = view.layout)) },
+                    { Glyph(TrackletIcons.Close) }
+                )
+            )
         }
         addAll(keeping(keeping) { onKeep() })
     }
