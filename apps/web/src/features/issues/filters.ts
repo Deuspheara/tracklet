@@ -10,6 +10,8 @@ export const listSearch = z.object({
     .transform((raw) => parseFilter(raw))
     .optional(),
   display: displaySchema.optional().catch(undefined),
+  /** The issue open beside the list, on a tablet. */
+  issue: z.string().optional().catch(undefined),
 });
 
 export type ListSearch = z.input<typeof listSearch>;

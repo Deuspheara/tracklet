@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { listSearch } from "@/features/issues/filters";
+import { SplitView } from "@/features/issues/split-view";
 import { ViewPage } from "@/features/views/view-page";
 
 export const Route = createFileRoute("/$slug/view/$id")({
@@ -8,5 +9,9 @@ export const Route = createFileRoute("/$slug/view/$id")({
 });
 
 function View() {
-  return <ViewPage viewId={Route.useParams().id} />;
+  return (
+    <SplitView>
+      <ViewPage viewId={Route.useParams().id} />
+    </SplitView>
+  );
 }

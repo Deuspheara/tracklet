@@ -5,6 +5,7 @@ import { configureApi } from "@/api/client";
 import { App } from "@/app/app";
 import { parseEmailLink, takeEmailLink } from "@/features/auth/email-link";
 import { startErrorReporting } from "@/features/error-reporting/report";
+import { startForm } from "@/features/shell/use-form";
 import { startTheme } from "@/features/theme/theme";
 import { fullPath } from "@/lib/paths";
 import "@/styles/index.css";
@@ -16,6 +17,7 @@ configureApi();
 // After the sign-in link is taken out of the address; it never waits for the first screen.
 void startErrorReporting();
 startTheme();
+startForm();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html has no #root");
