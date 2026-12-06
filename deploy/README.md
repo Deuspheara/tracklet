@@ -483,6 +483,41 @@ the answer a day per workspace; thumbnails come through the server, so people's 
 provider. The provider learns that the link was opened on this server. Set `LINK_PREVIEWS=0` to
 turn previews off.
 
+## Issues from email
+Each team can have an address: a mail to it from one of the team's members becomes an issue,
+written as that person. A reply to a notification mail about one issue becomes a comment. Off
+unless the three settings below are set.
+
+1. Choose a subdomain for these addresses only, such as `in.tracklet.example`, so mail for your
+   main domain is not touched. Point its MX record at a mail provider that can hand each raw mail
+   to a web address: Cloudflare Email Routing with an Email Worker
+   (`inbound-mail/worker.js`, an example not run yet), or another that signs the same way.
+2. Set `INBOUND_DOMAIN` to that subdomain and `INBOUND_MAIL_SECRET` to a random value of at least
+   32 characters, the same in the provider. The provider posts each mail to
+   `/webhooks/inbound-mail` with `x-tracklet-timestamp` (Unix seconds), `x-tracklet-recipient`
+   (the envelope recipient) and `x-tracklet-signature`, the hex HMAC-SHA256 of
+   `{timestamp}.{recipient}.{raw mail}`.
+3. Set `INBOUND_MAIL_AUTHSERV` to the name the provider's receiving server writes first in the
+   `Authentication-Results` header it adds (read it in one mail received there; Cloudflare's
+   documentation gives `mx.cloudflare.net`). A mail is taken only when that topmost header says
+   DMARC passed naming the `From:` domain (`header.from=`), or DKIM passed for that domain
+   (`header.d=`): the `From:` line alone proves nothing, and a mail with two `From:` lines is
+   refused.
+4. `./ctl.sh upgrade`. A workspace admin then gives a team its address with
+   `POST /workspaces/{ws}/teams/{team}/inbound-address` (screens come later); a new one stops the
+   old, `DELETE` removes it.
+5. Before telling anyone the address, check from outside with two mails to it:
+   - a genuine one from a member: it must become an issue. If it is refused as
+     `not_authenticated`, the provider's verdict does not name the domain; leave the feature off.
+   - one carrying a forged `Authentication-Results: <INBOUND_MAIL_AUTHSERV>; dmarc=pass
+     header.from=<a member's domain>` line, sent from an address that is not that member's (a
+     member's address in `From:`, from another mail account). It must be refused. If it becomes an
+     issue, the provider does not put its own header first: remove the settings at once.
+
+Nothing is ever answered to a sender: a refused mail (not a member, not vouched for, sent by a
+program, too many) is only counted for the team's admins, 30 days. Neither the mail nor its sender
+is kept. Attachments are not imported (the issue says how many there were).
+
 ## The browser app
 
 Set `WEB_DIR=/home/<you>/tracklet-web` in `deploy/.env` (a directory outside the checkout), then
