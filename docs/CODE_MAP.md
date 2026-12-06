@@ -717,7 +717,7 @@ Kotlin paths are shortened: `module · source set · file`.
 
 - `androidApp · main · KeystoreVault.kt` (72) - [Vault] in private preferences, each value encrypted under a key that never leaves the Android
 - `androidApp · main · MainActivity.kt` (111) - The system's bars take the app's look, which may not be the system's.
-- `androidApp · main · MainShell.kt` (357) - Android's frame around the tabs: on a phone a floating bar drawn solid (places and switcher in a
+- `androidApp · main · MainShell.kt` (358) - Android's frame around the tabs: on a phone a floating bar drawn solid (places and switcher in a
 - `androidApp · main · MessagingService.kt` (12) - Firebase shows a notification by itself while the app is away. In front, the app follows the
 - `androidApp · main · Push.kt` (93) - Android's part of push: Firebase, set up from the build's settings, the permission, the token and
 - `androidApp · main · ShareIntent.kt` (76) - Reading what another app shared with this one.
@@ -728,12 +728,13 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · ChangeSender.kt` (187) - Tells the server one change, and keeps what it answers.
 - `core:data · commonMain · CrashSwitch.kt` (28) - "Send crash reports": on until the person turns it off. It belongs to the phone, like
 - `core:data · commonMain · CyclesRepository.kt` (39) - Cycles, which the server counts and changes in several rows at once: they need it now.
-- `core:data · commonMain · DataModule.kt` (44) - The repositories, with what they are made of: the app includes this and gives a `Vault`.
+- `core:data · commonMain · DataModule.kt` (45) - The repositories, with what they are made of: the app includes this and gives a `Vault`.
 - `core:data · commonMain · DirectoryRepository.kt` (25) - The names of the workspace: teams, statuses, people, labels and plans.
 - `core:data · commonMain · Drafts.kt` (51) - Words being written, kept on the phone until they are sent, each under a name.
 - `core:data · commonMain · Fetches.kt` (117) - Asks the server for what is shown, once: while a request for a thing runs, whoever else wants it
 - `core:data · commonMain · InboxOverlay.kt` (66) - The inbox as the phone shows it: the server's answer with what waits to be sent laid over it.
 - `core:data · commonMain · InboxRepository.kt` (81) - The person's notifications. What is done to them waits for the server when it is away.
+- `core:data · commonMain · InitiativesRepository.kt` (52) - Initiatives, asked of the server when they are shown and changed there at once.
 - `core:data · commonMain · InsightsRepository.kt` (28) - Figures about a list's issues. The server makes them from all the issues, not from the pages kept here.
 - `core:data · commonMain · IssueActions.kt` (114) - What is done to an issue as a whole. The changes are kept at once and sent when they can be;
 - `core:data · commonMain · IssueRepository.kt` (213) - Issues of the current workspace. The flows give what the phone keeps, with unsent changes
@@ -809,6 +810,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Directory.kt` (93) - What every screen needs to name things: teams and their statuses, people, labels and plans.
 - `core:model · commonMain · Failure.kt` (27) - Why a request did not succeed, in terms a screen can act on.
 - `core:model · commonMain · Inbox.kt` (40) - Why someone was told.
+- `core:model · commonMain · Initiative.kt` (29) - How an initiative stands. The order is the server's numbering.
 - `core:model · commonMain · Insights.kt` (52) - What the figures count of the issues.
 - `core:model · commonMain · Issue.kt` (131) - The order is the server's numbering.
 - `core:model · commonMain · IssueDetail.kt` (132) - Everything an issue's page shows.
@@ -825,10 +827,10 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · TextEditing.kt` (269) - Editing rich text as plain text without losing what plain text cannot say.
 - `core:model · commonMain · Vault.kt` (12) - Where the platform keeps small secrets for the app: the iOS Keychain, or preferences encrypted
 - `core:network · androidMain · Platform.android.kt` (10)
-- `core:network · commonMain · KtorTrackletApi.kt` (817) - Marks requests as the app's own; the server refuses writes without it.
+- `core:network · commonMain · KtorTrackletApi.kt` (859) - Marks requests as the app's own; the server refuses writes without it.
 - `core:network · commonMain · NetworkModule.kt` (7)
 - `core:network · commonMain · Platform.kt` (10) - This phone's system as the server names it.
-- `core:network · commonMain · TrackletApi.kt` (298) - The server's web API as the app uses it. Failures are `TrackletException`.
+- `core:network · commonMain · TrackletApi.kt` (318) - The server's web API as the app uses it. Failures are `TrackletException`.
 - `core:network · commonMain · Wire.kt` (154) - The JSON of `/api/web` (`apps/web/openapi.json`) and its translation to the app's types.
 - `core:network · commonMain · WireAccount.kt` (79) - Deleting one's own account as `/api/web/account/deletion` writes it.
 - `core:network · commonMain · WireActions.kt` (154) - What is done to an issue as a whole, and what a text shows that is not in it.
@@ -836,6 +838,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:network · commonMain · WireCycles.kt` (46) - Cycles as `/api/web` writes them.
 - `core:network · commonMain · WireEvents.kt` (77) - The event stream of `/api/web`: Server-Sent Events and what they carry.
 - `core:network · commonMain · WireInbox.kt` (48) - The inbox as `/api/web` writes it.
+- `core:network · commonMain · WireInitiatives.kt` (60) - Initiatives as `/api/web/records` writes them.
 - `core:network · commonMain · WireIssues.kt` (441) - Issues, their pages and their text as `/api/web` writes them.
 - `core:network · commonMain · WirePush.kt` (44) - Push registration and preferences as `/api/web` writes them.
 - `core:network · commonMain · WireShortcuts.kt` (37) - What a person keeps at hand, as the server's `favorite` rows.
@@ -846,6 +849,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · Dates.kt` (96) - Times as the other Tracklet apps show them. The server sends whole days and milliseconds.
 - `core:presentation · commonMain · Estimates.kt` (14) - A team's estimate scale: which values are offered and how they read, as the other apps.
 - `core:presentation · commonMain · Failures.kt` (14) - A failure as a sentence for the person using the app.
+- `core:presentation · commonMain · InitiativeFigures.kt` (38) - The initiatives of one status.
 - `core:presentation · commonMain · InsightFigures.kt` (46) - A figure as the panel writes it: whole where it is whole, one decimal otherwise, with its unit.
 - `core:presentation · commonMain · IssueProperty.kt` (19) - A property of an issue that is chosen from a list.
 - `core:presentation · commonMain · IssueSections.kt` (121) - Issues under their headings, as every list of the apps shows them.
@@ -857,7 +861,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
 - `core:presentation · commonMain · KeySequencer.kt` (56) - Keys as they are pressed, turned into commands, sequences such as `g i` included.
 - `core:presentation · commonMain · Keys.kt` (91) - Keys as the desktop app's keymap writes them (`crates/desktop/keymap.default.json`): `cmd-k`,
-- `core:presentation · commonMain · Shortcuts.kt` (182) - The commands both apps can run from the keyboard, with the desktop app's keys. The registry is a
+- `core:presentation · commonMain · Shortcuts.kt` (184) - The commands both apps can run from the keyboard, with the desktop app's keys. The registry is a
 - `core:presentation · commonMain · PaneLayout.kt` (92) - How a window of a given width is laid out, the same on Android and the iPad (plan of TRK-214,
 - `core:presentation · commonMain · Panes.kt` (48) - What is open over a place of a wide window, and in which pane: a list of issues on the left,
 - `core:presentation · commonMain · IssueMenu.kt` (146) - The menu of one or more issues, the desktop app's (`crates/desktop/src/screens/menus/items.rs`):
@@ -887,6 +891,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:inbox · commonMain · InboxViewModel.kt` (234) - One notification, with who it came from.
 - `feature:issues · androidMain · Cycles.kt` (456) - Cycles on a wide window: the list of them, and a page with the scope chart, stats and issues.
 - `feature:issues · androidMain · DescriptionEditor.kt` (144) - The editor of an issue's description, over its page.
+- `feature:issues · androidMain · Initiatives.kt` (445) - Initiatives on a wide window: the list by status, and a page with projects, sub-initiatives and updates.
 - `feature:issues · androidMain · Board.kt` (549) - A wide window's way of seeing a list: its headings as the columns of a board, the cards in them.
 - `feature:issues · androidMain · BulkBar.kt` (72) - The bar over a list while issues are selected, as the desktop's floating bulk bar
 - `feature:issues · androidMain · Insights.kt` (311) - The figures about a list's issues, in a panel beside it where the window is wide.
@@ -906,9 +911,10 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · ViewCard.kt` (138) - Keeping a list as a view, and changing one: its name and who sees it.
 - `feature:issues · androidMain · ProjectParts.kt` (214) - A project's overview and what was written about it.
 - `feature:issues · androidMain · ProjectScreen.kt` (129) - What the project's page can ask for.
-- `feature:issues · commonMain · IssuesModule.kt` (25)
+- `feature:issues · commonMain · IssuesModule.kt` (27)
 - `feature:issues · commonMain · CyclesViewModel.kt` (184) - A cycle in the list, with the team it is of.
 - `feature:issues · commonMain · DescriptionViewModel.kt` (188) - Null while the text is being opened.
+- `feature:issues · commonMain · InitiativesViewModel.kt` (154) - Nothing has arrived yet.
 - `feature:issues · commonMain · InsightsViewModel.kt` (91) - Which analysis shows.
 - `feature:issues · commonMain · IssueListViewModel.kt` (747) - What lies over the list.
 - `feature:issues · commonMain · ListSubject.kt` (55) - What a list of issues is of.
@@ -979,15 +985,15 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/UITests/Measurements.swift` (66) - Start time, and paging through a long list. Run against an optimised build
 - `iosApp/UITests/StoreShots.swift` (158) - The raw pictures of the App Store listing (`apps/mobile/store/listing.md`, "Screenshots"):
 - `shared · androidMain · Bar.kt` (118) - The phone's way between places: a floating bar at the foot of the screen.
-- `shared · androidMain · CommandPalette.kt` (560) - The command palette of a wide window (Ctrl+K), as the desktop app's
+- `shared · androidMain · CommandPalette.kt` (562) - The command palette of a wide window (Ctrl+K), as the desktop app's
 - `shared · androidMain · Frame.kt` (324) - The frame of a wide window: a rail of places from 600 points, the desktop app's sidebar from
-- `shared · androidMain · MaterialFrame.kt` (329) - A tablet's frame in Material 3 Expressive, as the validated prototype draws it (TRK-228, style
+- `shared · androidMain · MaterialFrame.kt` (330) - A tablet's frame in Material 3 Expressive, as the validated prototype draws it (TRK-228, style
 - `shared · androidMain · Root.kt` (53) - Sign-in until someone is signed in, then the platform's shell around the tabs.
-- `shared · androidMain · Routes.kt` (142) - Where each tab is: its first screen and the pages open over it.
-- `shared · androidMain · Sidebar.kt` (364) - The desktop app's sidebar on a window 1200 points wide or more (`shell/sidebar.rs`): the
+- `shared · androidMain · Routes.kt` (143) - Where each tab is: its first screen and the pages open over it.
+- `shared · androidMain · Sidebar.kt` (365) - The desktop app's sidebar on a window 1200 points wide or more (`shell/sidebar.rs`): the
 - `shared · androidMain · Surroundings.kt` (33) - What every screen of the app needs around it: where the pictures and drawings of texts come from.
-- `shared · androidMain · Switcher.kt` (143) - The glyph of a tab, for a bar the platform draws with these.
-- `shared · androidMain · Tabs.kt` (267) - The screens of a tab's stack, each keeping its state while it is not shown.
+- `shared · androidMain · Switcher.kt` (145) - The glyph of a tab, for a bar the platform draws with these.
+- `shared · androidMain · Tabs.kt` (270) - The screens of a tab's stack, each keeping its state while it is not shown.
 - `shared · androidMain · Theme.kt` (26) - Whether the app is drawn dark: as chosen, or as the system is.
 - `shared · androidMain · Upkeep.kt` (98) - How many notifications are unread, for the badge of the inbox.
 - `shared · androidMain · AndroidReporter.kt` (76) - Crash reports on Android: Sentry's Android SDK, set up to send errors and nothing else.
