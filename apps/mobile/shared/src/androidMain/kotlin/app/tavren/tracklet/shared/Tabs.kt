@@ -156,6 +156,7 @@ private fun FirstScreen(tab: AppTab, opener: Opener, onCompose: () -> Unit) {
         AppTab.Initiatives -> InitiativesScreen()
 
         AppTab.Dashboards -> DashboardsScreen()
+
         AppTab.Timeline -> TimelineScreen(onOpen = opener::page)
     }
 }

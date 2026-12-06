@@ -110,6 +110,7 @@ fun Sidebar(facts: SidebarFacts, here: Here, actions: FrameActions) {
                 PlaceRow(AppTab.Views, here, actions)
                 PlaceRow(AppTab.Cycles, here, actions)
                 PlaceRow(AppTab.Initiatives, here, actions)
+                PlaceRow(AppTab.Dashboards, here, actions)
                 PlaceRow(AppTab.Timeline, here, actions)
             }
             if (facts.favorites.isNotEmpty()) {
