@@ -70,10 +70,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.data.BrowseRepository
 import app.tavren.tracklet.data.DirectoryRepository
 import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.LocalMenuAnchor
 import app.tavren.tracklet.designsystem.Look
+import app.tavren.tracklet.designsystem.MenuAnchor
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.colorOf
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.designsystem.menuAnchoring
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.Team
@@ -179,8 +182,11 @@ fun WideFrame(
 ) {
     val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     val material = look == Look.Material
-    Box(Modifier.fillMaxSize().background(Tracklet.colors.window).windowInsetsPadding(insets)) {
-        CompositionLocalProvider(LocalLook provides look) {
+    val anchor = remember { MenuAnchor() }
+    Box(
+        Modifier.fillMaxSize().menuAnchoring(anchor).background(Tracklet.colors.window).windowInsetsPadding(insets)
+    ) {
+        CompositionLocalProvider(LocalLook provides look, LocalMenuAnchor provides anchor) {
             NavigationSuiteScaffoldLayout(
                 navigationSuite = side,
                 navigationSuiteType = if (navigation == Navigation.Sidebar) {

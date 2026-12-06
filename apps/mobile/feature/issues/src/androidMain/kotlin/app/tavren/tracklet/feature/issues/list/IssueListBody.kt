@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import app.tavren.tracklet.designsystem.InputModality
 import app.tavren.tracklet.designsystem.Loading
 import app.tavren.tracklet.designsystem.LocalInputModality
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PropertyPicker
 import app.tavren.tracklet.designsystem.Refreshable
@@ -42,6 +44,8 @@ import app.tavren.tracklet.designsystem.rememberShortcutsHelper
 import app.tavren.tracklet.feature.issues.parts.ActionsCard
 import app.tavren.tracklet.feature.issues.parts.DisplayCard
 import app.tavren.tracklet.feature.issues.parts.FilterCard
+import app.tavren.tracklet.feature.issues.parts.RowContextMenu
+import app.tavren.tracklet.feature.issues.parts.RowMenuActions
 import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.IssueFilter
 import app.tavren.tracklet.model.ListChoice
@@ -49,6 +53,7 @@ import app.tavren.tracklet.model.MyIssuesFilter
 import app.tavren.tracklet.presentation.IssueProperty
 import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.commands.Scope
+import app.tavren.tracklet.presentation.menu.IssueAction
 import app.tavren.tracklet.presentation.message
 
 /** How many rows from the end the next page is asked for. */
@@ -75,7 +80,11 @@ internal data class IssueListActions(
     val menu: (id: String) -> Unit = {},
     /** One property of every selected issue, from the bulk bar. */
     val pick: (IssueProperty) -> Unit = {},
-    val clearSelection: () -> Unit = {}
+    val clearSelection: () -> Unit = {},
+    /** An entry of a row's menu. */
+    val perform: (IssueAction, String) -> Unit = { _, _ -> },
+    /** The words Copy puts on the clipboard. */
+    val clipboard: (IssueAction, String) -> String? = { _, _ -> null }
 )
 
 internal fun IssueListViewModel.actions(open: (id: String) -> Unit, compose: () -> Unit) = IssueListActions(
@@ -94,7 +103,9 @@ internal fun IssueListViewModel.actions(open: (id: String) -> Unit, compose: () 
     point = ::point,
     menu = ::menu,
     pick = ::pickForSelection,
-    clearSelection = ::clearSelection
+    clearSelection = ::clearSelection,
+    perform = ::perform,
+    clipboard = ::clipboard
 )
 
 /** The commands a list answers from a keyboard. */
@@ -185,15 +196,27 @@ internal fun IssueListOverlay(state: IssueListState, actions: IssueListActions) 
 
         is ListOverlay.Actions -> state.acting?.let { issue ->
             val many = over.targets.size
-            ActionsCard(
-                if (many > 1) "$many issues" else issue.identifier.ifEmpty { issue.title },
-                onOpen = {
-                    actions.close()
-                    actions.open(issue.id)
-                },
-                onChange = { actions.show(ListOverlay.Property(issue.id, it, over.targets)) },
-                onClose = actions.close
-            )
+            val title = if (many > 1) "$many issues" else issue.identifier.ifEmpty { issue.title }
+            if (LocalLook.current == Look.Phone) {
+                ActionsCard(
+                    title,
+                    onOpen = {
+                        actions.close()
+                        actions.open(issue.id)
+                    },
+                    onChange = { actions.show(ListOverlay.Property(issue.id, it, over.targets)) },
+                    onClose = actions.close
+                )
+            } else {
+                RowContextMenu(
+                    title,
+                    over.issueId,
+                    issue,
+                    state,
+                    state.directory,
+                    RowMenuActions(actions.close, actions.open, actions.edit, actions.perform, actions.clipboard)
+                )
+            }
         }
 
         is ListOverlay.Property -> {
