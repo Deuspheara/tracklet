@@ -154,7 +154,7 @@ fn sentry_io_links_use_the_organisations_own_address() {
 }
 
 #[tokio::test]
-async fn an_alert_is_kept_and_its_issue_told_in_the_organisations_region() {
+async fn an_alert_is_kept_and_its_issue_told_at_sentrys_own_address() {
     let fake = FakeSentry::start().await.unwrap();
     let vault = Arc::new(MemoryVault::default());
     let sentry = Sentry::new(fake.settings(), vault.clone()).unwrap();
@@ -179,7 +179,7 @@ async fn an_alert_is_kept_and_its_issue_told_in_the_organisations_region() {
         local_id: None,
     };
     assert_eq!(sentry.meaning(&metric), Meaning::Ignore);
-    // The Tracklet issue made from it is told to Sentry, in the organisation's region.
+    // The Tracklet issue made from it is told to Sentry, at Sentry's own address (documented).
     fake.put_issue("7", "api", "Boom", "unresolved");
     let url = "https://tracklet.example.test/app/acme/issue/ENG-3";
     sentry
@@ -197,11 +197,40 @@ async fn an_alert_is_kept_and_its_issue_told_in_the_organisations_region() {
             "3".into()
         )]
     );
-    assert!(fake.calls().contains(&"POST de external issue".to_string()));
+    assert!(
+        fake.calls()
+            .contains(&"POST sentry external issue".to_string())
+    );
+    assert!(!fake.calls().contains(&"POST de external issue".to_string()));
     assert!(
         sentry
             .link_external(&c, "x7", url, "ENG", "3")
             .await
             .is_err()
     );
+}
+
+/// TRK-261: where Sentry's own address does not know the call, the organisation's region is asked.
+#[tokio::test]
+async fn an_issue_is_told_in_the_region_when_sentrys_own_address_does_not_know_the_call() {
+    let fake = FakeSentry::start().await.unwrap();
+    let vault = Arc::new(MemoryVault::default());
+    let sentry = Sentry::new(fake.settings(), vault.clone()).unwrap();
+    let c = connect(&fake, &sentry, &vault, "acme", "de").await.unwrap();
+    fake.put_issue("7", "api", "Boom", "unresolved");
+    fake.external_in_region_only(true);
+    let url = "https://tracklet.example.test/app/acme/issue/ENG-3";
+    sentry
+        .link_external(&c, "7", url, "ENG", "3")
+        .await
+        .unwrap();
+    assert_eq!(fake.external_issues().len(), 1);
+    let calls = fake.calls();
+    assert!(calls.contains(&"POST sentry external issue".to_string()));
+    assert!(calls.contains(&"POST de external issue".to_string()));
+    // An issue Sentry does not know stays not found, after both.
+    assert!(matches!(
+        sentry.link_external(&c, "99", url, "ENG", "4").await,
+        Err(connectors::ConnectorError::NotFound)
+    ));
 }
