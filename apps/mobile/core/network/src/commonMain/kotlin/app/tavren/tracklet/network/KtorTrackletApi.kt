@@ -2,6 +2,7 @@ package app.tavren.tracklet.network
 
 import app.tavren.tracklet.model.AppInfo
 import app.tavren.tracklet.model.CycleSummary
+import app.tavren.tracklet.model.Dashboard
 import app.tavren.tracklet.model.DeletionAnswer
 import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.Description
@@ -278,6 +279,38 @@ class KtorTrackletApi(
     override suspend fun rollOverCycle(workspace: String, cycleId: String, key: String): RolledOver = call {
         post(url("workspaces/$workspace/cycles/$cycleId/rollover")) { header(KEY_HEADER, key) }
     }.read<RolledOverAnswer>().toModel()
+    override suspend fun dashboards(workspace: String): List<Dashboard> = call {
+        get(url("workspaces/$workspace/records/dashboard"))
+    }.read<RecordsAnswer>().toDashboards()
+
+    override suspend fun createDashboard(
+        workspace: String,
+        id: String,
+        name: String,
+        creatorId: String,
+        at: Long,
+        key: String
+    ) {
+        records(
+            workspace,
+            key,
+            rowWrite("insert", "dashboard", id) {
+                put("name", name)
+                put("tiles", DEFAULT_TILES)
+                put("creator_id", creatorId)
+                put("created_at", at)
+            }
+        )
+    }
+
+    override suspend fun renameDashboard(workspace: String, id: String, name: String, key: String) {
+        records(workspace, key, rowWrite("update", "dashboard", id) { put("name", name) })
+    }
+
+    override suspend fun deleteDashboard(workspace: String, id: String, key: String) {
+        records(workspace, key, rowWrite("delete", "dashboard", id))
+    }
+
     override suspend fun initiatives(workspace: String): List<Initiative> = call {
         get(url("workspaces/$workspace/records")) { parameter("of", INITIATIVE_LISTINGS) }
     }.read<ManyRecordsAnswer>().toInitiatives()
