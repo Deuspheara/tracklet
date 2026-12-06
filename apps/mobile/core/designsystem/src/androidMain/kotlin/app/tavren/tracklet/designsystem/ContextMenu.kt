@@ -5,6 +5,7 @@
 package app.tavren.tracklet.designsystem
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.hoverable
@@ -84,6 +85,10 @@ sealed interface MenuPart {
         /** The keys that do the same, as caps: `Ctrl`, `Shift`, `C`. */
         val keys: List<String> = emptyList(),
         val danger: Boolean = false,
+        /** What the line is set to, said at its end: `Status` for Group by. */
+        val detail: String? = null,
+        /** A box before the line, ticked or not, for a line that switches something. */
+        val checkbox: Boolean? = null,
         val sub: (@Composable ColumnScope.() -> Unit)? = null
     ) : MenuPart
 }
@@ -94,7 +99,13 @@ sealed interface MenuPart {
  * is the line whose card is open at first.
  */
 @Composable
-fun ContextMenu(title: String, parts: List<MenuPart>, onClose: () -> Unit, showing: Int? = null) {
+fun ContextMenu(
+    title: String,
+    parts: List<MenuPart>,
+    onClose: () -> Unit,
+    showing: Int? = null,
+    search: PickerSearch? = null
+) {
     val style = popoverStyle(LocalLook.current)
     val anchor = LocalMenuAnchor.current
     val opened = remember { anchor.point }
@@ -138,45 +149,47 @@ fun ContextMenu(title: String, parts: List<MenuPart>, onClose: () -> Unit, showi
                 .focusGroup()
                 .heightIn(max = 560.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(Space.xs)
         ) {
-            parts.forEachIndexed { index, part ->
-                when (part) {
-                    is MenuPart.Heading -> Text(
-                        part.text,
-                        style = Tracklet.type.caption,
-                        color = Tracklet.colors.textTertiary,
-                        modifier = Modifier
-                            .height(32.dp)
-                            .padding(horizontal = Space.md)
-                            .wrapContentLine()
-                            .semantics { heading() }
-                    )
+            if (search != null) PopoverSearch(search, style)
+            Column(Modifier.padding(Space.xs)) {
+                parts.forEachIndexed { index, part ->
+                    when (part) {
+                        is MenuPart.Heading -> Text(
+                            part.text,
+                            style = Tracklet.type.caption,
+                            color = Tracklet.colors.textTertiary,
+                            modifier = Modifier
+                                .height(32.dp)
+                                .padding(horizontal = Space.md)
+                                .wrapContentLine()
+                                .semantics { heading() }
+                        )
 
-                    MenuPart.Separator -> Box(
-                        Modifier.fillMaxWidth().height(9.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(style.divider))
+                        MenuPart.Separator -> Box(
+                            Modifier.fillMaxWidth().height(9.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(style.divider))
+                        }
+
+                        is MenuPart.Line -> MenuLineRow(
+                            part,
+                            style,
+                            isOpen = open == index,
+                            onTop = { tops[index] = it },
+                            onHover = {
+                                byKey = false
+                                open = if (part.sub != null) index else null
+                            },
+                            onOpen = {
+                                if (part.sub != null) {
+                                    byKey = true
+                                    open = index
+                                }
+                            },
+                            onAct = part.onClick
+                        )
                     }
-
-                    is MenuPart.Line -> MenuLineRow(
-                        part,
-                        style,
-                        isOpen = open == index,
-                        onTop = { tops[index] = it },
-                        onHover = {
-                            byKey = false
-                            open = if (part.sub != null) index else null
-                        },
-                        onOpen = {
-                            if (part.sub != null) {
-                                byKey = true
-                                open = index
-                            }
-                        },
-                        onAct = part.onClick
-                    )
                 }
             }
         }
@@ -255,7 +268,10 @@ private fun MenuLineRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
-            if (line.leading != null) line.leading.invoke()
+            when {
+                line.checkbox != null -> CheckBox(line.checkbox)
+                line.leading != null -> line.leading.invoke()
+            }
         }
         Text(
             line.title,
@@ -265,6 +281,9 @@ private fun MenuLineRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
+        if (line.detail != null) {
+            Text(line.detail, style = Tracklet.type.caption, color = colors.textTertiary, maxLines = 1)
+        }
         if (line.keys.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { line.keys.forEach { Keycap(it) } }
         }
@@ -301,3 +320,27 @@ private fun Modifier.placedBeside(anchor: Rect, top: Float, gap: androidx.compos
         )
         layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(at) }
     }
+
+/** A box that is ticked or not. */
+@Composable
+internal fun CheckBox(ticked: Boolean) {
+    val colors = Tracklet.colors
+    val shape = RoundedCornerShape(5.dp)
+    Box(
+        Modifier
+            .size(18.dp)
+            .clip(shape)
+            .background(if (ticked) colors.accent else androidx.compose.ui.graphics.Color.Transparent)
+            .border(1.5.dp, if (ticked) colors.accent else colors.textTertiary, shape),
+        contentAlignment = Alignment.Center
+    ) {
+        if (ticked) {
+            Icon(
+                TrackletIcons.Check,
+                contentDescription = null,
+                tint = colors.accentFg,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+    }
+}

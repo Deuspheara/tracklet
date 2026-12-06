@@ -44,6 +44,7 @@ import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.model.Team
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.model.Vault
+import app.tavren.tracklet.model.ViewDraft
 import app.tavren.tracklet.model.WorkflowState
 import app.tavren.tracklet.model.WorkspaceRef
 import app.tavren.tracklet.model.applyTo
@@ -499,6 +500,14 @@ internal class FakeApi : TrackletApi {
     override suspend fun views(workspace: String): List<SavedView> {
         answer("views")
         return emptyList()
+    }
+
+    override suspend fun saveView(workspace: String, userId: String, view: ViewDraft, key: String) {
+        answer("save view ${view.name}")
+    }
+
+    override suspend fun deleteView(workspace: String, viewId: String, key: String) {
+        answer("delete view $viewId")
     }
 
     override suspend fun projectUpdates(workspace: String, projectId: String): List<ProjectUpdate> {

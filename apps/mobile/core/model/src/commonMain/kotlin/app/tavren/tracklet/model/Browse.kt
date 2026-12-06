@@ -49,6 +49,28 @@ data class SavedView(
     val layout: ListView = ListView()
 )
 
+/**
+ * A view to keep: a new one when `id` is null, else the one named, changed. `layout` is how it
+ * narrows and lays out its list; null leaves what the view has.
+ */
+data class ViewDraft(
+    val id: String?,
+    val name: String,
+    val teamId: String?,
+    val shared: Boolean,
+    val layout: Pair<IssueFilter, ListView>? = null
+)
+
+/** Who sees a view: the person who made it, a team, or everyone. */
+enum class ViewScope { Me, Team, Everyone }
+
+/** Who sees `view`. */
+fun SavedView.scope(): ViewScope = when {
+    !shared -> ViewScope.Me
+    teamId != null -> ViewScope.Team
+    else -> ViewScope.Everyone
+}
+
 @Serializable
 enum class FavoriteKind { Project, View, Team, Issue }
 

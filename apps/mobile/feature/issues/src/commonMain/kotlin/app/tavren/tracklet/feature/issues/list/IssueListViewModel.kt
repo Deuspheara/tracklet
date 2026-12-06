@@ -19,7 +19,10 @@ import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.IssueQuery
 import app.tavren.tracklet.model.ListChoice
 import app.tavren.tracklet.model.MyIssuesFilter
+import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.model.ViewDraft
+import app.tavren.tracklet.model.ViewScope
 import app.tavren.tracklet.presentation.IssueProperty
 import app.tavren.tracklet.presentation.IssueSection
 import app.tavren.tracklet.presentation.commands.Command
@@ -57,6 +60,9 @@ sealed interface ListOverlay {
 
     /** What can be done to one issue, or to all of `targets` with it. */
     data class Actions(val issueId: String, val targets: List<String> = listOf(issueId)) : ListOverlay
+
+    /** Keeping this list as a view, or changing the view it is of. */
+    data object SaveView : ListOverlay
 
     /** The choices of one property of one issue, set on all of `targets`. */
     data class Property(val issueId: String, val property: IssueProperty, val targets: List<String> = listOf(issueId)) :
@@ -115,6 +121,12 @@ data class IssueListState(
     /** The view this list is of is no longer there. */
     val missing: Boolean = false,
     val favorite: Boolean = false,
+    /** The saved view this list is of, if it is of one. */
+    val savedView: SavedView? = null,
+    /** The person made that view and may change it. */
+    val canEditView: Boolean = false,
+    /** The team this list is of, if it is a team's. */
+    val team: String? = null,
     /** The row the keyboard is on, if it has been used. */
     val cursor: String? = null,
     val selection: ListSelection = ListSelection()
@@ -145,6 +157,8 @@ class ListSources(
     val announcements: Announcements
 )
 
+// One list screen's every action: they share its state, so they are one class.
+@Suppress("TooManyFunctions")
 class IssueListViewModel(private val subject: ListSubject, private val from: ListSources) : ViewModel() {
     private val me = (from.session.state.value as? SessionState.SignedIn)?.account?.id.orEmpty()
     private val which = MutableStateFlow(MyIssuesFilter.Assigned)
@@ -238,8 +252,19 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
         }
     }
 
-    val state = combine(shownList, missing, kept) { list, gone, favorite ->
-        list.copy(missing = gone, loading = list.loading && !gone, favorite = favorite)
+    private val view: Flow<SavedView?> = from.browse.views.map { views ->
+        (subject as? ListSubject.View)?.let { own -> views?.firstOrNull { it.id == own.id } }
+    }
+
+    val state = combine(shownList, missing, kept, view) { list, gone, favorite, saved ->
+        list.copy(
+            missing = gone,
+            loading = list.loading && !gone,
+            favorite = favorite,
+            savedView = saved,
+            canEditView = saved != null && saved.ownerId == me,
+            team = (subject as? ListSubject.Team)?.id
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), IssueListState())
 
     init {
@@ -297,6 +322,37 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
 
     fun close() {
         overlay.value = null
+    }
+
+    /**
+     * Keep this list as a view of `scope`, or, on a view's own list, change its name and scope. The
+     * views are read again, and what happened is said over the screen.
+     */
+    fun saveView(name: String, scope: ViewScope) {
+        val shown = state.value
+        val own = shown.savedView
+        val draft = ViewDraft(
+            id = own?.id,
+            name = name.trim(),
+            teamId = if (scope == ViewScope.Team) shown.team ?: own?.teamId else null,
+            shared = scope != ViewScope.Me,
+            layout = if (own == null) shown.choice.filter to shown.choice.view else null
+        )
+        overlay.value = null
+        viewModelScope.launch {
+            val failure = attempt { from.browse.saveView(draft) }
+            from.announcements.say(Announcement(if (failure == null) "View saved" else "The view was not saved"))
+        }
+    }
+
+    /** Let the view this list is of go. */
+    fun deleteView() {
+        val own = state.value.savedView ?: return
+        overlay.value = null
+        viewModelScope.launch {
+            val failure = attempt { from.browse.deleteView(own.id) }
+            from.announcements.say(Announcement(if (failure == null) "View deleted" else "The view was not deleted"))
+        }
     }
 
     /** See this list another way, which is remembered. */

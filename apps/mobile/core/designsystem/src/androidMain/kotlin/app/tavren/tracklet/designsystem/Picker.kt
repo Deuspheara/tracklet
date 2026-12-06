@@ -177,7 +177,9 @@ fun PickerRow(
     selected: Boolean,
     onClick: () -> Unit,
     leading: @Composable () -> Unit = {},
-    detail: String? = null
+    detail: String? = null,
+    /** On a wide window the choice is a box before the line, ticked or not, for several at once. */
+    checkbox: Boolean = false
 ) {
     val look = LocalLook.current
     val wide = look != Look.Phone
@@ -186,7 +188,7 @@ fun PickerRow(
     val hovered by interactions.collectIsHoveredAsState()
     val fill = when {
         // The chosen one stands out on a fill of the accent (a wide window's: its look's own).
-        selected -> if (wide) style.selected else MaterialTheme.colorScheme.tertiaryContainer
+        selected && !(wide && checkbox) -> if (wide) style.selected else MaterialTheme.colorScheme.tertiaryContainer
 
         hovered && wide -> style.hover
 
@@ -212,6 +214,7 @@ fun PickerRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         // The label says what the mark beside it shows.
+        if (wide && checkbox) CheckBox(selected)
         Box(Modifier.size(22.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) { leading() }
         Text(
             label,
@@ -222,7 +225,7 @@ fun PickerRow(
             modifier = Modifier.weight(1f)
         )
         if (detail != null) Text(detail, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
-        if (selected) {
+        if (selected && !(wide && checkbox)) {
             Icon(
                 TrackletIcons.Check,
                 contentDescription = null,

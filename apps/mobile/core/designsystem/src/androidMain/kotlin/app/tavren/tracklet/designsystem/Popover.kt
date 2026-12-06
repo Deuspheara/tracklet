@@ -100,7 +100,7 @@ fun Modifier.menuAnchoring(anchor: MenuAnchor): Modifier {
 }
 
 /** A popover's measures and tones in one look. */
-internal data class PopoverStyle(
+data class PopoverStyle(
     val width: Dp,
     val radius: Dp,
     val surface: Color,
@@ -121,7 +121,7 @@ internal data class PopoverStyle(
  * are 44 high in both: the repo's touch size, which a laptop's screen may need.
  */
 @Composable
-internal fun popoverStyle(look: Look): PopoverStyle {
+fun popoverStyle(look: Look): PopoverStyle {
     val colors = Tracklet.colors
     return if (look == Look.Material) {
         val tones = materialTones()
@@ -161,7 +161,7 @@ private val ListMax = 360.dp
 
 /** The card itself, in `look`: the surface, its corners, its border and its shadow. */
 @Composable
-internal fun Modifier.popoverSurface(style: PopoverStyle): Modifier {
+fun Modifier.popoverSurface(style: PopoverStyle): Modifier {
     val shape = RoundedCornerShape(style.radius)
     return this
         .shadow(12.dp, shape)
@@ -172,7 +172,7 @@ internal fun Modifier.popoverSurface(style: PopoverStyle): Modifier {
 
 /** The search row on top of a card: 48 high, a line under it. */
 @Composable
-internal fun PopoverSearch(search: PickerSearch, style: PopoverStyle, modifier: Modifier = Modifier) {
+fun PopoverSearch(search: PickerSearch, style: PopoverStyle, modifier: Modifier = Modifier) {
     Column(modifier) {
         Row(
             Modifier.fillMaxWidth().height(48.dp).padding(horizontal = Space.lg),

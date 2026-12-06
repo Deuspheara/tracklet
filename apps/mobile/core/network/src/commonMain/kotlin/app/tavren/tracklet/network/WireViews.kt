@@ -42,3 +42,17 @@ private fun IssueFilter.asJson(): JsonObject = buildJsonObject {
         clause("project", projectIds.sorted())
     }
 }
+
+/** What a saved view stores: the filter's JSON with the layout in its `display`. */
+internal fun storedView(filter: IssueFilter, view: ListView): String = buildJsonObject {
+    filter.asJson().forEach { (key, value) -> put(key, value) }
+    put(
+        "display",
+        buildJsonObject {
+            put("grouping", view.grouping.name)
+            put("ordering", view.ordering.name)
+            put("completed", view.completed.name)
+            put("show_sub_issues", view.subIssues)
+        }
+    )
+}.toString()

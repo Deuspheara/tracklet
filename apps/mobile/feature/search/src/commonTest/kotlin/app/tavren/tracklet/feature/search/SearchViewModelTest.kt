@@ -21,6 +21,7 @@ import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.model.ViewDraft
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -171,6 +172,10 @@ private class FakeBrowse : BrowseRepository {
     override val pinned = MutableStateFlow<String?>(null)
 
     override suspend fun refreshViews(force: Boolean) = Unit
+
+    override suspend fun saveView(view: ViewDraft) = Unit
+
+    override suspend fun deleteView(viewId: String) = Unit
     override fun updates(projectId: String): Flow<List<ProjectUpdate>?> = error("not used")
     override suspend fun refreshProjects(force: Boolean) = error("not used")
     override suspend fun refreshUpdates(projectId: String, force: Boolean) = error("not used")
