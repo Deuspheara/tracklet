@@ -14,11 +14,20 @@ import android.view.KeyboardShortcutGroup
 import android.view.KeyboardShortcutInfo
 import androidx.compose.foundation.focusable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
@@ -27,6 +36,7 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.nativeKeyCode
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
@@ -191,4 +201,64 @@ fun shortcutGroups(): List<KeyboardShortcutGroup> {
         group("Lists", listOf(Scope.List, Scope.Rows, Scope.ListRows, Scope.AllRows, Scope.App)),
         group("Inbox", listOf(Scope.Inbox))
     ).filter { it.items.isNotEmpty() }
+}
+
+/**
+ * The keys of the page in front that holds no keyboard focus of its own, an issue's: the shell's
+ * keys ask it first. The page that registered last answers, until it leaves.
+ */
+@Stable
+class PageKeys {
+    internal val handlers = mutableStateListOf<(Command) -> Boolean>()
+
+    /** Whether a page listens now. */
+    val listening: Boolean get() = handlers.isNotEmpty()
+
+    /** The command for the page in front; false when none took it. */
+    fun run(command: Command): Boolean = handlers.lastOrNull()?.invoke(command) ?: false
+}
+
+/** The shell's [PageKeys]; null outside a shell, where pages have no keys. */
+val LocalPageKeys = staticCompositionLocalOf<PageKeys?> { null }
+
+/** The page's keys, while it is shown. */
+@Composable
+fun PageKeysEffect(handler: (Command) -> Boolean) {
+    val keys = LocalPageKeys.current ?: return
+    val latest = rememberUpdatedState(handler)
+    DisposableEffect(keys) {
+        val entry: (Command) -> Boolean = { latest.value(it) }
+        keys.handlers += entry
+        onDispose { keys.handlers -= entry }
+    }
+}
+
+/**
+ * The shell's keys: what is left after the screen with the keyboard's focus had its turn (a text
+ * field types its letters first), and a home for the focus when that screen leaves. `scopes` are
+ * those of the page in front; `onCommand` runs one.
+ */
+@Composable
+fun Modifier.shellKeys(
+    sequencer: KeySequencer,
+    scopes: List<Scope>,
+    keyboard: Boolean = hasHardwareKeyboard(),
+    onCommand: (Command) -> Boolean
+): Modifier {
+    if (!keyboard) return this
+    val home = remember { FocusRequester() }
+    var lost by remember { mutableStateOf(true) }
+    // A screen with focus that leaves takes it along: it comes back here.
+    LaunchedEffect(lost) { if (lost) runCatching { home.requestFocus() } }
+    return onFocusChanged { lost = !it.hasFocus }
+        .onKeyEvent { event ->
+            val chord = event.chord() ?: return@onKeyEvent false
+            when (val outcome = sequencer.press(chord, scopes, typing = false, now = System.currentTimeMillis())) {
+                is KeyOutcome.Run -> onCommand(outcome.shortcut.command)
+                KeyOutcome.Pending -> true
+                KeyOutcome.Unhandled -> false
+            }
+        }
+        .focusRequester(home)
+        .focusable()
 }

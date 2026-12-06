@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.CircleButton
 import app.tavren.tracklet.designsystem.LocalPropertiesRail
 import app.tavren.tracklet.designsystem.Notice
+import app.tavren.tracklet.designsystem.PageKeysEffect
 import app.tavren.tracklet.designsystem.Refreshable
 import app.tavren.tracklet.designsystem.RichText
 import app.tavren.tracklet.designsystem.Screen
@@ -49,6 +50,8 @@ import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.rememberCopy
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.IssueDetail
+import app.tavren.tracklet.presentation.IssueProperty
+import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.generated.LayoutTokens
 import app.tavren.tracklet.presentation.message
 import org.koin.compose.viewmodel.koinViewModel
@@ -86,6 +89,7 @@ fun IssuePageScreen(
 
 @Composable
 internal fun IssuePageContent(state: IssuePageState, routes: IssuePageRoutes, actions: PageActions) {
+    PageKeysEffect { command -> pageKey(command, state, routes, actions) }
     Box(Modifier.fillMaxSize()) {
         Screen {
             Header(state, routes, actions)
@@ -277,5 +281,30 @@ private fun Deleted(onRestore: () -> Unit) {
     ) {
         Text("This issue was deleted", style = Tracklet.type.secondary, color = Tracklet.colors.danger)
         WordButton("Restore", onRestore)
+    }
+}
+
+/** The property each picking key opens on the page. */
+private val PICKED = mapOf(
+    Command.PickStatus to IssueProperty.Status,
+    Command.PickAssignee to IssueProperty.Assignee,
+    Command.PickPriority to IssueProperty.Priority,
+    Command.PickLabel to IssueProperty.Labels,
+    Command.PickDue to IssueProperty.Due,
+    Command.PickEstimate to IssueProperty.Estimate
+)
+
+/** An issue page's keys, the desktop's: a property, a relation, a sub-issue, or Escape to leave. */
+internal fun pageKey(command: Command, state: IssuePageState, routes: IssuePageRoutes, actions: PageActions): Boolean {
+    if (state.doing.overlay != null) return false
+    val property = PICKED[command]
+    val ready = state.page?.let { !it.deleted } == true
+    return when {
+        command == Command.CloseIssue -> true.also { routes.back() }
+        !ready -> false
+        property != null -> true.also { actions.open(Overlay.Property(property)) }
+        command == Command.AddRelation -> true.also { actions.open(Overlay.RelationKinds) }
+        command == Command.AddSubIssue -> true.also { actions.open(Overlay.SubIssue()) }
+        else -> false
     }
 }
