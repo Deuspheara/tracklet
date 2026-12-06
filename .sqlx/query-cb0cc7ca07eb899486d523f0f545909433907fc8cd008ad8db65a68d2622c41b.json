@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO inbound_mails (message_hash, workspace_id, team_id, outcome)\n         VALUES ($1, $2, $3, 'received') ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cb0cc7ca07eb899486d523f0f545909433907fc8cd008ad8db65a68d2622c41b"
+}

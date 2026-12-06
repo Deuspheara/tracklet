@@ -70,9 +70,23 @@ impl Mailer {
     }
 
     pub async fn send(&self, to: &str, mail: Mail) -> anyhow::Result<()> {
-        let message = Message::builder()
+        self.send_replying(to, mail, None).await
+    }
+
+    /// `send`, with answers going to `reply_to` (issues from email, `inbound`).
+    pub async fn send_replying(
+        &self,
+        to: &str,
+        mail: Mail,
+        reply_to: Option<&str>,
+    ) -> anyhow::Result<()> {
+        let mut builder = Message::builder()
             .from(self.from.clone())
-            .to(Mailbox::new(None, to.parse()?))
+            .to(Mailbox::new(None, to.parse()?));
+        if let Some(address) = reply_to {
+            builder = builder.reply_to(Mailbox::new(None, address.parse()?));
+        }
+        let message = builder
             .subject(mail.subject)
             .multipart(MultiPart::alternative_plain_html(mail.body, mail.html))?;
         self.transport.send(message).await?;

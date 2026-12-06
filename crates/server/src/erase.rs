@@ -255,6 +255,12 @@ pub async fn erase(st: &AppState, plan: &Plan) -> anyhow::Result<()> {
         .fetch_all(&st.pg)
         .await?;
     let mut tx = st.pg.begin().await?;
+    sqlx::query!(
+        "DELETE FROM inbound_reply_tokens WHERE user_id = $1",
+        account
+    )
+    .execute(&mut *tx)
+    .await?;
     sqlx::query!("DELETE FROM push_prefs WHERE user_id = $1", account)
         .execute(&mut *tx)
         .await?;

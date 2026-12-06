@@ -106,6 +106,9 @@ services:
       SECRET_KEY: ${SECRET_KEY:-}
       WEBHOOK_ALLOW_PRIVATE: ${WEBHOOK_ALLOW_PRIVATE:-}
       LINK_PREVIEWS: ${LINK_PREVIEWS:-}
+      INBOUND_DOMAIN: ${INBOUND_DOMAIN:-}
+      INBOUND_MAIL_SECRET: ${INBOUND_MAIL_SECRET:-}
+      INBOUND_MAIL_AUTHSERV: ${INBOUND_MAIL_AUTHSERV:-}
       INSTANCE_ID: server
       # The GitHub App (README.md, "The GitHub App"); without it connections are off.
       GITHUB_APP_ID: ${GITHUB_APP_ID:-}

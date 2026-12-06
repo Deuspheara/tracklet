@@ -27,6 +27,7 @@ pub struct Pending {
     /// Mentions, assignments, reminders and anything about an urgent issue.
     pub urgent: bool,
     pub notification: Uuid,
+    pub issue: Uuid,
     /// The issue's, such as `ENG-12`.
     pub identifier: String,
     pub kind: i64,
@@ -163,6 +164,7 @@ pub(crate) async fn pending(
             created_at,
             urgent: matches!(kind, 0 | 1 | NOTIFICATION_REMINDER) || issue.int("priority") == 1,
             notification: n.id,
+            issue: issue_id,
             identifier: identifier.clone(),
             kind,
             entry: Entry {
@@ -219,7 +221,16 @@ pub async fn run(st: &AppState, ws: Uuid, now: i64) -> anyhow::Result<usize> {
             .collect();
         let more = waiting.len() - entries.len();
         let message = mail::notification_message(&st.cfg.public_url, &entries, more);
-        match st.mailer.send(&address, message).await {
+        // About one issue: a reply comments on it (issues from email, when set up).
+        let reply_to = match waiting.as_slice() {
+            [one] => crate::inbound::reply_address(st, ws, one.issue, user).await?,
+            _ => None,
+        };
+        match st
+            .mailer
+            .send_replying(&address, message, reply_to.as_deref())
+            .await
+        {
             Ok(()) => {
                 let upto = waiting.last().map_or(since, |p| p.created_at);
                 set_cursor(st, ws, user, upto).await?;

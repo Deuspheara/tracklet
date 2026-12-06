@@ -64,6 +64,65 @@ impl ReviewConfig {
     }
 }
 
+/// Issues from email (`inbound`): the domain of the teams' addresses, the secret the mail
+/// provider signs each forwarded mail with, and the name the receiving mail server writes in its
+/// `Authentication-Results` header. All three, or the feature is off.
+#[derive(Clone)]
+pub struct InboundMailConfig {
+    /// Lowercase, such as `in.tracklet.example`.
+    pub domain: String,
+    pub secret: String,
+    /// Lowercase.
+    pub authserv: String,
+}
+
+/// The secret stays out of logs.
+impl std::fmt::Debug for InboundMailConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("InboundMailConfig")
+            .field("domain", &self.domain)
+            .field("authserv", &self.authserv)
+            .finish_non_exhaustive()
+    }
+}
+
+impl InboundMailConfig {
+    fn read(var: &impl Fn(&str) -> Option<String>) -> Option<InboundMailConfig> {
+        let parts = [
+            "INBOUND_DOMAIN",
+            "INBOUND_MAIL_SECRET",
+            "INBOUND_MAIL_AUTHSERV",
+        ]
+        .map(var);
+        parts.iter().any(Option::is_some).then(|| {
+            let [domain, secret, authserv] = parts.map(Option::unwrap_or_default);
+            InboundMailConfig {
+                domain: domain.trim().trim_end_matches('.').to_ascii_lowercase(),
+                secret: secret.trim().to_string(),
+                authserv: authserv.trim().to_ascii_lowercase(),
+            }
+        })
+    }
+
+    fn check(&self) -> Result<(), String> {
+        let name = |d: &str| {
+            d.contains('.')
+                && d.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+        };
+        if !name(&self.domain) {
+            return Err("INBOUND_DOMAIN must be a domain name, such as in.tracklet.example".into());
+        }
+        if self.secret.len() < 32 {
+            return Err("INBOUND_MAIL_SECRET must be at least 32 characters".into());
+        }
+        if self.authserv.is_empty() || self.authserv.contains(char::is_whitespace) {
+            return Err("INBOUND_MAIL_AUTHSERV must be the receiving mail server's name".into());
+        }
+        Ok(())
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Config {
     pub database_url: String,
@@ -100,6 +159,9 @@ pub struct Config {
     /// `REVIEW_EMAIL`, `REVIEW_CODE`, `REVIEW_WORKSPACE`: the store reviewers' way in
     /// (`review`). Off unless all three are set.
     pub review: Option<ReviewConfig>,
+    /// `INBOUND_DOMAIN`, `INBOUND_MAIL_SECRET`, `INBOUND_MAIL_AUTHSERV`: issues from email
+    /// (`inbound`); off unless all three are set.
+    pub inbound_mail: Option<InboundMailConfig>,
     /// `SECRET_KEY`: derives the webhook secrets. Without it the GitHub integration is off.
     pub secret_key: Option<String>,
     /// `GITHUB_APP_*`: the GitHub App connections are made through. `None` without them.
@@ -701,6 +763,7 @@ impl Config {
             operator_name: var("OPERATOR_NAME"),
             backup_keep_days: var("BACKUP_KEEP_DAYS").and_then(|v| v.parse().ok()),
             review: ReviewConfig::read(&var),
+            inbound_mail: InboundMailConfig::read(&var),
             secret_key: var("SECRET_KEY"),
             github_app: github_app(&var),
             stand_in: var("CONNECTOR_STAND_IN").is_some_and(|v| v.trim() == "1"),
@@ -797,6 +860,9 @@ impl Config {
             .is_some_and(|mail| crate::auth::normalize_email(mail).is_none())
         {
             return Err("SUPPORT_EMAIL is not an address".into());
+        }
+        if let Some(inbound) = &self.inbound_mail {
+            inbound.check()?;
         }
         if let Some(review) = &self.review {
             review.check()?;

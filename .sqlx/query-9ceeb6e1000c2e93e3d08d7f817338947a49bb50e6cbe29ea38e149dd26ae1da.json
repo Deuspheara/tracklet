@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"n!\" FROM inbound_mails\n           WHERE workspace_id = $1 AND team_id = $2 AND outcome NOT IN ('created', 'duplicate')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "9ceeb6e1000c2e93e3d08d7f817338947a49bb50e6cbe29ea38e149dd26ae1da"
+}

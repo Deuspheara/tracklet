@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id FROM accounts a JOIN workspace_members m ON m.account_id = a.id\n         WHERE m.workspace_id = $1 AND lower(a.email) = $2 AND a.kind = 0",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "accounts",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "11dade173dffc5b0c9ccdefa12285ae03a568f8a99929e175477a3adca40de03"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE inbound_mails SET outcome = $2 WHERE message_hash = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "375bc7a59dc3710efc19521bf2e725fcaf6ba71e5fb9c36483fdc2b5131073db"
+}

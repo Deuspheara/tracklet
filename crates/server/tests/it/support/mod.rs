@@ -22,6 +22,8 @@ use uuid::Uuid;
 pub struct Sent {
     pub to: String,
     pub body: String,
+    /// The header lines, as sent.
+    pub headers: Vec<String>,
 }
 
 impl Sent {
@@ -99,9 +101,11 @@ async fn smtp_sink() -> (u16, Mailbox) {
                             }
                             data.push(l.strip_prefix('.').map(str::to_string).unwrap_or(l));
                         }
+                        let ends = data.iter().position(String::is_empty).unwrap_or(0);
                         let _ = tx.send(Sent {
                             to: to.clone(),
                             body: body_of(&data),
+                            headers: data[..ends].to_vec(),
                         });
                         b"250 stored\r\n"
                     } else if upper == "QUIT" {
