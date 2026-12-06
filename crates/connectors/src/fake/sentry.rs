@@ -47,6 +47,8 @@ struct FakeState {
     external: Vec<(String, String, String, String, String)>,
     /// Telling an external issue fails, as when Sentry is down.
     external_fails: bool,
+    /// Sentry's own address does not know the external-issues call: only a region answers it.
+    external_in_region_only: bool,
 }
 
 type Shared = Arc<Mutex<FakeState>>;
@@ -86,6 +88,10 @@ impl FakeSentry {
             .route(
                 "/{region}/api/0/sentry-app-installations/{uuid}/external-issues/",
                 axum::routing::post(external_issue),
+            )
+            .route(
+                "/api/0/sentry-app-installations/{uuid}/external-issues/",
+                axum::routing::post(external_issue_at_sentry),
             )
             .with_state(state.clone());
         let server = tokio::spawn(async move {
@@ -161,6 +167,12 @@ impl FakeSentry {
     /// identifier).
     pub fn external_issues(&self) -> Vec<(String, String, String, String, String)> {
         self.state.lock().external.clone()
+    }
+
+    /// Whether only the organisation's region (not Sentry's own address) answers the call that
+    /// tells an external issue, from now on.
+    pub fn external_in_region_only(&self, only: bool) {
+        self.state.lock().external_in_region_only = only;
     }
 
     /// Whether telling an external issue fails from now on.
@@ -478,16 +490,53 @@ async fn issue(
     }
 }
 
-/// An external issue told by an installation, about an issue of its own organisation.
+/// An external issue told by an installation, about an issue of its own organisation, at
+/// Sentry's own address.
+async fn external_issue_at_sentry(
+    State(state): State<Shared>,
+    Path(uuid): Path<String>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Response {
+    let region = {
+        let mut s = state.lock();
+        s.calls.push("POST sentry external issue".into());
+        if s.external_in_region_only {
+            return StatusCode::NOT_FOUND.into_response();
+        }
+        let org = s
+            .installs
+            .get(&uuid)
+            .map(|i| i.0.clone())
+            .unwrap_or_default();
+        s.regions.get(&org).cloned().unwrap_or_default()
+    };
+    tell_external(&state, &region, uuid, &headers, &body, false)
+}
+
+/// The same, at the organisation's region.
 async fn external_issue(
     State(state): State<Shared>,
     Path((region, uuid)): Path<(String, String)>,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
+    tell_external(&state, &region, uuid, &headers, &body, true)
+}
+
+fn tell_external(
+    state: &Shared,
+    region: &str,
+    uuid: String,
+    headers: &HeaderMap,
+    body: &Value,
+    logged: bool,
+) -> Response {
     let mut s = state.lock();
-    s.calls.push(format!("POST {region} external issue"));
-    if installation_of(&s, &headers).as_deref() != Some(uuid.as_str()) {
+    if logged {
+        s.calls.push(format!("POST {region} external issue"));
+    }
+    if installation_of(&s, headers).as_deref() != Some(uuid.as_str()) {
         return StatusCode::UNAUTHORIZED.into_response();
     }
     let org = s
@@ -495,7 +544,7 @@ async fn external_issue(
         .get(&uuid)
         .map(|i| i.0.clone())
         .unwrap_or_default();
-    if s.regions.get(&org).map(String::as_str) != Some(region.as_str()) {
+    if s.regions.get(&org).map(String::as_str) != Some(region) {
         return StatusCode::NOT_FOUND.into_response();
     }
     if s.external_fails {
