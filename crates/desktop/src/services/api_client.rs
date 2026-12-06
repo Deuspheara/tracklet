@@ -80,6 +80,34 @@ impl ApiClient {
             .map_err(|e| e.to_string())?
     }
 
+    /// `GET path` as raw bytes (an image the server serves), refused above `limit` bytes.
+    pub(crate) async fn bytes(&self, path: String, limit: usize) -> Result<Vec<u8>, String> {
+        let url = format!("{}{path}", self.base);
+        let token = self.token.clone();
+        let handle = rt().handle().clone();
+        handle
+            .spawn(async move {
+                let r = reqwest::Client::new()
+                    .get(url)
+                    .bearer_auth(token)
+                    .timeout(std::time::Duration::from_secs(15))
+                    .send()
+                    .await
+                    .and_then(|r| r.error_for_status())
+                    .map_err(|e| format!("cannot load: {e}"))?;
+                if r.content_length().is_some_and(|n| n > limit as u64) {
+                    return Err("too large".to_string());
+                }
+                let body = r.bytes().await.map_err(|e| e.to_string())?;
+                if body.len() > limit {
+                    return Err("too large".to_string());
+                }
+                Ok(body.to_vec())
+            })
+            .await
+            .map_err(|e| e.to_string())?
+    }
+
     /// `GET /me`: the workspaces of the signed-in account as `(id, slug, name)`.
     pub fn workspaces(
         &self,

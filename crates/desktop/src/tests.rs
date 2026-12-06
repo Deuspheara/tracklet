@@ -44,6 +44,7 @@ mod ix_tests;
 #[cfg(target_os = "macos")]
 mod layout_sweep;
 mod layout_tests;
+mod link_preview_tests;
 mod list_tests;
 mod markdown_tests;
 mod menu_a11y_tests;
