@@ -25,6 +25,8 @@ import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.SavedFilter
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.StateKind
+import app.tavren.tracklet.model.ViewDraft
+import app.tavren.tracklet.model.ViewScope
 import app.tavren.tracklet.presentation.IssueProperty
 import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.menu.IssueAction
@@ -180,6 +182,40 @@ class IssueListViewModelTest {
             assertEquals(false, model.state.value.narrows)
             assertEquals(view.layout, model.state.value.choice.view)
         }
+    }
+
+    @Test
+    fun aListIsKeptAsAViewWithItsFilterAndLayout() = test(ListSubject.Team("team")) { model ->
+        val said = mutableListOf<Announcement>()
+        backgroundScope.launch { announcements.all.collect { said += it } }
+        val filter = IssueFilter(setOf(StateKind.Done))
+        model.see(ListChoice(ListView(Grouping.Priority), filter))
+        model.open(ListOverlay.SaveView)
+
+        model.saveView("  Done work ", ViewScope.Team)
+
+        assertEquals(
+            ViewDraft(null, "Done work", "team", true, filter to ListView(Grouping.Priority)),
+            browse.savedViews.single()
+        )
+        assertNull(model.state.value.overlay)
+        assertEquals("View saved", said.single().words)
+    }
+
+    @Test
+    fun aViewOfTheirOwnCanBeRenamedAndLetGoButAnotherPersonsCannot() {
+        val mine = SavedView("v", "Mine", "me", filter = "{}", shared = true)
+        val theirs = SavedView("w", "Theirs", "someone", filter = "{}")
+        browse.views.value = listOf(mine, theirs)
+        test(ListSubject.View("v")) { model ->
+            assertTrue(model.state.value.canEditView)
+            model.saveView("Renamed", ViewScope.Me)
+            model.deleteView()
+
+            assertEquals(ViewDraft("v", "Renamed", null, false), browse.savedViews.single())
+            assertEquals(listOf("v"), browse.deletedViews)
+        }
+        test(ListSubject.View("w")) { model -> assertFalse(model.state.value.canEditView) }
     }
 
     @Test

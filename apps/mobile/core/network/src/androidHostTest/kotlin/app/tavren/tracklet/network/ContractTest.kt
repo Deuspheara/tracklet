@@ -20,6 +20,8 @@ import app.tavren.tracklet.model.PushPlatform
 import app.tavren.tracklet.model.PushPrefs
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Span
+import app.tavren.tracklet.model.StateKind
+import app.tavren.tracklet.model.ViewDraft
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
@@ -360,6 +362,16 @@ private val calls = listOf(
     Call("linkPreviewThumbnail") { linkPreviewThumbnail("w", "p") },
     Call("projects", ListSerializer(ProjectInfoDto.serializer())) { projects("w") },
     Call("views") { views("w") },
+    Call("saveView") { saveView("w", "u", ViewDraft(null, "Mine", null, false), "k") },
+    Call("saveView") {
+        saveView(
+            "w",
+            "u",
+            ViewDraft("v", "Mine", "t", true, IssueFilter(statuses = setOf(StateKind.Done)) to ListView()),
+            "k"
+        )
+    },
+    Call("deleteView") { deleteView("w", "v", "k") },
     Call("projectUpdates") { projectUpdates("w", "p") },
     Call("mailPrefs") { mailPrefs("w", "u") },
     Call("shortcuts") { shortcuts("w", "u") },

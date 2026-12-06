@@ -34,6 +34,7 @@ import app.tavren.tracklet.model.Session
 import app.tavren.tracklet.model.Shortcuts
 import app.tavren.tracklet.model.SignInOptions
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.model.ViewDraft
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.call.body
@@ -351,6 +352,32 @@ class KtorTrackletApi(
     override suspend fun views(workspace: String): List<SavedView> = call {
         get(url("workspaces/$workspace/records/view"))
     }.read<RecordsAnswer>().toViews()
+
+    override suspend fun saveView(workspace: String, userId: String, view: ViewDraft, key: String) {
+        val stored = view.layout?.let { (filter, layout) -> storedView(filter, layout) }
+        val fields: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit = {
+            put("name", view.name)
+            if (view.id == null) put("owner_id", userId)
+            // A view of a team keeps its team; one of the whole workspace has none.
+            put("team_id", view.teamId)
+            put("shared", view.shared)
+            if (stored != null) put("filter", stored)
+        }
+        // A new view needs its filter, even if nothing narrows.
+        val write = if (view.id == null) {
+            rowWrite("insert", "view", fields = {
+                fields()
+                if (stored == null) put("filter", "{}")
+            })
+        } else {
+            rowWrite("update", "view", view.id, fields)
+        }
+        records(workspace, key, write)
+    }
+
+    override suspend fun deleteView(workspace: String, viewId: String, key: String) {
+        records(workspace, key, rowWrite("delete", "view", viewId))
+    }
 
     override suspend fun projectUpdates(workspace: String, projectId: String): List<ProjectUpdate> = call {
         get(url("workspaces/$workspace/records/project_update")) {

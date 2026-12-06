@@ -10,8 +10,11 @@ import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.ShortcutChange
 import app.tavren.tracklet.model.Shortcuts
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.model.ViewDraft
 import app.tavren.tracklet.model.after
 import app.tavren.tracklet.network.TrackletApi
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
@@ -42,6 +45,12 @@ interface BrowseRepository {
     suspend fun refreshProjects(force: Boolean = false)
 
     suspend fun refreshViews(force: Boolean = false)
+
+    /** Keep a view, new or changed, and read the views again. */
+    suspend fun saveView(view: ViewDraft)
+
+    /** Let a view go, and read the views again. */
+    suspend fun deleteView(viewId: String)
 
     suspend fun refreshUpdates(projectId: String, force: Boolean = false)
 
@@ -89,6 +98,20 @@ class DefaultBrowseRepository(
 
     override suspend fun refreshViews(force: Boolean) =
         ask(Kept.VIEWS, ListSerializer(SavedView.serializer()), force) { api.views(it) }
+
+    @OptIn(ExperimentalUuidApi::class)
+    override suspend fun saveView(view: ViewDraft) {
+        val place = places.require()
+        api.saveView(place.workspace, place.account, view, Uuid.random().toString())
+        refreshViews(force = true)
+    }
+
+    @OptIn(ExperimentalUuidApi::class)
+    override suspend fun deleteView(viewId: String) {
+        val place = places.require()
+        api.deleteView(place.workspace, viewId, Uuid.random().toString())
+        refreshViews(force = true)
+    }
 
     override suspend fun refreshUpdates(projectId: String, force: Boolean) =
         ask(Kept.updates(projectId), ListSerializer(ProjectUpdate.serializer()), force) {
