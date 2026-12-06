@@ -4,6 +4,9 @@ package app.tavren.tracklet.designsystem
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +64,16 @@ data class PickerSearch(val words: String, val onChange: (String) -> Unit, val h
  */
 @Composable
 fun PickerCard(title: String, onClose: () -> Unit, search: PickerSearch? = null, options: LazyListScope.() -> Unit) {
+    // A phone's choice rises from the bottom; a wide window's opens where the person acted.
+    if (LocalLook.current == Look.Phone) {
+        SheetCard(title, onClose, search, options)
+    } else {
+        PopoverCard(title, onClose, search, options)
+    }
+}
+
+@Composable
+private fun SheetCard(title: String, onClose: () -> Unit, search: PickerSearch?, options: LazyListScope.() -> Unit) {
     val back = backShrinks(onBack = onClose)
     CoversScreen(modal = true)
     val close by rememberUpdatedState(onClose)
@@ -166,17 +179,36 @@ fun PickerRow(
     leading: @Composable () -> Unit = {},
     detail: String? = null
 ) {
+    val look = LocalLook.current
+    val wide = look != Look.Phone
+    val style = popoverStyle(look)
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    val fill = when {
+        // The chosen one stands out on a fill of the accent (a wide window's: its look's own).
+        selected -> if (wide) style.selected else MaterialTheme.colorScheme.tertiaryContainer
+
+        hovered && wide -> style.hover
+
+        else -> Color.Transparent
+    }
     Row(
         Modifier
             .fillMaxWidth()
             .padding(vertical = 1.dp)
-            .clip(RoundedCornerShape(16.dp))
-            // The chosen one stands out on a fill of the accent.
-            .background(if (selected) MaterialTheme.colorScheme.tertiaryContainer else Color.Transparent)
-            .selectable(selected = selected, role = Role.Button, onClick = onClick)
-            .heightIn(min = 52.dp)
-            .padding(horizontal = Space.md),
-        horizontalArrangement = Arrangement.spacedBy(Space.md),
+            .clip(RoundedCornerShape(if (wide) style.rowRadius else 16.dp))
+            .background(fill)
+            .hoverable(interactions)
+            .selectable(
+                selected = selected,
+                interactionSource = interactions,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .heightIn(min = if (wide) style.rowHeight else 52.dp)
+            .padding(horizontal = if (wide) Space.md else Space.md),
+        horizontalArrangement = Arrangement.spacedBy(if (wide) Space.md else Space.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // The label says what the mark beside it shows.
@@ -194,7 +226,7 @@ fun PickerRow(
             Icon(
                 TrackletIcons.Check,
                 contentDescription = null,
-                tint = Tracklet.colors.text,
+                tint = if (wide) style.check else Tracklet.colors.text,
                 modifier = Modifier.size(20.dp)
             )
         }
