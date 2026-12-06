@@ -7,11 +7,13 @@ package app.tavren.tracklet.feature.issues.list
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,7 +38,7 @@ internal fun BulkBar(state: IssueListState, actions: IssueListActions) {
     val count = state.selection.selected.size
     if (count == 0 || state.overlay != null) return
     Box(
-        Modifier.fillMaxSize().padding(bottom = bottomClearance() + Space.sm),
+        Modifier.fillMaxSize().padding(start = Space.sm, end = Space.sm, bottom = bottomClearance() + Space.sm),
         contentAlignment = Alignment.BottomCenter
     ) {
         Row(
@@ -51,9 +53,19 @@ internal fun BulkBar(state: IssueListState, actions: IssueListActions) {
                 "$count selected",
                 style = Tracklet.type.secondary,
                 color = Tracklet.colors.text,
+                maxLines = 1,
+                softWrap = false,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
-            BULK.forEach { property -> WordButton(property.title, { actions.pick(property) }) }
+            // A narrow pane scrolls the properties sideways rather than breaking their words; the
+            // count and the way out stay in view.
+            Row(
+                Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(Space.xs),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BULK.forEach { property -> WordButton(property.title, { actions.pick(property) }) }
+            }
             WordButton("Clear", actions.clearSelection, quiet = true)
         }
     }

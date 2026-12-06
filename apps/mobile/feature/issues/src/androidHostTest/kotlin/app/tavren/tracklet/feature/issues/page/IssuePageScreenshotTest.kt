@@ -37,7 +37,7 @@ import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
 import kotlinx.datetime.TimeZone
 
-private object NoActions : PageActions {
+internal object NoActions : PageActions {
     override fun refresh() = Unit
     override fun open(overlay: Overlay) = Unit
     override fun close() = Unit

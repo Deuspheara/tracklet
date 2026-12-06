@@ -1,5 +1,6 @@
 package app.tavren.tracklet.android
 
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -26,13 +27,21 @@ import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.Covers
 import app.tavren.tracklet.designsystem.LocalCovers
 import app.tavren.tracklet.designsystem.LocalFloatingBarHeight
+import app.tavren.tracklet.designsystem.LocalPageKeys
 import app.tavren.tracklet.designsystem.LocalPropertiesRail
+import app.tavren.tracklet.designsystem.PageKeys
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.backShrinks
+import app.tavren.tracklet.designsystem.rememberShortcutsHelper
 import app.tavren.tracklet.designsystem.rises
+import app.tavren.tracklet.designsystem.shellKeys
 import app.tavren.tracklet.designsystem.sinks
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.presentation.commands.Command
+import app.tavren.tracklet.presentation.commands.KeySequencer
+import app.tavren.tracklet.presentation.commands.Scope
+import app.tavren.tracklet.presentation.commands.Shortcuts
 import app.tavren.tracklet.presentation.layout.Navigation
 import app.tavren.tracklet.shared.AppTab
 import app.tavren.tracklet.shared.FloatingBar
@@ -106,11 +115,45 @@ fun MainShell() {
     val layout = currentPaneLayout()
     val navigation = layout.navigation
 
-    Box(Modifier.fillMaxSize().background(Tracklet.colors.canvas)) {
+    // A keyboard's keys for the places, and for the page in front that has none of its own.
+    val pageKeys = remember { PageKeys() }
+    val sequencer = remember { KeySequencer(Shortcuts.all.filter { it.command in shellCommands }) }
+    val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val help = rememberShortcutsHelper()
+    val keys = Modifier.shellKeys(
+        sequencer,
+        if (pageKeys.listening) PAGE_SCOPES else SHELL_SCOPES
+    ) { command ->
+        val place = PLACES[command]
+        when {
+            // A sheet lies over everything: the keys are its own.
+            composing || switching || settings -> false
+
+            pageKeys.run(command) -> true
+
+            place != null -> true.also { choose(place) }
+
+            command == Command.CreateIssue -> true.also { composing = true }
+
+            command == Command.OpenSettings -> true.also { settings = true }
+
+            command == Command.OpenHelp -> true.also { help() }
+
+            command == Command.GoBack && back != null -> true.also { back.onBackPressed() }
+
+            else -> false
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Tracklet.colors.canvas).then(keys)) {
         // A sheet covers all this: a screen reader must not walk what cannot be seen.
         Box(if (composing || settings) Modifier.semantics { hideFromAccessibility() } else Modifier) {
             if (navigation == Navigation.Bar) {
-                CompositionLocalProvider(LocalFloatingBarHeight provides barHeight, LocalCovers provides covers) {
+                CompositionLocalProvider(
+                    LocalFloatingBarHeight provides barHeight,
+                    LocalCovers provides covers,
+                    LocalPageKeys provides pageKeys
+                ) {
                     TabDisplay(stacks[tab.ordinal], entries[tab.ordinal], Modifier.fillMaxSize())
                 }
                 AnimatedVisibility(
@@ -155,7 +198,8 @@ fun MainShell() {
                 ) {
                     CompositionLocalProvider(
                         LocalCovers provides covers,
-                        LocalPropertiesRail provides layout.propertiesRail
+                        LocalPropertiesRail provides layout.propertiesRail,
+                        LocalPageKeys provides pageKeys
                     ) {
                         TabDisplay(
                             stacks[tab.ordinal],
@@ -199,3 +243,33 @@ fun MainShell() {
         }
     }
 }
+
+/** The places the `g` keys go to, as on the desktop. */
+private val PLACES = mapOf(
+    Command.GoInbox to AppTab.Inbox,
+    Command.GoMyIssues to AppTab.MyIssues,
+    Command.GoTeam to AppTab.Teams,
+    Command.GoProjects to AppTab.Projects,
+    Command.GoViews to AppTab.Views,
+    Command.OpenSearch to AppTab.Search
+)
+
+/** What the shell answers from a keyboard, an issue page's keys included. */
+private val shellCommands: Set<Command> = PLACES.keys + setOf(
+    Command.CreateIssue,
+    Command.OpenSettings,
+    Command.OpenHelp,
+    Command.GoBack,
+    Command.CloseIssue,
+    Command.PickStatus,
+    Command.PickAssignee,
+    Command.PickPriority,
+    Command.PickLabel,
+    Command.PickDue,
+    Command.PickEstimate,
+    Command.AddRelation,
+    Command.AddSubIssue
+)
+
+private val SHELL_SCOPES = listOf(Scope.List, Scope.App, Scope.Global)
+private val PAGE_SCOPES = listOf(Scope.Issue, Scope.App, Scope.Global, Scope.List)
