@@ -56,6 +56,7 @@ import org.koin.core.parameter.parametersOf
 import org.koin.mp.KoinPlatform
 import platform.Foundation.NSBundle
 import platform.Foundation.NSData
+import platform.Foundation.dataWithBytes
 import platform.posix.memcpy
 
 /**
@@ -174,4 +175,11 @@ fun bytesOf(data: NSData): ByteArray {
     return ByteArray(length).also { into ->
         into.usePinned { memcpy(it.addressOf(0), data.bytes, data.length) }
     }
+}
+
+/** Bytes the shared code had, as Foundation's data: a thumbnail for `UIImage`. */
+@OptIn(ExperimentalForeignApi::class)
+fun dataOf(bytes: ByteArray): NSData {
+    if (bytes.isEmpty()) return NSData()
+    return bytes.usePinned { NSData.dataWithBytes(it.addressOf(0), bytes.size.toULong()) }
 }

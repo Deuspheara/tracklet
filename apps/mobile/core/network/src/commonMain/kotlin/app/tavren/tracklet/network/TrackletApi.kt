@@ -15,6 +15,7 @@ import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.IssuePage
 import app.tavren.tracklet.model.IssueQuery
 import app.tavren.tracklet.model.Line
+import app.tavren.tracklet.model.LinkPreview
 import app.tavren.tracklet.model.LiveEvent
 import app.tavren.tracklet.model.MailPrefs
 import app.tavren.tracklet.model.Milestone
@@ -253,4 +254,13 @@ interface MediaApi {
 
     /** The drawing of a flowchart written as text. */
     suspend fun diagram(source: String): Diagram
+
+    /**
+     * What the server says of `link`, or null when it shows as a plain link: not an allow-listed
+     * provider, previews off, or nothing the provider would say.
+     */
+    suspend fun linkPreview(workspace: String, link: String): LinkPreview?
+
+    /** The thumbnail of a preview, which the server fetched from its provider. */
+    suspend fun linkPreviewThumbnail(workspace: String, previewId: String): ByteArray
 }

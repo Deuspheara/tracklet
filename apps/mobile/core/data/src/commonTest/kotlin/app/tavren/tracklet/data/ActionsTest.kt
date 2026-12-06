@@ -161,6 +161,39 @@ class ActionsTest {
     }
 
     @Test
+    fun aLinksPreviewIsAskedForOnceAndOnlyForAnAllowListedProvider() = runTest {
+        val app = App(this)
+        app.signIn()
+        app.api.asked.clear()
+
+        val first = app.media.preview("https://loom.com/share/1")
+        app.media.preview("https://loom.com/share/1")
+        assertNull(app.media.preview("https://loom.com/share/none"))
+        assertNull(app.media.preview("https://loom.com/share/none"))
+        assertNull(app.media.preview("https://example.com/a"))
+
+        assertEquals("Demo", first?.title)
+        assertEquals(listOf("preview https://loom.com/share/1", "preview https://loom.com/share/none"), app.api.asked)
+    }
+
+    @Test
+    fun aPreviewThatCannotBeAskedForIsAskedAgainAndThumbnailsAreKept() = runTest {
+        val app = App(this)
+        app.signIn()
+        app.api.failure = Failure.Unreachable
+
+        assertNull(app.media.preview("https://youtu.be/x"))
+        assertNull(app.media.thumbnail("p"))
+        app.api.failure = null
+        app.api.asked.clear()
+
+        assertEquals("Demo", app.media.preview("https://youtu.be/x")?.title)
+        app.media.thumbnail("p")
+        assertEquals(listOf(7.toByte()), app.media.thumbnail("p")?.toList())
+        assertEquals(listOf("preview https://youtu.be/x", "thumbnail p"), app.api.asked)
+    }
+
+    @Test
     fun aDiagramIsDrawnOnceAndOnlyIfItIsAFlowchart() = runTest {
         val app = App(this)
         app.signIn()

@@ -35,6 +35,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.CircleButton
+import app.tavren.tracklet.designsystem.LinkPreviews
 import app.tavren.tracklet.designsystem.LocalPropertiesRail
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PageKeysEffect
@@ -216,7 +217,10 @@ private fun LazyListScope.sections(
     if (properties != null) item(key = "properties") { properties() }
     if (page.description.lines.isNotEmpty()) {
         item(key = "description") {
-            RichText(page.description.lines, Modifier.padding(horizontal = Space.screen, vertical = Space.md))
+            Column(Modifier.padding(horizontal = Space.screen, vertical = Space.md)) {
+                RichText(page.description.lines)
+                LinkPreviews(page.description.lines, Modifier.padding(top = Space.sm))
+            }
         }
     } else if (page.issue.identifier.isNotEmpty() && !page.deleted) {
         item(key = "description") {

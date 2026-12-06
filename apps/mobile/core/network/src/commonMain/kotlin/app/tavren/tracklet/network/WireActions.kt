@@ -6,8 +6,10 @@ import app.tavren.tracklet.model.Diagram
 import app.tavren.tracklet.model.DiagramBox
 import app.tavren.tracklet.model.DiagramLine
 import app.tavren.tracklet.model.DiagramPoint
+import app.tavren.tracklet.model.LinkPreview
 import app.tavren.tracklet.model.MailPrefs
 import app.tavren.tracklet.model.Milestone
+import app.tavren.tracklet.model.PreviewKind
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Reminder
 import kotlinx.serialization.SerialName
@@ -129,3 +131,24 @@ internal data class BoxDto(val x: Float, val y: Float, val w: Float, val h: Floa
 
 @Serializable
 internal data class PathDto(val points: List<List<Float>>, val label: String, @SerialName("arrow") val arrow: Boolean)
+
+@Serializable
+internal data class LinkPreviewAnswer(val preview: PreviewDto? = null)
+
+@Serializable
+internal data class PreviewDto(
+    val id: String,
+    val provider: String,
+    @SerialName("provider_name") val providerName: String,
+    val kind: String,
+    val title: String? = null,
+    val author: String? = null,
+    @SerialName("has_thumbnail") val hasThumbnail: Boolean = false
+) {
+    fun toModel(): LinkPreview? {
+        // A kind a newer server adds shows as nothing rather than as a wrong icon.
+        val known = PreviewKind.entries.firstOrNull { it.name.equals(kind, ignoreCase = true) } ?: return null
+        val shown = title?.ifBlank { null }
+        return LinkPreview(id, provider, providerName, known, shown, author?.ifBlank { null }, hasThumbnail)
+    }
+}
