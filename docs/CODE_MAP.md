@@ -917,7 +917,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Design/Glyphs.swift` (129) - The glyph of a workflow status, in its colour. `name` is what is read aloud.
 - `iosApp/Tracklet/Design/Markup.swift` (96) - Writing rich text: the caret, naming people and the format bar.
 - `iosApp/Tracklet/Design/RichText.swift` (226) - Descriptions and comments, line by line, as the other Tracklet apps write them.
-- `iosApp/Tracklet/Design/WideBars.swift` (189) - The iPad's bars, as in the TRK-228 prototype (style v2): Liquid Glass for what floats over the
+- `iosApp/Tracklet/Design/WideBars.swift` (200) - The iPad's bars, as in the TRK-228 prototype (style v2): Liquid Glass for what floats over the
 - `iosApp/Tracklet/Generated/LayoutTokens.swift` (20) - Where a window's layout changes (Google's window size classes) and the panes' widths (the desktop app's), in points.
 - `iosApp/Tracklet/Generated/Palette.swift` (50) - The desktop theme's colour roles, each in the light or dark of where it is drawn.
 - `iosApp/Tracklet/Screens/Browse.swift` (101) - One of the switcher's lists: favorites, projects, views or teams.
