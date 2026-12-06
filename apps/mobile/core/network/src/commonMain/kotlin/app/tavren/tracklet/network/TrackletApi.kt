@@ -1,6 +1,7 @@
 package app.tavren.tracklet.network
 
 import app.tavren.tracklet.model.CycleSummary
+import app.tavren.tracklet.model.Dashboard
 import app.tavren.tracklet.model.DeletionAnswer
 import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.Description
@@ -132,6 +133,16 @@ interface IssueApi {
 
     /** Move the unfinished issues of a cycle into the next one, which is made if there is none. */
     suspend fun rollOverCycle(workspace: String, cycleId: String, key: String): RolledOver
+
+    /** The dashboards of the workspace, by name. */
+    suspend fun dashboards(workspace: String): List<Dashboard>
+
+    /** Make a dashboard with the charts a new one starts with. */
+    suspend fun createDashboard(workspace: String, id: String, name: String, creatorId: String, at: Long, key: String)
+
+    suspend fun renameDashboard(workspace: String, id: String, name: String, key: String)
+
+    suspend fun deleteDashboard(workspace: String, id: String, key: String)
 
     /** Every initiative that is not archived, with its projects, parent and updates. */
     suspend fun initiatives(workspace: String): List<Initiative>

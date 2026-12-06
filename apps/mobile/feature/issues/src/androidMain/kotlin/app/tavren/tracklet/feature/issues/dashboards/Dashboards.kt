@@ -1,0 +1,269 @@
+/** Dashboards on a wide window: the list of them, and a page of charts for each. */
+package app.tavren.tracklet.feature.issues.dashboards
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.ModalCard
+import app.tavren.tracklet.designsystem.Notice
+import app.tavren.tracklet.designsystem.PageHeader
+import app.tavren.tracklet.designsystem.PrimaryButton
+import app.tavren.tracklet.designsystem.Refreshable
+import app.tavren.tracklet.designsystem.Screen
+import app.tavren.tracklet.designsystem.ScreenAction
+import app.tavren.tracklet.designsystem.ScreenActions
+import app.tavren.tracklet.designsystem.ScreenHeader
+import app.tavren.tracklet.designsystem.Space
+import app.tavren.tracklet.designsystem.Tracklet
+import app.tavren.tracklet.designsystem.WordButton
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.feature.issues.list.Breakdown
+import app.tavren.tracklet.feature.issues.list.Trend
+import app.tavren.tracklet.model.DashTile
+import app.tavren.tracklet.model.Dashboard
+import app.tavren.tracklet.model.TileKind
+import app.tavren.tracklet.model.TileScope
+import app.tavren.tracklet.presentation.message
+import org.koin.compose.viewmodel.koinViewModel
+
+/** What the dashboards' screens ask of their model. */
+internal data class DashboardsActions(
+    val show: (String?) -> Unit = {},
+    val refresh: () -> Unit = {},
+    val naming: (Naming?) -> Unit = {},
+    val create: (String) -> Unit = {},
+    val rename: (String) -> Unit = {},
+    val delete: () -> Unit = {}
+)
+
+/** The dashboards of the workspace. */
+@Composable
+fun DashboardsScreen(model: DashboardsViewModel = koinViewModel()) {
+    val state by model.state.collectAsStateWithLifecycle()
+    val actions = remember(model) {
+        DashboardsActions(model::show, model::refresh, model::naming, model::create, model::rename, model::delete)
+    }
+    DashboardsContent(state, actions)
+}
+
+@Composable
+internal fun DashboardsContent(state: DashboardsState, actions: DashboardsActions) {
+    val dashboard = state.opened
+    Screen {
+        Column(Modifier.fillMaxSize()) {
+            if (dashboard == null) DashboardList(state, actions) else DashboardPage(state, dashboard, actions)
+        }
+    }
+    state.naming?.let { asking ->
+        val renaming = asking == Naming.Rename
+        ModalCard(
+            if (renaming) "Rename dashboard" else "New dashboard",
+            { actions.naming(null) },
+            width = 440.dp
+        ) {
+            NameForm(
+                initial = if (renaming) dashboard?.name.orEmpty() else "",
+                action = if (renaming) "Rename" else "Make dashboard",
+                onDone = if (renaming) actions.rename else actions.create
+            )
+        }
+    }
+}
+
+@Composable
+private fun DashboardList(state: DashboardsState, actions: DashboardsActions) {
+    ScreenHeader("Dashboards") {
+        ScreenActions(primary = ScreenAction("New dashboard", { actions.naming(Naming.New) }, TrackletIcons.Plus))
+    }
+    val failure = state.failure
+    when {
+        state.dashboards.isEmpty() && state.loading -> Notice("Loading dashboards…", loading = true)
+
+        state.dashboards.isEmpty() && failure != null -> Notice(failure.message()) {
+            WordButton("Try again", actions.refresh)
+        }
+
+        state.dashboards.isEmpty() -> Notice("No dashboards yet") {
+            WordButton("New dashboard", { actions.naming(Naming.New) })
+        }
+
+        else -> Refreshable(false, actions.refresh, Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(state.dashboards, key = { it.id }) { dashboard ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { actions.show(dashboard.id) }
+                            .padding(horizontal = Space.screen, vertical = Space.md)
+                            .semantics(mergeDescendants = true) {},
+                        horizontalArrangement = Arrangement.spacedBy(Space.md),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            dashboard.name,
+                            Modifier.weight(1f),
+                            style = Tracklet.type.body,
+                            color = Tracklet.colors.text,
+                            maxLines = 1
+                        )
+                        Text(
+                            if (dashboard.tiles.size == 1) "1 chart" else "${dashboard.tiles.size} charts",
+                            style = Tracklet.type.caption,
+                            color = Tracklet.colors.textSecondary
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.DashboardPage(state: DashboardsState, dashboard: Dashboard, actions: DashboardsActions) {
+    val menu = listOf(
+        ScreenAction("Rename", { actions.naming(Naming.Rename) }, TrackletIcons.Compose),
+        ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle),
+        ScreenAction("Delete dashboard", actions.delete, TrackletIcons.Trash)
+    )
+    PageHeader(dashboard.name, { actions.show(null) }, TrackletIcons.Workspace) {
+        ScreenActions(primary = menu.first(), menu = menu)
+    }
+    if (dashboard.tiles.isEmpty()) {
+        Notice("This dashboard has no charts")
+        return
+    }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screen),
+        verticalArrangement = Arrangement.spacedBy(Space.md)
+    ) {
+        // Two charts to a row, as the desktop lays them out.
+        dashboard.tiles.indices.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                row.forEach { index ->
+                    TileCard(
+                        dashboard.tiles[index],
+                        state.figures.getOrElse(index) { TileFigures.Loading },
+                        Modifier.weight(1f)
+                    )
+                }
+                if (row.size == 1) Column(Modifier.weight(1f)) {}
+            }
+        }
+    }
+}
+
+/** What a tile is of, in words. */
+internal fun DashTile.title(): String {
+    val by = slice?.let { " by ${it.name.lowercase()}" }.orEmpty()
+    return when (kind) {
+        TileKind.Trend -> "${measure.label} over time"
+        TileKind.Number -> measure.label
+        TileKind.Columns -> measure.label + by
+    }
+}
+
+private fun DashTile.scopeWords(): String = when (scope) {
+    TileScope.All -> "All issues"
+    is TileScope.Team -> "A team"
+    is TileScope.Project -> "A project"
+    is TileScope.View -> "A view"
+}
+
+@Composable
+private fun TileCard(tile: DashTile, figures: TileFigures, modifier: Modifier) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(Space.md))
+            .border(1.dp, Tracklet.colors.borderStrong, RoundedCornerShape(Space.md))
+            .background(Tracklet.colors.card)
+            .padding(Space.md),
+        verticalArrangement = Arrangement.spacedBy(Space.sm)
+    ) {
+        Text(tile.title(), style = Tracklet.type.secondary, color = Tracklet.colors.text)
+        Text(tile.scopeWords(), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+        when (figures) {
+            TileFigures.Loading -> Text("Loading…", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+
+            TileFigures.Unreadable -> Text(
+                "The apps cannot draw this chart yet",
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textTertiary
+            )
+
+            is TileFigures.Failed -> Text(
+                figures.failure.message(),
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textSecondary
+            )
+
+            is TileFigures.Ready -> when (tile.kind) {
+                TileKind.Columns -> Breakdown(tile.measure, figures.insights)
+
+                TileKind.Trend -> Trend(figures.insights)
+
+                TileKind.Number -> Text(
+                    figures.insights.issues.toString(),
+                    style = Tracklet.type.title,
+                    color = Tracklet.colors.text
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NameForm(initial: String, action: String, onDone: (String) -> Unit) {
+    var name by remember { mutableStateOf(initial) }
+    Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(Space.md))
+                .background(Tracklet.colors.input)
+                .padding(Space.md)
+        ) {
+            BasicTextField(
+                name,
+                { name = it },
+                Modifier.fillMaxWidth(),
+                singleLine = true,
+                textStyle = Tracklet.type.body.copy(color = Tracklet.colors.text),
+                cursorBrush = SolidColor(Tracklet.colors.accent),
+                decorationBox = { field ->
+                    if (name.isEmpty()) {
+                        Text("Name", style = Tracklet.type.body, color = Tracklet.colors.textTertiary)
+                    }
+                    field()
+                }
+            )
+        }
+        PrimaryButton(action, { onDone(name) }, enabled = name.isNotBlank())
+    }
+}
