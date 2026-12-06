@@ -11,7 +11,7 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val issuesModule = module {
-    factory { ListSources(get(), get(), get(), get()) }
+    factory { ListSources(get(), get(), get(), get(), get(), get()) }
     viewModel { (subject: ListSubject) -> IssueListViewModel(subject, get()) }
     viewModel { (id: String) -> ProjectViewModel(id, get(), get()) }
     factory { PageSources(get(), get(), get(), get(), get(), get(), get()) }
