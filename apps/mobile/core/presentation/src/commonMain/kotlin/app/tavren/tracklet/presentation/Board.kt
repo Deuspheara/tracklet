@@ -1,20 +1,87 @@
 /** The columns and lanes of a board, made of the sections of a list. */
 package app.tavren.tracklet.presentation
 
+import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Grouping
+import app.tavren.tracklet.model.Issue
+import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.Priority
+import app.tavren.tracklet.model.StateKind
 
-/** One column: what the issues of it share, and them. */
-data class BoardColumn(val key: String, val name: String, val rows: List<IssueRowState>)
+/** One column: what the issues of it share, and them; `value` and `stateIds` are its section's. */
+data class BoardColumn(
+    val key: String,
+    val name: String,
+    val rows: List<IssueRowState>,
+    val value: String? = null,
+    val stateIds: List<String> = emptyList()
+)
 
 /** One lane across the columns: `cells` has one list of cards for each column, in their order. */
 data class BoardLane(val name: String, val cells: List<List<IssueRowState>>) {
     val count: Int get() = cells.sumOf { it.size }
 }
 
-/** The columns of a board are the sections of its list, in the same order. */
-fun boardColumns(sections: List<IssueSection>): List<BoardColumn> =
-    sections.map { BoardColumn(it.key, it.name, it.rows) }
+/** Started work first, then what is next, then the rest, as the server orders status headings. */
+private fun StateKind.order(): Int = when (this) {
+    StateKind.Started -> 0
+    StateKind.Todo -> 1
+    StateKind.Backlog -> 2
+    StateKind.Done -> 3
+    StateKind.Canceled -> 4
+}
+
+private fun IssueSection.column() = BoardColumn(key, name, rows, value, stateIds)
+
+/**
+ * The columns of a board: the sections of its list, and, where the grouping has a fixed set of
+ * values (the statuses of `teamIds`, the priorities), a column for each of them, empty or not, so
+ * that a card can be put in one that has none yet. The server lists only the headings that have
+ * issues.
+ */
+fun boardColumns(
+    sections: List<IssueSection>,
+    grouping: Grouping = Grouping.None,
+    directory: Directory? = null,
+    teamIds: Collection<String> = emptyList()
+): List<BoardColumn> {
+    val ordered: List<BoardColumn> = when (grouping) {
+        Grouping.Status -> {
+            val teams = directory?.teams.orEmpty().filter { it.id in teamIds }
+            val states = teams.flatMap { it.states }
+            states.distinctBy { it.name }.sortedBy { it.kind.order() }.map { first ->
+                sections.firstOrNull { it.key == first.name }?.column()
+                    ?: BoardColumn(
+                        first.name,
+                        first.name,
+                        emptyList(),
+                        null,
+                        states.filter {
+                            it.name == first.name
+                        }.map { it.id }
+                    )
+            }
+        }
+
+        Grouping.Priority -> listOf(
+            Priority.Urgent,
+            Priority.High,
+            Priority.Medium,
+            Priority.Low,
+            Priority.None
+        ).map { p ->
+            sections.firstOrNull {
+                it.value == p.ordinal.toString() || (p == Priority.None && it.value == null)
+            }?.column()
+                ?: BoardColumn(p.ordinal.toString(), p.label(), emptyList(), p.ordinal.toString())
+        }
+
+        else -> emptyList()
+    }
+    // What the grouping did not name still has its column, after the others.
+    val named = ordered.map { it.key }.toSet()
+    return ordered + sections.map { it.column() }.filter { it.key !in named }
+}
 
 /** What a card says of itself that a lane can be made of: the facts of a row. */
 private fun IssueRowState.lane(by: Grouping): String? = when (by) {
@@ -62,4 +129,78 @@ fun moveOnBoard(columns: List<BoardColumn>, cursor: String?, across: Int, down: 
     val rows = filled[target].rows
     val index = if (target == at) (place + down).coerceIn(0, rows.lastIndex) else place.coerceAtMost(rows.lastIndex)
     return rows[index].id
+}
+
+/** Where a card is put: the column and the place in it, counted without the card itself. */
+data class CardMove(val issueId: String, val column: String, val index: Int)
+
+/**
+ * Where `issueId` goes when moved `across` columns or `down` its column, as the desktop moves a
+ * card by key: the columns end it, the column's own end is a place, and a move that changes
+ * nothing is none.
+ */
+fun cardMoveByKey(columns: List<BoardColumn>, issueId: String, across: Int, down: Int): CardMove? {
+    val from = columns.indexOfFirst { column -> column.rows.any { it.id == issueId } }
+    if (from < 0) return null
+    val row = columns[from].rows.indexOfFirst { it.id == issueId }
+    val to = (from + across).coerceIn(0, columns.lastIndex)
+    val others = columns[to].rows.count { it.id != issueId }
+    val index = (row + down).coerceIn(0, others)
+    return if (to == from && index == row) null else CardMove(issueId, columns[to].key, index)
+}
+
+/** What putting a card in a column does to it. */
+sealed interface Landing {
+    /** It already has what the column stands for. */
+    data object Stay : Landing
+
+    data class Edit(val edit: IssueEdit) : Landing
+
+    /** It cannot go there, and why. */
+    data class Refused(val why: String) : Landing
+}
+
+/** What `issue` takes on when it goes into `column` of a board grouped by `grouping`. */
+fun landing(grouping: Grouping, column: BoardColumn, issue: Issue, directory: Directory?): Landing = when (grouping) {
+    Grouping.Status -> if (issue.stateId in column.stateIds) {
+        Landing.Stay
+    } else {
+        val team = directory?.team(issue.teamId)
+        team?.states?.firstOrNull { it.id in column.stateIds }?.let { Landing.Edit(IssueEdit.State(it.id)) }
+            ?: Landing.Refused("${team?.name ?: "This team"} has no ${column.name} status")
+    }
+
+    Grouping.Priority -> Priority.entries[column.value?.toIntOrNull() ?: 0].let {
+        if (issue.priority == it) Landing.Stay else Landing.Edit(IssueEdit.SetPriority(it))
+    }
+
+    Grouping.Assignee -> if (issue.assigneeId ==
+        column.value
+    ) {
+        Landing.Stay
+    } else {
+        Landing.Edit(IssueEdit.Assignee(column.value))
+    }
+
+    Grouping.Project -> if (issue.projectId ==
+        column.value
+    ) {
+        Landing.Stay
+    } else {
+        Landing.Edit(IssueEdit.InProject(column.value))
+    }
+
+    Grouping.Cycle -> if (issue.cycleId == column.value) Landing.Stay else Landing.Edit(IssueEdit.InCycle(column.value))
+
+    else -> Landing.Refused("Cards cannot be moved between these columns")
+}
+
+/** The edit that puts back what `edit` changed of `issue`. */
+fun undoing(edit: IssueEdit, issue: Issue): IssueEdit? = when (edit) {
+    is IssueEdit.State -> IssueEdit.State(issue.stateId)
+    is IssueEdit.SetPriority -> IssueEdit.SetPriority(issue.priority)
+    is IssueEdit.Assignee -> IssueEdit.Assignee(issue.assigneeId)
+    is IssueEdit.InProject -> IssueEdit.InProject(issue.projectId)
+    is IssueEdit.InCycle -> IssueEdit.InCycle(issue.cycleId)
+    else -> null
 }

@@ -19,6 +19,10 @@ enum class Command(val desktop: String, val title: String) {
     ToggleListBoard("tracklet::ToggleListBoard", "Switch between list and board"),
     ColumnLeft("board::ColumnLeft", "Card in the column to the left"),
     ColumnRight("board::ColumnRight", "Card in the column to the right"),
+    MoveCardUp("board::MoveCardUp", "Move the card up"),
+    MoveCardDown("board::MoveCardDown", "Move the card down"),
+    MoveCardLeft("board::MoveCardLeft", "Move the card to the left"),
+    MoveCardRight("board::MoveCardRight", "Move the card to the right"),
 
     CreateIssue("tracklet::CreateIssue", "New issue"),
     OpenSearch("tracklet::OpenSearch", "Search"),
@@ -135,6 +139,10 @@ object Shortcuts {
 
         bind(Scope.Board, Command.ColumnLeft, "left")
         bind(Scope.Board, Command.ColumnRight, "right")
+        bind(Scope.Board, Command.MoveCardUp, "shift-up")
+        bind(Scope.Board, Command.MoveCardDown, "shift-down")
+        bind(Scope.Board, Command.MoveCardLeft, "shift-left")
+        bind(Scope.Board, Command.MoveCardRight, "shift-right")
 
         bind(Scope.Inbox, Command.InboxToggleUnread, "shift-u")
         bind(Scope.Inbox, Command.InboxSnooze, "h")

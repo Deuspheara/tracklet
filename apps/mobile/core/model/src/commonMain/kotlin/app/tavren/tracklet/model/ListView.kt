@@ -12,7 +12,7 @@ enum class ListLayout { List, Board }
 
 /** What puts the issues under a heading in order. */
 @Serializable
-enum class Ordering { Priority, Updated, Created, Due, Title }
+enum class Ordering { Priority, Updated, Created, Due, Title, Manual }
 
 /** Which finished issues are listed. */
 @Serializable
@@ -31,8 +31,15 @@ data class ListView(
     val lanes: Grouping = Grouping.None
 )
 
-/** What the server is asked for: how a window draws the issues is not its business. */
-fun ListView.served(): ListView = copy(layout = ListLayout.List, lanes = Grouping.None)
+/**
+ * What the server is asked for. A window's drawing of the issues is not its business, except that
+ * a board lists each column in the order cards were put in by hand.
+ */
+fun ListView.served(): ListView = copy(
+    ordering = if (layout == ListLayout.Board) Ordering.Manual else ordering,
+    layout = ListLayout.List,
+    lanes = Grouping.None
+)
 
 /** What narrows a list: an issue must satisfy every part that names something, by any of it. */
 @Serializable

@@ -291,6 +291,11 @@ internal class FakeActions : IssueActions {
         return "copy"
     }
 
+    override suspend fun place(issueId: String, others: List<String>, index: Int) {
+        ask()
+        say("place $issueId ${others.joinToString(",")} $index")
+    }
+
     override suspend fun milestones(projectId: String): List<Milestone> {
         ask()
         return plans.filter { it.projectId == projectId }
