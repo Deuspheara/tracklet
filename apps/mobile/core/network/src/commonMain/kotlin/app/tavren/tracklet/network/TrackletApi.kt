@@ -1,5 +1,6 @@
 package app.tavren.tracklet.network
 
+import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.DeletionAnswer
 import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.Description
@@ -30,6 +31,7 @@ import app.tavren.tracklet.model.PushPlatform
 import app.tavren.tracklet.model.PushPrefs
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Reminder
+import app.tavren.tracklet.model.RolledOver
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.Session
 import app.tavren.tracklet.model.Shortcuts
@@ -118,6 +120,15 @@ interface WorkspaceApi :
 /** Issues, their pages and what is written on them. */
 interface IssueApi {
     suspend fun issues(workspace: String, query: IssueQuery, cursor: String?): IssuePage
+
+    /** The cycles of a team that are not archived, oldest first. */
+    suspend fun cycles(workspace: String, team: String): List<CycleSummary>
+
+    /** Start an upcoming cycle today; the one running ends yesterday. */
+    suspend fun startCycle(workspace: String, cycleId: String, today: Long, key: String)
+
+    /** Move the unfinished issues of a cycle into the next one, which is made if there is none. */
+    suspend fun rollOverCycle(workspace: String, cycleId: String, key: String): RolledOver
 
     /** Figures about the issues `query` lists: `measure` split by `by`, and by `segment` within that. */
     suspend fun insights(

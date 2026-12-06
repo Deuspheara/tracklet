@@ -213,6 +213,11 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
             ListSource("project.${subject.id}", name, IssueQuery(project = subject.id))
         }
 
+        is ListSubject.Cycle -> names.map { directory ->
+            val name = directory?.cycle(subject.id)?.title.orEmpty()
+            ListSource("cycle.${subject.id}", name, IssueQuery(cycle = subject.id))
+        }
+
         is ListSubject.View -> from.browse.views.map { views ->
             views?.firstOrNull { it.id == subject.id }?.let(::saved)
         }
@@ -666,7 +671,7 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
     private fun favorite(): Favorite? = when (subject) {
         is ListSubject.Team -> Favorite(FavoriteKind.Team, subject.id, "")
         is ListSubject.View -> Favorite(FavoriteKind.View, subject.id, "")
-        ListSubject.Mine, is ListSubject.Project -> null
+        ListSubject.Mine, is ListSubject.Project, is ListSubject.Cycle -> null
     }
 
     private fun askViews(force: Boolean) {

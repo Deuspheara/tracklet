@@ -32,6 +32,7 @@ enum class Command(val desktop: String, val title: String) {
     GoTeam("tracklet::GoTeam", "Go to the team's issues"),
     GoProjects("tracklet::GoProjects", "Go to Projects"),
     GoViews("tracklet::GoViews", "Go to Views"),
+    GoCycles("tracklet::GoCycles", "Go to Cycles"),
 
     SelectNext("tracklet::SelectNext", "Next issue"),
     SelectPrevious("tracklet::SelectPrev", "Previous issue"),
@@ -125,6 +126,7 @@ object Shortcuts {
         bind(Scope.List, Command.GoTeam, "g v")
         bind(Scope.List, Command.GoProjects, "g p")
         bind(Scope.List, Command.GoViews, "g w")
+        bind(Scope.List, Command.GoCycles, "g c")
         bind(Scope.List, Command.OpenSettings, "g s")
 
         bind(Scope.Rows, Command.SelectNext, "j", "down")

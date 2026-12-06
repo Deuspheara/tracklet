@@ -310,6 +310,9 @@ private val calls = listOf(
         )
         issues("w", everything, "next")
     },
+    Call("cycles") { cycles("w", "t") },
+    Call("startCycle") { startCycle("w", "c", 20_000, "k") },
+    Call("rollOverCycle", RolledOverAnswer.serializer()) { rollOverCycle("w", "c", "k") },
     Call("insights", InsightsAnswer.serializer()) {
         val everything = IssueQuery(team = "t", filter = IssueFilter(priorities = setOf(Priority.Low)))
         insights("w", everything, InsightMeasure.LeadTime, Grouping.Project, Grouping.Priority)
