@@ -35,6 +35,7 @@ import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.presentation.IssueRowState
 import app.tavren.tracklet.presentation.IssueSection
+import app.tavren.tracklet.presentation.SECTION_KEY_PREFIX
 
 /**
  * The sections as sticky headings and rows of a lazy list. `marks` and `pointer` are for a
@@ -47,11 +48,13 @@ fun LazyListScope.issueSectionItems(
     onAdd: ((section: String) -> Unit)? = null,
     onActions: ((id: String) -> Unit)? = null,
     marks: (id: String) -> RowMarks = { RowMarks() },
-    pointer: ((id: String) -> RowPointer)? = null
+    pointer: ((id: String) -> RowPointer)? = null,
+    /** The section a dragged row would drop into, drawn as a target. */
+    dropOn: String? = null
 ) {
     sections.forEach { section ->
-        stickyHeader(key = "section-${section.key}", contentType = "section") {
-            SectionHeader(section.name, onAdd?.let { add -> { add(section.name) } })
+        stickyHeader(key = SECTION_KEY_PREFIX + section.key, contentType = "section") {
+            SectionHeader(section.name, onAdd?.let { add -> { add(section.name) } }, targeted = section.key == dropOn)
         }
         items(section.rows.size, key = { section.rows[it].id }, contentType = { "issue" }) { index ->
             val row = section.rows[index]
@@ -83,11 +86,11 @@ fun issueItemIndex(sections: List<IssueSection>, id: String): Int {
 }
 
 @Composable
-fun SectionHeader(name: String, onAdd: (() -> Unit)? = null) {
+fun SectionHeader(name: String, onAdd: (() -> Unit)? = null, targeted: Boolean = false) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Tracklet.colors.canvas)
+            .background(if (targeted) Tracklet.colors.rowSelected else Tracklet.colors.canvas)
             .heightIn(min = Space.touch)
             .padding(start = Space.screen, end = Space.sm),
         horizontalArrangement = Arrangement.SpaceBetween,

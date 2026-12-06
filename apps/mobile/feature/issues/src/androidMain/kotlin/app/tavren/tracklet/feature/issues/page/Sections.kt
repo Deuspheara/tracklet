@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -24,6 +25,8 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.StatusGlyph
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.designsystem.rememberReorder
+import app.tavren.tracklet.designsystem.reorderable
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.IssueDetail
 import app.tavren.tracklet.model.RelationKind
@@ -64,10 +67,11 @@ private fun Entry(
     detail: String? = null,
     onActions: (() -> Unit)? = null,
     chip: String? = null,
+    modifier: Modifier = Modifier,
     mark: @Composable () -> Unit
 ) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .combinedClickable(
@@ -101,13 +105,28 @@ private fun Status(directory: Directory, stateId: String) {
 }
 
 @Composable
-internal fun SubIssues(page: IssueDetail, directory: Directory, onOpen: (String) -> Unit, onAdd: () -> Unit) {
+internal fun SubIssues(
+    page: IssueDetail,
+    directory: Directory,
+    onOpen: (String) -> Unit,
+    onMove: ((id: String, index: Int) -> Unit)? = null,
+    onAdd: () -> Unit
+) {
+    val reorder = rememberReorder()
+    val step = with(LocalDensity.current) { Space.touch.toPx() }
     val done = page.children.count { directory.state(it.stateId)?.kind == StateKind.Done }
     Card("Sub-issues", "$done/${page.children.size}") {
-        page.children.forEach { child ->
+        page.children.forEachIndexed { index, child ->
             // One filed here and not yet sent has no number.
             val words = if (child.identifier.isEmpty()) "${child.title} · not sent" else null
-            Entry(words ?: "${child.identifier}: ${child.title}", { onOpen(child.id) }) {
+            val drag = if (onMove == null) {
+                Modifier
+            } else {
+                Modifier.reorderable(reorder, child.id, index, page.children.size, step) { _, to ->
+                    onMove(child.id, to)
+                }
+            }
+            Entry(words ?: "${child.identifier}: ${child.title}", { onOpen(child.id) }, modifier = drag) {
                 Status(directory, child.stateId)
             }
         }

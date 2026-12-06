@@ -46,6 +46,11 @@ sealed interface IssueEdit {
     @SerialName("due")
     data class Due(val day: Long?) : IssueEdit
 
+    /** The issue it is a sub-issue of; null for a top-level one. */
+    @Serializable
+    @SerialName("parent")
+    data class Parent(val parentId: String?) : IssueEdit
+
     /** The milestone of the issue's project. */
     @Serializable
     @SerialName("milestone")
@@ -75,6 +80,8 @@ fun IssueEdit.applyTo(issue: Issue): Issue = when (this) {
     is IssueEdit.Estimate -> issue.copy(estimate = points)
 
     is IssueEdit.Due -> issue.copy(dueOn = day)
+
+    is IssueEdit.Parent -> issue.copy(parentId = parentId)
 
     is IssueEdit.Milestone -> issue.copy(milestoneId = milestoneId)
 }
