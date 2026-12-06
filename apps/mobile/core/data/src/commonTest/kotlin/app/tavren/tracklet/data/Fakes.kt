@@ -6,6 +6,7 @@ import app.tavren.tracklet.database.LocalStore
 import app.tavren.tracklet.database.LocalStores
 import app.tavren.tracklet.database.refreshedOrder
 import app.tavren.tracklet.model.Account
+import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.DeletionAnswer
 import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.Description
@@ -39,6 +40,7 @@ import app.tavren.tracklet.model.PushPlatform
 import app.tavren.tracklet.model.PushPrefs
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Reminder
+import app.tavren.tracklet.model.RolledOver
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.Session
 import app.tavren.tracklet.model.Shortcuts
@@ -292,6 +294,19 @@ internal class FakeApi : TrackletApi {
         answer("list ${query.key} ${cursor.orEmpty()}".trim())
         gate?.await()
         return IssuePage(listed, emptyList(), listed.size, nextCursor = null)
+    }
+
+    override suspend fun cycles(workspace: String, team: String): List<CycleSummary> {
+        answer("cycles $team")
+        return emptyList()
+    }
+
+    override suspend fun startCycle(workspace: String, cycleId: String, today: Long, key: String) =
+        answer("start cycle $cycleId $today")
+
+    override suspend fun rollOverCycle(workspace: String, cycleId: String, key: String): RolledOver {
+        answer("roll over cycle $cycleId")
+        return RolledOver("next", "Cycle 2", 3)
     }
 
     override suspend fun insights(

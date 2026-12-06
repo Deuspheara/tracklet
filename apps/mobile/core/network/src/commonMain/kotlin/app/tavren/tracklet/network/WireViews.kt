@@ -21,9 +21,10 @@ internal fun ListView.parameter(): String? = takeIf { it != ListView() }?.let {
 }
 
 /** The `filter` parameter; nothing when nothing narrows. */
-internal fun IssueFilter.parameter(): String? = takeIf { !it.isEmpty }?.let { asJson().toString() }
+internal fun IssueFilter.parameter(cycle: String? = null): String? =
+    takeIf { !it.isEmpty || cycle != null }?.let { asJson(cycle).toString() }
 
-private fun IssueFilter.asJson(): JsonObject = buildJsonObject {
+private fun IssueFilter.asJson(cycle: String? = null): JsonObject = buildJsonObject {
     putJsonArray("clauses") {
         fun clause(field: String, values: Collection<Any>) {
             if (values.isEmpty()) return
@@ -40,6 +41,7 @@ private fun IssueFilter.asJson(): JsonObject = buildJsonObject {
         clause("priority", priorities.map { it.ordinal }.sorted())
         clause("label", labelIds.sorted())
         clause("project", projectIds.sorted())
+        clause("cycle", listOfNotNull(cycle))
     }
 }
 
