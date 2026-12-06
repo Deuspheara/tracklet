@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -21,15 +22,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.Covers
 import app.tavren.tracklet.designsystem.LocalCovers
 import app.tavren.tracklet.designsystem.LocalFloatingBarHeight
+import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.LocalPageKeys
 import app.tavren.tracklet.designsystem.LocalPropertiesRail
+import app.tavren.tracklet.designsystem.ModalCard
 import app.tavren.tracklet.designsystem.PageKeys
+import app.tavren.tracklet.designsystem.PopoverFrame
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.backShrinks
 import app.tavren.tracklet.designsystem.rememberShortcutsHelper
@@ -102,6 +108,19 @@ fun MainShell() {
     }
     val choose = { chosen: AppTab ->
         if (chosen == tab) stacks[chosen.ordinal].popToRoot() else tab = chosen
+    }
+    val switcher: @Composable () -> Unit = {
+        SwitcherMenu(
+            tab,
+            onChoose = {
+                switching = false
+                choose(it)
+            },
+            onSettings = {
+                switching = false
+                settings = true
+            }
+        )
     }
     val pinned = pinnedProject()
     // The project the bar showed was unpinned: its place is the favorites' again.
@@ -253,33 +272,46 @@ fun MainShell() {
             )
         }
         if (switching) {
-            ModalBottomSheet(
-                onDismissRequest = { switching = false },
-                // Every place is in view at once: half a sheet would hide the last ones.
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = Tracklet.colors.popover
-            ) {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    SwitcherMenu(
-                        tab,
-                        onChoose = {
-                            switching = false
-                            choose(it)
-                        },
-                        onSettings = {
-                            switching = false
-                            settings = true
-                        }
-                    )
+            if (navigation == Navigation.Bar) {
+                ModalBottomSheet(
+                    onDismissRequest = { switching = false },
+                    // Every place is in view at once: half a sheet would hide the last ones.
+                    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                    containerColor = Tracklet.colors.popover
+                ) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) { switcher() }
+                }
+            } else {
+                // A wide window's opens under the workspace's name, at the top of the sidebar.
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalLook provides currentLook()) {
+                    PopoverFrame(
+                        "Workspace",
+                        onClose = { switching = false },
+                        at = with(density) { Offset(12.dp.toPx(), 52.dp.toPx()) },
+                        width = 300.dp
+                    ) {
+                        Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) { switcher() }
+                    }
                 }
             }
         }
         AnimatedVisibility(visible = settings, enter = rises, exit = sinks) {
             SettingsSheet(onClose = { settings = false })
         }
-        AnimatedVisibility(visible = composing, enter = rises, exit = sinks) {
-            Box(backShrinks { composing = false }) {
-                NewIssueSheet(onClose = { composing = false })
+        if (navigation == Navigation.Bar) {
+            AnimatedVisibility(visible = composing, enter = rises, exit = sinks) {
+                Box(backShrinks { composing = false }) {
+                    NewIssueSheet(onClose = { composing = false })
+                }
+            }
+        } else if (composing) {
+            // A wide window's is a modal in the middle, as the desktop's is. A press beside it keeps what
+            // was typed: only the cross and Escape close it.
+            CompositionLocalProvider(LocalLook provides currentLook()) {
+                ModalCard("New issue", { composing = false }, width = 720.dp, height = 560.dp, scrimCloses = false) {
+                    NewIssueSheet(onClose = { composing = false }, underStatusBar = false)
+                }
             }
         }
     }
