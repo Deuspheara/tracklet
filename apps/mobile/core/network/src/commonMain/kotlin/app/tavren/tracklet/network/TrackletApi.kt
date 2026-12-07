@@ -46,6 +46,9 @@ import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.Session
 import app.tavren.tracklet.model.Shortcuts
 import app.tavren.tracklet.model.SignInOptions
+import app.tavren.tracklet.model.TeamArchive
+import app.tavren.tracklet.model.TriageQueue
+import app.tavren.tracklet.model.TriageVerdict
 import app.tavren.tracklet.model.ViewDraft
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -315,6 +318,15 @@ interface BrowseApi {
 
     /** Stop an answer that is going on. */
     suspend fun stopAgent(workspace: String, runId: String, key: String)
+
+    /** A team's triage queue; `snoozed` lists the issues put off too. */
+    suspend fun triageQueue(workspace: String, team: String, snoozed: Boolean): TriageQueue
+
+    /** Decide about an issue in the queue. */
+    suspend fun decideTriage(workspace: String, issueId: String, verdict: TriageVerdict, key: String)
+
+    /** What a team deleted or archived. */
+    suspend fun teamArchive(workspace: String, team: String): TeamArchive
 
     /** Say yes or no to something the agent waits to do; true when it changed since it was shown. */
     suspend fun decideAgentApproval(
