@@ -18,7 +18,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tavren.tracklet.designsystem.InputModality
@@ -101,6 +103,10 @@ internal data class IssueListActions(
     val deleteView: () -> Unit = {},
     /** A card of the board put in a column, at a place in it. */
     val move: (CardMove) -> Unit = {},
+    /** A row of the list dropped on a group. */
+    val drop: (id: String, group: String) -> Unit = { _, _ -> },
+    /** A row of the list dropped on another with Alt: it becomes a sub-issue of it. */
+    val adopt: (id: String, parent: String) -> Unit = { _, _ -> },
     /** Show the figures about the list beside it, or hide them. */
     val toggleInsights: () -> Unit = {}
 )
@@ -127,6 +133,8 @@ internal fun IssueListViewModel.actions(open: (id: String) -> Unit, compose: () 
     saveView = ::saveView,
     deleteView = ::deleteView,
     move = ::moveCard,
+    drop = ::dropOnGroup,
+    adopt = ::adopt,
     toggleInsights = ::toggleInsights
 )
 
@@ -339,9 +347,19 @@ private fun Rows(state: IssueListState, actions: IssueListActions, assignees: Bo
     }
     // One per row, so that a row's pointer input is not started anew at each change.
     val pointers = remember(actions) { mutableMapOf<String, RowPointer>() }
+    var dropOn by remember { mutableStateOf<String?>(null) }
+    val wide = LocalLook.current != Look.Phone
     Refreshable(state.refreshing, actions.refresh, Modifier.fillMaxSize()) {
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().then(
+                if (wide) {
+                    Modifier.dragToGroup(list, state.sections, { dropOn = it }) { id, group, onto, alt ->
+                        if (alt && onto != null) actions.adopt(id, onto) else actions.drop(id, group)
+                    }
+                } else {
+                    Modifier
+                }
+            ),
             state = list,
             contentPadding = PaddingValues(bottom = bottomClearance())
         ) {
@@ -372,7 +390,8 @@ private fun Rows(state: IssueListState, actions: IssueListActions, assignees: Bo
                 onAdd = { actions.compose() },
                 onActions = { actions.show(ListOverlay.Actions(it)) },
                 marks = { id -> RowMarks(selected = id in state.selection.selected, cursor = id == state.cursor) },
-                pointer = { id -> pointers.getOrPut(id) { pointerOf(id, actions) } }
+                pointer = { id -> pointers.getOrPut(id) { pointerOf(id, actions) } },
+                dropOn = dropOn
             )
             state.failure?.let { failure ->
                 item(key = "failure") {

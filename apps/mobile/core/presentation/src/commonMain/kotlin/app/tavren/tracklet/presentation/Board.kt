@@ -31,7 +31,8 @@ private fun StateKind.order(): Int = when (this) {
     StateKind.Canceled -> 4
 }
 
-private fun IssueSection.column() = BoardColumn(key, name, rows, value, stateIds)
+/** The section as a column, for what putting an issue in it does. */
+fun IssueSection.asColumn() = BoardColumn(key, name, rows, value, stateIds)
 
 /**
  * The columns of a board: the sections of its list, and, where the grouping has a fixed set of
@@ -50,7 +51,7 @@ fun boardColumns(
             val teams = directory?.teams.orEmpty().filter { it.id in teamIds }
             val states = teams.flatMap { it.states }
             states.distinctBy { it.name }.sortedBy { it.kind.order() }.map { first ->
-                sections.firstOrNull { it.key == first.name }?.column()
+                sections.firstOrNull { it.key == first.name }?.asColumn()
                     ?: BoardColumn(
                         first.name,
                         first.name,
@@ -72,7 +73,7 @@ fun boardColumns(
         ).map { p ->
             sections.firstOrNull {
                 it.value == p.ordinal.toString() || (p == Priority.None && it.value == null)
-            }?.column()
+            }?.asColumn()
                 ?: BoardColumn(p.ordinal.toString(), p.label(), emptyList(), p.ordinal.toString())
         }
 
@@ -80,7 +81,7 @@ fun boardColumns(
     }
     // What the grouping did not name still has its column, after the others.
     val named = ordered.map { it.key }.toSet()
-    return ordered + sections.map { it.column() }.filter { it.key !in named }
+    return ordered + sections.map { it.asColumn() }.filter { it.key !in named }
 }
 
 /** What a card says of itself that a lane can be made of: the facts of a row. */
@@ -202,5 +203,22 @@ fun undoing(edit: IssueEdit, issue: Issue): IssueEdit? = when (edit) {
     is IssueEdit.Assignee -> IssueEdit.Assignee(issue.assigneeId)
     is IssueEdit.InProject -> IssueEdit.InProject(issue.projectId)
     is IssueEdit.InCycle -> IssueEdit.InCycle(issue.cycleId)
+    is IssueEdit.Parent -> IssueEdit.Parent(issue.parentId)
     else -> null
 }
+
+/**
+ * Whether `child` may become a sub-issue of `parent`: not of itself, nor of one of its own
+ * sub-issues, however deep. `parents` maps an issue to its parent.
+ */
+fun mayAdopt(parents: Map<String, String?>, child: String, parent: String): Boolean {
+    var at: String? = parent
+    var hops = 0
+    while (at != null) {
+        if (at == child || hops++ > MAX_DEPTH) return false
+        at = parents[at]
+    }
+    return true
+}
+
+private const val MAX_DEPTH = 1000

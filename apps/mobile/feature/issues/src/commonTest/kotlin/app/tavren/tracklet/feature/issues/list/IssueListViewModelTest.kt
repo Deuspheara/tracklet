@@ -481,6 +481,53 @@ class IssueListViewModelTest {
         assertEquals(listOf("The card was not moved"), said.map { it.words })
     }
 
+    @Test
+    fun aRowDroppedOnAnotherGroupTakesItsStatusUnrankedAndCanBeUndone() = test { model ->
+        three(model)
+        assertEquals(listOf("In Progress", "Todo"), model.state.value.sections.map { it.key })
+        val said = mutableListOf<Announcement>()
+        backgroundScope.launch { announcements.all.collect { said += it } }
+
+        model.dropOnGroup("1", "Todo")
+
+        assertEquals(listOf<Pair<String, IssueEdit>>("1" to IssueEdit.State("todo")), issues.editsBy)
+        assertEquals(emptyList<String>(), actions.done)
+        val toast = said.single()
+        assertEquals("ENG-1 moved to Todo", toast.words)
+
+        toast.act()
+        assertEquals("1" to IssueEdit.State("doing"), issues.editsBy.last())
+        assertEquals(emptyList<String>(), actions.done)
+    }
+
+    @Test
+    fun aRowDroppedOnItsOwnGroupOrOnNoneChangesNothing() = test { model ->
+        three(model)
+
+        model.dropOnGroup("2", "Todo")
+        model.dropOnGroup("1", "Nowhere")
+
+        assertEquals(emptyList<Pair<String, IssueEdit>>(), issues.editsBy)
+    }
+
+    @Test
+    fun aRowDroppedOnAnotherWithAltBecomesItsSubIssueAndCanBeUndone() = test { model ->
+        three(model)
+        val said = mutableListOf<Announcement>()
+        backgroundScope.launch { announcements.all.collect { said += it } }
+
+        model.adopt("1", "2")
+
+        assertEquals(listOf<Pair<String, IssueEdit>>("1" to IssueEdit.Parent("2")), issues.editsBy)
+        val toast = said.single()
+        assertEquals("ENG-1 is now a sub-issue of ENG-2", toast.words)
+        toast.act()
+        assertEquals("1" to IssueEdit.Parent(null), issues.editsBy.last())
+
+        model.adopt("2", "2")
+        assertEquals(2, issues.editsBy.size)
+    }
+
     private companion object {
         /** What the fake lists a board's list under: the order cards were put in by hand. */
         const val BOARD = "assignee=me&view=Status,Manual,All,true"

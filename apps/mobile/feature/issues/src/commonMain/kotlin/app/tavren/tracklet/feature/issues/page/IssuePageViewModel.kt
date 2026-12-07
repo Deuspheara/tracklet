@@ -161,6 +161,9 @@ interface PageActions : CommentingActions {
 
     /** File the sub-issue whose title the overlay holds. */
     fun addSubIssue()
+
+    /** A sub-issue put at a place among the others, `index` of them before it. */
+    fun moveChild(childId: String, index: Int) = Unit
     fun relate(other: Issue)
     fun unrelate(relationId: String)
     fun remind(at: Long, said: String)
@@ -354,6 +357,16 @@ class IssuePageViewModel(private val name: String, private val from: PageSources
             from.issues.create(
                 NewIssue(parent.teamId, title, projectId = parent.projectId, parentId = parent.id)
             )
+        }
+    }
+
+    override fun moveChild(childId: String, index: Int) {
+        val children = state.value.page?.children?.map { it.id } ?: return
+        if (childId !in children) return
+        val others = children - childId
+        viewModelScope.launch {
+            attempted { from.actions.place(childId, others, index.coerceIn(0, others.size)) }
+            refresh()
         }
     }
 

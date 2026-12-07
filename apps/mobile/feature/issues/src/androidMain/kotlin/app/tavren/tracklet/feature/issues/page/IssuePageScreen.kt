@@ -36,7 +36,9 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.CircleButton
 import app.tavren.tracklet.designsystem.LinkPreviews
+import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.LocalPropertiesRail
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PageKeysEffect
 import app.tavren.tracklet.designsystem.Refreshable
@@ -237,7 +239,12 @@ private fun LazyListScope.sections(
     }
     if (page.children.isNotEmpty()) {
         item(key = "children") {
-            SubIssues(page, directory, routes.open) { actions.open(Overlay.SubIssue()) }
+            SubIssues(
+                page,
+                directory,
+                routes.open,
+                onMove = if (LocalLook.current == Look.Phone) null else actions::moveChild
+            ) { actions.open(Overlay.SubIssue()) }
         }
     }
     if (page.relations.isNotEmpty()) {

@@ -44,6 +44,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -77,13 +78,18 @@ import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.colorOf
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.designsystem.rememberReorder
+import app.tavren.tracklet.designsystem.reorderable
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.Team
+import app.tavren.tracklet.presentation.favoriteKey
 import app.tavren.tracklet.presentation.generated.LayoutTokens
+import app.tavren.tracklet.presentation.inOrder
 import app.tavren.tracklet.presentation.layout.FormFactor
 import app.tavren.tracklet.presentation.layout.Navigation
 import app.tavren.tracklet.presentation.layout.paneLayout
+import app.tavren.tracklet.presentation.moving
 import kotlin.math.abs
 import org.koin.compose.koinInject
 
@@ -152,22 +158,43 @@ private fun SidebarBody(facts: SidebarFacts, here: Here, actions: FrameActions) 
                 PlaceRow(AppTab.Documents, here, actions)
             }
             if (facts.favorites.isNotEmpty()) {
-                Section("Favorites") {
-                    facts.favorites.forEach { favorite ->
-                        val tint = facts.projectColors[favorite.id]?.takeIf { favorite.kind == FavoriteKind.Project }
-                        SideRow(
-                            favoriteLabel(favorite),
-                            selected = here.tab == AppTab.Favorites && here.showing(favorite),
-                            onClick = { actions.onFavorite(favorite) }
-                        ) { ink -> Glyph(glyphOf(favorite.kind), tint?.let(::colorOf) ?: ink) }
-                    }
-                }
+                Section("Favorites") { FavoriteRows(facts, here, actions) }
             }
             if (facts.teams.isNotEmpty()) {
                 Section("Your teams") {
                     facts.teams.forEach { team -> TeamFolder(team, here, actions) }
                 }
             }
+        }
+    }
+}
+
+/**
+ * The favorites in the order the person put them in, which a drag changes: a row pulled up or
+ * down goes where it is let go, and the order is kept on the device, as the desktop keeps it.
+ */
+@Composable
+private fun FavoriteRows(facts: SidebarFacts, here: Here, actions: FrameActions) {
+    val order = remembered(
+        "favorites",
+        emptyList<String>(),
+        { saved -> saved.split("\n").filter { it.isNotEmpty() } },
+        { it.joinToString("\n") }
+    )
+    val shown = facts.favorites.inOrder(order.value)
+    val step = with(LocalDensity.current) { RowHeight.toPx() }
+    val reorder = rememberReorder()
+    shown.forEachIndexed { index, favorite ->
+        key(favoriteKey(favorite)) {
+            val tint = facts.projectColors[favorite.id]?.takeIf { favorite.kind == FavoriteKind.Project }
+            SideRow(
+                favoriteLabel(favorite),
+                selected = here.tab == AppTab.Favorites && here.showing(favorite),
+                onClick = { actions.onFavorite(favorite) },
+                modifier = Modifier.reorderable(reorder, favoriteKey(favorite), index, shown.size, step) { from, to ->
+                    order.value = shown.map(::favoriteKey).moving(from, to)
+                }
+            ) { ink -> Glyph(glyphOf(favorite.kind), tint?.let(::colorOf) ?: ink) }
         }
     }
 }
