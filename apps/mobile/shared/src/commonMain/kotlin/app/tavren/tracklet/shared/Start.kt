@@ -1,8 +1,10 @@
 package app.tavren.tracklet.shared
 
 import app.tavren.tracklet.data.CrashSwitch
+import app.tavren.tracklet.data.CsvFiles
 import app.tavren.tracklet.data.LinkInbox
 import app.tavren.tracklet.data.Live
+import app.tavren.tracklet.data.PickedCsv
 import app.tavren.tracklet.data.PushRepository
 import app.tavren.tracklet.data.SessionRepository
 import app.tavren.tracklet.data.SessionState
@@ -92,4 +94,12 @@ fun openLink(address: String): Boolean = KoinPlatformTools.defaultContext().get(
 fun isPageLink(address: String): Boolean = AppLink.parse(address) is AppLink.Page
 
 /** Take what another app shared; the shell then opens the new issue sheet, which takes it up. */
+
+/** The import page asks for a file: the window opens its picker. */
+fun csvAsks(): Flow<Unit> = KoinPlatformTools.defaultContext().get().get<CsvFiles>().asks
+
+/** A file the picker gave, to the import page. */
+fun csvPicked(name: String, text: String) =
+    KoinPlatformTools.defaultContext().get().get<CsvFiles>().deliver(PickedCsv(name, text))
+
 fun receiveShared(content: SharedContent) = KoinPlatformTools.defaultContext().get().get<Shares>().receive(content)

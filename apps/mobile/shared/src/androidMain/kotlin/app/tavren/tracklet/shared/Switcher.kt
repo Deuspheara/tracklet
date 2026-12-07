@@ -57,6 +57,7 @@ private val AppTab.icon: ImageVector
         AppTab.Triage -> TrackletIcons.Inbox
         AppTab.Archive -> TrackletIcons.Archive
         AppTab.Drafts -> TrackletIcons.Compose
+        AppTab.Import -> TrackletIcons.Archive
         AppTab.Dashboards -> TrackletIcons.Board
         AppTab.Timeline -> TrackletIcons.Calendar
         AppTab.Documents -> TrackletIcons.Paperclip
@@ -120,6 +121,7 @@ fun SwitcherMenu(current: AppTab, onChoose: (AppTab) -> Unit, onSettings: () -> 
             AppTab.Triage,
             AppTab.Archive,
             AppTab.Drafts,
+            AppTab.Import,
             AppTab.Dashboards,
             AppTab.Timeline,
             AppTab.Documents

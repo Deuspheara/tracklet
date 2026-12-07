@@ -8,10 +8,17 @@ import app.tavren.tracklet.designsystem.TrackletTheme
 import app.tavren.tracklet.feature.issues.archive.ArchiveActions
 import app.tavren.tracklet.feature.issues.archive.ArchiveContent
 import app.tavren.tracklet.feature.issues.archive.ArchiveState
+import app.tavren.tracklet.feature.issues.csvimport.ImportActions
+import app.tavren.tracklet.feature.issues.csvimport.ImportContent
+import app.tavren.tracklet.feature.issues.csvimport.ImportStage
+import app.tavren.tracklet.feature.issues.csvimport.ImportState
 import app.tavren.tracklet.feature.issues.triage.TeamChoice
 import app.tavren.tracklet.feature.issues.triage.TriageActions
 import app.tavren.tracklet.feature.issues.triage.TriageContent
 import app.tavren.tracklet.feature.issues.triage.TriageState
+import app.tavren.tracklet.model.ImportColumn
+import app.tavren.tracklet.model.ImportProblem
+import app.tavren.tracklet.model.ImportReport
 import app.tavren.tracklet.model.PutAway
 import app.tavren.tracklet.model.PutAwayIssue
 import app.tavren.tracklet.model.TeamArchive
@@ -87,6 +94,50 @@ class TriageArchiveScreenshotTest : ScreenshotSuite() {
                 ArchiveState(teams, "t1", TeamArchive(30, emptyList(), emptyList(), emptyList(), emptyList()), false),
                 ArchiveActions(),
                 now = 100_000
+            )
+        }
+    }
+
+    // TRK-258: the CSV import page.
+    private val report = ImportReport(
+        headers = listOf("Name", "Description", "Owner", "Due"),
+        columns = listOf(ImportColumn.Title, ImportColumn.Description, ImportColumn.Assignee, null),
+        rows = 12,
+        ready = 11,
+        preview = listOf("Pay with a saved card", "Receipt by email", "Dark mode flash"),
+        problems = listOf(ImportProblem(7, "The title is empty")),
+        newLabels = listOf("import"),
+        created = emptyList()
+    )
+
+    @Test
+    fun importPick() = screenshot("import-pick-1000", width = 1000, height = 320) {
+        Window(Look.Material, false) { ImportContent(ImportState(teams, "t1"), ImportActions()) }
+    }
+
+    @Test
+    fun importMapping() = screenshot("import-mapping-1000", width = 1000, height = 640) {
+        Window(Look.Material, false) {
+            ImportContent(
+                ImportState(teams, "t1", ImportStage.Mapping, "issues.csv", report, report.columns),
+                ImportActions()
+            )
+        }
+    }
+
+    @Test
+    fun importDone() = screenshot("import-done-1000", width = 1000, height = 320) {
+        Window(Look.Material, false) {
+            ImportContent(
+                ImportState(
+                    teams,
+                    "t1",
+                    ImportStage.Done,
+                    "issues.csv",
+                    report.copy(created = List(11) { "i$it" }),
+                    report.columns
+                ),
+                ImportActions()
             )
         }
     }
