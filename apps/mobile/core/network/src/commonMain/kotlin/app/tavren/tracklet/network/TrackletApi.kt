@@ -10,6 +10,8 @@ import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.Diagram
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Document
+import app.tavren.tracklet.model.DocumentComment
+import app.tavren.tracklet.model.DocumentVersion
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.Grouping
 import app.tavren.tracklet.model.Health
@@ -286,6 +288,18 @@ interface BrowseApi {
     )
 
     suspend fun archiveDocument(workspace: String, id: String, at: Long, key: String)
+
+    /** The comments on a document, with their replies, the oldest first. */
+    suspend fun documentComments(workspace: String, documentId: String): List<DocumentComment>
+
+    /** Write a comment on a passage of a document, or a reply to `parentId`. */
+    suspend fun addDocumentComment(workspace: String, document: Document, comment: DocumentComment, key: String)
+
+    /** Settle a thread (`at` is the moment), or open it again with null. */
+    suspend fun resolveDocumentComment(workspace: String, id: String, at: Long?, key: String)
+
+    /** The versions the server kept of a document, the newest first. */
+    suspend fun documentVersions(workspace: String, documentId: String): List<DocumentVersion>
 
     /** Move a project's start and target, as days counted since 1970-01-01. */
     suspend fun setProjectDates(workspace: String, projectId: String, startOn: Long, targetOn: Long, key: String)
