@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -117,4 +118,15 @@ fun DesktopButton(
             }
         }
     }
+}
+
+/** How wide a laptop reads a page: the column and its margins. */
+val ReadingWidth = 720.dp
+
+/** On a laptop, no wider than the reading column and in the middle; elsewhere as it was. */
+@Composable
+fun Modifier.readingColumn(): Modifier = if (LocalLook.current == Look.Desktop) {
+    wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = ReadingWidth).fillMaxWidth()
+} else {
+    this
 }

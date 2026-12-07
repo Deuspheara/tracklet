@@ -53,6 +53,7 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.designsystem.readingColumn
 import app.tavren.tracklet.feature.issues.list.InsightsViewModel
 import app.tavren.tracklet.feature.issues.list.IssueListActions
 import app.tavren.tracklet.feature.issues.list.IssueListBody
@@ -252,7 +253,7 @@ private fun ColumnScope.CyclePage(
         ScreenActions(primary = ScreenAction("Add issues", { actions.adding(true) }, TrackletIcons.Plus), menu = menu)
     }
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = Space.screen),
+        Modifier.fillMaxWidth().readingColumn().padding(horizontal = Space.screen),
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
@@ -271,7 +272,7 @@ private fun ColumnScope.CyclePage(
         Stats(cycle, state.today)
         scope(cycle)
     }
-    Box(Modifier.weight(1f).fillMaxWidth().padding(top = Space.sm)) { issues() }
+    Box(Modifier.weight(1f).fillMaxWidth().readingColumn().padding(top = Space.sm)) { issues() }
 }
 
 @Composable

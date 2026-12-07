@@ -49,6 +49,7 @@ import app.tavren.tracklet.designsystem.LocalPropertiesRail
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PageKeysEffect
+import app.tavren.tracklet.designsystem.ReadingWidth
 import app.tavren.tracklet.designsystem.Refreshable
 import app.tavren.tracklet.designsystem.RichText
 import app.tavren.tracklet.designsystem.Screen
@@ -135,9 +136,6 @@ internal fun IssuePageContent(state: IssuePageState, routes: IssuePageRoutes, ac
         PageOverlay(state, actions, routes.open)
     }
 }
-
-/** How wide a laptop reads a page: the column and its margins. */
-private val ReadingWidth = 720.dp
 
 /** On a laptop, `content` as wide as the reading column and in its middle; elsewhere as it is. */
 @Composable

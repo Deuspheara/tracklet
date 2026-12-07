@@ -56,6 +56,7 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.designsystem.readingColumn
 import app.tavren.tracklet.model.Health
 import app.tavren.tracklet.model.Initiative
 import app.tavren.tracklet.model.InitiativeStatus
@@ -246,7 +247,7 @@ private fun InitiativePage(state: InitiativesState, initiative: Initiative, acti
         add(ScreenAction("Archive", actions.archive, TrackletIcons.Archive, startsGroup = true, destructive = true))
         add(ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle))
     }
-    PageHeader(initiative.name, { actions.show(null) }, TrackletIcons.Workspace) {
+    PageHeader(initiative.name, { actions.show(null) }, TrackletIcons.Estimate) {
         ScreenActions(
             primary = ScreenAction("Write an update", { actions.writing(true) }, TrackletIcons.Comment),
             menu = menu
@@ -254,7 +255,7 @@ private fun InitiativePage(state: InitiativesState, initiative: Initiative, acti
     }
     val progress = initiativeProgress(initiative, state.projects)
     LazyColumn(
-        Modifier.fillMaxSize(),
+        Modifier.fillMaxSize().readingColumn(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
             horizontal = Space.screen,
             vertical = Space.sm

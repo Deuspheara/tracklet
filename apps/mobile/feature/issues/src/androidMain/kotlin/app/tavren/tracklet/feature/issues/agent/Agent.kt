@@ -44,6 +44,7 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.designsystem.readingColumn
 import app.tavren.tracklet.model.AgentBlock
 import app.tavren.tracklet.model.AgentChatSummary
 import app.tavren.tracklet.model.AgentTurn
@@ -146,6 +147,7 @@ private fun Conversation(state: AgentState, actions: AgentActions) {
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(scroll)
+                .readingColumn()
                 .padding(horizontal = Space.screen, vertical = Space.md),
             verticalArrangement = Arrangement.spacedBy(Space.lg)
         ) {
@@ -162,7 +164,7 @@ private fun Conversation(state: AgentState, actions: AgentActions) {
         if (unavailable != null) {
             Text(
                 unavailable,
-                Modifier.padding(Space.screen),
+                Modifier.fillMaxWidth().readingColumn().padding(Space.screen),
                 style = Tracklet.type.secondary,
                 color = Tracklet.colors.textSecondary
             )
@@ -219,7 +221,7 @@ private fun Block(block: AgentBlock, batch: Int, actions: AgentActions) {
 private fun Composer(state: AgentState, actions: AgentActions) {
     var draft by remember(state.open) { mutableStateOf("") }
     Row(
-        Modifier.fillMaxWidth().padding(Space.screen),
+        Modifier.fillMaxWidth().readingColumn().padding(Space.screen),
         horizontalArrangement = Arrangement.spacedBy(Space.md),
         verticalAlignment = Alignment.Bottom
     ) {

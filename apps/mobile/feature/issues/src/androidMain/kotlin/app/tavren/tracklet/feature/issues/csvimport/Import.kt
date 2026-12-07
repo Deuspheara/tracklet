@@ -32,6 +32,7 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.designsystem.readingColumn
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.ImportColumn
 import app.tavren.tracklet.model.ImportReport
@@ -94,7 +95,11 @@ private fun Pick(failure: Failure?, actions: ImportActions) {
 @Composable
 private fun Mapping(state: ImportState, report: ImportReport, actions: ImportActions) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screen),
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .readingColumn()
+            .padding(horizontal = Space.screen),
         verticalArrangement = Arrangement.spacedBy(Space.sm)
     ) {
         Text(

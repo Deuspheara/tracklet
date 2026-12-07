@@ -50,6 +50,7 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.designsystem.readingColumn
 import app.tavren.tracklet.model.Document
 import app.tavren.tracklet.model.DocumentVersion
 import app.tavren.tracklet.model.Person
@@ -175,7 +176,7 @@ private fun ColumnScope.DocumentPage(state: DocumentsState, document: Document, 
         ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle),
         ScreenAction("Archive", actions.archive, TrackletIcons.Archive)
     )
-    PageHeader(document.title.ifEmpty { "Untitled" }, { actions.show(null) }, TrackletIcons.Issue) {
+    PageHeader(document.title.ifEmpty { "Untitled" }, { actions.show(null) }, TrackletIcons.File) {
         if (writing == null) {
             ScreenActions(primary = menu.first(), menu = menu)
         } else {
@@ -194,6 +195,7 @@ private fun ColumnScope.DocumentPage(state: DocumentsState, document: Document, 
                 .weight(1f)
                 .fillMaxHeight()
                 .verticalScroll(rememberScrollState())
+                .readingColumn()
                 .padding(horizontal = Space.screen)
                 .widthIn(max = MEASURE),
             verticalArrangement = Arrangement.spacedBy(Space.md)
