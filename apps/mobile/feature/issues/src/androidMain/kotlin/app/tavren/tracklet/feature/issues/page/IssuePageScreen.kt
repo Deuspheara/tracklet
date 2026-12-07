@@ -124,10 +124,11 @@ internal fun IssuePageContent(state: IssuePageState, routes: IssuePageRoutes, ac
                 Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
             ) {
                 Refreshable(state.refreshing, actions::refresh, Modifier.weight(1f).fillMaxWidth()) {
-                    Body(state, page, routes, actions)
-                }
-                if (page.issue.identifier.isNotEmpty() && !page.deleted) {
-                    UnderColumn { CommentBar(state.doing, directory, actions) }
+                    Body(state, page, routes, actions) {
+                        if (page.issue.identifier.isNotEmpty() && !page.deleted) {
+                            CommentBar(state.doing, directory, actions)
+                        }
+                    }
                 }
             }
         }
@@ -144,18 +145,6 @@ private fun ReadingColumn(modifier: Modifier, content: @Composable (Modifier) ->
     if (LocalLook.current != Look.Desktop) return content(modifier)
     Box(modifier, contentAlignment = Alignment.TopCenter) {
         content(Modifier.widthIn(max = ReadingWidth).fillMaxSize())
-    }
-}
-
-/** The comment bar under the column, which on a laptop leaves the rail its side. */
-@Composable
-private fun UnderColumn(content: @Composable () -> Unit) {
-    if (LocalLook.current != Look.Desktop) return content()
-    Row(Modifier.fillMaxWidth()) {
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            Box(Modifier.widthIn(max = ReadingWidth)) { content() }
-        }
-        if (LocalPropertiesRail.current) Spacer(Modifier.width(LayoutTokens.RAIL_WIDTH.dp))
     }
 }
 
@@ -235,7 +224,13 @@ private fun menu(page: IssueDetail?, favorite: Boolean, actions: PageActions): L
 }
 
 @Composable
-private fun Body(state: IssuePageState, page: IssueDetail, routes: IssuePageRoutes, actions: PageActions) {
+private fun Body(
+    state: IssuePageState,
+    page: IssueDetail,
+    routes: IssuePageRoutes,
+    actions: PageActions,
+    comment: @Composable () -> Unit
+) {
     val directory = state.directory ?: return
     val feed = feedOf(page)
     val properties = @Composable { Properties(page.issue, directory, state.looked.milestones, actions::open) }
@@ -247,12 +242,22 @@ private fun Body(state: IssuePageState, page: IssueDetail, routes: IssuePageRout
             sections(state, page, directory, feed, routes, actions, properties.takeUnless { rail })
         }
     }
+    // The comment bar is under the column alone, so that the rail's edge runs to the foot.
+    val main = @Composable { modifier: Modifier ->
+        Column(modifier) {
+            ReadingColumn(Modifier.weight(1f).fillMaxWidth()) { column(it) }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val desktop = LocalLook.current == Look.Desktop
+                Box(if (desktop) Modifier.widthIn(max = ReadingWidth) else Modifier) { comment() }
+            }
+        }
+    }
     if (!rail) {
-        ReadingColumn(Modifier.fillMaxSize()) { column(it) }
+        main(Modifier.fillMaxSize())
         return
     }
     Row(Modifier.fillMaxSize()) {
-        ReadingColumn(Modifier.weight(1f).fillMaxHeight()) { column(it) }
+        main(Modifier.weight(1f).fillMaxHeight())
         VerticalDivider(color = Tracklet.colors.borderSubtle)
         Column(Modifier.width(LayoutTokens.RAIL_WIDTH.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
             Text(

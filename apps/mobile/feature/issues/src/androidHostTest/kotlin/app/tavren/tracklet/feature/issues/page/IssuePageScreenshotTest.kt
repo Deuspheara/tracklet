@@ -10,6 +10,7 @@ import app.tavren.tracklet.feature.issues.names
 import app.tavren.tracklet.model.Attachment
 import app.tavren.tracklet.model.CodeLink
 import app.tavren.tracklet.model.Comment
+import app.tavren.tracklet.model.Cycle
 import app.tavren.tracklet.model.Description
 import app.tavren.tracklet.model.DescriptionVersion
 import app.tavren.tracklet.model.DescriptionVersionDetail
@@ -22,6 +23,7 @@ import app.tavren.tracklet.model.IssueBranch
 import app.tavren.tracklet.model.IssueDetail
 import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.IssueLink
+import app.tavren.tracklet.model.Label
 import app.tavren.tracklet.model.Milestone
 import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.model.Priority
@@ -147,7 +149,23 @@ class IssuePageScreenshotTest : ScreenshotSuite() {
                 LocalPropertiesRail provides true,
                 LocalLook provides Look.Desktop
             ) {
-                IssuePageContent(shown, IssuePageRoutes({}, {}, {}), NoActions)
+                val commented = page.copy(
+                    comments = listOf(
+                        Comment("c1", "me", noon - 7_200_000, paragraphs("The carrier now gives a range of dates."))
+                    )
+                )
+                val labelled = commented.issue.copy(labelIds = listOf("l"), cycleId = "c", dueOn = 20_800)
+                IssuePageContent(
+                    shown.copy(
+                        page = commented.copy(issue = labelled),
+                        directory = directory.copy(
+                            labels = listOf(Label("l", "Design", "#d946ef")),
+                            cycles = listOf(Cycle("c", "team", 14, "", 20_700, 20_900))
+                        )
+                    ),
+                    IssuePageRoutes({}, {}, {}),
+                    NoActions
+                )
             }
         }
     }

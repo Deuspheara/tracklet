@@ -911,10 +911,10 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:compose · commonMain · KeptDrafts.kt` (57) - A file chosen for a new issue; what it holds is kept under `id`.
 - `feature:compose · commonMain · NewIssueViewModel.kt` (317) - The draft as an issue, which the pickers read.
 - `feature:inbox · androidMain · InboxCards.kt` (92) - The cards over the inbox: what to do to one notification, and which kinds to see.
-- `feature:inbox · androidMain · InboxScreen.kt` (328) - Everything the inbox screen can ask for.
+- `feature:inbox · androidMain · InboxScreen.kt` (331) - Everything the inbox screen can ask for.
 - `feature:inbox · androidMain · NoticeLine.kt` (245) - The mark of an unread one.
 - `feature:inbox · commonMain · InboxModule.kt` (8)
-- `feature:inbox · commonMain · InboxViewModel.kt` (234) - One notification, with who it came from.
+- `feature:inbox · commonMain · InboxViewModel.kt` (239) - One notification, with who it came from.
 - `feature:issues · androidMain · Agent.kt` (259) - The Agent on a wide window: the chats on the left, the conversation beside them.
 - `feature:issues · androidMain · AgentSteps.kt` (159) - The steps the agent took: a line each, with what it found, what it waits to do, and undo.
 - `feature:issues · androidMain · Archive.kt` (133) - What a team deleted or archived, on a wide window, with a way to bring an issue back.
@@ -932,12 +932,12 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · ListScreen.kt` (82) - Where a page over a list leads. `back` is null where it is the first screen.
 - `feature:issues · androidMain · MyIssuesScreen.kt` (79) - Where a laptop's bell leads; null where there is none.
 - `feature:issues · androidMain · Peek.kt` (56) - The quick look at an issue that Space gives on a wide window: the facts, and Enter to open it.
-- `feature:issues · androidMain · Activity.kt` (222) - A recorded change, on the line that joins the changes.
-- `feature:issues · androidMain · CommentBar.kt` (112) - The comment bar: a floating field, with the send button once there is something to send.
-- `feature:issues · androidMain · Head.kt` (210) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
-- `feature:issues · androidMain · IssuePageScreen.kt` (382) - What the page can lead to.
+- `feature:issues · androidMain · Activity.kt` (261) - A recorded change, on the line that joins the changes.
+- `feature:issues · androidMain · CommentBar.kt` (148) - The comment bar: a floating field, with the send button once there is something to send.
+- `feature:issues · androidMain · Head.kt` (237) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
+- `feature:issues · androidMain · IssuePageScreen.kt` (387) - What the page can lead to.
 - `feature:issues · androidMain · Overlays.kt` (151) - The card over the page, when one is open.
-- `feature:issues · androidMain · Sections.kt` (198) - A quiet card of related things under a heading.
+- `feature:issues · androidMain · Sections.kt` (213) - A quiet card of related things under a heading.
 - `feature:issues · androidMain · Versions.kt` (77) - What one version of the description changed, line by line, as the server drew it.
 - `feature:issues · androidMain · ListPopovers.kt` (406) - What narrows and lays out a list, on a wide window: popovers under its buttons and a bar of chips.
 - `feature:issues · androidMain · ListSheets.kt` (145) - The cards over a list: how it is laid out, what narrows it, and what to do to one issue.

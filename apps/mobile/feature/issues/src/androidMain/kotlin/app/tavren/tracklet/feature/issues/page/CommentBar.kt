@@ -8,6 +8,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.tavren.tracklet.designsystem.DesktopButton
 import app.tavren.tracklet.designsystem.GlyphButton
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
@@ -73,6 +75,10 @@ internal fun CommentBar(doing: Doing, directory: Directory, actions: PageActions
                 GlyphButton(TrackletIcons.Close, "Stop replying", { actions.reply(null) })
             }
         }
+        if (LocalLook.current == Look.Desktop) {
+            BoxedComment(doing, directory, actions)
+            return@Column
+        }
         Row(
             horizontalArrangement = Arrangement.spacedBy(Space.sm),
             verticalAlignment = Alignment.Bottom
@@ -85,10 +91,7 @@ internal fun CommentBar(doing: Doing, directory: Directory, actions: PageActions
                 actions::mention,
                 modifier = Modifier.weight(1f),
                 fieldModifier = Modifier
-                    .background(
-                        Tracklet.colors.controlActive,
-                        RoundedCornerShape(if (LocalLook.current == Look.Desktop) 8.dp else 28.dp)
-                    )
+                    .background(Tracklet.colors.controlActive, RoundedCornerShape(28.dp))
                     .heightIn(min = 56.dp, max = 160.dp)
                     .padding(horizontal = Space.xl, vertical = Space.md),
                 formatting = false,
@@ -108,5 +111,38 @@ internal fun CommentBar(doing: Doing, directory: Directory, actions: PageActions
                 }
             }
         }
+    }
+}
+
+/** A laptop's: a bordered box of one line, which grows, with attach and send inside it. */
+@Composable
+private fun BoxedComment(doing: Doing, directory: Directory, actions: PageActions) {
+    val shape = RoundedCornerShape(8.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Space.xs)
+            .background(Tracklet.colors.input, shape)
+            .border(1.dp, Tracklet.colors.borderStrong, shape)
+            .padding(end = Space.xs),
+        verticalAlignment = Alignment.Bottom
+    ) {
+        MarkupEditor(
+            doing.comment,
+            actions::writeComment,
+            if (doing.replyTo == null) "Leave a comment…" else "Reply",
+            directory.people,
+            actions::mention,
+            modifier = Modifier.weight(1f),
+            fieldModifier = Modifier.heightIn(min = 44.dp, max = 160.dp).padding(Space.md),
+            formatting = false,
+            choicesAbove = true
+        )
+        DesktopButton({ actions.open(Overlay.Attach) }, glyph = TrackletIcons.Paperclip, name = "Attach file")
+        DesktopButton(
+            { if (doing.comment.isNotBlank()) actions.send() },
+            glyph = TrackletIcons.Send,
+            name = "Send comment"
+        )
     }
 }

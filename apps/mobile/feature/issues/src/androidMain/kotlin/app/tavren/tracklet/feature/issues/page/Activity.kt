@@ -36,9 +36,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.Avatar
+import app.tavren.tracklet.designsystem.DesktopButton
 import app.tavren.tracklet.designsystem.GlyphButton
 import app.tavren.tracklet.designsystem.LinkPreviews
+import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.LocalWallClock
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.RichText
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
@@ -111,7 +114,7 @@ private fun Event(words: String, at: Long, joined: Boolean, onClick: (() -> Unit
 
 @Composable
 private fun Thread(thread: FeedItem.Thread, directory: Directory, actions: PageActions) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(if (LocalLook.current == Look.Desktop) 8.dp else 14.dp)
     Column(
         Modifier
             .fillMaxWidth()
@@ -119,13 +122,19 @@ private fun Thread(thread: FeedItem.Thread, directory: Directory, actions: PageA
             .background(Tracklet.colors.input, shape)
             .border(1.dp, Tracklet.colors.borderSubtle, shape)
             .padding(Space.md),
-        verticalArrangement = Arrangement.spacedBy(Space.md)
+        verticalArrangement = Arrangement.spacedBy(if (LocalLook.current == Look.Desktop) Space.sm else Space.md)
     ) {
         Said(thread.comment, directory, actions)
         thread.replies.forEach { reply ->
             Said(reply, directory, actions, Modifier.padding(start = Space.xxl))
         }
-        if (!thread.comment.pending) WordButton("Reply", { actions.reply(thread.comment) }, quiet = true)
+        if (!thread.comment.pending) {
+            if (LocalLook.current == Look.Desktop) {
+                DesktopButton({ actions.reply(thread.comment) }, label = "Reply")
+            } else {
+                WordButton("Reply", { actions.reply(thread.comment) }, quiet = true)
+            }
+        }
     }
 }
 
@@ -146,8 +155,17 @@ private fun Said(comment: Comment, directory: Directory, actions: PageActions, m
                 color = Tracklet.colors.textQuaternary
             )
             if (comment.pending) WaitingMark()
+            // A laptop adds a first reaction from the comment's head.
+            val atHead = LocalLook.current == Look.Desktop && comment.reactions.isEmpty() && !comment.pending
+            Spacer(Modifier.weight(1f))
+            if (atHead) {
+                DesktopButton(
+                    { actions.open(Overlay.Reaction(comment.id)) },
+                    glyph = TrackletIcons.Smile,
+                    name = "Add reaction"
+                )
+            }
             if (comment.authorId == directory.myId && !comment.pending) {
-                Spacer(Modifier.weight(1f))
                 GlyphButton(
                     TrackletIcons.More,
                     "Comment actions",
@@ -158,7 +176,7 @@ private fun Said(comment: Comment, directory: Directory, actions: PageActions, m
         }
         RichText(comment.lines, style = Tracklet.type.secondary)
         LinkPreviews(comment.lines)
-        if (!comment.pending) {
+        if (!comment.pending && (comment.reactions.isNotEmpty() || LocalLook.current != Look.Desktop)) {
             Reactions(
                 comment.reactions,
                 onToggle = { actions.react(comment.id, it) },
@@ -177,6 +195,7 @@ internal fun Reactions(
     onAdd: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    if (LocalLook.current == Look.Desktop) return SmallReactions(reactions, onToggle, onAdd, modifier)
     FlowRow(
         modifier,
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
@@ -216,6 +235,26 @@ internal fun Reactions(
         ) {
             Icon(TrackletIcons.Smile, null, modifier = Modifier.size(18.dp))
         }
+    }
+}
+
+/** A laptop's: small chips, and a bare glyph that adds one. */
+@Composable
+private fun SmallReactions(
+    reactions: List<Reaction>,
+    onToggle: (String) -> Unit,
+    onAdd: () -> Unit,
+    modifier: Modifier
+) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+        reactions.forEach { reaction ->
+            DesktopButton(
+                { onToggle(reaction.emoji) },
+                label = "${reaction.emoji} ${reaction.count}",
+                chosen = reaction.mine
+            )
+        }
+        DesktopButton(onAdd, glyph = TrackletIcons.Smile, name = "Add reaction")
     }
 }
 

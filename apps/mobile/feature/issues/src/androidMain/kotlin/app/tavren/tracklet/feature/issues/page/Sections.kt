@@ -49,7 +49,22 @@ private fun Card(title: String, count: String? = null, rows: @Composable () -> U
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = if (fill == Color.Transparent) Space.sm else Space.screen, vertical = Space.sm)
+            .padding(
+                horizontal = if (fill ==
+                    Color.Transparent
+                ) {
+                    Space.sm
+                } else {
+                    Space.screen
+                },
+                vertical = if (fill ==
+                    Color.Transparent
+                ) {
+                    0.dp
+                } else {
+                    Space.sm
+                }
+            )
             .background(fill, RoundedCornerShape(14.dp))
             .padding(vertical = Space.sm)
     ) {
@@ -88,7 +103,7 @@ private fun Entry(
                 onLongClick = onActions,
                 onLongClickLabel = onActions?.let { "Actions" }
             )
-            .heightIn(min = Space.touch)
+            .heightIn(min = if (LocalLook.current == Look.Desktop) 32.dp else Space.touch)
             .padding(horizontal = Space.md),
         horizontalArrangement = Arrangement.spacedBy(Space.md),
         verticalAlignment = Alignment.CenterVertically

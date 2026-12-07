@@ -176,7 +176,10 @@ private fun Listing(state: InboxState, actions: InboxActions) {
                             onClick = { actions.open(row) },
                             onActions = { actions.actOn(row) },
                             onArchive = { actions.archive(row) },
-                            marks = RowMarks(cursor = row.notice.id == state.cursor),
+                            marks = RowMarks(
+                                selected = LocalLook.current == Look.Desktop && row.notice.id == state.open,
+                                cursor = row.notice.id == state.cursor
+                            ),
                             pointer = remember(row, actions) {
                                 RowPointer(
                                     onMenu = { actions.actOn(row) },

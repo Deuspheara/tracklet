@@ -165,14 +165,30 @@ internal fun Properties(issue: Issue, directory: Directory, milestones: List<Mil
         directory.person(issue.delegateId)?.let { agent ->
             Chip("Agent: ${agent.name}", pick(IssueProperty.Agent), agent.name) { Avatar(agent, size = 20.dp) }
         }
+        val estimate: @Composable () -> Unit = {
+            issue.estimate?.let { points ->
+                val words = estimateLabel(points, directory.team(issue.teamId)?.estimateScale ?: 0)
+                Chip("Estimate: $words", pick(IssueProperty.Estimate), words) { Mark(TrackletIcons.Estimate) }
+            }
+        }
+        // A laptop's rail has the estimate with the first properties, then a heading for each other.
+        if (rows) estimate()
         val labels = issue.labelIds.mapNotNull(directory::label)
         if (labels.isNotEmpty()) {
+            if (rows) RailHeading("Labels")
             val words = labels.singleOrNull()?.name ?: "${labels.size} labels"
             Chip("Labels: ${labels.joinToString { it.name }}", pick(IssueProperty.Labels), words) {
                 Dot(labels.first().color)
             }
         }
+        if (rows) {
+            directory.cycle(issue.cycleId)?.let { cycle ->
+                RailHeading("Cycle")
+                Chip("Cycle: ${cycle.title}", pick(IssueProperty.Cycle), cycle.title) { Mark(TrackletIcons.Cycle) }
+            }
+        }
         directory.project(issue.projectId)?.let { project ->
+            if (rows) RailHeading("Project")
             Chip("Project: ${project.name}", pick(IssueProperty.Project), project.name) {
                 Mark(TrackletIcons.Projects, project.color)
             }
@@ -182,14 +198,14 @@ internal fun Properties(issue: Issue, directory: Directory, milestones: List<Mil
                 Mark(TrackletIcons.Estimate)
             }
         }
-        directory.cycle(issue.cycleId)?.let { cycle ->
-            Chip("Cycle: ${cycle.title}", pick(IssueProperty.Cycle), cycle.title) { Mark(TrackletIcons.Cycle) }
-        }
-        issue.estimate?.let { points ->
-            val words = estimateLabel(points, directory.team(issue.teamId)?.estimateScale ?: 0)
-            Chip("Estimate: $words", pick(IssueProperty.Estimate), words) { Mark(TrackletIcons.Estimate) }
+        if (!rows) {
+            directory.cycle(issue.cycleId)?.let { cycle ->
+                Chip("Cycle: ${cycle.title}", pick(IssueProperty.Cycle), cycle.title) { Mark(TrackletIcons.Cycle) }
+            }
+            estimate()
         }
         issue.dueOn?.let { day ->
+            if (rows) RailHeading("Due date")
             val words = formatDay(day, LocalWallClock.current.today())
             Chip("Due date: $words", pick(IssueProperty.Due), words) { Mark(TrackletIcons.Calendar) }
         }
@@ -197,6 +213,17 @@ internal fun Properties(issue: Issue, directory: Directory, milestones: List<Mil
             Chip("Add property", { open(Overlay.AddProperty) }) { Mark(TrackletIcons.Plus) }
         }
     }
+}
+
+/** What the properties under it are, in a laptop's rail. */
+@Composable
+private fun RailHeading(words: String) {
+    Text(
+        words,
+        style = Tracklet.type.caption,
+        color = Tracklet.colors.textTertiary,
+        modifier = Modifier.fillMaxWidth().padding(start = Space.sm, top = Space.md).semantics { heading() }
+    )
 }
 
 @Composable
