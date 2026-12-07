@@ -27,7 +27,9 @@ data class AgentState(
     val open: String? = null,
     val turns: List<AgentTurn> = emptyList(),
     /** A question is being sent. */
-    val sending: Boolean = false
+    val sending: Boolean = false,
+    /** The most rows an approval may let through with it. */
+    val batch: Int = 0
 ) {
     val last: AgentTurn? get() = turns.lastOrNull()
 
@@ -97,6 +99,32 @@ class AgentViewModel(private val agent: AgentRepository, private val announcemen
         }
     }
 
+    /** Allow what waits or refuse it; `batch` lets that many more rows of its kind through. */
+    fun decide(approvalId: String, approve: Boolean, batch: Int? = null) {
+        viewModelScope.launch {
+            try {
+                if (agent.decide(approvalId, approve, batch)) {
+                    announcements.say(Announcement("It changed since it was shown: look again."))
+                }
+                shown.value.open?.let { reload(it) }
+            } catch (failed: TrackletException) {
+                announcements.say(Announcement(refusal(failed.failure)))
+            }
+        }
+    }
+
+    /** Take back what the agent did in one call. */
+    fun undo(callId: String) {
+        viewModelScope.launch {
+            try {
+                agent.undo(callId)
+                shown.value.open?.let { reload(it) }
+            } catch (failed: TrackletException) {
+                announcements.say(Announcement(refusal(failed.failure)))
+            }
+        }
+    }
+
     private fun refusal(failure: Failure) =
         if (failure is Failure.Refused) failure.reason else "The question was not sent"
 
@@ -104,7 +132,7 @@ class AgentViewModel(private val agent: AgentRepository, private val announcemen
     private suspend fun reload(id: String) {
         try {
             val chat = agent.chat(id)
-            shown.update { if (it.open == id) it.copy(turns = chat.turns) else it }
+            shown.update { if (it.open == id) it.copy(turns = chat.turns, batch = chat.batch) else it }
         } catch (_: TrackletException) {
             // The next look tries again.
         }
@@ -118,7 +146,7 @@ class AgentViewModel(private val agent: AgentRepository, private val announcemen
                 delay(if (shown.value.last?.status == "waiting") WAITING_MS else WRITING_MS)
                 try {
                     val chat = agent.chat(id)
-                    shown.update { if (it.open == id) it.copy(turns = chat.turns) else it }
+                    shown.update { if (it.open == id) it.copy(turns = chat.turns, batch = chat.batch) else it }
                 } catch (_: TrackletException) {
                     // Tried again at the next look, a little later.
                     delay(WAITING_MS)

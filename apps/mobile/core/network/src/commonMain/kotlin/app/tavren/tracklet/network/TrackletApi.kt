@@ -316,6 +316,18 @@ interface BrowseApi {
     /** Stop an answer that is going on. */
     suspend fun stopAgent(workspace: String, runId: String, key: String)
 
+    /** Say yes or no to something the agent waits to do; true when it changed since it was shown. */
+    suspend fun decideAgentApproval(
+        workspace: String,
+        approvalId: String,
+        approve: Boolean,
+        batch: Int?,
+        key: String
+    ): Boolean
+
+    /** Undo what the agent did in one call. */
+    suspend fun undoAgentCall(workspace: String, callId: String, key: String)
+
     /** Move a project's start and target, as days counted since 1970-01-01. */
     suspend fun setProjectDates(workspace: String, projectId: String, startOn: Long, targetOn: Long, key: String)
 }

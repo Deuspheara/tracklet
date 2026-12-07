@@ -8,8 +8,11 @@ import app.tavren.tracklet.designsystem.TrackletTheme
 import app.tavren.tracklet.feature.issues.agent.AgentActions
 import app.tavren.tracklet.feature.issues.agent.AgentContent
 import app.tavren.tracklet.feature.issues.agent.AgentState
+import app.tavren.tracklet.model.AgentApproval
 import app.tavren.tracklet.model.AgentBlock
 import app.tavren.tracklet.model.AgentChatSummary
+import app.tavren.tracklet.model.AgentIssue
+import app.tavren.tracklet.model.AgentResult
 import app.tavren.tracklet.model.AgentTurn
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
@@ -86,5 +89,41 @@ class AgentScreenshotTest : ScreenshotSuite() {
     @Test
     fun empty() = screenshot("agent-empty-1000", width = 1000, height = 360) {
         Window(Look.Material, false, AgentState(loading = false))
+    }
+
+    private val approval = AgentApproval(
+        "a1", "destructive", "Close 3 issues in the Checkout project", "write", true, "u", "Sam", 0, false
+    )
+
+    private val steps = turn(
+        "Close the finished checkout issues",
+        "waiting",
+        listOf(
+            AgentBlock.Tool(
+                "search_issues",
+                "done",
+                "Searched 3 issues in Checkout",
+                null,
+                result = AgentResult.Issues(
+                    listOf(
+                        AgentIssue("TRK-12", "Pay with a saved card", "Done", "Sam", "Checkout"),
+                        AgentIssue("TRK-15", "Receipt by email", "Done", null, "Checkout")
+                    ),
+                    total = 8
+                )
+            ),
+            AgentBlock.Tool("create_issue", "done", "Created TRK-40", null, call = "k", canUndo = true),
+            AgentBlock.Tool("update_issue", "waiting", "Close 3 issues", null, call = "k2", approval = approval)
+        )
+    )
+
+    @Test
+    fun stepsWithAnApproval() = screenshot("agent-steps-1000", width = 1000, height = 640) {
+        Window(Look.Material, false, open.copy(open = "c1", turns = listOf(steps), batch = 5))
+    }
+
+    @Test
+    fun stepsDark() = screenshot("agent-steps-dark-1000", width = 1000, height = 640) {
+        Window(Look.Desktop, true, open.copy(open = "c1", turns = listOf(steps), batch = 5))
     }
 }
