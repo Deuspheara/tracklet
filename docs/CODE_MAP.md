@@ -904,9 +904,9 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:auth · commonMain · AuthModule.kt` (9)
 - `feature:auth · commonMain · EntryViewModel.kt` (24) - What can be done about a kept session that could not be taken up.
 - `feature:auth · commonMain · SignInViewModel.kt` (269) - A link nobody asked for on this phone, waiting for a yes.
-- `feature:browse · androidMain · BrowseScreen.kt` (244) - One of the switcher's lists. `onOpen` shows what a row is of.
+- `feature:browse · androidMain · BrowseScreen.kt` (320) - One of the switcher's lists. `onOpen` shows what a row is of.
 - `feature:browse · commonMain · BrowseModule.kt` (9)
-- `feature:browse · commonMain · BrowseViewModel.kt` (188) - The lists the switcher leads to.
+- `feature:browse · commonMain · BrowseViewModel.kt` (195) - The lists the switcher leads to.
 - `feature:compose · androidMain · Drafts.kt` (103) - The draft of a new issue, as a page of a wide window: take it up or throw it away.
 - `feature:compose · androidMain · NewIssueScreen.kt` (303) - The new issue sheet: close, team and send over a title and a description.
 - `feature:compose · commonMain · ComposeModule.kt` (10)
@@ -923,9 +923,9 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · Archive.kt` (150) - What a team deleted or archived, on a wide window, with a way to bring an issue back.
 - `feature:issues · androidMain · Import.kt` (226) - Importing issues from a CSV file on a wide window: the file, its columns, the dry run, the report.
 - `feature:issues · androidMain · Cycles.kt` (527) - Cycles on a wide window: the list of them, and a page with the scope chart, stats and issues.
-- `feature:issues · androidMain · Dashboards.kt` (347) - Dashboards on a wide window: the list of them, and a page of charts for each.
+- `feature:issues · androidMain · Dashboards.kt` (376) - Dashboards on a wide window: the list of them, and a page of charts for each.
 - `feature:issues · androidMain · DescriptionEditor.kt` (144) - The editor of an issue's description, over its page.
-- `feature:issues · androidMain · Documents.kt` (511) - Documents on a wide window: the list of them, and a page to read and to write.
+- `feature:issues · androidMain · Documents.kt` (518) - Documents on a wide window: the list of them, and a page to read and to write.
 - `feature:issues · androidMain · Initiatives.kt` (547) - Initiatives on a wide window: the list by status, and a page with projects, sub-initiatives and updates.
 - `feature:issues · androidMain · Board.kt` (620) - A wide window's way of seeing a list: its headings as the columns of a board, the cards in them.
 - `feature:issues · androidMain · BulkBar.kt` (72) - The bar over a list while issues are selected, as the desktop's floating bulk bar
@@ -955,9 +955,9 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · commonMain · ArchiveViewModel.kt` (97) - Nothing has arrived yet.
 - `feature:issues · commonMain · ImportViewModel.kt` (153) - Where an import stands.
 - `feature:issues · commonMain · CyclesViewModel.kt` (184) - A cycle in the list, with the team it is of.
-- `feature:issues · commonMain · DashboardsViewModel.kt` (198) - What one tile of the open dashboard has got.
+- `feature:issues · commonMain · DashboardsViewModel.kt` (206) - What one tile of the open dashboard has got.
 - `feature:issues · commonMain · DescriptionViewModel.kt` (188) - Null while the text is being opened.
-- `feature:issues · commonMain · DocumentsViewModel.kt` (327) - A document being rewritten.
+- `feature:issues · commonMain · DocumentsViewModel.kt` (333) - A document being rewritten.
 - `feature:issues · commonMain · InitiativesViewModel.kt` (154) - Nothing has arrived yet.
 - `feature:issues · commonMain · InsightsViewModel.kt` (91) - Which analysis shows.
 - `feature:issues · commonMain · IssueListViewModel.kt` (832) - What lies over the list.

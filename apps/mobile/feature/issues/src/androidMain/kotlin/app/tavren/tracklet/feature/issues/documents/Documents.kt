@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.CapsuleChoice
+import app.tavren.tracklet.designsystem.DesktopBar
 import app.tavren.tracklet.designsystem.ListBand
 import app.tavren.tracklet.designsystem.ListLine
 import app.tavren.tracklet.designsystem.LocalLook
@@ -118,9 +119,15 @@ private fun DocumentList(state: DocumentsState, actions: DocumentsActions) {
     ScreenHeader("Documents", TrackletIcons.File) {
         ScreenActions(primary = ScreenAction("New document", actions.create, TrackletIcons.Plus))
     }
-    if (state.teams.size > 1) {
+    val choices = listOf<Pair<String?, String>>(null to "All") + state.teams.map { (id, name) -> id to name }
+    if (LocalLook.current == Look.Desktop) {
+        // A laptop also narrows to the workspace's own, which no team has.
+        if (state.teams.isNotEmpty()) {
+            val places = choices.take(1) + (WORKSPACE_ONLY to "Workspace") + choices.drop(1)
+            DesktopBar { CapsuleChoice(places, state.team, actions.filter) }
+        }
+    } else if (state.teams.size > 1) {
         Box(Modifier.padding(horizontal = Space.screen, vertical = Space.sm)) {
-            val choices = listOf<Pair<String?, String>>(null to "All") + state.teams.map { (id, name) -> id to name }
             CapsuleChoice(choices, state.team, actions.filter)
         }
     }

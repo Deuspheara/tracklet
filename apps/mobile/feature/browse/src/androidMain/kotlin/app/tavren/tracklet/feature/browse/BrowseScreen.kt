@@ -1,5 +1,6 @@
 package app.tavren.tracklet.feature.browse
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,10 +16,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -32,6 +37,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.Avatar
+import app.tavren.tracklet.designsystem.CapsuleChoice
+import app.tavren.tracklet.designsystem.DesktopBar
 import app.tavren.tracklet.designsystem.ListBand
 import app.tavren.tracklet.designsystem.ListHead
 import app.tavren.tracklet.designsystem.ListLine
@@ -53,6 +60,8 @@ import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.listTitleLines
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.model.Health
+import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.presentation.formatDay
 import app.tavren.tracklet.presentation.label
 import app.tavren.tracklet.presentation.message
@@ -82,24 +91,43 @@ internal fun BrowseContent(
     onRefresh: () -> Unit,
     bar: @Composable () -> Unit = {}
 ) {
+    val table = LocalLook.current == Look.Desktop
+    var chosen by rememberSaveable { mutableIntStateOf(0) }
+    val tabs = if (table) state.section.tabs() else emptyList()
+    val groups = if (tabs.isEmpty()) state.groups else state.groups.only(tabs[chosen].second)
     Screen {
         ScreenHeader(state.section.name) {
-            ScreenActions(
-                primary = ScreenAction("New issue", onCompose, TrackletIcons.Compose),
-                menu = listOf(ScreenAction("Refresh", onRefresh, TrackletIcons.Cycle))
-            )
+            val refresh = ScreenAction("Refresh", onRefresh, TrackletIcons.Cycle)
+            // A laptop's sidebar already makes issues, and the apps make no projects or views.
+            if (table) {
+                ScreenActions(primary = refresh)
+            } else {
+                ScreenActions(
+                    primary = ScreenAction("New issue", onCompose, TrackletIcons.Compose),
+                    menu = listOf(refresh)
+                )
+            }
         }
-        bar()
-        val table = LocalLook.current == Look.Desktop
+        if (tabs.isEmpty()) {
+            bar()
+        } else {
+            DesktopBar {
+                CapsuleChoice(tabs.mapIndexed { index, tab -> index to tab.first }, chosen) { chosen = it }
+                bar()
+            }
+        }
         Refreshable(state.refreshing, onRefresh, Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomClearance())) {
                 if (state.groups.isEmpty()) empty(state, onRefresh)
-                if (table && state.section == BrowseSection.Projects && state.groups.isNotEmpty()) {
+                if (state.groups.isNotEmpty() && groups.isEmpty()) {
+                    item(key = "none") { Notice("Nothing here", modifier = Modifier.fillParentMaxSize()) }
+                }
+                if (table && state.section == BrowseSection.Projects && groups.isNotEmpty()) {
                     item(key = "heads") {
                         ListHead("Name", "Health" to 96.dp, "Lead" to 28.dp, "Target" to 96.dp, "Progress" to 128.dp)
                     }
                 }
-                state.groups.forEach { group -> group(group, table, onOpen) }
+                groups.forEach { group -> group(group, table, onOpen) }
                 state.failure?.takeIf { state.groups.isNotEmpty() }?.let { failure ->
                     item(key = "failure") {
                         Text(
@@ -114,6 +142,28 @@ internal fun BrowseContent(
         }
     }
 }
+
+/** The ways a laptop narrows a list, by name; the first keeps everything. */
+private fun BrowseSection.tabs(): List<Pair<String, (BrowseRow) -> Boolean>> = when (this) {
+    BrowseSection.Projects -> listOf(
+        "All" to { _ -> true },
+        "Active" to { row -> row.project?.status?.let { it !in Over } == true },
+        "Done" to { row -> row.project?.status == ProjectStatus.Completed }
+    )
+
+    BrowseSection.Views -> listOf(
+        "All" to { _ -> true },
+        "Personal" to { row -> row.personal },
+        "Shared" to { row -> !row.personal }
+    )
+
+    else -> emptyList()
+}
+
+private val Over = setOf(ProjectStatus.Completed, ProjectStatus.Canceled)
+
+private fun List<BrowseGroup>.only(keep: (BrowseRow) -> Boolean): List<BrowseGroup> =
+    map { it.copy(rows = it.rows.filter(keep)) }.filter { it.rows.isNotEmpty() }
 
 private fun LazyListScope.empty(state: BrowseState, onRetry: () -> Unit) {
     item(key = "empty") {
@@ -221,14 +271,40 @@ private fun Columns(row: BrowseRow, onClick: () -> Unit) {
         val project = row.project
         if (project == null) {
             Text(row.detail, style = Tracklet.type.secondary, color = Tracklet.colors.textTertiary, maxLines = 1)
+            row.lead?.let { Avatar(it, size = 20.dp) }
             return@ListLine
         }
-        Fact(project.health?.label() ?: "No update", 96.dp)
+        HealthFact(project.health)
         Box(Modifier.width(28.dp)) { row.lead?.let { Avatar(it, size = 20.dp) } }
         Fact(project.targetOn?.let { formatDay(it) }.orEmpty(), 96.dp)
         val share = if (project.issues == 0) 0f else project.done.toFloat() / project.issues
         Meter(share, Modifier.width(80.dp).height(6.dp))
         Fact("${(share * 100).toInt()}%", 36.dp)
+    }
+}
+
+/** A dot in the health's colour before its words. */
+@Composable
+private fun HealthFact(health: Health?) {
+    Row(
+        Modifier.width(96.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (health != null) {
+            val colour = when (health) {
+                Health.OnTrack -> Tracklet.colors.ok
+                Health.AtRisk -> Tracklet.colors.warn
+                Health.OffTrack -> Tracklet.colors.danger
+            }
+            Box(Modifier.size(8.dp).background(colour, CircleShape))
+        }
+        Text(
+            health?.label() ?: "No update",
+            style = Tracklet.type.caption,
+            color = Tracklet.colors.textSecondary,
+            maxLines = 1
+        )
     }
 }
 

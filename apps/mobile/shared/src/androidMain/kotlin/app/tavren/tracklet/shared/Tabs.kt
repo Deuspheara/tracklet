@@ -193,13 +193,13 @@ private fun ProjectsPlace(opener: Opener, onCompose: () -> Unit) {
         return BrowseScreen(BrowseSection.Projects, onOpen = opener::page, onCompose = onCompose)
     }
     var timeline by rememberSaveable { mutableStateOf(false) }
-    val bar: @Composable () -> Unit = {
-        DesktopBar { CapsuleChoice(listOf(false to "List", true to "Timeline"), timeline) { timeline = it } }
+    val switch: @Composable () -> Unit = {
+        CapsuleChoice(listOf(false to "List", true to "Timeline"), timeline) { timeline = it }
     }
     if (timeline) {
-        TimelineScreen(onOpen = opener::page, bar = bar)
+        TimelineScreen(onOpen = opener::page, bar = { DesktopBar { switch() } })
     } else {
-        BrowseScreen(BrowseSection.Projects, onOpen = opener::page, onCompose = onCompose, bar = bar)
+        BrowseScreen(BrowseSection.Projects, onOpen = opener::page, onCompose = onCompose, bar = switch)
     }
 }
 

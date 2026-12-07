@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,6 +61,7 @@ import app.tavren.tracklet.feature.issues.list.ColumnChart
 import app.tavren.tracklet.feature.issues.list.Trend
 import app.tavren.tracklet.model.DashTile
 import app.tavren.tracklet.model.Dashboard
+import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Grouping
 import app.tavren.tracklet.model.TileKind
 import app.tavren.tracklet.model.TileScope
@@ -140,7 +143,12 @@ private fun DashboardList(state: DashboardsState, actions: DashboardsActions) {
                                 color = Tracklet.colors.text,
                                 maxLines = 1
                             )
-                            Text(charts, style = Tracklet.type.caption, color = Tracklet.colors.textSecondary)
+                            val by = state.directory?.person(dashboard.creatorId)?.name
+                            Text(
+                                listOfNotNull(charts, by).joinToString(" · "),
+                                style = Tracklet.type.caption,
+                                color = Tracklet.colors.textSecondary
+                            )
                         }
                     } else {
                         Row(
@@ -179,7 +187,9 @@ private fun ColumnScope.DashboardPage(state: DashboardsState, dashboard: Dashboa
         ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle),
         ScreenAction("Delete dashboard", actions.delete, TrackletIcons.Trash)
     )
-    PageHeader(dashboard.name, { actions.show(null) }, TrackletIcons.Board) {
+    val desktop = LocalLook.current == Look.Desktop
+    val crumbs = if (desktop) "Dashboards › ${dashboard.name}" else dashboard.name
+    PageHeader(crumbs, { actions.show(null) }, TrackletIcons.Board) {
         ScreenActions(primary = menu.first(), menu = menu)
     }
     if (dashboard.tiles.isEmpty()) {
@@ -190,9 +200,16 @@ private fun ColumnScope.DashboardPage(state: DashboardsState, dashboard: Dashboa
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screen),
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
+        if (desktop) {
+            Text(
+                dashboard.name,
+                Modifier.padding(top = Space.lg).semantics { heading() },
+                style = Tracklet.type.title,
+                color = Tracklet.colors.text
+            )
+        }
         // Two charts to a row, as the desktop lays them out.
         // A laptop does not hold a place for a chart it cannot draw: it says how many there are below.
-        val desktop = LocalLook.current == Look.Desktop
         val undrawn = dashboard.tiles.indices.filter {
             desktop && state.figures.getOrNull(it) == TileFigures.Unreadable
         }
@@ -205,7 +222,8 @@ private fun ColumnScope.DashboardPage(state: DashboardsState, dashboard: Dashboa
                     TileCard(
                         dashboard.tiles[index],
                         state.figures.getOrElse(index) { TileFigures.Loading },
-                        Modifier.weight(1f).fillMaxHeight()
+                        Modifier.weight(1f).fillMaxHeight(),
+                        state.directory
                     )
                 }
                 if (row.size == 1) Column(Modifier.weight(1f)) {}
@@ -231,15 +249,15 @@ internal fun DashTile.title(): String {
     }
 }
 
-private fun DashTile.scopeWords(): String = when (scope) {
+private fun DashTile.scopeWords(directory: Directory?): String = when (val of = scope) {
     TileScope.All -> "All issues"
-    is TileScope.Team -> "A team"
-    is TileScope.Project -> "A project"
+    is TileScope.Team -> directory?.team(of.id)?.name ?: "A team"
+    is TileScope.Project -> directory?.project(of.id)?.name ?: "A project"
     is TileScope.View -> "A view"
 }
 
 @Composable
-private fun TileCard(tile: DashTile, figures: TileFigures, modifier: Modifier) {
+private fun TileCard(tile: DashTile, figures: TileFigures, modifier: Modifier, directory: Directory?) {
     Column(
         modifier
             .clip(RoundedCornerShape(Space.md))
@@ -250,28 +268,22 @@ private fun TileCard(tile: DashTile, figures: TileFigures, modifier: Modifier) {
     ) {
         Text(tile.title(), style = Tracklet.type.secondary, color = Tracklet.colors.text)
         if (LocalLook.current == Look.Desktop) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                verticalArrangement = Arrangement.spacedBy(Space.xs)
+            ) {
                 listOfNotNull(
-                    tile.scopeWords(),
+                    tile.kind.name,
+                    tile.scopeWords(directory),
                     tile.measure.label,
                     tile.slice?.takeIf { tile.kind == TileKind.Columns }?.let { "By ${it.name.lowercase()}" },
                     tile.segment?.takeIf {
                         tile.kind == TileKind.Columns && it != Grouping.None
                     }?.let { "Stacked by ${it.name.lowercase()}" }
-                ).forEach { words ->
-                    Text(
-                        words,
-                        Modifier
-                            .border(1.dp, Tracklet.colors.borderSubtle, RoundedCornerShape(Space.md))
-                            .padding(horizontal = Space.sm),
-                        style = Tracklet.type.caption,
-                        color = Tracklet.colors.textSecondary,
-                        maxLines = 1
-                    )
-                }
+                ).forEach { Setting(it) }
             }
         } else {
-            Text(tile.scopeWords(), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+            Text(tile.scopeWords(directory), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
         }
         when (figures) {
             TileFigures.Loading -> Text("Loading…", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
@@ -309,6 +321,23 @@ private fun TileCard(tile: DashTile, figures: TileFigures, modifier: Modifier) {
                 )
             }
         }
+    }
+}
+
+/**
+ * One of a chart's settings, in Material's chip shape. It is not a button: the apps cannot change
+ * a chart, so it does not look as if it opened anything.
+ */
+@Composable
+private fun Setting(words: String) {
+    Box(
+        Modifier
+            .height(28.dp)
+            .border(1.dp, Tracklet.colors.borderStrong, RoundedCornerShape(Space.sm))
+            .padding(horizontal = Space.md),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(words, style = Tracklet.type.caption, color = Tracklet.colors.textSecondary, maxLines = 1)
     }
 }
 

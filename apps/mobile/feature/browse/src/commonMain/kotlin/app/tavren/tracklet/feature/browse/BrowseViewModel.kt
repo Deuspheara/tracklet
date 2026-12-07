@@ -33,7 +33,9 @@ data class BrowseRow(
     val color: String = "",
     /** For a project, what a table's columns say of it, and who leads it. */
     val project: ProjectInfo? = null,
-    val lead: Person? = null
+    val lead: Person? = null,
+    /** A view only its owner sees. */
+    val personal: Boolean = false
 )
 
 /** Rows under one heading; a list without headings is one group without a name. */
@@ -88,7 +90,12 @@ private fun Known.viewRows(): List<BrowseRow> = views.orEmpty().map { view ->
         view.teamId != null -> directory?.team(view.teamId)?.key.orEmpty()
         else -> "Workspace"
     }
-    BrowseRow(Favorite(FavoriteKind.View, view.id, view.name), detail = whose)
+    BrowseRow(
+        Favorite(FavoriteKind.View, view.id, view.name),
+        detail = whose,
+        lead = directory?.person(view.ownerId),
+        personal = !view.shared
+    )
 }
 
 private fun Known.teamRows(): List<BrowseRow> = directory?.teams.orEmpty()
