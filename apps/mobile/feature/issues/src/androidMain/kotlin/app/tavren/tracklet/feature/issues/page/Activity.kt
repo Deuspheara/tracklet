@@ -121,7 +121,10 @@ private fun Thread(thread: FeedItem.Thread, directory: Directory, actions: PageA
             .padding(start = Space.screen, end = Space.screen, bottom = Space.lg)
             .background(Tracklet.colors.input, shape)
             .border(1.dp, Tracklet.colors.borderSubtle, shape)
-            .padding(Space.md),
+            .padding(
+                horizontal = Space.md,
+                vertical = if (LocalLook.current == Look.Desktop) Space.sm else Space.md
+            ),
         verticalArrangement = Arrangement.spacedBy(if (LocalLook.current == Look.Desktop) Space.sm else Space.md)
     ) {
         Said(thread.comment, directory, actions)
@@ -130,7 +133,7 @@ private fun Thread(thread: FeedItem.Thread, directory: Directory, actions: PageA
         }
         if (!thread.comment.pending) {
             if (LocalLook.current == Look.Desktop) {
-                DesktopButton({ actions.reply(thread.comment) }, label = "Reply")
+                DesktopButton({ actions.reply(thread.comment) }, label = "Reply", compact = true)
             } else {
                 WordButton("Reply", { actions.reply(thread.comment) }, quiet = true)
             }
@@ -162,10 +165,19 @@ private fun Said(comment: Comment, directory: Directory, actions: PageActions, m
                 DesktopButton(
                     { actions.open(Overlay.Reaction(comment.id)) },
                     glyph = TrackletIcons.Smile,
-                    name = "Add reaction"
+                    name = "Add reaction",
+                    compact = true
                 )
             }
-            if (comment.authorId == directory.myId && !comment.pending) {
+            val mine = comment.authorId == directory.myId && !comment.pending
+            if (mine && LocalLook.current == Look.Desktop) {
+                DesktopButton(
+                    { actions.open(Overlay.CommentActions(comment.id)) },
+                    glyph = TrackletIcons.More,
+                    name = "Comment actions",
+                    compact = true
+                )
+            } else if (mine) {
                 GlyphButton(
                     TrackletIcons.More,
                     "Comment actions",
@@ -251,10 +263,11 @@ private fun SmallReactions(
             DesktopButton(
                 { onToggle(reaction.emoji) },
                 label = "${reaction.emoji} ${reaction.count}",
-                chosen = reaction.mine
+                chosen = reaction.mine,
+                compact = true
             )
         }
-        DesktopButton(onAdd, glyph = TrackletIcons.Smile, name = "Add reaction")
+        DesktopButton(onAdd, glyph = TrackletIcons.Smile, name = "Add reaction", compact = true)
     }
 }
 

@@ -83,13 +83,15 @@ fun DesktopButton(
     glyph: ImageVector? = null,
     name: String? = null,
     chosen: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** No taller than it is drawn: inside a card, where the bar's target would pad it. */
+    compact: Boolean = false
 ) {
     val interactions = remember { MutableInteractionSource() }
     val colors = Tracklet.colors
     Box(
         modifier
-            .heightIn(min = BarHeight)
+            .heightIn(min = if (compact) ChipHeight else BarHeight)
             .widthIn(min = ChipHeight)
             .clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { if (name != null) contentDescription = name },
