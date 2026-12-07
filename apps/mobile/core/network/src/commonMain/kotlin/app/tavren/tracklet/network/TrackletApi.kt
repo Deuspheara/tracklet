@@ -1,5 +1,8 @@
 package app.tavren.tracklet.network
 
+import app.tavren.tracklet.model.AgentChat
+import app.tavren.tracklet.model.AgentChats
+import app.tavren.tracklet.model.AgentStart
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.Dashboard
 import app.tavren.tracklet.model.DeletionAnswer
@@ -300,6 +303,18 @@ interface BrowseApi {
 
     /** The versions the server kept of a document, the newest first. */
     suspend fun documentVersions(workspace: String, documentId: String): List<DocumentVersion>
+
+    /** The person's chats with the agent, the last used first. */
+    suspend fun agentChats(workspace: String): AgentChats
+
+    /** One chat, oldest question first, with what is being written now. */
+    suspend fun agentChat(workspace: String, chatId: String): AgentChat
+
+    /** Ask the agent something, in the chat `chatId` or in a new one. */
+    suspend fun askAgent(workspace: String, prompt: String, chatId: String?, key: String): AgentStart
+
+    /** Stop an answer that is going on. */
+    suspend fun stopAgent(workspace: String, runId: String, key: String)
 
     /** Move a project's start and target, as days counted since 1970-01-01. */
     suspend fun setProjectDates(workspace: String, projectId: String, startOn: Long, targetOn: Long, key: String)
