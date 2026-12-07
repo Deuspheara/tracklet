@@ -770,7 +770,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:database · iosMain · DatabaseModule.ios.kt` (41) - The databases live in a folder of their own under Application Support, left out of backups: what
 - `core:designsystem · androidMain · AppMark.kt` (33) - The corner of the icon's square, as a share of its side.
 - `core:designsystem · androidMain · Attaching.kt` (48) - Where a file to attach comes from: the camera, the photos or the files, each by the system's own
-- `core:designsystem · androidMain · Chip.kt` (175) - A property of an issue: what stands for it, and its value as words. `quiet` for one that is not
+- `core:designsystem · androidMain · Chip.kt` (173) - A property of an issue: what stands for it, and its value as words. `quiet` for one that is not
 - `core:designsystem · androidMain · Clock.kt` (7) - The time screens read.
 - `core:designsystem · androidMain · CodeField.kt` (110) - A mailed code of [length] digits, one box each. One real field lies under the boxes, so that
 - `core:designsystem · androidMain · ContextMenu.kt` (413) - A menu of a wide window, as the web app and the desktop open one: where the person pressed, its
