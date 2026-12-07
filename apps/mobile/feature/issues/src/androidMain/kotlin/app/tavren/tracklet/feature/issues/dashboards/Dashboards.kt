@@ -253,8 +253,10 @@ private fun TileCard(tile: DashTile, figures: TileFigures, modifier: Modifier) {
                 listOfNotNull(
                     tile.scopeWords(),
                     tile.measure.label,
-                    tile.slice?.let { "By ${it.name.lowercase()}" },
-                    tile.segment?.takeIf { it != Grouping.None }?.let { "Stacked by ${it.name.lowercase()}" }
+                    tile.slice?.takeIf { tile.kind == TileKind.Columns }?.let { "By ${it.name.lowercase()}" },
+                    tile.segment?.takeIf {
+                        tile.kind == TileKind.Columns && it != Grouping.None
+                    }?.let { "Stacked by ${it.name.lowercase()}" }
                 ).forEach { words ->
                     Text(
                         words,
