@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -27,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -43,6 +46,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.CapsuleChoice
 import app.tavren.tracklet.designsystem.Chip
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.ModalCard
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PageHeader
@@ -254,79 +259,123 @@ private fun InitiativePage(state: InitiativesState, initiative: Initiative, acti
         )
     }
     val progress = initiativeProgress(initiative, state.projects)
-    LazyColumn(
-        Modifier.fillMaxSize().readingColumn(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            horizontal = Space.screen,
-            vertical = Space.sm
-        ),
-        verticalArrangement = Arrangement.spacedBy(Space.sm)
-    ) {
-        item {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Space.lg),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Chip("Status", null, initiative.status.label)
-                        initiative.health?.let { Chip("Health", null, it.label()) }
-                        state.directory?.person(initiative.ownerId)?.let { Chip("Owner", null, it.name) }
-                        initiative.targetOn?.let { Chip("Target", null, "Target ${formatDay(it, state.today)}") }
-                    }
-                    state.parent(initiative)?.let {
-                        Text(
-                            "Under ${it.name}",
-                            Modifier.clickable { actions.show(it.id) },
-                            style = Tracklet.type.secondary,
-                            color = Tracklet.colors.textLink
-                        )
-                    }
-                }
-                Ring(progress)
-            }
-        }
-        val words = initiative.description.ifBlank { initiative.summary }
-        if (words.isNotBlank()) {
-            item { Text(words, style = Tracklet.type.body, color = Tracklet.colors.text) }
-        }
-        item { SectionHead("Projects", initiative.projectIds.size) }
-        val projects = initiative.projectIds.mapNotNull { state.projects[it] }
-        if (projects.isEmpty()) item { Empty("No projects yet") }
-        items(projects, key = { "project-${it.id}" }) { ProjectLine(state, it) }
-        val children = state.children(initiative)
-        if (children.isNotEmpty()) {
-            item { SectionHead("Sub-initiatives", children.size) }
-            items(children, key = { "sub-${it.id}" }) { child ->
+    // A laptop keeps the properties in a panel beside the reading column.
+    val desktop = LocalLook.current == Look.Desktop
+    Row(Modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.weight(1f).fillMaxHeight().readingColumn(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                horizontal = Space.screen,
+                vertical = Space.sm
+            ),
+            verticalArrangement = Arrangement.spacedBy(Space.sm)
+        ) {
+            item {
                 Row(
-                    Modifier.fillMaxWidth().clickable { actions.show(child.id) }.padding(vertical = Space.sm),
-                    horizontalArrangement = Arrangement.spacedBy(Space.md),
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Space.lg),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(TrackletIcons.Workspace, null, Modifier.size(16.dp), tint = Tracklet.colors.accent)
-                    Text(
-                        child.name,
-                        Modifier.weight(1f),
-                        style = Tracklet.type.body,
-                        color = Tracklet.colors.text,
-                        maxLines = 1
-                    )
-                    HealthMark(child.health)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                        if (!desktop) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Chip("Status", null, initiative.status.label)
+                                initiative.health?.let { Chip("Health", null, it.label()) }
+                                state.directory?.person(initiative.ownerId)?.let { Chip("Owner", null, it.name) }
+                                initiative.targetOn?.let {
+                                    Chip("Target", null, "Target ${formatDay(it, state.today)}")
+                                }
+                            }
+                        }
+                        state.parent(initiative)?.let {
+                            Text(
+                                "Under ${it.name}",
+                                Modifier.clickable { actions.show(it.id) },
+                                style = Tracklet.type.secondary,
+                                color = Tracklet.colors.textLink
+                            )
+                        }
+                    }
+                    Ring(progress)
                 }
             }
-        }
-        item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { SectionHead("Updates", initiative.updates.size) }
-                WordButton("Write an update", { actions.writing(true) })
+            val words = initiative.description.ifBlank { initiative.summary }
+            if (words.isNotBlank()) {
+                item { Text(words, style = Tracklet.type.body, color = Tracklet.colors.text) }
             }
+            item { SectionHead("Projects", initiative.projectIds.size) }
+            val projects = initiative.projectIds.mapNotNull { state.projects[it] }
+            if (projects.isEmpty()) item { Empty("No projects yet") }
+            items(projects, key = { "project-${it.id}" }) { ProjectLine(state, it) }
+            val children = state.children(initiative)
+            if (children.isNotEmpty()) {
+                item { SectionHead("Sub-initiatives", children.size) }
+                items(children, key = { "sub-${it.id}" }) { child ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { actions.show(child.id) }.padding(vertical = Space.sm),
+                        horizontalArrangement = Arrangement.spacedBy(Space.md),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(TrackletIcons.Workspace, null, Modifier.size(16.dp), tint = Tracklet.colors.accent)
+                        Text(
+                            child.name,
+                            Modifier.weight(1f),
+                            style = Tracklet.type.body,
+                            color = Tracklet.colors.text,
+                            maxLines = 1
+                        )
+                        HealthMark(child.health)
+                    }
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { SectionHead("Updates", initiative.updates.size) }
+                    WordButton("Write an update", { actions.writing(true) })
+                }
+            }
+            if (initiative.updates.isEmpty()) item { Empty("No updates yet") }
+            items(initiative.updates, key = { "update-${it.id}" }) { UpdateCard(state, it) }
         }
-        if (initiative.updates.isEmpty()) item { Empty("No updates yet") }
-        items(initiative.updates, key = { "update-${it.id}" }) { UpdateCard(state, it) }
+        if (desktop) Properties(state, initiative)
+    }
+}
+
+@Composable
+private fun Properties(state: InitiativesState, initiative: Initiative) {
+    val line = Tracklet.colors.borderSubtle
+    Column(
+        Modifier
+            .width(244.dp)
+            .fillMaxHeight()
+            .drawBehind { drawLine(line, Offset.Zero, Offset(0f, size.height), 1.dp.toPx()) }
+            .padding(Space.lg),
+        verticalArrangement = Arrangement.spacedBy(Space.md)
+    ) {
+        Text(
+            "Properties",
+            Modifier.semantics { heading() },
+            style = Tracklet.type.caption,
+            color = Tracklet.colors.textTertiary
+        )
+        Property("Status", initiative.status.label)
+        Property("Health", initiative.health?.label() ?: "No update")
+        Property("Owner", state.directory?.person(initiative.ownerId)?.name ?: "No owner")
+        Property("Target", initiative.targetOn?.let { formatDay(it, state.today) } ?: "Not set")
+    }
+}
+
+@Composable
+private fun Property(name: String, value: String) {
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(Space.md)
+    ) {
+        Text(name, Modifier.width(64.dp), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+        Text(value, style = Tracklet.type.secondary, color = Tracklet.colors.text)
     }
 }
 

@@ -19,6 +19,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.CapsuleChoice
+import app.tavren.tracklet.designsystem.DesktopButton
+import app.tavren.tracklet.designsystem.HoverRow
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.Refreshable
 import app.tavren.tracklet.designsystem.Screen
@@ -95,7 +99,11 @@ private fun LazyListScope.section(
     items(issues.size, key = { "$title:${issues[it].id}" }) { i ->
         val issue = issues[i]
         Line(issue.identifier, issue.title, ago(issue.at, now ?: now())) {
-            WordButton("Restore", { bringBack(issue.id) })
+            if (LocalLook.current == Look.Desktop) {
+                DesktopButton({ bringBack(issue.id) }, label = "Restore")
+            } else {
+                WordButton("Restore", { bringBack(issue.id) })
+            }
         }
     }
 }
@@ -119,6 +127,14 @@ private fun Heading(title: String, note: String?) {
 
 @Composable
 private fun Line(identifier: String, title: String, at: String, action: @Composable () -> Unit) {
+    if (LocalLook.current == Look.Desktop) {
+        HoverRow(actions = { action() }) {
+            Text(identifier, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+            Text(title, Modifier.weight(1f), style = Tracklet.type.body, color = Tracklet.colors.text, maxLines = 1)
+            Text(at, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+        }
+        return
+    }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.xs),
         horizontalArrangement = Arrangement.spacedBy(Space.md),

@@ -35,6 +35,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.Screen
 import app.tavren.tracklet.designsystem.ScreenAction
@@ -142,23 +144,33 @@ private fun Conversation(state: AgentState, actions: AgentActions) {
     val size = state.turns.sumOf { it.blocks.size + it.live.size + 1 }
     LaunchedEffect(state.open, size) { scroll.animateScrollTo(scroll.maxValue) }
     Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(scroll)
-                .readingColumn()
-                .padding(horizontal = Space.screen, vertical = Space.md),
-            verticalArrangement = Arrangement.spacedBy(Space.lg)
-        ) {
-            if (state.turns.isEmpty()) {
-                Text(
-                    "Ask the agent to look something up, or to change issues and projects for you.",
-                    style = Tracklet.type.secondary,
-                    color = Tracklet.colors.textSecondary
-                )
+        // A laptop's new chat says what to do in the middle of the page.
+        if (state.turns.isEmpty() && LocalLook.current == Look.Desktop) {
+            Notice(
+                "Ask the agent",
+                "It can look something up, or change issues and projects for you.",
+                Modifier.weight(1f).fillMaxWidth(),
+                glyph = TrackletIcons.Agent
+            )
+        } else {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(scroll)
+                    .readingColumn()
+                    .padding(horizontal = Space.screen, vertical = Space.md),
+                verticalArrangement = Arrangement.spacedBy(Space.lg)
+            ) {
+                if (state.turns.isEmpty()) {
+                    Text(
+                        "Ask the agent to look something up, or to change issues and projects for you.",
+                        style = Tracklet.type.secondary,
+                        color = Tracklet.colors.textSecondary
+                    )
+                }
+                state.turns.forEach { turn -> Turn(turn, state.batch, actions) }
             }
-            state.turns.forEach { turn -> Turn(turn, state.batch, actions) }
         }
         val unavailable = state.unavailable
         if (unavailable != null) {

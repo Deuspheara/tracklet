@@ -1,6 +1,7 @@
 /** The projects timeline on a wide window: bars on a calendar, and a rail with the chosen project. */
 package app.tavren.tracklet.feature.issues.timeline
 
+import android.view.PointerIcon as AndroidPointerIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -34,16 +35,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.CapsuleChoice
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PrimaryButton
 import app.tavren.tracklet.designsystem.Screen
@@ -56,6 +65,7 @@ import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.model.Health
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.presentation.DragMode
 import app.tavren.tracklet.presentation.TimelineZoom
@@ -153,7 +163,7 @@ private fun Calendar(state: TimelineState, actions: TimelineActions) {
         Row(Modifier.fillMaxWidth()) {
             Column(Modifier.width(NAMES_WIDTH)) {
                 Box(Modifier.height(AXIS_HEIGHT))
-                lines.forEach { line -> NameCell(line, state.selected, actions) }
+                lines.forEach { line -> NameCell(line, state, actions) }
             }
             Box(Modifier.weight(1f).horizontalScroll(sideways)) {
                 Column(
@@ -169,8 +179,8 @@ private fun Calendar(state: TimelineState, actions: TimelineActions) {
                             drawLine(now, Offset(x, 0f), Offset(x, size.height), 2f * density.density)
                         }
                 ) {
-                    Axis(span, zoom)
-                    lines.forEach { line -> Lane(line, span, state, actions) }
+                    Axis(span, zoom, state.today)
+                    lines.forEach { line -> Lane(line, span, state, actions) { sideways.value } }
                 }
             }
         }
@@ -178,7 +188,7 @@ private fun Calendar(state: TimelineState, actions: TimelineActions) {
 }
 
 @Composable
-private fun NameCell(line: Line, selected: String?, actions: TimelineActions) {
+private fun NameCell(line: Line, state: TimelineState, actions: TimelineActions) {
     when (line) {
         is Line.Heading -> Box(Modifier.fillMaxWidth().height(ROW_HEIGHT).padding(horizontal = Space.screen)) {
             Text(
@@ -189,14 +199,16 @@ private fun NameCell(line: Line, selected: String?, actions: TimelineActions) {
             )
         }
 
-        is Line.Dated -> ProjectName(line.project, selected, actions)
+        is Line.Dated -> ProjectName(line.project, state, actions)
 
-        is Line.Unscheduled -> ProjectName(line.project, selected, actions)
+        is Line.Unscheduled -> ProjectName(line.project, state, actions)
     }
 }
 
 @Composable
-private fun ProjectName(project: ProjectInfo, selected: String?, actions: TimelineActions) {
+private fun ProjectName(project: ProjectInfo, state: TimelineState, actions: TimelineActions) {
+    val selected = state.selected
+    val lead = state.directory?.person(project.leadId).takeIf { LocalLook.current == Look.Desktop }
     Row(
         Modifier
             .fillMaxWidth()
@@ -210,24 +222,54 @@ private fun ProjectName(project: ProjectInfo, selected: String?, actions: Timeli
         Box(Modifier.width(10.dp).height(10.dp).clip(CircleShape).background(colorOf(project.color)))
         Text(
             project.name,
+            Modifier.weight(1f),
             style = Tracklet.type.body,
             color = Tracklet.colors.text,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+        if (lead != null) Avatar(lead, size = 20.dp)
     }
 }
 
 @Composable
-private fun Axis(span: LongRange, zoom: TimelineZoom) {
+private fun Axis(span: LongRange, zoom: TimelineZoom, today: Long) {
     val per = zoom.pxPerDay.dp
+    val desktop = LocalLook.current == Look.Desktop
+    // A laptop has the months above, then each Monday's date and today's tag.
+    val months = if (desktop) Alignment.TopStart else Alignment.CenterStart
     Box(Modifier.fillMaxWidth().height(AXIS_HEIGHT)) {
         monthMarks(span).forEach { mark ->
             Text(
                 listOfNotNull(mark.name, mark.year?.toString()).joinToString(" "),
-                Modifier.offset(x = per * (mark.day - span.first).toFloat() + Space.sm).align(Alignment.CenterStart),
+                Modifier.offset(x = per * (mark.day - span.first).toFloat() + Space.sm).align(months),
                 style = Tracklet.type.caption,
                 color = Tracklet.colors.textSecondary,
+                maxLines = 1
+            )
+        }
+        // Weeks closer than this would write over each other.
+        if (desktop && per * 7f >= 24.dp) {
+            span.filter { (it + THURSDAY) % 7 == 0L }.forEach { monday ->
+                Text(
+                    formatDay(monday, monday).substringAfter(' '),
+                    Modifier.offset(x = per * (monday - span.first).toFloat() + 2.dp).align(Alignment.BottomStart),
+                    style = Tracklet.type.caption,
+                    color = Tracklet.colors.textTertiary,
+                    maxLines = 1
+                )
+            }
+        }
+        if (desktop) {
+            Text(
+                "Today",
+                Modifier
+                    .offset(x = per * (today - span.first).toFloat())
+                    .align(Alignment.BottomStart)
+                    .background(Tracklet.colors.accent, RoundedCornerShape(4.dp))
+                    .padding(horizontal = 4.dp),
+                style = Tracklet.type.caption,
+                color = Color.White,
                 maxLines = 1
             )
         }
@@ -235,10 +277,10 @@ private fun Axis(span: LongRange, zoom: TimelineZoom) {
 }
 
 @Composable
-private fun Lane(line: Line, span: LongRange, state: TimelineState, actions: TimelineActions) {
+private fun Lane(line: Line, span: LongRange, state: TimelineState, actions: TimelineActions, scrolled: () -> Int) {
     Box(Modifier.fillMaxWidth().height(ROW_HEIGHT)) {
         when (line) {
-            is Line.Dated -> Bar(line.project, span, state, actions)
+            is Line.Dated -> Bar(line.project, span, state, actions, scrolled)
 
             is Line.Unscheduled -> Text(
                 "Not scheduled",
@@ -254,7 +296,13 @@ private fun Lane(line: Line, span: LongRange, state: TimelineState, actions: Tim
 
 /** A project's bar: pressed to choose it, dragged to move it, and its ends dragged to resize it. */
 @Composable
-private fun Bar(project: ProjectInfo, span: LongRange, state: TimelineState, actions: TimelineActions) {
+private fun Bar(
+    project: ProjectInfo,
+    span: LongRange,
+    state: TimelineState,
+    actions: TimelineActions,
+    scrolled: () -> Int
+) {
     val start = project.startOn ?: return
     val target = project.targetOn ?: return
     val zoom = state.zoom
@@ -290,7 +338,9 @@ private fun Bar(project: ProjectInfo, span: LongRange, state: TimelineState, act
         )
     }
 
-    val tint = colorOf(project.color)
+    val desktop = LocalLook.current == Look.Desktop
+    val tint = if (desktop) healthColor(project) else colorOf(project.color)
+    val fill = tint.copy(alpha = 0.3f)
     val chosen = project.id == state.selected
     val width = zoom.pxPerDay.dp * (to - from + 1).toFloat()
     Box(
@@ -299,16 +349,41 @@ private fun Bar(project: ProjectInfo, span: LongRange, state: TimelineState, act
             .width(width)
             .height(BAR_HEIGHT)
             .clip(RoundedCornerShape(Space.sm))
-            .background(tint.copy(alpha = if (chosen) 0.5f else 0.3f))
+            .background(
+                tint.copy(
+                    alpha = if (chosen) {
+                        0.5f
+                    } else if (desktop) {
+                        0.18f
+                    } else {
+                        0.3f
+                    }
+                )
+            )
+            .drawBehind {
+                // How far along it is, filled from the start.
+                if (desktop && project.issues > 0) {
+                    drawRect(fill, size = Size(size.width * project.done / project.issues, size.height))
+                }
+            }
             .pointerInput(project.id) { detectTapGestures(onTap = { actions.select(project.id) }) }
             .then(drag(DragMode.Move))
             .semantics {
                 contentDescription = "${project.name}, ${formatDay(from, state.today)} to ${formatDay(to, state.today)}"
             }
     ) {
+        val percent = if (project.issues > 0) "${project.done * 100 / project.issues}%" else null
+        val dates = "${formatDay(from, state.today)} – ${formatDay(to, state.today)}"
         Text(
-            project.duration(),
-            Modifier.align(Alignment.CenterStart).padding(start = HANDLE_WIDTH + Space.xs),
+            if (desktop) listOfNotNull(dates, percent).joinToString(" · ") else project.duration(),
+            Modifier
+                .align(Alignment.CenterStart)
+                // The words stay in sight when the bar's start has been scrolled past.
+                .offset {
+                    val hidden = scrolled() - (zoom.pxPerDay * (from - span.first) * density).toInt()
+                    IntOffset(if (desktop) hidden.coerceAtLeast(0) else 0, 0)
+                }
+                .padding(start = HANDLE_WIDTH + Space.xs),
             style = Tracklet.type.caption,
             color = Tracklet.colors.text,
             maxLines = 1
@@ -319,8 +394,24 @@ private fun Bar(project: ProjectInfo, span: LongRange, state: TimelineState, act
 }
 
 @Composable
+private fun healthColor(project: ProjectInfo): Color = when (project.health) {
+    Health.OnTrack -> Tracklet.colors.ok
+    Health.AtRisk -> Tracklet.colors.warn
+    Health.OffTrack -> Tracklet.colors.danger
+    null -> colorOf(project.color)
+}
+
+@Composable
 private fun Handle(modifier: Modifier, tint: Color, drag: Modifier) {
-    Box(modifier.width(HANDLE_WIDTH).fillMaxHeight().then(drag), contentAlignment = Alignment.Center) {
+    // The pointer says that an end can be dragged sideways.
+    val context = LocalContext.current
+    val cursor = remember(context) {
+        PointerIcon(AndroidPointerIcon.getSystemIcon(context, AndroidPointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW))
+    }
+    Box(
+        modifier.width(HANDLE_WIDTH).fillMaxHeight().pointerHoverIcon(cursor).then(drag),
+        contentAlignment = Alignment.Center
+    ) {
         Box(Modifier.width(3.dp).height(12.dp).clip(CircleShape).background(tint))
     }
 }
@@ -385,4 +476,7 @@ private fun Progress(fraction: Float) {
 }
 
 private val TODAY_LEAD: Dp = 200.dp
+
+/** Day 0 was a Thursday, so a Monday is a day whose number plus this divides by seven. */
+private const val THURSDAY = 3
 private const val SCHEDULED_DAYS = 28L

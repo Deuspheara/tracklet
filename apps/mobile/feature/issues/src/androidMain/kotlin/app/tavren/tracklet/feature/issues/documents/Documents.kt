@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.CapsuleChoice
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.MarkupEditor
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PageHeader
@@ -189,6 +192,11 @@ private fun ColumnScope.DocumentPage(state: DocumentsState, document: Document, 
             }
         }
     }
+    // A laptop always has the rail, on its comments until the versions are asked for.
+    val desktop = LocalLook.current == Look.Desktop
+    LaunchedEffect(document.id, state.panel) {
+        if (desktop && state.panel == null) actions.panel(DocPanel.Comments)
+    }
     Row(Modifier.fillMaxSize()) {
         Column(
             Modifier
@@ -218,7 +226,7 @@ private fun ColumnScope.DocumentPage(state: DocumentsState, document: Document, 
             }
         }
         if (writing == null) {
-            when (state.panel) {
+            when (state.panel ?: DocPanel.Comments.takeIf { desktop }) {
                 DocPanel.Comments -> CommentsPanel(state, document, actions)
                 DocPanel.Versions -> VersionsPanel(state, actions)
                 null -> Unit
@@ -272,7 +280,8 @@ private fun Previewing(state: DocumentsState, version: DocumentVersion, actions:
 }
 
 @Composable
-private fun Rail(content: @Composable ColumnScope.() -> Unit) {
+private fun Rail(panel: DocPanel, actions: DocumentsActions, content: @Composable ColumnScope.() -> Unit) {
+    val desktop = LocalLook.current == Look.Desktop
     Column(
         Modifier
             .width(RAIL_WIDTH)
@@ -280,22 +289,28 @@ private fun Rail(content: @Composable ColumnScope.() -> Unit) {
             .background(Tracklet.colors.card)
             .verticalScroll(rememberScrollState())
             .padding(Space.lg),
-        verticalArrangement = Arrangement.spacedBy(Space.md),
-        content = content
-    )
+        verticalArrangement = Arrangement.spacedBy(Space.md)
+    ) {
+        if (desktop) {
+            CapsuleChoice(listOf(DocPanel.Comments to "Comments", DocPanel.Versions to "Versions"), panel) {
+                if (it != panel) actions.panel(it)
+            }
+        }
+        content()
+    }
 }
 
 @Composable
 private fun VersionsPanel(state: DocumentsState, actions: DocumentsActions) {
-    Rail {
-        Text(
-            "Versions",
-            Modifier.semantics {
-                heading()
-            },
-            style = Tracklet.type.bodyStrong,
-            color = Tracklet.colors.text
-        )
+    Rail(DocPanel.Versions, actions) {
+        if (LocalLook.current != Look.Desktop) {
+            Text(
+                "Versions",
+                Modifier.semantics { heading() },
+                style = Tracklet.type.bodyStrong,
+                color = Tracklet.colors.text
+            )
+        }
         when {
             state.panelLoading -> Text("Loading…", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
 
@@ -331,14 +346,18 @@ private fun VersionsPanel(state: DocumentsState, actions: DocumentsActions) {
 
 @Composable
 private fun CommentsPanel(state: DocumentsState, document: Document, actions: DocumentsActions) {
-    Rail {
+    Rail(DocPanel.Comments, actions) {
         Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Comments",
-                Modifier.weight(1f).semantics { heading() },
-                style = Tracklet.type.bodyStrong,
-                color = Tracklet.colors.text
-            )
+            if (LocalLook.current == Look.Desktop) {
+                Box(Modifier.weight(1f))
+            } else {
+                Text(
+                    "Comments",
+                    Modifier.weight(1f).semantics { heading() },
+                    style = Tracklet.type.bodyStrong,
+                    color = Tracklet.colors.text
+                )
+            }
             if (state.composing == null) WordButton("New", { actions.compose(null, null) })
         }
         state.composing?.let { writing -> Composer(document, writing, actions) }

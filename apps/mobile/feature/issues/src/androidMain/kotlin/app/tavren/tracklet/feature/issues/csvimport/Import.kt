@@ -24,6 +24,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.CapsuleChoice
+import app.tavren.tracklet.designsystem.DesktopButton
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PrimaryButton
 import app.tavren.tracklet.designsystem.Screen
@@ -88,7 +91,11 @@ private fun Pick(failure: Failure?, actions: ImportActions) {
         failure?.message() ?: "Each row of the file becomes an issue in the team you choose.",
         glyph = null
     ) {
-        PrimaryButton("Choose a file", actions.pickFile)
+        if (LocalLook.current == Look.Desktop) {
+            DesktopButton(actions.pickFile, label = "Choose a file", glyph = TrackletIcons.Import, chosen = true)
+        } else {
+            PrimaryButton("Choose a file", actions.pickFile)
+        }
     }
 }
 

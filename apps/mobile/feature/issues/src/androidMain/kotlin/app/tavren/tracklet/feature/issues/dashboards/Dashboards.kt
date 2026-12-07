@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
@@ -250,7 +251,12 @@ private fun TileCard(tile: DashTile, figures: TileFigures, modifier: Modifier) {
 
                 TileKind.Number -> Text(
                     figures.insights.issues.toString(),
-                    style = Tracklet.type.title,
+                    // A laptop's number tile is read from across the room.
+                    style = if (LocalLook.current == Look.Desktop) {
+                        Tracklet.type.title.copy(fontSize = 48.sp, lineHeight = 56.sp)
+                    } else {
+                        Tracklet.type.title
+                    },
                     color = Tracklet.colors.text
                 )
             }

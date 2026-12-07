@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.Chip
 import app.tavren.tracklet.designsystem.Loading
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.ModalCard
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PageHeader
@@ -350,43 +352,63 @@ internal fun ScopeChart(cycle: CycleSummary, series: ScopeSeries?, today: Long, 
             }
         } else {
             val most = (series.scope.maxOrNull() ?: 1).coerceAtLeast(1)
-            Canvas(
-                Modifier
-                    .fillMaxWidth()
-                    .height(CHART_HEIGHT)
-                    .semantics { contentDescription = "Scope and finished issues of ${cycle.title}, day by day" }
-            ) {
-                val days = series.scope.size
-                val step = size.width / (days - 1).coerceAtLeast(1)
-                fun y(value: Int) = size.height - size.height * value / most
-                listOf(0f, 0.5f, 1f).forEach {
-                    drawLine(guide, Offset(0f, size.height * it), Offset(size.width, size.height * it), 1.dp.toPx())
-                }
-                // The scope steps up as issues join; the finished issues climb day by day.
-                val scope = Path()
-                series.scope.forEachIndexed { index, value ->
-                    val x = step * index
-                    if (index == 0) {
-                        scope.moveTo(x, y(value))
-                    } else {
-                        scope.lineTo(x, y(series.scope[index - 1]))
-                        scope.lineTo(x, y(value))
+            // A laptop's chart also has an axis, the pace that would finish on time, and today's name.
+            val desktop = LocalLook.current == Look.Desktop
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                if (desktop) {
+                    Column(Modifier.height(CHART_HEIGHT), verticalArrangement = Arrangement.SpaceBetween) {
+                        listOf(most, most / 2, 0).forEach {
+                            Text("$it", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+                        }
                     }
                 }
-                drawPath(scope, scopeColour, style = Stroke(2.dp.toPx()))
-                val done = Path()
-                series.completed.forEachIndexed { index, value ->
-                    if (index == 0) done.moveTo(0f, y(value)) else done.lineTo(step * index, y(value))
-                }
-                drawPath(done, doneColour, style = Stroke(2.dp.toPx()))
-                series.today?.let {
-                    drawLine(
-                        markColour,
-                        Offset(step * it, 0f),
-                        Offset(step * it, size.height),
-                        1.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))
-                    )
+                Canvas(
+                    Modifier
+                        .weight(1f)
+                        .height(CHART_HEIGHT)
+                        .semantics { contentDescription = "Scope and finished issues of ${cycle.title}, day by day" }
+                ) {
+                    val days = series.scope.size
+                    val step = size.width / (days - 1).coerceAtLeast(1)
+                    fun y(value: Int) = size.height - size.height * value / most
+                    listOf(0f, 0.5f, 1f).forEach {
+                        drawLine(guide, Offset(0f, size.height * it), Offset(size.width, size.height * it), 1.dp.toPx())
+                    }
+                    // The scope steps up as issues join; the finished issues climb day by day.
+                    val scope = Path()
+                    series.scope.forEachIndexed { index, value ->
+                        val x = step * index
+                        if (index == 0) {
+                            scope.moveTo(x, y(value))
+                        } else {
+                            scope.lineTo(x, y(series.scope[index - 1]))
+                            scope.lineTo(x, y(value))
+                        }
+                    }
+                    drawPath(scope, scopeColour, style = Stroke(2.dp.toPx()))
+                    val done = Path()
+                    series.completed.forEachIndexed { index, value ->
+                        if (index == 0) done.moveTo(0f, y(value)) else done.lineTo(step * index, y(value))
+                    }
+                    drawPath(done, doneColour, style = Stroke(2.dp.toPx()))
+                    if (desktop) {
+                        drawLine(
+                            markColour,
+                            Offset(0f, size.height),
+                            Offset(size.width, y(series.scope.lastOrNull() ?: 0)),
+                            1.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 6f))
+                        )
+                    }
+                    series.today?.let {
+                        drawLine(
+                            markColour,
+                            Offset(step * it, 0f),
+                            Offset(step * it, size.height),
+                            1.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))
+                        )
+                    }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -404,6 +426,16 @@ internal fun ScopeChart(cycle: CycleSummary, series: ScopeSeries?, today: Long, 
             Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
                 Key("Scope", scopeColour)
                 Key("Done", doneColour)
+                if (desktop) {
+                    Key("Ideal pace", markColour)
+                    if (series.today != null) {
+                        Text(
+                            "Today ${formatDay(today, today)}",
+                            style = Tracklet.type.caption,
+                            color = Tracklet.colors.textSecondary
+                        )
+                    }
+                }
                 if (unit != TrendUnit.Day) {
                     Text(
                         "by ${unit.name.lowercase()}",
