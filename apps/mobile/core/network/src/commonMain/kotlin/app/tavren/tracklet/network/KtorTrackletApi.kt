@@ -48,7 +48,10 @@ import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.Session
 import app.tavren.tracklet.model.Shortcuts
 import app.tavren.tracklet.model.SignInOptions
+import app.tavren.tracklet.model.TeamArchive
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.model.TriageQueue
+import app.tavren.tracklet.model.TriageVerdict
 import app.tavren.tracklet.model.ViewDraft
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
@@ -631,6 +634,30 @@ class KtorTrackletApi(
     override suspend fun stopAgent(workspace: String, runId: String, key: String) {
         call { post(root("workspaces/$workspace/ai/runs/$runId/cancel")) { write(key, buildJsonObject { }) } }
     }
+
+    override suspend fun triageQueue(workspace: String, team: String, snoozed: Boolean): TriageQueue = call {
+        get(url("workspaces/$workspace/teams/$team/triage")) { if (snoozed) parameter("snoozed", true) }
+    }.read<JsonObject>().toTriageQueue()
+
+    override suspend fun decideTriage(workspace: String, issueId: String, verdict: TriageVerdict, key: String) {
+        val body = buildJsonObject {
+            when (verdict) {
+                TriageVerdict.Accept -> put("action", "accept")
+
+                TriageVerdict.Decline -> put("action", "decline")
+
+                is TriageVerdict.Snooze -> {
+                    put("action", "snooze")
+                    put("days", verdict.days)
+                }
+            }
+        }
+        call { post(url("workspaces/$workspace/issues/$issueId/triage")) { write(key, body) } }
+    }
+
+    override suspend fun teamArchive(workspace: String, team: String): TeamArchive = call {
+        get(url("workspaces/$workspace/teams/$team/archive"))
+    }.read<JsonObject>().toTeamArchive()
 
     override suspend fun decideAgentApproval(
         workspace: String,

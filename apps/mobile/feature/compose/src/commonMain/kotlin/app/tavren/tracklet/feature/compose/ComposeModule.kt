@@ -6,4 +6,5 @@ import org.koin.plugin.module.dsl.viewModel
 val composeModule = module {
     factory { KeptDrafts(get(), get(), get(), get()) }
     viewModel<NewIssueViewModel>()
+    viewModel<DraftsViewModel>()
 }

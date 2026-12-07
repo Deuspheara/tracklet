@@ -48,8 +48,10 @@ import app.tavren.tracklet.designsystem.pagePredictiveBack
 import app.tavren.tracklet.designsystem.tabChange
 import app.tavren.tracklet.feature.browse.BrowseScreen
 import app.tavren.tracklet.feature.browse.BrowseSection
+import app.tavren.tracklet.feature.compose.DraftsScreen
 import app.tavren.tracklet.feature.inbox.InboxScreen
 import app.tavren.tracklet.feature.issues.agent.AgentScreen
+import app.tavren.tracklet.feature.issues.archive.ArchiveScreen
 import app.tavren.tracklet.feature.issues.cycles.CyclesScreen
 import app.tavren.tracklet.feature.issues.dashboards.DashboardsScreen
 import app.tavren.tracklet.feature.issues.documents.DocumentsScreen
@@ -62,6 +64,7 @@ import app.tavren.tracklet.feature.issues.page.IssuePageRoutes
 import app.tavren.tracklet.feature.issues.page.IssuePageScreen
 import app.tavren.tracklet.feature.issues.project.ProjectScreen
 import app.tavren.tracklet.feature.issues.timeline.TimelineScreen
+import app.tavren.tracklet.feature.issues.triage.TriageScreen
 import app.tavren.tracklet.feature.search.SearchScreen
 import app.tavren.tracklet.model.AppLink
 import app.tavren.tracklet.model.Favorite
@@ -160,6 +163,12 @@ private fun FirstScreen(tab: AppTab, opener: Opener, onCompose: () -> Unit) {
         AppTab.Documents -> DocumentsScreen()
 
         AppTab.Agent -> AgentScreen()
+
+        AppTab.Triage -> TriageScreen()
+
+        AppTab.Archive -> ArchiveScreen()
+
+        AppTab.Drafts -> DraftsScreen(onOpen = onCompose)
 
         AppTab.Dashboards -> DashboardsScreen()
 
