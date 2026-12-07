@@ -96,7 +96,7 @@ internal fun BrowseContent(
     val tabs = if (table) state.section.tabs() else emptyList()
     val groups = if (tabs.isEmpty()) state.groups else state.groups.only(tabs[chosen].second)
     Screen {
-        ScreenHeader(state.section.name) {
+        ScreenHeader(state.section.name, state.section.glyph()) {
             val refresh = ScreenAction("Refresh", onRefresh, TrackletIcons.Cycle)
             // A laptop's sidebar already makes issues, and the apps make no projects or views.
             if (table) {
@@ -141,6 +141,13 @@ internal fun BrowseContent(
             }
         }
     }
+}
+
+private fun BrowseSection.glyph(): ImageVector = when (this) {
+    BrowseSection.Projects -> TrackletIcons.Projects
+    BrowseSection.Views -> TrackletIcons.Views
+    BrowseSection.Teams -> TrackletIcons.Teams
+    BrowseSection.Favorites -> TrackletIcons.Star
 }
 
 /** The ways a laptop narrows a list, by name; the first keeps everything. */
