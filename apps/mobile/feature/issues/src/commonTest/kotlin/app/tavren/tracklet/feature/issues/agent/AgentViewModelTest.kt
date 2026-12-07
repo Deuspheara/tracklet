@@ -61,6 +61,19 @@ private class FakeAgent : AgentRepository {
     override suspend fun stop(runId: String) {
         stopped += runId
     }
+
+    val decided = mutableListOf<Triple<String, Boolean, Int?>>()
+    val undone = mutableListOf<String>()
+    var changed = false
+
+    override suspend fun decide(approvalId: String, approve: Boolean, batch: Int?): Boolean {
+        decided += Triple(approvalId, approve, batch)
+        return changed
+    }
+
+    override suspend fun undo(callId: String) {
+        undone += callId
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -144,5 +157,29 @@ class AgentViewModelTest {
         model.send("Hello")
         assertEquals(false, model.state.value.sending)
         assertNull(model.state.value.failure)
+    }
+
+    @Test
+    fun anApprovalIsDecidedAndTheChatLookedAtAgain() = test { model ->
+        model.open("c1")
+        val before = agent.chatCalls
+        model.decide("a1", true, 3)
+        assertEquals(listOf(Triple<String, Boolean, Int?>("a1", true, 3)), agent.decided)
+        assertTrue(agent.chatCalls > before)
+    }
+
+    @Test
+    fun anApprovalThatChangedSaysSo() = test { model ->
+        agent.changed = true
+        model.open("c1")
+        model.decide("a1", false)
+        assertEquals(listOf(Triple<String, Boolean, Int?>("a1", false, null)), agent.decided)
+    }
+
+    @Test
+    fun aCallIsUndone() = test { model ->
+        model.open("c1")
+        model.undo("call-1")
+        assertEquals(listOf("call-1"), agent.undone)
     }
 }

@@ -18,6 +18,11 @@ interface AgentRepository {
 
     /** Stop the answer of run `runId`. */
     suspend fun stop(runId: String)
+
+    /** Say yes or no to an approval, with yes letting `batch` more rows of its kind through; true when it changed. */
+    suspend fun decide(approvalId: String, approve: Boolean, batch: Int?): Boolean
+
+    suspend fun undo(callId: String)
 }
 
 @OptIn(ExperimentalUuidApi::class)
@@ -41,5 +46,17 @@ class DefaultAgentRepository(private val api: TrackletApi, private val places: P
     override suspend fun stop(runId: String) {
         val place = places.require()
         fetches.owned { api.stopAgent(place.workspace, runId, Uuid.random().toString()) }
+    }
+
+    override suspend fun decide(approvalId: String, approve: Boolean, batch: Int?): Boolean {
+        val place = places.require()
+        return fetches.owned {
+            api.decideAgentApproval(place.workspace, approvalId, approve, batch, Uuid.random().toString())
+        }
+    }
+
+    override suspend fun undo(callId: String) {
+        val place = places.require()
+        fetches.owned { api.undoAgentCall(place.workspace, callId, Uuid.random().toString()) }
     }
 }
