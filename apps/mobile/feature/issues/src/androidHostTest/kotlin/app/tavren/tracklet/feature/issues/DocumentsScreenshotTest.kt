@@ -5,14 +5,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.TrackletTheme
+import app.tavren.tracklet.feature.issues.documents.DocPanel
 import app.tavren.tracklet.feature.issues.documents.DocumentEdit
 import app.tavren.tracklet.feature.issues.documents.DocumentsActions
 import app.tavren.tracklet.feature.issues.documents.DocumentsContent
 import app.tavren.tracklet.feature.issues.documents.DocumentsState
 import app.tavren.tracklet.model.Description
 import app.tavren.tracklet.model.Document
+import app.tavren.tracklet.model.DocumentComment
+import app.tavren.tracklet.model.DocumentVersion
 import app.tavren.tracklet.model.Line
 import app.tavren.tracklet.model.LineKind
+import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.model.Span
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
@@ -87,5 +91,50 @@ class DocumentsScreenshotTest : ScreenshotSuite() {
     @Test
     fun empty() = screenshot("documents-empty-1000", width = 1000, height = 320) {
         Window(Look.Material, false, DocumentsState(loading = false))
+    }
+
+    private val people =
+        listOf(Person("u1", "Ada Moreau", "#5e6ad2", false), Person("u2", "Jules Martin", "#26b5ce", false))
+
+    private val comments = listOf(
+        DocumentComment(
+            "c1",
+            "u1",
+            quote = "The payment provider needs a week",
+            offset = 90,
+            body = "Can we ask them earlier?"
+        ),
+        DocumentComment("c2", "u2", parentId = "c1", body = "I wrote to them this morning."),
+        DocumentComment(
+            "c3",
+            "u2",
+            quote = "Pay with a saved card",
+            offset = 70,
+            body = "Done in the new flow.",
+            resolvedAt = 5
+        )
+    )
+
+    private val versions = listOf(
+        DocumentVersion("v2", "Checkout plan", "u1", 1_796_000_000_000, text),
+        DocumentVersion("v1", "Checkout", "u2", 1_795_000_000_000, text.copy(lines = text.lines.take(2)))
+    )
+
+    @Test
+    fun commentsPanel() = screenshot("documents-comments-1000", width = 1000, height = 620) {
+        Window(
+            Look.Material,
+            false,
+            state.copy(open = "a", people = people, panel = DocPanel.Comments, comments = comments)
+        )
+    }
+
+    @Test
+    fun versionsPanel() = screenshot("documents-versions-1000", width = 1000, height = 620) {
+        Window(
+            Look.Material,
+            false,
+            state.copy(open = "a", people = people, panel = DocPanel.Versions, versions = versions, previewing = "v1")
+        )
     }
 }

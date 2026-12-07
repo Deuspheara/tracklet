@@ -7,6 +7,8 @@ import app.tavren.tracklet.data.Announcements
 import app.tavren.tracklet.data.DirectoryRepository
 import app.tavren.tracklet.data.DocumentsRepository
 import app.tavren.tracklet.model.Document
+import app.tavren.tracklet.model.DocumentComment
+import app.tavren.tracklet.model.DocumentVersion
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Mention
 import app.tavren.tracklet.model.Person
@@ -33,6 +35,31 @@ data class DocumentEdit(
     val conflict: Boolean = false
 )
 
+/** What the page shows beside the text. */
+enum class DocPanel { Comments, Versions }
+
+/** A comment on a passage and the replies to it, the oldest first. */
+data class DocThread(val root: DocumentComment, val replies: List<DocumentComment>)
+
+/** A passage of the text, as a comment can be about it. */
+data class Passage(val quote: String, val offset: Long)
+
+/** A comment being written: about a passage, or a reply to the thread `parent`. */
+data class Composing(val parent: String? = null, val passage: Passage? = null)
+
+/** The passages of a document, a line each, with where each began in its plain text. */
+fun Document.passages(): List<Passage> {
+    var offset = 0L
+    return text.lines.mapNotNull { line ->
+        val words = line.spans.joinToString("") { it.text }
+        val passage = Passage(words.take(QUOTE_MAX), offset).takeIf { words.isNotBlank() }
+        offset += words.length + 1
+        passage
+    }
+}
+
+private const val QUOTE_MAX = 500
+
 data class DocumentsState(
     val documents: List<Document> = emptyList(),
     /** The names of the teams, by id. */
@@ -44,12 +71,30 @@ data class DocumentsState(
     /** The team whose documents are listed; none lists all. */
     val team: String? = null,
     val open: String? = null,
-    val edit: DocumentEdit? = null
+    val edit: DocumentEdit? = null,
+    val panel: DocPanel? = null,
+    val comments: List<DocumentComment> = emptyList(),
+    val versions: List<DocumentVersion> = emptyList(),
+    /** The version whose text is shown in place of the document's. */
+    val previewing: String? = null,
+    val composing: Composing? = null,
+    /** The panel's list is being asked for. */
+    val panelLoading: Boolean = false
 ) {
+    val threads: List<DocThread>
+        get() = comments.filter { it.parentId == null }.map { root ->
+            DocThread(root, comments.filter { it.parentId == root.id })
+        }
+
+    val preview: DocumentVersion? get() = versions.firstOrNull { it.id == previewing }
+
     val opened: Document? get() = documents.firstOrNull { it.id == open }
 
     /** What is listed: the documents, then the templates. */
     val listed: List<Document> get() = documents.filter { team == null || it.teamId == team }.sortedBy { it.template }
+
+    /** Who wrote something, by name. */
+    fun author(id: String): String = people.firstOrNull { it.id == id }?.name ?: "Someone"
 
     /** Where a document lives, in words. */
     fun place(document: Document): String = teams[document.teamId] ?: "Workspace"
@@ -105,7 +150,97 @@ class DocumentsViewModel(
 
     fun filter(team: String?) = shown.update { it.copy(team = team) }
 
-    fun show(id: String?) = shown.update { it.copy(open = id, edit = null) }
+    fun show(id: String?) = shown.update {
+        it.copy(
+            open = id,
+            edit = null,
+            panel = null,
+            comments = emptyList(),
+            versions = emptyList(),
+            previewing = null,
+            composing = null
+        )
+    }
+
+    /** Show a panel beside the text, asking for what it lists; the same one again closes it. */
+    fun panel(which: DocPanel?) {
+        val id = shown.value.open ?: return
+        val next = which.takeIf { it != shown.value.panel }
+        shown.update { it.copy(panel = next, previewing = null, composing = null, panelLoading = next != null) }
+        if (next != null) viewModelScope.launch { loadPanel(id, next) }
+    }
+
+    private suspend fun loadPanel(id: String, panel: DocPanel) {
+        try {
+            when (panel) {
+                DocPanel.Comments -> documents.comments(id).let { all -> shown.update { it.copy(comments = all) } }
+                DocPanel.Versions -> documents.versions(id).let { all -> shown.update { it.copy(versions = all) } }
+            }
+        } catch (_: TrackletException) {
+            announcements.say(Announcement("The list was not loaded"))
+        }
+        shown.update { it.copy(panelLoading = false) }
+    }
+
+    /** Begin a comment about `passage`, or a reply to the thread `parent`. */
+    fun compose(passage: Passage?, parent: String? = null) =
+        shown.update { it.copy(composing = Composing(parent, passage)) }
+
+    fun cancelComposing() = shown.update { it.copy(composing = null) }
+
+    fun send(body: String) {
+        val document = shown.value.opened ?: return
+        val writing = shown.value.composing ?: return
+        val words = body.trim().ifEmpty { return }
+        shown.update { it.copy(composing = null) }
+        viewModelScope.launch {
+            try {
+                val passage = writing.passage
+                documents.comment(
+                    document,
+                    writing.parent,
+                    passage?.quote.orEmpty(),
+                    passage?.offset ?: 0,
+                    words,
+                    now()
+                )
+                loadPanel(document.id, DocPanel.Comments)
+            } catch (_: TrackletException) {
+                announcements.say(Announcement("The comment was not sent"))
+            }
+        }
+    }
+
+    fun resolve(commentId: String, settled: Boolean) {
+        val id = shown.value.open ?: return
+        viewModelScope.launch {
+            try {
+                documents.resolve(commentId, if (settled) now() else null)
+                loadPanel(id, DocPanel.Comments)
+            } catch (_: TrackletException) {
+                announcements.say(Announcement("The thread was not changed"))
+            }
+        }
+    }
+
+    /** Show the text of a version in place of the document's; null goes back. */
+    fun preview(version: String?) = shown.update { it.copy(previewing = version) }
+
+    /** Give the document the title and text of the version being looked at. */
+    fun restore() {
+        val document = shown.value.opened ?: return
+        val version = shown.value.preview ?: return
+        shown.update { it.copy(previewing = null) }
+        viewModelScope.launch {
+            try {
+                documents.save(document.id, version.title, version.text.lines, document.text.version)
+                load()
+                loadPanel(document.id, DocPanel.Versions)
+            } catch (_: TrackletException) {
+                announcements.say(Announcement("The version was not restored"))
+            }
+        }
+    }
 
     /** Make an empty document on the team being looked at, and begin writing it. */
     fun create() {

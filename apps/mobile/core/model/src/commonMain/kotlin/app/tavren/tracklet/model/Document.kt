@@ -14,3 +14,25 @@ data class Document(
     /** What it says, and the version an edit starts from. */
     val text: Description = Description()
 )
+
+/** A comment on a passage of a document, or a reply to one. `offset` is where the quote began, in characters. */
+data class DocumentComment(
+    val id: String,
+    val authorId: String,
+    val parentId: String? = null,
+    val quote: String = "",
+    val offset: Long = 0,
+    val body: String,
+    /** When the thread was settled; null while it is open. */
+    val resolvedAt: Long? = null,
+    val createdAt: Long = 0
+)
+
+/** What a document held after a stretch of somebody's edits. */
+data class DocumentVersion(
+    val id: String,
+    val title: String,
+    val authorId: String,
+    val createdAt: Long,
+    val text: Description
+)

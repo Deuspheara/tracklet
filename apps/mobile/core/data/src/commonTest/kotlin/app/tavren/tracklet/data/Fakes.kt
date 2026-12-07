@@ -15,6 +15,8 @@ import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.Diagram
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Document
+import app.tavren.tracklet.model.DocumentComment
+import app.tavren.tracklet.model.DocumentVersion
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.Grouping
@@ -615,6 +617,29 @@ internal class FakeApi : TrackletApi {
         key: String
     ) {
         answer("save document $id")
+    }
+
+    override suspend fun documentComments(workspace: String, documentId: String): List<DocumentComment> {
+        answer("document comments $documentId")
+        return emptyList()
+    }
+
+    override suspend fun addDocumentComment(
+        workspace: String,
+        document: Document,
+        comment: DocumentComment,
+        key: String
+    ) {
+        answer("comment on document ${document.id}")
+    }
+
+    override suspend fun resolveDocumentComment(workspace: String, id: String, at: Long?, key: String) {
+        answer("resolve $id")
+    }
+
+    override suspend fun documentVersions(workspace: String, documentId: String): List<DocumentVersion> {
+        answer("document versions $documentId")
+        return emptyList()
     }
 
     override suspend fun archiveDocument(workspace: String, id: String, at: Long, key: String) {

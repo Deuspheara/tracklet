@@ -1,6 +1,8 @@
 package app.tavren.tracklet.data
 
 import app.tavren.tracklet.model.Document
+import app.tavren.tracklet.model.DocumentComment
+import app.tavren.tracklet.model.DocumentVersion
 import app.tavren.tracklet.model.Line
 import app.tavren.tracklet.network.TrackletApi
 import kotlin.uuid.ExperimentalUuidApi
@@ -17,6 +19,18 @@ interface DocumentsRepository {
     suspend fun save(id: String, title: String?, lines: List<Line>?, base: String)
 
     suspend fun archive(id: String, at: Long)
+
+    /** The comments on a document, the oldest first. */
+    suspend fun comments(documentId: String): List<DocumentComment>
+
+    /** Write a comment on the passage `quote`, that began `offset` characters in; a reply names `parentId`. */
+    suspend fun comment(document: Document, parentId: String?, quote: String, offset: Long, body: String, at: Long)
+
+    /** Settle a thread, or open it again with a null `at`. */
+    suspend fun resolve(commentId: String, at: Long?)
+
+    /** The versions kept of a document, the newest first. */
+    suspend fun versions(documentId: String): List<DocumentVersion>
 }
 
 @OptIn(ExperimentalUuidApi::class)
@@ -45,6 +59,34 @@ class DefaultDocumentsRepository(
     override suspend fun archive(id: String, at: Long) {
         val place = places.require()
         fetches.owned { api.archiveDocument(place.workspace, id, at, key()) }
+    }
+
+    override suspend fun comments(documentId: String): List<DocumentComment> {
+        val place = places.require()
+        return fetches.owned { api.documentComments(place.workspace, documentId) }
+    }
+
+    override suspend fun comment(
+        document: Document,
+        parentId: String?,
+        quote: String,
+        offset: Long,
+        body: String,
+        at: Long
+    ) {
+        val place = places.require()
+        val written = DocumentComment(Uuid.random().toString(), place.account, parentId, quote, offset, body, null, at)
+        fetches.owned { api.addDocumentComment(place.workspace, document, written, key()) }
+    }
+
+    override suspend fun resolve(commentId: String, at: Long?) {
+        val place = places.require()
+        fetches.owned { api.resolveDocumentComment(place.workspace, commentId, at, key()) }
+    }
+
+    override suspend fun versions(documentId: String): List<DocumentVersion> {
+        val place = places.require()
+        return fetches.owned { api.documentVersions(place.workspace, documentId) }
     }
 
     private fun key() = Uuid.random().toString()
