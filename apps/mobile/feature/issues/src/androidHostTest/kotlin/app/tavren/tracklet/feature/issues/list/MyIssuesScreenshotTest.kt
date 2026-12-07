@@ -140,20 +140,25 @@ class MyIssuesScreenshotTest : ScreenshotSuite() {
     }
 
     /** TRK-231: a tablet's list pane, its rows dense and rounded, with the cursor and a selection. */
-    private fun tablet(name: String, dark: Boolean) = screenshot(name, width = 600, height = 560) {
-        TrackletTheme(dark = dark) {
-            CompositionLocalProvider(LocalLook provides Look.Material) {
-                MyIssuesContent(
-                    listed.copy(cursor = "204", selection = ListSelection(setOf("198"))),
-                    IssueListActions()
-                )
+    private fun tablet(name: String, dark: Boolean, look: Look = Look.Material) =
+        screenshot(name, width = 600, height = 560) {
+            TrackletTheme(dark = dark) {
+                CompositionLocalProvider(LocalLook provides look) {
+                    MyIssuesContent(
+                        listed.copy(cursor = "204", selection = ListSelection(setOf("198"))),
+                        IssueListActions()
+                    )
+                }
             }
         }
-    }
 
     @Test
     fun tabletList() = tablet("my-issues-m3-list", dark = false)
 
     @Test
     fun tabletListDark() = tablet("my-issues-m3-list-dark", dark = true)
+
+    /** TRK-223: a laptop's list, as dense but at the desktop app's 40. */
+    @Test
+    fun laptopList() = tablet("my-issues-desktop-list-dark", dark = true, look = Look.Desktop)
 }

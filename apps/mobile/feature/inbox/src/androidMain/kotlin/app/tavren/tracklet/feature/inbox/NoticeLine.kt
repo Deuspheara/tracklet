@@ -112,8 +112,8 @@ private fun Line(
     val colors = Tracklet.colors
     val read = row.notice.read
     val interactions = remember { MutableInteractionSource() }
-    // On a tablet the row is inset and rounded, as the large-screen design draws it.
-    val dense = LocalLook.current == Look.Material
+    // On a tablet or a laptop the row is inset and rounded, as the large-screen design draws it.
+    val dense = LocalLook.current != Look.Phone
     val shape = if (dense) DenseShape else RectangleShape
     val outer = Modifier.fillMaxWidth().background(colors.canvas)
     Row(
