@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.view.KeyboardShortcutGroup
 import android.view.Menu
 import androidx.activity.ComponentActivity
@@ -20,6 +21,8 @@ import app.tavren.tracklet.designsystem.shortcutGroups
 import app.tavren.tracklet.shared.TrackletRoot
 import app.tavren.tracklet.shared.appInFront
 import app.tavren.tracklet.shared.appIsDark
+import app.tavren.tracklet.shared.csvAsks
+import app.tavren.tracklet.shared.csvPicked
 import app.tavren.tracklet.shared.isPageLink
 import app.tavren.tracklet.shared.openLink
 import app.tavren.tracklet.shared.pushAsks
@@ -29,6 +32,22 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    // The import page's file: a CSV from the device's documents, read as words and handed to the page.
+    private val csvPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            val read = withContext(Dispatchers.IO) {
+                runCatching {
+                    val name = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                        ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "file.csv"
+                    val text = contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
+                    if (text == null) null else name to text
+                }.getOrNull()
+            }
+            read?.let { (name, text) -> csvPicked(name, text) }
+        }
+    }
+
     private val notificationPrompt =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { Push.look(this) }
 
@@ -38,6 +57,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // A recreated activity, or one reopened from the recents, was already given its link.
         if (savedInstanceState == null) follow(intent)
+        lifecycleScope.launch {
+            csvAsks().collect {
+                csvPicker.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "*/*"))
+            }
+        }
         lifecycleScope.launch {
             pushAsks().collect {
                 // The prompt is only called for where the system has one, from Android 13.

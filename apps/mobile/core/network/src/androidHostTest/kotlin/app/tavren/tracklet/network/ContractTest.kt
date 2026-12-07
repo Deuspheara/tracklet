@@ -8,6 +8,7 @@ import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.Grouping
 import app.tavren.tracklet.model.Health
+import app.tavren.tracklet.model.ImportColumn
 import app.tavren.tracklet.model.InitiativeStatus
 import app.tavren.tracklet.model.InsightMeasure
 import app.tavren.tracklet.model.IssueEdit
@@ -414,6 +415,7 @@ private val calls = listOf(
     Call("agentChats") { agentChats("w") },
     Call("agentChat") { agentChat("w", "c") },
     Call("askAgent") { askAgent("w", "p", null, "k") },
+    Call("importIssues") { importIssues("w", "t", "a,b", listOf(ImportColumn.Title, null), true, "k") },
     Call("triageQueue") { triageQueue("w", "t", true) },
     Call("decideTriage") { decideTriage("w", "i", TriageVerdict.Snooze(3), "k") },
     Call("teamArchive") { teamArchive("w", "t") },

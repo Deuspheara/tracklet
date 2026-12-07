@@ -20,6 +20,8 @@ import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.Grouping
 import app.tavren.tracklet.model.Health
+import app.tavren.tracklet.model.ImportColumn
+import app.tavren.tracklet.model.ImportReport
 import app.tavren.tracklet.model.Inbox
 import app.tavren.tracklet.model.Initiative
 import app.tavren.tracklet.model.InitiativeStatus
@@ -93,6 +95,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -634,6 +637,29 @@ class KtorTrackletApi(
     override suspend fun stopAgent(workspace: String, runId: String, key: String) {
         call { post(root("workspaces/$workspace/ai/runs/$runId/cancel")) { write(key, buildJsonObject { }) } }
     }
+
+    override suspend fun importIssues(
+        workspace: String,
+        team: String,
+        csv: String,
+        columns: List<ImportColumn?>?,
+        dryRun: Boolean,
+        key: String
+    ): ImportReport = call {
+        post(url("workspaces/$workspace/import")) {
+            write(
+                key,
+                buildJsonObject {
+                    put("team_id", team)
+                    put("csv", csv)
+                    put("dry_run", dryRun)
+                    if (columns != null) {
+                        put("columns", JsonArray(columns.map { if (it == null) JsonNull else JsonPrimitive(it.wire) }))
+                    }
+                }
+            )
+        }
+    }.read<JsonObject>().toImportReport()
 
     override suspend fun triageQueue(workspace: String, team: String, snoozed: Boolean): TriageQueue = call {
         get(url("workspaces/$workspace/teams/$team/triage")) { if (snoozed) parameter("snoozed", true) }

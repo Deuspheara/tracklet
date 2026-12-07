@@ -73,6 +73,9 @@ sealed interface ListOverlay {
     /** Keeping this list as a view, or changing the view it is of. */
     data object SaveView : ListOverlay
 
+    /** A quick look at one issue, as the desktop's Space shows it. */
+    data class Peek(val issueId: String) : ListOverlay
+
     /** The choices of one property of one issue, set on all of `targets`. */
     data class Property(val issueId: String, val property: IssueProperty, val targets: List<String> = listOf(issueId)) :
         ListOverlay
@@ -266,6 +269,7 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
         val about = when (over) {
             is ListOverlay.Actions -> over.issueId
             is ListOverlay.Property -> over.issueId
+            is ListOverlay.Peek -> over.issueId
             else -> null
         }
         IssueListState(
@@ -498,10 +502,45 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
         return true
     }
 
+    /** Space on a row of a list: a quick look at it. A board's cards have none. */
+    private fun peekAtCursor(shown: IssueListState): ListKey {
+        val cursor = shown.cursor
+        if (cursor == null || shown.choice.view.layout == ListLayout.Board) return ListKey.Ignored
+        overlay.value = ListOverlay.Peek(cursor)
+        return ListKey.Done
+    }
+
+    /** The keys while the peek is open: it closes, opens the issue, or moves to a neighbour. */
+    private fun peeking(command: Command, shown: IssueListState, peek: ListOverlay.Peek): ListKey = when (command) {
+        Command.TogglePeek, Command.ClearSelection -> {
+            overlay.value = null
+            ListKey.Done
+        }
+
+        Command.OpenIssue -> {
+            overlay.value = null
+            ListKey.Open(peek.issueId)
+        }
+
+        Command.SelectNext, Command.SelectPrevious -> {
+            val delta = if (command == Command.SelectNext) 1 else -1
+            val next = moveCursor(shown.order, peek.issueId, delta)
+            pick { it.copy(cursor = next) }
+            overlay.value = ListOverlay.Peek(next ?: peek.issueId)
+            ListKey.Done
+        }
+
+        // Nothing else reaches the list behind the card.
+        else -> ListKey.Done
+    }
+
     /** A key's command, where nothing lies over the list. */
     fun key(command: Command): ListKey {
         val shown = state.value
+        val peek = shown.overlay as? ListOverlay.Peek
+        if (peek != null) return peeking(command, shown, peek)
         if (shown.overlay != null) return ListKey.Ignored
+        if (command == Command.TogglePeek) return peekAtCursor(shown)
         val order = shown.order
         val cursor = shown.cursor
         val selection = shown.selection

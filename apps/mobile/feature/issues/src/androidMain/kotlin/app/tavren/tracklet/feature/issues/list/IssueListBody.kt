@@ -294,6 +294,18 @@ internal fun IssueListOverlay(state: IssueListState, actions: IssueListActions) 
             }
         }
 
+        is ListOverlay.Peek -> state.acting?.let { issue ->
+            PeekCard(
+                issue,
+                state.directory,
+                onOpen = {
+                    actions.close()
+                    actions.open(issue.id)
+                },
+                onClose = actions.close
+            )
+        }
+
         is ListOverlay.Property -> {
             val issue = state.acting
             val directory = state.directory

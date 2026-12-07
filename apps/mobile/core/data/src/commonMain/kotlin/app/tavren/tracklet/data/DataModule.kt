@@ -31,6 +31,8 @@ val dataModule = module {
     single<InitiativesRepository> { DefaultInitiativesRepository(get(), get(), get()) }
     single<DocumentsRepository> { DefaultDocumentsRepository(get(), get(), get()) }
     single<AgentRepository> { DefaultAgentRepository(get(), get(), get()) }
+    single { CsvFiles() }
+    single<ImportRepository> { DefaultImportRepository(get(), get(), get()) }
     single<TriageRepository> { DefaultTriageRepository(get(), get(), get()) }
     single<ArchiveRepository> { DefaultArchiveRepository(get(), get(), get()) }
     single<TimelineRepository> { DefaultTimelineRepository(get(), get(), get(), get()) }

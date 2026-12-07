@@ -95,4 +95,14 @@ class ListPopoversScreenshotTest : ScreenshotSuite() {
             ViewCard(SavedView("v", "Urgent work", "me", filter = "{}", shared = true), null, { _, _ -> }, {}, {})
         }
     }
+
+    // TRK-258: Space on a row.
+    @Test
+    fun peek() = screenshot("peek-1000", width = 1000, height = 520) {
+        val issue = app.tavren.tracklet.model.Issue(
+            "1", "ENG-41", "Checkout fails with a saved card", "team", "todo", Priority.High,
+            labelIds = listOf("l"), projectId = "p", dueOn = 20_800
+        )
+        Wide(Look.Material, 380.dp, 70.dp, dark = false) { PeekCard(issue, directory, {}, {}) }
+    }
 }
