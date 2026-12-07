@@ -56,6 +56,7 @@ import app.tavren.tracklet.shared.FloatingBarHeight
 import app.tavren.tracklet.shared.FollowPageLinks
 import app.tavren.tracklet.shared.FollowShares
 import app.tavren.tracklet.shared.FrameActions
+import app.tavren.tracklet.shared.LocalSidebarMemory
 import app.tavren.tracklet.shared.NavRail
 import app.tavren.tracklet.shared.NewIssueSheet
 import app.tavren.tracklet.shared.PaletteTarget
@@ -71,6 +72,7 @@ import app.tavren.tracklet.shared.here
 import app.tavren.tracklet.shared.openFound
 import app.tavren.tracklet.shared.pinnedProject
 import app.tavren.tracklet.shared.railTabs
+import app.tavren.tracklet.shared.rememberKeptSidebarMemory
 import app.tavren.tracklet.shared.rememberTabEntries
 import app.tavren.tracklet.shared.rememberTabStack
 import app.tavren.tracklet.shared.show
@@ -213,11 +215,14 @@ fun MainShell() {
                     onSwitch = { switching = true }
                 )
                 val here = stacks[tab.ordinal].here()
+                val sidebarMemory = rememberKeptSidebarMemory()
                 WideFrame(
                     navigation,
                     side = {
                         if (navigation == Navigation.Sidebar) {
-                            Sidebar(sidebarFacts(), here, actions)
+                            CompositionLocalProvider(LocalSidebarMemory provides sidebarMemory) {
+                                Sidebar(sidebarFacts(), here, actions)
+                            }
                         } else {
                             NavRail(railTabs(pinned?.projectId != null), here, unread, actions)
                         }
