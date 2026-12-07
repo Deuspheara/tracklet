@@ -104,18 +104,23 @@ class InboxScreenshotTest : ScreenshotSuite() {
     }
 
     /** TRK-231: a tablet's inbox pane, its rows dense and rounded. */
-    private fun tablet(name: String, dark: Boolean) = screenshot(name, width = 600, height = 560) {
-        TrackletTheme(dark = dark) {
-            CompositionLocalProvider(
-                LocalWallClock provides WallClock({ NOW }, { TimeZone.UTC }),
-                LocalLook provides Look.Material
-            ) { InboxContent(listed, InboxActions()) }
+    private fun tablet(name: String, dark: Boolean, look: Look = Look.Material) =
+        screenshot(name, width = 600, height = 560) {
+            TrackletTheme(dark = dark) {
+                CompositionLocalProvider(
+                    LocalWallClock provides WallClock({ NOW }, { TimeZone.UTC }),
+                    LocalLook provides look
+                ) { InboxContent(listed, InboxActions()) }
+            }
         }
-    }
 
     @Test
     fun tabletList() = tablet("inbox-m3-list", dark = false)
 
     @Test
     fun tabletListDark() = tablet("inbox-m3-list-dark", dark = true)
+
+    /** TRK-223: a laptop's inbox pane. */
+    @Test
+    fun laptopList() = tablet("inbox-desktop-list-dark", dark = true, look = Look.Desktop)
 }
