@@ -1,5 +1,8 @@
 package app.tavren.tracklet.network
 
+import app.tavren.tracklet.model.AgentChat
+import app.tavren.tracklet.model.AgentChats
+import app.tavren.tracklet.model.AgentStart
 import app.tavren.tracklet.model.AppInfo
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.Dashboard
@@ -90,6 +93,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /** Marks requests as the app's own; the server refuses writes without it. */
@@ -598,6 +602,35 @@ class KtorTrackletApi(
         )
     }
 
+    // The agent's routes are beside the web API's, not under it; the session token reaches them
+    // as a bearer token, which a cookie session does not.
+    override suspend fun agentChats(workspace: String): AgentChats = call {
+        get(root("workspaces/$workspace/ai/chats"))
+    }.read<JsonObject>().toAgentChats()
+
+    override suspend fun agentChat(workspace: String, chatId: String): AgentChat = call {
+        get(root("workspaces/$workspace/ai/chats/$chatId"))
+    }.read<JsonObject>().toAgentChat()
+
+    override suspend fun askAgent(workspace: String, prompt: String, chatId: String?, key: String): AgentStart {
+        val answer = call {
+            post(root("workspaces/$workspace/ai/runs")) {
+                write(
+                    key,
+                    buildJsonObject {
+                        put("prompt", prompt)
+                        put("chat", chatId)
+                    }
+                )
+            }
+        }.read<JsonObject>()
+        return answer.toAgentStart() ?: throw TrackletException(Failure.Unexpected)
+    }
+
+    override suspend fun stopAgent(workspace: String, runId: String, key: String) {
+        call { post(root("workspaces/$workspace/ai/runs/$runId/cancel")) { write(key, buildJsonObject { }) } }
+    }
+
     override suspend fun projectUpdates(workspace: String, projectId: String): List<ProjectUpdate> = call {
         get(url("workspaces/$workspace/records/project_update")) {
             parameter("field", "project_id")
@@ -873,6 +906,8 @@ class KtorTrackletApi(
     }
 
     private fun url(path: String) = "$server/api/web/$path"
+
+    private fun root(path: String) = "$server/$path"
 
     private fun newClient(): HttpClient {
         val config: HttpClientConfig<*>.() -> Unit = {

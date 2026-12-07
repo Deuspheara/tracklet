@@ -1,5 +1,6 @@
 package app.tavren.tracklet.feature.issues
 
+import app.tavren.tracklet.feature.issues.agent.AgentViewModel
 import app.tavren.tracklet.feature.issues.cycles.CyclesViewModel
 import app.tavren.tracklet.feature.issues.dashboards.DashboardsViewModel
 import app.tavren.tracklet.feature.issues.describe.DescriptionViewModel
@@ -23,6 +24,7 @@ val issuesModule = module {
     viewModel { CyclesViewModel(get(), get(), get(), get()) }
     viewModel { InitiativesViewModel(get(), get(), get(), get()) }
     viewModel { DocumentsViewModel(get(), get(), get()) }
+    viewModel { AgentViewModel(get(), get()) }
     viewModel { DashboardsViewModel(get(), get(), get(), get()) }
     viewModel { TimelineViewModel(get(), get(), get(), get()) }
     viewModel { (id: String) -> ProjectViewModel(id, get(), get()) }

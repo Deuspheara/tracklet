@@ -6,6 +6,9 @@ import app.tavren.tracklet.database.LocalStore
 import app.tavren.tracklet.database.LocalStores
 import app.tavren.tracklet.database.refreshedOrder
 import app.tavren.tracklet.model.Account
+import app.tavren.tracklet.model.AgentChat
+import app.tavren.tracklet.model.AgentChats
+import app.tavren.tracklet.model.AgentStart
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.Dashboard
 import app.tavren.tracklet.model.DeletionAnswer
@@ -654,6 +657,25 @@ internal class FakeApi : TrackletApi {
         key: String
     ) {
         answer("dates $projectId $startOn $targetOn")
+    }
+
+    override suspend fun agentChats(workspace: String): AgentChats {
+        answer("agent chats")
+        return AgentChats(emptyList())
+    }
+
+    override suspend fun agentChat(workspace: String, chatId: String): AgentChat {
+        answer("agent chat $chatId")
+        return AgentChat(chatId, emptyList())
+    }
+
+    override suspend fun askAgent(workspace: String, prompt: String, chatId: String?, key: String): AgentStart {
+        answer("ask agent $prompt")
+        return AgentStart("run", chatId ?: "run")
+    }
+
+    override suspend fun stopAgent(workspace: String, runId: String, key: String) {
+        answer("stop agent $runId")
     }
 
     override suspend fun projectUpdates(workspace: String, projectId: String): List<ProjectUpdate> {

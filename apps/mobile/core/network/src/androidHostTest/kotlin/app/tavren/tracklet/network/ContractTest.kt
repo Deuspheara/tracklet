@@ -403,6 +403,10 @@ private val calls = listOf(
     },
     Call("resolveDocumentComment") { resolveDocumentComment("w", "c", 1L, "k") },
     Call("documentVersions") { documentVersions("w", "d") },
+    Call("agentChats") { agentChats("w") },
+    Call("agentChat") { agentChat("w", "c") },
+    Call("askAgent") { askAgent("w", "p", null, "k") },
+    Call("stopAgent") { stopAgent("w", "r", "k") },
     Call("projectUpdates") { projectUpdates("w", "p") },
     Call("setProjectDates") { setProjectDates("w", "p", 1L, 2L, "k") },
     Call("mailPrefs") { mailPrefs("w", "u") },
@@ -438,6 +442,17 @@ class ContractTest {
                 )
             }
             if (path.startsWith("/store/")) return@MockEngine respond("")
+            // The agent's routes sit outside the web API, so its description does not hold them; the
+            // wire tests read these same shapes.
+            if ("/ai/" in path) {
+                val body = when {
+                    path.endsWith("/ai/chats") -> """{"chats":[],"unavailable":null}"""
+                    path.contains("/ai/chats/") -> """{"id":"c","turns":[]}"""
+                    path.endsWith("/ai/runs") -> """{"id":"r","chat":"c"}"""
+                    else -> """{"cancelled":true}"""
+                }
+                return@MockEngine respond(body, headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            }
             val operation = Description.operation(request.method.value.lowercase(), path)
             if (operation == null) {
                 wrong += "${call.name}: no ${request.method.value} $path"
