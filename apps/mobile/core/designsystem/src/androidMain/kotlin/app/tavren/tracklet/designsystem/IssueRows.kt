@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
@@ -121,8 +122,10 @@ fun IssueRow(
     marks: RowMarks = RowMarks(),
     pointer: RowPointer? = null
 ) {
-    if (LocalLook.current == Look.Material) {
-        return DenseIssueRow(row, showAssignee, onClick, onActions, marks, pointer)
+    // A tablet or a laptop is used with a pointer, and its rows are the dense ones.
+    val look = LocalLook.current
+    if (look != Look.Phone) {
+        return DenseIssueRow(row, showAssignee, onClick, onActions, marks, pointer, look.denseRowHeight())
     }
     val line = with(LocalDensity.current) { Tracklet.type.body.lineHeight.toDp() }
     val interactions = remember { MutableInteractionSource() }
@@ -172,7 +175,7 @@ private val DenseShape = RoundedCornerShape(8.dp)
 
 /**
  * The issue row of an Android tablet (style v2, `prototypes/large-screens/index.html`): one line
- * of 44 with priority, identifier, status, title and who has it, inset and rounded so that its
+ * of 44 (40 on a laptop) with priority, identifier, status, title and who has it, inset and rounded so that its
  * marks read as a pill.
  */
 @Composable
@@ -182,7 +185,8 @@ private fun DenseIssueRow(
     onClick: () -> Unit,
     onActions: (() -> Unit)?,
     marks: RowMarks,
-    pointer: RowPointer?
+    pointer: RowPointer?,
+    height: Dp
 ) {
     val interactions = remember { MutableInteractionSource() }
     val colors = Tracklet.colors
@@ -200,7 +204,7 @@ private fun DenseIssueRow(
                 onLongClick = onActions,
                 onLongClickLabel = onActions?.let { "Issue actions" }
             )
-            .heightIn(min = 44.dp)
+            .heightIn(min = height)
             .padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -231,6 +235,9 @@ private fun DenseIssueRow(
         }
     }
 }
+
+/** A dense row's height: the tablet's, then the laptop's (the desktop app's 40). */
+fun Look.denseRowHeight(): Dp = if (this == Look.Desktop) 40.dp else 44.dp
 
 /** How far a dense row stands in from the list's sides. */
 val DenseInset = 6.dp
