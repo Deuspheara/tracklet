@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.DesktopField
 import app.tavren.tracklet.designsystem.ListLine
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
@@ -315,27 +316,31 @@ private fun TileCard(tile: DashTile, figures: TileFigures, modifier: Modifier) {
 private fun NameForm(initial: String, action: String, onDone: (String) -> Unit) {
     var name by remember { mutableStateOf(initial) }
     Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(Space.md))
-                .background(Tracklet.colors.input)
-                .padding(Space.md)
-        ) {
-            BasicTextField(
-                name,
-                { name = it },
-                Modifier.fillMaxWidth(),
-                singleLine = true,
-                textStyle = Tracklet.type.body.copy(color = Tracklet.colors.text),
-                cursorBrush = SolidColor(Tracklet.colors.accent),
-                decorationBox = { field ->
-                    if (name.isEmpty()) {
-                        Text("Name", style = Tracklet.type.body, color = Tracklet.colors.textTertiary)
+        if (LocalLook.current == Look.Desktop) {
+            DesktopField(name, { name = it }, "Name")
+        } else {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(Space.md))
+                    .background(Tracklet.colors.input)
+                    .padding(Space.md)
+            ) {
+                BasicTextField(
+                    name,
+                    { name = it },
+                    Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    textStyle = Tracklet.type.body.copy(color = Tracklet.colors.text),
+                    cursorBrush = SolidColor(Tracklet.colors.accent),
+                    decorationBox = { field ->
+                        if (name.isEmpty()) {
+                            Text("Name", style = Tracklet.type.body, color = Tracklet.colors.textTertiary)
+                        }
+                        field()
                     }
-                    field()
-                }
-            )
+                )
+            }
         }
         PrimaryButton(action, { onDone(name) }, enabled = name.isNotBlank())
     }

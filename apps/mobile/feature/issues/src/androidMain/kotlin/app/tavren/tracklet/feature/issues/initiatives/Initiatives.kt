@@ -46,11 +46,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.CapsuleChoice
 import app.tavren.tracklet.designsystem.Chip
+import app.tavren.tracklet.designsystem.DesktopField
 import app.tavren.tracklet.designsystem.ListBand
 import app.tavren.tracklet.designsystem.ListHead
 import app.tavren.tracklet.designsystem.ListLine
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
+import app.tavren.tracklet.designsystem.Meter
 import app.tavren.tracklet.designsystem.ModalCard
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PageHeader
@@ -199,7 +201,7 @@ private fun InitiativeRow(state: InitiativesState, initiative: Initiative, onCli
                 color = Tracklet.colors.textSecondary,
                 maxLines = 1
             )
-            ProgressBar(progress, Modifier.size(width = 80.dp, height = 6.dp))
+            Meter((progress ?: 0) / 100f, Modifier.size(width = 80.dp, height = 6.dp))
             Text(
                 "${progress ?: 0}%",
                 Modifier.width(36.dp),
@@ -514,27 +516,31 @@ private fun UpdateForm(onPost: (Health, String) -> Unit) {
     var body by remember { mutableStateOf("") }
     Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
         CapsuleChoice(Health.entries.map { it to it.label() }, health) { health = it }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .clip(RoundedCornerShape(Space.md))
-                .background(Tracklet.colors.input)
-                .padding(Space.md)
-        ) {
-            BasicTextField(
-                body,
-                { body = it },
-                Modifier.fillMaxSize(),
-                textStyle = Tracklet.type.body.copy(color = Tracklet.colors.text),
-                cursorBrush = SolidColor(Tracklet.colors.accent),
-                decorationBox = { field ->
-                    if (body.isEmpty()) {
-                        Text("How is it going?", style = Tracklet.type.body, color = Tracklet.colors.textTertiary)
+        if (LocalLook.current == Look.Desktop) {
+            DesktopField(body, { body = it }, "How is it going?", Modifier.weight(1f), singleLine = false)
+        } else {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .clip(RoundedCornerShape(Space.md))
+                    .background(Tracklet.colors.input)
+                    .padding(Space.md)
+            ) {
+                BasicTextField(
+                    body,
+                    { body = it },
+                    Modifier.fillMaxSize(),
+                    textStyle = Tracklet.type.body.copy(color = Tracklet.colors.text),
+                    cursorBrush = SolidColor(Tracklet.colors.accent),
+                    decorationBox = { field ->
+                        if (body.isEmpty()) {
+                            Text("How is it going?", style = Tracklet.type.body, color = Tracklet.colors.textTertiary)
+                        }
+                        field()
                     }
-                    field()
-                }
-            )
+                )
+            }
         }
         PrimaryButton("Post update", { onPost(health, body) }, enabled = body.isNotBlank())
     }

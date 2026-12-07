@@ -46,6 +46,7 @@ import app.tavren.tracklet.designsystem.ListLine
 import app.tavren.tracklet.designsystem.Loading
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
+import app.tavren.tracklet.designsystem.Meter
 import app.tavren.tracklet.designsystem.ModalCard
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PageHeader
@@ -219,7 +220,7 @@ private fun CycleRowView(state: CyclesState, cycle: CycleSummary, onClick: () ->
                     maxLines = 1
                 )
             }
-            Bar(cycle.percentDone() / 100f, Modifier.size(width = 80.dp, height = 6.dp))
+            Meter(cycle.percentDone() / 100f, Modifier.size(width = 80.dp, height = 6.dp))
             Text(
                 "${cycle.percentDone()}%",
                 Modifier.width(36.dp),

@@ -34,7 +34,10 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldLayout
@@ -296,6 +299,7 @@ private fun RailItem(tab: AppTab, selected: Boolean, marked: Boolean, name: Stri
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun NewIssueButton(
     onClick: () -> Unit,
@@ -304,6 +308,18 @@ internal fun NewIssueButton(
     glyph: androidx.compose.ui.unit.Dp
 ) {
     val colors = Tracklet.colors
+    if (LocalLook.current == Look.Desktop) {
+        FilledTonalIconButton(
+            onClick = onClick,
+            shapes = IconButtonDefaults.shapes(),
+            modifier = modifier.pointerHoverIcon(PointerIcon.Hand).semantics { contentDescription = "New issue" },
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = colors.sidebarActive,
+                contentColor = colors.text
+            )
+        ) { Icon(TrackletIcons.Compose, contentDescription = null, modifier = Modifier.size(glyph)) }
+        return
+    }
     Box(
         modifier
             .clip(shape)

@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -93,7 +95,7 @@ fun Chip(
     }
 }
 
-/** A laptop's: the mark and the words, filled only under the pointer. */
+/** A laptop's: Material's assist chip. One that does nothing is not pressable, and looks the same. */
 @Composable
 private fun DesktopChip(
     name: String,
@@ -102,45 +104,30 @@ private fun DesktopChip(
     quiet: Boolean,
     leading: (@Composable () -> Unit)?
 ) {
-    Row(
-        Modifier
-            .heightIn(min = DesktopChipHeight)
-            .clip(DesktopShape)
-            .then(
-                if (onClick == null) {
-                    Modifier
-                } else {
-                    Modifier.pointerHoverIcon(PointerIcon.Hand).clickable(role = Role.Button, onClick = onClick)
-                }
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+        AssistChip(
+            onClick = onClick ?: {},
+            label = {
+                Text(
+                    label.orEmpty(),
+                    style = Tracklet.type.caption,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.clearAndSetSemantics {}
+                )
+            },
+            leadingIcon = leading?.let { draw -> { Box(Modifier.clearAndSetSemantics {}) { draw() } } },
+            modifier = Modifier
+                .then(if (onClick == null) Modifier else Modifier.pointerHoverIcon(PointerIcon.Hand))
+                .semantics { contentDescription = name },
+            // No border: the side panel and a card's chips would turn into a stack of boxes.
+            border = null,
+            colors = AssistChipDefaults.assistChipColors(
+                labelColor = if (quiet) Tracklet.colors.textTertiary else Tracklet.colors.text
             )
-            .clearAndSetSemantics {
-                contentDescription = name
-                if (onClick != null) {
-                    role = Role.Button
-                    onClick {
-                        onClick()
-                        true
-                    }
-                }
-            }
-            .padding(horizontal = Space.sm),
-        horizontalArrangement = Arrangement.spacedBy(Space.sm),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        leading?.invoke()
-        if (label != null) {
-            Text(
-                label,
-                style = Tracklet.type.secondary,
-                color = if (quiet) Tracklet.colors.textTertiary else Tracklet.colors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        )
     }
 }
-
-private val DesktopChipHeight = 32.dp
 
 /** A tablet's chip: Material 3's, 32 points high, square-ish and outlined, as the prototype draws it. */
 @Composable

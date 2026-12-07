@@ -2,12 +2,10 @@
 package app.tavren.tracklet.feature.issues.agent
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,7 +19,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.DesktopButton
-import app.tavren.tracklet.designsystem.DesktopShape
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Space
@@ -133,7 +130,7 @@ private fun Choice(label: String, chosen: Boolean = false, quiet: Boolean = fals
             onClick,
             label = label,
             chosen = chosen,
-            modifier = Modifier.border(1.dp, Tracklet.colors.borderStrong, DesktopShape).height(28.dp),
+            outlined = true,
             compact = true
         )
     } else {
