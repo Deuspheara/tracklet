@@ -269,7 +269,7 @@ private fun Axis(span: LongRange, zoom: TimelineZoom, today: Long) {
                     .background(Tracklet.colors.accent, RoundedCornerShape(4.dp))
                     .padding(horizontal = 4.dp),
                 style = Tracklet.type.caption,
-                color = Color.White,
+                color = Tracklet.colors.accentFg,
                 maxLines = 1
             )
         }
