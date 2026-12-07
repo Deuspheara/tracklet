@@ -1,7 +1,6 @@
 package app.tavren.tracklet.feature.inbox
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -51,6 +50,7 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.listTitleLines
+import app.tavren.tracklet.designsystem.markedIndication
 import app.tavren.tracklet.designsystem.rowMarks
 import app.tavren.tracklet.designsystem.rowPointer
 import app.tavren.tracklet.model.NoticeKind
@@ -122,7 +122,7 @@ private fun Line(
             .rowPointer(pointer)
             .combinedClickable(
                 interactionSource = interactions,
-                indication = LocalIndication.current,
+                indication = markedIndication(),
                 onLongClick = onActions,
                 onLongClickLabel = "Actions",
                 onClick = onClick

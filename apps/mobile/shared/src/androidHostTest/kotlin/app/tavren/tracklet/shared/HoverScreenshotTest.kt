@@ -87,4 +87,8 @@ class HoverScreenshotTest : ScreenshotSuite() {
 
     @Test
     fun button() = over("hover-button") { onNodeWithText("New") }
+
+    /** TRK-263: what draws nothing of its own for the pointer is filled all the same. */
+    @Test
+    fun plainPressable() = over("hover-plain") { onNodeWithText("Acme") }
 }

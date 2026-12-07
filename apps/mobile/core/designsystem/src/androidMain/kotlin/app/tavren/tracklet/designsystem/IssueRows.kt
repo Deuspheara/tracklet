@@ -1,7 +1,6 @@
 /** Issues in a list, as every list of the app shows them. */
 package app.tavren.tracklet.designsystem
 
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -186,7 +185,7 @@ fun IssueRow(
             .rowPointer(pointer)
             .combinedClickable(
                 interactionSource = interactions,
-                indication = LocalIndication.current,
+                indication = markedIndication(),
                 onClick = onClick,
                 onLongClick = onActions,
                 onLongClickLabel = onActions?.let { "Issue actions" }
@@ -250,7 +249,7 @@ private fun DenseIssueRow(
             .pointerHoverIcon(PointerIcon.Hand)
             .combinedClickable(
                 interactionSource = interactions,
-                indication = LocalIndication.current,
+                indication = markedIndication(),
                 onClick = onClick,
                 onLongClick = onActions,
                 onLongClickLabel = onActions?.let { "Issue actions" }

@@ -784,7 +784,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · Floating.kt` (192) - The buttons screens share, in Material's expressive shapes, and the look of the one piece that
 - `core:designsystem · androidMain · Gallery.kt` (100) - Every component of the design system with sample content, for looking at them side by side and
 - `core:designsystem · androidMain · Glyphs.kt` (123) - A glyph drawn in a square view box of `size`; the generated icons are built with it.
-- `core:designsystem · androidMain · IssueRows.kt` (343) - Issues in a list, as every list of the app shows them.
+- `core:designsystem · androidMain · IssueRows.kt` (342) - Issues in a list, as every list of the app shows them.
 - `core:designsystem · androidMain · Keyboard.kt` (19) - What the system may offer to fill a field with.
 - `core:designsystem · androidMain · Keys.kt` (269) - A hardware keyboard's keys as the shared commands (`presentation.commands`): Control stands for
 - `core:designsystem · androidMain · LinkPreviews.kt` (170) - Compact cards under a text for its links to Figma, Loom, YouTube, Vimeo or Miro, as the web app
@@ -797,7 +797,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · Picker.kt` (237) - A choice floating over the screen: a card of options, drawn solid.
 - `core:designsystem · androidMain · Pointer.kt` (157) - A mouse or a trackpad over the rows of a list, as on the desktop (`crates/ui/src/modality.rs`):
 - `core:designsystem · androidMain · Popover.kt` (315) - The choices of a wide window: a card that opens where the person acted, as a menu does on the
-- `core:designsystem · androidMain · Press.kt` (10) - What a press looks like: Material's ripple.
+- `core:designsystem · androidMain · Press.kt` (68) - What a press looks like: Material's ripple. On a laptop whatever can be pressed is also filled
 - `core:designsystem · androidMain · PropertyPicker.kt` (163) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
 - `core:designsystem · androidMain · Reorder.kt` (74) - Rows of a column that are pulled up or down to where they are let go.
 - `core:designsystem · androidMain · RichText.kt` (320) - Descriptions and comments, line by line, as the other Tracklet apps write them.
