@@ -507,7 +507,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/tokens.rs` (473) - API tokens settings page with the create-token and secret dialogs. An agent token's row names
 - `screens/settings/widgets.rs` (155) - Shared form helpers for settings pages.
 - `screens/settings/workspace.rs` (167) - Workspace settings page (name, URL, danger zone).
-- `screens/settings/agent_actions/actions.rs` (300) - What the agent actions page does: load and look again while open, decide, undo, start and
+- `screens/settings/agent_actions/actions.rs` (307) - What the agent actions page does: load and look again while open, decide, undo, start and
 - `screens/settings/agent_actions/approvals.rs` (123) - What waits for a person's decision, and what agents changed, with its undo.
 - `screens/settings/agent_actions/capture.rs` (165) - Capture-only server answers and open states of the agent actions page
 - `screens/settings/agent_actions/mod.rs` (92) - The agent actions settings page: what waits for a person, runs, what agents changed (and
@@ -647,7 +647,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/notify/target.rs` (133) - What a clicked system notification opens, carried inside the notification's tag so that it
 - `tests/a11y_tests.rs` (206) - Controls built on the foundation, on real screens: each one that shows has a name for
 - `tests/activity_tests.rs` (122) - "Last updated" and "time in status" on a real list: ordering and filtering follow the server's
-- `tests/agent_actions_tests.rs` (270) - The agent actions page with real clicks and keys against a stand-in server: deciding with
+- `tests/agent_actions_tests.rs` (277) - The agent actions page with real clicks and keys against a stand-in server: deciding with
 - `tests/agent_chat_tests.rs` (426) - The agent screen with real clicks and keys against a stand-in server: asking from the sidebar,
 - `tests/agent_tests.rs` (70) - Starting a coding agent from an issue: the folder, the tool remembered, and the prompt written.
 - `tests/archive_tests.rs` (61) - The team archive: `G X` shows what was deleted and archived, and Restore brings it back.
