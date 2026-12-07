@@ -9,6 +9,7 @@ import app.tavren.tracklet.model.DescriptionVersionDetail
 import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.Diagram
 import app.tavren.tracklet.model.Directory
+import app.tavren.tracklet.model.Document
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.Grouping
 import app.tavren.tracklet.model.Health
@@ -264,6 +265,27 @@ interface BrowseApi {
 
     /** What was written about a project, the newest first. */
     suspend fun projectUpdates(workspace: String, projectId: String): List<ProjectUpdate>
+
+    /** The documents of the workspace that are not archived, with their text. */
+    suspend fun documents(workspace: String): List<Document>
+
+    /** Make an empty document on a team, or on none. `at` is the moment, in milliseconds. */
+    suspend fun createDocument(workspace: String, id: String, teamId: String?, creatorId: String, at: Long, key: String)
+
+    /**
+     * Give a document its title and, when `lines` is not null, its text, if the text still reads as `base`
+     * names it; otherwise the failure is a conflict.
+     */
+    suspend fun saveDocument(
+        workspace: String,
+        id: String,
+        title: String?,
+        lines: List<Line>?,
+        base: String,
+        key: String
+    )
+
+    suspend fun archiveDocument(workspace: String, id: String, at: Long, key: String)
 
     /** Move a project's start and target, as days counted since 1970-01-01. */
     suspend fun setProjectDates(workspace: String, projectId: String, startOn: Long, targetOn: Long, key: String)

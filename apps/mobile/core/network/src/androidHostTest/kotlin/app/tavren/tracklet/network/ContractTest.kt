@@ -391,6 +391,10 @@ private val calls = listOf(
         )
     },
     Call("deleteView") { deleteView("w", "v", "k") },
+    Call("documents") { documents("w") },
+    Call("createDocument") { createDocument("w", "d", null, "u", 1L, "k") },
+    Call("saveDocument") { saveDocument("w", "d", "t", emptyList(), "b", "k") },
+    Call("archiveDocument") { archiveDocument("w", "d", 1L, "k") },
     Call("projectUpdates") { projectUpdates("w", "p") },
     Call("setProjectDates") { setProjectDates("w", "p", 1L, 2L, "k") },
     Call("mailPrefs") { mailPrefs("w", "u") },
