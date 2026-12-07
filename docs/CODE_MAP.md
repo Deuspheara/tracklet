@@ -717,7 +717,7 @@ Kotlin paths are shortened: `module · source set · file`.
 
 - `androidApp · main · KeystoreVault.kt` (72) - [Vault] in private preferences, each value encrypted under a key that never leaves the Android
 - `androidApp · main · MainActivity.kt` (111) - The system's bars take the app's look, which may not be the system's.
-- `androidApp · main · MainShell.kt` (358) - Android's frame around the tabs: on a phone a floating bar drawn solid (places and switcher in a
+- `androidApp · main · MainShell.kt` (363) - Android's frame around the tabs: on a phone a floating bar drawn solid (places and switcher in a
 - `androidApp · main · MessagingService.kt` (12) - Firebase shows a notification by itself while the app is away. In front, the app follows the
 - `androidApp · main · Push.kt` (93) - Android's part of push: Firebase, set up from the build's settings, the permission, the token and
 - `androidApp · main · ShareIntent.kt` (76) - Reading what another app shared with this one.
@@ -1011,7 +1011,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `shared · androidMain · MaterialFrame.kt` (334) - A tablet's frame in Material 3 Expressive, as the validated prototype draws it (TRK-228, style
 - `shared · androidMain · Root.kt` (53) - Sign-in until someone is signed in, then the platform's shell around the tabs.
 - `shared · androidMain · Routes.kt` (147) - Where each tab is: its first screen and the pages open over it.
-- `shared · androidMain · Sidebar.kt` (369) - The desktop app's sidebar on a window 1200 points wide or more (`shell/sidebar.rs`): the
+- `shared · androidMain · Sidebar.kt` (437) - The desktop app's sidebar on a window 1200 points wide or more (`shell/sidebar.rs`): the
+- `shared · androidMain · SidebarMemory.kt` (94) - What the sidebar remembers between launches: which sections and team folders are open, and how wide it is.
 - `shared · androidMain · Surroundings.kt` (33) - What every screen of the app needs around it: where the pictures and drawings of texts come from.
 - `shared · androidMain · Switcher.kt` (158) - The glyph of a tab, for a bar the platform draws with these.
 - `shared · androidMain · Tabs.kt` (282) - The screens of a tab's stack, each keeping its state while it is not shown.
