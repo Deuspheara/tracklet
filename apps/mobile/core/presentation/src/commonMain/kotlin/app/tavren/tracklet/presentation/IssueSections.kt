@@ -119,3 +119,16 @@ private fun heading(issue: Issue, grouping: Grouping, directory: Directory?): St
     Grouping.Team -> directory?.team(issue.teamId)?.name
     Grouping.None -> null
 } ?: "Issues"
+
+/** Prefix of the key of a section's heading among a list's items. */
+const val SECTION_KEY_PREFIX = "section-"
+
+/** The section an item of the list belongs to, from its key: the heading's or a row's. */
+fun groupOfKey(sections: List<IssueSection>, key: Any?): String? {
+    if (key !is String) return null
+    if (key.startsWith(SECTION_KEY_PREFIX)) {
+        val group = key.removePrefix(SECTION_KEY_PREFIX)
+        return group.takeIf { name -> sections.any { it.key == name } }
+    }
+    return sections.firstOrNull { section -> section.rows.any { it.id == key } }?.key
+}
