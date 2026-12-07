@@ -154,10 +154,6 @@ private fun SidebarBody(facts: SidebarFacts, here: Here, actions: FrameActions) 
                 PlaceRow(AppTab.Cycles, here, actions)
                 PlaceRow(AppTab.Documents, here, actions)
                 PlaceRow(AppTab.Dashboards, here, actions)
-                PlaceRow(AppTab.Timeline, here, actions)
-                PlaceRow(AppTab.Triage, here, actions)
-                PlaceRow(AppTab.Archive, here, actions)
-                PlaceRow(AppTab.Import, here, actions)
             }
             if (facts.favorites.isNotEmpty()) {
                 Section("Favorites") { FavoriteRows(facts, here, actions) }
@@ -227,7 +223,7 @@ private fun TeamFolder(team: Team, here: Here, actions: FrameActions) {
             Glyph(TrackletIcons.Issue, if (inTeam) colors.text else colors.navText)
         }
         // These places list the whole workspace for now: a team's own pages come later.
-        listOf(AppTab.Cycles, AppTab.Projects, AppTab.Views).forEach { tab ->
+        listOf(AppTab.Triage, AppTab.Cycles, AppTab.Projects, AppTab.Views, AppTab.Archive).forEach { tab ->
             SideRow(
                 tab.title,
                 selected = false,

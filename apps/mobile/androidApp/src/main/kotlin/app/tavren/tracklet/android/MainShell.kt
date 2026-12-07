@@ -44,6 +44,7 @@ import app.tavren.tracklet.designsystem.rememberShortcutsHelper
 import app.tavren.tracklet.designsystem.rises
 import app.tavren.tracklet.designsystem.shellKeys
 import app.tavren.tracklet.designsystem.sinks
+import app.tavren.tracklet.feature.issues.list.LocalNotifications
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.presentation.commands.Command
@@ -236,6 +237,7 @@ fun MainShell() {
                     ) {
                         CompositionLocalProvider(
                             LocalCovers provides covers,
+                            LocalNotifications provides { choose(AppTab.Inbox) },
                             LocalPropertiesRail provides layout.propertiesRail,
                             LocalPageKeys provides pageKeys
                         ) {

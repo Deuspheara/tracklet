@@ -85,12 +85,16 @@ internal data class TimelineActions(
 
 /** The projects of the workspace on a calendar. */
 @Composable
-fun TimelineScreen(onOpen: (Favorite) -> Unit, model: TimelineViewModel = koinViewModel()) {
+fun TimelineScreen(
+    onOpen: (Favorite) -> Unit,
+    bar: @Composable () -> Unit = {},
+    model: TimelineViewModel = koinViewModel()
+) {
     val state by model.state.collectAsStateWithLifecycle()
     val actions = remember(model, onOpen) {
         TimelineActions(model::zoom, model::select, model::setDates, onOpen, model::refresh)
     }
-    TimelineContent(state, actions)
+    TimelineContent(state, actions, bar)
 }
 
 /** A line of the timeline: a heading, a project with dates or one without. */
@@ -107,13 +111,14 @@ private fun TimelineState.lines(): List<Line> = rows.dated.map { Line.Dated(it) 
     rows.undated.map { Line.Unscheduled(it) }
 
 @Composable
-internal fun TimelineContent(state: TimelineState, actions: TimelineActions) {
+internal fun TimelineContent(state: TimelineState, actions: TimelineActions, bar: @Composable () -> Unit = {}) {
     Screen {
         Row(Modifier.fillMaxSize()) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 ScreenHeader("Timeline") {
                     CapsuleChoice(TimelineZoom.entries.map { it to it.label }, state.zoom, actions.zoom)
                 }
+                bar()
                 val failure = state.failure
                 when {
                     state.loading -> Notice("Loading projects…", loading = true)

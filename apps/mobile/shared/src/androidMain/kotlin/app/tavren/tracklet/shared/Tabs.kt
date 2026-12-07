@@ -18,8 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +42,10 @@ import app.tavren.tracklet.data.BrowseRepository
 import app.tavren.tracklet.data.LinkInbox
 import app.tavren.tracklet.data.SessionRepository
 import app.tavren.tracklet.designsystem.BackEasing
+import app.tavren.tracklet.designsystem.CapsuleChoice
+import app.tavren.tracklet.designsystem.DesktopBar
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.PAGE_MILLIS
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.backShape
@@ -151,7 +158,7 @@ private fun FirstScreen(tab: AppTab, opener: Opener, onCompose: () -> Unit) {
             }
         }
 
-        AppTab.Projects -> browse(BrowseSection.Projects)
+        AppTab.Projects -> ProjectsPlace(opener, onCompose)
 
         AppTab.Views -> browse(BrowseSection.Views)
 
@@ -176,6 +183,23 @@ private fun FirstScreen(tab: AppTab, opener: Opener, onCompose: () -> Unit) {
         AppTab.Dashboards -> DashboardsScreen()
 
         AppTab.Timeline -> TimelineScreen(onOpen = opener::page)
+    }
+}
+
+/** The projects; a laptop looks at them as a list or on the timeline. */
+@Composable
+private fun ProjectsPlace(opener: Opener, onCompose: () -> Unit) {
+    if (LocalLook.current != Look.Desktop) {
+        return BrowseScreen(BrowseSection.Projects, onOpen = opener::page, onCompose = onCompose)
+    }
+    var timeline by rememberSaveable { mutableStateOf(false) }
+    val bar: @Composable () -> Unit = {
+        DesktopBar { CapsuleChoice(listOf(false to "List", true to "Timeline"), timeline) { timeline = it } }
+    }
+    if (timeline) {
+        TimelineScreen(onOpen = opener::page, bar = bar)
+    } else {
+        BrowseScreen(BrowseSection.Projects, onOpen = opener::page, onCompose = onCompose, bar = bar)
     }
 }
 

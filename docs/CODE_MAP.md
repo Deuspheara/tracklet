@@ -717,7 +717,7 @@ Kotlin paths are shortened: `module · source set · file`.
 
 - `androidApp · main · KeystoreVault.kt` (72) - [Vault] in private preferences, each value encrypted under a key that never leaves the Android
 - `androidApp · main · MainActivity.kt` (135) - The system's bars take the app's look, which may not be the system's.
-- `androidApp · main · MainShell.kt` (375) - Android's frame around the tabs: on a phone a floating bar drawn solid (places and switcher in a
+- `androidApp · main · MainShell.kt` (377) - Android's frame around the tabs: on a phone a floating bar drawn solid (places and switcher in a
 - `androidApp · main · MessagingService.kt` (12) - Firebase shows a notification by itself while the app is away. In front, the app follows the
 - `androidApp · main · Push.kt` (93) - Android's part of push: Firebase, set up from the build's settings, the permission, the token and
 - `androidApp · main · ShareIntent.kt` (76) - Reading what another app shared with this one.
@@ -802,7 +802,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · Reorder.kt` (74) - Rows of a column that are pulled up or down to where they are let go.
 - `core:designsystem · androidMain · RichText.kt` (320) - Descriptions and comments, line by line, as the other Tracklet apps write them.
 - `core:designsystem · androidMain · Screen.kt` (164) - The height of a bar the platform shell floats over screens; zero where the system insets it.
-- `core:designsystem · androidMain · ScreenActions.kt` (236) - Something a screen can do from its top right corner. The main one has a glyph.
+- `core:designsystem · androidMain · ScreenActions.kt` (243) - Something a screen can do from its top right corner. The main one has a glyph.
 - `core:designsystem · androidMain · ShortcutsSheet.kt` (75) - The keys of the app in a card of a wide window, read from the registry the keys themselves are bound from.
 - `core:designsystem · androidMain · Table.kt` (65) - A grid as wide as its words ask, scrolled sideways when the screen is narrower. `cell` draws
 - `core:designsystem · androidMain · TextMedia.kt` (13)
@@ -901,7 +901,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:auth · commonMain · AuthModule.kt` (9)
 - `feature:auth · commonMain · EntryViewModel.kt` (24) - What can be done about a kept session that could not be taken up.
 - `feature:auth · commonMain · SignInViewModel.kt` (269) - A link nobody asked for on this phone, waiting for a yes.
-- `feature:browse · androidMain · BrowseScreen.kt` (171) - One of the switcher's lists. `onOpen` shows what a row is of.
+- `feature:browse · androidMain · BrowseScreen.kt` (175) - One of the switcher's lists. `onOpen` shows what a row is of.
 - `feature:browse · commonMain · BrowseModule.kt` (9)
 - `feature:browse · commonMain · BrowseViewModel.kt` (182) - The lists the switcher leads to.
 - `feature:compose · androidMain · Drafts.kt` (77) - The draft of a new issue, as a page of a wide window: take it up or throw it away.
@@ -929,8 +929,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · GroupDrag.kt` (104) - Dragging a row of a list onto a group, with a mouse, on a wide window.
 - `feature:issues · androidMain · Insights.kt` (311) - The figures about a list's issues, in a panel beside it where the window is wide.
 - `feature:issues · androidMain · IssueListBody.kt` (419) - How many rows from the end the next page is asked for.
-- `feature:issues · androidMain · ListScreen.kt` (80) - Where a page over a list leads. `back` is null where it is the first screen.
-- `feature:issues · androidMain · MyIssuesScreen.kt` (61)
+- `feature:issues · androidMain · ListScreen.kt` (82) - Where a page over a list leads. `back` is null where it is the first screen.
+- `feature:issues · androidMain · MyIssuesScreen.kt` (79) - Where a laptop's bell leads; null where there is none.
 - `feature:issues · androidMain · Peek.kt` (56) - The quick look at an issue that Space gives on a wide window: the facts, and Enter to open it.
 - `feature:issues · androidMain · Activity.kt` (222) - A recorded change, on the line that joins the changes.
 - `feature:issues · androidMain · CommentBar.kt` (107) - The comment bar: a floating field, with the send button once there is something to send.
@@ -945,7 +945,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · ViewCard.kt` (138) - Keeping a list as a view, and changing one: its name and who sees it.
 - `feature:issues · androidMain · ProjectParts.kt` (214) - A project's overview and what was written about it.
 - `feature:issues · androidMain · ProjectScreen.kt` (129) - What the project's page can ask for.
-- `feature:issues · androidMain · Timeline.kt` (382) - The projects timeline on a wide window: bars on a calendar, and a rail with the chosen project.
+- `feature:issues · androidMain · Timeline.kt` (387) - The projects timeline on a wide window: bars on a calendar, and a rail with the chosen project.
 - `feature:issues · androidMain · Triage.kt` (153) - The issues waiting in a team's triage queue, on a wide window: accept, decline or put off each.
 - `feature:issues · commonMain · IssuesModule.kt` (41)
 - `feature:issues · commonMain · AgentViewModel.kt` (158) - Why the agent cannot be asked, in the server's words; null when it can.
@@ -1033,11 +1033,11 @@ Kotlin paths are shortened: `module · source set · file`.
 - `shared · androidMain · MaterialFrame.kt` (338) - A tablet's frame in Material 3 Expressive, as the validated prototype draws it (TRK-228, style
 - `shared · androidMain · Root.kt` (53) - Sign-in until someone is signed in, then the platform's shell around the tabs.
 - `shared · androidMain · Routes.kt` (151) - Where each tab is: its first screen and the pages open over it.
-- `shared · androidMain · Sidebar.kt` (472) - The desktop app's sidebar on a window 1200 points wide or more (`shell/sidebar.rs`): the
+- `shared · androidMain · Sidebar.kt` (468) - The desktop app's sidebar on a window 1200 points wide or more (`shell/sidebar.rs`): the
 - `shared · androidMain · SidebarMemory.kt` (94) - What the sidebar remembers between launches: which sections and team folders are open, and how wide it is.
 - `shared · androidMain · Surroundings.kt` (33) - What every screen of the app needs around it: where the pictures and drawings of texts come from.
 - `shared · androidMain · Switcher.kt` (166) - The glyph of a tab, for a bar the platform draws with these.
-- `shared · androidMain · Tabs.kt` (294) - The screens of a tab's stack, each keeping its state while it is not shown.
+- `shared · androidMain · Tabs.kt` (318) - The screens of a tab's stack, each keeping its state while it is not shown.
 - `shared · androidMain · Theme.kt` (26) - Whether the app is drawn dark: as chosen, or as the system is.
 - `shared · androidMain · Upkeep.kt` (98) - How many notifications are unread, for the badge of the inbox.
 - `shared · androidMain · AndroidReporter.kt` (76) - Crash reports on Android: Sentry's Android SDK, set up to send errors and nothing else.

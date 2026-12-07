@@ -55,12 +55,14 @@ internal fun ListContent(subject: ListSubject, state: IssueListState, back: (() 
     ListInput(actions, board = state.onBoard()) {
         Screen {
             PageHeader(state.title, back, glyph = if (noun == "view") TrackletIcons.Views else TrackletIcons.Teams) {
+                val desktop = LocalLook.current == Look.Desktop
                 ScreenActions(
-                    primary = ScreenAction("New issue", actions.compose, TrackletIcons.Compose),
+                    primary = ScreenAction("New issue", actions.compose, TrackletIcons.Compose, short = "New"),
                     menu = listOfNotNull(
-                        ScreenAction("Display options", { actions.show(ListOverlay.Display) }, TrackletIcons.List),
+                        ScreenAction("Display options", { actions.show(ListOverlay.Display) }, TrackletIcons.List)
+                            .takeUnless { desktop },
                         ScreenAction("Filter", { actions.show(ListOverlay.Filter) }, TrackletIcons.Filter)
-                            .takeIf { state.narrows },
+                            .takeIf { state.narrows && !desktop },
                         ScreenAction(
                             if (state.favorite) "Remove from favorites" else "Favorite $noun",
                             actions.favorite,

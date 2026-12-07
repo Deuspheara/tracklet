@@ -178,7 +178,7 @@ class MyIssuesScreenshotTest : ScreenshotSuite() {
             )
         }
         TrackletTheme(dark = true) {
-            CompositionLocalProvider(LocalLook provides Look.Desktop) {
+            CompositionLocalProvider(LocalLook provides Look.Desktop, LocalNotifications provides {}) {
                 MyIssuesContent(listed.copy(sections = facts, cursor = "198"), IssueListActions())
             }
         }

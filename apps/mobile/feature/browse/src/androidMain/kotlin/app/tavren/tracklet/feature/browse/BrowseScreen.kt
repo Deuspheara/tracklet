@@ -53,11 +53,13 @@ fun BrowseScreen(
     section: BrowseSection,
     onOpen: (Favorite) -> Unit,
     onCompose: () -> Unit,
+    /** What stands under the page's head, such as the ways to look at it. */
+    bar: @Composable () -> Unit = {},
     model: BrowseViewModel = koinViewModel(key = section.name) { parametersOf(section) }
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.shown() }
-    BrowseContent(state, onOpen, onCompose, model::refresh)
+    BrowseContent(state, onOpen, onCompose, model::refresh, bar)
 }
 
 @Composable
@@ -65,7 +67,8 @@ internal fun BrowseContent(
     state: BrowseState,
     onOpen: (Favorite) -> Unit,
     onCompose: () -> Unit,
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    bar: @Composable () -> Unit = {}
 ) {
     Screen {
         ScreenHeader(state.section.name) {
@@ -74,6 +77,7 @@ internal fun BrowseContent(
                 menu = listOf(ScreenAction("Refresh", onRefresh, TrackletIcons.Cycle))
             )
         }
+        bar()
         Refreshable(state.refreshing, onRefresh, Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomClearance())) {
                 if (state.groups.isEmpty()) empty(state, onRefresh)

@@ -48,7 +48,9 @@ class ScreenAction(
     /** It begins a group of its own in the menu. */
     val startsGroup: Boolean = false,
     /** It removes something, and says so in red. */
-    val destructive: Boolean = false
+    val destructive: Boolean = false,
+    /** The word on a laptop's button, where the bar says enough for a shorter one. */
+    val short: String? = null
 )
 
 /**
@@ -187,7 +189,12 @@ fun ScreenActions(primary: ScreenAction, menu: List<ScreenAction> = emptyList())
 @Composable
 private fun SmallActions(primary: ScreenAction, glyph: ImageVector, menu: List<ScreenAction>) {
     Row {
-        DesktopButton(primary.run, label = primary.label, glyph = glyph)
+        DesktopButton(
+            primary.run,
+            label = primary.short ?: primary.label,
+            glyph = if (primary.short == null) glyph else TrackletIcons.Plus,
+            name = primary.label.takeIf { primary.short != null }
+        )
         if (menu.isNotEmpty()) {
             var open by remember { mutableStateOf(false) }
             Box {
