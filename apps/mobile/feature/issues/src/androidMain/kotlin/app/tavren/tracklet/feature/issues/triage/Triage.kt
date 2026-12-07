@@ -27,6 +27,7 @@ import app.tavren.tracklet.designsystem.ScreenHeader
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.TriageVerdict
 import app.tavren.tracklet.model.WaitingIssue
 import app.tavren.tracklet.presentation.message
@@ -51,7 +52,7 @@ fun TriageScreen(model: TriageViewModel = koinViewModel()) {
 internal fun TriageContent(state: TriageState, actions: TriageActions) {
     Screen {
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader("Triage") {
+            ScreenHeader("Triage", TrackletIcons.Inbox) {
                 if (state.teams.size > 1) {
                     CapsuleChoice(state.teams.map { it.id to it.name }, state.team.orEmpty(), actions.choose)
                 }

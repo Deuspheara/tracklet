@@ -31,6 +31,7 @@ import app.tavren.tracklet.designsystem.ScreenHeader
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.ImportColumn
 import app.tavren.tracklet.model.ImportReport
@@ -60,7 +61,7 @@ fun ImportScreen(model: ImportViewModel = koinViewModel()) {
 internal fun ImportContent(state: ImportState, actions: ImportActions) {
     Screen {
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader("Import issues") {
+            ScreenHeader("Import issues", TrackletIcons.Import) {
                 if (state.teams.size > 1 && state.stage != ImportStage.Done) {
                     CapsuleChoice(state.teams.map { it.id to it.name }, state.team.orEmpty(), actions.chooseTeam)
                 }

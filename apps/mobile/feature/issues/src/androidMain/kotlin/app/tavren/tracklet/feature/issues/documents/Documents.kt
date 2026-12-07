@@ -105,7 +105,7 @@ internal fun DocumentsContent(state: DocumentsState, actions: DocumentsActions) 
 
 @Composable
 private fun DocumentList(state: DocumentsState, actions: DocumentsActions) {
-    ScreenHeader("Documents") {
+    ScreenHeader("Documents", TrackletIcons.File) {
         ScreenActions(primary = ScreenAction("New document", actions.create, TrackletIcons.Plus))
     }
     if (state.teams.size > 1) {

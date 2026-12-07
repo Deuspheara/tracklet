@@ -21,6 +21,7 @@ import app.tavren.tracklet.designsystem.ScreenHeader
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import org.koin.compose.viewmodel.koinViewModel
 
 /** `onOpen` takes the draft up in the sheet for a new issue. */
@@ -36,7 +37,7 @@ fun DraftsScreen(onOpen: () -> Unit, model: DraftsViewModel = koinViewModel()) {
 internal fun DraftsContent(state: DraftsState, onOpen: () -> Unit, onDiscard: () -> Unit) {
     Screen {
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader("Drafts")
+            ScreenHeader("Drafts", TrackletIcons.Compose)
             val draft = state.draft
             when {
                 state.loading -> Notice("Loading…", loading = true)

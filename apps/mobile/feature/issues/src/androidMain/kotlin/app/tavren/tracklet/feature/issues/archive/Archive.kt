@@ -26,6 +26,7 @@ import app.tavren.tracklet.designsystem.ScreenHeader
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.PutAway
 import app.tavren.tracklet.model.PutAwayIssue
 import app.tavren.tracklet.model.TeamArchive
@@ -54,7 +55,7 @@ fun ArchiveScreen(model: ArchiveViewModel = koinViewModel()) {
 internal fun ArchiveContent(state: ArchiveState, actions: ArchiveActions, now: Long?) {
     Screen {
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader("Archive") {
+            ScreenHeader("Archive", TrackletIcons.Archive) {
                 if (state.teams.size > 1) {
                     CapsuleChoice(state.teams.map { it.id to it.name }, state.team.orEmpty(), actions.choose)
                 }

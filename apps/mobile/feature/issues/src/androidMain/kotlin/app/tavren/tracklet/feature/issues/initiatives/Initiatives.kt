@@ -112,7 +112,7 @@ internal fun InitiativesContent(state: InitiativesState, actions: InitiativesAct
 
 @Composable
 private fun InitiativeList(state: InitiativesState, actions: InitiativesActions) {
-    ScreenHeader("Initiatives")
+    ScreenHeader("Initiatives", TrackletIcons.Estimate)
     val failure = state.failure
     when {
         state.sections.isEmpty() && state.loading -> Notice("Loading initiatives…", loading = true)

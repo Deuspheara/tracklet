@@ -77,7 +77,7 @@ internal fun AgentContent(state: AgentState, actions: AgentActions) {
         Row(Modifier.fillMaxSize()) {
             Chats(state, actions)
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                ScreenHeader("Agent") {
+                ScreenHeader("Agent", TrackletIcons.Agent) {
                     ScreenActions(primary = ScreenAction("New chat", { actions.open(null) }, TrackletIcons.Plus))
                 }
                 val failure = state.failure

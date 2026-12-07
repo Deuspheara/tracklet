@@ -52,6 +52,7 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.colorOf
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
@@ -115,7 +116,7 @@ internal fun TimelineContent(state: TimelineState, actions: TimelineActions, bar
     Screen {
         Row(Modifier.fillMaxSize()) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                ScreenHeader("Timeline") {
+                ScreenHeader("Timeline", TrackletIcons.Calendar) {
                     CapsuleChoice(TimelineZoom.entries.map { it to it.label }, state.zoom, actions.zoom)
                 }
                 bar()

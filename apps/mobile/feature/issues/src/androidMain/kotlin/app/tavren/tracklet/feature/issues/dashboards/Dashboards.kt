@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -31,6 +34,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.ModalCard
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PageHeader
@@ -99,7 +104,7 @@ internal fun DashboardsContent(state: DashboardsState, actions: DashboardsAction
 
 @Composable
 private fun DashboardList(state: DashboardsState, actions: DashboardsActions) {
-    ScreenHeader("Dashboards") {
+    ScreenHeader("Dashboards", TrackletIcons.Board) {
         ScreenActions(primary = ScreenAction("New dashboard", { actions.naming(Naming.New) }, TrackletIcons.Plus))
     }
     val failure = state.failure
@@ -152,7 +157,7 @@ private fun ColumnScope.DashboardPage(state: DashboardsState, dashboard: Dashboa
         ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle),
         ScreenAction("Delete dashboard", actions.delete, TrackletIcons.Trash)
     )
-    PageHeader(dashboard.name, { actions.show(null) }, TrackletIcons.Workspace) {
+    PageHeader(dashboard.name, { actions.show(null) }, TrackletIcons.Board) {
         ScreenActions(primary = menu.first(), menu = menu)
     }
     if (dashboard.tiles.isEmpty()) {
@@ -164,17 +169,32 @@ private fun ColumnScope.DashboardPage(state: DashboardsState, dashboard: Dashboa
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         // Two charts to a row, as the desktop lays them out.
-        dashboard.tiles.indices.chunked(2).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+        // A laptop does not hold a place for a chart it cannot draw: it says how many there are below.
+        val desktop = LocalLook.current == Look.Desktop
+        val undrawn = dashboard.tiles.indices.filter {
+            desktop && state.figures.getOrNull(it) == TileFigures.Unreadable
+        }
+        (dashboard.tiles.indices - undrawn.toSet()).chunked(2).forEach { row ->
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(Space.md)
+            ) {
                 row.forEach { index ->
                     TileCard(
                         dashboard.tiles[index],
                         state.figures.getOrElse(index) { TileFigures.Loading },
-                        Modifier.weight(1f)
+                        Modifier.weight(1f).fillMaxHeight()
                     )
                 }
                 if (row.size == 1) Column(Modifier.weight(1f)) {}
             }
+        }
+        if (undrawn.isNotEmpty()) {
+            Text(
+                "Charts the apps cannot draw yet: ${undrawn.size}",
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textTertiary
+            )
         }
     }
 }

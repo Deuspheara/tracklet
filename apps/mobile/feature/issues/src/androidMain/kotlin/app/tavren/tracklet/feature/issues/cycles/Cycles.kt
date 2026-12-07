@@ -138,7 +138,7 @@ internal fun CyclesContent(
 
 @Composable
 private fun CycleList(state: CyclesState, actions: CyclesActions) {
-    ScreenHeader("Cycles")
+    ScreenHeader("Cycles", TrackletIcons.Cycle)
     val failure = state.failure
     when {
         state.sections.isEmpty() && state.loading -> Notice("Loading cycles…", loading = true)

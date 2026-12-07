@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,11 +65,13 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.ContextMenu
+import app.tavren.tracklet.designsystem.DueDay
 import app.tavren.tracklet.designsystem.GlyphButton
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.MenuPart
 import app.tavren.tracklet.designsystem.PriorityGlyph
+import app.tavren.tracklet.designsystem.ProjectTag
 import app.tavren.tracklet.designsystem.RowMarks
 import app.tavren.tracklet.designsystem.RowPointer
 import app.tavren.tracklet.designsystem.Space
@@ -462,7 +465,10 @@ private fun CardFace(row: IssueRowState, assignees: Boolean, marks: RowMarks) {
             .padding(Space.md),
         verticalArrangement = Arrangement.spacedBy(Space.sm)
     ) {
+        // A laptop's card has its priority beside its number, and its project and day at its foot.
+        val desktop = LocalLook.current == Look.Desktop
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            if (desktop) PriorityGlyph(row.priority)
             Text(
                 row.identifier.ifEmpty { "Waiting to be sent" },
                 style = Tracklet.type.caption,
@@ -479,8 +485,14 @@ private fun CardFace(row: IssueRowState, assignees: Boolean, marks: RowMarks) {
             overflow = TextOverflow.Ellipsis
         )
         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
-            PriorityGlyph(row.priority)
-            StatusGlyph(row.status, row.statusName, size = 16.dp)
+            if (desktop) {
+                ProjectTag(row)
+                Spacer(Modifier.weight(1f))
+                DueDay(row)
+            } else {
+                PriorityGlyph(row.priority)
+                StatusGlyph(row.status, row.statusName, size = 16.dp)
+            }
         }
     }
 }

@@ -291,6 +291,13 @@ private fun DenseIssueRow(
 @Composable
 private fun RowFacts(row: IssueRowState) {
     row.labels.take(ROW_LABELS).forEach { RowTag(it.name) { Dot(it.color) } }
+    ProjectTag(row)
+    DueDay(row)
+}
+
+/** The project and the due day, as a card of a board says them too. */
+@Composable
+fun ProjectTag(row: IssueRowState) {
     row.project?.let { project ->
         RowTag(project.name) {
             Icon(
@@ -301,6 +308,10 @@ private fun RowFacts(row: IssueRowState) {
             )
         }
     }
+}
+
+@Composable
+fun DueDay(row: IssueRowState) {
     row.dueOn?.let {
         Text(formatDay(it, today()), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
     }
