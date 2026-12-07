@@ -239,6 +239,13 @@ fn agent_actions_are_decided_and_ruled_from_their_page(cx: &mut TestAppContext) 
     wait(&view, vcx, "the default again", |_| {
         server.lock().unwrap().money.is_none()
     });
+    // The page reads itself again once the change is answered: wait for that look, so that no
+    // request is left on its way when the page is left.
+    wait(&view, vcx, "the look after it", |_| {
+        let seen = server.lock().unwrap().seen.clone();
+        let saved = seen.iter().rposition(|r| r.starts_with("PUT "));
+        saved.is_some_and(|i| seen[i..].iter().any(|r| r.starts_with("GET ")))
+    });
 
     let seen = server.lock().unwrap().seen.clone();
     let root = format!("/workspaces/{WS}/ai");
