@@ -94,6 +94,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
 /** Marks requests as the app's own; the server refuses writes without it. */
@@ -629,6 +630,31 @@ class KtorTrackletApi(
 
     override suspend fun stopAgent(workspace: String, runId: String, key: String) {
         call { post(root("workspaces/$workspace/ai/runs/$runId/cancel")) { write(key, buildJsonObject { }) } }
+    }
+
+    override suspend fun decideAgentApproval(
+        workspace: String,
+        approvalId: String,
+        approve: Boolean,
+        batch: Int?,
+        key: String
+    ): Boolean {
+        val answer = call {
+            post(root("workspaces/$workspace/ai/approvals/$approvalId")) {
+                write(
+                    key,
+                    buildJsonObject {
+                        put("approve", approve)
+                        if (batch != null) put("batch", batch)
+                    }
+                )
+            }
+        }.read<JsonObject>()
+        return (answer["decided"] as? JsonPrimitive)?.contentOrNull == "changed"
+    }
+
+    override suspend fun undoAgentCall(workspace: String, callId: String, key: String) {
+        call { post(root("workspaces/$workspace/ai/calls/$callId/undo")) { write(key, buildJsonObject { }) } }
     }
 
     override suspend fun projectUpdates(workspace: String, projectId: String): List<ProjectUpdate> = call {

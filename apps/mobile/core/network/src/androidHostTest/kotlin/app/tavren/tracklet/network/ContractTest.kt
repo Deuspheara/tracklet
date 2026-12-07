@@ -407,6 +407,8 @@ private val calls = listOf(
     Call("agentChat") { agentChat("w", "c") },
     Call("askAgent") { askAgent("w", "p", null, "k") },
     Call("stopAgent") { stopAgent("w", "r", "k") },
+    Call("decideAgentApproval") { decideAgentApproval("w", "a", true, 3, "k") },
+    Call("undoAgentCall") { undoAgentCall("w", "c", "k") },
     Call("projectUpdates") { projectUpdates("w", "p") },
     Call("setProjectDates") { setProjectDates("w", "p", 1L, 2L, "k") },
     Call("mailPrefs") { mailPrefs("w", "u") },

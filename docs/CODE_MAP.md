@@ -722,7 +722,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `androidApp · main · Push.kt` (93) - Android's part of push: Firebase, set up from the build's settings, the permission, the token and
 - `androidApp · main · ShareIntent.kt` (76) - Reading what another app shared with this one.
 - `androidApp · main · TrackletApplication.kt` (28) - "Google Pixel 8": the model, with its maker when the model does not name it.
-- `core:data · commonMain · AgentRepository.kt` (45) - The agent's chats, asked of the server each time: an answer is written while it is looked at.
+- `core:data · commonMain · AgentRepository.kt` (62) - The agent's chats, asked of the server each time: an answer is written while it is looked at.
 - `core:data · commonMain · Announcements.kt` (26) - Something said across screens, with perhaps one thing to do about it, such as undoing.
 - `core:data · commonMain · Appearance.kt` (26) - How the app looks. It belongs to the phone, not to an account: the sign-in screen wears it too,
 - `core:data · commonMain · BrowseRepository.kt` (196) - Projects, saved views and what is written about projects, kept like the rest, what the person
@@ -806,7 +806,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · TypedText.kt` (60) - Tells a field's own words, coming back from the screen that holds them, from words the screen
 - `core:model · commonMain · Account.kt` (60) - The signed-in person.
 - `core:model · commonMain · AccountDeletion.kt` (56) - What deleting one's own account does, as the server says before it is done.
-- `core:model · commonMain · Agent.kt` (50) - A conversation with the agent, as the list shows it.
+- `core:model · commonMain · Agent.kt` (102) - A conversation with the agent, as the list shows it.
 - `core:model · commonMain · AppLink.kt` (93) - An address the app opens: what the server mails (`https://server/auth/app#…`, `…/open#ENG-12`),
 - `core:model · commonMain · Attaching.kt` (41) - A file to be attached to an issue.
 - `core:model · commonMain · Browse.kt` (97) - What is browsed beside issues: projects, saved views and what the person keeps at hand.
@@ -834,14 +834,15 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · TextEditing.kt` (269) - Editing rich text as plain text without losing what plain text cannot say.
 - `core:model · commonMain · Vault.kt` (12) - Where the platform keeps small secrets for the app: the iOS Keychain, or preferences encrypted
 - `core:network · androidMain · Platform.android.kt` (10)
-- `core:network · commonMain · KtorTrackletApi.kt` (1032) - Marks requests as the app's own; the server refuses writes without it.
+- `core:network · commonMain · KtorTrackletApi.kt` (1058) - Marks requests as the app's own; the server refuses writes without it.
 - `core:network · commonMain · NetworkModule.kt` (7)
 - `core:network · commonMain · Platform.kt` (10) - This phone's system as the server names it.
-- `core:network · commonMain · TrackletApi.kt` (383) - The server's web API as the app uses it. Failures are `TrackletException`.
+- `core:network · commonMain · TrackletApi.kt` (395) - The server's web API as the app uses it. Failures are `TrackletException`.
 - `core:network · commonMain · Wire.kt` (154) - The JSON of `/api/web` (`apps/web/openapi.json`) and its translation to the app's types.
 - `core:network · commonMain · WireAccount.kt` (79) - Deleting one's own account as `/api/web/account/deletion` writes it.
 - `core:network · commonMain · WireActions.kt` (154) - What is done to an issue as a whole, and what a text shows that is not in it.
-- `core:network · commonMain · WireAgent.kt` (67) - The agent's chats as `/workspaces/{id}/ai` gives them.
+- `core:network · commonMain · WireAgent.kt` (83) - The agent's chats as `/workspaces/{id}/ai` gives them.
+- `core:network · commonMain · WireAgentResult.kt` (75) - What the agent's tools answered, read for showing: which card fits it.
 - `core:network · commonMain · WireBrowse.kt` (105) - Projects, saved views and updates as `/api/web` writes them.
 - `core:network · commonMain · WireCycles.kt` (46) - Cycles as `/api/web` writes them.
 - `core:network · commonMain · WireDashboards.kt` (73) - Dashboards as `/api/web/records` writes them.
@@ -900,7 +901,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:inbox · androidMain · NoticeLine.kt` (225) - The mark of an unread one.
 - `feature:inbox · commonMain · InboxModule.kt` (8)
 - `feature:inbox · commonMain · InboxViewModel.kt` (234) - One notification, with who it came from.
-- `feature:issues · androidMain · Agent.kt` (285) - The Agent on a wide window: the chats on the left, the conversation beside them.
+- `feature:issues · androidMain · Agent.kt` (259) - The Agent on a wide window: the chats on the left, the conversation beside them.
+- `feature:issues · androidMain · AgentSteps.kt` (159) - The steps the agent took: a line each, with what it found, what it waits to do, and undo.
 - `feature:issues · androidMain · Cycles.kt` (456) - Cycles on a wide window: the list of them, and a page with the scope chart, stats and issues.
 - `feature:issues · androidMain · Dashboards.kt` (269) - Dashboards on a wide window: the list of them, and a page of charts for each.
 - `feature:issues · androidMain · DescriptionEditor.kt` (144) - The editor of an issue's description, over its page.
@@ -927,7 +929,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · ProjectScreen.kt` (129) - What the project's page can ask for.
 - `feature:issues · androidMain · Timeline.kt` (382) - The projects timeline on a wide window: bars on a calendar, and a rail with the chosen project.
 - `feature:issues · commonMain · IssuesModule.kt` (35)
-- `feature:issues · commonMain · AgentViewModel.kt` (130) - Why the agent cannot be asked, in the server's words; null when it can.
+- `feature:issues · commonMain · AgentViewModel.kt` (158) - Why the agent cannot be asked, in the server's words; null when it can.
 - `feature:issues · commonMain · CyclesViewModel.kt` (184) - A cycle in the list, with the team it is of.
 - `feature:issues · commonMain · DashboardsViewModel.kt` (198) - What one tile of the open dashboard has got.
 - `feature:issues · commonMain · DescriptionViewModel.kt` (188) - Null while the text is being opened.
