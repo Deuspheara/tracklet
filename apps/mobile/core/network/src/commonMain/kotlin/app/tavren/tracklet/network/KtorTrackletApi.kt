@@ -11,6 +11,8 @@ import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.Diagram
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Document
+import app.tavren.tracklet.model.DocumentComment
+import app.tavren.tracklet.model.DocumentVersion
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.Grouping
@@ -534,6 +536,46 @@ class KtorTrackletApi(
         if (response.status == HttpStatusCode.Conflict) throw TrackletException(Failure.Conflict(Description()))
         if (!response.status.isSuccess()) throw TrackletException(failureOf(response))
     }
+
+    override suspend fun documentComments(workspace: String, documentId: String): List<DocumentComment> = call {
+        get(url("workspaces/$workspace/records/document_comment")) {
+            parameter("field", "document_id")
+            parameter("value", documentId)
+        }
+    }.read<RecordsAnswer>().toDocumentComments()
+
+    override suspend fun addDocumentComment(
+        workspace: String,
+        document: Document,
+        comment: DocumentComment,
+        key: String
+    ) {
+        records(
+            workspace,
+            key,
+            rowWrite("insert", "document_comment", comment.id) {
+                put("team_id", document.teamId)
+                put("document_id", document.id)
+                put("author_id", comment.authorId)
+                put("parent_id", comment.parentId)
+                put("quote", comment.quote)
+                put("offset", comment.offset)
+                put("body", comment.body)
+                put("created_at", comment.createdAt)
+            }
+        )
+    }
+
+    override suspend fun resolveDocumentComment(workspace: String, id: String, at: Long?, key: String) {
+        records(workspace, key, rowWrite("update", "document_comment", id) { put("resolved_at", at) })
+    }
+
+    override suspend fun documentVersions(workspace: String, documentId: String): List<DocumentVersion> = call {
+        get(url("workspaces/$workspace/records/document_version")) {
+            parameter("field", "document_id")
+            parameter("value", documentId)
+        }
+    }.read<RecordsAnswer>().toDocumentVersions()
 
     override suspend fun archiveDocument(workspace: String, id: String, at: Long, key: String) {
         records(workspace, key, rowWrite("update", "document", id) { put("archived_at", at) })

@@ -2,6 +2,8 @@ package app.tavren.tracklet.network
 
 import app.tavren.tracklet.model.AppInfo
 import app.tavren.tracklet.model.Completed
+import app.tavren.tracklet.model.Document
+import app.tavren.tracklet.model.DocumentComment
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.Grouping
@@ -395,6 +397,12 @@ private val calls = listOf(
     Call("createDocument") { createDocument("w", "d", null, "u", 1L, "k") },
     Call("saveDocument") { saveDocument("w", "d", "t", emptyList(), "b", "k") },
     Call("archiveDocument") { archiveDocument("w", "d", 1L, "k") },
+    Call("documentComments") { documentComments("w", "d") },
+    Call("addDocumentComment") {
+        addDocumentComment("w", Document("d", "t"), DocumentComment("c", "u", body = "b"), "k")
+    },
+    Call("resolveDocumentComment") { resolveDocumentComment("w", "c", 1L, "k") },
+    Call("documentVersions") { documentVersions("w", "d") },
     Call("projectUpdates") { projectUpdates("w", "p") },
     Call("setProjectDates") { setProjectDates("w", "p", 1L, 2L, "k") },
     Call("mailPrefs") { mailPrefs("w", "u") },
