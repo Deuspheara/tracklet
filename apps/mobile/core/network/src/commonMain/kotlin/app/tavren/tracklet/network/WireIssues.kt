@@ -388,6 +388,7 @@ internal fun IssueEdit.toBody(): JsonObject {
         is IssueEdit.InCycle -> "cycle_id" to of(cycleId)
         is IssueEdit.Estimate -> "estimate" to of(points)
         is IssueEdit.Due -> "due_on" to of(day)
+        is IssueEdit.Parent -> "parent_id" to of(parentId)
         is IssueEdit.Milestone -> error("a milestone is written as its own row")
     }
     return JsonObject(mapOf(field))

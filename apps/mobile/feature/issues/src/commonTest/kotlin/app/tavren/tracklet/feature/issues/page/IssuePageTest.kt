@@ -211,6 +211,19 @@ class IssuePageTest {
     }
 
     @Test
+    fun aSubIssueDraggedToAnotherPlaceIsRankedAmongItsSiblings() = test { model ->
+        issues.pages.value = mapOf(
+            "1" to page.copy(children = listOf(issue("a", "todo"), issue("b", "todo"), issue("c", "todo")))
+        )
+
+        model.moveChild("a", 2)
+        model.moveChild("c", 9)
+        model.moveChild("x", 0)
+
+        assertEquals(listOf("place a b,c 2", "place c a,b 2"), actions.done)
+    }
+
+    @Test
     fun aRelationIsOfferedWithIssuesNotYetRelated() = test { model ->
         issues.found = listOf(issue("1", "todo"), issue("2", "todo"))
 

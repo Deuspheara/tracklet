@@ -29,11 +29,13 @@ import app.tavren.tracklet.presentation.CardMove
 import app.tavren.tracklet.presentation.IssueProperty
 import app.tavren.tracklet.presentation.IssueSection
 import app.tavren.tracklet.presentation.Landing
+import app.tavren.tracklet.presentation.asColumn
 import app.tavren.tracklet.presentation.boardColumns
 import app.tavren.tracklet.presentation.cardMoveByKey
 import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.issueSections
 import app.tavren.tracklet.presentation.landing
+import app.tavren.tracklet.presentation.mayAdopt
 import app.tavren.tracklet.presentation.menu.IssueAction
 import app.tavren.tracklet.presentation.menu.MenuFacts
 import app.tavren.tracklet.presentation.menu.MenuItem
@@ -449,9 +451,53 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
      */
     fun moveCard(move: CardMove) {
         val shown = state.value
-        val column = shown.columns.firstOrNull { it.key == move.column } ?: return
+        land(move, shown, shown.columns, ranked = true)
+    }
+
+    /**
+     * A row of the list dropped on the heading of a group, or on one of its rows: the issue takes
+     * on what the group stands for, as a card put in that column does, with Undo; it is not
+     * ranked, as the list is not in the order of a board.
+     */
+    fun dropOnGroup(issueId: String, group: String) {
+        val shown = state.value
+        val section = shown.sections.firstOrNull { it.key == group } ?: return
+        if (section.rows.any { it.id == issueId }) return
+        val columns = shown.sections.map { it.asColumn() }
+        land(CardMove(issueId, group, section.rows.size), shown, columns, ranked = false)
+    }
+
+    /** A row of the list dropped on another with Alt: the issue becomes a sub-issue of it, with Undo. */
+    fun adopt(issueId: String, parentId: String) {
+        if (issueId == parentId) return
+        viewModelScope.launch {
+            val issues = listed.first()?.second?.issues.orEmpty()
+            val issue = issues.firstOrNull { it.id == issueId } ?: return@launch
+            val parent = issues.firstOrNull { it.id == parentId } ?: return@launch
+            if (issue.parentId == parentId) return@launch
+            if (!mayAdopt(issues.associate { it.id to it.parentId }, issueId, parentId)) {
+                from.announcements.say(Announcement("An issue cannot be its own ancestor"))
+                return@launch
+            }
+            val failure = attempt { from.issues.edit(issueId, IssueEdit.Parent(parentId)) }
+            chosen.value?.let { ask(it, force = true) }
+            if (failure != null) {
+                from.announcements.say(Announcement("${issue.identifier} was not moved"))
+            } else {
+                from.announcements.say(
+                    Announcement("${issue.identifier} is now a sub-issue of ${parent.identifier}", "Undo") {
+                        from.issues.edit(issueId, IssueEdit.Parent(issue.parentId))
+                        chosen.value?.let { ask(it, force = true) }
+                    }
+                )
+            }
+        }
+    }
+
+    private fun land(move: CardMove, shown: IssueListState, columns: List<BoardColumn>, ranked: Boolean) {
+        val column = columns.firstOrNull { it.key == move.column } ?: return
         val grouping = shown.choice.view.grouping
-        val old = shown.columns.firstOrNull { c -> c.rows.any { it.id == move.issueId } } ?: return
+        val old = columns.firstOrNull { c -> c.rows.any { it.id == move.issueId } } ?: return
         val others = column.rows.map { it.id }.filter { it != move.issueId }
         val before = old.rows.map { it.id }.filter { it != move.issueId }
         val oldIndex = old.rows.indexOfFirst { it.id == move.issueId }
@@ -466,7 +512,7 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
             val back = edit?.let { undoing(it, issue) }
             val failure = attempt {
                 edit?.let { from.issues.edit(move.issueId, it) }
-                from.actions.place(move.issueId, others, move.index.coerceIn(0, others.size))
+                if (ranked) from.actions.place(move.issueId, others, move.index.coerceIn(0, others.size))
             }
             chosen.value?.let { ask(it, force = true) }
             if (failure != null) {
@@ -475,7 +521,7 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
                 from.announcements.say(
                     Announcement("${issue.identifier} moved to ${column.name}", "Undo") {
                         back?.let { from.issues.edit(move.issueId, it) }
-                        from.actions.place(move.issueId, before, oldIndex.coerceIn(0, before.size))
+                        if (ranked) from.actions.place(move.issueId, before, oldIndex.coerceIn(0, before.size))
                         chosen.value?.let { ask(it, force = true) }
                     }
                 )
