@@ -30,6 +30,7 @@ val dataModule = module {
     single<CyclesRepository> { DefaultCyclesRepository(get(), get(), get()) }
     single<InitiativesRepository> { DefaultInitiativesRepository(get(), get(), get()) }
     single<DocumentsRepository> { DefaultDocumentsRepository(get(), get(), get()) }
+    single<AgentRepository> { DefaultAgentRepository(get(), get(), get()) }
     single<TimelineRepository> { DefaultTimelineRepository(get(), get(), get(), get()) }
     single<Media> { DefaultMedia(get(), get(), get()) }
     single<BrowseRepository> { DefaultBrowseRepository(get(), get(), get(), get(), get()) }

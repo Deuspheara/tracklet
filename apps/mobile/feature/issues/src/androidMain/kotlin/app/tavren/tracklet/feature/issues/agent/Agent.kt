@@ -1,0 +1,285 @@
+/** The Agent on a wide window: the chats on the left, the conversation beside them. */
+package app.tavren.tracklet.feature.issues.agent
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.Notice
+import app.tavren.tracklet.designsystem.Screen
+import app.tavren.tracklet.designsystem.ScreenAction
+import app.tavren.tracklet.designsystem.ScreenActions
+import app.tavren.tracklet.designsystem.ScreenHeader
+import app.tavren.tracklet.designsystem.Space
+import app.tavren.tracklet.designsystem.Tracklet
+import app.tavren.tracklet.designsystem.WordButton
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.model.AgentBlock
+import app.tavren.tracklet.model.AgentChatSummary
+import app.tavren.tracklet.model.AgentTurn
+import app.tavren.tracklet.presentation.message
+import org.koin.compose.viewmodel.koinViewModel
+
+/** What the agent's screen asks of its model. */
+internal data class AgentActions(
+    val open: (String?) -> Unit = {},
+    val send: (String) -> Unit = {},
+    val stop: () -> Unit = {},
+    val refresh: () -> Unit = {}
+)
+
+/** Chats with the agent. */
+@Composable
+fun AgentScreen(model: AgentViewModel = koinViewModel()) {
+    val state by model.state.collectAsStateWithLifecycle()
+    val actions = remember(model) { AgentActions(model::open, model::send, model::stop, model::refresh) }
+    AgentContent(state, actions)
+}
+
+@Composable
+internal fun AgentContent(state: AgentState, actions: AgentActions) {
+    Screen {
+        Row(Modifier.fillMaxSize()) {
+            Chats(state, actions)
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                ScreenHeader("Agent") {
+                    ScreenActions(primary = ScreenAction("New chat", { actions.open(null) }, TrackletIcons.Plus))
+                }
+                val failure = state.failure
+                when {
+                    state.loading -> Notice("Loading…", loading = true)
+
+                    failure != null && state.chats.isEmpty() -> Notice(failure.message()) {
+                        WordButton("Try again", actions.refresh)
+                    }
+
+                    else -> Conversation(state, actions)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Chats(state: AgentState, actions: AgentActions) {
+    Column(Modifier.width(CHATS_WIDTH).fillMaxHeight().background(Tracklet.colors.card)) {
+        Text(
+            "Chats",
+            Modifier.padding(Space.lg).semantics { heading() },
+            style = Tracklet.type.bodyStrong,
+            color = Tracklet.colors.text
+        )
+        if (state.chats.isEmpty()) {
+            Text(
+                "No chats yet",
+                Modifier.padding(horizontal = Space.lg),
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textTertiary
+            )
+        }
+        LazyColumn(Modifier.fillMaxSize()) {
+            items(state.chats, key = {
+                it.id
+            }) { chat -> ChatRow(chat, chat.id == state.open) { actions.open(chat.id) } }
+        }
+    }
+}
+
+@Composable
+private fun ChatRow(chat: AgentChatSummary, chosen: Boolean, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(if (chosen) Tracklet.colors.controlActive else Tracklet.colors.card)
+            .clickable(onClick = onClick)
+            .padding(horizontal = Space.lg, vertical = Space.sm)
+            .semantics(mergeDescendants = true) {}
+    ) {
+        Text(chat.title, style = Tracklet.type.secondary, color = Tracklet.colors.text, maxLines = 2)
+        if (chat.going) Text("Working…", style = Tracklet.type.caption, color = Tracklet.colors.accent)
+    }
+}
+
+@Composable
+private fun Conversation(state: AgentState, actions: AgentActions) {
+    val scroll = rememberScrollState()
+    val size = state.turns.sumOf { it.blocks.size + it.live.size + 1 }
+    LaunchedEffect(state.open, size) { scroll.animateScrollTo(scroll.maxValue) }
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(scroll)
+                .padding(horizontal = Space.screen, vertical = Space.md),
+            verticalArrangement = Arrangement.spacedBy(Space.lg)
+        ) {
+            if (state.turns.isEmpty()) {
+                Text(
+                    "Ask the agent to look something up, or to change issues and projects for you.",
+                    style = Tracklet.type.secondary,
+                    color = Tracklet.colors.textSecondary
+                )
+            }
+            state.turns.forEach { turn -> Turn(turn) }
+        }
+        val unavailable = state.unavailable
+        if (unavailable != null) {
+            Text(
+                unavailable,
+                Modifier.padding(Space.screen),
+                style = Tracklet.type.secondary,
+                color = Tracklet.colors.textSecondary
+            )
+        } else {
+            Composer(state, actions)
+        }
+    }
+}
+
+@Composable
+private fun Turn(turn: AgentTurn) {
+    Column(Modifier.widthIn(max = MEASURE), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        Text(
+            turn.prompt,
+            Modifier
+                .clip(RoundedCornerShape(Space.md))
+                .background(Tracklet.colors.controlActive)
+                .padding(Space.md),
+            style = Tracklet.type.body,
+            color = Tracklet.colors.text
+        )
+        (turn.blocks + turn.live).forEach { block -> Block(block) }
+        if (turn.going && turn.live.isEmpty()) {
+            Text("Working…", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+        }
+        if (turn.status == "waiting") {
+            Text(
+                "Waiting for an approval. Decide it on the desktop or the web for now.",
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.warn
+            )
+        }
+        turn.problem?.let { Text(it, style = Tracklet.type.caption, color = Tracklet.colors.danger) }
+        if (turn.stoppedBy != null) Text("Stopped", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+    }
+}
+
+@Composable
+private fun Block(block: AgentBlock) {
+    when (block) {
+        is AgentBlock.Text -> Text(block.text, style = Tracklet.type.body, color = Tracklet.colors.text)
+
+        is AgentBlock.Thinking -> Text(
+            block.text,
+            style = Tracklet.type.caption,
+            color = Tracklet.colors.textTertiary,
+            maxLines = 3
+        )
+
+        is AgentBlock.Calling -> Text(
+            "Using ${block.name.words()}…",
+            style = Tracklet.type.caption,
+            color = Tracklet.colors.textTertiary
+        )
+
+        is AgentBlock.Tool -> Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(Space.sm))
+                .background(Tracklet.colors.card)
+                .padding(Space.sm),
+            horizontalArrangement = Arrangement.spacedBy(Space.sm),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                block.summary.ifEmpty { block.name.words() },
+                Modifier.weight(1f),
+                style = Tracklet.type.secondary,
+                color = Tracklet.colors.text,
+                maxLines = 2
+            )
+            Text(
+                block.problem ?: block.status.replaceFirstChar { it.uppercase() },
+                style = Tracklet.type.caption,
+                color = if (block.problem != null) Tracklet.colors.danger else Tracklet.colors.textSecondary
+            )
+        }
+    }
+}
+
+/** `create_issue` as words. */
+private fun String.words() = replace('_', ' ')
+
+@Composable
+private fun Composer(state: AgentState, actions: AgentActions) {
+    var draft by remember(state.open) { mutableStateOf("") }
+    Row(
+        Modifier.fillMaxWidth().padding(Space.screen),
+        horizontalArrangement = Arrangement.spacedBy(Space.md),
+        verticalAlignment = Alignment.Bottom
+    ) {
+        Box(
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(Space.md))
+                .border(1.dp, Tracklet.colors.borderSubtle, RoundedCornerShape(Space.md))
+                .padding(Space.md)
+        ) {
+            BasicTextField(
+                draft,
+                { draft = it },
+                Modifier.fillMaxWidth(),
+                textStyle = Tracklet.type.body.copy(color = Tracklet.colors.text),
+                cursorBrush = SolidColor(Tracklet.colors.accent),
+                decorationBox = { field ->
+                    if (draft.isEmpty()) {
+                        Text("Ask the agent…", style = Tracklet.type.body, color = Tracklet.colors.textTertiary)
+                    }
+                    field()
+                }
+            )
+        }
+        if (state.going) {
+            WordButton("Stop", actions.stop)
+        } else {
+            WordButton("Send", {
+                actions.send(draft)
+                draft = ""
+            }, enabled = draft.isNotBlank() && !state.sending)
+        }
+    }
+}
+
+private val CHATS_WIDTH = 260.dp
+private val MEASURE = 720.dp

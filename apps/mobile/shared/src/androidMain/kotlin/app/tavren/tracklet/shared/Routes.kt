@@ -37,6 +37,7 @@ enum class AppTab(val title: String) {
     Cycles("Cycles"),
     Initiatives("Initiatives"),
     Documents("Documents"),
+    Agent("Agent"),
     Dashboards("Dashboards"),
     Timeline("Timeline"),
 
