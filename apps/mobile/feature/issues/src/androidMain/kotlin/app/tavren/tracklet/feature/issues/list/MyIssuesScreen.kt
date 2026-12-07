@@ -34,7 +34,7 @@ internal fun MyIssuesContent(state: IssueListState, actions: IssueListActions) {
     // The cards cover the whole screen, so they are drawn after it.
     ListInput(actions, board = state.onBoard()) {
         Screen {
-            ScreenHeader("My issues") {
+            ScreenHeader("My issues", TrackletIcons.Issue) {
                 ScreenActions(
                     primary = ScreenAction("New issue", actions.compose, TrackletIcons.Compose),
                     menu = listOfNotNull(
@@ -45,11 +45,13 @@ internal fun MyIssuesContent(state: IssueListState, actions: IssueListActions) {
                     )
                 )
             }
-            CapsuleChoice(
-                MyIssuesFilter.entries.map { it to it.name },
-                selected = state.filter,
-                onSelect = actions.choose
-            )
+            ViewBar(actions, narrows = true) {
+                CapsuleChoice(
+                    MyIssuesFilter.entries.map { it to it.name },
+                    selected = state.filter,
+                    onSelect = actions.choose
+                )
+            }
             // In your own list the assignee is always you.
             IssueListBody(state, actions, assignees = state.filter != MyIssuesFilter.Assigned)
         }

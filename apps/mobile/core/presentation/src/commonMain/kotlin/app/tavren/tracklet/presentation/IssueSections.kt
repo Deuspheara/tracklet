@@ -5,8 +5,10 @@ import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Grouping
 import app.tavren.tracklet.model.Issue
 import app.tavren.tracklet.model.IssueGroup
+import app.tavren.tracklet.model.Label
 import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.model.Priority
+import app.tavren.tracklet.model.Project
 import app.tavren.tracklet.model.StateKind
 
 /** One line of a list, with what it needs to be drawn. */
@@ -20,7 +22,11 @@ data class IssueRowState(
     val priority: Priority,
     val assignee: Person?,
     /** Something about it is still waiting to be sent. */
-    val waiting: Boolean = false
+    val waiting: Boolean = false,
+    /** Said at the end of a wide window's row. */
+    val labels: List<Label> = emptyList(),
+    val project: Project? = null,
+    val dueOn: Long? = null
 )
 
 /** `key` tells the section from the others, even from one of the same name. */
@@ -44,7 +50,10 @@ fun Issue.row(directory: Directory?, waiting: Boolean = false): IssueRowState {
         statusName = state?.name.orEmpty(),
         priority = priority,
         assignee = directory?.person(assigneeId),
-        waiting = waiting
+        waiting = waiting,
+        labels = labelIds.mapNotNull { directory?.label(it) },
+        project = directory?.project(projectId),
+        dueOn = dueOn
     )
 }
 

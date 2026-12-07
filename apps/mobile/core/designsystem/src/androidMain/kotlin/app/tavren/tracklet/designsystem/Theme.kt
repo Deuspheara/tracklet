@@ -34,6 +34,16 @@ data class TrackletType(
     val caption: TextStyle = TextStyle(fontSize = 13.sp, lineHeight = 18.sp)
 )
 
+/** A laptop's text: the desktop app's sizes, read from closer than a phone. */
+private val DesktopType = TrackletType(
+    largeTitle = TextStyle(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold),
+    title = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+    body = TextStyle(fontSize = 13.sp, lineHeight = 20.sp),
+    bodyStrong = TextStyle(fontSize = 13.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+    secondary = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
+    caption = TextStyle(fontSize = 12.sp, lineHeight = 16.sp)
+)
+
 /** Distances shared by every screen. */
 object Space {
     val xs = 4.dp
@@ -60,7 +70,7 @@ object Tracklet {
         get() = LocalColors.current
     val type: TrackletType
         @Composable @ReadOnlyComposable
-        get() = LocalType.current
+        get() = if (LocalLook.current == Look.Desktop) DesktopType else LocalType.current
 }
 
 /** Whether these are the colours of the dark look. */

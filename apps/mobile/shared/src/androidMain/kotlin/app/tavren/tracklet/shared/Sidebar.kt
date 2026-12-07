@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -77,6 +78,7 @@ import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.colorOf
+import app.tavren.tracklet.designsystem.desktopHover
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.rememberReorder
 import app.tavren.tracklet.designsystem.reorderable
@@ -93,10 +95,10 @@ import app.tavren.tracklet.presentation.moving
 import kotlin.math.abs
 import org.koin.compose.koinInject
 
-// The sidebar, in the desktop app's measures where a finger allows them (`shell/sidebar.rs`).
+// The sidebar, in the desktop app's measures (`shell/sidebar.rs`): it is a laptop's.
 private val SideMargin = 14.dp
 private val RowInset = 6.dp
-private val RowHeight = 44.dp
+private val RowHeight = 29.dp
 private val RowRadius = 8.dp
 private val TeamRowIndent = 14.dp
 private val HandleWidth = 10.dp
@@ -141,21 +143,21 @@ private fun SidebarBody(facts: SidebarFacts, here: Here, actions: FrameActions) 
         Column(Modifier.selectableGroup()) {
             PlaceRow(AppTab.Inbox, here, actions, count = facts.unread)
             PlaceRow(AppTab.MyIssues, here, actions)
+            PlaceRow(AppTab.Agent, here, actions)
+            PlaceRow(AppTab.Drafts, here, actions)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).selectableGroup()) {
             Section("Workspace") {
+                PlaceRow(AppTab.Initiatives, here, actions)
                 PlaceRow(AppTab.Projects, here, actions)
                 PlaceRow(AppTab.Views, here, actions)
                 PlaceRow(AppTab.Cycles, here, actions)
-                PlaceRow(AppTab.Initiatives, here, actions)
-                PlaceRow(AppTab.Agent, here, actions)
-                PlaceRow(AppTab.Triage, here, actions)
-                PlaceRow(AppTab.Archive, here, actions)
-                PlaceRow(AppTab.Drafts, here, actions)
-                PlaceRow(AppTab.Import, here, actions)
+                PlaceRow(AppTab.Documents, here, actions)
                 PlaceRow(AppTab.Dashboards, here, actions)
                 PlaceRow(AppTab.Timeline, here, actions)
-                PlaceRow(AppTab.Documents, here, actions)
+                PlaceRow(AppTab.Triage, here, actions)
+                PlaceRow(AppTab.Archive, here, actions)
+                PlaceRow(AppTab.Import, here, actions)
             }
             if (facts.favorites.isNotEmpty()) {
                 Section("Favorites") { FavoriteRows(facts, here, actions) }
@@ -367,6 +369,7 @@ private fun SideRow(
 ) {
     val colors = Tracklet.colors
     val shape = RoundedCornerShape(RowRadius)
+    val interactions = remember { MutableInteractionSource() }
     Row(
         modifier
             .padding(start = SideMargin + indent, end = SideMargin)
@@ -374,7 +377,8 @@ private fun SideRow(
             .height(RowHeight)
             .clip(shape)
             .then(if (selected) Modifier.background(colors.sidebarActive) else Modifier)
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .desktopHover(interactions, shape)
+            .selectable(selected, interactions, indication = null, role = Role.Tab, onClick = onClick)
             .semantics { if (count > 0) contentDescription = "$label, $count unread" }
             .padding(horizontal = RowInset),
         verticalAlignment = Alignment.CenterVertically,

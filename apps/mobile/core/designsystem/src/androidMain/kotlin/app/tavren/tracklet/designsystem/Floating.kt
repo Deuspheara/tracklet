@@ -100,6 +100,7 @@ fun CircleButton(image: ImageVector, name: String, onClick: () -> Unit, enabled:
 @Composable
 fun <T> CapsuleChoice(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     if (LocalLook.current == Look.Material) return SegmentedChoice(options, selected, onSelect)
+    if (LocalLook.current == Look.Desktop) return DesktopTabs(options, selected, onSelect)
     // With large text the buttons no longer fit side by side: the row scrolls.
     Row(
         Modifier
@@ -164,6 +165,28 @@ private fun <T> SegmentedChoice(options: List<Pair<T, String>>, selected: T, onS
             ) {
                 Text(label, style = Tracklet.type.caption.copy(fontWeight = FontWeight.Medium), maxLines = 1)
             }
+        }
+    }
+}
+
+/** A laptop's: small words, the chosen one on a quiet fill. */
+@Composable
+private fun <T> DesktopTabs(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(Space.xs)
+    ) {
+        options.forEach { (value, label) ->
+            val chosen = value == selected
+            DesktopButton(
+                { onSelect(value) },
+                label = label,
+                chosen = chosen,
+                modifier = Modifier.semantics {
+                    role = Role.Tab
+                    this.selected = chosen
+                }
+            )
         }
     }
 }

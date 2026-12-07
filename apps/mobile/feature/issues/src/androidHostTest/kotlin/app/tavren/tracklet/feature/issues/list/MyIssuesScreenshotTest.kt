@@ -161,4 +161,26 @@ class MyIssuesScreenshotTest : ScreenshotSuite() {
     /** TRK-223: a laptop's list, as dense but at the desktop app's 40. */
     @Test
     fun laptopList() = tablet("my-issues-desktop-list-dark", dark = true, look = Look.Desktop)
+
+    /** TRK-264: a laptop's whole page, with its bars, heading bands and what a row says at its end. */
+    @Test
+    fun laptopPage() = screenshot("my-issues-desktop-page-dark", width = 1366, height = 520) {
+        val facts = listed.sections.map { section ->
+            section.copy(
+                stateIds = listOf(section.name),
+                rows = section.rows.map {
+                    it.copy(
+                        labels = listOf(Label("l", "infra", "#5f64d5")),
+                        project = Project("p", "Project Atlas", "#4cb782"),
+                        dueOn = 20_800
+                    )
+                }
+            )
+        }
+        TrackletTheme(dark = true) {
+            CompositionLocalProvider(LocalLook provides Look.Desktop) {
+                MyIssuesContent(listed.copy(sections = facts, cursor = "198"), IssueListActions())
+            }
+        }
+    }
 }

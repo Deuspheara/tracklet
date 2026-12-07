@@ -3,29 +3,39 @@ package app.tavren.tracklet.designsystem
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -37,6 +47,8 @@ import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.presentation.IssueRowState
 import app.tavren.tracklet.presentation.IssueSection
 import app.tavren.tracklet.presentation.SECTION_KEY_PREFIX
+import app.tavren.tracklet.presentation.formatDay
+import app.tavren.tracklet.presentation.today
 
 /**
  * The sections as sticky headings and rows of a lazy list. `marks` and `pointer` are for a
@@ -55,7 +67,14 @@ fun LazyListScope.issueSectionItems(
 ) {
     sections.forEach { section ->
         stickyHeader(key = SECTION_KEY_PREFIX + section.key, contentType = "section") {
-            SectionHeader(section.name, onAdd?.let { add -> { add(section.name) } }, targeted = section.key == dropOn)
+            SectionHeader(
+                section.name,
+                onAdd?.let { add -> { add(section.name) } },
+                targeted = section.key == dropOn,
+                // A heading of statuses wears its status.
+                status = section.rows.firstOrNull()?.status.takeIf { section.stateIds.isNotEmpty() },
+                count = section.rows.size
+            )
         }
         items(section.rows.size, key = { section.rows[it].id }, contentType = { "issue" }) { index ->
             val row = section.rows[index]
@@ -87,7 +106,14 @@ fun issueItemIndex(sections: List<IssueSection>, id: String): Int {
 }
 
 @Composable
-fun SectionHeader(name: String, onAdd: (() -> Unit)? = null, targeted: Boolean = false) {
+fun SectionHeader(
+    name: String,
+    onAdd: (() -> Unit)? = null,
+    targeted: Boolean = false,
+    status: StateKind? = null,
+    count: Int? = null
+) {
+    if (LocalLook.current == Look.Desktop) return SectionBand(name, onAdd, targeted, status, count)
     Row(
         Modifier
             .fillMaxWidth()
@@ -106,6 +132,30 @@ fun SectionHeader(name: String, onAdd: (() -> Unit)? = null, targeted: Boolean =
         if (onAdd != null) {
             GlyphButton(TrackletIcons.Plus, "New issue in $name", onAdd, tint = Tracklet.colors.textTertiary)
         }
+    }
+}
+
+/** A laptop's heading: a tinted band with the status, the name, how many, and the plus. */
+@Composable
+private fun SectionBand(name: String, onAdd: (() -> Unit)?, targeted: Boolean, status: StateKind?, count: Int?) {
+    val colors = Tracklet.colors
+    // Solid, as the heading stays over the rows that scroll under it.
+    val fill = (if (targeted) colors.rowSelected else colors.rowHover).compositeOver(colors.canvas)
+    Row(
+        Modifier.fillMaxWidth().background(fill).heightIn(min = 36.dp).padding(start = 20.dp, end = Space.md),
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (status != null) StatusGlyph(status, name, size = 14.dp)
+        Text(
+            name,
+            style = Tracklet.type.secondary.copy(fontWeight = FontWeight.Medium),
+            color = colors.text,
+            modifier = Modifier.semantics { heading() }
+        )
+        if (count != null) Text("$count", style = Tracklet.type.caption, color = colors.textTertiary)
+        Spacer(Modifier.weight(1f))
+        if (onAdd != null) DesktopButton(onAdd, glyph = TrackletIcons.Plus, name = "New issue in $name")
     }
 }
 
@@ -197,6 +247,7 @@ private fun DenseIssueRow(
             .clip(DenseShape)
             .rowMarks(marks, interactions, DenseShape)
             .rowPointer(pointer)
+            .pointerHoverIcon(PointerIcon.Hand)
             .combinedClickable(
                 interactionSource = interactions,
                 indication = LocalIndication.current,
@@ -230,9 +281,52 @@ private fun DenseIssueRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
+        if (LocalLook.current == Look.Desktop) RowFacts(row)
         if (showAssignee) {
             row.assignee?.let { Avatar(it, size = 20.dp) }
         }
+    }
+}
+
+/** What a laptop's row has room to say at its end: labels, the project and the due day. */
+@Composable
+private fun RowFacts(row: IssueRowState) {
+    row.labels.take(ROW_LABELS).forEach { RowTag(it.name) { Dot(it.color) } }
+    row.project?.let { project ->
+        RowTag(project.name) {
+            Icon(
+                TrackletIcons.Projects,
+                contentDescription = null,
+                tint = colorOf(project.color),
+                modifier = Modifier.size(12.dp)
+            )
+        }
+    }
+    row.dueOn?.let {
+        Text(formatDay(it, today()), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+    }
+}
+
+private const val ROW_LABELS = 3
+
+@Composable
+private fun RowTag(name: String, mark: @Composable () -> Unit) {
+    Row(
+        Modifier
+            .border(1.dp, Tracklet.colors.borderPanel, CircleShape)
+            .padding(horizontal = Space.sm, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        mark()
+        Text(
+            name,
+            style = Tracklet.type.caption,
+            color = Tracklet.colors.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 160.dp)
+        )
     }
 }
 

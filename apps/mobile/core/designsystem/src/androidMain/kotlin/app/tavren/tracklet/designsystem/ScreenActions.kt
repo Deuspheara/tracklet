@@ -133,6 +133,7 @@ private fun Entry(action: ScreenAction, shapes: MenuItemShapes, onClose: () -> U
 fun ScreenActions(primary: ScreenAction, menu: List<ScreenAction> = emptyList()) {
     val glyph = requireNotNull(primary.glyph)
     if (LocalLook.current == Look.Material) return PlainActions(primary, glyph, menu)
+    if (LocalLook.current == Look.Desktop) return SmallActions(primary, glyph, menu)
     // Material's shapes and behaviour in our solid colours.
     val container = Tracklet.colors.controlActive
     val content = Tracklet.colors.text
@@ -179,6 +180,26 @@ fun ScreenActions(primary: ScreenAction, menu: List<ScreenAction> = emptyList())
             }
         )
         ActionMenu(menu, open) { open = false }
+    }
+}
+
+/** A laptop's: the main action as a word on a small chip, the rest behind a small button. */
+@Composable
+private fun SmallActions(primary: ScreenAction, glyph: ImageVector, menu: List<ScreenAction>) {
+    Row {
+        DesktopButton(primary.run, label = primary.label, glyph = glyph)
+        if (menu.isNotEmpty()) {
+            var open by remember { mutableStateOf(false) }
+            Box {
+                DesktopButton(
+                    { open = true },
+                    glyph = TrackletIcons.More,
+                    name = "More options",
+                    modifier = Modifier.semantics { stateDescription = if (open) "Open" else "Closed" }
+                )
+                ActionMenu(menu, open) { open = false }
+            }
+        }
     }
 }
 

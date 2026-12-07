@@ -1,11 +1,15 @@
 package app.tavren.tracklet.feature.issues.list
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.DesktopBar
+import app.tavren.tracklet.designsystem.DesktopButton
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.PageHeader
@@ -18,6 +22,20 @@ import org.koin.core.parameter.parametersOf
 
 /** Where a page over a list leads. `back` is null where it is the first screen. */
 data class ListRoutes(val back: (() -> Unit)?, val open: (id: String) -> Unit, val compose: () -> Unit)
+
+/** A list's tabs, and on a laptop the bar they share with Filter and Display. */
+@Composable
+internal fun ViewBar(actions: IssueListActions, narrows: Boolean, tabs: @Composable () -> Unit) {
+    if (LocalLook.current != Look.Desktop) return tabs()
+    DesktopBar {
+        tabs()
+        Spacer(Modifier.weight(1f))
+        if (narrows) {
+            DesktopButton({ actions.show(ListOverlay.Filter) }, label = "Filter", glyph = TrackletIcons.Filter)
+        }
+        DesktopButton({ actions.show(ListOverlay.Display) }, label = "Display", glyph = TrackletIcons.List)
+    }
+}
 
 /** The issues of a team or of a saved view. */
 @Composable
@@ -53,6 +71,7 @@ internal fun ListContent(subject: ListSubject, state: IssueListState, back: (() 
                     )
                 )
             }
+            if (LocalLook.current == Look.Desktop) ViewBar(actions, state.narrows) {}
             IssueListBody(state, actions)
         }
         BulkBar(state, actions)
