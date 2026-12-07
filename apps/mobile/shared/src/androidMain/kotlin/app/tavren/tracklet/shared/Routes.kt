@@ -41,6 +41,7 @@ enum class AppTab(val title: String) {
     Triage("Triage"),
     Archive("Archive"),
     Drafts("Drafts"),
+    Import("Import issues"),
     Dashboards("Dashboards"),
     Timeline("Timeline"),
 

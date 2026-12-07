@@ -173,6 +173,7 @@ internal fun MaterialSidebar(facts: SidebarFacts, here: Here, actions: FrameActi
             Place(AppTab.Triage, here, actions)
             Place(AppTab.Archive, here, actions)
             Place(AppTab.Drafts, here, actions)
+            Place(AppTab.Import, here, actions)
             Place(AppTab.Dashboards, here, actions)
             Place(AppTab.Timeline, here, actions)
             Place(AppTab.Documents, here, actions)

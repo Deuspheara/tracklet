@@ -59,6 +59,7 @@ enum class Command(val desktop: String, val title: String) {
     OpenIssueMenu("issue::OpenIssueMenu", "Issue actions"),
     Archive("tracklet::ArchiveSelected", "Archive"),
     DeleteIssue("issue::DeleteIssue", "Delete"),
+    TogglePeek("fx::TogglePeek", "Peek at the issue"),
 
     InboxToggleUnread("tracklet::InboxToggleUnread", "Mark read or unread"),
     InboxSnooze("tracklet::InboxSnooze", "Snooze")
@@ -135,6 +136,7 @@ object Shortcuts {
         bind(Scope.Rows, Command.SelectPrevious, "k", "up")
         bind(Scope.Rows, Command.ToggleSelect, "x")
         bind(Scope.Rows, Command.OpenIssue, "enter")
+        bind(Scope.Rows, Command.TogglePeek, "space")
         bind(Scope.Rows, Command.ClearSelection, "escape")
         rowAndIssueKeys(Scope.Rows, ::bind)
         bind(Scope.Rows, Command.PickEstimate, "shift-e")

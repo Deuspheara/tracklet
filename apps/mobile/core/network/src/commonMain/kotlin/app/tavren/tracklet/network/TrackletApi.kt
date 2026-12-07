@@ -18,6 +18,8 @@ import app.tavren.tracklet.model.DocumentVersion
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.Grouping
 import app.tavren.tracklet.model.Health
+import app.tavren.tracklet.model.ImportColumn
+import app.tavren.tracklet.model.ImportReport
 import app.tavren.tracklet.model.Inbox
 import app.tavren.tracklet.model.Initiative
 import app.tavren.tracklet.model.InitiativeStatus
@@ -119,6 +121,7 @@ interface WorkspaceApi :
     IssueActionsApi,
     InboxApi,
     BrowseApi,
+    AgentApi,
     ChoicesApi,
     MediaApi {
     /**
@@ -307,6 +310,31 @@ interface BrowseApi {
     /** The versions the server kept of a document, the newest first. */
     suspend fun documentVersions(workspace: String, documentId: String): List<DocumentVersion>
 
+    /** Read a CSV file for issues of `team` (`dryRun`), or file its rows as issues; `columns` fixes the mapping. */
+    suspend fun importIssues(
+        workspace: String,
+        team: String,
+        csv: String,
+        columns: List<ImportColumn?>?,
+        dryRun: Boolean,
+        key: String
+    ): ImportReport
+
+    /** A team's triage queue; `snoozed` lists the issues put off too. */
+    suspend fun triageQueue(workspace: String, team: String, snoozed: Boolean): TriageQueue
+
+    /** Decide about an issue in the queue. */
+    suspend fun decideTriage(workspace: String, issueId: String, verdict: TriageVerdict, key: String)
+
+    /** What a team deleted or archived. */
+    suspend fun teamArchive(workspace: String, team: String): TeamArchive
+
+    /** Move a project's start and target, as days counted since 1970-01-01. */
+    suspend fun setProjectDates(workspace: String, projectId: String, startOn: Long, targetOn: Long, key: String)
+}
+
+/** What is asked of the workspace's agent. */
+interface AgentApi {
     /** The person's chats with the agent, the last used first. */
     suspend fun agentChats(workspace: String): AgentChats
 
@@ -319,15 +347,6 @@ interface BrowseApi {
     /** Stop an answer that is going on. */
     suspend fun stopAgent(workspace: String, runId: String, key: String)
 
-    /** A team's triage queue; `snoozed` lists the issues put off too. */
-    suspend fun triageQueue(workspace: String, team: String, snoozed: Boolean): TriageQueue
-
-    /** Decide about an issue in the queue. */
-    suspend fun decideTriage(workspace: String, issueId: String, verdict: TriageVerdict, key: String)
-
-    /** What a team deleted or archived. */
-    suspend fun teamArchive(workspace: String, team: String): TeamArchive
-
     /** Say yes or no to something the agent waits to do; true when it changed since it was shown. */
     suspend fun decideAgentApproval(
         workspace: String,
@@ -339,9 +358,6 @@ interface BrowseApi {
 
     /** Undo what the agent did in one call. */
     suspend fun undoAgentCall(workspace: String, callId: String, key: String)
-
-    /** Move a project's start and target, as days counted since 1970-01-01. */
-    suspend fun setProjectDates(workspace: String, projectId: String, startOn: Long, targetOn: Long, key: String)
 }
 
 /** What a person chose for themself that the server keeps. */

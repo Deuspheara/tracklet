@@ -33,9 +33,11 @@ import app.tavren.tracklet.designsystem.LocalFloatingBarHeight
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.LocalPageKeys
 import app.tavren.tracklet.designsystem.LocalPropertiesRail
+import app.tavren.tracklet.designsystem.LocalShortcutsSheet
 import app.tavren.tracklet.designsystem.ModalCard
 import app.tavren.tracklet.designsystem.PageKeys
 import app.tavren.tracklet.designsystem.PopoverFrame
+import app.tavren.tracklet.designsystem.ShortcutsSheet
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.backShrinks
 import app.tavren.tracklet.designsystem.rememberShortcutsHelper
@@ -145,7 +147,10 @@ fun MainShell() {
     val pageKeys = remember { PageKeys() }
     val sequencer = remember { KeySequencer(Shortcuts.all.filter { it.command in shellCommands }) }
     val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    val help = rememberShortcutsHelper()
+    val system = rememberShortcutsHelper()
+    var helping by rememberSaveable { mutableStateOf(false) }
+    // A wide window lists the keys in a card of its own; a phone with a keyboard asks the system.
+    val help: () -> Unit = { if (navigation == Navigation.Bar) system() else helping = true }
     val keys = Modifier.shellKeys(
         sequencer,
         if (pageKeys.listening) PAGE_SCOPES else SHELL_SCOPES
@@ -153,7 +158,7 @@ fun MainShell() {
         val place = PLACES[command]
         when {
             // A sheet lies over everything: the keys are its own.
-            composing || switching || settings || palette -> false
+            composing || switching || settings || palette || helping -> false
 
             // The palette is a wide window's; a phone has its search.
             command == Command.OpenPalette -> (navigation != Navigation.Bar).also { palette = it }
@@ -174,148 +179,155 @@ fun MainShell() {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Tracklet.colors.canvas).then(keys)) {
-        // A sheet covers all this: a screen reader must not walk what cannot be seen.
-        Box(if (composing || settings || palette) Modifier.semantics { hideFromAccessibility() } else Modifier) {
-            if (navigation == Navigation.Bar) {
-                CompositionLocalProvider(
-                    LocalFloatingBarHeight provides barHeight,
-                    LocalCovers provides covers,
-                    LocalPageKeys provides pageKeys
-                ) {
-                    TabDisplay(stacks[tab.ordinal], entries[tab.ordinal], Modifier.fillMaxSize())
-                }
-                AnimatedVisibility(
-                    visible = showBar,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                    enter = rises,
-                    exit = sinks
-                ) {
-                    FloatingBar(
-                        places = barTabs(pinned?.projectId != null),
-                        selected = tab,
-                        unread = unread,
-                        onSelect = choose,
-                        onSwitch = { switching = true }
-                    )
-                }
-            } else {
-                // The places stay beside every page, an issue's included.
-                val actions = FrameActions(
-                    onPlace = choose,
-                    onFavorite = {
-                        tab = AppTab.Favorites
-                        stacks[AppTab.Favorites.ordinal].show(it)
-                    },
-                    onTeam = {
-                        tab = AppTab.Teams
-                        stacks[AppTab.Teams.ordinal].show(Favorite(FavoriteKind.Team, it.id, it.name))
-                    },
-                    onCompose = { composing = true },
-                    onSwitch = { switching = true }
-                )
-                val here = stacks[tab.ordinal].here()
-                val sidebarMemory = rememberKeptSidebarMemory()
-                WideFrame(
-                    navigation,
-                    side = {
-                        if (navigation == Navigation.Sidebar) {
-                            CompositionLocalProvider(LocalSidebarMemory provides sidebarMemory) {
-                                Sidebar(sidebarFacts(), here, actions)
-                            }
-                        } else {
-                            NavRail(railTabs(pinned?.projectId != null), here, unread, actions)
-                        }
-                    }
-                ) {
+    CompositionLocalProvider(LocalShortcutsSheet provides help.takeIf { navigation != Navigation.Bar }) {
+        Box(Modifier.fillMaxSize().background(Tracklet.colors.canvas).then(keys)) {
+            // A sheet covers all this: a screen reader must not walk what cannot be seen.
+            Box(if (composing || settings || palette) Modifier.semantics { hideFromAccessibility() } else Modifier) {
+                if (navigation == Navigation.Bar) {
                     CompositionLocalProvider(
+                        LocalFloatingBarHeight provides barHeight,
                         LocalCovers provides covers,
-                        LocalPropertiesRail provides layout.propertiesRail,
                         LocalPageKeys provides pageKeys
                     ) {
-                        TabDisplay(
-                            stacks[tab.ordinal],
-                            entries[tab.ordinal],
-                            Modifier.fillMaxSize(),
-                            split = layout.splits(tab)
+                        TabDisplay(stacks[tab.ordinal], entries[tab.ordinal], Modifier.fillMaxSize())
+                    }
+                    AnimatedVisibility(
+                        visible = showBar,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        enter = rises,
+                        exit = sinks
+                    ) {
+                        FloatingBar(
+                            places = barTabs(pinned?.projectId != null),
+                            selected = tab,
+                            unread = unread,
+                            onSelect = choose,
+                            onSwitch = { switching = true }
                         )
                     }
-                }
-            }
-        }
-        if (palette) {
-            val stack = stacks[tab.ordinal]
-            val here = stack.here()
-            CommandPalette(
-                currentLook(),
-                issueId = here.id.takeIf { here.kind == FavoriteKind.Issue && pageKeys.listening },
-                onChoose = { chosen ->
-                    when (chosen) {
-                        is PaletteTarget.Run -> {
-                            val place = PLACES[chosen.command]
-                            when (chosen.command) {
-                                Command.CreateIssue -> composing = true
-                                Command.OpenSettings -> settings = true
-                                Command.OpenHelp -> help()
-                                else -> if (place != null) choose(place) else pageKeys.run(chosen.command)
-                            }
-                        }
-
-                        is PaletteTarget.Open -> {
-                            val target = chosen.target
-                            val place = FOUND_PLACES[target.kind]
-                            if (place == null) {
-                                stack.openFound(target)
+                } else {
+                    // The places stay beside every page, an issue's included.
+                    val actions = FrameActions(
+                        onPlace = choose,
+                        onFavorite = {
+                            tab = AppTab.Favorites
+                            stacks[AppTab.Favorites.ordinal].show(it)
+                        },
+                        onTeam = {
+                            tab = AppTab.Teams
+                            stacks[AppTab.Teams.ordinal].show(Favorite(FavoriteKind.Team, it.id, it.name))
+                        },
+                        onCompose = { composing = true },
+                        onSwitch = { switching = true }
+                    )
+                    val here = stacks[tab.ordinal].here()
+                    val sidebarMemory = rememberKeptSidebarMemory()
+                    WideFrame(
+                        navigation,
+                        side = {
+                            if (navigation == Navigation.Sidebar) {
+                                CompositionLocalProvider(LocalSidebarMemory provides sidebarMemory) {
+                                    Sidebar(sidebarFacts(), here, actions)
+                                }
                             } else {
-                                tab = place
-                                stacks[place.ordinal].show(target)
+                                NavRail(railTabs(pinned?.projectId != null), here, unread, actions)
                             }
                         }
-                    }
-                },
-                onClose = { palette = false }
-            )
-        }
-        if (switching) {
-            if (navigation == Navigation.Bar) {
-                ModalBottomSheet(
-                    onDismissRequest = { switching = false },
-                    // Every place is in view at once: half a sheet would hide the last ones.
-                    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                    containerColor = Tracklet.colors.popover
-                ) {
-                    Column(Modifier.verticalScroll(rememberScrollState())) { switcher() }
-                }
-            } else {
-                // A wide window's opens under the workspace's name, at the top of the sidebar.
-                val density = LocalDensity.current
-                CompositionLocalProvider(LocalLook provides currentLook()) {
-                    PopoverFrame(
-                        "Workspace",
-                        onClose = { switching = false },
-                        at = with(density) { Offset(12.dp.toPx(), 52.dp.toPx()) },
-                        width = 300.dp
                     ) {
-                        Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) { switcher() }
+                        CompositionLocalProvider(
+                            LocalCovers provides covers,
+                            LocalPropertiesRail provides layout.propertiesRail,
+                            LocalPageKeys provides pageKeys
+                        ) {
+                            TabDisplay(
+                                stacks[tab.ordinal],
+                                entries[tab.ordinal],
+                                Modifier.fillMaxSize(),
+                                split = layout.splits(tab)
+                            )
+                        }
                     }
                 }
             }
-        }
-        AnimatedVisibility(visible = settings, enter = rises, exit = sinks) {
-            SettingsSheet(onClose = { settings = false })
-        }
-        if (navigation == Navigation.Bar) {
-            AnimatedVisibility(visible = composing, enter = rises, exit = sinks) {
-                Box(backShrinks { composing = false }) {
-                    NewIssueSheet(onClose = { composing = false })
+            if (palette) {
+                val stack = stacks[tab.ordinal]
+                val here = stack.here()
+                CommandPalette(
+                    currentLook(),
+                    issueId = here.id.takeIf { here.kind == FavoriteKind.Issue && pageKeys.listening },
+                    onChoose = { chosen ->
+                        when (chosen) {
+                            is PaletteTarget.Run -> {
+                                val place = PLACES[chosen.command]
+                                when (chosen.command) {
+                                    Command.CreateIssue -> composing = true
+                                    Command.OpenSettings -> settings = true
+                                    Command.OpenHelp -> help()
+                                    else -> if (place != null) choose(place) else pageKeys.run(chosen.command)
+                                }
+                            }
+
+                            is PaletteTarget.Open -> {
+                                val target = chosen.target
+                                val place = FOUND_PLACES[target.kind]
+                                if (place == null) {
+                                    stack.openFound(target)
+                                } else {
+                                    tab = place
+                                    stacks[place.ordinal].show(target)
+                                }
+                            }
+                        }
+                    },
+                    onClose = { palette = false }
+                )
+            }
+            if (switching) {
+                if (navigation == Navigation.Bar) {
+                    ModalBottomSheet(
+                        onDismissRequest = { switching = false },
+                        // Every place is in view at once: half a sheet would hide the last ones.
+                        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                        containerColor = Tracklet.colors.popover
+                    ) {
+                        Column(Modifier.verticalScroll(rememberScrollState())) { switcher() }
+                    }
+                } else {
+                    // A wide window's opens under the workspace's name, at the top of the sidebar.
+                    val density = LocalDensity.current
+                    CompositionLocalProvider(LocalLook provides currentLook()) {
+                        PopoverFrame(
+                            "Workspace",
+                            onClose = { switching = false },
+                            at = with(density) { Offset(12.dp.toPx(), 52.dp.toPx()) },
+                            width = 300.dp
+                        ) {
+                            Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState())) { switcher() }
+                        }
+                    }
                 }
             }
-        } else if (composing) {
-            // A wide window's is a modal in the middle, as the desktop's is. A press beside it keeps what
-            // was typed: only the cross and Escape close it.
-            CompositionLocalProvider(LocalLook provides currentLook()) {
-                ModalCard("New issue", { composing = false }, width = 720.dp, height = 560.dp, scrimCloses = false) {
-                    NewIssueSheet(onClose = { composing = false }, underStatusBar = false)
+            AnimatedVisibility(visible = settings, enter = rises, exit = sinks) {
+                SettingsSheet(onClose = { settings = false })
+            }
+            if (navigation == Navigation.Bar) {
+                AnimatedVisibility(visible = composing, enter = rises, exit = sinks) {
+                    Box(backShrinks { composing = false }) {
+                        NewIssueSheet(onClose = { composing = false })
+                    }
+                }
+            } else if (helping) {
+                CompositionLocalProvider(LocalLook provides currentLook()) { ShortcutsSheet { helping = false } }
+            }
+            if (navigation != Navigation.Bar && composing) {
+                // A wide window's is a modal in the middle, as the desktop's is. A press beside it keeps what
+                // was typed: only the cross and Escape close it.
+                CompositionLocalProvider(LocalLook provides currentLook()) {
+                    ModalCard("New issue", {
+                        composing = false
+                    }, width = 720.dp, height = 560.dp, scrimCloses = false) {
+                        NewIssueSheet(onClose = { composing = false }, underStatusBar = false)
+                    }
                 }
             }
         }

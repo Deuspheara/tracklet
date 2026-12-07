@@ -52,6 +52,7 @@ import app.tavren.tracklet.feature.compose.DraftsScreen
 import app.tavren.tracklet.feature.inbox.InboxScreen
 import app.tavren.tracklet.feature.issues.agent.AgentScreen
 import app.tavren.tracklet.feature.issues.archive.ArchiveScreen
+import app.tavren.tracklet.feature.issues.csvimport.ImportScreen
 import app.tavren.tracklet.feature.issues.cycles.CyclesScreen
 import app.tavren.tracklet.feature.issues.dashboards.DashboardsScreen
 import app.tavren.tracklet.feature.issues.documents.DocumentsScreen
@@ -169,6 +170,8 @@ private fun FirstScreen(tab: AppTab, opener: Opener, onCompose: () -> Unit) {
         AppTab.Archive -> ArchiveScreen()
 
         AppTab.Drafts -> DraftsScreen(onOpen = onCompose)
+
+        AppTab.Import -> ImportScreen()
 
         AppTab.Dashboards -> DashboardsScreen()
 
