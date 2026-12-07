@@ -57,8 +57,11 @@ import app.tavren.tracklet.model.Shortcuts
 import app.tavren.tracklet.model.SignInOptions
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.model.Team
+import app.tavren.tracklet.model.TeamArchive
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.model.TrendUnit
+import app.tavren.tracklet.model.TriageQueue
+import app.tavren.tracklet.model.TriageVerdict
 import app.tavren.tracklet.model.Vault
 import app.tavren.tracklet.model.ViewDraft
 import app.tavren.tracklet.model.WorkflowState
@@ -672,6 +675,20 @@ internal class FakeApi : TrackletApi {
     override suspend fun askAgent(workspace: String, prompt: String, chatId: String?, key: String): AgentStart {
         answer("ask agent $prompt")
         return AgentStart("run", chatId ?: "run")
+    }
+
+    override suspend fun triageQueue(workspace: String, team: String, snoozed: Boolean): TriageQueue {
+        answer("triage $team")
+        return TriageQueue(false, false, 0, emptyList())
+    }
+
+    override suspend fun decideTriage(workspace: String, issueId: String, verdict: TriageVerdict, key: String) {
+        answer("decide triage $issueId")
+    }
+
+    override suspend fun teamArchive(workspace: String, team: String): TeamArchive {
+        answer("archive $team")
+        return TeamArchive(0, emptyList(), emptyList(), emptyList(), emptyList())
     }
 
     override suspend fun decideAgentApproval(
