@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
@@ -21,6 +22,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.Chip
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.StatusGlyph
 import app.tavren.tracklet.designsystem.Tracklet
@@ -37,11 +40,17 @@ import app.tavren.tracklet.presentation.title
 /** A quiet card of related things under a heading. */
 @Composable
 private fun Card(title: String, count: String? = null, rows: @Composable () -> Unit) {
+    // A laptop's are plain rows under their heading, on no box.
+    val fill = if (LocalLook.current == Look.Desktop) {
+        Color.Transparent
+    } else {
+        Tracklet.colors.controlActive.copy(alpha = 0.5f)
+    }
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = Space.screen, vertical = Space.sm)
-            .background(Tracklet.colors.controlActive.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+            .padding(horizontal = if (fill == Color.Transparent) Space.sm else Space.screen, vertical = Space.sm)
+            .background(fill, RoundedCornerShape(14.dp))
             .padding(vertical = Space.sm)
     ) {
         Row(

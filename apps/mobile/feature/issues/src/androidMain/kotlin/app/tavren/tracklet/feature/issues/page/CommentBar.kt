@@ -29,6 +29,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.GlyphButton
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.MarkupEditor
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
@@ -83,7 +85,10 @@ internal fun CommentBar(doing: Doing, directory: Directory, actions: PageActions
                 actions::mention,
                 modifier = Modifier.weight(1f),
                 fieldModifier = Modifier
-                    .background(Tracklet.colors.controlActive, RoundedCornerShape(28.dp))
+                    .background(
+                        Tracklet.colors.controlActive,
+                        RoundedCornerShape(if (LocalLook.current == Look.Desktop) 8.dp else 28.dp)
+                    )
                     .heightIn(min = 56.dp, max = 160.dp)
                     .padding(horizontal = Space.xl, vertical = Space.md),
                 formatting = false,

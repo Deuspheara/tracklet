@@ -1,8 +1,10 @@
 package app.tavren.tracklet.feature.issues.page
 
 import androidx.compose.runtime.CompositionLocalProvider
+import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.LocalPropertiesRail
 import app.tavren.tracklet.designsystem.LocalWallClock
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.TrackletTheme
 import app.tavren.tracklet.feature.issues.names
 import app.tavren.tracklet.model.Attachment
@@ -131,6 +133,20 @@ class IssuePageScreenshotTest : ScreenshotSuite() {
     fun withPropertiesRail() = screenshot("issue-page-rail", height = 900, width = 1000) {
         TrackletTheme(dark = false) {
             CompositionLocalProvider(LocalWallClock provides still, LocalPropertiesRail provides true) {
+                IssuePageContent(shown, IssuePageRoutes({}, {}, {}), NoActions)
+            }
+        }
+    }
+
+    /** TRK-264: a laptop's page, with its breadcrumb, reading column and properties. */
+    @Test
+    fun laptop() = screenshot("issue-page-desktop-dark", height = 900, width = 1366) {
+        TrackletTheme(dark = true) {
+            CompositionLocalProvider(
+                LocalWallClock provides still,
+                LocalPropertiesRail provides true,
+                LocalLook provides Look.Desktop
+            ) {
                 IssuePageContent(shown, IssuePageRoutes({}, {}, {}), NoActions)
             }
         }

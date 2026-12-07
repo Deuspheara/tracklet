@@ -141,7 +141,7 @@ fun Notice(
 
 /** A laptop's: one bar with the way back, the page's glyph and name, and its actions. */
 @Composable
-internal fun DesktopHeader(
+fun DesktopHeader(
     title: String,
     onBack: (() -> Unit)?,
     glyph: ImageVector?,

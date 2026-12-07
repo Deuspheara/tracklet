@@ -21,9 +21,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +49,7 @@ fun Chip(
     leading: (@Composable () -> Unit)? = null
 ) {
     if (LocalLook.current == Look.Material) return MaterialChip(name, onClick, label, quiet, leading)
+    if (LocalLook.current == Look.Desktop) return DesktopChip(name, onClick, label, quiet, leading)
     val words: @Composable () -> Unit = {
         // `name` already says what is shown here.
         Row(
@@ -88,6 +92,55 @@ fun Chip(
         }
     }
 }
+
+/** A laptop's: the mark and the words, filled only under the pointer. */
+@Composable
+private fun DesktopChip(
+    name: String,
+    onClick: (() -> Unit)?,
+    label: String?,
+    quiet: Boolean,
+    leading: (@Composable () -> Unit)?
+) {
+    Row(
+        Modifier
+            .heightIn(min = DesktopChipHeight)
+            .clip(DesktopShape)
+            .then(
+                if (onClick == null) {
+                    Modifier
+                } else {
+                    Modifier.pointerHoverIcon(PointerIcon.Hand).clickable(role = Role.Button, onClick = onClick)
+                }
+            )
+            .clearAndSetSemantics {
+                contentDescription = name
+                if (onClick != null) {
+                    role = Role.Button
+                    onClick {
+                        onClick()
+                        true
+                    }
+                }
+            }
+            .padding(horizontal = Space.sm),
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        leading?.invoke()
+        if (label != null) {
+            Text(
+                label,
+                style = Tracklet.type.secondary,
+                color = if (quiet) Tracklet.colors.textTertiary else Tracklet.colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+private val DesktopChipHeight = 32.dp
 
 /** A tablet's chip: Material 3's, 32 points high, square-ish and outlined, as the prototype draws it. */
 @Composable

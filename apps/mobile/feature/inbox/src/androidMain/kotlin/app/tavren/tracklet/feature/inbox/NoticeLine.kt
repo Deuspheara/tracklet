@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -145,11 +146,22 @@ private fun Line(
         horizontalArrangement = Arrangement.spacedBy(if (dense) 10.dp else Space.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Sender(row, if (dense) 32.dp else 40.dp)
+        // A laptop's row, as the desktop's: a small face, and when and unread at its end.
+        val desktop = LocalLook.current == Look.Desktop
+        Sender(
+            row,
+            when {
+                desktop -> 24.dp
+                dense -> 32.dp
+                else -> 40.dp
+            },
+            // Too small a face to badge: the second line says why.
+            badged = !desktop
+        )
         Column(Modifier.weight(1f)) {
             val heading = if (dense) Tracklet.type.secondary else Tracklet.type.body
             Row {
-                if (!read) {
+                if (!read && !desktop) {
                     // Beside the title's first line, however tall the text is.
                     val line = with(LocalDensity.current) { heading.lineHeight.toDp() }
                     Box(
@@ -168,13 +180,19 @@ private fun Line(
                 )
             }
             Text(
-                "${row.reason} · ${whenSaid(row)}",
+                if (desktop) row.reason else "${row.reason} · ${whenSaid(row)}",
                 style = if (dense) Tracklet.type.caption else Tracklet.type.secondary,
                 color = colors.textTertiary,
                 // A line more than the title, so that when it happened is not cut off.
                 maxLines = if (dense) 1 else listTitleLines() + 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+        if (desktop) {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                Box(Modifier.size(Dot).background(if (read) Color.Transparent else colors.accent, CircleShape))
+                Text(whenSaid(row), style = Tracklet.type.caption, color = colors.textTertiary)
+            }
         }
     }
 }
@@ -189,7 +207,7 @@ private fun whenSaid(row: NoticeRow): String {
 
 /** The person it came from, badged with the reason; a reminder has no sender. */
 @Composable
-private fun Sender(row: NoticeRow, size: Dp) {
+private fun Sender(row: NoticeRow, size: Dp, badged: Boolean = true) {
     val colors = Tracklet.colors
     val kind = row.notice.kind
     Box(Modifier.size(size)) {
@@ -201,14 +219,16 @@ private fun Sender(row: NoticeRow, size: Dp) {
             ) { Icon(glyph(kind), null, tint = colors.textSecondary, modifier = Modifier.size(size / 2)) }
         } else {
             Avatar(actor, size = size)
-            Box(
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(x = 3.dp, y = 3.dp)
-                    .size(18.dp)
-                    .background(colors.popover, CircleShape),
-                contentAlignment = Alignment.Center
-            ) { Icon(glyph(kind), null, tint = colors.textSecondary, modifier = Modifier.size(12.dp)) }
+            if (badged) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(x = 3.dp, y = 3.dp)
+                        .size(18.dp)
+                        .background(colors.popover, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) { Icon(glyph(kind), null, tint = colors.textSecondary, modifier = Modifier.size(12.dp)) }
+            }
         }
     }
 }

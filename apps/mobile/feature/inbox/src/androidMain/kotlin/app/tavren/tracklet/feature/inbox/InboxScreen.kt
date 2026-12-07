@@ -21,7 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,10 +31,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.ActionMenu
 import app.tavren.tracklet.designsystem.Chip
 import app.tavren.tracklet.designsystem.CircleButton
+import app.tavren.tracklet.designsystem.DesktopButton
 import app.tavren.tracklet.designsystem.InputModality
 import app.tavren.tracklet.designsystem.LocalInputModality
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.Refreshable
 import app.tavren.tracklet.designsystem.RowMarks
@@ -153,7 +159,7 @@ private fun Listing(state: InboxState, actions: InboxActions) {
         }
     }
     Screen {
-        ScreenHeader("Inbox") { HeaderActions(state.view, actions) }
+        ScreenHeader("Inbox", TrackletIcons.Inbox) { HeaderActions(state.view, actions) }
         Refreshable(state.refreshing, actions.refresh, Modifier.fillMaxSize()) {
             LazyColumn(
                 Modifier.fillMaxSize(),
@@ -226,18 +232,41 @@ private fun HeaderActions(view: InboxView, actions: InboxActions) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         // While some are left out, the way back to the filter is in sight.
-        if (view.kinds.isNotEmpty()) CircleButton(TrackletIcons.Filter, "Filter, on", { actions.filter(true) })
-        ScreenActions(
-            primary = ScreenAction("New issue", actions.compose, TrackletIcons.Compose),
-            menu = listOf(
-                ScreenAction("Filter", { actions.filter(true) }, TrackletIcons.Filter),
-                toggle("Show snoozed", view.showSnoozed, view.copy(showSnoozed = !view.showSnoozed), first = true),
-                toggle("Show read", view.showRead, view.copy(showRead = !view.showRead)),
-                toggle("Show unread first", view.unreadFirst, view.copy(unreadFirst = !view.unreadFirst)),
-                ScreenAction("Mark all as read", actions.readAll, TrackletIcons.Check, startsGroup = true),
-                ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle)
+        val desktop = LocalLook.current == Look.Desktop
+        if (desktop) {
+            DesktopButton(
+                { actions.filter(true) },
+                glyph = TrackletIcons.Filter,
+                name = if (view.kinds.isEmpty()) "Filter" else "Filter, on",
+                chosen = view.kinds.isNotEmpty()
             )
+        } else if (view.kinds.isNotEmpty()) {
+            CircleButton(TrackletIcons.Filter, "Filter, on", { actions.filter(true) })
+        }
+        val entries = listOfNotNull(
+            // A laptop has Filter beside this menu.
+            ScreenAction("Filter", { actions.filter(true) }, TrackletIcons.Filter).takeUnless { desktop },
+            toggle("Show snoozed", view.showSnoozed, view.copy(showSnoozed = !view.showSnoozed), first = true),
+            toggle("Show read", view.showRead, view.copy(showRead = !view.showRead)),
+            toggle("Show unread first", view.unreadFirst, view.copy(unreadFirst = !view.unreadFirst)),
+            ScreenAction("Mark all as read", actions.readAll, TrackletIcons.Check, startsGroup = true),
+            ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle)
         )
+        // New issue is in a laptop's sidebar, so its head has only the menu.
+        if (desktop) {
+            MoreButton(entries)
+        } else {
+            ScreenActions(ScreenAction("New issue", actions.compose, TrackletIcons.Compose), entries)
+        }
+    }
+}
+
+@Composable
+private fun MoreButton(entries: List<ScreenAction>) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        DesktopButton({ open = true }, glyph = TrackletIcons.More, name = "More options")
+        ActionMenu(entries, open) { open = false }
     }
 }
 
