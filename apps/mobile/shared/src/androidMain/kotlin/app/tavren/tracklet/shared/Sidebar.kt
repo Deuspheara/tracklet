@@ -57,6 +57,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -289,6 +291,7 @@ private fun SidebarHeader(workspace: String, searching: Boolean, actions: FrameA
                         Modifier
                     }
                 )
+                .pointerHoverIcon(PointerIcon.Hand)
                 .clickable { actions.onPlace(AppTab.Search) }
                 .semantics {
                     contentDescription = AppTab.Search.title

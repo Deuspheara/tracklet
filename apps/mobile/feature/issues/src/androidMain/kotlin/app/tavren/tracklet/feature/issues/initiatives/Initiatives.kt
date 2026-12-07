@@ -46,6 +46,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.CapsuleChoice
 import app.tavren.tracklet.designsystem.Chip
+import app.tavren.tracklet.designsystem.ListBand
+import app.tavren.tracklet.designsystem.ListHead
+import app.tavren.tracklet.designsystem.ListLine
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.ModalCard
@@ -130,25 +133,35 @@ private fun InitiativeList(state: InitiativesState, actions: InitiativesActions)
         state.sections.isEmpty() -> Notice("No initiatives yet")
 
         else -> Refreshable(false, actions.refresh, Modifier.fillMaxSize()) {
+            val table = LocalLook.current == Look.Desktop
             LazyColumn(Modifier.fillMaxSize()) {
+                if (table) {
+                    item(key = "heads") {
+                        ListHead("Name", "Health" to 96.dp, "Lead" to 28.dp, "Target" to 96.dp, "Progress" to 128.dp)
+                    }
+                }
                 state.sections.forEach { section ->
                     item(key = "head-${section.status}") {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.sm),
-                            horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                section.status.label,
-                                Modifier.semantics { heading() },
-                                style = Tracklet.type.secondary,
-                                color = Tracklet.colors.textSecondary
-                            )
-                            Text(
-                                "${section.initiatives.size}",
-                                style = Tracklet.type.caption,
-                                color = Tracklet.colors.textTertiary
-                            )
+                        if (table) {
+                            ListBand(section.status.label, section.initiatives.size)
+                        } else {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.sm),
+                                horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    section.status.label,
+                                    Modifier.semantics { heading() },
+                                    style = Tracklet.type.secondary,
+                                    color = Tracklet.colors.textSecondary
+                                )
+                                Text(
+                                    "${section.initiatives.size}",
+                                    style = Tracklet.type.caption,
+                                    color = Tracklet.colors.textTertiary
+                                )
+                            }
                         }
                     }
                     items(section.initiatives, key = { it.id }) { initiative ->
@@ -163,6 +176,39 @@ private fun InitiativeList(state: InitiativesState, actions: InitiativesActions)
 @Composable
 private fun InitiativeRow(state: InitiativesState, initiative: Initiative, onClick: () -> Unit) {
     val progress = initiativeProgress(initiative, state.projects)
+    if (LocalLook.current == Look.Desktop) {
+        ListLine(onClick) {
+            Icon(TrackletIcons.Estimate, null, Modifier.size(16.dp), tint = Tracklet.colors.accent)
+            Text(
+                listOfNotNull(initiative.name, state.parent(initiative)?.let { "under ${it.name}" })
+                    .joinToString(" · "),
+                Modifier.weight(1f),
+                style = Tracklet.type.body,
+                color = Tracklet.colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            HealthMark(initiative.health, Modifier.width(96.dp))
+            Box(Modifier.width(28.dp)) {
+                state.directory?.person(initiative.ownerId)?.let { Avatar(it, size = 20.dp) }
+            }
+            Text(
+                initiative.targetOn?.let { formatDay(it, state.today) }.orEmpty(),
+                Modifier.width(96.dp),
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textSecondary,
+                maxLines = 1
+            )
+            ProgressBar(progress, Modifier.size(width = 80.dp, height = 6.dp))
+            Text(
+                "${progress ?: 0}%",
+                Modifier.width(36.dp),
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textSecondary
+            )
+        }
+        return
+    }
     Row(
         Modifier
             .fillMaxWidth()

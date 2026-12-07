@@ -53,6 +53,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -307,6 +309,7 @@ internal fun NewIssueButton(
             .clip(shape)
             .background(colors.sidebarActive)
             .border(1.dp, colors.borderPanel, shape)
+            .pointerHoverIcon(PointerIcon.Hand)
             .clickable(onClick = onClick)
             .semantics {
                 contentDescription = "New issue"

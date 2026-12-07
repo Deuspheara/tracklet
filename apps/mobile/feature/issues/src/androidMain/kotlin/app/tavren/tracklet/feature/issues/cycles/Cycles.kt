@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -40,6 +41,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.Chip
+import app.tavren.tracklet.designsystem.ListBand
+import app.tavren.tracklet.designsystem.ListLine
 import app.tavren.tracklet.designsystem.Loading
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
@@ -153,25 +156,30 @@ private fun CycleList(state: CyclesState, actions: CyclesActions) {
         state.sections.isEmpty() -> Notice("No cycles yet")
 
         else -> Refreshable(false, actions.refresh, Modifier.fillMaxSize()) {
+            val table = LocalLook.current == Look.Desktop
             LazyColumn(Modifier.fillMaxSize()) {
                 state.sections.forEach { section ->
                     item(key = "head-${section.phase}") {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.sm),
-                            horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                section.phase.title,
-                                Modifier.semantics { heading() },
-                                style = Tracklet.type.secondary,
-                                color = Tracklet.colors.textSecondary
-                            )
-                            Text(
-                                "${section.cycles.size}",
-                                style = Tracklet.type.caption,
-                                color = Tracklet.colors.textTertiary
-                            )
+                        if (table) {
+                            ListBand(section.phase.title, section.cycles.size)
+                        } else {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.sm),
+                                horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    section.phase.title,
+                                    Modifier.semantics { heading() },
+                                    style = Tracklet.type.secondary,
+                                    color = Tracklet.colors.textSecondary
+                                )
+                                Text(
+                                    "${section.cycles.size}",
+                                    style = Tracklet.type.caption,
+                                    color = Tracklet.colors.textTertiary
+                                )
+                            }
                         }
                     }
                     items(section.cycles, key = { it.id }) { cycle ->
@@ -192,6 +200,35 @@ private fun CycleRowView(state: CyclesState, cycle: CycleSummary, onClick: () ->
         CyclePhase.Upcoming -> if (cycle.progress.total == 0) "Empty" else "${cycle.progress.total} issues"
     }
     val team = state.teams[cycle.teamId].orEmpty()
+    if (LocalLook.current == Look.Desktop) {
+        ListLine(onClick) {
+            Glyph(TrackletIcons.Cycle)
+            Text(cycle.title, Modifier.weight(1f), style = Tracklet.type.body, color = Tracklet.colors.text)
+            if (state.teams.size > 1) {
+                Text(team, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary, maxLines = 1)
+            }
+            listOf(
+                "${formatDay(cycle.startsOn, state.today)} → ${formatDay(cycle.endsOn, state.today)}" to 176.dp,
+                counts to 112.dp
+            ).forEach { (words, width) ->
+                Text(
+                    words,
+                    Modifier.width(width),
+                    style = Tracklet.type.caption,
+                    color = Tracklet.colors.textSecondary,
+                    maxLines = 1
+                )
+            }
+            Bar(cycle.percentDone() / 100f, Modifier.size(width = 80.dp, height = 6.dp))
+            Text(
+                "${cycle.percentDone()}%",
+                Modifier.width(36.dp),
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textSecondary
+            )
+        }
+        return
+    }
     Row(
         Modifier
             .fillMaxWidth()

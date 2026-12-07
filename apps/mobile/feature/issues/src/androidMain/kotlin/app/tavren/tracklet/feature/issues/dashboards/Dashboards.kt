@@ -15,12 +15,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.ListLine
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.ModalCard
@@ -51,9 +54,11 @@ import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.feature.issues.list.Breakdown
+import app.tavren.tracklet.feature.issues.list.ColumnChart
 import app.tavren.tracklet.feature.issues.list.Trend
 import app.tavren.tracklet.model.DashTile
 import app.tavren.tracklet.model.Dashboard
+import app.tavren.tracklet.model.Grouping
 import app.tavren.tracklet.model.TileKind
 import app.tavren.tracklet.model.TileScope
 import app.tavren.tracklet.presentation.message
@@ -123,27 +128,42 @@ private fun DashboardList(state: DashboardsState, actions: DashboardsActions) {
         else -> Refreshable(false, actions.refresh, Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize()) {
                 items(state.dashboards, key = { it.id }) { dashboard ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { actions.show(dashboard.id) }
-                            .padding(horizontal = Space.screen, vertical = Space.md)
-                            .semantics(mergeDescendants = true) {},
-                        horizontalArrangement = Arrangement.spacedBy(Space.md),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            dashboard.name,
-                            Modifier.weight(1f),
-                            style = Tracklet.type.body,
-                            color = Tracklet.colors.text,
-                            maxLines = 1
-                        )
-                        Text(
-                            if (dashboard.tiles.size == 1) "1 chart" else "${dashboard.tiles.size} charts",
-                            style = Tracklet.type.caption,
-                            color = Tracklet.colors.textSecondary
-                        )
+                    val charts = if (dashboard.tiles.size == 1) "1 chart" else "${dashboard.tiles.size} charts"
+                    if (LocalLook.current == Look.Desktop) {
+                        ListLine({ actions.show(dashboard.id) }) {
+                            Icon(TrackletIcons.Board, null, Modifier.size(16.dp), tint = Tracklet.colors.textSecondary)
+                            Text(
+                                dashboard.name,
+                                Modifier.weight(1f),
+                                style = Tracklet.type.body,
+                                color = Tracklet.colors.text,
+                                maxLines = 1
+                            )
+                            Text(charts, style = Tracklet.type.caption, color = Tracklet.colors.textSecondary)
+                        }
+                    } else {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { actions.show(dashboard.id) }
+                                .padding(horizontal = Space.screen, vertical = Space.md)
+                                .semantics(mergeDescendants = true) {},
+                            horizontalArrangement = Arrangement.spacedBy(Space.md),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                dashboard.name,
+                                Modifier.weight(1f),
+                                style = Tracklet.type.body,
+                                color = Tracklet.colors.text,
+                                maxLines = 1
+                            )
+                            Text(
+                                charts,
+                                style = Tracklet.type.caption,
+                                color = Tracklet.colors.textSecondary
+                            )
+                        }
                     }
                 }
             }
@@ -228,7 +248,28 @@ private fun TileCard(tile: DashTile, figures: TileFigures, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(Space.sm)
     ) {
         Text(tile.title(), style = Tracklet.type.secondary, color = Tracklet.colors.text)
-        Text(tile.scopeWords(), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+        if (LocalLook.current == Look.Desktop) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+                listOfNotNull(
+                    tile.scopeWords(),
+                    tile.measure.label,
+                    tile.slice?.let { "By ${it.name.lowercase()}" },
+                    tile.segment?.takeIf { it != Grouping.None }?.let { "Stacked by ${it.name.lowercase()}" }
+                ).forEach { words ->
+                    Text(
+                        words,
+                        Modifier
+                            .border(1.dp, Tracklet.colors.borderSubtle, RoundedCornerShape(Space.md))
+                            .padding(horizontal = Space.sm),
+                        style = Tracklet.type.caption,
+                        color = Tracklet.colors.textSecondary,
+                        maxLines = 1
+                    )
+                }
+            }
+        } else {
+            Text(tile.scopeWords(), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+        }
         when (figures) {
             TileFigures.Loading -> Text("Loading…", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
 
@@ -245,7 +286,11 @@ private fun TileCard(tile: DashTile, figures: TileFigures, modifier: Modifier) {
             )
 
             is TileFigures.Ready -> when (tile.kind) {
-                TileKind.Columns -> Breakdown(tile.measure, figures.insights)
+                TileKind.Columns -> if (LocalLook.current == Look.Desktop) {
+                    ColumnChart(tile.measure, figures.insights)
+                } else {
+                    Breakdown(tile.measure, figures.insights)
+                }
 
                 TileKind.Trend -> Trend(figures.insights)
 

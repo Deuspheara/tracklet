@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,7 +38,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.CapsuleChoice
+import app.tavren.tracklet.designsystem.ListBand
+import app.tavren.tracklet.designsystem.ListLine
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.MarkupEditor
@@ -57,6 +62,7 @@ import app.tavren.tracklet.designsystem.readingColumn
 import app.tavren.tracklet.model.Document
 import app.tavren.tracklet.model.DocumentVersion
 import app.tavren.tracklet.model.Person
+import app.tavren.tracklet.presentation.ago
 import app.tavren.tracklet.presentation.formatDay
 import app.tavren.tracklet.presentation.message
 import org.koin.compose.viewmodel.koinViewModel
@@ -132,10 +138,16 @@ private fun DocumentList(state: DocumentsState, actions: DocumentsActions) {
         }
 
         else -> Refreshable(false, actions.refresh, Modifier.fillMaxSize()) {
+            // A laptop groups them by where they live.
+            val table = LocalLook.current == Look.Desktop
+            val groups = if (table) listed.groupBy { state.place(it) } else mapOf("" to listed)
             LazyColumn(Modifier.fillMaxSize()) {
-                items(listed, key = {
-                    it.id
-                }) { document -> DocumentRow(state, document) { actions.show(document.id) } }
+                groups.forEach { (place, documents) ->
+                    if (table) item(key = "place-$place") { ListBand(place, documents.size) }
+                    items(documents, key = { it.id }) { document ->
+                        DocumentRow(state, document) { actions.show(document.id) }
+                    }
+                }
             }
         }
     }
@@ -143,6 +155,22 @@ private fun DocumentList(state: DocumentsState, actions: DocumentsActions) {
 
 @Composable
 private fun DocumentRow(state: DocumentsState, document: Document, onClick: () -> Unit) {
+    if (LocalLook.current == Look.Desktop) {
+        ListLine(onClick) {
+            Icon(TrackletIcons.File, null, Modifier.size(16.dp), tint = Tracklet.colors.textSecondary)
+            Text(
+                document.title.ifEmpty { "Untitled" },
+                Modifier.weight(1f),
+                style = Tracklet.type.body,
+                color = Tracklet.colors.text,
+                maxLines = 1
+            )
+            if (document.template) Text("Template", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+            Text(ago(document.createdAt), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+            state.people.firstOrNull { it.id == document.creatorId }?.let { Avatar(it, size = 20.dp) }
+        }
+        return
+    }
     Row(
         Modifier
             .fillMaxWidth()

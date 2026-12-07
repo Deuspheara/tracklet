@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -24,10 +26,18 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.Avatar
+import app.tavren.tracklet.designsystem.ListBand
+import app.tavren.tracklet.designsystem.ListHead
+import app.tavren.tracklet.designsystem.ListLine
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
+import app.tavren.tracklet.designsystem.Meter
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.Refreshable
 import app.tavren.tracklet.designsystem.Screen
@@ -43,6 +53,8 @@ import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.listTitleLines
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.presentation.formatDay
+import app.tavren.tracklet.presentation.label
 import app.tavren.tracklet.presentation.message
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -78,10 +90,16 @@ internal fun BrowseContent(
             )
         }
         bar()
+        val table = LocalLook.current == Look.Desktop
         Refreshable(state.refreshing, onRefresh, Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomClearance())) {
                 if (state.groups.isEmpty()) empty(state, onRefresh)
-                state.groups.forEach { group -> group(group, onOpen) }
+                if (table && state.section == BrowseSection.Projects && state.groups.isNotEmpty()) {
+                    item(key = "heads") {
+                        ListHead("Name", "Health" to 96.dp, "Lead" to 28.dp, "Target" to 96.dp, "Progress" to 128.dp)
+                    }
+                }
+                state.groups.forEach { group -> group(group, table, onOpen) }
                 state.failure?.takeIf { state.groups.isNotEmpty() }?.let { failure ->
                     item(key = "failure") {
                         Text(
@@ -117,17 +135,21 @@ private fun LazyListScope.empty(state: BrowseState, onRetry: () -> Unit) {
     }
 }
 
-private fun LazyListScope.group(group: BrowseGroup, onOpen: (Favorite) -> Unit) {
+private fun LazyListScope.group(group: BrowseGroup, table: Boolean, onOpen: (Favorite) -> Unit) {
     if (group.name.isNotEmpty()) {
         item(key = "group-${group.name}") {
-            Text(
-                group.name,
-                style = Tracklet.type.secondary,
-                color = Tracklet.colors.textTertiary,
-                modifier = Modifier
-                    .padding(start = Space.screen, top = Space.md, bottom = Space.sm)
-                    .semantics { heading() }
-            )
+            if (table) {
+                ListBand(group.name, group.rows.size)
+            } else {
+                Text(
+                    group.name,
+                    style = Tracklet.type.secondary,
+                    color = Tracklet.colors.textTertiary,
+                    modifier = Modifier
+                        .padding(start = Space.screen, top = Space.md, bottom = Space.sm)
+                        .semantics { heading() }
+                )
+            }
         }
     }
     items(group.rows, key = { "${it.target.kind}-${it.target.id}" }) { row ->
@@ -144,6 +166,10 @@ private fun FavoriteKind.glyph(): ImageVector = when (this) {
 
 @Composable
 private fun Line(row: BrowseRow, onClick: () -> Unit) {
+    if (LocalLook.current == Look.Desktop) {
+        Columns(row, onClick)
+        return
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -172,4 +198,47 @@ private fun Line(row: BrowseRow, onClick: () -> Unit) {
             Text(row.detail, style = Tracklet.type.secondary, color = Tracklet.colors.textTertiary, maxLines = 1)
         }
     }
+}
+
+/** A laptop's row: a project with its columns, anything else with its word at the end. */
+@Composable
+private fun Columns(row: BrowseRow, onClick: () -> Unit) {
+    ListLine(onClick) {
+        Icon(
+            row.target.kind.glyph(),
+            contentDescription = row.target.kind.name,
+            tint = if (row.color.isEmpty()) Tracklet.colors.textSecondary else colorOf(row.color),
+            modifier = Modifier.size(16.dp)
+        )
+        Text(
+            row.target.name,
+            Modifier.weight(1f),
+            style = Tracklet.type.body,
+            color = Tracklet.colors.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        val project = row.project
+        if (project == null) {
+            Text(row.detail, style = Tracklet.type.secondary, color = Tracklet.colors.textTertiary, maxLines = 1)
+            return@ListLine
+        }
+        Fact(project.health?.label() ?: "No update", 96.dp)
+        Box(Modifier.width(28.dp)) { row.lead?.let { Avatar(it, size = 20.dp) } }
+        Fact(project.targetOn?.let { formatDay(it) }.orEmpty(), 96.dp)
+        val share = if (project.issues == 0) 0f else project.done.toFloat() / project.issues
+        Meter(share, Modifier.width(80.dp).height(6.dp))
+        Fact("${(share * 100).toInt()}%", 36.dp)
+    }
+}
+
+@Composable
+private fun Fact(words: String, width: Dp) {
+    Text(
+        words,
+        Modifier.width(width),
+        style = Tracklet.type.caption,
+        color = Tracklet.colors.textSecondary,
+        maxLines = 1
+    )
 }

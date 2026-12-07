@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,9 +55,11 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -74,6 +77,7 @@ import app.tavren.tracklet.designsystem.ContextMenu
 import app.tavren.tracklet.designsystem.DesktopButton
 import app.tavren.tracklet.designsystem.DueDay
 import app.tavren.tracklet.designsystem.GlyphButton
+import app.tavren.tracklet.designsystem.LocalInputModality
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.MenuPart
@@ -449,6 +453,7 @@ private fun Card(row: IssueRowState, parts: BoardParts, carrying: Carrying?, col
                 frame = it.boundsInWindow()
                 carrying?.cards?.put(row.id, frame)
             }
+            .pointerHoverIcon(PointerIcon.Hand)
             .rowMarks(marks, interactions, CardShape)
             .rowPointer(parts.pointer(row.id))
             .then(
@@ -491,18 +496,30 @@ private fun Card(row: IssueRowState, parts: BoardParts, carrying: Carrying?, col
                     true
                 }
             }
-    ) { CardFace(row, parts.assignees, marks) }
+    ) {
+        val hovered by interactions.collectIsHoveredAsState()
+        val lit = hovered && LocalLook.current == Look.Desktop && !LocalInputModality.current.keyboard
+        CardFace(row, parts.assignees, marks, lit)
+    }
 }
 
 /** What a card says: who it is, what it says and where it stands. */
 @Composable
-private fun CardFace(row: IssueRowState, assignees: Boolean, marks: RowMarks) {
+private fun CardFace(row: IssueRowState, assignees: Boolean, marks: RowMarks, lit: Boolean = false) {
     Column(
         Modifier
             .fillMaxWidth()
             .clip(CardShape)
-            .background(Tracklet.colors.card, CardShape)
-            .border(1.dp, if (marks.cursor) Tracklet.colors.borderFocus else Tracklet.colors.borderSubtle, CardShape)
+            .background(if (lit) Tracklet.colors.rowHover else Tracklet.colors.card, CardShape)
+            .border(
+                1.dp,
+                when {
+                    marks.cursor -> Tracklet.colors.borderFocus
+                    lit -> Tracklet.colors.borderStrong
+                    else -> Tracklet.colors.borderSubtle
+                },
+                CardShape
+            )
             .heightIn(min = Space.touch)
             .padding(Space.md),
         verticalArrangement = Arrangement.spacedBy(Space.sm)
