@@ -1,6 +1,5 @@
 //! When "remind me" can be asked for.
 //! Owns: `reminder_choices`.
-//! Not allowed: rendering or mutation.
 
 const HOUR_MS: i64 = 3_600_000;
 

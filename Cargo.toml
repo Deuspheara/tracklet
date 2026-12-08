@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/model", "crates/protocol", "crates/bus", "crates/sync_server", "crates/sync_client", "crates/sim", "crates/server", "crates/store_sqlite", "crates/store_web", "crates/seed", "crates/bench", "crates/ui", "crates/desktop", "crates/mcp", "crates/ffi", "crates/telemetry", "crates/connectors", "crates/worker", "crates/server_bundle", "crates/tools"]
+members = ["crates/rules", "crates/model", "crates/protocol", "crates/bus", "crates/sync_server", "crates/sync_client", "crates/sim", "crates/server", "crates/store_sqlite", "crates/store_web", "crates/seed", "crates/bench", "crates/ui", "crates/desktop", "crates/mcp", "crates/ffi", "crates/telemetry", "crates/connectors", "crates/worker", "crates/server_bundle", "crates/tools"]
 
 [workspace.package]
 license = "AGPL-3.0-or-later"
@@ -34,6 +34,7 @@ tracing = "=0.1.44"
 web-time = "=1.1.0"
 sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "migrate", "macros"] }
 model = { path = "crates/model" }
+rules = { path = "crates/rules" }
 protocol = { path = "crates/protocol" }
 
 # Full debug info for every dependency and test binary once grew target/ past 200 GB and filled
