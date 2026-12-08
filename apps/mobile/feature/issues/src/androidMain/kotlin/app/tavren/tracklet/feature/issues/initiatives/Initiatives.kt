@@ -47,6 +47,7 @@ import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.CapsuleChoice
 import app.tavren.tracklet.designsystem.Chip
 import app.tavren.tracklet.designsystem.DesktopField
+import app.tavren.tracklet.designsystem.LaptopRefresh
 import app.tavren.tracklet.designsystem.ListBand
 import app.tavren.tracklet.designsystem.ListHead
 import app.tavren.tracklet.designsystem.ListLine
@@ -123,7 +124,7 @@ internal fun InitiativesContent(state: InitiativesState, actions: InitiativesAct
 
 @Composable
 private fun InitiativeList(state: InitiativesState, actions: InitiativesActions) {
-    ScreenHeader("Initiatives", TrackletIcons.Estimate)
+    ScreenHeader("Initiatives", TrackletIcons.Estimate) { LaptopRefresh(actions.refresh) }
     val failure = state.failure
     when {
         state.sections.isEmpty() && state.loading -> Notice("Loading initiatives…", loading = true)
