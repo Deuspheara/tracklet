@@ -125,7 +125,15 @@ final class Router {
     var spot: Spot { didSet { keep() } }
     /// The pages open over each place of the iPad: the lists first, then the details, by the shared
     /// rules (`layout/Panes.kt`). Only `open(_:from:)` adds to them, and it keeps that order.
-    private var pages: [Spot: [Page]] { didSet { keep() } }
+    private var pages: [Spot: [Page]] {
+        didSet {
+            forgetClosed(oldValue)
+            keep()
+        }
+    }
+    /// The view models of the iPad's issue pages, kept while the page is open: turning the iPad or
+    /// resizing its window makes the panes again, and what was being typed is in them.
+    @ObservationIgnored private var owners: [String: ScreenOwner] = [:]
     var composing = false
     var switching = false
     var configuring = false
@@ -159,6 +167,21 @@ final class Router {
             get: { self.paths[place] ?? [] },
             set: { self.paths[place] = $0 }
         )
+    }
+
+    /// The owner of the view models of the issue `name`'s page on the iPad.
+    func owner(ofIssue name: String) -> ScreenOwner {
+        if let held = owners[name] { return held }
+        let made = ScreenOwner()
+        owners[name] = made
+        return made
+    }
+
+    private func forgetClosed(_ before: [Spot: [Page]]) {
+        let open = Set(pages.values.joined())
+        for case .issue(let name) in before.values.joined() where !open.contains(.issue(name)) {
+            owners[name] = nil
+        }
     }
 
     /// Open a page over the tab in front.
