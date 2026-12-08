@@ -4,6 +4,7 @@ import app.tavren.tracklet.data.Announcements
 import app.tavren.tracklet.data.DashboardsRepository
 import app.tavren.tracklet.data.InsightsRepository
 import app.tavren.tracklet.feature.issues.FakeBrowse
+import app.tavren.tracklet.feature.issues.FakeDirectory
 import app.tavren.tracklet.model.DashTile
 import app.tavren.tracklet.model.Dashboard
 import app.tavren.tracklet.model.Failure
@@ -99,7 +100,7 @@ class DashboardsViewModelTest {
 
     private fun test(body: suspend TestScope.(DashboardsViewModel) -> Unit) = runTest(dispatcher) {
         browse.views.value = listOf(SavedView("v", "Bugs", "me", filter = "{}"))
-        val model = DashboardsViewModel(dashboards, insights, browse, Announcements())
+        val model = DashboardsViewModel(dashboards, insights, browse, Announcements(), FakeDirectory())
         model.state.launchIn(backgroundScope)
         body(model)
     }
@@ -113,7 +114,7 @@ class DashboardsViewModelTest {
     @Test
     fun aFailureIsShownWhenNothingCameYet() = runTest(dispatcher) {
         dashboards.failure = Failure.Unreachable
-        val model = DashboardsViewModel(dashboards, insights, browse, Announcements())
+        val model = DashboardsViewModel(dashboards, insights, browse, Announcements(), FakeDirectory())
         model.state.launchIn(backgroundScope)
         assertEquals(Failure.Unreachable, model.state.value.failure)
     }

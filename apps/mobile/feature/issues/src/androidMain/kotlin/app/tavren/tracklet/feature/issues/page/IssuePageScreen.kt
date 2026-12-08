@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -25,6 +27,9 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -34,13 +39,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.ActionMenu
 import app.tavren.tracklet.designsystem.CircleButton
+import app.tavren.tracklet.designsystem.DesktopButton
+import app.tavren.tracklet.designsystem.DesktopHeader
 import app.tavren.tracklet.designsystem.LinkPreviews
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.LocalPropertiesRail
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PageKeysEffect
+import app.tavren.tracklet.designsystem.ReadingWidth
 import app.tavren.tracklet.designsystem.Refreshable
 import app.tavren.tracklet.designsystem.RichText
 import app.tavren.tracklet.designsystem.Screen
@@ -116,17 +125,55 @@ internal fun IssuePageContent(state: IssuePageState, routes: IssuePageRoutes, ac
                 Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
             ) {
                 Refreshable(state.refreshing, actions::refresh, Modifier.weight(1f).fillMaxWidth()) {
-                    Body(state, page, routes, actions)
+                    Body(state, page, routes, actions) {
+                        if (page.issue.identifier.isNotEmpty() && !page.deleted) {
+                            CommentBar(state.doing, directory, actions)
+                        }
+                    }
                 }
-                if (page.issue.identifier.isNotEmpty() && !page.deleted) CommentBar(state.doing, directory, actions)
             }
         }
         PageOverlay(state, actions, routes.open)
     }
 }
 
+/** On a laptop, `content` as wide as the reading column and in its middle; elsewhere as it is. */
+@Composable
+private fun ReadingColumn(modifier: Modifier, content: @Composable (Modifier) -> Unit) {
+    if (LocalLook.current != Look.Desktop) return content(modifier)
+    Box(modifier, contentAlignment = Alignment.TopCenter) {
+        content(Modifier.widthIn(max = ReadingWidth).fillMaxSize())
+    }
+}
+
+/** A laptop's head: where the issue is, then its link, its star and the rest. */
+@Composable
+private fun Breadcrumb(state: IssuePageState, routes: IssuePageRoutes, actions: PageActions) {
+    val issue = state.page?.issue
+    val team = issue?.let { state.directory?.team(it.teamId)?.name }
+    val words = listOfNotNull(team, issue?.identifier?.ifEmpty { null }, issue?.title).joinToString("  ›  ")
+    val entries = menu(state.page, state.favorite, actions)
+    DesktopHeader(words, routes.back, glyph = null) {
+        entries.firstOrNull { it.label == "Copy link" }?.let {
+            DesktopButton(it.run, glyph = TrackletIcons.Link, name = it.label)
+            DesktopButton(
+                actions::toggleFavorite,
+                glyph = TrackletIcons.Star,
+                name = if (state.favorite) "Remove from favorites" else "Favorite",
+                chosen = state.favorite
+            )
+        }
+        var open by remember { mutableStateOf(false) }
+        Box {
+            DesktopButton({ open = true }, glyph = TrackletIcons.More, name = "More options")
+            ActionMenu(entries, open) { open = false }
+        }
+    }
+}
+
 @Composable
 private fun Header(state: IssuePageState, routes: IssuePageRoutes, actions: PageActions) {
+    if (LocalLook.current == Look.Desktop) return Breadcrumb(state, routes, actions)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.sm),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -175,23 +222,40 @@ private fun menu(page: IssueDetail?, favorite: Boolean, actions: PageActions): L
 }
 
 @Composable
-private fun Body(state: IssuePageState, page: IssueDetail, routes: IssuePageRoutes, actions: PageActions) {
+private fun Body(
+    state: IssuePageState,
+    page: IssueDetail,
+    routes: IssuePageRoutes,
+    actions: PageActions,
+    comment: @Composable () -> Unit
+) {
     val directory = state.directory ?: return
     val feed = feedOf(page)
     val properties = @Composable { Properties(page.issue, directory, state.looked.milestones, actions::open) }
     // On a window as wide as a desktop's, the properties stand in a rail beside the page.
     val rail = LocalPropertiesRail.current
     val column = @Composable { modifier: Modifier ->
-        LazyColumn(modifier, contentPadding = PaddingValues(bottom = Space.xl)) {
+        val top = if (LocalLook.current == Look.Desktop) Space.xxl else 0.dp
+        LazyColumn(modifier, contentPadding = PaddingValues(top = top, bottom = Space.xl)) {
             sections(state, page, directory, feed, routes, actions, properties.takeUnless { rail })
         }
     }
+    // The comment bar is under the column alone, so that the rail's edge runs to the foot.
+    val main = @Composable { modifier: Modifier ->
+        Column(modifier) {
+            ReadingColumn(Modifier.weight(1f).fillMaxWidth()) { column(it) }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val desktop = LocalLook.current == Look.Desktop
+                Box(if (desktop) Modifier.widthIn(max = ReadingWidth) else Modifier) { comment() }
+            }
+        }
+    }
     if (!rail) {
-        column(Modifier.fillMaxSize())
+        main(Modifier.fillMaxSize())
         return
     }
     Row(Modifier.fillMaxSize()) {
-        column(Modifier.weight(1f).fillMaxHeight())
+        main(Modifier.weight(1f).fillMaxHeight())
         VerticalDivider(color = Tracklet.colors.borderSubtle)
         Column(Modifier.width(LayoutTokens.RAIL_WIDTH.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
             Text(

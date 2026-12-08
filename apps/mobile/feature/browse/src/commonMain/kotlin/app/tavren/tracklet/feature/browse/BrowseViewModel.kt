@@ -8,6 +8,7 @@ import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.SavedView
@@ -29,7 +30,12 @@ data class BrowseRow(
     /** A word on it, at the end of its row. */
     val detail: String = "",
     /** `#rrggbb`, or empty. */
-    val color: String = ""
+    val color: String = "",
+    /** For a project, what a table's columns say of it, and who leads it. */
+    val project: ProjectInfo? = null,
+    val lead: Person? = null,
+    /** A view only its owner sees. */
+    val personal: Boolean = false
 )
 
 /** Rows under one heading; a list without headings is one group without a name. */
@@ -70,7 +76,9 @@ private fun Known.projectGroups(): List<BrowseGroup> = projectOrder.mapNotNull {
         BrowseRow(
             Favorite(FavoriteKind.Project, project.id, project.name),
             detail = if (project.issues > 0) "${project.done}/${project.issues}" else "",
-            color = project.color
+            color = project.color,
+            project = project,
+            lead = directory?.person(project.leadId)
         )
     }
     BrowseGroup(status.heading(), rows).takeIf { rows.isNotEmpty() }
@@ -82,7 +90,12 @@ private fun Known.viewRows(): List<BrowseRow> = views.orEmpty().map { view ->
         view.teamId != null -> directory?.team(view.teamId)?.key.orEmpty()
         else -> "Workspace"
     }
-    BrowseRow(Favorite(FavoriteKind.View, view.id, view.name), detail = whose)
+    BrowseRow(
+        Favorite(FavoriteKind.View, view.id, view.name),
+        detail = whose,
+        lead = directory?.person(view.ownerId),
+        personal = !view.shared
+    )
 }
 
 private fun Known.teamRows(): List<BrowseRow> = directory?.teams.orEmpty()

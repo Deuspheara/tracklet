@@ -1,9 +1,16 @@
 package app.tavren.tracklet.feature.browse
 
+import androidx.compose.runtime.CompositionLocalProvider
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.TrackletTheme
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.model.Health
+import app.tavren.tracklet.model.Person
+import app.tavren.tracklet.model.ProjectInfo
+import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.testing.LargeText
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
@@ -46,6 +53,21 @@ class BrowseScreenshotTest : ScreenshotSuite() {
 
     private fun capture(name: String, state: BrowseState, dark: Boolean = false) = screenshot("browse-$name") {
         TrackletTheme(dark = dark) { BrowseContent(state, {}, {}, {}) }
+    }
+
+    @Test
+    fun laptop() = screenshot("browse-projects-laptop", width = 1000, height = 420) {
+        val info = ProjectInfo(
+            "a", "Atlas", "", ProjectStatus.InProgress, "#4cb782", null, null, 20_820,
+            Health.OnTrack, issues = 12, done = 3
+        )
+        val lead = Person("u", "Ada Moreau", "#5f64d5", isAgent = false)
+        val rows = listOf(BrowseRow(Favorite(FavoriteKind.Project, "a", "Atlas"), "3/12", "#4cb782", info, lead))
+        TrackletTheme(dark = true) {
+            CompositionLocalProvider(LocalLook provides Look.Desktop) {
+                BrowseContent(listed.copy(groups = listOf(BrowseGroup("In Progress", rows))), {}, {}, {})
+            }
+        }
     }
 
     @Test

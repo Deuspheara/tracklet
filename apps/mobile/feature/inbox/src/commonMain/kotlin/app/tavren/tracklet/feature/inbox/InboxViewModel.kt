@@ -63,7 +63,9 @@ data class InboxState(
     val refreshing: Boolean = false,
     val failure: Failure? = null,
     /** The notification the keyboard is on, if it has been used. */
-    val cursor: String? = null
+    val cursor: String? = null,
+    /** The notification last opened, which a wide window marks beside its issue. */
+    val open: String? = null
 )
 
 /** What a key asked of the inbox that its screen does. */
@@ -85,6 +87,7 @@ sealed interface InboxKey {
 /** What is open or under way, which is not kept. */
 private data class Here(
     val cursor: String? = null,
+    val open: String? = null,
     val actingOn: String? = null,
     val filtering: Boolean = false,
     val refreshing: Boolean = false,
@@ -110,7 +113,8 @@ private fun present(kept: Inbox?, names: Directory?, view: InboxView, here: Here
         loading = kept == null && here.failure == null,
         refreshing = here.refreshing,
         failure = here.failure,
-        cursor = here.cursor?.takeIf { id -> rows.any { it.notice.id == id } }
+        cursor = here.cursor?.takeIf { id -> rows.any { it.notice.id == id } },
+        open = here.open
     )
 }
 
@@ -188,6 +192,7 @@ class InboxViewModel(
 
     /** The notification was opened, which reads it. */
     fun opened(row: NoticeRow) {
+        here.update { it.copy(open = row.notice.id) }
         if (!row.notice.read) change { inbox.setRead(row.notice.id, true) }
     }
 

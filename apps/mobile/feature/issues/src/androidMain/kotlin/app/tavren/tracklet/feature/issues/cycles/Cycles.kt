@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -40,7 +41,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.Chip
+import app.tavren.tracklet.designsystem.ListBand
+import app.tavren.tracklet.designsystem.ListLine
 import app.tavren.tracklet.designsystem.Loading
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
+import app.tavren.tracklet.designsystem.Meter
 import app.tavren.tracklet.designsystem.ModalCard
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PageHeader
@@ -53,6 +59,7 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.designsystem.readingColumn
 import app.tavren.tracklet.feature.issues.list.InsightsViewModel
 import app.tavren.tracklet.feature.issues.list.IssueListActions
 import app.tavren.tracklet.feature.issues.list.IssueListBody
@@ -138,7 +145,7 @@ internal fun CyclesContent(
 
 @Composable
 private fun CycleList(state: CyclesState, actions: CyclesActions) {
-    ScreenHeader("Cycles")
+    ScreenHeader("Cycles", TrackletIcons.Cycle)
     val failure = state.failure
     when {
         state.sections.isEmpty() && state.loading -> Notice("Loading cycles…", loading = true)
@@ -150,25 +157,30 @@ private fun CycleList(state: CyclesState, actions: CyclesActions) {
         state.sections.isEmpty() -> Notice("No cycles yet")
 
         else -> Refreshable(false, actions.refresh, Modifier.fillMaxSize()) {
+            val table = LocalLook.current == Look.Desktop
             LazyColumn(Modifier.fillMaxSize()) {
                 state.sections.forEach { section ->
                     item(key = "head-${section.phase}") {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.sm),
-                            horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                section.phase.title,
-                                Modifier.semantics { heading() },
-                                style = Tracklet.type.secondary,
-                                color = Tracklet.colors.textSecondary
-                            )
-                            Text(
-                                "${section.cycles.size}",
-                                style = Tracklet.type.caption,
-                                color = Tracklet.colors.textTertiary
-                            )
+                        if (table) {
+                            ListBand(section.phase.title, section.cycles.size)
+                        } else {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.sm),
+                                horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    section.phase.title,
+                                    Modifier.semantics { heading() },
+                                    style = Tracklet.type.secondary,
+                                    color = Tracklet.colors.textSecondary
+                                )
+                                Text(
+                                    "${section.cycles.size}",
+                                    style = Tracklet.type.caption,
+                                    color = Tracklet.colors.textTertiary
+                                )
+                            }
                         }
                     }
                     items(section.cycles, key = { it.id }) { cycle ->
@@ -189,6 +201,35 @@ private fun CycleRowView(state: CyclesState, cycle: CycleSummary, onClick: () ->
         CyclePhase.Upcoming -> if (cycle.progress.total == 0) "Empty" else "${cycle.progress.total} issues"
     }
     val team = state.teams[cycle.teamId].orEmpty()
+    if (LocalLook.current == Look.Desktop) {
+        ListLine(onClick) {
+            Glyph(TrackletIcons.Cycle)
+            Text(cycle.title, Modifier.weight(1f), style = Tracklet.type.body, color = Tracklet.colors.text)
+            if (state.teams.size > 1) {
+                Text(team, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary, maxLines = 1)
+            }
+            listOf(
+                "${formatDay(cycle.startsOn, state.today)} → ${formatDay(cycle.endsOn, state.today)}" to 176.dp,
+                counts to 112.dp
+            ).forEach { (words, width) ->
+                Text(
+                    words,
+                    Modifier.width(width),
+                    style = Tracklet.type.caption,
+                    color = Tracklet.colors.textSecondary,
+                    maxLines = 1
+                )
+            }
+            Meter(cycle.percentDone() / 100f, Modifier.size(width = 80.dp, height = 6.dp))
+            Text(
+                "${cycle.percentDone()}%",
+                Modifier.width(36.dp),
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textSecondary
+            )
+        }
+        return
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -252,7 +293,7 @@ private fun ColumnScope.CyclePage(
         ScreenActions(primary = ScreenAction("Add issues", { actions.adding(true) }, TrackletIcons.Plus), menu = menu)
     }
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = Space.screen),
+        Modifier.fillMaxWidth().readingColumn().padding(horizontal = Space.screen),
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
@@ -271,7 +312,7 @@ private fun ColumnScope.CyclePage(
         Stats(cycle, state.today)
         scope(cycle)
     }
-    Box(Modifier.weight(1f).fillMaxWidth().padding(top = Space.sm)) { issues() }
+    Box(Modifier.weight(1f).fillMaxWidth().readingColumn().padding(top = Space.sm)) { issues() }
 }
 
 @Composable
@@ -349,43 +390,63 @@ internal fun ScopeChart(cycle: CycleSummary, series: ScopeSeries?, today: Long, 
             }
         } else {
             val most = (series.scope.maxOrNull() ?: 1).coerceAtLeast(1)
-            Canvas(
-                Modifier
-                    .fillMaxWidth()
-                    .height(CHART_HEIGHT)
-                    .semantics { contentDescription = "Scope and finished issues of ${cycle.title}, day by day" }
-            ) {
-                val days = series.scope.size
-                val step = size.width / (days - 1).coerceAtLeast(1)
-                fun y(value: Int) = size.height - size.height * value / most
-                listOf(0f, 0.5f, 1f).forEach {
-                    drawLine(guide, Offset(0f, size.height * it), Offset(size.width, size.height * it), 1.dp.toPx())
-                }
-                // The scope steps up as issues join; the finished issues climb day by day.
-                val scope = Path()
-                series.scope.forEachIndexed { index, value ->
-                    val x = step * index
-                    if (index == 0) {
-                        scope.moveTo(x, y(value))
-                    } else {
-                        scope.lineTo(x, y(series.scope[index - 1]))
-                        scope.lineTo(x, y(value))
+            // A laptop's chart also has an axis, the pace that would finish on time, and today's name.
+            val desktop = LocalLook.current == Look.Desktop
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                if (desktop) {
+                    Column(Modifier.height(CHART_HEIGHT), verticalArrangement = Arrangement.SpaceBetween) {
+                        listOf(most, most / 2, 0).forEach {
+                            Text("$it", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+                        }
                     }
                 }
-                drawPath(scope, scopeColour, style = Stroke(2.dp.toPx()))
-                val done = Path()
-                series.completed.forEachIndexed { index, value ->
-                    if (index == 0) done.moveTo(0f, y(value)) else done.lineTo(step * index, y(value))
-                }
-                drawPath(done, doneColour, style = Stroke(2.dp.toPx()))
-                series.today?.let {
-                    drawLine(
-                        markColour,
-                        Offset(step * it, 0f),
-                        Offset(step * it, size.height),
-                        1.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))
-                    )
+                Canvas(
+                    Modifier
+                        .weight(1f)
+                        .height(CHART_HEIGHT)
+                        .semantics { contentDescription = "Scope and finished issues of ${cycle.title}, day by day" }
+                ) {
+                    val days = series.scope.size
+                    val step = size.width / (days - 1).coerceAtLeast(1)
+                    fun y(value: Int) = size.height - size.height * value / most
+                    listOf(0f, 0.5f, 1f).forEach {
+                        drawLine(guide, Offset(0f, size.height * it), Offset(size.width, size.height * it), 1.dp.toPx())
+                    }
+                    // The scope steps up as issues join; the finished issues climb day by day.
+                    val scope = Path()
+                    series.scope.forEachIndexed { index, value ->
+                        val x = step * index
+                        if (index == 0) {
+                            scope.moveTo(x, y(value))
+                        } else {
+                            scope.lineTo(x, y(series.scope[index - 1]))
+                            scope.lineTo(x, y(value))
+                        }
+                    }
+                    drawPath(scope, scopeColour, style = Stroke(2.dp.toPx()))
+                    val done = Path()
+                    series.completed.forEachIndexed { index, value ->
+                        if (index == 0) done.moveTo(0f, y(value)) else done.lineTo(step * index, y(value))
+                    }
+                    drawPath(done, doneColour, style = Stroke(2.dp.toPx()))
+                    if (desktop) {
+                        drawLine(
+                            markColour,
+                            Offset(0f, size.height),
+                            Offset(size.width, y(series.scope.lastOrNull() ?: 0)),
+                            1.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 6f))
+                        )
+                    }
+                    series.today?.let {
+                        drawLine(
+                            markColour,
+                            Offset(step * it, 0f),
+                            Offset(step * it, size.height),
+                            1.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))
+                        )
+                    }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -403,6 +464,16 @@ internal fun ScopeChart(cycle: CycleSummary, series: ScopeSeries?, today: Long, 
             Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
                 Key("Scope", scopeColour)
                 Key("Done", doneColour)
+                if (desktop) {
+                    Key("Ideal pace", markColour)
+                    if (series.today != null) {
+                        Text(
+                            "Today ${formatDay(today, today)}",
+                            style = Tracklet.type.caption,
+                            color = Tracklet.colors.textSecondary
+                        )
+                    }
+                }
                 if (unit != TrendUnit.Day) {
                     Text(
                         "by ${unit.name.lowercase()}",

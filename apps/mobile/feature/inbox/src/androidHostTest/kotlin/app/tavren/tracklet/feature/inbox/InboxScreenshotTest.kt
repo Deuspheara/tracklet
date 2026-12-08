@@ -123,4 +123,15 @@ class InboxScreenshotTest : ScreenshotSuite() {
     /** TRK-223: a laptop's inbox pane. */
     @Test
     fun laptopList() = tablet("inbox-desktop-list-dark", dark = true, look = Look.Desktop)
+
+    /** TRK-264: the notification whose issue is open beside the list. */
+    @Test
+    fun laptopOpenRow() = screenshot("inbox-desktop-open-dark", width = 400, height = 400) {
+        TrackletTheme(dark = true) {
+            CompositionLocalProvider(
+                LocalWallClock provides WallClock({ NOW }, { TimeZone.UTC }),
+                LocalLook provides Look.Desktop
+            ) { InboxContent(listed.copy(open = listed.rows.first().notice.id), InboxActions()) }
+        }
+    }
 }

@@ -67,7 +67,9 @@ fun ModalCard(
     scrimCloses: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val style = popoverStyle(LocalLook.current)
+    val look = LocalLook.current
+    // A laptop's dialog has Material's dialog corners, not a menu's.
+    val style = popoverStyle(look).let { if (look == Look.Desktop) it.copy(radius = 28.dp) else it }
     val close by rememberUpdatedState(onClose)
     val back = backShrinks(onBack = onClose)
     val anchor = remember { MenuAnchor() }

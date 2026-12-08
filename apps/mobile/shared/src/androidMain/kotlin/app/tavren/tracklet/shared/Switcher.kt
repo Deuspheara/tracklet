@@ -52,15 +52,15 @@ private val AppTab.icon: ImageVector
         AppTab.Views -> TrackletIcons.Views
         AppTab.Teams -> TrackletIcons.Teams
         AppTab.Cycles -> TrackletIcons.Cycle
-        AppTab.Initiatives -> TrackletIcons.Workspace
+        AppTab.Initiatives -> TrackletIcons.Estimate
         AppTab.Agent -> TrackletIcons.Agent
         AppTab.Triage -> TrackletIcons.Inbox
         AppTab.Archive -> TrackletIcons.Archive
         AppTab.Drafts -> TrackletIcons.Compose
-        AppTab.Import -> TrackletIcons.Archive
+        AppTab.Import -> TrackletIcons.Import
         AppTab.Dashboards -> TrackletIcons.Board
         AppTab.Timeline -> TrackletIcons.Calendar
-        AppTab.Documents -> TrackletIcons.Paperclip
+        AppTab.Documents -> TrackletIcons.File
         AppTab.Search -> TrackletIcons.Search
     }
 

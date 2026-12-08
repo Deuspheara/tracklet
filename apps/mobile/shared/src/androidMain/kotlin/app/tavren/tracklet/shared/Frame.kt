@@ -34,7 +34,10 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldLayout
@@ -53,6 +56,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -294,6 +299,7 @@ private fun RailItem(tab: AppTab, selected: Boolean, marked: Boolean, name: Stri
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun NewIssueButton(
     onClick: () -> Unit,
@@ -302,11 +308,24 @@ internal fun NewIssueButton(
     glyph: androidx.compose.ui.unit.Dp
 ) {
     val colors = Tracklet.colors
+    if (LocalLook.current == Look.Desktop) {
+        FilledTonalIconButton(
+            onClick = onClick,
+            shapes = IconButtonDefaults.shapes(),
+            modifier = modifier.pointerHoverIcon(PointerIcon.Hand).semantics { contentDescription = "New issue" },
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = colors.sidebarActive,
+                contentColor = colors.text
+            )
+        ) { Icon(TrackletIcons.Compose, contentDescription = null, modifier = Modifier.size(glyph)) }
+        return
+    }
     Box(
         modifier
             .clip(shape)
             .background(colors.sidebarActive)
             .border(1.dp, colors.borderPanel, shape)
+            .pointerHoverIcon(PointerIcon.Hand)
             .clickable(onClick = onClick)
             .semantics {
                 contentDescription = "New issue"

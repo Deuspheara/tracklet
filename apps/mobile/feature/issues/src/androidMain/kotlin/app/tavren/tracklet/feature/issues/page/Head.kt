@@ -33,7 +33,10 @@ import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.Chip
 import app.tavren.tracklet.designsystem.Dot
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.LocalPropertiesRail
 import app.tavren.tracklet.designsystem.LocalWallClock
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.PlainField
 import app.tavren.tracklet.designsystem.PriorityGlyph
 import app.tavren.tracklet.designsystem.Space
@@ -60,11 +63,14 @@ internal fun Head(page: IssueDetail, doing: Doing, onOpen: (String) -> Unit, act
         Modifier.fillMaxWidth().padding(horizontal = Space.screen),
         verticalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
-        Text(
-            page.issue.identifier.ifEmpty { "New issue · not sent" },
-            style = Tracklet.type.caption,
-            color = Tracklet.colors.textTertiary
-        )
+        // A laptop's breadcrumb has the identifier.
+        if (LocalLook.current != Look.Desktop || page.issue.identifier.isEmpty()) {
+            Text(
+                page.issue.identifier.ifEmpty { "New issue · not sent" },
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textTertiary
+            )
+        }
         Title(page.issue, doing.title, actions)
         page.parent?.let { parent ->
             Row(
@@ -87,7 +93,11 @@ internal fun Head(page: IssueDetail, doing: Doing, onOpen: (String) -> Unit, act
 
 @Composable
 private fun Title(issue: Issue, draft: String?, actions: PageActions) {
-    val style = Tracklet.type.largeTitle.copy(fontSize = Tracklet.type.title.fontSize * 1.1f)
+    val style = if (LocalLook.current == Look.Desktop) {
+        Tracklet.type.largeTitle
+    } else {
+        Tracklet.type.largeTitle.copy(fontSize = Tracklet.type.title.fontSize * 1.1f)
+    }
     if (draft == null) {
         Text(
             issue.title,
@@ -126,10 +136,13 @@ private fun Title(issue: Issue, draft: String?, actions: PageActions) {
 @Composable
 internal fun Properties(issue: Issue, directory: Directory, milestones: List<Milestone>, open: (Overlay) -> Unit) {
     fun pick(property: IssueProperty): () -> Unit = { open(Overlay.Property(property)) }
+    val rows = LocalLook.current == Look.Desktop && LocalPropertiesRail.current
+    // A chip each, wrapping; in a laptop's rail a line each.
     FlowRow(
         Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.sm),
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
-        verticalArrangement = Arrangement.spacedBy(Space.sm)
+        verticalArrangement = Arrangement.spacedBy(if (rows) 0.dp else Space.sm),
+        maxItemsInEachRow = if (rows) 1 else Int.MAX_VALUE
     ) {
         val state = directory.state(issue.stateId)
         Chip("Status: ${state?.name.orEmpty()}", pick(IssueProperty.Status), state?.name ?: "Status") {
@@ -152,14 +165,30 @@ internal fun Properties(issue: Issue, directory: Directory, milestones: List<Mil
         directory.person(issue.delegateId)?.let { agent ->
             Chip("Agent: ${agent.name}", pick(IssueProperty.Agent), agent.name) { Avatar(agent, size = 20.dp) }
         }
+        val estimate: @Composable () -> Unit = {
+            issue.estimate?.let { points ->
+                val words = estimateLabel(points, directory.team(issue.teamId)?.estimateScale ?: 0)
+                Chip("Estimate: $words", pick(IssueProperty.Estimate), words) { Mark(TrackletIcons.Estimate) }
+            }
+        }
+        // A laptop's rail has the estimate with the first properties, then a heading for each other.
+        if (rows) estimate()
         val labels = issue.labelIds.mapNotNull(directory::label)
         if (labels.isNotEmpty()) {
+            if (rows) RailHeading("Labels")
             val words = labels.singleOrNull()?.name ?: "${labels.size} labels"
             Chip("Labels: ${labels.joinToString { it.name }}", pick(IssueProperty.Labels), words) {
                 Dot(labels.first().color)
             }
         }
+        if (rows) {
+            directory.cycle(issue.cycleId)?.let { cycle ->
+                RailHeading("Cycle")
+                Chip("Cycle: ${cycle.title}", pick(IssueProperty.Cycle), cycle.title) { Mark(TrackletIcons.Cycle) }
+            }
+        }
         directory.project(issue.projectId)?.let { project ->
+            if (rows) RailHeading("Project")
             Chip("Project: ${project.name}", pick(IssueProperty.Project), project.name) {
                 Mark(TrackletIcons.Projects, project.color)
             }
@@ -169,14 +198,14 @@ internal fun Properties(issue: Issue, directory: Directory, milestones: List<Mil
                 Mark(TrackletIcons.Estimate)
             }
         }
-        directory.cycle(issue.cycleId)?.let { cycle ->
-            Chip("Cycle: ${cycle.title}", pick(IssueProperty.Cycle), cycle.title) { Mark(TrackletIcons.Cycle) }
-        }
-        issue.estimate?.let { points ->
-            val words = estimateLabel(points, directory.team(issue.teamId)?.estimateScale ?: 0)
-            Chip("Estimate: $words", pick(IssueProperty.Estimate), words) { Mark(TrackletIcons.Estimate) }
+        if (!rows) {
+            directory.cycle(issue.cycleId)?.let { cycle ->
+                Chip("Cycle: ${cycle.title}", pick(IssueProperty.Cycle), cycle.title) { Mark(TrackletIcons.Cycle) }
+            }
+            estimate()
         }
         issue.dueOn?.let { day ->
+            if (rows) RailHeading("Due date")
             val words = formatDay(day, LocalWallClock.current.today())
             Chip("Due date: $words", pick(IssueProperty.Due), words) { Mark(TrackletIcons.Calendar) }
         }
@@ -184,6 +213,17 @@ internal fun Properties(issue: Issue, directory: Directory, milestones: List<Mil
             Chip("Add property", { open(Overlay.AddProperty) }) { Mark(TrackletIcons.Plus) }
         }
     }
+}
+
+/** What the properties under it are, in a laptop's rail. */
+@Composable
+private fun RailHeading(words: String) {
+    Text(
+        words,
+        style = Tracklet.type.caption,
+        color = Tracklet.colors.textTertiary,
+        modifier = Modifier.fillMaxWidth().padding(start = Space.sm, top = Space.md).semantics { heading() }
+    )
 }
 
 @Composable

@@ -117,21 +117,23 @@ data class PopoverStyle(
 /**
  * The validated prototype's popover (TRK-241). A tablet's is a Material 3 menu: 16 corners on the
  * high surface, 12 corner rows, the chosen one lit in the secondary container. A laptop's is the
- * desktop's: 8 corners on the popover with a strong border, 6 corner rows, the hover fill. Rows
- * are 44 high in both: the repo's touch size, which a laptop's screen may need.
+ * same, narrower and with 36 high rows for its pointer. A tablet's rows are 44 high: the repo's
+ * touch size.
  */
 @Composable
 fun popoverStyle(look: Look): PopoverStyle {
     val colors = Tracklet.colors
-    return if (look == Look.Material) {
+    // A laptop's menus are Material's too, closer set.
+    val desktop = look == Look.Desktop
+    return if (look == Look.Material || desktop) {
         val tones = materialTones()
         PopoverStyle(
-            width = 320.dp,
+            width = if (desktop) 288.dp else 320.dp,
             radius = 16.dp,
             surface = tones.surfaceHigh,
             border = null,
             divider = tones.outline,
-            rowHeight = 44.dp,
+            rowHeight = if (desktop) 36.dp else 44.dp,
             rowRadius = 12.dp,
             selected = tones.secondary,
             onSelected = tones.onSecondary,

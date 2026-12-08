@@ -22,13 +22,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
 
 /** The height of a bar the platform shell floats over screens; zero where the system insets it. */
 val LocalFloatingBarHeight = compositionLocalOf { 0.dp }
@@ -70,7 +73,8 @@ fun Screen(modifier: Modifier = Modifier, underStatusBar: Boolean = true, conten
 
 /** The head of a top screen: its title on the left, its actions on the right. */
 @Composable
-fun ScreenHeader(title: String, actions: @Composable () -> Unit = {}) {
+fun ScreenHeader(title: String, glyph: ImageVector? = null, actions: @Composable () -> Unit = {}) {
+    if (LocalLook.current == Look.Desktop) return DesktopHeader(title, null, glyph, actions = actions)
     Row(
         Modifier
             .fillMaxWidth()
@@ -132,5 +136,29 @@ fun Notice(
             )
         }
         action()
+    }
+}
+
+/** A laptop's: one bar with the way back, the page's glyph and name, and its actions. */
+@Composable
+fun DesktopHeader(
+    title: String,
+    onBack: (() -> Unit)?,
+    glyph: ImageVector?,
+    tint: Color = Tracklet.colors.textSecondary,
+    actions: @Composable () -> Unit
+) {
+    DesktopBar {
+        if (onBack != null) DesktopButton(onBack, glyph = TrackletIcons.Back, name = "Back")
+        if (glyph != null) Icon(glyph, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+        Text(
+            title,
+            style = Tracklet.type.bodyStrong,
+            color = Tracklet.colors.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).semantics { heading() }
+        )
+        actions()
     }
 }
