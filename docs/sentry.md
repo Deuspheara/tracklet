@@ -211,7 +211,23 @@ showing it; an empty answer keeps what is stored. The connector's `SENTRY_URL` a
 
 ## Checklist for the organisation's owner
 
-None of this is done by code. In Sentry, organisation `pixelvortex`:
+None of this is done by code. Where it stood on 2026-12-08:
+
+| Step | State |
+|---|---|
+| 1. Projects | done for the five below (each has taken a DSN or a release) |
+| 2. Inbound filters | `tracklet-server` and `tracklet-web` done (2026-12-06); `tracklet-desktop`, `tracklet-ios`, `tracklet-android` and `tracklet-e2e` not confirmed |
+| 3. Allowed domains | done (2026-12-06) |
+| 4. Security and privacy | organisation switches and the `tracklet-desktop` rule done (2026-12-06); Store Native Crash Reports not confirmed |
+| 5. Spike protection | not confirmed |
+| 6. Quota emails | not confirmed |
+| 7. Token and app DSNs | done: v0.2.0-beta.4 recorded its Mac and Android releases and sent their debug information |
+| 8. Server DSNs | the browser app's is set in production; the server's own is not confirmed |
+
+The release workflow has not built the iOS app with reporting yet (its job runs only when the
+repository variable `RELEASE_IOS` is `true`), so no iOS release or dSYM has reached Sentry.
+
+In Sentry, organisation `pixelvortex`:
 
 1. **Projects**: create `tracklet-server` (Rust), `tracklet-web` (React), `tracklet-desktop`
    (Rust), `tracklet-ios` (Apple iOS) and `tracklet-android` (Android). Default alert rules are
@@ -221,6 +237,9 @@ None of this is done by code. In Sentry, organisation `pixelvortex`:
    - errors from legacy browsers (all of them);
    - errors from localhost;
    - web crawlers (`tracklet-web`; harmless elsewhere).
+
+   The same in `tracklet-e2e`, the project used to try the connector: its events count against
+   the same quota.
 3. **Allowed domains** of `tracklet-web` (Project Settings, General, Client Security): set to
    `tracklet.tavren.app`, replacing `*`.
 4. **Security and privacy** (Organization Settings, Security & Privacy): turn on
