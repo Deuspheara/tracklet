@@ -12,7 +12,8 @@ struct IssuePageScreen: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        let model = owner.models.issuePage(name: name)
+        // The iPad's outlive the screen (`Router.owner(ofIssue:)`).
+        let model = (router.wide ? router.owner(ofIssue: name) : owner).models.issuePage(name: name)
         Observed(model.state) { state in
             content(state, model)
                 .toolbar { toolbar(state, model) }
