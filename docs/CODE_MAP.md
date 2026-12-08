@@ -1026,7 +1026,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Shell/Switcher.swift` (81) - A place the switcher's menu leads to.
 - `iosApp/Tracklet/Shell/WideShell.swift` (431) - The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
 - `iosApp/UITests/AccessibilityAudit.swift` (215) - Apple's accessibility audit over the screens people use, at the usual text size and at the
-- `iosApp/UITests/KeyboardAndPointer.swift` (199) - The iPad with a keyboard and a pointer (TRK-221): the registry's keys on a list and an issue,
+- `iosApp/UITests/KeyboardAndPointer.swift` (196) - The iPad with a keyboard and a pointer (TRK-221): the registry's keys on a list and an issue,
 - `iosApp/UITests/LargeScreens.swift` (164) - Pictures of the shell on the device it runs on (TRK-220): the iPad's sidebar, its list and
 - `iosApp/UITests/Measurements.swift` (66) - Start time, and paging through a long list. Run against an optimised build
 - `iosApp/UITests/Resizing.swift` (85) - A comment being typed stays when the iPad is turned (TRK-223): on a small iPad, portrait is one
