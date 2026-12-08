@@ -1,11 +1,13 @@
 /// The iPad with a keyboard and a pointer (TRK-221): the registry's keys on a list and an issue,
-/// `g i`, the shortcuts sheet from `?` and from the menu bar's ⌘/, picking rows with the keyboard
-/// and with Shift and Command clicks, the shared menu on a right click, and a row under the pointer.
+/// `g i`, the shortcuts sheet from `?`, picking rows with the keyboard and with Shift and Command
+/// clicks, the shared menu on a right click, and a row under the pointer.
 /// On a phone, the same screens are only pictured, to show that they did not change. Driven like
 /// `StoreShots`, against a development server with the data of `apps/mobile/store/seed_store.py`;
 /// `SHOTS_DIR` says where the pictures go, and without it the test is skipped. Escape is not
 /// pressed: the simulator does not hand a typed Escape to the app (no key command, SwiftUI or UIKit,
 /// sees it), so what it does is checked by the shared tests (`pick(PickKey.Clear)`, `CloseIssue`).
+/// ⌘/ is not pressed either: the iOS 26.5 simulator stops handing it to the app (it reaches a fresh
+/// app once at most, whichever menu entry holds it, while ⌘, ⌘J and ⌘K keep working).
 
 import XCTest
 
@@ -99,18 +101,13 @@ final class KeyboardAndPointer: XCTestCase {
         app.navigationBars["Priority"].buttons["Close"].tap()
         settle()
 
-        // The shortcuts: `?`, and ⌘/ from the menu bar.
+        // The shortcuts sheet.
         XCTAssertTrue(row("BTQ-1").waitForExistence(timeout: 10))
         key("?", .shift)
         XCTAssertTrue(app.navigationBars["Keyboard shortcuts"].waitForExistence(timeout: 5), "? opens the sheet")
         try shot("9-shortcuts")
         app.navigationBars["Keyboard shortcuts"].buttons["Close"].tap()
         settle()
-        key("/", .command)
-        XCTAssertTrue(app.navigationBars["Keyboard shortcuts"].waitForExistence(timeout: 5), "⌘/ opens the sheet")
-        app.navigationBars["Keyboard shortcuts"].buttons["Close"].tap()
-        settle()
-
         // A sequence.
         key("g")
         key("i")
