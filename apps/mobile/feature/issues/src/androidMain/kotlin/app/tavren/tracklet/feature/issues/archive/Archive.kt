@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.CapsuleChoice
 import app.tavren.tracklet.designsystem.DesktopButton
 import app.tavren.tracklet.designsystem.HoverRow
+import app.tavren.tracklet.designsystem.LaptopRefresh
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Notice
@@ -63,6 +64,7 @@ internal fun ArchiveContent(state: ArchiveState, actions: ArchiveActions, now: L
                 if (state.teams.size > 1) {
                     CapsuleChoice(state.teams.map { it.id to it.name }, state.team.orEmpty(), actions.choose)
                 }
+                LaptopRefresh(actions.refresh)
             }
             val failure = state.failure
             val archive = state.archive

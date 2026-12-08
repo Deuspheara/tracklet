@@ -791,7 +791,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · Keys.kt` (269) - A hardware keyboard's keys as the shared commands (`presentation.commands`): Control stands for
 - `core:designsystem · androidMain · LinkPreviews.kt` (170) - Compact cards under a text for its links to Figma, Loom, YouTube, Vimeo or Miro, as the web app
 - `core:designsystem · androidMain · ListKit.kt` (94) - A laptop's tables: a head naming the columns, bands over groups and one-line rows.
-- `core:designsystem · androidMain · Loading.kt` (77) - Something is on its way: Material's expressive indicator, whose shape turns into others. A
+- `core:designsystem · androidMain · Loading.kt` (116) - Something is on its way: Material's expressive indicator, whose shape turns into others. A
 - `core:designsystem · androidMain · Look.kt` (55) - Whose look the controls round the pages take.
 - `core:designsystem · androidMain · MarkupEditing.kt` (22) - What the editor does to the words being typed, in a Compose field.
 - `core:designsystem · androidMain · MarkupEditor.kt` (120) - How many people are formatKinds for a name being typed.
@@ -920,13 +920,13 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:inbox · commonMain · InboxViewModel.kt` (239) - One notification, with who it came from.
 - `feature:issues · androidMain · Agent.kt` (273) - The Agent on a wide window: the chats on the left, the conversation beside them.
 - `feature:issues · androidMain · AgentSteps.kt` (189) - The steps the agent took: a line each, with what it found, what it waits to do, and undo.
-- `feature:issues · androidMain · Archive.kt` (150) - What a team deleted or archived, on a wide window, with a way to bring an issue back.
+- `feature:issues · androidMain · Archive.kt` (152) - What a team deleted or archived, on a wide window, with a way to bring an issue back.
 - `feature:issues · androidMain · Import.kt` (226) - Importing issues from a CSV file on a wide window: the file, its columns, the dry run, the report.
-- `feature:issues · androidMain · Cycles.kt` (527) - Cycles on a wide window: the list of them, and a page with the scope chart, stats and issues.
-- `feature:issues · androidMain · Dashboards.kt` (376) - Dashboards on a wide window: the list of them, and a page of charts for each.
+- `feature:issues · androidMain · Cycles.kt` (528) - Cycles on a wide window: the list of them, and a page with the scope chart, stats and issues.
+- `feature:issues · androidMain · Dashboards.kt` (382) - Dashboards on a wide window: the list of them, and a page of charts for each.
 - `feature:issues · androidMain · DescriptionEditor.kt` (144) - The editor of an issue's description, over its page.
-- `feature:issues · androidMain · Documents.kt` (518) - Documents on a wide window: the list of them, and a page to read and to write.
-- `feature:issues · androidMain · Initiatives.kt` (547) - Initiatives on a wide window: the list by status, and a page with projects, sub-initiatives and updates.
+- `feature:issues · androidMain · Documents.kt` (522) - Documents on a wide window: the list of them, and a page to read and to write.
+- `feature:issues · androidMain · Initiatives.kt` (548) - Initiatives on a wide window: the list by status, and a page with projects, sub-initiatives and updates.
 - `feature:issues · androidMain · Board.kt` (620) - A wide window's way of seeing a list: its headings as the columns of a board, the cards in them.
 - `feature:issues · androidMain · BulkBar.kt` (72) - The bar over a list while issues are selected, as the desktop's floating bulk bar
 - `feature:issues · androidMain · GroupDrag.kt` (104) - Dragging a row of a list onto a group, with a mouse, on a wide window.
@@ -949,7 +949,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · ProjectParts.kt` (214) - A project's overview and what was written about it.
 - `feature:issues · androidMain · ProjectScreen.kt` (129) - What the project's page can ask for.
 - `feature:issues · androidMain · Timeline.kt` (482) - The projects timeline on a wide window: bars on a calendar, and a rail with the chosen project.
-- `feature:issues · androidMain · Triage.kt` (192) - The issues waiting in a team's triage queue, on a wide window: accept, decline or put off each.
+- `feature:issues · androidMain · Triage.kt` (194) - The issues waiting in a team's triage queue, on a wide window: accept, decline or put off each.
 - `feature:issues · commonMain · IssuesModule.kt` (41)
 - `feature:issues · commonMain · AgentViewModel.kt` (158) - Why the agent cannot be asked, in the server's words; null when it can.
 - `feature:issues · commonMain · ArchiveViewModel.kt` (97) - Nothing has arrived yet.

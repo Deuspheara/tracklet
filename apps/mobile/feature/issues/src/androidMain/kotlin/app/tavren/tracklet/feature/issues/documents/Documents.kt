@@ -59,6 +59,7 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.designsystem.laptopRefresh
 import app.tavren.tracklet.designsystem.readingColumn
 import app.tavren.tracklet.model.Document
 import app.tavren.tracklet.model.DocumentVersion
@@ -117,7 +118,10 @@ internal fun DocumentsContent(state: DocumentsState, actions: DocumentsActions) 
 @Composable
 private fun DocumentList(state: DocumentsState, actions: DocumentsActions) {
     ScreenHeader("Documents", TrackletIcons.File) {
-        ScreenActions(primary = ScreenAction("New document", actions.create, TrackletIcons.Plus))
+        ScreenActions(
+            primary = ScreenAction("New document", actions.create, TrackletIcons.Plus),
+            menu = laptopRefresh(actions.refresh)
+        )
     }
     val choices = listOf<Pair<String?, String>>(null to "All") + state.teams.map { (id, name) -> id to name }
     if (LocalLook.current == Look.Desktop) {

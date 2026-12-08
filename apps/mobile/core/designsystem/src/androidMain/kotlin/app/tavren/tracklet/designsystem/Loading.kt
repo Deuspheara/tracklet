@@ -4,10 +4,13 @@
  */
 package app.tavren.tracklet.designsystem
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -22,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
 
 /** The indicator on its own, small enough for a button or a field. `name` is read aloud. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -54,7 +58,11 @@ fun ScreenLoading(name: String = "Loading", modifier: Modifier = Modifier) {
     }
 }
 
-/** What is pulled to be asked for again, with the same indicator coming down. */
+/**
+ * What is pulled to be asked for again, with the same indicator coming down. A laptop scrolls with
+ * a wheel or a trackpad, so nothing there is pulled: its pages ask again from their header
+ * ([LaptopRefresh] or the menu), and a thin bar says that it is under way.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun Refreshable(
@@ -63,6 +71,13 @@ fun Refreshable(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
+    if (LocalLook.current == Look.Desktop) {
+        Box(modifier) {
+            content()
+            if (refreshing) RefreshBar(Modifier.align(Alignment.TopCenter))
+        }
+        return
+    }
     val state = rememberPullToRefreshState()
     PullToRefreshBox(
         isRefreshing = refreshing,
@@ -74,4 +89,28 @@ fun Refreshable(
         },
         content = content
     )
+}
+
+@Composable
+private fun RefreshBar(modifier: Modifier) {
+    val bar = modifier.fillMaxWidth().semantics { contentDescription = "Refreshing" }
+    if (LocalInspectionMode.current) {
+        LinearProgressIndicator({ 0f }, bar, color = Tracklet.colors.accent)
+    } else {
+        LinearProgressIndicator(bar, color = Tracklet.colors.accent)
+    }
+}
+
+/** A page's own way to ask again where nothing is pulled, as its menu entry; none elsewhere. */
+@Composable
+fun laptopRefresh(onRefresh: () -> Unit): List<ScreenAction> = if (LocalLook.current == Look.Desktop) {
+    listOf(ScreenAction("Refresh", onRefresh, TrackletIcons.Cycle))
+} else {
+    emptyList()
+}
+
+/** The same as a header's button, for a head with no other action. */
+@Composable
+fun LaptopRefresh(onRefresh: () -> Unit) {
+    laptopRefresh(onRefresh).firstOrNull()?.let { ScreenActions(primary = it) }
 }
