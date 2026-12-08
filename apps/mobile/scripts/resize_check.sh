@@ -8,6 +8,8 @@
 # (./gradlew :androidApp:assembleDebug):
 #   build-slot apps/mobile/scripts/resize_check.sh [avd] [output dir]
 # With MODE=keys it checks the keyboard instead (Ctrl+K, g i, j/k, Tab, Esc); the pictures show each step.
+# With MODE=mouse it checks a mouse (hover and right click on a row), with a virtual USB mouse.
+# With MODE=split it checks that the issue and the typed words stay through split screen.
 # AVD defaults to Store_Tablet_API36 (medium_tablet, 1280 x 800 dp). The emulator and the dev
 # server are stopped, and the database dropped, when it ends, however it ends.
 export PATH=/opt/homebrew/bin:$PATH ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk}
@@ -164,11 +166,39 @@ if [ "${MODE:-}" = keys ]; then
     echo "failures: $fails"
     exit $fails
 fi
+# Mouse: a row answers the pointer, and a right click opens its menu.
+if [ "${MODE:-}" = mouse ]; then
+    sleep 3
+    at=$(wait_for "~BTQ-2" 30) || exit 1
+    # shellcheck disable=SC2086
+    python3 -I "$tree/apps/mobile/scripts/mouse_check.py" "$ADB" "$serial" $at "$out" || fails=1
+    sleep 2
+    if [ -n "$(find_node "Assign to me")" ]; then echo "PASS right click opens the row's menu"; else echo "FAIL right click opens the row's menu"; fails=$((fails + 1)); fi
+    echo "failures: $fails"
+    exit $fails
+fi
 tap "~BTQ-1"
 wait_for "Activity" 60 >/dev/null
 type_into "Comment" "brouillon"
 adb shell input keyevent KEYCODE_BACK >/dev/null; sleep 1
 holds 1-start
+
+# Split screen, entered with the system's keys (Meta+Ctrl+arrow) and left with Meta+Ctrl+Up.
+if [ "${MODE:-}" = split ]; then
+    in_split() { adb shell dumpsys activity activities | grep -q "mWindowingMode=multi-window"; }
+    adb shell input keycombination KEYCODE_META_LEFT KEYCODE_CTRL_LEFT KEYCODE_DPAD_RIGHT; sleep 3
+    tap "Photos" 20 # the system asks for the other half's app; Photos stays in the dock
+    sleep 3
+    if in_split; then echo "PASS split screen entered"; else echo "FAIL split screen entered"; fails=$((fails + 1)); fi
+    holds 2-split
+    adb shell input keycombination KEYCODE_META_LEFT KEYCODE_CTRL_LEFT KEYCODE_DPAD_UP; sleep 3
+    # The whole width again: the sidebar shows the workspace's name, which half a screen does not.
+    # (The system still lists the other app's task as multi-window, so it cannot be asked.)
+    if [ -n "$(find_node "Atelier Lune")" ]; then echo "PASS split screen left"; else echo "FAIL split screen left"; fails=$((fails + 1)); fi
+    holds 3-full-again
+    echo "failures: $fails"
+    exit $fails
+fi
 
 native=$(adb shell wm size | tail -1 | tr -d '\r' | sed 's/.*: //')
 w=${native%x*}; h=${native#*x}
