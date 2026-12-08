@@ -1,8 +1,9 @@
 # Sentry: our own error reports
 
 Tracklet reports its own errors to the Sentry organisation `pixelvortex` (EU region). This page
-is about that. Connecting a workspace to Sentry, the connector, is in `deploy/README.md`
-("Sentry") and ADR 0032.
+is about that. Connecting a workspace to Sentry, the connector, is in
+[`sentry-connector.md`](sentry-connector.md); its server setup is in `deploy/README.md` ("Sentry")
+and ADR 0032.
 
 Nothing here turns reporting on by itself. A surface sends nothing without its DSN: the server
 and the browser app only on a server whose `.env` names one; the Mac and phone apps only when
