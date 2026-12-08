@@ -201,12 +201,7 @@ impl Tracklet {
         )
         .close_key('h')
         .child(Self::menu_title("Snooze until…", "H", cx));
-        let options = [
-            ("Later today", now + 3 * HOUR),
-            ("Tomorrow", now + 24 * HOUR),
-            ("This weekend", now + 4 * 24 * HOUR),
-            ("Next week", now + 7 * 24 * HOUR),
-        ];
+        let options = rules::inbox_snooze_choices(now);
         for (i, (label, until)) in options.into_iter().enumerate() {
             let clock = Self::menu_icon("clock", cx);
             let row = self.menu_row(("snz", i), Some(clock), label, None, cx);

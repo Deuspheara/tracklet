@@ -19,7 +19,7 @@ pub enum PickerKind {
     Cycle,
     /// Milestone of the issue's project.
     Milestone,
-    /// Due date: month grid plus type-to-parse (see `screens/pickers/date_parse.rs`).
+    /// Due date: month grid plus type-to-parse (see `rules::date`).
     Due,
     /// Estimate points of the team's scale.
     Estimate,
