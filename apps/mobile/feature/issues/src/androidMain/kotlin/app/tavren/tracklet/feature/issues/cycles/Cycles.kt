@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.Chip
+import app.tavren.tracklet.designsystem.LaptopRefresh
 import app.tavren.tracklet.designsystem.ListBand
 import app.tavren.tracklet.designsystem.ListLine
 import app.tavren.tracklet.designsystem.Loading
@@ -145,7 +146,7 @@ internal fun CyclesContent(
 
 @Composable
 private fun CycleList(state: CyclesState, actions: CyclesActions) {
-    ScreenHeader("Cycles", TrackletIcons.Cycle)
+    ScreenHeader("Cycles", TrackletIcons.Cycle) { LaptopRefresh(actions.refresh) }
     val failure = state.failure
     when {
         state.sections.isEmpty() && state.loading -> Notice("Loading cycles…", loading = true)

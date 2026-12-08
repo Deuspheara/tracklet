@@ -56,6 +56,7 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.designsystem.laptopRefresh
 import app.tavren.tracklet.feature.issues.list.Breakdown
 import app.tavren.tracklet.feature.issues.list.ColumnChart
 import app.tavren.tracklet.feature.issues.list.Trend
@@ -115,7 +116,12 @@ internal fun DashboardsContent(state: DashboardsState, actions: DashboardsAction
 @Composable
 private fun DashboardList(state: DashboardsState, actions: DashboardsActions) {
     ScreenHeader("Dashboards", TrackletIcons.Board) {
-        ScreenActions(primary = ScreenAction("New dashboard", { actions.naming(Naming.New) }, TrackletIcons.Plus))
+        ScreenActions(
+            primary = ScreenAction("New dashboard", {
+                actions.naming(Naming.New)
+            }, TrackletIcons.Plus),
+            menu = laptopRefresh(actions.refresh)
+        )
     }
     val failure = state.failure
     when {
