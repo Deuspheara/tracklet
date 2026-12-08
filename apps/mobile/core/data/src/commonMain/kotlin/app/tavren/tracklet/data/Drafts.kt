@@ -8,9 +8,10 @@ import kotlinx.serialization.json.Json
 
 /** Words being written, kept on the phone until they are sent, each under a name. */
 interface Drafts {
+    /** The draft of that name; none while signed out. */
     suspend fun <T> read(name: String, shape: KSerializer<T>): T?
 
-    /** Keep `draft`, or with null forget the one of that name. */
+    /** Keep `draft`, or with null forget the one of that name. Signed out, there is nowhere to keep it. */
     suspend fun <T> keep(name: String, shape: KSerializer<T>, draft: T?)
 
     /** What a file that is part of a draft holds. */
@@ -33,7 +34,8 @@ class DefaultDrafts(private val places: Places) : Drafts {
     override suspend fun dropFile(id: String) = places.require().store.dropFile(id)
 
     override suspend fun <T> read(name: String, shape: KSerializer<T>): T? {
-        val kept = places.require().store.preference("draft:$name").first()
+        // A screen can still be up as the app leaves a workspace: that is no failure.
+        val kept = places.now.value?.store?.preference("draft:$name")?.first()
         if (kept.isNullOrEmpty()) return null
         return try {
             Json.decodeFromString(shape, kept)
@@ -43,9 +45,8 @@ class DefaultDrafts(private val places: Places) : Drafts {
         }
     }
 
-    override suspend fun <T> keep(name: String, shape: KSerializer<T>, draft: T?) =
-        places.require().store.savePreference(
-            "draft:$name",
-            draft?.let { Json.encodeToString(shape, it) }.orEmpty()
-        )
+    override suspend fun <T> keep(name: String, shape: KSerializer<T>, draft: T?) {
+        val store = places.now.value?.store ?: return
+        store.savePreference("draft:$name", draft?.let { Json.encodeToString(shape, it) }.orEmpty())
+    }
 }
