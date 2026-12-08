@@ -322,6 +322,20 @@ object TrackletIcons {
         }
     }
 
+    val File: ImageVector by lazy {
+        icon("File", 14f) {
+            shape("M3.5 1.5h4.5l3.5 3.5v6.5a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zM8 1.75v3.25h3.25M5 7.5h4M5 9.75h4", stroke = 1.25f)
+        }
+    }
+
+    val Import: ImageVector by lazy {
+        icon("Import", 24f) {
+            shape("M12 15V3", stroke = 1.5f)
+            shape("M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", stroke = 1.5f)
+            shape("m7 10 5 5 5-5", stroke = 1.5f)
+        }
+    }
+
     val Clock: ImageVector by lazy {
         icon("Clock", 14f) {
             shape("M1.5 7a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0z", stroke = 1.25f)

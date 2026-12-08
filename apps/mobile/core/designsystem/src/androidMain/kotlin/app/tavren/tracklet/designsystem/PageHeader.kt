@@ -32,6 +32,7 @@ fun PageHeader(
     tint: Color = Tracklet.colors.textSecondary,
     actions: @Composable () -> Unit
 ) {
+    if (LocalLook.current == Look.Desktop) return DesktopHeader(title, onBack, glyph, tint, actions)
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.sm),

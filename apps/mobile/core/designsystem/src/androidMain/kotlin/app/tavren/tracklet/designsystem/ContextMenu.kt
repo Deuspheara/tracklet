@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +28,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +56,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
@@ -232,6 +240,7 @@ private fun Modifier.wrapContentLine(): Modifier = this.layout { measurable, con
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MenuLineRow(
     line: MenuPart.Line,
@@ -247,6 +256,41 @@ private fun MenuLineRow(
     val hovered by interactions.collectIsHoveredAsState()
     LaunchedEffect(hovered) { if (hovered) onHover() }
     val ink = if (line.danger) colors.danger else colors.text
+    if (LocalLook.current == Look.Desktop) {
+        // Material's menu item, which draws its own hover and focus.
+        DropdownMenuItem(
+            onClick = { if (line.sub != null) onOpen() else onAct() },
+            text = { Text(line.title, style = Tracklet.type.body, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            shape = RoundedCornerShape(style.rowRadius),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(style.rowHeight)
+                .pointerHoverIcon(PointerIcon.Hand)
+                .background(
+                    if (isOpen) style.hover else androidx.compose.ui.graphics.Color.Transparent,
+                    RoundedCornerShape(style.rowRadius)
+                )
+                .onGloballyPositioned { onTop(it.positionInWindow().y) }
+                .onPreviewKeyEvent {
+                    val right = it.key == Key.DirectionRight && it.type == KeyEventType.KeyDown
+                    if (right && line.sub != null) onOpen()
+                    right && line.sub != null
+                },
+            leadingIcon = {
+                Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+                    when {
+                        line.checkbox != null -> CheckBox(line.checkbox)
+                        line.leading != null -> line.leading.invoke()
+                    }
+                }
+            },
+            trailingContent = { LineEnd(line) },
+            colors = MenuDefaults.itemColors().copy(textColor = ink),
+            interactionSource = interactions
+        )
+        return
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -281,6 +325,18 @@ private fun MenuLineRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
+        LineEnd(line)
+    }
+}
+
+/** What a line says at its end: its setting, its keys, and the arrow to its card. */
+@Composable
+private fun LineEnd(line: MenuPart.Line) {
+    val colors = Tracklet.colors
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Space.md),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         if (line.detail != null) {
             Text(line.detail, style = Tracklet.type.caption, color = colors.textTertiary, maxLines = 1)
         }
@@ -325,6 +381,17 @@ private fun Modifier.placedBeside(anchor: Rect, top: Float, gap: androidx.compos
 @Composable
 internal fun CheckBox(ticked: Boolean) {
     val colors = Tracklet.colors
+    if (LocalLook.current == Look.Desktop) {
+        // The row is what is pressed: the box only shows.
+        Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+            Checkbox(
+                checked = ticked,
+                onCheckedChange = null,
+                colors = CheckboxDefaults.colors(checkedColor = colors.accent, checkmarkColor = colors.accentFg)
+            )
+        }
+        return
+    }
     val shape = RoundedCornerShape(5.dp)
     Box(
         Modifier

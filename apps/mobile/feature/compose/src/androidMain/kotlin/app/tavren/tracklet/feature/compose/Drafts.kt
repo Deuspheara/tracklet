@@ -14,13 +14,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.DesktopButton
+import app.tavren.tracklet.designsystem.HoverRow
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.Screen
 import app.tavren.tracklet.designsystem.ScreenHeader
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import org.koin.compose.viewmodel.koinViewModel
 
 /** `onOpen` takes the draft up in the sheet for a new issue. */
@@ -36,7 +42,7 @@ fun DraftsScreen(onOpen: () -> Unit, model: DraftsViewModel = koinViewModel()) {
 internal fun DraftsContent(state: DraftsState, onOpen: () -> Unit, onDiscard: () -> Unit) {
     Screen {
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader("Drafts")
+            ScreenHeader("Drafts", TrackletIcons.Compose)
             val draft = state.draft
             when {
                 state.loading -> Notice("Loading…", loading = true)
@@ -45,6 +51,26 @@ internal fun DraftsContent(state: DraftsState, onOpen: () -> Unit, onDiscard: ()
                     "No drafts",
                     "An issue you start and leave unfiled is kept here until you finish it."
                 )
+
+                LocalLook.current == Look.Desktop -> HoverRow(actions = {
+                    DesktopButton(onOpen, label = "Resume")
+                    DesktopButton(onDiscard, label = "Discard")
+                }) {
+                    Text(
+                        draft.issue.title.ifBlank { "Untitled draft" },
+                        style = Tracklet.type.body,
+                        color = Tracklet.colors.text,
+                        maxLines = 1
+                    )
+                    Text(
+                        draft.description,
+                        Modifier.weight(1f),
+                        style = Tracklet.type.secondary,
+                        color = Tracklet.colors.textTertiary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
 
                 else -> Column(Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.md)) {
                     Column(

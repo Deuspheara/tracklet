@@ -9,11 +9,13 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -42,14 +45,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -64,11 +74,15 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.ContextMenu
+import app.tavren.tracklet.designsystem.DesktopButton
+import app.tavren.tracklet.designsystem.DueDay
 import app.tavren.tracklet.designsystem.GlyphButton
+import app.tavren.tracklet.designsystem.LocalInputModality
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.MenuPart
 import app.tavren.tracklet.designsystem.PriorityGlyph
+import app.tavren.tracklet.designsystem.ProjectTag
 import app.tavren.tracklet.designsystem.RowMarks
 import app.tavren.tracklet.designsystem.RowPointer
 import app.tavren.tracklet.designsystem.Space
@@ -132,7 +146,8 @@ internal fun IssueBoard(state: IssueListState, actions: IssueListActions, assign
                             state.choice.view.grouping,
                             column.key in folded,
                             { folded = if (column.key in folded) folded - column.key else folded + column.key },
-                            { menu = column.key }
+                            { menu = column.key },
+                            actions.compose
                         )
                     }
                 }
@@ -260,7 +275,21 @@ private fun ColumnMenu(
 
 /** The top of a column: what its issues share, how many there are, and the arrows that fold it and open its menu. */
 @Composable
-private fun Head(column: BoardColumn, grouping: Grouping, folded: Boolean, fold: () -> Unit, menu: () -> Unit) {
+private fun Head(
+    column: BoardColumn,
+    grouping: Grouping,
+    folded: Boolean,
+    fold: () -> Unit,
+    menu: () -> Unit,
+    add: () -> Unit
+) {
+    // A laptop's column is on a tinted ground, with small buttons in its head.
+    val desktop = LocalLook.current == Look.Desktop
+    val ground = if (desktop) {
+        Modifier.background(Tracklet.colors.groupHeader, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+    } else {
+        Modifier
+    }
     val first = column.rows.firstOrNull()
     val count = column.rows.size
     if (folded) {
@@ -271,7 +300,7 @@ private fun Head(column: BoardColumn, grouping: Grouping, folded: Boolean, fold:
         return
     }
     Row(
-        Modifier.width(ColumnWidth).heightIn(min = Space.touch).padding(start = Space.md),
+        ground.width(ColumnWidth).heightIn(min = Space.touch).padding(start = Space.md),
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -295,8 +324,14 @@ private fun Head(column: BoardColumn, grouping: Grouping, folded: Boolean, fold:
             )
             Text(count.toString(), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
         }
-        GlyphButton(TrackletIcons.ChevronDown, "Fold ${column.name}", fold)
-        GlyphButton(TrackletIcons.More, "${column.name} options", menu)
+        if (desktop) {
+            // Folding is in the menu.
+            DesktopButton(add, glyph = TrackletIcons.Plus, name = "New issue in ${column.name}")
+            DesktopButton(menu, glyph = TrackletIcons.More, name = "${column.name} options")
+        } else {
+            GlyphButton(TrackletIcons.ChevronDown, "Fold ${column.name}", fold)
+            GlyphButton(TrackletIcons.More, "${column.name} options", menu)
+        }
     }
 }
 
@@ -319,10 +354,13 @@ private fun Cards(column: BoardColumn, folded: Boolean, parts: BoardParts, carry
     }
     val slot = carrying.over?.takeIf { it.first == column.key }?.second
     val beforeId = slot?.let { at -> column.rows.filter { it.id != carrying.card?.id }.getOrNull(at)?.id }
+    val desktop = LocalLook.current == Look.Desktop
+    val ground = Tracklet.colors.groupHeader
     LazyColumn(
         Modifier
             .width(ColumnWidth)
             .fillMaxHeight()
+            .then(if (desktop) Modifier.columnGround(list, ground).padding(horizontal = Space.sm) else Modifier)
             .bringIntoViewRequester(reveal)
             .onGloballyPositioned { carrying.columns[column.key] = it.boundsInWindow() },
         state = list,
@@ -334,6 +372,17 @@ private fun Cards(column: BoardColumn, folded: Boolean, parts: BoardParts, carry
             item(key = row.id) { Card(row, parts, carrying, all) }
         }
         if (slot != null && beforeId == null) item(key = "slot") { Slot() }
+    }
+}
+
+/** The tint under a column's cards, which ends where they do. */
+private fun Modifier.columnGround(list: LazyListState, fill: Color): Modifier = drawBehind {
+    val last = list.layoutInfo.visibleItemsInfo.lastOrNull()
+    val end = ((last?.let { it.offset + it.size } ?: 0) + Space.sm.toPx()).coerceAtMost(size.height)
+    val corner = 8.dp.toPx()
+    // Rounded at the foot only: the head above rounds the top.
+    clipRect(bottom = end) {
+        drawRoundRect(fill, Offset(0f, -corner), Size(size.width, end + corner), CornerRadius(corner))
     }
 }
 
@@ -404,6 +453,7 @@ private fun Card(row: IssueRowState, parts: BoardParts, carrying: Carrying?, col
                 frame = it.boundsInWindow()
                 carrying?.cards?.put(row.id, frame)
             }
+            .pointerHoverIcon(PointerIcon.Hand)
             .rowMarks(marks, interactions, CardShape)
             .rowPointer(parts.pointer(row.id))
             .then(
@@ -446,23 +496,38 @@ private fun Card(row: IssueRowState, parts: BoardParts, carrying: Carrying?, col
                     true
                 }
             }
-    ) { CardFace(row, parts.assignees, marks) }
+    ) {
+        val hovered by interactions.collectIsHoveredAsState()
+        val lit = hovered && LocalLook.current == Look.Desktop && !LocalInputModality.current.keyboard
+        CardFace(row, parts.assignees, marks, lit)
+    }
 }
 
 /** What a card says: who it is, what it says and where it stands. */
 @Composable
-private fun CardFace(row: IssueRowState, assignees: Boolean, marks: RowMarks) {
+private fun CardFace(row: IssueRowState, assignees: Boolean, marks: RowMarks, lit: Boolean = false) {
     Column(
         Modifier
             .fillMaxWidth()
             .clip(CardShape)
-            .background(Tracklet.colors.card, CardShape)
-            .border(1.dp, if (marks.cursor) Tracklet.colors.borderFocus else Tracklet.colors.borderSubtle, CardShape)
+            .background(if (lit) Tracklet.colors.rowHover else Tracklet.colors.card, CardShape)
+            .border(
+                1.dp,
+                when {
+                    marks.cursor -> Tracklet.colors.borderFocus
+                    lit -> Tracklet.colors.borderStrong
+                    else -> Tracklet.colors.borderSubtle
+                },
+                CardShape
+            )
             .heightIn(min = Space.touch)
             .padding(Space.md),
         verticalArrangement = Arrangement.spacedBy(Space.sm)
     ) {
+        // A laptop's card has its priority beside its number, and its project and day at its foot.
+        val desktop = LocalLook.current == Look.Desktop
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            if (desktop) PriorityGlyph(row.priority)
             Text(
                 row.identifier.ifEmpty { "Waiting to be sent" },
                 style = Tracklet.type.caption,
@@ -479,8 +544,14 @@ private fun CardFace(row: IssueRowState, assignees: Boolean, marks: RowMarks) {
             overflow = TextOverflow.Ellipsis
         )
         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
-            PriorityGlyph(row.priority)
-            StatusGlyph(row.status, row.statusName, size = 16.dp)
+            if (desktop) {
+                ProjectTag(row)
+                Spacer(Modifier.weight(1f))
+                DueDay(row)
+            } else {
+                PriorityGlyph(row.priority)
+                StatusGlyph(row.status, row.statusName, size = 16.dp)
+            }
         }
     }
 }

@@ -13,6 +13,7 @@ import app.tavren.tracklet.model.ListLayout
 import app.tavren.tracklet.model.ListView
 import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.model.Priority
+import app.tavren.tracklet.model.Project
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.presentation.BoardColumn
 import app.tavren.tracklet.presentation.IssueRowState
@@ -28,8 +29,17 @@ class BoardScreenshotTest : ScreenshotSuite() {
     private val grace = Person("g", "Grace Okafor", "#c97c3d", isAgent = false)
     private val sam = Person("s", "Sam Lee", "#5f64d5", isAgent = false)
 
-    private fun row(n: Int, title: String, status: StateKind, priority: Priority, who: Person? = grace) =
-        IssueRowState("$n", "ENG-$n", title, status, status.name.replace("Started", "In Progress"), priority, who)
+    private fun row(n: Int, title: String, status: StateKind, priority: Priority, who: Person? = grace) = IssueRowState(
+        "$n",
+        "ENG-$n",
+        title,
+        status,
+        status.name.replace("Started", "In Progress"),
+        priority,
+        who,
+        project = Project("p", "Project Atlas", "#4cb782"),
+        dueOn = 20_800L.takeIf { n % 2 == 0 }
+    )
 
     private val sections = listOf(
         IssueSection(

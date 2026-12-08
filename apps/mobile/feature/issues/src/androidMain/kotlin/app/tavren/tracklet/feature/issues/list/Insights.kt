@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.CapsuleChoice
 import app.tavren.tracklet.designsystem.Loading
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
@@ -256,6 +259,17 @@ internal fun Trend(insights: Insights) {
         Notice("Nothing was made or completed yet", modifier = Modifier.fillMaxWidth())
         return
     }
+    // One period draws no line: say what it holds instead of an empty box.
+    if (periods.size == 1 && LocalLook.current == Look.Desktop) {
+        val only = periods.first()
+        Text(
+            "${periodName(only, insights.unit)}: ${only.created} created, ${only.completed} completed. " +
+                "The line starts with a second ${insights.unit.name.lowercase()}.",
+            style = Tracklet.type.secondary,
+            color = Tracklet.colors.textSecondary
+        )
+        return
+    }
     val most = periods.maxOf { maxOf(it.created, it.completed) }.coerceAtLeast(1)
     Column(Modifier.padding(horizontal = Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         Canvas(
@@ -307,5 +321,86 @@ private fun Key(name: String, colour: Color, count: Int) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
         Box(Modifier.size(8.dp).background(colour, CircleShape))
         Text("$name $count", style = Tracklet.type.caption, color = Tracklet.colors.textSecondary)
+    }
+}
+
+/** The colour a status has everywhere else, from what the server calls it; null for another word. */
+@Composable
+private fun statusColour(word: String): Color? = when (word.lowercase()) {
+    "backlog" -> Tracklet.colors.statusBacklog
+    "todo", "unstarted" -> Tracklet.colors.statusTodo
+    "in progress", "started" -> Tracklet.colors.statusProgress
+    "done", "completed" -> Tracklet.colors.statusDone
+    "canceled" -> Tracklet.colors.statusCanceled
+    else -> null
+}
+
+/** A laptop's chart: a column for each bar, stacked in its segments' colours. */
+@Composable
+internal fun ColumnChart(measure: InsightMeasure, insights: Insights) {
+    val fractions = barFractions(insights.bars)
+    Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        Row(
+            Modifier.fillMaxWidth().height(TrendHeight),
+            horizontalArrangement = Arrangement.spacedBy(Space.md),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            insights.bars.forEachIndexed { index, bar ->
+                val value = figure(bar.value, measure)
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .semantics(mergeDescendants = true) { contentDescription = "${bar.name}: $value" },
+                    verticalArrangement = Arrangement.Bottom,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(value, style = Tracklet.type.caption, color = Tracklet.colors.textSecondary)
+                    // The share of the height left under the figure.
+                    Box(Modifier.weight(1f).widthIn(max = 48.dp).fillMaxWidth(), Alignment.BottomCenter) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight(fractions[index])
+                                .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                        ) {
+                            val parts = bar.parts.filter { it.value > 0 }
+                            if (parts.isEmpty()) {
+                                val colour = statusColour(bar.name) ?: Tracklet.colors.accent
+                                Box(Modifier.fillMaxSize().background(colour))
+                            } else {
+                                parts.forEach { part ->
+                                    val at = insights.segments.indexOfFirst { it.key == part.key }.coerceAtLeast(0)
+                                    val name = insights.segments.getOrNull(at)?.name.orEmpty()
+                                    val colour = statusColour(name) ?: seriesColour(at)
+                                    Box(Modifier.fillMaxWidth().weight(part.value.toFloat()).background(colour))
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        bar.name,
+                        style = Tracklet.type.caption,
+                        color = Tracklet.colors.textTertiary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+        if (insights.segments.isNotEmpty() && !measure.duration) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                insights.segments.forEachIndexed { index, segment ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Space.xs)
+                    ) {
+                        val colour = statusColour(segment.name) ?: seriesColour(index)
+                        Box(Modifier.size(8.dp).background(colour, CircleShape))
+                        Text(segment.name, style = Tracklet.type.caption, color = Tracklet.colors.textSecondary)
+                    }
+                }
+            }
+        }
     }
 }

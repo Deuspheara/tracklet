@@ -88,6 +88,18 @@ class TriageArchiveScreenshotTest : ScreenshotSuite() {
     }
 
     @Test
+    fun archiveLaptop() = screenshot("archive-dark-1000", width = 1000, height = 520) {
+        Window(Look.Desktop, true) {
+            ArchiveContent(ArchiveState(teams, "t1", archive, loading = false), ArchiveActions(), now = 100_000)
+        }
+    }
+
+    @Test
+    fun importPickLaptop() = screenshot("import-pick-dark-1000", width = 1000, height = 320) {
+        Window(Look.Desktop, true) { ImportContent(ImportState(teams, "t1"), ImportActions()) }
+    }
+
+    @Test
     fun archiveEmpty() = screenshot("archive-empty-1000", width = 1000, height = 320) {
         Window(Look.Material, false) {
             ArchiveContent(

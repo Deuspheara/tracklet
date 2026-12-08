@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -21,9 +23,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +51,7 @@ fun Chip(
     leading: (@Composable () -> Unit)? = null
 ) {
     if (LocalLook.current == Look.Material) return MaterialChip(name, onClick, label, quiet, leading)
+    if (LocalLook.current == Look.Desktop) return DesktopChip(name, onClick, label, quiet, leading)
     val words: @Composable () -> Unit = {
         // `name` already says what is shown here.
         Row(
@@ -86,6 +92,40 @@ fun Chip(
                 contentPadding = PaddingValues(horizontal = Space.md)
             ) { words() }
         }
+    }
+}
+
+/** A laptop's: Material's assist chip. One that does nothing is not pressable, and looks the same. */
+@Composable
+private fun DesktopChip(
+    name: String,
+    onClick: (() -> Unit)?,
+    label: String?,
+    quiet: Boolean,
+    leading: (@Composable () -> Unit)?
+) {
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+        AssistChip(
+            onClick = onClick ?: {},
+            label = {
+                Text(
+                    label.orEmpty(),
+                    style = Tracklet.type.caption,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.clearAndSetSemantics {}
+                )
+            },
+            leadingIcon = leading?.let { draw -> { Box(Modifier.clearAndSetSemantics {}) { draw() } } },
+            modifier = Modifier
+                .then(if (onClick == null) Modifier else Modifier.pointerHoverIcon(PointerIcon.Hand))
+                .semantics { contentDescription = name },
+            // No border: the side panel and a card's chips would turn into a stack of boxes.
+            border = null,
+            colors = AssistChipDefaults.assistChipColors(
+                labelColor = if (quiet) Tracklet.colors.textTertiary else Tracklet.colors.text
+            )
+        )
     }
 }
 
