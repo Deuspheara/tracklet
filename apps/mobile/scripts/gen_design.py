@@ -68,6 +68,8 @@ ICONS = {
     "Link": ROOT / "assets/icons/tracklet/link.svg",
     "Paperclip": ROOT / "assets/icons/tracklet/paperclip.svg",
     "Archive": ROOT / "assets/icons/lucide/archive.svg",
+    "File": ROOT / "assets/icons/tracklet/file-text.svg",
+    "Import": ROOT / "assets/icons/lucide/download.svg",
     "Clock": ROOT / "assets/icons/tracklet/clock.svg",
     "PullRequest": ROOT / "assets/icons/lucide/git-pull-request.svg",
     "SubIssue": ROOT / "assets/icons/tracklet/corner-down-right.svg",

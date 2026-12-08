@@ -6,9 +6,11 @@ import app.tavren.tracklet.data.Announcement
 import app.tavren.tracklet.data.Announcements
 import app.tavren.tracklet.data.BrowseRepository
 import app.tavren.tracklet.data.DashboardsRepository
+import app.tavren.tracklet.data.DirectoryRepository
 import app.tavren.tracklet.data.InsightsRepository
 import app.tavren.tracklet.model.DashTile
 import app.tavren.tracklet.model.Dashboard
+import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Insights
 import app.tavren.tracklet.model.IssueQuery
@@ -51,7 +53,9 @@ data class DashboardsState(
     /** The open dashboard's tiles, in order. */
     val figures: List<TileFigures> = emptyList(),
     /** A name is being asked for. */
-    val naming: Naming? = null
+    val naming: Naming? = null,
+    /** Who made each one and what its charts are of, once the workspace's names are known. */
+    val directory: Directory? = null
 ) {
     val opened: Dashboard? get() = dashboards.firstOrNull { it.id == open }
 }
@@ -61,13 +65,17 @@ class DashboardsViewModel(
     private val dashboards: DashboardsRepository,
     private val insights: InsightsRepository,
     private val browse: BrowseRepository,
-    private val announcements: Announcements
+    private val announcements: Announcements,
+    directory: DirectoryRepository
 ) : ViewModel() {
     private val shown = MutableStateFlow(DashboardsState())
     val state: StateFlow<DashboardsState> = shown
     private var drawing: Job? = null
 
     init {
+        viewModelScope.launch {
+            directory.directory.collect { known -> shown.update { it.copy(directory = known) } }
+        }
         refresh()
     }
 

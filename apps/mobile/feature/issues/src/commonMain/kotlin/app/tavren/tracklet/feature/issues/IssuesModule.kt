@@ -31,7 +31,7 @@ val issuesModule = module {
     viewModel { TriageViewModel(get(), get(), get()) }
     viewModel { ImportViewModel(get(), get(), get(), get()) }
     viewModel { ArchiveViewModel(get(), get(), get()) }
-    viewModel { DashboardsViewModel(get(), get(), get(), get()) }
+    viewModel { DashboardsViewModel(get(), get(), get(), get(), get()) }
     viewModel { TimelineViewModel(get(), get(), get(), get()) }
     viewModel { (id: String) -> ProjectViewModel(id, get(), get()) }
     factory { PageSources(get(), get(), get(), get(), get(), get(), get()) }

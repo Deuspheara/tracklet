@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CheckableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuGroup
@@ -16,12 +17,14 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MenuItemShapes
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -48,7 +53,9 @@ class ScreenAction(
     /** It begins a group of its own in the menu. */
     val startsGroup: Boolean = false,
     /** It removes something, and says so in red. */
-    val destructive: Boolean = false
+    val destructive: Boolean = false,
+    /** The word on a laptop's button, where the bar says enough for a shorter one. */
+    val short: String? = null
 )
 
 /**
@@ -133,6 +140,7 @@ private fun Entry(action: ScreenAction, shapes: MenuItemShapes, onClose: () -> U
 fun ScreenActions(primary: ScreenAction, menu: List<ScreenAction> = emptyList()) {
     val glyph = requireNotNull(primary.glyph)
     if (LocalLook.current == Look.Material) return PlainActions(primary, glyph, menu)
+    if (LocalLook.current == Look.Desktop) return SmallActions(primary, glyph, menu)
     // Material's shapes and behaviour in our solid colours.
     val container = Tracklet.colors.controlActive
     val content = Tracklet.colors.text
@@ -179,6 +187,74 @@ fun ScreenActions(primary: ScreenAction, menu: List<ScreenAction> = emptyList())
             }
         )
         ActionMenu(menu, open) { open = false }
+    }
+}
+
+/**
+ * A laptop's: the main action as a word on a small chip. With a menu, Material's split button at
+ * its extra small size, so that it fits the page's bar.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SmallActions(primary: ScreenAction, glyph: ImageVector, menu: List<ScreenAction>) {
+    val word = primary.short ?: primary.label
+    val image = if (primary.short == null) glyph else TrackletIcons.Plus
+    if (menu.isEmpty()) {
+        DesktopButton(primary.run, label = word, glyph = image, name = primary.label.takeIf { primary.short != null })
+        return
+    }
+    var open by remember { mutableStateOf(false) }
+    val turn by animateFloatAsState(if (open) 180f else 0f, label = "menu arrow")
+    val height = SplitButtonDefaults.ExtraSmallContainerHeight
+    val colors = ButtonDefaults.filledTonalButtonColors(
+        containerColor = Tracklet.colors.controlActive,
+        contentColor = Tracklet.colors.text
+    )
+    // The bar is 44 high: Material's own 48 point target would stretch it.
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 44.dp) {
+        Box {
+            SplitButtonLayout(
+                leadingButton = {
+                    SplitButtonDefaults.TonalLeadingButton(
+                        onClick = primary.run,
+                        modifier = Modifier
+                            .height(height)
+                            .pointerHoverIcon(PointerIcon.Hand)
+                            .semantics { contentDescription = primary.label },
+                        shapes = SplitButtonDefaults.leadingButtonShapesFor(height),
+                        contentPadding = SplitButtonDefaults.leadingButtonContentPaddingFor(height),
+                        colors = colors
+                    ) {
+                        Icon(image, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(word, style = Tracklet.type.caption, maxLines = 1)
+                    }
+                },
+                trailingButton = {
+                    SplitButtonDefaults.TonalTrailingButton(
+                        checked = open,
+                        onCheckedChange = { open = it },
+                        modifier = Modifier
+                            .height(height)
+                            .pointerHoverIcon(PointerIcon.Hand)
+                            .semantics {
+                                contentDescription = "More options"
+                                stateDescription = if (open) "Open" else "Closed"
+                            },
+                        shapes = SplitButtonDefaults.trailingButtonShapesFor(height),
+                        contentPadding = SplitButtonDefaults.trailingButtonContentPaddingFor(height),
+                        colors = colors
+                    ) {
+                        Icon(
+                            TrackletIcons.ChevronDown,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp).rotate(turn)
+                        )
+                    }
+                }
+            )
+            ActionMenu(menu, open) { open = false }
+        }
     }
 }
 

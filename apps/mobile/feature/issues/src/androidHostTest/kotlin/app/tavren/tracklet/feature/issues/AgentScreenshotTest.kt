@@ -91,6 +91,11 @@ class AgentScreenshotTest : ScreenshotSuite() {
         Window(Look.Material, false, AgentState(loading = false))
     }
 
+    @Test
+    fun emptyDark() = screenshot("agent-empty-dark-1000", width = 1000, height = 360) {
+        Window(Look.Desktop, true, AgentState(loading = false))
+    }
+
     private val approval = AgentApproval(
         "a1", "destructive", "Close 3 issues in the Checkout project", "write", true, "u", "Sam", 0, false
     )

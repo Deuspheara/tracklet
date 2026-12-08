@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,8 +22,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,7 +38,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.CapsuleChoice
+import app.tavren.tracklet.designsystem.DesktopBar
+import app.tavren.tracklet.designsystem.ListBand
+import app.tavren.tracklet.designsystem.ListLine
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.MarkupEditor
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PageHeader
@@ -50,9 +59,11 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.designsystem.readingColumn
 import app.tavren.tracklet.model.Document
 import app.tavren.tracklet.model.DocumentVersion
 import app.tavren.tracklet.model.Person
+import app.tavren.tracklet.presentation.ago
 import app.tavren.tracklet.presentation.formatDay
 import app.tavren.tracklet.presentation.message
 import org.koin.compose.viewmodel.koinViewModel
@@ -105,12 +116,18 @@ internal fun DocumentsContent(state: DocumentsState, actions: DocumentsActions) 
 
 @Composable
 private fun DocumentList(state: DocumentsState, actions: DocumentsActions) {
-    ScreenHeader("Documents") {
+    ScreenHeader("Documents", TrackletIcons.File) {
         ScreenActions(primary = ScreenAction("New document", actions.create, TrackletIcons.Plus))
     }
-    if (state.teams.size > 1) {
+    val choices = listOf<Pair<String?, String>>(null to "All") + state.teams.map { (id, name) -> id to name }
+    if (LocalLook.current == Look.Desktop) {
+        // A laptop also narrows to the workspace's own, which no team has.
+        if (state.teams.isNotEmpty()) {
+            val places = choices.take(1) + (WORKSPACE_ONLY to "Workspace") + choices.drop(1)
+            DesktopBar { CapsuleChoice(places, state.team, actions.filter) }
+        }
+    } else if (state.teams.size > 1) {
         Box(Modifier.padding(horizontal = Space.screen, vertical = Space.sm)) {
-            val choices = listOf<Pair<String?, String>>(null to "All") + state.teams.map { (id, name) -> id to name }
             CapsuleChoice(choices, state.team, actions.filter)
         }
     }
@@ -128,10 +145,16 @@ private fun DocumentList(state: DocumentsState, actions: DocumentsActions) {
         }
 
         else -> Refreshable(false, actions.refresh, Modifier.fillMaxSize()) {
+            // A laptop groups them by where they live.
+            val table = LocalLook.current == Look.Desktop
+            val groups = if (table) listed.groupBy { state.place(it) } else mapOf("" to listed)
             LazyColumn(Modifier.fillMaxSize()) {
-                items(listed, key = {
-                    it.id
-                }) { document -> DocumentRow(state, document) { actions.show(document.id) } }
+                groups.forEach { (place, documents) ->
+                    if (table) item(key = "place-$place") { ListBand(place, documents.size) }
+                    items(documents, key = { it.id }) { document ->
+                        DocumentRow(state, document) { actions.show(document.id) }
+                    }
+                }
             }
         }
     }
@@ -139,6 +162,22 @@ private fun DocumentList(state: DocumentsState, actions: DocumentsActions) {
 
 @Composable
 private fun DocumentRow(state: DocumentsState, document: Document, onClick: () -> Unit) {
+    if (LocalLook.current == Look.Desktop) {
+        ListLine(onClick) {
+            Icon(TrackletIcons.File, null, Modifier.size(16.dp), tint = Tracklet.colors.textSecondary)
+            Text(
+                document.title.ifEmpty { "Untitled" },
+                Modifier.weight(1f),
+                style = Tracklet.type.body,
+                color = Tracklet.colors.text,
+                maxLines = 1
+            )
+            if (document.template) Text("Template", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+            Text(ago(document.createdAt), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+            state.people.firstOrNull { it.id == document.creatorId }?.let { Avatar(it, size = 20.dp) }
+        }
+        return
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -175,7 +214,7 @@ private fun ColumnScope.DocumentPage(state: DocumentsState, document: Document, 
         ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle),
         ScreenAction("Archive", actions.archive, TrackletIcons.Archive)
     )
-    PageHeader(document.title.ifEmpty { "Untitled" }, { actions.show(null) }, TrackletIcons.Issue) {
+    PageHeader(document.title.ifEmpty { "Untitled" }, { actions.show(null) }, TrackletIcons.File) {
         if (writing == null) {
             ScreenActions(primary = menu.first(), menu = menu)
         } else {
@@ -188,12 +227,18 @@ private fun ColumnScope.DocumentPage(state: DocumentsState, document: Document, 
             }
         }
     }
+    // A laptop always has the rail, on its comments until the versions are asked for.
+    val desktop = LocalLook.current == Look.Desktop
+    LaunchedEffect(document.id, state.panel) {
+        if (desktop && state.panel == null) actions.panel(DocPanel.Comments)
+    }
     Row(Modifier.fillMaxSize()) {
         Column(
             Modifier
                 .weight(1f)
                 .fillMaxHeight()
                 .verticalScroll(rememberScrollState())
+                .readingColumn()
                 .padding(horizontal = Space.screen)
                 .widthIn(max = MEASURE),
             verticalArrangement = Arrangement.spacedBy(Space.md)
@@ -216,7 +261,7 @@ private fun ColumnScope.DocumentPage(state: DocumentsState, document: Document, 
             }
         }
         if (writing == null) {
-            when (state.panel) {
+            when (state.panel ?: DocPanel.Comments.takeIf { desktop }) {
                 DocPanel.Comments -> CommentsPanel(state, document, actions)
                 DocPanel.Versions -> VersionsPanel(state, actions)
                 null -> Unit
@@ -270,7 +315,8 @@ private fun Previewing(state: DocumentsState, version: DocumentVersion, actions:
 }
 
 @Composable
-private fun Rail(content: @Composable ColumnScope.() -> Unit) {
+private fun Rail(panel: DocPanel, actions: DocumentsActions, content: @Composable ColumnScope.() -> Unit) {
+    val desktop = LocalLook.current == Look.Desktop
     Column(
         Modifier
             .width(RAIL_WIDTH)
@@ -278,22 +324,28 @@ private fun Rail(content: @Composable ColumnScope.() -> Unit) {
             .background(Tracklet.colors.card)
             .verticalScroll(rememberScrollState())
             .padding(Space.lg),
-        verticalArrangement = Arrangement.spacedBy(Space.md),
-        content = content
-    )
+        verticalArrangement = Arrangement.spacedBy(Space.md)
+    ) {
+        if (desktop) {
+            CapsuleChoice(listOf(DocPanel.Comments to "Comments", DocPanel.Versions to "Versions"), panel) {
+                if (it != panel) actions.panel(it)
+            }
+        }
+        content()
+    }
 }
 
 @Composable
 private fun VersionsPanel(state: DocumentsState, actions: DocumentsActions) {
-    Rail {
-        Text(
-            "Versions",
-            Modifier.semantics {
-                heading()
-            },
-            style = Tracklet.type.bodyStrong,
-            color = Tracklet.colors.text
-        )
+    Rail(DocPanel.Versions, actions) {
+        if (LocalLook.current != Look.Desktop) {
+            Text(
+                "Versions",
+                Modifier.semantics { heading() },
+                style = Tracklet.type.bodyStrong,
+                color = Tracklet.colors.text
+            )
+        }
         when {
             state.panelLoading -> Text("Loading…", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
 
@@ -329,14 +381,18 @@ private fun VersionsPanel(state: DocumentsState, actions: DocumentsActions) {
 
 @Composable
 private fun CommentsPanel(state: DocumentsState, document: Document, actions: DocumentsActions) {
-    Rail {
+    Rail(DocPanel.Comments, actions) {
         Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Comments",
-                Modifier.weight(1f).semantics { heading() },
-                style = Tracklet.type.bodyStrong,
-                color = Tracklet.colors.text
-            )
+            if (LocalLook.current == Look.Desktop) {
+                Box(Modifier.weight(1f))
+            } else {
+                Text(
+                    "Comments",
+                    Modifier.weight(1f).semantics { heading() },
+                    style = Tracklet.type.bodyStrong,
+                    color = Tracklet.colors.text
+                )
+            }
             if (state.composing == null) WordButton("New", { actions.compose(null, null) })
         }
         state.composing?.let { writing -> Composer(document, writing, actions) }

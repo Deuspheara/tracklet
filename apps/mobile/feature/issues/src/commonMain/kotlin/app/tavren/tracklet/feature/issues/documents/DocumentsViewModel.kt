@@ -60,6 +60,9 @@ fun Document.passages(): List<Passage> {
 
 private const val QUOTE_MAX = 500
 
+/** The filter that lists only the documents no team has. */
+const val WORKSPACE_ONLY = ""
+
 data class DocumentsState(
     val documents: List<Document> = emptyList(),
     /** The names of the teams, by id. */
@@ -91,7 +94,10 @@ data class DocumentsState(
     val opened: Document? get() = documents.firstOrNull { it.id == open }
 
     /** What is listed: the documents, then the templates. */
-    val listed: List<Document> get() = documents.filter { team == null || it.teamId == team }.sortedBy { it.template }
+    val listed: List<Document>
+        get() = documents
+            .filter { team == null || it.teamId.orEmpty() == team }
+            .sortedBy { it.template }
 
     /** Who wrote something, by name. */
     fun author(id: String): String = people.firstOrNull { it.id == id }?.name ?: "Someone"

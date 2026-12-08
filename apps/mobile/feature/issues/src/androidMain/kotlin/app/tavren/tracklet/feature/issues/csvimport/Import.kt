@@ -24,6 +24,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.CapsuleChoice
+import app.tavren.tracklet.designsystem.DesktopButton
+import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PrimaryButton
 import app.tavren.tracklet.designsystem.Screen
@@ -31,6 +34,8 @@ import app.tavren.tracklet.designsystem.ScreenHeader
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.designsystem.readingColumn
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.ImportColumn
 import app.tavren.tracklet.model.ImportReport
@@ -60,7 +65,7 @@ fun ImportScreen(model: ImportViewModel = koinViewModel()) {
 internal fun ImportContent(state: ImportState, actions: ImportActions) {
     Screen {
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader("Import issues") {
+            ScreenHeader("Import issues", TrackletIcons.Import) {
                 if (state.teams.size > 1 && state.stage != ImportStage.Done) {
                     CapsuleChoice(state.teams.map { it.id to it.name }, state.team.orEmpty(), actions.chooseTeam)
                 }
@@ -86,14 +91,22 @@ private fun Pick(failure: Failure?, actions: ImportActions) {
         failure?.message() ?: "Each row of the file becomes an issue in the team you choose.",
         glyph = null
     ) {
-        PrimaryButton("Choose a file", actions.pickFile)
+        if (LocalLook.current == Look.Desktop) {
+            DesktopButton(actions.pickFile, label = "Choose a file", glyph = TrackletIcons.Import, chosen = true)
+        } else {
+            PrimaryButton("Choose a file", actions.pickFile)
+        }
     }
 }
 
 @Composable
 private fun Mapping(state: ImportState, report: ImportReport, actions: ImportActions) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screen),
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .readingColumn()
+            .padding(horizontal = Space.screen),
         verticalArrangement = Arrangement.spacedBy(Space.sm)
     ) {
         Text(

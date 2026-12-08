@@ -10,11 +10,13 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -28,6 +30,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,12 +46,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -171,6 +178,7 @@ internal fun RowGlyph(image: androidx.compose.ui.graphics.vector.ImageVector) {
 }
 
 /** One option: what stands for it, its name, and a check when it is the chosen one. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PickerRow(
     label: String,
@@ -193,6 +201,40 @@ fun PickerRow(
         hovered && wide -> style.hover
 
         else -> Color.Transparent
+    }
+    if (look == Look.Desktop) {
+        // Material's menu item, which draws its own hover and focus.
+        val on = selected
+        DropdownMenuItem(
+            onClick = onClick,
+            text = { Text(label, style = Tracklet.type.body, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            shape = RoundedCornerShape(style.rowRadius),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(style.rowHeight)
+                .pointerHoverIcon(PointerIcon.Hand)
+                .background(if (on && !checkbox) style.selected else Color.Transparent, RoundedCornerShape(12.dp))
+                .semantics { this.selected = on },
+            leadingIcon = {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    if (checkbox) CheckBox(on)
+                    Box(Modifier.size(18.dp).clearAndSetSemantics {}, Alignment.Center) { leading() }
+                }
+            },
+            trailingContent = {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                    if (detail != null) {
+                        Text(detail, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+                    }
+                    if (on && !checkbox) {
+                        Icon(TrackletIcons.Check, null, Modifier.size(18.dp), tint = style.check)
+                    }
+                }
+            },
+            interactionSource = interactions
+        )
+        return
     }
     Row(
         Modifier

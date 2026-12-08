@@ -5,8 +5,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +35,26 @@ data class ToastAction(val label: String, val run: () -> Unit)
 @Composable
 fun Toast(words: String, modifier: Modifier = Modifier, action: ToastAction? = null) {
     val colors = Tracklet.colors
+    if (LocalLook.current == Look.Desktop) {
+        Snackbar(
+            modifier = modifier
+                .padding(bottom = bottomClearance())
+                .padding(horizontal = Space.screen)
+                .widthIn(max = 480.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            action = action?.let {
+                {
+                    TextButton(
+                        onClick = it.run,
+                        colors = ButtonDefaults.textButtonColors(contentColor = colors.canvas)
+                    ) { Text(it.label, style = Tracklet.type.bodyStrong) }
+                }
+            },
+            containerColor = colors.text,
+            contentColor = colors.canvas
+        ) { Text(words, style = Tracklet.type.secondary) }
+        return
+    }
     Row(
         modifier
             .padding(bottom = bottomClearance())
