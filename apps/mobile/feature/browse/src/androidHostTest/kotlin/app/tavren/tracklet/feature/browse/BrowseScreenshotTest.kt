@@ -1,14 +1,19 @@
 package app.tavren.tracklet.feature.browse
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
 import app.tavren.tracklet.designsystem.LocalLook
+import app.tavren.tracklet.designsystem.LocalMenuAnchor
 import app.tavren.tracklet.designsystem.Look
+import app.tavren.tracklet.designsystem.MenuAnchor
 import app.tavren.tracklet.designsystem.TrackletTheme
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.Health
 import app.tavren.tracklet.model.Person
+import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.testing.LargeText
@@ -65,7 +70,35 @@ class BrowseScreenshotTest : ScreenshotSuite() {
         val rows = listOf(BrowseRow(Favorite(FavoriteKind.Project, "a", "Atlas"), "3/12", "#4cb782", info, lead))
         TrackletTheme(dark = true) {
             CompositionLocalProvider(LocalLook provides Look.Desktop) {
-                BrowseContent(listed.copy(groups = listOf(BrowseGroup("In Progress", rows))), {}, {}, {}, onNew = {})
+                val groups = listOf(BrowseGroup("In Progress", rows))
+                BrowseContent(listed.copy(groups = groups, arranged = groups), {}, {}, {}, onNew = {})
+            }
+        }
+    }
+
+    @Test
+    fun laptopFiltered() = screenshot("browse-projects-laptop-filtered", width = 1000, height = 420) {
+        val arrangement = ProjectArrangement(
+            statuses = setOf(ProjectStatus.InProgress),
+            priorities = setOf(Priority.Urgent)
+        )
+        TrackletTheme(dark = true) {
+            CompositionLocalProvider(LocalLook provides Look.Desktop) {
+                BrowseContent(listed.copy(arrangement = arrangement, arranged = emptyList()), {}, {}, {})
+            }
+        }
+    }
+
+    /** Opened from the Filter button of a laptop-wide window: the card goes to the menu's free side. */
+    @Test
+    fun laptopFilterMenu() = screenshot("browse-projects-laptop-filter", width = 1280, height = 480) {
+        val pressed = MenuAnchor().apply { point = Offset(2920f, 230f) }
+        TrackletTheme(dark = true) {
+            CompositionLocalProvider(LocalLook provides Look.Desktop, LocalMenuAnchor provides pressed) {
+                Box {
+                    BrowseContent(listed, {}, {}, {})
+                    ProjectFilterMenu(ProjectArrangement(), emptyList(), {}, {}, showing = 1)
+                }
             }
         }
     }

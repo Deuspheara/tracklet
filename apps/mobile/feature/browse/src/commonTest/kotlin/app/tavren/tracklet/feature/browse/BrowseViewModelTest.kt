@@ -67,6 +67,18 @@ class BrowseViewModelTest {
     }
 
     @Test
+    fun arrangingATableLeavesTheNarrowListAsItWas() = runTest {
+        browse.projects.value = projects
+        val model = watching(BrowseSection.Projects)
+
+        model.arrange(ProjectArrangement(ProjectGrouping.None, statuses = setOf(ProjectStatus.Planned)))
+
+        val state = model.state.value
+        assertEquals(listOf("Atlas"), state.arranged.single().rows.map { it.target.name })
+        assertEquals(listOf("In Progress", "Planned", "Completed"), state.groups.map { it.name })
+    }
+
+    @Test
     fun viewsSayWhoseTheyAre() = runTest {
         browse.views.value = views
 

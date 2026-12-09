@@ -5,6 +5,7 @@ import app.tavren.tracklet.model.Change
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.NewProject
 import app.tavren.tracklet.model.PendingChange
+import app.tavren.tracklet.model.ProjectDependency
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.model.SavedView
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
@@ -39,6 +41,11 @@ interface BrowseRepository {
     val projects: Flow<List<ProjectInfo>?>
 
     val views: Flow<List<SavedView>?>
+
+    /** Which projects wait on which; asked for only where the list can be narrowed by it. */
+    val dependencies: Flow<List<ProjectDependency>?> get() = flowOf(null)
+
+    suspend fun refreshDependencies(force: Boolean = false) = Unit
 
     /** What was written about a project, the newest first. */
     fun updates(projectId: String): Flow<List<ProjectUpdate>?>
@@ -93,6 +100,12 @@ class DefaultBrowseRepository(
     override val projects = kept(Kept.PROJECTS, ListSerializer(ProjectInfo.serializer())) { refreshProjects() }
 
     override val views = kept(Kept.VIEWS, ListSerializer(SavedView.serializer())) { refreshViews() }
+
+    override val dependencies =
+        kept(Kept.DEPENDENCIES, ListSerializer(ProjectDependency.serializer())) { refreshDependencies() }
+
+    override suspend fun refreshDependencies(force: Boolean) =
+        ask(Kept.DEPENDENCIES, ListSerializer(ProjectDependency.serializer()), force) { api.projectDependencies(it) }
 
     override fun updates(projectId: String) =
         kept(Kept.updates(projectId), ListSerializer(ProjectUpdate.serializer())) { refreshUpdates(projectId) }

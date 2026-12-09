@@ -43,6 +43,7 @@ import app.tavren.tracklet.model.NewInitiative
 import app.tavren.tracklet.model.NewIssue
 import app.tavren.tracklet.model.NewProject
 import app.tavren.tracklet.model.ProgressDay
+import app.tavren.tracklet.model.ProjectDependency
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.ProjectUpdate
@@ -793,6 +794,10 @@ class KtorTrackletApi(
             parameter("value", projectId)
         }
     }.read<RecordsAnswer>().toUpdates()
+
+    override suspend fun projectDependencies(workspace: String): List<ProjectDependency> = call {
+        get(url("workspaces/$workspace/records/project_dependency"))
+    }.read<RecordsAnswer>().toDependencies()
 
     override suspend fun shortcuts(workspace: String, userId: String): Shortcuts =
         favoriteRows(workspace, userId).toShortcuts()

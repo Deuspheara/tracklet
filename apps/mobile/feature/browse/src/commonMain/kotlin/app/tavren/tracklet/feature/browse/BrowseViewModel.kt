@@ -10,16 +10,18 @@ import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.model.Label
 import app.tavren.tracklet.model.NewProject
 import app.tavren.tracklet.model.Person
+import app.tavren.tracklet.model.ProjectDependency
 import app.tavren.tracklet.model.ProjectInfo
-import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.model.ViewDraft
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -53,7 +55,13 @@ data class BrowseState(
     val refreshing: Boolean = false,
     val failure: Failure? = null,
     /** The names a new project or view is chosen from. */
-    val directory: Directory? = null
+    val directory: Directory? = null,
+    /** For projects, how a laptop's table is narrowed and laid out. */
+    val arrangement: ProjectArrangement = ProjectArrangement(),
+    /** The groups so arranged. Narrower screens have no way to change it and show `groups`. */
+    val arranged: List<BrowseGroup> = groups,
+    /** The labels projects can be narrowed by. */
+    val labels: List<Label> = emptyList()
 )
 
 private data class Asking(val refreshing: Boolean = false, val failure: Failure? = null)
@@ -63,32 +71,27 @@ private data class Known(
     val directory: Directory?,
     val projects: List<ProjectInfo>?,
     val views: List<SavedView>?,
-    val favorites: List<Favorite>
+    val favorites: List<Favorite>,
+    val dependencies: List<ProjectDependency> = emptyList()
 )
 
-private fun ProjectStatus.heading() = if (this == ProjectStatus.InProgress) "In Progress" else name
-
-/** What is under way first, then what comes, then what is over. */
-private val projectOrder = listOf(
-    ProjectStatus.InProgress,
-    ProjectStatus.Planned,
-    ProjectStatus.Backlog,
-    ProjectStatus.Completed,
-    ProjectStatus.Canceled
-)
-
-private fun Known.projectGroups(): List<BrowseGroup> = projectOrder.mapNotNull { status ->
-    val rows = projects.orEmpty().filter { it.status == status }.map { project ->
-        BrowseRow(
-            Favorite(FavoriteKind.Project, project.id, project.name),
-            detail = if (project.issues > 0) "${project.done}/${project.issues}" else "",
-            color = project.color,
-            project = project,
-            lead = directory?.person(project.leadId)
-        )
+private fun Known.projectGroups(arrangement: ProjectArrangement): List<BrowseGroup> {
+    val picked = arrangement.pick(projects.orEmpty(), dependencies)
+    return arrangement.headed(picked, labels()).map { (name, under) ->
+        BrowseGroup(name, under.map { row(it) })
     }
-    BrowseGroup(status.heading(), rows).takeIf { rows.isNotEmpty() }
 }
+
+private fun Known.row(project: ProjectInfo) = BrowseRow(
+    Favorite(FavoriteKind.Project, project.id, project.name),
+    detail = if (project.issues > 0) "${project.done}/${project.issues}" else "",
+    color = project.color,
+    project = project,
+    lead = directory?.person(project.leadId)
+)
+
+/** The workspace's own labels: a project carries none of a team's. */
+private fun Known.labels() = directory?.labels.orEmpty().filter { it.teamId == null }.sortedBy { it.name.lowercase() }
 
 private fun Known.viewRows(): List<BrowseRow> = views.orEmpty().map { view ->
     val whose = when {
@@ -122,9 +125,9 @@ private fun Known.favoriteRows(): List<BrowseRow> = favorites.map { favorite ->
     BrowseRow(favorite.copy(name = name ?: favorite.name), color = color.orEmpty())
 }
 
-private fun present(section: BrowseSection, known: Known, asked: Asking): BrowseState {
+private fun present(section: BrowseSection, known: Known, asked: Asking, arrangement: ProjectArrangement): BrowseState {
     val groups = when (section) {
-        BrowseSection.Projects -> known.projectGroups()
+        BrowseSection.Projects -> known.projectGroups(ProjectArrangement())
         BrowseSection.Views -> listOf(BrowseGroup("", known.viewRows()))
         BrowseSection.Teams -> listOf(BrowseGroup("", known.teamRows()))
         BrowseSection.Favorites -> listOf(BrowseGroup("", known.favoriteRows()))
@@ -145,7 +148,10 @@ private fun present(section: BrowseSection, known: Known, asked: Asking): Browse
         loading = !received && asked.failure == null,
         refreshing = asked.refreshing,
         failure = asked.failure,
-        directory = known.directory
+        directory = known.directory,
+        arrangement = arrangement,
+        arranged = if (section == BrowseSection.Projects) known.projectGroups(arrangement) else groups,
+        labels = known.labels()
     )
 }
 
@@ -157,19 +163,41 @@ class BrowseViewModel(
 ) : ViewModel() {
     private val asking = MutableStateFlow(Asking())
 
+    private val arrangement = MutableStateFlow(ProjectArrangement())
+
     private val known = combine(
         directory.directory,
         browse.projects,
         browse.views,
         browse.favorites,
-        ::Known
-    )
+        // Only projects are tied to one another; the other lists never watch it.
+        if (section == BrowseSection.Projects) browse.dependencies else flowOf(null)
+    ) { names, projects, views, favorites, dependencies ->
+        Known(names, projects, views, favorites, dependencies.orEmpty())
+    }
 
-    val state = combine(known, asking) { known, asked -> present(section, known, asked) }
+    val state = combine(known, asking, arrangement) { known, asked, arranged ->
+        present(section, known, asked, arranged)
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BrowseState(section))
 
     /** The list is in front: ask again if what is kept has aged. */
     fun shown() = ask(force = false)
+
+    fun arrange(next: ProjectArrangement) {
+        arrangement.value = next
+    }
+
+    /** The filters are about to be chosen from: have what they need. */
+    fun filtering() {
+        viewModelScope.launch {
+            try {
+                browse.refreshDependencies()
+            } catch (_: TrackletException) {
+                // What is kept narrows the list; refreshing it says why it is not newer.
+            }
+        }
+    }
 
     fun refresh() {
         asking.update { it.copy(refreshing = true) }
@@ -199,7 +227,10 @@ class BrowseViewModel(
         viewModelScope.launch {
             val failure = try {
                 when (section) {
-                    BrowseSection.Projects -> browse.refreshProjects(force)
+                    BrowseSection.Projects -> {
+                        browse.refreshProjects(force)
+                        if (arrangement.value.dependencies.isNotEmpty()) browse.refreshDependencies(force)
+                    }
 
                     BrowseSection.Views -> browse.refreshViews(force)
 

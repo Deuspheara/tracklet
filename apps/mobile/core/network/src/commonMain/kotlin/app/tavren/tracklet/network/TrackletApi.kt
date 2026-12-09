@@ -41,6 +41,7 @@ import app.tavren.tracklet.model.NewInitiative
 import app.tavren.tracklet.model.NewIssue
 import app.tavren.tracklet.model.NewProject
 import app.tavren.tracklet.model.ProgressDay
+import app.tavren.tracklet.model.ProjectDependency
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.model.PushPlatform
@@ -125,6 +126,7 @@ interface WorkspaceApi :
     IssueActionsApi,
     InboxApi,
     BrowseApi,
+    MakeApi,
     AgentApi,
     ChoicesApi,
     MediaApi {
@@ -271,14 +273,17 @@ interface IssueActionsApi {
     suspend fun forgetReminder(workspace: String, reminderId: String, key: String)
 }
 
-/** Projects, saved views and what is said about them. */
-interface BrowseApi {
+/** Make a project, an initiative or a cycle. */
+interface MakeApi {
     suspend fun createProject(workspace: String, id: String, project: NewProject, key: String)
 
     suspend fun createInitiative(workspace: String, id: String, initiative: NewInitiative, at: Long, key: String)
 
     suspend fun createCycle(workspace: String, id: String, cycle: NewCycle, key: String)
+}
 
+/** Projects, saved views and what is said about them. */
+interface BrowseApi {
     /** The milestones of every project, each project's in its order. */
     suspend fun allMilestones(workspace: String): List<Milestone>
 
@@ -297,6 +302,9 @@ interface BrowseApi {
 
     /** What was written about a project, the newest first. */
     suspend fun projectUpdates(workspace: String, projectId: String): List<ProjectUpdate>
+
+    /** Which projects of the workspace wait on which. */
+    suspend fun projectDependencies(workspace: String): List<ProjectDependency>
 
     /** The documents of the workspace that are not archived, with their text. */
     suspend fun documents(workspace: String): List<Document>
