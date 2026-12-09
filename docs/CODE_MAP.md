@@ -484,7 +484,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/search/mod.rs` (88) - Global search page: instant local full-text search over issues and projects.
 - `screens/search/query_parser.rs` (114) - Search query parsing: `assignee:` / `status:` / `label:` / `priority:` operators and ID jumps.
 - `screens/search/recent.rs` (135) - Recent searches: in-memory list, on-disk persistence and the recent block.
-- `screens/search/results.rs` (322) - Search results: hit lookup, result rows, highlighting and selection.
+- `screens/search/results.rs` (324) - Search results: hit lookup, result rows, highlighting and selection.
 - `screens/search/state.rs` (92) - Search screen state: tabs, hits (with the words of matching comments) and the `SearchUi` input
 - `screens/search/tests.rs` (21) - Unit tests for the search query parser.
 - `screens/settings/actions.rs` (308) - Settings mutations shared by all pages: navigation, seeding, prefs, submit/confirm, workspace/profile saves.

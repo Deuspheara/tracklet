@@ -226,8 +226,10 @@ impl Tracklet {
                 });
                 base.child(
                     div()
-                        .w(px(55.))
+                        .min_w(px(55.))
+                        .mr(px(6.))
                         .flex_none()
+                        .whitespace_nowrap()
                         .text_size(t.text.small)
                         .text_color(t.colors.text_tertiary)
                         .font_features(ui::tabular_digits())
