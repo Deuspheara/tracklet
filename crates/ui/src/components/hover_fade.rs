@@ -128,11 +128,20 @@ pub fn pressed_fill(hover: Hsla, light: bool) -> Hsla {
     }
 }
 
+/// Make `el` the containing block of its overlay. An absolute element already is one, and
+/// `relative()` would drop it back into the flow, away from where it was placed.
+fn contain_overlay<T: gpui::Styled>(mut el: T) -> T {
+    if el.style().position != Some(gpui::Position::Absolute) {
+        el = el.relative();
+    }
+    el
+}
+
 /// `.hover_bg(color, radius)`: the fading replacement of `.hover(|d| d.bg(color))` for custom rows.
 /// Call it before the element's content children (the overlay paints under later siblings).
 pub trait HoverBgExt: gpui::Styled + gpui::ParentElement + Sized {
     fn hover_bg(self, color: Hsla, radius: Pixels) -> Self {
-        self.relative().child(hover_fade(HoverFade {
+        contain_overlay(self).child(hover_fade(HoverFade {
             hover: color,
             pressed: None,
             radius,
@@ -162,8 +171,7 @@ pub trait HoverRowExt: gpui::Styled + gpui::ParentElement + Sized {
             pressed: None,
             radius: t.radii.md,
         };
-        self.relative()
-            .child(gpui::ParentElement::child(row_band(cx), hover_fade(fill)))
+        contain_overlay(self).child(gpui::ParentElement::child(row_band(cx), hover_fade(fill)))
     }
 }
 impl<T: gpui::Styled + gpui::ParentElement> HoverRowExt for T {}
@@ -171,6 +179,17 @@ impl<T: gpui::Styled + gpui::ParentElement> HoverRowExt for T {}
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_hover_fill_keeps_an_absolute_row_where_it_was_put() {
+        let color = Hsla::default();
+        let mut placed = gpui::div().absolute().hover_bg(color, px(0.));
+        let position = gpui::Styled::style(&mut placed).position;
+        assert_eq!(position, Some(gpui::Position::Absolute));
+        let mut flowing = gpui::div().hover_bg(color, px(0.));
+        let position = gpui::Styled::style(&mut flowing).position;
+        assert_eq!(position, Some(gpui::Position::Relative));
+    }
 
     #[test]
     fn pressed_is_always_visibly_different_from_hover() {
