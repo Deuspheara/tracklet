@@ -6,6 +6,7 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
+rules.workspace = true
 serde.workspace = true
 serde_bytes.workspace = true
 uuid.workspace = true
