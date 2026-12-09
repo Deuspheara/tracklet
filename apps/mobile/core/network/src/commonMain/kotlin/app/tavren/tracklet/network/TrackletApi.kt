@@ -284,6 +284,7 @@ interface MakeApi {
 }
 
 /** Projects, saved views and what is said about them. */
+@Suppress("TooManyFunctions") // One call per thing a project page changes.
 interface BrowseApi {
     /** The milestones of every project, each project's in its order. */
     suspend fun allMilestones(workspace: String): List<Milestone>
