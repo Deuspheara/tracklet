@@ -152,6 +152,11 @@ interface IssueApi {
     /** The dashboards of the workspace, by name. */
     suspend fun dashboards(workspace: String): List<Dashboard>
 
+    /** A dashboard's charts as the server keeps them, or null if it is gone. */
+    suspend fun dashboardTiles(workspace: String, id: String): String?
+
+    suspend fun setDashboardTiles(workspace: String, id: String, tiles: String, key: String)
+
     /** Make a dashboard with the charts a new one starts with. */
     suspend fun createDashboard(workspace: String, id: String, name: String, creatorId: String, at: Long, key: String)
 
