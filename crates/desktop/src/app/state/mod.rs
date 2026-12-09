@@ -27,5 +27,5 @@ pub use tabs::*;
 mod links;
 pub use links::*;
 mod toast_clock;
+pub(crate) use rules::date as date_parse;
 pub use toast_clock::*;
-pub(crate) mod date_parse;

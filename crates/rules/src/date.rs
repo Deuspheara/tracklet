@@ -1,13 +1,10 @@
 //! Day arithmetic and the type-to-parse date grammar of the due-date picker.
 //!
-//! Lives in `app/state` so actions and screens share it.
-//!
 //! Owns: `month_of`, `civil_from_days`, `days_from_civil`, `weekday`, `days_in_month`, `month_name`, `parse_date`.
 //! Entry points: `parse_date(text, today)` -> day number (days since the Unix epoch).
-//! Not allowed: gpui, state; everything here is pure so it is unit tested without a window.
 
 /// (year, month 1..=12, day 1..=31) of a day number (Howard Hinnant's civil-from-days).
-pub(crate) fn civil_from_days(d: i64) -> (i64, u32, u32) {
+pub fn civil_from_days(d: i64) -> (i64, u32, u32) {
     let z = d + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z.rem_euclid(146_097);
@@ -21,7 +18,7 @@ pub(crate) fn civil_from_days(d: i64) -> (i64, u32, u32) {
 }
 
 /// Day number of a civil date (inverse of `civil_from_days`).
-pub(crate) fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
+pub fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
     let y = y - i64::from(m <= 2);
     let era = y.div_euclid(400);
     let yoe = y.rem_euclid(400);
@@ -32,19 +29,19 @@ pub(crate) fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
 }
 
 /// Month holding day `d`: (year, month, blank cells before day 1 in a Monday-first grid, days in month, day of month).
-pub(crate) fn month_of(d: i64) -> (i64, u32, u32, u32, u32) {
+pub fn month_of(d: i64) -> (i64, u32, u32, u32, u32) {
     let (y, m, day) = civil_from_days(d);
     let lead = weekday(days_from_civil(y, m, 1));
     (y, m, lead, days_in_month(y, m), day)
 }
 
 /// Weekday of a day number, Monday = 0 .. Sunday = 6.
-pub(crate) fn weekday(d: i64) -> u32 {
+pub fn weekday(d: i64) -> u32 {
     (d + 3).rem_euclid(7) as u32
 }
 
 /// Number of days in a month.
-pub(crate) fn days_in_month(y: i64, m: u32) -> u32 {
+pub fn days_in_month(y: i64, m: u32) -> u32 {
     match m {
         1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
         4 | 6 | 9 | 11 => 30,
@@ -78,7 +75,7 @@ const WEEKDAYS: [&str; 7] = [
 ];
 
 /// Capitalised month name ("December").
-pub(crate) fn month_name(m: u32) -> String {
+pub fn month_name(m: u32) -> String {
     let n = MONTHS[(m.clamp(1, 12) - 1) as usize];
     format!("{}{}", n[..1].to_uppercase(), &n[1..])
 }
@@ -92,7 +89,7 @@ fn match_name(word: &str, names: &[&str]) -> Option<usize> {
 }
 
 /// Add `n` months, clamping the day to the target month's length.
-pub(crate) fn add_months(d: i64, n: i64) -> i64 {
+pub fn add_months(d: i64, n: i64) -> i64 {
     let (y, m, day) = civil_from_days(d);
     let idx = y * 12 + i64::from(m) - 1 + n;
     let (ny, nm) = (idx.div_euclid(12), (idx.rem_euclid(12) + 1) as u32);
@@ -100,7 +97,7 @@ pub(crate) fn add_months(d: i64, n: i64) -> i64 {
 }
 
 /// The next `m`/`day` on or after `today` (this year, else next), if it exists in the calendar.
-fn next_occurrence(today: i64, m: u32, day: u32) -> Option<i64> {
+fn coming(today: i64, m: u32, day: u32) -> Option<i64> {
     let (y, ..) = civil_from_days(today);
     // Up to the next leap day: 29 feb may be four years away.
     (y..=y + 4).find_map(|yy| {
@@ -115,7 +112,7 @@ fn next_occurrence(today: i64, m: u32, day: u32) -> Option<i64> {
 /// Understands `today`, `tomorrow`, `yesterday`, weekdays (`fri`: the coming one, never today),
 /// `next week`, `next month`, `eom`, `in 3 days`, `+2w`, `3d`, `12 dec`, `dec 12`, `12 dec 2027`
 /// and `2026-12-12`. Returns `None` for anything else.
-pub(crate) fn parse_date(input: &str, today: i64) -> Option<i64> {
+pub fn parse_date(input: &str, today: i64) -> Option<i64> {
     let s = input.trim().to_lowercase();
     if s.is_empty() {
         return None;
@@ -200,7 +197,7 @@ pub(crate) fn parse_date(input: &str, today: i64) -> Option<i64> {
     let m = month as u32 + 1;
     match year {
         Some(y) => (day >= 1 && day <= days_in_month(y, m)).then(|| days_from_civil(y, m, day)),
-        None => next_occurrence(today, m, day),
+        None => coming(today, m, day),
     }
 }
 

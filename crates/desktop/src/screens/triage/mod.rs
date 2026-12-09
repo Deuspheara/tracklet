@@ -17,13 +17,6 @@ const ACTIONS: [(TriageAction, &str, &str); 4] = [
     (TriageAction::Duplicate, "triage-duplicate", "3"),
     (TriageAction::Snooze, "triage-snooze", "H"),
 ];
-/// Snooze times offered, in days.
-const SNOOZE: [(i64, &str); 4] = [
-    (1, "Tomorrow"),
-    (3, "3 days"),
-    (7, "A week"),
-    (30, "A month"),
-];
 
 impl Tracklet {
     pub(crate) fn render_triage_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -104,7 +97,7 @@ impl Tracklet {
         };
         let times = (action == TriageAction::Snooze).then(|| {
             let mut bar = segmented_bar("seg-triage-snooze", cx);
-            for (i, (days, name)) in SNOOZE.into_iter().enumerate() {
+            for (i, (days, name)) in rules::TRIAGE_SNOOZE_DAYS.into_iter().enumerate() {
                 let seg = segment(("triage-snooze-for", i), name, draft.days == days, cx);
                 bar = bar.child(
                     seg.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
