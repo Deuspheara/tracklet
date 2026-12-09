@@ -58,7 +58,7 @@ export function MembersPage() {
             return (
               <Row key={user.id}>
                 <Avatar name={user.name} agent={user.is_agent} size={28} />
-                <div className="mr-auto min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-fg">{user.name}</p>
                   <p className="truncate text-xs text-fg-tertiary">
                     {user.is_agent ? "Agent" : user.email}
