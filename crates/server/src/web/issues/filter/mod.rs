@@ -3,6 +3,8 @@
 //!
 //! What one clause means is in `clause`; what it needs from other rows in `facts`.
 //! Owns: `Filter`.
+#[cfg(test)]
+mod cases;
 mod clause;
 mod facts;
 
