@@ -6,6 +6,7 @@ import app.tavren.tracklet.model.Grouping
 import app.tavren.tracklet.model.Health
 import app.tavren.tracklet.model.ListView
 import app.tavren.tracklet.model.Ordering
+import app.tavren.tracklet.model.ProjectDependency
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.ProjectUpdate
@@ -96,6 +97,11 @@ internal fun layoutOf(filter: String): ListView {
 
 /** The kinds of health as the server numbers them. */
 private val healths = listOf(Health.OnTrack, Health.AtRisk, Health.OffTrack)
+
+internal fun RecordsAnswer.toDependencies(): List<ProjectDependency> = rows.mapNotNull { row ->
+    val project = row.words("project_id") ?: return@mapNotNull null
+    ProjectDependency(project, row.words("blocker_id") ?: return@mapNotNull null)
+}
 
 internal fun RecordsAnswer.toUpdates(): List<ProjectUpdate> = rows.mapNotNull { row ->
     val id = row.words("id") ?: return@mapNotNull null

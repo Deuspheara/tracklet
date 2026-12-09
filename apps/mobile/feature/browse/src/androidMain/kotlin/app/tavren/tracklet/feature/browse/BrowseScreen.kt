@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.CapsuleChoice
 import app.tavren.tracklet.designsystem.DesktopBar
+import app.tavren.tracklet.designsystem.DesktopButton
 import app.tavren.tracklet.designsystem.ListBand
 import app.tavren.tracklet.designsystem.ListHead
 import app.tavren.tracklet.designsystem.ListLine
@@ -83,7 +86,16 @@ fun BrowseScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.shown() }
     var making by rememberSaveable { mutableStateOf(false) }
     val makes = section == BrowseSection.Projects || section == BrowseSection.Views
-    BrowseContent(state, onOpen, onCompose, model::refresh, bar, onNew = { making = true }.takeIf { makes })
+    BrowseContent(
+        state,
+        onOpen,
+        onCompose,
+        model::refresh,
+        bar,
+        model::arrange,
+        model::filtering,
+        onNew = { making = true }.takeIf { makes }
+    )
     if (making && section == BrowseSection.Projects) {
         NewProjectDialog(state.directory, model::create, { making = false })
     }
@@ -99,66 +111,104 @@ internal fun BrowseContent(
     onCompose: () -> Unit,
     onRefresh: () -> Unit,
     bar: @Composable () -> Unit = {},
+    onArrange: (ProjectArrangement) -> Unit = {},
+    onFiltering: () -> Unit = {},
     /** Makes a project or a view, where the list is of those; a laptop offers it. */
     onNew: (() -> Unit)? = null
 ) {
     val table = LocalLook.current == Look.Desktop
     var chosen by rememberSaveable { mutableIntStateOf(0) }
     val tabs = if (table) state.section.tabs() else emptyList()
-    val groups = if (tabs.isEmpty()) state.groups else state.groups.only(tabs[chosen].second)
-    Screen {
-        ScreenHeader(state.section.name, state.section.glyph()) {
-            val refresh = ScreenAction("Refresh", onRefresh, TrackletIcons.Cycle)
-            // A laptop's sidebar already makes issues.
-            if (table && onNew != null) {
-                val what = if (state.section == BrowseSection.Projects) "New project" else "New view"
-                ScreenActions(
-                    primary = ScreenAction(what, onNew, TrackletIcons.Plus, short = "New"),
-                    menu = listOf(refresh)
-                )
-            } else if (table) {
-                ScreenActions(primary = refresh)
-            } else {
-                ScreenActions(
-                    primary = ScreenAction("New issue", onCompose, TrackletIcons.Compose),
-                    menu = listOf(refresh)
-                )
+    val arranges = table && state.section == BrowseSection.Projects
+    val listed = if (arranges) state.arranged else state.groups
+    val groups = if (tabs.isEmpty()) listed else listed.only(tabs[chosen].second)
+    var menu by remember { mutableStateOf<ProjectMenu?>(null) }
+    val filter = {
+        onFiltering()
+        menu = ProjectMenu.Filter
+    }
+    // The menus cover the whole page, so they stand over it.
+    Box(Modifier.fillMaxSize()) {
+        Screen {
+            ScreenHeader(state.section.name, state.section.glyph()) {
+                val refresh = ScreenAction("Refresh", onRefresh, TrackletIcons.Cycle)
+                // A laptop's sidebar already makes issues.
+                if (table && onNew != null) {
+                    val what = if (state.section == BrowseSection.Projects) "New project" else "New view"
+                    ScreenActions(
+                        primary = ScreenAction(what, onNew, TrackletIcons.Plus, short = "New"),
+                        menu = listOf(refresh)
+                    )
+                } else if (table) {
+                    ScreenActions(primary = refresh)
+                } else {
+                    ScreenActions(
+                        primary = ScreenAction("New issue", onCompose, TrackletIcons.Compose),
+                        menu = listOf(refresh)
+                    )
+                }
             }
-        }
-        if (tabs.isEmpty()) {
-            bar()
-        } else {
-            DesktopBar {
-                CapsuleChoice(tabs.mapIndexed { index, tab -> index to tab.first }, chosen) { chosen = it }
+            if (tabs.isEmpty()) {
                 bar()
+            } else {
+                DesktopBar {
+                    CapsuleChoice(tabs.mapIndexed { index, tab -> index to tab.first }, chosen) { chosen = it }
+                    bar()
+                    if (arranges) {
+                        Spacer(Modifier.weight(1f))
+                        DesktopButton(filter, label = "Filter", glyph = TrackletIcons.Filter)
+                        DesktopButton({ menu = ProjectMenu.Display }, label = "Display", glyph = TrackletIcons.List)
+                    }
+                }
+            }
+            if (arranges) ProjectFilterBar(state.arrangement, state.labels, filter, onArrange)
+            Refreshable(state.refreshing, onRefresh, Modifier.fillMaxSize()) {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomClearance())) {
+                    if (state.groups.isEmpty()) empty(state, onRefresh)
+                    if (state.groups.isNotEmpty() && groups.isEmpty()) {
+                        item(key = "none") {
+                            val filtered = arranges && state.arrangement.isFiltered
+                            Notice(
+                                if (filtered) "No project matches" else "Nothing here",
+                                modifier = Modifier.fillParentMaxSize()
+                            )
+                        }
+                    }
+                    if (table && state.section == BrowseSection.Projects && groups.isNotEmpty()) {
+                        item(key = "heads") {
+                            ListHead(
+                                "Name",
+                                "Health" to 96.dp,
+                                "Lead" to 28.dp,
+                                "Target" to 96.dp,
+                                "Progress" to 128.dp
+                            )
+                        }
+                    }
+                    groups.forEachIndexed { index, group -> group(index, group, table, onOpen) }
+                    state.failure?.takeIf { state.groups.isNotEmpty() }?.let { failure ->
+                        item(key = "failure") {
+                            Text(
+                                failure.message(),
+                                style = Tracklet.type.secondary,
+                                color = Tracklet.colors.danger,
+                                modifier = Modifier.padding(Space.screen)
+                            )
+                        }
+                    }
+                }
             }
         }
-        Refreshable(state.refreshing, onRefresh, Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomClearance())) {
-                if (state.groups.isEmpty()) empty(state, onRefresh)
-                if (state.groups.isNotEmpty() && groups.isEmpty()) {
-                    item(key = "none") { Notice("Nothing here", modifier = Modifier.fillParentMaxSize()) }
-                }
-                if (table && state.section == BrowseSection.Projects && groups.isNotEmpty()) {
-                    item(key = "heads") {
-                        ListHead("Name", "Health" to 96.dp, "Lead" to 28.dp, "Target" to 96.dp, "Progress" to 128.dp)
-                    }
-                }
-                groups.forEach { group -> group(group, table, onOpen) }
-                state.failure?.takeIf { state.groups.isNotEmpty() }?.let { failure ->
-                    item(key = "failure") {
-                        Text(
-                            failure.message(),
-                            style = Tracklet.type.secondary,
-                            color = Tracklet.colors.danger,
-                            modifier = Modifier.padding(Space.screen)
-                        )
-                    }
-                }
-            }
+        val close = { menu = null }
+        when (menu.takeIf { arranges }) {
+            ProjectMenu.Filter -> ProjectFilterMenu(state.arrangement, state.labels, onArrange, close)
+            ProjectMenu.Display -> ProjectDisplayMenu(state.arrangement, onArrange, close)
+            null -> Unit
         }
     }
 }
+
+private enum class ProjectMenu { Filter, Display }
 
 private fun BrowseSection.glyph(): ImageVector = when (this) {
     BrowseSection.Projects -> TrackletIcons.Projects
@@ -209,9 +259,9 @@ private fun LazyListScope.empty(state: BrowseState, onRetry: () -> Unit) {
     }
 }
 
-private fun LazyListScope.group(group: BrowseGroup, table: Boolean, onOpen: (Favorite) -> Unit) {
+private fun LazyListScope.group(index: Int, group: BrowseGroup, table: Boolean, onOpen: (Favorite) -> Unit) {
     if (group.name.isNotEmpty()) {
-        item(key = "group-${group.name}") {
+        item(key = "group-$index") {
             if (table) {
                 ListBand(group.name, group.rows.size)
             } else {
@@ -226,7 +276,7 @@ private fun LazyListScope.group(group: BrowseGroup, table: Boolean, onOpen: (Fav
             }
         }
     }
-    items(group.rows, key = { "${it.target.kind}-${it.target.id}" }) { row ->
+    items(group.rows, key = { "$index-${it.target.kind}-${it.target.id}" }) { row ->
         Box(Modifier.animateItem()) { Line(row) { onOpen(row.target) } }
     }
 }

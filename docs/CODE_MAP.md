@@ -725,7 +725,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · Announcements.kt` (26) - Something said across screens, with perhaps one thing to do about it, such as undoing.
 - `core:data · commonMain · Appearance.kt` (26) - How the app looks. It belongs to the phone, not to an account: the sign-in screen wears it too,
 - `core:data · commonMain · ArchiveRepository.kt` (36) - What a team put away, asked of the server when it is shown.
-- `core:data · commonMain · BrowseRepository.kt` (209) - Projects, saved views and what is written about projects, kept like the rest, what the person
+- `core:data · commonMain · BrowseRepository.kt` (222) - Projects, saved views and what is written about projects, kept like the rest, what the person
 - `core:data · commonMain · ChangeSender.kt` (187) - Tells the server one change, and keeps what it answers.
 - `core:data · commonMain · CrashSwitch.kt` (28) - "Send crash reports": on until the person turns it off. It belongs to the phone, like
 - `core:data · commonMain · CsvFiles.kt` (28) - A CSV file the person chose, as words.
@@ -744,7 +744,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · IssueActions.kt` (114) - What is done to an issue as a whole. The changes are kept at once and sent when they can be;
 - `core:data · commonMain · IssueRepository.kt` (213) - Issues of the current workspace. The flows give what the phone keeps, with unsent changes
 - `core:data · commonMain · LinkInbox.kt` (45) - The link the system handed to the app, held until the screen that answers it is there: a link
-- `core:data · commonMain · Live.kt` (215) - What keeps the app current while it is in front. The platform says when it is.
+- `core:data · commonMain · Live.kt` (217) - What keeps the app current while it is in front. The platform says when it is.
 - `core:data · commonMain · Media.kt` (118) - What texts and issues show that is not in them: attached files, drawn diagrams, link previews.
 - `core:data · commonMain · Outbox.kt` (176) - A change the server would not take, which is therefore undone on the phone.
 - `core:data · commonMain · Overlay.kt` (120) - What the phone shows: the server's last answers with the changes still waiting to be sent laid
@@ -763,7 +763,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · Watched.kt` (46) - The lists and issue pages on screen now: what a change is fetched again for.
 - `core:database · androidMain · DatabaseModule.android.kt` (22)
 - `core:database · commonMain · DatabaseModule.kt` (6) - Gives a [LocalStores]. Android needs the application's context from Koin.
-- `core:database · commonMain · LocalStore.kt` (155) - The pages of a list read so far, in the server's order.
+- `core:database · commonMain · LocalStore.kt` (156) - The pages of a list read so far, in the server's order.
 - `core:database · commonMain · RoomStore.kt` (226) - What a list's document holds: which issues, in which order.
 - `core:database · commonMain · TrackletDatabase.kt` (116) - One issue, shared by every list that shows it. `json` is the whole of it.
 - `core:database · iosMain · DatabaseModule.ios.kt` (41) - The databases live in a folder of their own under Application Support, left out of backups: what
@@ -781,6 +781,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · DesktopKit.kt` (202) - The controls of a laptop's pages ([Look.Desktop]), in the measures of the large-screen design
 - `core:designsystem · androidMain · DiagramDrawing.kt` (126) - Room around the drawing for the strokes at its edge, in its own units.
 - `core:designsystem · androidMain · Dialog.kt` (241) - What a wide window draws in the middle: a dialog over a scrim, as the web and the desktop do,
+- `core:designsystem · androidMain · FilterBar.kt` (86) - One filter in force: what it is of, what it is set to, and how to take it off.
 - `core:designsystem · androidMain · Floating.kt` (217) - The buttons screens share, in Material's expressive shapes, and the look of the one piece that
 - `core:designsystem · androidMain · Form.kt` (155) - A laptop's dialog for making something: a title, the fields, why it cannot be made yet, and the
 - `core:designsystem · androidMain · Gallery.kt` (100) - Every component of the design system with sample content, for looking at them side by side and
@@ -819,7 +820,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Agent.kt` (102) - A conversation with the agent, as the list shows it.
 - `core:model · commonMain · AppLink.kt` (93) - An address the app opens: what the server mails (`https://server/auth/app#…`, `…/open#ENG-12`),
 - `core:model · commonMain · Attaching.kt` (41) - A file to be attached to an issue.
-- `core:model · commonMain · Browse.kt` (97) - What is browsed beside issues: projects, saved views and what the person keeps at hand.
+- `core:model · commonMain · Browse.kt` (101) - What is browsed beside issues: projects, saved views and what the person keeps at hand.
 - `core:model · commonMain · Change.kt` (220) - One property of an issue, set to a new value. A null clears it.
 - `core:model · commonMain · CycleSummary.kt` (25) - A cycle with how far along it is, as the server counts it. Days are counted since 1970-01-01.
 - `core:model · commonMain · Dashboard.kt` (56) - What a tile draws.
@@ -847,16 +848,16 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Triage.kt` (50) - An issue waiting in a team's triage queue.
 - `core:model · commonMain · Vault.kt` (12) - Where the platform keeps small secrets for the app: the iOS Keychain, or preferences encrypted
 - `core:network · androidMain · Platform.android.kt` (10)
-- `core:network · commonMain · KtorTrackletApi.kt` (1196) - Marks requests as the app's own; the server refuses writes without it.
+- `core:network · commonMain · KtorTrackletApi.kt` (1201) - Marks requests as the app's own; the server refuses writes without it.
 - `core:network · commonMain · NetworkModule.kt` (7)
 - `core:network · commonMain · Platform.kt` (10) - This phone's system as the server names it.
-- `core:network · commonMain · TrackletApi.kt` (444) - The server's web API as the app uses it. Failures are `TrackletException`.
+- `core:network · commonMain · TrackletApi.kt` (452) - The server's web API as the app uses it. Failures are `TrackletException`.
 - `core:network · commonMain · Wire.kt` (154) - The JSON of `/api/web` (`apps/web/openapi.json`) and its translation to the app's types.
 - `core:network · commonMain · WireAccount.kt` (79) - Deleting one's own account as `/api/web/account/deletion` writes it.
 - `core:network · commonMain · WireActions.kt` (177) - What is done to an issue as a whole, and what a text shows that is not in it.
 - `core:network · commonMain · WireAgent.kt` (83) - The agent's chats as `/workspaces/{id}/ai` gives them.
 - `core:network · commonMain · WireAgentResult.kt` (75) - What the agent's tools answered, read for showing: which card fits it.
-- `core:network · commonMain · WireBrowse.kt` (105) - Projects, saved views and updates as `/api/web` writes them.
+- `core:network · commonMain · WireBrowse.kt` (111) - Projects, saved views and updates as `/api/web` writes them.
 - `core:network · commonMain · WireCycles.kt` (46) - Cycles as `/api/web` writes them.
 - `core:network · commonMain · WireDashboards.kt` (128) - Dashboards as `/api/web/records` writes them.
 - `core:network · commonMain · WireDocuments.kt` (101) - Documents as `/api/web/records` gives and takes them.
@@ -907,10 +908,12 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:auth · commonMain · AuthModule.kt` (9)
 - `feature:auth · commonMain · EntryViewModel.kt` (24) - What can be done about a kept session that could not be taken up.
 - `feature:auth · commonMain · SignInViewModel.kt` (269) - A link nobody asked for on this phone, waiting for a yes.
-- `feature:browse · androidMain · BrowseScreen.kt` (344) - One of the switcher's lists. `onOpen` shows what a row is of.
+- `feature:browse · androidMain · BrowseScreen.kt` (394) - One of the switcher's lists. `onOpen` shows what a row is of.
 - `feature:browse · androidMain · NewDialogs.kt` (102)
+- `feature:browse · androidMain · ProjectMenus.kt` (200) - What narrows and lays out a laptop's table of projects: two menus and the chips of what is chosen.
 - `feature:browse · commonMain · BrowseModule.kt` (9)
-- `feature:browse · commonMain · BrowseViewModel.kt` (222) - The lists the switcher leads to.
+- `feature:browse · commonMain · BrowseViewModel.kt` (253) - The lists the switcher leads to.
+- `feature:browse · commonMain · ProjectArrangement.kt` (108) - The headings a table of projects can stand under.
 - `feature:compose · androidMain · Drafts.kt` (103) - The draft of a new issue, as a page of a wide window: take it up or throw it away.
 - `feature:compose · androidMain · NewIssueScreen.kt` (303) - The new issue sheet: close, team and send over a title and a description.
 - `feature:compose · commonMain · ComposeModule.kt` (10)
@@ -949,7 +952,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · Overlays.kt` (151) - The card over the page, when one is open.
 - `feature:issues · androidMain · Sections.kt` (213) - A quiet card of related things under a heading.
 - `feature:issues · androidMain · Versions.kt` (77) - What one version of the description changed, line by line, as the server drew it.
-- `feature:issues · androidMain · ListPopovers.kt` (406) - What narrows and lays out a list, on a wide window: popovers under its buttons and a bar of chips.
+- `feature:issues · androidMain · ListPopovers.kt` (339) - What narrows and lays out a list, on a wide window: popovers under its buttons and a bar of chips.
 - `feature:issues · androidMain · ListSheets.kt` (145) - The cards over a list: how it is laid out, what narrows it, and what to do to one issue.
 - `feature:issues · androidMain · RowMenu.kt` (142) - The menu of a row on a wide window: the desktop's, where the person pressed.
 - `feature:issues · androidMain · ViewCard.kt` (138) - Keeping a list as a view, and changing one: its name and who sees it.
