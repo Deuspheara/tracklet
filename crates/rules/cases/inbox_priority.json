@@ -1,0 +1,18 @@
+[
+  {"name": "an assignment counts by default", "rule": {}, "item": {"kind": 0, "from_agent": false, "urgent_issue": false}, "holds": true},
+  {"name": "a mention counts by default", "rule": {}, "item": {"kind": 1, "from_agent": false, "urgent_issue": false}, "holds": true},
+  {"name": "a status change does not", "rule": {}, "item": {"kind": 2, "from_agent": false, "urgent_issue": false}, "holds": false},
+  {"name": "a comment does not", "rule": {}, "item": {"kind": 3, "from_agent": false, "urgent_issue": false}, "holds": false},
+  {"name": "a reminder counts by default", "rule": {}, "item": {"kind": 4, "from_agent": false, "urgent_issue": false}, "holds": true},
+  {"name": "a reaction does not", "rule": {}, "item": {"kind": 6, "from_agent": false, "urgent_issue": false}, "holds": false},
+  {"name": "a document change does not", "rule": {}, "item": {"kind": 7, "from_agent": false, "urgent_issue": false}, "holds": false},
+  {"name": "anything about an urgent issue counts", "rule": {}, "item": {"kind": 3, "from_agent": false, "urgent_issue": true}, "holds": true},
+  {"name": "unless urgent issues are left out", "rule": {"urgent": false}, "item": {"kind": 3, "from_agent": false, "urgent_issue": true}, "holds": false},
+  {"name": "an agent's mention counts by default", "rule": {}, "item": {"kind": 1, "from_agent": true, "urgent_issue": false}, "holds": true},
+  {"name": "an agent's mention can be left out", "rule": {"agents": false, "urgent": false}, "item": {"kind": 1, "from_agent": true, "urgent_issue": false}, "holds": false},
+  {"name": "a person's mention stays", "rule": {"agents": false, "urgent": false}, "item": {"kind": 1, "from_agent": false, "urgent_issue": false}, "holds": true},
+  {"name": "a reminder stays whoever agents are about", "rule": {"agents": false, "urgent": false}, "item": {"kind": 4, "from_agent": true, "urgent_issue": false}, "holds": true},
+  {"name": "a reminder can be unticked", "rule": {"kinds": [0, 1]}, "item": {"kind": 4, "from_agent": false, "urgent_issue": false}, "holds": false},
+  {"name": "a chosen kind counts", "rule": {"kinds": [3]}, "item": {"kind": 3, "from_agent": false, "urgent_issue": false}, "holds": true},
+  {"name": "an urgent issue counts with no kind chosen", "rule": {"kinds": []}, "item": {"kind": 0, "from_agent": false, "urgent_issue": true}, "holds": true}
+]

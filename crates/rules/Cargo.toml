@@ -1,0 +1,14 @@
+[package]
+name = "rules"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# A leaf: the apps that are not written in Rust will carry this crate (ADR 0036), so it depends on
+# nothing heavy and on no other crate of ours.
+[dependencies]
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
