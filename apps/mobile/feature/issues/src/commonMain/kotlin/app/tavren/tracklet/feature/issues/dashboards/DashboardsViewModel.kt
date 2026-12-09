@@ -16,6 +16,7 @@ import app.tavren.tracklet.model.Insights
 import app.tavren.tracklet.model.IssueQuery
 import app.tavren.tracklet.model.SavedFilter
 import app.tavren.tracklet.model.SavedView
+import app.tavren.tracklet.model.TileEdit
 import app.tavren.tracklet.model.TileKind
 import app.tavren.tracklet.model.TileScope
 import app.tavren.tracklet.model.TrackletException
@@ -28,6 +29,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** What one tile of the open dashboard has got. */
 sealed interface TileFigures {
@@ -55,7 +58,9 @@ data class DashboardsState(
     /** A name is being asked for. */
     val naming: Naming? = null,
     /** Who made each one and what its charts are of, once the workspace's names are known. */
-    val directory: Directory? = null
+    val directory: Directory? = null,
+    /** The saved views a chart can count. */
+    val views: List<SavedView> = emptyList()
 ) {
     val opened: Dashboard? get() = dashboards.firstOrNull { it.id == open }
 }
@@ -71,6 +76,9 @@ class DashboardsViewModel(
     private val shown = MutableStateFlow(DashboardsState())
     val state: StateFlow<DashboardsState> = shown
     private var drawing: Job? = null
+
+    /** One change to the charts at a time: each starts from what the one before left. */
+    private val editing = Mutex()
 
     init {
         viewModelScope.launch {
@@ -130,6 +138,19 @@ class DashboardsViewModel(
         }
     }
 
+    /** Change the charts of the open dashboard. */
+    fun edit(edit: TileEdit) {
+        val id = shown.value.open ?: return
+        change("The chart was not changed") {
+            editing.withLock {
+                dashboards.editTiles(id, edit)
+                val all = dashboards.dashboards()
+                shown.update { it.copy(dashboards = all) }
+                if (shown.value.open == id) shown.value.opened?.let(::draw)
+            }
+        }
+    }
+
     fun delete() {
         val id = shown.value.open ?: return
         show(null)
@@ -161,6 +182,7 @@ class DashboardsViewModel(
         shown.update { it.copy(figures = dashboard.tiles.map { TileFigures.Loading }) }
         drawing = viewModelScope.launch {
             val views = savedViews()
+            shown.update { it.copy(views = views) }
             dashboard.tiles.mapIndexed { index, tile ->
                 async {
                     val figures = figuresOf(tile, views.associate { it.id to SavedFilter(it.id, it.filter) })

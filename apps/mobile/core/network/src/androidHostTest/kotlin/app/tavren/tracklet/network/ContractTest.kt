@@ -341,6 +341,8 @@ private val calls = listOf(
     Call("rollOverCycle", RolledOverAnswer.serializer()) { rollOverCycle("w", "c", "k") },
     Call("dashboards") { dashboards("w") },
     Call("createDashboard") { createDashboard("w", "d", "Name", "u", 5, "k") },
+    Call("dashboardTiles") { dashboardTiles("w", "d") },
+    Call("setDashboardTiles") { setDashboardTiles("w", "d", "[]", "k") },
     Call("renameDashboard") { renameDashboard("w", "d", "Other", "k") },
     Call("deleteDashboard") { deleteDashboard("w", "d", "k") },
     Call("initiatives") { initiatives("w") },

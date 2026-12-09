@@ -1,7 +1,9 @@
 package app.tavren.tracklet.data
 
 import app.tavren.tracklet.model.Dashboard
+import app.tavren.tracklet.model.TileEdit
 import app.tavren.tracklet.network.TrackletApi
+import app.tavren.tracklet.network.editTiles as editedTiles
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -13,6 +15,9 @@ interface DashboardsRepository {
     suspend fun create(name: String, at: Long): String
 
     suspend fun rename(id: String, name: String)
+
+    /** Change the charts, starting from what the server has now. */
+    suspend fun editTiles(id: String, edit: TileEdit)
 
     suspend fun delete(id: String)
 }
@@ -38,6 +43,14 @@ class DefaultDashboardsRepository(
     override suspend fun rename(id: String, name: String) {
         val place = places.require()
         fetches.owned { api.renameDashboard(place.workspace, id, name, key()) }
+    }
+
+    override suspend fun editTiles(id: String, edit: TileEdit) {
+        val place = places.require()
+        fetches.owned {
+            val tiles = api.dashboardTiles(place.workspace, id)
+            if (tiles != null) api.setDashboardTiles(place.workspace, id, editedTiles(tiles, edit), key())
+        }
     }
 
     override suspend fun delete(id: String) {

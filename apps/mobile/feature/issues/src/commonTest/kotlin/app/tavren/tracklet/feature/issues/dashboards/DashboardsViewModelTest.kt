@@ -13,6 +13,7 @@ import app.tavren.tracklet.model.InsightMeasure
 import app.tavren.tracklet.model.Insights
 import app.tavren.tracklet.model.IssueQuery
 import app.tavren.tracklet.model.SavedView
+import app.tavren.tracklet.model.TileEdit
 import app.tavren.tracklet.model.TileKind
 import app.tavren.tracklet.model.TileScope
 import app.tavren.tracklet.model.TrackletException
@@ -33,6 +34,12 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
 private class FakeDashboards : DashboardsRepository {
+    val edits = mutableListOf<TileEdit>()
+
+    override suspend fun editTiles(id: String, edit: TileEdit) {
+        edits += edit
+    }
+
     var all = listOf<Dashboard>()
     var failure: Failure? = null
     val made = mutableListOf<String>()
