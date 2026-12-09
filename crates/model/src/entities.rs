@@ -643,7 +643,7 @@ pub const ROLE_MEMBER: i64 = 1;
 pub const ROLE_ADMIN: i64 = 2;
 pub const ROLE_OWNER: i64 = 3;
 // Notification.kind of a reminder the recipient asked for.
-pub const NOTIFICATION_REMINDER: i64 = 4;
+pub use rules::NOTIFICATION_REMINDER;
 // Notification.kind for a change to a document one follows: `issue_id` then holds the
 // document's id.
 pub const NOTIFICATION_DOCUMENT: i64 = 7;

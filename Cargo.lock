@@ -1988,6 +1988,7 @@ dependencies = [
  "raw-window-handle",
  "reqwest",
  "rmp-serde",
+ "rules",
  "rustls",
  "security-framework",
  "sentry",
@@ -5508,6 +5509,7 @@ dependencies = [
  "loro",
  "proptest",
  "pulldown-cmark",
+ "rules",
  "serde",
  "serde_bytes",
  "serde_json",
@@ -7938,6 +7940,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "353b74f9810d5b085b6c42c9d86a5f0fdb795553235cdd48753b32e3809d18a7"
 dependencies = [
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rules"
+version = "0.2.0-beta.4"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -196,17 +196,16 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/filter_match.rs` (207) - Which issues a clause holds for, and the values of the relation and date filters.
 - `data/filter_set.rs` (291) - The filter of a list: its clauses and nested groups, the single-valued keys the tab pills
 - `data/format.rs` (111) - Display formatting helpers: names for kinds/priorities, update health, wall clock, day and
-- `data/inbox_priority.rs` (73) - What the inbox's Priority tab holds.
+- `data/inbox_priority.rs` (24) - The inbox's tabs. What the Priority tab holds is `rules::PriorityRule`.
 - `data/initiative_tree.rs` (153) - How initiatives sit under one another: who is under whom, where one may be moved, and the
 - `data/initiatives.rs` (232) - Initiatives read from the pool: rows, project memberships in both directions, posted updates
 - `data/lookup.rs` (402) - Lookup tables derived from the object pool (states, users, teams, labels, projects, cycles,
 - `data/mcp_setup.rs` (222) - What to type or click so a coding tool reaches this server over MCP: the address, one snippet
-- `data/mod.rs` (69) - Derived data for the UI: lookup tables, views, filters and display items. Built from the
+- `data/mod.rs` (68) - Derived data for the UI: lookup tables, views, filters and display items. Built from the
 - `data/project_plans.rs` (116) - Project priority, labels and dependencies as the screens read them.
 - `data/pulse.rs` (68) - Every status update of every project and initiative, as one feed.
 - `data/reactions.rs` (283) - Reactions read from the pool: grouped per target for the chips, the tooltip sentence, the
 - `data/recurrence.rs` (24) - The cadences offered for recurring issues and how one is carried in a picker.
-- `data/reminder.rs` (17) - When "remind me" can be asked for.
 - `data/rich_text.rs` (52) - Rich values as they are shown: read once per stored value instead of on every frame, and
 - `data/team.rs` (104) - What teams carry beyond their rows: the icons a team can take, the order sub-teams stand in,
 - `data/templates.rs` (72) - Issue templates read from the pool, in the order menus and settings list them.
