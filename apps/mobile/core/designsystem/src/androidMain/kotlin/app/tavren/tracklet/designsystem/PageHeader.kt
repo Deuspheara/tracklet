@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 
@@ -30,9 +31,11 @@ fun PageHeader(
     onBack: (() -> Unit)?,
     glyph: ImageVector,
     tint: Color = Tracklet.colors.textSecondary,
+    /** Drawn in place of the glyph, at the size it is given: a project's own icon. */
+    mark: (@Composable (Dp) -> Unit)? = null,
     actions: @Composable () -> Unit
 ) {
-    if (LocalLook.current == Look.Desktop) return DesktopHeader(title, onBack, glyph, tint, actions)
+    if (LocalLook.current == Look.Desktop) return DesktopHeader(title, onBack, glyph, tint, mark, actions)
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Space.lg, vertical = Space.sm),
@@ -51,7 +54,11 @@ fun PageHeader(
             horizontalArrangement = Arrangement.spacedBy(Space.sm),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(glyph, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+            if (mark != null) {
+                mark(22.dp)
+            } else {
+                Icon(glyph, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+            }
             Text(
                 title,
                 style = Tracklet.type.title,

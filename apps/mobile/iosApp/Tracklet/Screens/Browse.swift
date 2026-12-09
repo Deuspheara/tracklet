@@ -64,10 +64,15 @@ struct BrowseScreen: View {
             router.open(row.target, from: pane)
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: symbol(of: row.target.kind))
-                    .foregroundStyle(row.color.isEmpty ? Color.secondary : Color(server: row.color))
-                    .frame(width: iconWidth)
-                    .accessibilityLabel(row.target.kind.name)
+                if row.target.kind == .project {
+                    ProjectMark(icon: row.icon, color: row.color, size: iconWidth - 2, name: row.target.kind.name)
+                        .frame(width: iconWidth)
+                } else {
+                    Image(systemName: symbol(of: row.target.kind))
+                        .foregroundStyle(row.color.isEmpty ? Color.secondary : Color(server: row.color))
+                        .frame(width: iconWidth)
+                        .accessibilityLabel(row.target.kind.name)
+                }
                 // At the largest text the detail goes under the name: side by side, both are cut.
                 let large = textSize.isAccessibilitySize
                 let words = large

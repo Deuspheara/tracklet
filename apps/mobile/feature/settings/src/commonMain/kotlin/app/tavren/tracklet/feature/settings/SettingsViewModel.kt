@@ -4,18 +4,21 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.tavren.tracklet.data.Appearance
 import app.tavren.tracklet.data.CrashSwitch
+import app.tavren.tracklet.data.DirectoryRepository
 import app.tavren.tracklet.data.PushRepository
 import app.tavren.tracklet.data.SessionRepository
 import app.tavren.tracklet.data.SessionState
 import app.tavren.tracklet.data.SettingsRepository
 import app.tavren.tracklet.data.Sync
 import app.tavren.tracklet.model.AppInfo
+import app.tavren.tracklet.model.AvatarLook
 import app.tavren.tracklet.model.DeletionAnswer
 import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.DeletionRefusal
 import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.MailPrefs
+import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.model.PushPrefs
 import app.tavren.tracklet.model.PushStatus
 import app.tavren.tracklet.model.ShippedLibrary
@@ -34,6 +37,7 @@ import kotlinx.coroutines.launch
 enum class SettingsPage(val title: String) {
     Main("Settings"),
     Notifications("Notifications"),
+    Avatar("Your avatar"),
     Devices("Signed-in devices"),
     Licences("Licences"),
 
@@ -83,6 +87,8 @@ data class SettingsState(
     /** The one being read. */
     val licence: ShippedLibrary? = null,
     val deletion: Deletion = Deletion(),
+    /** The signed-in person as the workspace draws them, once the names are in. */
+    val me: Person? = null,
     /** "Send crash reports", or null in a build that has nowhere to send them. */
     val crashReports: Boolean? = null
 )
@@ -125,6 +131,8 @@ private data class Looking(
     val deletion: Deletion = Deletion()
 )
 
+// The settings' every action: they share its state, so they are one class.
+@Suppress("TooManyFunctions")
 class SettingsViewModel(
     private val session: SessionRepository,
     private val settings: SettingsRepository,
@@ -132,7 +140,8 @@ class SettingsViewModel(
     private val push: PushRepository,
     sync: Sync,
     private val app: AppInfo,
-    private val crashes: CrashSwitch
+    private val crashes: CrashSwitch,
+    private val directory: DirectoryRepository
 ) : ViewModel() {
     private val looking = MutableStateFlow(Looking())
 
@@ -141,7 +150,13 @@ class SettingsViewModel(
             Kept(theme, mail, waiting, crash.takeIf { crashes.offered })
         }
 
-    val state = combine(session.state, kept, looking, push.status) { here, phone, seen, status ->
+    val state = combine(session.state, kept, looking, push.status, directory.directory) {
+            here,
+            phone,
+            seen,
+            status,
+            names
+        ->
         SettingsState(
             crashReports = phone.crashReports,
             push = status,
@@ -156,7 +171,8 @@ class SettingsViewModel(
             failure = seen.failure,
             licences = seen.licences,
             licence = seen.licence,
-            deletion = seen.deletion
+            deletion = seen.deletion,
+            me = names?.let { found -> found.people.firstOrNull { it.id == found.myId } }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsState())
 
@@ -209,6 +225,11 @@ class SettingsViewModel(
 
     fun mail(prefs: MailPrefs) {
         viewModelScope.launch { settings.setMail(prefs) }
+    }
+
+    /** The character and face worn from now on, null for the default; with `color`, that one too. */
+    fun avatar(look: AvatarLook?, color: String? = null) = ask {
+        if (color == null) directory.setAvatar(look) else directory.setColor(color)
     }
 
     fun turnOnPush() = push.ask()

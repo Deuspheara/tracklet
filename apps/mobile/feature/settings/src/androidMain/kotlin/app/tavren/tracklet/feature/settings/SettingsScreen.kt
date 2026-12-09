@@ -30,6 +30,7 @@ import app.tavren.tracklet.designsystem.backShrinks
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.pageBack
 import app.tavren.tracklet.designsystem.pageForward
+import app.tavren.tracklet.model.AvatarLook
 import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.MailPrefs
 import app.tavren.tracklet.model.PushPrefs
@@ -59,7 +60,8 @@ internal data class SettingsActions(
     val sendDeletionCode: () -> Unit = {},
     val deletionCode: (String) -> Unit = {},
     val deleteAccount: () -> Unit = {},
-    val crashReports: (Boolean) -> Unit = {}
+    val crashReports: (Boolean) -> Unit = {},
+    val avatar: (AvatarLook?, String?) -> Unit = { _, _ -> }
 )
 
 /** The settings, in the platform's own container. `underStatusBar` as that container needs. */
@@ -98,7 +100,8 @@ fun SettingsScreen(onClose: () -> Unit, underStatusBar: Boolean = true, model: S
             sendDeletionCode = model::sendDeletionCode,
             deletionCode = { model.deletionCode(it) },
             deleteAccount = model::deleteAccount,
-            crashReports = model::crashReports
+            crashReports = model::crashReports,
+            avatar = model::avatar
         ),
         underStatusBar,
         back
@@ -125,6 +128,7 @@ internal fun SettingsContent(
                     when (page) {
                         SettingsPage.Main -> MainPage(state, actions)
                         SettingsPage.Notifications -> NotificationsPage(state, actions)
+                        SettingsPage.Avatar -> AvatarPage(state, actions)
                         SettingsPage.Devices -> DevicesPage(state, actions)
                         SettingsPage.Licences -> LicencesPage(state, actions)
                         SettingsPage.Licence -> LicencePage(state)

@@ -31,12 +31,12 @@ extension View {
     /// On the iPad, the place's title in a glass capsule at the start of the bar, with its symbol,
     /// in place of the system's large title. The title stays the screen's for VoiceOver.
     @ViewBuilder
-    func wideTitle(_ title: String, symbol: String, wide: Bool) -> some View {
+    func wideTitle(_ title: String, symbol: String, wide: Bool, mark: AnyView? = nil) -> some View {
         if wide {
             navigationBarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) { WideTitle(title: title, symbol: symbol) }
+                    ToolbarItem(placement: .topBarLeading) { WideTitle(title: title, symbol: symbol, mark: mark) }
                 }
         } else {
             self
@@ -61,10 +61,12 @@ extension View {
 struct WideTitle: View {
     let title: String
     let symbol: String
+    /// Drawn in place of the symbol, for a place that has a mark of its own.
+    var mark: AnyView?
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: symbol).foregroundStyle(.secondary)
+            if let mark { mark } else { Image(systemName: symbol).foregroundStyle(.secondary) }
             Text(title).foregroundStyle(.primary)
         }
         .font(.subheadline.weight(.semibold))

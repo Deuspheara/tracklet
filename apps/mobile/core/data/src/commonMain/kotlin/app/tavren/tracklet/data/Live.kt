@@ -159,7 +159,7 @@ internal data class Touched(val names: List<String>, val gone: List<String> = em
 /** Kinds of rows, as the server names them, that the names of a workspace are made of. */
 private val naming = setOf(
     "workspace", "team", "user", "membership", "workflow_state", "label", "project", "project_team", "cycle",
-    "cycle_archive", "team_estimate", "team_profile"
+    "cycle_archive", "team_estimate", "team_profile", "user_avatar", "project_icon"
 )
 
 /** Kinds whose rows move issues between, within or out of lists. */

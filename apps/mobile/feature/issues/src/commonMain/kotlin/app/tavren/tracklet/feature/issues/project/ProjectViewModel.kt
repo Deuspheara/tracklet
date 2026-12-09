@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.tavren.tracklet.data.Announcement
 import app.tavren.tracklet.data.Announcements
 import app.tavren.tracklet.feature.issues.list.ListSources
+import app.tavren.tracklet.model.Companions
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
@@ -38,14 +39,20 @@ data class ProjectState(
     /** The projects were received, and this one is not among them. */
     val missing: Boolean = false,
     val refreshing: Boolean = false,
-    val failure: Failure? = null
+    val failure: Failure? = null,
+    /** The icon and colour choice is open. */
+    val choosing: Boolean = false,
+    val id: String = "",
+    /** A Phosphor name from [Companions.icons]. */
+    val icon: String = ""
 )
 
 /** What the person is doing with the page. */
 private data class Doing(
     val tab: ProjectTab = ProjectTab.Overview,
     val refreshing: Boolean = false,
-    val failure: Failure? = null
+    val failure: Failure? = null,
+    val choosing: Boolean = false
 )
 
 /** What the person keeps of the project. */
@@ -73,8 +80,10 @@ class ProjectViewModel(
         // The directory knows what a project is called before the projects arrive.
         val known = directory?.projects?.firstOrNull { it.id == id }
         ProjectState(
+            id = id,
             name = project?.name ?: known?.name.orEmpty(),
             color = project?.color ?: known?.color.orEmpty(),
+            icon = known?.icon ?: Companions.icon(id),
             project = project,
             updates = updates,
             directory = directory,
@@ -83,7 +92,8 @@ class ProjectViewModel(
             pinned = kept.pinned,
             missing = projects != null && project == null,
             refreshing = doing.refreshing,
-            failure = doing.failure
+            failure = doing.failure,
+            choosing = doing.choosing
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProjectState())
 
@@ -105,6 +115,26 @@ class ProjectViewModel(
     fun refresh() {
         doing.update { it.copy(refreshing = true) }
         ask(force = true)
+    }
+
+    fun choosing(open: Boolean) = doing.update { it.copy(choosing = open) }
+
+    /** The project's icon; null goes back to the default one. */
+    fun icon(icon: String?) = change { from.directory.setProjectIcon(id, icon) }
+
+    /** The project's colour, as `#rrggbb`. */
+    fun color(color: String) = change { from.directory.setProjectColor(id, color) }
+
+    private fun change(write: suspend () -> Unit) {
+        viewModelScope.launch {
+            val failure = try {
+                write()
+                null
+            } catch (failed: TrackletException) {
+                failed.failure
+            }
+            doing.update { it.copy(failure = failure) }
+        }
     }
 
     fun toggleFavorite() {
