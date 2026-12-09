@@ -1,11 +1,12 @@
 /** The steps a project goes through: name them, date them, tick them off. */
+
 import { Diamond, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { insert, remove, update, useRecords, useWrite } from "@/api/records";
+import { DateInput } from "@/components/tracklet/date-input";
 import { ConfirmButton, EditableText, TextInput } from "@/components/tracklet/form";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { Section } from "@/features/issue-detail/section";
-import { dayToInput, inputToDay } from "@/lib/dates";
 
 export function Milestones({ projectId }: { projectId: string }) {
   const { send, write } = useWrite();
@@ -45,13 +46,10 @@ export function Milestones({ projectId }: { projectId: string }) {
               value={m.name}
               onSave={(name) => send(update("milestone", m.id, { name }))}
             />
-            <TextInput
-              type="date"
+            <DateInput
               aria-label={`${m.name} target date`}
-              value={m.target_date !== null ? dayToInput(m.target_date) : ""}
-              onChange={(e) =>
-                send(update("milestone", m.id, { target_date: inputToDay(e.target.value) }))
-              }
+              value={m.target_date}
+              onSave={(target_date) => send(update("milestone", m.id, { target_date }))}
             />
             <ConfirmButton
               title="Delete this milestone?"

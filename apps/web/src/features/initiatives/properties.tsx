@@ -1,9 +1,11 @@
 /** The rail beside an initiative. */
+
 import { Archive, CornerLeftUp } from "lucide-react";
 import { archive, put, update, useWrite } from "@/api/records";
 import { Avatar, NoAvatar } from "@/components/tracklet/avatar";
 import { ColorPicker } from "@/components/tracklet/color-picker";
-import { ConfirmButton, TextInput } from "@/components/tracklet/form";
+import { DateInput } from "@/components/tracklet/date-input";
+import { ConfirmButton } from "@/components/tracklet/form";
 import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { StatusIcon } from "@/components/tracklet/status-icon";
 import { Button } from "@/components/ui/button";
@@ -13,7 +15,6 @@ import { Picker } from "@/features/issues/pickers/picker";
 import { AssigneePicker, PriorityPicker } from "@/features/issues/pickers/property-pickers";
 import { LabelsProperty } from "@/features/labels/labels-property";
 import { useWorkspace } from "@/features/workspace/context";
-import { dayToInput, inputToDay } from "@/lib/dates";
 import { PRIORITIES } from "@/lib/priority";
 import { canNest, STATUSES, statusOf } from "./model";
 import type { Initiative } from "./queries";
@@ -107,11 +108,10 @@ export function InitiativeProperties({
         />
       </Group>
       <Group title="Target date">
-        <TextInput
-          type="date"
+        <DateInput
           aria-label="Target date"
-          value={initiative.target_date !== null ? dayToInput(initiative.target_date) : ""}
-          onChange={(e) => change({ target_date: inputToDay(e.target.value) })}
+          value={initiative.target_date}
+          onSave={(target_date) => change({ target_date })}
         />
       </Group>
       <Group title="Colour">
