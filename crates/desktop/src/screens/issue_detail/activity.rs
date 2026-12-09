@@ -258,14 +258,13 @@ impl Tracklet {
                 (lead_avatar, plain(git_event_text(from_v, to_v)))
             }
             "project_id" => {
-                let color = to_v
+                let lead = match to_v
                     .and_then(|v| Uuid::parse_str(v).ok())
                     .and_then(|i| l.projects.iter().find(|p| p.id == i))
-                    .map_or(tertiary, |p| p.color);
-                let pid = to_v
-                    .and_then(|v| Uuid::parse_str(v).ok())
-                    .unwrap_or_default();
-                let lead = icon(project_icon(l, pid), 16., color).into_any_element();
+                {
+                    Some(p) => ui::project_tile(p.icon, p.color.h, 16.).into_any_element(),
+                    None => icon("box", 16., tertiary).into_any_element(),
+                };
                 match to_v {
                     Some(_) => (lead, plain(format!("added to project {}", show(to_v)))),
                     None => (lead, plain("removed from project".to_string())),

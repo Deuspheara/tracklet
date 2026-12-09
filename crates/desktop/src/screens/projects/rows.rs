@@ -107,6 +107,7 @@ impl Tracklet {
                         id: r.id,
                         name: r.str("name").into(),
                         color: ui::parse_hex(r.str("color")),
+                        icon: icon_of(c, r.id),
                         state: r.int("state"),
                         target: r.get("target_date").and_then(Value::as_int),
                     })
@@ -172,7 +173,7 @@ impl Tracklet {
                     id: p.id,
                     name: p.name.clone(),
                     color: p.color,
-                    icon: PROJECT_ICONS[i % PROJECT_ICONS.len()],
+                    icon: p.icon,
                     summary,
                     state: p.state,
                     lead: lead.map(|u| (u, l.user_name(u))),

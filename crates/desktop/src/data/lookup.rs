@@ -3,6 +3,7 @@
 //! Owns: `*Info` structs and `Lookup` (`Lookup::build`). Entry point: `Lookup::build(core)`.
 //! Not allowed: rendering or mutation.
 use super::activity::Activity;
+use super::avatars::{avatar_of, icon_of, publish_looks};
 use super::display::DisplayOpts;
 use super::facts::FactsIndex;
 use super::project_plans::ProjectPlans;
@@ -31,6 +32,10 @@ pub struct UserInfo {
     pub name: String,
     pub email: String,
     pub is_agent: bool,
+    /// The person's colour, and the character and face they wear (their choice, else the default).
+    pub color: Hsla,
+    pub character: &'static str,
+    pub face: &'static str,
 }
 #[derive(Clone, Debug, Default)]
 pub struct TeamInfo {
@@ -57,6 +62,8 @@ pub struct ProjectInfo {
     pub id: Uuid,
     pub name: String,
     pub color: Hsla,
+    /// The symbol on its tile (its choice, else the default).
+    pub icon: &'static str,
     pub state: i64,
     pub target: Option<i64>,
 }
@@ -153,16 +160,22 @@ impl Lookup {
             v.sort_by(|a, b| ranks[a].cmp(&ranks[b]));
         }
         for r in core.pool.all(ModelKind::User) {
+            let is_agent = r.int("kind") == USER_AGENT;
+            let (character, face) = avatar_of(core, r.id, is_agent);
             l.users.insert(
                 r.id,
                 UserInfo {
                     id: r.id,
                     name: r.str("name").into(),
                     email: r.str("email").into(),
-                    is_agent: r.int("kind") == USER_AGENT,
+                    is_agent,
+                    color: parse_hex(r.str("color")),
+                    character,
+                    face,
                 },
             );
         }
+        publish_looks(&l.users);
         l.teams = core
             .pool
             .all(ModelKind::Team)
@@ -203,6 +216,7 @@ impl Lookup {
                 id: r.id,
                 name: r.str("name").into(),
                 color: parse_hex(r.str("color")),
+                icon: icon_of(core, r.id),
                 state: r.int("state"),
                 target: r.get("target_date").and_then(Value::as_int),
             })

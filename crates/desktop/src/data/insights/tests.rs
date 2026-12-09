@@ -18,6 +18,9 @@ fn lookup() -> Lookup {
             name: name.into(),
             email: String::new(),
             is_agent: false,
+            color: gpui::Hsla::default(),
+            character: "cat",
+            face: "wink",
         };
         l.users.insert(id(n), user);
     }

@@ -293,7 +293,7 @@ impl Tracklet {
                     div()
                         .w(px(55.))
                         .flex_none()
-                        .child(icon("box", 14., p.color)),
+                        .child(ui::project_tile(p.icon, p.color.h, 14.)),
                 )
                 .child(
                     div()

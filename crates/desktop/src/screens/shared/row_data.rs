@@ -1,6 +1,6 @@
 //! Flattened, render-ready data of one issue row (shared by list, board, inbox, search).
 //!
-//! Owns: `RowData`, `PROJECT_ICONS`, `Tracklet::row_data`, `header_color`.
+//! Owns: `RowData`, `Tracklet::row_data`, `header_color`.
 //! Entry points: `Tracklet::row_data`.
 //! Depends on: `data::Lookup`, `sync_client` pool.
 use super::*;
@@ -34,9 +34,6 @@ pub(crate) struct RowData {
     /// Since when (ms) the issue has had its status.
     pub state_since: i64,
 }
-
-/// Project glyphs cycled by project position (the model has no icon field).
-pub(crate) const PROJECT_ICONS: [&str; 4] = ["lightbulb", "rocket", "chart-line", "box"];
 
 impl Tracklet {
     /// Row data.
@@ -76,15 +73,8 @@ impl Tracklet {
             pending_number: r.int("number") == 0,
             project: r
                 .id_field("project_id")
-                .and_then(|p| l.projects.iter().position(|x| x.id == p))
-                .map(|i| {
-                    let p = &l.projects[i];
-                    (
-                        p.name.clone(),
-                        p.color,
-                        PROJECT_ICONS[i % PROJECT_ICONS.len()],
-                    )
-                }),
+                .and_then(|p| l.projects.iter().find(|x| x.id == p))
+                .map(|p| (p.name.clone(), p.color, p.icon)),
             subs: {
                 let mut total = 0;
                 let mut done = 0;

@@ -440,7 +440,7 @@ impl Tracklet {
                             .into_any_element(),
                         |p| {
                             val(
-                                icon(project_icon(l, p.id), 14., p.color).into_any_element(),
+                                ui::project_tile(p.icon, p.color.h, 14.).into_any_element(),
                                 p.name,
                             )
                         },
