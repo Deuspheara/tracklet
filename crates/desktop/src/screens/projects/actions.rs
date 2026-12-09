@@ -4,6 +4,21 @@
 use super::*;
 
 impl Tracklet {
+    /// The dialogs share the `name` and `summary` inputs, so each one says what they are for.
+    pub(crate) fn set_dialog_hints(
+        &mut self,
+        name: &'static str,
+        summary: &'static str,
+        cx: &mut Context<Self>,
+    ) {
+        self.proj
+            .name
+            .update(cx, |i, cx| i.set_placeholder(name, cx));
+        self.proj
+            .summary
+            .update(cx, |i, cx| i.set_placeholder(summary, cx));
+    }
+
     // ------------------------------------------------------------------ navigation
     /// Navigate to a project detail page.
     pub(crate) fn open_project(&mut self, id: Uuid, window: &mut Window, cx: &mut Context<Self>) {
@@ -52,6 +67,7 @@ impl Tracklet {
         self.proj.error = None;
         self.proj.menu = None;
         self.proj.dlg = Some(Dlg::Project(id));
+        self.set_dialog_hints("Project name", "Add a short summary…", cx);
         self.proj.name.update(cx, |i, cx| i.set_text(&name, cx));
         self.proj
             .summary
