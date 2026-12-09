@@ -4,7 +4,6 @@ const TABS: [Tab, string][] = [
   ["other", "Other"],
 ];
 
-/** The desktop's two panes: notifications on the left, the issue they are about on the right. */
 import { useNavigate } from "@tanstack/react-router";
 import {
   CheckCheck,
@@ -32,10 +31,13 @@ import {
 import { useScreenCommands } from "@/features/commands/store";
 import { IssuePage } from "@/features/issue-detail/issue-page";
 import { useListKeys } from "@/features/issues/use-list-keys";
+/** The desktop's two panes: notifications on the left, the issue they are about on the right. */
+import { EmbeddedHeader } from "@/features/shell/page-header";
 import { useShell } from "@/features/shell/shell-state";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
 import { ago, formatDate } from "@/lib/dates";
+import { useTitle } from "@/lib/use-title";
 import { describeNotification } from "./describe";
 import { DocumentPreview } from "./document-preview";
 import { admits, type InboxFilter, snoozeChoices } from "./filter";
@@ -51,6 +53,7 @@ export function InboxPage({
   /** The notification being read. */
   selected?: string;
 }) {
+  useTitle("Inbox");
   const { slug } = useWorkspace();
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("all");
@@ -246,7 +249,9 @@ export function InboxPage({
       </section>
       <div className={`min-w-0 flex-1 flex-col ${current ? "flex" : "hidden md:flex"}`}>
         {current?.issue ? (
-          <IssuePage identifier={current.issue.identifier} />
+          <EmbeddedHeader value={true}>
+            <IssuePage identifier={current.issue.identifier} />
+          </EmbeddedHeader>
         ) : current?.document_id ? (
           <DocumentPreview key={current.document_id} documentId={current.document_id} />
         ) : (

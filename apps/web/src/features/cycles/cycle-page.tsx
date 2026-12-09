@@ -89,6 +89,7 @@ function Shown({ cycle, cycles }: { cycle: Cycle; cycles: Cycle[] }) {
   return (
     <>
       <PageHeader
+        title={team ? `${team.name} · ${cycle.name}` : cycle.name}
         crumbs={[
           <Link key="cycles" to="/$slug/team/$key/cycles" params={{ slug, key: team?.key ?? "" }}>
             Cycles
