@@ -18,7 +18,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `components/anchored_popover.rs` (591) - The one popover primitive: a panel anchored to a trigger (or a point) that floats above the page,
 - `components/anchors.rs` (148) - Window-space bounds probes so pickers/popovers anchor to elements; capture probes; onboarding marker.
 - `components/attachment_card.rs` (168) - 48 px attachment strip card and the file card (icon, name, size, progress, actions); `fmt_size`.
-- `components/avatar.rs` (38) - Initial-letter avatar (round for people, rounded square for agents).
+- `components/avatar.rs` (198) - Companion avatar (TRK-270): a small drawn character on a tinted tile, round for people,
 - `components/badge.rs` (22) - Tiny accent-soft text badge.
 - `components/button.rs` (104) - 28 px pill button with kinds (primary, secondary, ghost, danger); focus ring, disabled.
 - `components/calendar.rs` (122) - Month grid of a date picker: Monday-first weekday header and a 7-column grid of day cells.
@@ -184,6 +184,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/state/tabs.rs` (222) - The tabs of the window, each with its own back / forward history. The history of the tab
 - `app/state/toast_clock.rs` (134) - Toast ages, which stand still while the pointer is on a toast, and which toasts have been
 - `data/activity.rs` (183) - When each issue last changed and how long it has had its status, from the server's
+- `data/avatars.rs` (141) - How people and projects look (TRK-270): what a row chose, else the shared default.
 - `data/csv_export.rs` (163) - Issues as a CSV file, under the column names the CSV import recognises first.
 - `data/dashboards.rs` (239) - Dashboards and their charts as data: the stored tiles, and the issues each one counts.
 - `data/description_versions.rs` (60) - The kept versions of an issue's description (TRK-209), each with what changed from the one
@@ -199,9 +200,9 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/inbox_priority.rs` (24) - The inbox's tabs. What the Priority tab holds is `rules::PriorityRule`.
 - `data/initiative_tree.rs` (153) - How initiatives sit under one another: who is under whom, where one may be moved, and the
 - `data/initiatives.rs` (232) - Initiatives read from the pool: rows, project memberships in both directions, posted updates
-- `data/lookup.rs` (402) - Lookup tables derived from the object pool (states, users, teams, labels, projects, cycles,
+- `data/lookup.rs` (416) - Lookup tables derived from the object pool (states, users, teams, labels, projects, cycles,
 - `data/mcp_setup.rs` (222) - What to type or click so a coding tool reaches this server over MCP: the address, one snippet
-- `data/mod.rs` (70) - Derived data for the UI: lookup tables, views, filters and display items. Built from the
+- `data/mod.rs` (72) - Derived data for the UI: lookup tables, views, filters and display items. Built from the
 - `data/project_plans.rs` (116) - Project priority, labels and dependencies as the screens read them.
 - `data/pulse.rs` (68) - Every status update of every project and initiative, as one feed.
 - `data/reactions.rs` (283) - Reactions read from the pool: grouped per target for the chips, the tooltip sentence, the
@@ -221,7 +222,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/insights/aggregate.rs` (222) - The breakdown: issues grouped by one dimension, measured, optionally segmented by a second.
 - `data/insights/facts.rs` (117) - One compact record per issue of the analysed view, read from the object pool.
 - `data/insights/mod.rs` (205) - Insights data: what can be measured and sliced, as pure data over the issues of a view.
-- `data/insights/tests.rs` (291) - Unit tests of the insights data: grouping, ordering, medians, history dates and the series.
+- `data/insights/tests.rs` (294) - Unit tests of the insights data: grouping, ordering, medians, history dates and the series.
 - `data/insights/trend.rs` (156) - Created vs completed over time, in days, weeks or months depending on the span.
 - `harness/frames.rs` (50) - Frame-time ring buffer: the last `CAP` frame durations (ms), shown in the debug panel and
 - `harness/mod.rs` (16) - Dev/test harness: offscreen capture, clip recording, scroll bench, frame stats, fixtures.
@@ -369,7 +370,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/filters/state.rs` (253) - Filter/menu state: `FxState` (lives in `Tracklet::fx`), `Menu`, `MenuKind`, `Sub`, `Drop`,
 - `screens/filters/view_controls.rs` (108) - The view bar of a page: its tabs on the left; on the right the filter, display and insights
 - `screens/filters/view_dialog.rs` (198) - "Save as view" / "Edit view" dialog: name, scope (personal / team / workspace), duplicate, delete.
-- `screens/gallery/mod.rs` (147) - Component gallery view (`View::Gallery`): typography, colours and widget samples for design review.
+- `screens/gallery/mod.rs` (166) - Component gallery view (`View::Gallery`): typography, colours and widget samples for design review.
 - `screens/help/mod.rs` (46) - Help side sheet: `?` opens the shortcuts page, the sidebar button the help page.
 - `screens/help/rows_from_keymap.rs` (267) - Shortcut rows generated from the real keymap (`keymap.default.json` plus the user override), so they cannot drift.
 - `screens/help/sheet.rs` (360) - Help sheet rendering: keycaps, chord rows, help links and the overlay itself.
@@ -418,7 +419,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/insights/parts/panel.rs` (182) - The panel's frame: header with the issue count and close button, tabs, selectors, and the
 - `screens/insights/parts/table.rs` (288) - The values of the breakdown as a table: one row per value, its segments when expanded.
 - `screens/insights/parts/trend.rs` (150) - The time series: created vs completed per day, week or month, as grouped columns and a
-- `screens/issue_detail/activity.rs` (510) - Activity feed: collects comments, history events, sub-issues and attachments, merges consecutive events and renders the feed.
+- `screens/issue_detail/activity.rs` (509) - Activity feed: collects comments, history events, sub-issues and attachments, merges consecutive events and renders the feed.
 - `screens/issue_detail/comment_card.rs` (249) - One comment of the activity feed: author header with hover actions, rich body, reply thread controls.
 - `screens/issue_detail/composer.rs` (111) - Comment composer at the end of the issue's activity.
 - `screens/issue_detail/content.rs` (187) - Scrolling content column of the issue detail: title, description, attachments, sub-issues, activity.
@@ -427,7 +428,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/issue_detail/mod.rs` (152) - Issue detail pane: orchestrates the content column, composer and properties rail (its bar is
 - `screens/issue_detail/properties_panel.rs` (588) - Properties rail of the issue detail (status, priority, assignee, labels, project, cycle, due date).
 - `screens/issue_detail/relations.rs` (151) - Relations section of the issue detail: blocks / blocked by / related / duplicate rows with remove.
-- `screens/issue_detail/state.rs` (137) - Data gathered once per frame for the issue detail: facts about the issue plus activity, sub-issues and attachments.
+- `screens/issue_detail/state.rs` (131) - Data gathered once per frame for the issue detail: facts about the issue plus activity, sub-issues and attachments.
 - `screens/issue_detail/sub_issues.rs` (242) - Sub-issues section of the issue detail: header with progress ring, draggable rows, inline composer.
 - `screens/issue_detail/top_bar.rs` (141) - What the location bar shows for an open issue: beside its identifier the blocked badge, the
 - `screens/menus/actions.rs` (123) - Context menu actions: run a picked `CtxAct` on the target issues, clipboard copies, delete.
@@ -458,18 +459,18 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/project_detail/people_menu.rs` (348) - Inline status / lead / members / teams / initiative menus of the project overview and their
 - `screens/project_detail/plan_menu.rs` (167) - The overview menus for a project's priority, labels and dependencies, and their chips.
 - `screens/project_detail/properties_panel.rs` (463) - Project properties side panel (status, priority, lead, dates, labels, dependencies).
-- `screens/projects/actions.rs` (225) - Project mutations and navigation: open, open dialog, save, archive, close.
+- `screens/projects/actions.rs` (236) - Project mutations and navigation: open, open dialog, save, archive, close.
 - `screens/projects/arrange.rs` (148) - Which projects the list and the timeline show, in which order and under which headings.
 - `screens/projects/capture_hook.rs` (222) - `--route` capture hook for the projects / cycles screens (offscreen harness only).
 - `screens/projects/capture_plans.rs` (59) - Capture states `plans*`: priorities, labels and dependencies on the seeded projects
 - `screens/projects/dates.rs` (45) - Calendar helpers for the project / cycle screens (days since epoch <-> civil dates, ISO strings).
-- `screens/projects/list_mode.rs` (366) - Projects list mode: the small section button, the list and its rows.
+- `screens/projects/list_mode.rs` (361) - Projects list mode: the small section button, the list and its rows.
 - `screens/projects/menus.rs` (271) - The popovers of the projects header: timeline zoom, display (mode, grouping, order) and
 - `screens/projects/mod.rs` (129) - Projects screen: `render_projects` (list or timeline, of the workspace or one team) and the view menu.
-- `screens/projects/project_dialog.rs` (324) - Create / edit project dialog (overlay, form, footer) and its shared dialog chrome.
-- `screens/projects/rows.rs` (190) - Derived project rows: scope counts and the sorted / filtered `PRow` list.
+- `screens/projects/project_dialog.rs` (346) - Create / edit project dialog (overlay, form, footer) and its shared dialog chrome.
+- `screens/projects/rows.rs` (191) - Derived project rows: scope counts and the sorted / filtered `PRow` list.
 - `screens/projects/scope_tabs.rs` (73) - Header tabs of the projects page: "All projects" and one per team. Each is a real page, so the
-- `screens/projects/state.rs` (280) - Projects screen state: view mode, zoom, menus, dialog kind and the `ProjUi` struct.
+- `screens/projects/state.rs` (283) - Projects screen state: view mode, zoom, menus, dialog kind and the `ProjUi` struct.
 - `screens/projects/timeline.rs` (503) - Projects timeline mode: zoom scale, pan / scroll and the roadmap bars.
 - `screens/projects/timeline_deps.rs` (117) - The dependency lines of the timeline: from a blocker's bar end to the start of the bar it
 - `screens/projects/timeline_drag.rs` (161) - Timeline bar dragging: move a project's dates or resize either end, snapped to days or weeks.
@@ -489,16 +490,17 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/actions.rs` (308) - Settings mutations shared by all pages: navigation, seeding, prefs, submit/confirm, workspace/profile saves.
 - `screens/settings/agent_rename.rs` (126) - Renaming an agent from the API tokens page (TRK-201): its comments, history, the member list
 - `screens/settings/agents.rs` (89) - The "Coding agents" part of Preferences: which tools, their standing instructions and each
+- `screens/settings/avatar.rs` (137) - The avatar picker of the profile page: character, face and colour (TRK-270).
 - `screens/settings/capture.rs` (255) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
 - `screens/settings/connected_apps.rs` (260) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
 - `screens/settings/dialogs.rs` (290) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
 - `screens/settings/email.rs` (117) - The email part of the Notifications page: on or off, as they come or gathered, and which
-- `screens/settings/mod.rs` (124) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks) and the dialogs they share.
+- `screens/settings/mod.rs` (125) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks) and the dialogs they share.
 - `screens/settings/nav.rs` (146) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
 - `screens/settings/notifications.rs` (149) - Notifications settings page: the desktop channel, email, and which kinds raise an alert.
 - `screens/settings/preferences.rs` (187) - Preferences settings page (appearance, behaviour toggles).
 - `screens/settings/prefs.rs` (187) - Local per-user preferences persisted to a JSON file (theme, notification toggles, sidebar).
-- `screens/settings/profile.rs` (106) - Profile settings page (name, avatar colour).
+- `screens/settings/profile.rs` (107) - Profile settings page (name, avatar colour).
 - `screens/settings/remote.rs` (195) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
 - `screens/settings/slack.rs` (137) - The Slack part of the Notifications page (ADR 0032): link your own Slack account in the
 - `screens/settings/state.rs` (354) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
@@ -564,15 +566,16 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/shared/layout_probe.rs` (131) - Layout QA probes: name a scroll/column container and its child blocks so a test can assert that
 - `screens/shared/link_previews.rs` (161) - The cards of a text's links to Figma, Loom, YouTube, Vimeo and Miro (TRK-234), under an issue's
 - `screens/shared/list_height.rs` (23) - Eases the height of a modal's result list when its rows change (command palette), so the
-- `screens/shared/mod.rs` (30) - Pieces shared by several screens: drag payloads, row data, view titles, modal frame,
+- `screens/shared/mod.rs` (31) - Pieces shared by several screens: drag payloads, row data, view titles, modal frame,
 - `screens/shared/modal.rs` (237) - Shared modal frame (scrim + settling panel) and the option row used by pickers and the palette.
+- `screens/shared/pick_tile.rs` (41) - A selectable tile of an avatar or symbol picker (TRK-270).
 - `screens/shared/popover.rs` (35) - Glue between `Tracklet` screens and `ui::anchored_popover`: dismiss closures and trigger lookup.
 - `screens/shared/presence.rs` (228) - Presence: keep an overlay on screen for its exit animation after its state is gone.
 - `screens/shared/presence_tests.rs` (43) - Unit tests for the exit-presence timing helper.
 - `screens/shared/reactions.rs` (119) - Reaction chips under the description and on comments, their add button and the emoji picker
 - `screens/shared/remote.rs` (100) - What a screen holds of a list it fetches from the server, apart from the synced data: the
 - `screens/shared/reveal.rs` (25) - Keeps the keyboard cursor of a scrolling list (palette, picker, menu) on screen.
-- `screens/shared/row_data.rs` (129) - Flattened, render-ready data of one issue row (shared by list, board, inbox, search).
+- `screens/shared/row_data.rs` (119) - Flattened, render-ready data of one issue row (shared by list, board, inbox, search).
 - `screens/shared/row_flash.rs` (59) - Row feedback overlay: a short dip-and-return on the destination row, optionally with a highlight.
 - `screens/shared/status_time.rs` (67) - The hover on a status: how long the issue has had each status it has been in.
 - `screens/shared/team_badge.rs` (36) - The mark of a team: its icon, or its initial, in its colour on nothing.
@@ -600,7 +603,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/team_list/fold.rs` (36) - Row motion of collapsing and expanding groups: slots shrink shut or grow back over `BASE`.
 - `screens/team_list/group_header.rs` (247) - Group header rows of the team list: caret, lead glyph, name, count and (status groups) the add
 - `screens/team_list/header.rs` (92) - Team list header: the view bar with the All-Active-Backlog tabs (the title lives in the
-- `screens/team_list/issue_row.rs` (437) - One issue row of the team list: selection checkbox (in the left gutter), priority, id, status,
+- `screens/team_list/issue_row.rs` (442) - One issue row of the team list: selection checkbox (in the left gutter), priority, id, status,
 - `screens/team_list/mod.rs` (152) - Team issue list screen: the virtualised list, collapsible group headers, issue rows, selection,
 - `screens/team_list/row_drag.rs` (237) - Dragging list rows: onto another group changes that property; between rows, with manual
 - `screens/team_list/select.rs` (135) - Multi-selection of issues: checkbox and modifier clicks, ranges from an anchor, Shift-arrows and

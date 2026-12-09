@@ -150,9 +150,9 @@ pub(super) fn card_body(
         chips.push(edit(Prop::Priority, 0, chip));
     }
     if props.project
-        && let Some((name, color)) = &d.project
+        && let Some((name, color, glyph)) = &d.project
     {
-        let lead = icon("box", 14., *color).into_any_element();
+        let lead = ui::project_tile(glyph, color.h, 14.).into_any_element();
         let chip = tag_chip(Some(name.clone()), lead, false, cx);
         chips.push(edit(Prop::Project, 0, chip));
     }
@@ -273,7 +273,7 @@ impl Tracklet {
         let project = r
             .id_field("project_id")
             .and_then(|p| l.projects.iter().find(|x| x.id == p))
-            .map(|p| (p.name.clone(), p.color));
+            .map(|p| (p.name.clone(), p.color, p.icon));
         let labels = r
             .ids("label_ids")
             .iter()
