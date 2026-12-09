@@ -21,7 +21,8 @@ export function formatDay(day: number, now = Date.now()): string {
   return (same ? thisYear : otherYear).format(date);
 }
 
-export const formatDate = (ms: number, now = Date.now()) => formatDay(Math.floor(ms / DAY_MS), now);
+/** The day of a moment, as the reader's calendar has it. */
+export const formatDate = (ms: number, now = Date.now()) => formatDay(today(new Date(ms)), now);
 
 /** Today in the reader's time zone, as a day number. */
 export function today(now = new Date()): number {
