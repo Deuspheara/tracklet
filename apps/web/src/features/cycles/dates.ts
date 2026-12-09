@@ -17,4 +17,8 @@ export const endOf = (start: number, weeks: number) => start + 7 * weeks - 1;
 export const weeksOf = ({ starts_on, ends_on }: Span) =>
   Math.max(1, Math.round((ends_on - starts_on + 1) / 7));
 
+/** The end after an edit: it stays unless the start or the number of weeks changed. */
+export const endAfterEdit = (start: number, weeks: number, was?: Span) =>
+  was && start === was.starts_on && weeks === weeksOf(was) ? was.ends_on : endOf(start, weeks);
+
 export const overlaps = (a: Span, b: Span) => a.starts_on <= b.ends_on && b.starts_on <= a.ends_on;

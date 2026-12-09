@@ -6,7 +6,7 @@ import { Field, Select, TextInput } from "@/components/tracklet/form";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { dayToInput, formatDay, inputToDay, today } from "@/lib/dates";
-import { endOf, overlaps, weeksOf } from "./dates";
+import { endAfterEdit, overlaps, weeksOf } from "./dates";
 
 const WEEKS = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -41,25 +41,23 @@ function Form({ teamId, cycle, onClose }: Parameters<typeof CycleDialog>[0]) {
   const [weeks, setWeeks] = useState(cycle ? weeksOf(cycle) : 2);
   const shownStart = start ?? dayToInput(next);
   const starts_on = inputToDay(shownStart);
+  const ends_on = starts_on === null ? null : endAfterEdit(starts_on, weeks, cycle);
   const clash =
-    starts_on === null
+    starts_on === null || ends_on === null
       ? undefined
       : all.data?.find(
           (c) =>
             c.id !== cycle?.id &&
-            overlaps(
-              { starts_on, ends_on: endOf(starts_on, weeks) },
-              { starts_on: c.starts_at, ends_on: c.ends_at },
-            ),
+            overlaps({ starts_on, ends_on }, { starts_on: c.starts_at, ends_on: c.ends_at }),
         );
 
   const save = () => {
-    if (starts_on === null || clash || !all.data) return;
+    if (starts_on === null || ends_on === null || clash || !all.data) return;
     const number = cycle?.number ?? Math.max(0, ...all.data.map((c) => c.number)) + 1;
     const fields = {
       name: name.trim() || `Cycle ${number}`,
       starts_at: starts_on,
-      ends_at: endOf(starts_on, weeks),
+      ends_at: ends_on,
     };
     write(
       cycle
