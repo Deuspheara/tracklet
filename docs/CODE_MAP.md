@@ -329,8 +329,8 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/create_issue/empty_scene.rs` (105) - Empty Active-tab scene painted behind the create modal when the list is empty.
 - `screens/create_issue/mod.rs` (490) - Create-issue modal: title, description, sub-issues, property chips and footer. It doubles as
 - `screens/create_issue/template.rs` (171) - What templates add to the create modal: the template chip, the editor's scope chip and name
-- `screens/cycles/actions.rs` (219) - Cycle mutations: open dialog, save, rollover incomplete issues.
-- `screens/cycles/add_issues.rs` (207) - "Add issues to cycle" multi-picker: search the team's open issues, tick several, add them at once.
+- `screens/cycles/actions.rs` (220) - Cycle mutations: open dialog, save, rollover incomplete issues.
+- `screens/cycles/add_issues.rs` (208) - "Add issues to cycle" multi-picker: search the team's open issues, tick several, add them at once.
 - `screens/cycles/automation.rs` (217) - Cycle automation rules as pure planning code: create the next cycles and roll unfinished issues over.
 - `screens/cycles/cycle_detail.rs` (288) - Cycle detail page: issue list plus the stats side panel.
 - `screens/cycles/cycle_dialog.rs` (158) - Cycle dialogs: create / edit form and the rollover confirmation.
@@ -369,7 +369,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/filters/model_ops.rs` (336) - Filter / display mutations on `Tracklet` and the value lists behind each filter field.
 - `screens/filters/state.rs` (253) - Filter/menu state: `FxState` (lives in `Tracklet::fx`), `Menu`, `MenuKind`, `Sub`, `Drop`,
 - `screens/filters/view_controls.rs` (108) - The view bar of a page: its tabs on the left; on the right the filter, display and insights
-- `screens/filters/view_dialog.rs` (197) - "Save as view" / "Edit view" dialog: name, scope (personal / team / workspace), duplicate, delete.
+- `screens/filters/view_dialog.rs` (198) - "Save as view" / "Edit view" dialog: name, scope (personal / team / workspace), duplicate, delete.
 - `screens/gallery/mod.rs` (147) - Component gallery view (`View::Gallery`): typography, colours and widget samples for design review.
 - `screens/help/mod.rs` (46) - Help side sheet: `?` opens the shortcuts page, the sidebar button the help page.
 - `screens/help/rows_from_keymap.rs` (267) - Shortcut rows generated from the real keymap (`keymap.default.json` plus the user override), so they cannot drift.
@@ -450,7 +450,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/pickers/popover.rs` (205) - Anchored popover variant of the picker (opened from a chip or the properties rail).
 - `screens/pickers/rows.rs` (186) - Option rows of the property picker (status, priority, assignee, label, ...).
 - `screens/project_detail/data.rs` (401) - Milestone and project-update data: derived rows, ordering rules and the mutations behind them.
-- `screens/project_detail/dialogs.rs` (177) - Milestone and project-update dialogs: open helpers and the two dialog cards.
+- `screens/project_detail/dialogs.rs` (179) - Milestone and project-update dialogs: open helpers and the two dialog cards.
 - `screens/project_detail/issues_tab.rs` (20) - Project issues tab: filter bar, while filtering, over the shared issue list or board.
 - `screens/project_detail/milestones_tab.rs` (338) - Project milestones tab: create / edit / reorder / complete, progress per milestone and the
 - `screens/project_detail/mod.rs` (177) - Project detail page: the view bar with Overview / Issues / Milestones tabs, and what the
@@ -459,7 +459,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/project_detail/people_menu.rs` (348) - Inline status / lead / members / teams / initiative menus of the project overview and their
 - `screens/project_detail/plan_menu.rs` (167) - The overview menus for a project's priority, labels and dependencies, and their chips.
 - `screens/project_detail/properties_panel.rs` (463) - Project properties side panel (status, priority, lead, dates, labels, dependencies).
-- `screens/projects/actions.rs` (209) - Project mutations and navigation: open, open dialog, save, archive, close.
+- `screens/projects/actions.rs` (225) - Project mutations and navigation: open, open dialog, save, archive, close.
 - `screens/projects/arrange.rs` (148) - Which projects the list and the timeline show, in which order and under which headings.
 - `screens/projects/capture_hook.rs` (222) - `--route` capture hook for the projects / cycles screens (offscreen harness only).
 - `screens/projects/capture_plans.rs` (59) - Capture states `plans*`: priorities, labels and dependencies on the seeded projects
