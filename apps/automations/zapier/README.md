@@ -37,5 +37,5 @@ npx zapier-platform push
 The redirect address is on the app's authentication page in Zapier (`zapier-platform describe`):
 register exactly that with `server --oauth-client`. Then connect an account in the Zap editor, test
 each trigger and action, run `zapier-platform validate` (with login) for the style checks, and
-submit the integration for review. Needed for the listing: a 256 × 256 icon, a support address, a
-test account for Zapier's reviewers.
+submit the integration for review. Needed for the listing: the icon (`icon.png`), the
+support page (`/support`), the API docs (`/docs`) and a test account for Zapier's reviewers.

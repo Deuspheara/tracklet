@@ -55,7 +55,7 @@ const priority = { key: 'priority', label: 'Priority', choices: PRIORITIES };
 
 const dueDate = {
   key: 'due_date',
-  label: 'Due date',
+  label: 'Due Date',
   type: 'datetime',
   helpText: 'Only the day counts.',
 };
