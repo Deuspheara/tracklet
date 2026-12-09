@@ -61,34 +61,6 @@ struct PriorityGlyph: View {
     }
 }
 
-/// A person's initial on their colour: round for people, a rounded square for agents.
-struct Avatar: View {
-    let person: Person
-    var base: CGFloat
-    /// Grows with the text, up to what a row can still hold.
-    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
-
-    init(person: Person, size: CGFloat = 24) {
-        self.person = person
-        base = size
-    }
-
-    private var size: CGFloat { base * min(scale, 1.8) }
-
-    var body: some View {
-        Text(person.name.prefix(1).uppercased())
-            .font(.system(size: size * 0.46, weight: .medium))
-            .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(Color(server: person.color), in: shape)
-            .accessibilityLabel(person.name)
-    }
-
-    private var shape: AnyShape {
-        person.isAgent ? AnyShape(RoundedRectangle(cornerRadius: size * 0.25)) : AnyShape(Circle())
-    }
-}
-
 /// A label's colour as a dot.
 struct Dot: View {
     let color: Color

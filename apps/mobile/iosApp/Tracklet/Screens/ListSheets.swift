@@ -172,7 +172,7 @@ private struct FilterSheet: View {
                             ChoiceRow(title: project.name, selected: filter.projectIds.contains(project.id)) {
                                 change(projectIds: filter.projectIds.symmetricDifference([project.id]))
                             } leading: {
-                                Dot(project.color)
+                                ProjectMark(icon: project.icon, color: project.color, size: 18)
                             }
                         }
                     }

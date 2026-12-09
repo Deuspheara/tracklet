@@ -129,7 +129,13 @@ struct GlassSidebar: View {
             heading("Favorites")
             ForEach(favorites, id: \.self) { row in
                 let page = Page(row.target)
-                place(.favorite(page), row.target.name, symbol(of: row.target.kind), color: row.color)
+                if row.target.kind == .project {
+                    self.row(.favorite(page), name: row.target.name) {
+                        ProjectMark(icon: row.icon, color: row.color, size: 18)
+                    }
+                } else {
+                    place(.favorite(page), row.target.name, symbol(of: row.target.kind), color: row.color)
+                }
             }
         }
         if !teams.isEmpty {

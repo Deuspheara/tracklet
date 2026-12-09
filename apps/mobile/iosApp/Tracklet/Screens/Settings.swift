@@ -49,6 +49,7 @@ struct SettingsScreen: View {
     private func destination(_ page: SettingsPage, _ state: SettingsState, _ model: SettingsViewModel) -> some View {
         switch page {
         case .main: MainPage(state: state, model: model)
+        case .avatar: AvatarPage(state: state, model: model)
         case .notifications: NotificationsPage(state: state, model: model)
         case .devices: DevicesPage(state: state, model: model)
         case .licences: LicencesPage(state: state, model: model)
@@ -76,9 +77,26 @@ private struct MainPage: View {
         let signed = state.signed
         Form {
             Section {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(signed.name).fontWeight(.semibold)
-                    Text(signed.email).font(.subheadline).foregroundStyle(.secondary)
+                if let me = state.me {
+                    Button {
+                        model.go(page: .avatar)
+                    } label: {
+                        HStack(spacing: 12) {
+                            Avatar(person: me, size: 44)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(signed.name).fontWeight(.semibold)
+                                Text(signed.email).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                        }
+                    }
+                    .tint(.primary)
+                } else {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(signed.name).fontWeight(.semibold)
+                        Text(signed.email).font(.subheadline).foregroundStyle(.secondary)
+                    }
                 }
                 if signed.workspaces.count > 1 {
                     Picker("Workspace", selection: workspace) {
@@ -382,5 +400,85 @@ private struct LicencePage: View {
 
     private func paragraphs(of library: ShippedLibrary) -> [String] {
         state.licences.textOf(library: library).components(separatedBy: "\n\n")
+    }
+}
+
+/// Where a person chooses the character, the face and the colour they are drawn with.
+private struct AvatarPage: View {
+    let state: SettingsState
+    let model: SettingsViewModel
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 6)
+
+    var body: some View {
+        ScrollView {
+            if let me = state.me {
+                VStack(alignment: .leading, spacing: 20) {
+                    CompanionFigure(
+                        character: me.look.character,
+                        face: me.look.face,
+                        color: me.color,
+                        agent: me.isAgent,
+                        size: 96
+                    )
+                    .frame(maxWidth: .infinity)
+                    .accessibilityLabel(me.name)
+                    Text("Character").font(.footnote).foregroundStyle(.secondary)
+                    LazyVGrid(columns: columns, spacing: 10) {
+                        ForEach(Companions.shared.characters, id: \.self) { character in
+                            let look = AvatarLook(character: character, face: me.look.face)
+                            choice(character, chosen: me.look.character == character) {
+                                model.avatar(look: look, color: nil)
+                            } content: {
+                                CompanionFigure(character: character, face: me.look.face, color: me.color, size: 40)
+                            }
+                        }
+                    }
+                    Text("Face").font(.footnote).foregroundStyle(.secondary)
+                    LazyVGrid(columns: columns, spacing: 10) {
+                        ForEach(Companions.shared.faces, id: \.self) { face in
+                            let look = AvatarLook(character: me.look.character, face: face)
+                            choice(face, chosen: me.look.face == face) {
+                                model.avatar(look: look, color: nil)
+                            } content: {
+                                CompanionFigure(character: me.look.character, face: face, color: me.color, size: 40)
+                            }
+                        }
+                    }
+                    Text("Colour").font(.footnote).foregroundStyle(.secondary)
+                    LazyVGrid(columns: columns, spacing: 10) {
+                        ForEach(Companions.shared.swatches, id: \.self) { swatch in
+                            choice(swatch, chosen: swatch.lowercased() == me.color.lowercased(), round: true) {
+                                model.avatar(look: me.look, color: swatch)
+                            } content: {
+                                Circle().fill(Color(server: swatch)).frame(width: 30, height: 30)
+                            }
+                        }
+                    }
+                    Button("Use the default avatar") { model.avatar(look: nil, color: nil) }
+                        .frame(maxWidth: .infinity)
+                    FailureLine(state: state)
+                }
+                .padding()
+            }
+        }
+    }
+
+    private func choice(
+        _ name: String,
+        chosen: Bool,
+        round: Bool = false,
+        action: @escaping () -> Void,
+        @ViewBuilder content: () -> some View
+    ) -> some View {
+        let shape = round ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 12))
+        return Button(action: action) {
+            content()
+                .frame(width: 48, height: 48)
+                .overlay(shape.stroke(chosen ? Palette.accent : Color.secondary.opacity(0.3), lineWidth: chosen ? 2 : 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(chosen ? [.isSelected] : [])
     }
 }
