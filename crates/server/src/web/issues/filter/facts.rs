@@ -3,7 +3,6 @@
 //!
 //! Read only when a filter or a grouping asks (`Facts::read`).
 //! Owns: `Facts`, `Relations`.
-use crate::web::issues::present::is_deleted;
 use crate::web::workspace::Workspace;
 use model::*;
 use std::collections::{HashMap, HashSet};
@@ -28,6 +27,28 @@ impl Relations {
 
     pub fn add(&mut self, other: Relations) {
         self.0 |= other.0;
+    }
+}
+
+/// Where facts are read from: the rows one person may read.
+pub trait Rows {
+    fn rows(&self, model: ModelKind) -> impl Iterator<Item = &Row>;
+    fn row(&self, model: ModelKind, id: Uuid) -> Option<&Row>;
+    /// The reader's own rows of `model`.
+    fn own(&self, model: ModelKind) -> impl Iterator<Item = &Row>;
+}
+
+impl Rows for Workspace {
+    fn rows(&self, model: ModelKind) -> impl Iterator<Item = &Row> {
+        Workspace::rows(self, model)
+    }
+
+    fn row(&self, model: ModelKind, id: Uuid) -> Option<&Row> {
+        Workspace::row(self, model, id)
+    }
+
+    fn own(&self, model: ModelKind) -> impl Iterator<Item = &Row> {
+        self.rows_of(model, "user_id", self.user_id())
     }
 }
 
@@ -69,7 +90,7 @@ impl Facts {
     }
 
     /// The triage queues alone, which every list needs.
-    pub fn triage(ws: &Workspace) -> Facts {
+    pub fn triage(ws: &impl Rows) -> Facts {
         let on: HashSet<Uuid> = ws
             .rows(ModelKind::TeamTriage)
             .filter(|t| t.get("enabled") == Some(&Value::Bool(true)))
@@ -86,7 +107,8 @@ impl Facts {
         }
     }
 
-    pub fn read(ws: &Workspace) -> Facts {
+    pub fn read(ws: &impl Rows) -> Facts {
+        let is_deleted = |id| ws.row(ModelKind::IssueTrash, issue_trash_id(id)).is_some();
         let mut f = Facts::triage(ws);
         for r in ws.rows(ModelKind::IssueMilestone) {
             if let (Some(issue), Some(milestone)) =
@@ -100,7 +122,7 @@ impl Facts {
             else {
                 continue;
             };
-            if is_deleted(ws, a) || is_deleted(ws, b) {
+            if is_deleted(a) || is_deleted(b) {
                 continue;
             }
             let (of_a, of_b) = match r.int("kind") {
@@ -115,7 +137,7 @@ impl Facts {
         }
         f.parents = ws
             .rows(ModelKind::Issue)
-            .filter(|r| !is_deleted(ws, r.id))
+            .filter(|r| !is_deleted(r.id))
             .filter_map(|r| r.id_field("parent_id"))
             .collect();
         for (model, flag) in [
@@ -134,11 +156,11 @@ impl Facts {
             }
         }
         f.notified = ws
-            .rows_of(ModelKind::Notification, "user_id", ws.user_id())
+            .own(ModelKind::Notification)
             .filter_map(|r| r.id_field("issue_id"))
             .collect();
         f.chosen = ws
-            .rows_of(ModelKind::IssueSubscription, "user_id", ws.user_id())
+            .own(ModelKind::IssueSubscription)
             .filter_map(|r| {
                 Some((
                     r.id_field("issue_id")?,

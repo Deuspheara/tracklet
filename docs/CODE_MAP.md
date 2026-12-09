@@ -160,7 +160,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/rich.rs` (232) - Rich-text editing for detail description and comment composer, mentions and remote cursors.
 - `app/actions/rich_images.rs` (72) - Files given to an editor (pasted, dropped or chosen): they are attached to the open issue,
 - `app/actions/shell.rs` (275) - Shell state: sidebar collapse/resize, sections, workspace switching, window-state persistence.
-- `app/actions/subscribe.rs` (358) - Subscriptions: follow or mute an issue, on top of the implicit set (creator, assignee, notified).
+- `app/actions/subscribe.rs` (334) - Subscriptions: follow or mute an issue, on top of the implicit set (creator, assignee, notified).
 - `app/actions/switcher.rs` (217) - Switching between siblings: the "go to" dropdown (project, initiative, cycle, saved view) of
 - `app/actions/tabs.rs` (122) - Opening, switching, closing and pinning tabs, and bringing the pinned ones back.
 - `app/actions/team_display.rs` (119) - A team's default display options: its list and board open with them for whoever has not
@@ -191,8 +191,9 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/display.rs` (455) - List display options (grouping, ordering, visible properties) and the flat list `Item` rows.
 - `data/documents.rs` (136) - Documents as the screens read them.
 - `data/drafts.rs` (33) - A saved draft of a new issue, as the composer writes and reads it.
-- `data/facts.rs` (121) - What some filters need to know about an issue that is not on its row: its milestone,
+- `data/facts.rs` (162) - What some filters need to know about an issue that is not on its row: its milestone,
 - `data/filter.rs` (346) - Filter vocabulary: fields, operators, values and the single clause a filter chip shows.
+- `data/filter_cases.rs` (48) - The filter cases the server runs too (`crates/rules/cases/filter.json`). Where the two answer
 - `data/filter_match.rs` (207) - Which issues a clause holds for, and the values of the relation and date filters.
 - `data/filter_set.rs` (291) - The filter of a list: its clauses and nested groups, the single-valued keys the tab pills
 - `data/format.rs` (111) - Display formatting helpers: names for kinds/priorities, update health, wall clock, day and
@@ -201,7 +202,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/initiatives.rs` (232) - Initiatives read from the pool: rows, project memberships in both directions, posted updates
 - `data/lookup.rs` (402) - Lookup tables derived from the object pool (states, users, teams, labels, projects, cycles,
 - `data/mcp_setup.rs` (222) - What to type or click so a coding tool reaches this server over MCP: the address, one snippet
-- `data/mod.rs` (68) - Derived data for the UI: lookup tables, views, filters and display items. Built from the
+- `data/mod.rs` (70) - Derived data for the UI: lookup tables, views, filters and display items. Built from the
 - `data/project_plans.rs` (116) - Project priority, labels and dependencies as the screens read them.
 - `data/pulse.rs` (68) - Every status update of every project and initiative, as one feed.
 - `data/reactions.rs` (283) - Reactions read from the pool: grouped per target for the chips, the tooltip sentence, the
@@ -438,7 +439,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/my_issues/activity.rs` (198) - My issues Activity tab: timeline of `IssueHistory` changes and comments on my issues.
 - `screens/my_issues/mod.rs` (87) - My issues: tabs Assigned / Created / Subscribed / Activity over the shared issue list.
 - `screens/my_issues/state.rs` (42) - My issues state: the selected tab and its helpers.
-- `screens/my_issues/tabs.rs` (52) - My issues tab switching, tab pills and subscription query.
+- `screens/my_issues/tabs.rs` (39) - My issues tab switching, tab pills and subscription query.
 - `screens/palette/input.rs` (56) - Palette input header: the context pill showing what the palette acts on.
 - `screens/palette/mod.rs` (184) - Command palette overlay (Cmd+K): input, grouped rows, footer.
 - `screens/palette/pages.rs` (90) - Onboarding page wrapping the real palette panel ("Meet the command menu").

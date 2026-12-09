@@ -11,6 +11,7 @@
 //! tab), `move_local_subscriptions` (each data change, until it has run).
 //! Not allowed: rendering. Captures and tests never touch the user's file (`services::paths`).
 use crate::app::Tracklet;
+use crate::data::{choices_of, merge_overrides};
 use gpui::Context;
 use model::*;
 use protocol::Op;
@@ -86,21 +87,6 @@ pub(crate) fn plan_move(
     (send, rest)
 }
 
-/// `implicit` adjusted by the explicit choices in `choices`.
-pub(crate) fn merge_overrides(
-    mut implicit: HashSet<Uuid>,
-    choices: &HashMap<Uuid, bool>,
-) -> HashSet<Uuid> {
-    for (id, on) in choices {
-        if *on {
-            implicit.insert(*id);
-        } else {
-            implicit.remove(id);
-        }
-    }
-    implicit
-}
-
 /// A new row for my choice. On the server, an insert of a row that already exists does nothing.
 fn insert_op(me: Uuid, issue: Uuid, on: bool, at: i64) -> Op {
     let id = issue_subscription_id(me, issue);
@@ -144,17 +130,7 @@ impl Tracklet {
     /// My choices, by issue.
     fn subscription_choices(&self) -> HashMap<Uuid, bool> {
         let me = self.me;
-        self.sync.read(|c| {
-            c.pool
-                .by_index(ModelKind::IssueSubscription, "user_id", me)
-                .filter_map(|r| {
-                    Some((
-                        r.id_field("issue_id")?,
-                        r.get("subscribed") == Some(&Value::Bool(true)),
-                    ))
-                })
-                .collect()
-        })
+        self.sync.read(|c| choices_of(&c.pool, me))
     }
 
     fn subscription_choice(&self, issue: Uuid) -> Option<bool> {

@@ -12,6 +12,8 @@ mod documents;
 mod drafts;
 mod facts;
 mod filter;
+#[cfg(test)]
+mod filter_cases;
 mod filter_match;
 mod filter_set;
 mod format;
