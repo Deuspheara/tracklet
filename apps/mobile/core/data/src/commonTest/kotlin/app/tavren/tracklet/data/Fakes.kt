@@ -50,6 +50,7 @@ import app.tavren.tracklet.model.PendingChange
 import app.tavren.tracklet.model.PreviewKind
 import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.ProgressDay
+import app.tavren.tracklet.model.ProjectDependency
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.model.PushPlatform
@@ -748,6 +749,11 @@ internal class FakeApi : TrackletApi {
 
     override suspend fun projectUpdates(workspace: String, projectId: String): List<ProjectUpdate> {
         answer("updates $projectId")
+        return emptyList()
+    }
+
+    override suspend fun projectDependencies(workspace: String): List<ProjectDependency> {
+        answer("dependencies")
         return emptyList()
     }
 

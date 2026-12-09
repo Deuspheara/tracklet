@@ -9,6 +9,10 @@ enum class ProjectStatus { Backlog, Planned, InProgress, Completed, Canceled }
 @Serializable
 enum class Health { OnTrack, AtRisk, OffTrack }
 
+/** One project waiting for another to finish first. */
+@Serializable
+data class ProjectDependency(val projectId: String, val blockerId: String)
+
 /** A project with how far along it is. Days are counted since 1970-01-01. */
 @Serializable
 data class ProjectInfo(

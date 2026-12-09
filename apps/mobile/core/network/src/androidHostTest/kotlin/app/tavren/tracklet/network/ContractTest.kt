@@ -440,6 +440,7 @@ private val calls = listOf(
     Call("decideAgentApproval") { decideAgentApproval("w", "a", true, 3, "k") },
     Call("undoAgentCall") { undoAgentCall("w", "c", "k") },
     Call("projectUpdates") { projectUpdates("w", "p") },
+    Call("projectDependencies") { projectDependencies("w") },
     Call("setProjectDates") { setProjectDates("w", "p", 1L, 2L, "k") },
     Call("mailPrefs") { mailPrefs("w", "u") },
     Call("shortcuts") { shortcuts("w", "u") },
