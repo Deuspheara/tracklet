@@ -1,8 +1,10 @@
 /** What was last said about every project and initiative, newest first. */
+
 import { Link } from "@tanstack/react-router";
-import { Activity, Box, Target } from "lucide-react";
+import { Activity, Target } from "lucide-react";
 import { useRecords } from "@/api/records";
 import { EmptyState } from "@/components/tracklet/empty-state";
+import { ProjectIcon } from "@/features/avatars/icons";
 import { PageHeader } from "@/features/shell/page-header";
 import { UpdateCard } from "@/features/updates/update-card";
 import { useWorkspace } from "@/features/workspace/context";
@@ -49,7 +51,7 @@ export function PulsePage() {
                     className="flex items-center gap-2 font-medium text-fg"
                   >
                     {kind === "project" ? (
-                      <Box size={15} style={{ color: about.color }} />
+                      <ProjectIcon project={about} size={15} />
                     ) : (
                       <Target size={15} style={{ color: about.color }} />
                     )}

@@ -16,6 +16,8 @@ export interface Lookups {
   teamsByKey: Map<string, DirectoryTeam>;
   states: Map<string, WorkflowStatus>;
   users: Map<string, Person>;
+  /** By name, for places that only know whom they show by name. The first of equal names. */
+  usersByName: Map<string, Person>;
   labels: Map<string, DirectoryLabel>;
   projects: Map<string, ProjectRef>;
   cycles: Map<string, DirectoryCycle>;
@@ -29,6 +31,7 @@ export function buildLookups(directory: Directory): Lookups {
     teamsByKey: new Map(directory.teams.map((t) => [t.key.toUpperCase(), t])),
     states: byId(directory.teams.flatMap((t) => t.states)),
     users: byId(directory.users),
+    usersByName: new Map([...directory.users].reverse().map((u) => [u.name, u])),
     labels: byId(directory.labels),
     projects: byId(directory.projects),
     cycles: byId(directory.cycles),

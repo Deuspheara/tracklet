@@ -1,8 +1,10 @@
 /** What a project waits on, and what waits on it. */
+
 import { Link } from "@tanstack/react-router";
-import { Box, Link2 } from "lucide-react";
+import { Link2 } from "lucide-react";
 import type { Project } from "@/api/generated";
 import { put, remove, useRecords, useWrite } from "@/api/records";
+import { ProjectIcon } from "@/features/avatars/icons";
 import { Group, Value } from "@/features/issue-detail/property-row";
 import { Picker } from "@/features/issues/pickers/picker";
 import { useWorkspace } from "@/features/workspace/context";
@@ -41,7 +43,7 @@ export function DependencyProperties({ project }: { project: Project }) {
             .map((p) => ({
               id: p.id,
               label: p.name,
-              icon: <Box size={14} style={{ color: p.color }} />,
+              icon: <ProjectIcon project={p} size={14} />,
             }))}
           selected={waitsOn.map((d) => d.blocker_id)}
           onSelect={toggle}
@@ -69,7 +71,7 @@ export function DependencyProperties({ project }: { project: Project }) {
                       params={{ slug, id: other.id }}
                       className="flex h-8 items-center gap-2.5 font-medium text-fg"
                     >
-                      <Box size={15} style={{ color: other.color }} />
+                      <ProjectIcon project={other} size={15} />
                       <span className="truncate">{other.name}</span>
                     </Link>
                   </li>
