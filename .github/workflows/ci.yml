@@ -321,7 +321,7 @@ jobs:
         with:
           bun-version: ${{ env.BUN_VERSION }}
       - run: bun install --frozen-lockfile
-      - name: lint, types, unit tests, tokens
+      - name: lint, types, unit tests, tokens, keymap
         run: bun run check
       - run: bun run build
       # The browser tests serve this build.

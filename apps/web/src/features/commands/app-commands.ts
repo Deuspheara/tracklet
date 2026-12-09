@@ -37,6 +37,7 @@ import type { Shell } from "@/features/shell/shell-state";
 import { currentTheme, setTheme } from "@/features/theme/theme";
 import { useUndo } from "@/features/undo/use-undo";
 import { useWorkspace } from "@/features/workspace/context";
+import { bindOf, capsOf, shortcut } from "./keymap";
 import { openSwitcher, type SwitchKind } from "./switcher-store";
 import type { Command } from "./types";
 
@@ -54,14 +55,18 @@ export function useAppCommands(shell: Shell): Command[] {
     directory.teams.find((t) => t.member_ids.includes(me)) ??
     directory.teams[0];
   const ofTeam = team ? { slug, key: team.key } : null;
-  const open = (id: string, kind: SwitchKind, label: string, letter: string): Command => ({
+  const open = (
+    id: string,
+    kind: SwitchKind,
+    label: string,
+    action: `tracklet::Open${Capitalize<Exclude<SwitchKind, "workspace">>}Switcher`,
+  ): Command => ({
     id,
     label,
     icon: { project: Box, cycle: RefreshCw, view: Layers, initiative: Target, workspace: Box }[
       kind
     ],
-    bind: [`o ${letter}`],
-    keys: ["O", letter.toUpperCase()],
+    ...shortcut("list", action),
     run: () => openSwitcher(kind),
   });
 
@@ -70,56 +75,49 @@ export function useAppCommands(shell: Shell): Command[] {
       id: "new",
       label: "Create new issue",
       icon: SquarePen,
-      bind: ["c"],
-      keys: ["C"],
+      ...shortcut("list", "tracklet::CreateIssue"),
       run: () => shell.createIssue(),
     },
     {
       id: "new-from-template",
       label: "Create issue from a template…",
       icon: LayoutTemplate,
-      bind: ["Alt+KeyC"],
-      keys: ["⌥", "C"],
+      ...shortcut("list", "tracklet::CreateFromTemplate"),
       run: () => shell.createIssue({ template: true }),
     },
     {
       id: "search",
       label: "Search",
       icon: Search,
-      bind: ["/"],
-      keys: ["/"],
+      ...shortcut("list", "tracklet::OpenSearch"),
       run: () => void navigate({ to: "/$slug/search", params }),
     },
     {
       id: "inbox",
       label: "Go to inbox",
       icon: Inbox,
-      bind: ["g i"],
-      keys: ["G", "I"],
+      ...shortcut("list", "tracklet::GoInbox"),
       run: () => void navigate({ to: "/$slug/inbox", params }),
     },
     {
       id: "mine",
       label: "Go to my issues",
       icon: Focus,
-      bind: ["g m"],
-      keys: ["G", "M"],
+      ...shortcut("list", "tracklet::GoMyIssues"),
       run: () => void navigate({ to: "/$slug/my-issues", params }),
     },
     !!ofTeam && {
       id: "team",
       label: "Go to team issues",
       icon: Layers,
-      bind: ["g v"],
-      keys: ["G", "V"],
+      ...shortcut("list", "tracklet::GoTeam"),
       run: () => void navigate({ to: "/$slug/team/$key", params: ofTeam }),
     },
     !!ofTeam && {
       id: "board",
       label: "Go to board",
       icon: LayoutGrid,
-      bind: ["g b"],
-      keys: ["G", "B"],
+      ...shortcut("list", "tracklet::GoBoard"),
       run: () =>
         void navigate({
           to: "/$slug/team/$key",
@@ -131,16 +129,14 @@ export function useAppCommands(shell: Shell): Command[] {
       id: "projects",
       label: "Go to projects",
       icon: Box,
-      bind: ["g p"],
-      keys: ["G", "P"],
+      ...shortcut("list", "tracklet::GoProjects"),
       run: () => void navigate({ to: "/$slug/projects", params }),
     },
     {
       id: "initiatives",
       label: "Go to initiatives",
       icon: Target,
-      bind: ["g n"],
-      keys: ["G", "N"],
+      ...shortcut("list", "tracklet::GoInitiatives"),
       run: () => void navigate({ to: "/$slug/initiatives", params }),
     },
     {
@@ -153,32 +149,28 @@ export function useAppCommands(shell: Shell): Command[] {
       id: "cycles",
       label: "Go to cycles",
       icon: RefreshCw,
-      bind: ["g c"],
-      keys: ["G", "C"],
+      ...shortcut("list", "tracklet::GoCycles"),
       run: () => void navigate({ to: "/$slug/team/$key/cycles", params: ofTeam }),
     },
     {
       id: "views",
       label: "Go to views",
       icon: Layers,
-      bind: ["g w"],
-      keys: ["G", "W"],
+      ...shortcut("list", "tracklet::GoViews"),
       run: () => void navigate({ to: "/$slug/views", params }),
     },
     !!ofTeam && {
       id: "archive",
       label: "Go to archive",
       icon: Archive,
-      bind: ["g x"],
-      keys: ["G", "X"],
+      ...shortcut("list", "tracklet::GoArchive"),
       run: () => void navigate({ to: "/$slug/team/$key/archive", params: ofTeam }),
     },
     !!ofTeam && {
       id: "triage",
       label: "Go to triage",
       icon: Inbox,
-      bind: ["g t"],
-      keys: ["G", "T"],
+      ...shortcut("list", "tracklet::GoTriage"),
       run: () => void navigate({ to: "/$slug/team/$key/triage", params: ofTeam }),
     },
     {
@@ -217,14 +209,13 @@ export function useAppCommands(shell: Shell): Command[] {
       id: "settings",
       label: "Open settings",
       icon: Settings,
-      bind: ["g s"],
-      keys: ["G", "S"],
+      ...shortcut("list", "settings::GoSettings"),
       run: () => void navigate({ to: "/$slug/settings/preferences", params }),
     },
-    open("open-project", "project", "Open project…", "p"),
-    open("open-cycle", "cycle", "Open cycle…", "c"),
-    open("open-view", "view", "Open view…", "v"),
-    open("open-initiative", "initiative", "Open initiative…", "i"),
+    open("open-project", "project", "Open project…", "tracklet::OpenProjectSwitcher"),
+    open("open-cycle", "cycle", "Open cycle…", "tracklet::OpenCycleSwitcher"),
+    open("open-view", "view", "Open view…", "tracklet::OpenViewSwitcher"),
+    open("open-initiative", "initiative", "Open initiative…", "tracklet::OpenInitiativeSwitcher"),
     ...directory.teams.map((t) => ({
       id: `team-${t.id}`,
       label: `Go to ${t.name} issues`,
@@ -253,27 +244,24 @@ export function useAppCommands(shell: Shell): Command[] {
       id: "copy-page",
       label: "Copy link to this page",
       icon: Link2,
-      bind: ["$mod+Alt+KeyL"],
-      keys: ["⌘", "⌥", "L"],
+      ...shortcut("global", "tracklet::CopyLink"),
       // With an issue in front of you, the same keys copy its link instead.
       run: () => currentSubject() || copyText(window.location.href, "Link copied"),
     },
-    { id: "undo", label: "Undo", icon: Undo2, keys: ["⌘", "Z"], run: undo },
+    { id: "undo", label: "Undo", icon: Undo2, keys: capsOf("app", "tracklet::Undo"), run: undo },
     { id: "redo", label: "Redo", icon: Redo2, keys: ["⇧", "⌘", "Z"], run: redo },
     {
       id: "sidebar",
       label: "Toggle sidebar",
       icon: PanelLeft,
-      bind: ["["],
-      keys: ["["],
+      ...shortcut("app", "tracklet::ToggleSidebar"),
       run: () => shell.toggleSidebar(),
     },
     {
       id: "theme",
       label: "Toggle theme",
       icon: Moon,
-      bind: ["$mod+Shift+KeyL"],
-      keys: ["⌘", "⇧", "L"],
+      ...shortcut("global", "tracklet::ToggleTheme"),
       run: () => setTheme(currentTheme() === "dark" ? "light" : "dark"),
     },
     { id: "dark", label: "Switch to dark theme", icon: Moon, run: () => setTheme("dark") },
@@ -283,15 +271,18 @@ export function useAppCommands(shell: Shell): Command[] {
       label: "Keyboard shortcuts",
       icon: Keyboard,
       // Most layouts need Shift for the question mark, some do not.
-      bind: ["?", "Shift+?", "$mod+/"],
-      keys: ["?"],
+      bind: [
+        ...shortcut("app", "tracklet::OpenHelp").bind,
+        ...shortcut("global", "tracklet::OpenHelp").bind,
+      ],
+      keys: capsOf("app", "tracklet::OpenHelp"),
       run: () => shell.openHelp(),
     },
     {
       id: "palette",
       label: "Command menu",
       // The second is the desktop's key for an issue's menu, which this menu is here.
-      bind: ["$mod+k", "$mod+Period"],
+      bind: [bindOf("global", "tracklet::OpenPalette"), bindOf("rows", "issue::OpenIssueMenu")],
       anytime: true,
       hidden: true,
       run: () => shell.openPalette(),
@@ -300,8 +291,7 @@ export function useAppCommands(shell: Shell): Command[] {
       id: "switch-workspace",
       label: "Switch workspace…",
       icon: Building2,
-      bind: ["$mod+Alt+KeyW"],
-      keys: ["⌘", "⌥", "W"],
+      ...shortcut("global", "tracklet::OpenWorkspaceSwitcher"),
       run: () => openSwitcher("workspace"),
     },
     {
