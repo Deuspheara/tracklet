@@ -1,7 +1,9 @@
 /** The pages of one kind, in the order they are listed, and the way to each. */
+
 import { useNavigate } from "@tanstack/react-router";
-import { Box, Building2, Layers, RefreshCw, Target } from "lucide-react";
+import { Building2, Layers, RefreshCw, Target } from "lucide-react";
 import { useRecords } from "@/api/records";
+import { ProjectIcon } from "@/features/avatars/icons";
 import { useWorkspace } from "@/features/workspace/context";
 import type { SwitchKind } from "./switcher-store";
 
@@ -18,7 +20,7 @@ export function usePages(kind: SwitchKind) {
       directory.projects.map((p) => ({
         id: p.id,
         label: p.name,
-        icon: <Box size={14} style={{ color: p.color }} />,
+        icon: <ProjectIcon project={p} size={14} />,
       })),
     cycle: () =>
       directory.cycles.map((c) => ({

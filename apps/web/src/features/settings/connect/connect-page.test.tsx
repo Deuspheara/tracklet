@@ -88,6 +88,7 @@ describe("naming agents on the Connect page", () => {
       color: "#555",
       is_agent: true,
       role: 1,
+      avatar: { character: "robot", face: "visor", color: "#555" },
     };
     const gone = { ...bot, id: "bot2", name: "Old bot", role: null };
     inside(<AgentNames ws="ws1" agents={[bot, gone]} />);

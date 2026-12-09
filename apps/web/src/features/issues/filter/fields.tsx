@@ -1,4 +1,5 @@
 /** What each filter field is called, which operators it has and which values it offers. */
+
 import {
   Bell,
   Bot,
@@ -24,6 +25,7 @@ import { Avatar } from "@/components/tracklet/avatar";
 import { Dot } from "@/components/tracklet/pill";
 import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { StatusIcon } from "@/components/tracklet/status-icon";
+import { ProjectIcon } from "@/features/avatars/icons";
 import { PRIORITIES } from "@/lib/priority";
 import type { FieldKey, Op, Value } from "./model";
 
@@ -145,7 +147,7 @@ export function choicesOf(field: FieldKey, { directory, teamId, milestones }: So
         ...directory.projects.map((p) => ({
           value: p.id,
           label: p.name,
-          icon: <Box size={14} style={{ color: p.color }} />,
+          icon: <ProjectIcon project={p} size={14} />,
         })),
       ];
     case "cycle":
