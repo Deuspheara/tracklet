@@ -7,6 +7,7 @@ mod admin;
 mod ai;
 mod api_v1_doc;
 mod attachments;
+mod avatars;
 mod billing;
 mod branch;
 mod bulk;

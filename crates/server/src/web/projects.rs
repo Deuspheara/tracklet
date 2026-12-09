@@ -51,6 +51,8 @@ pub struct Project {
     pub summary: String,
     pub status: ProjectStatus,
     pub color: String,
+    /// A Phosphor icon name; the default for the id when none was chosen.
+    pub icon: String,
     pub lead_id: Option<Uuid>,
     /// Days since 1970-01-01.
     pub start_on: Option<i64>,
@@ -87,6 +89,7 @@ async fn list_projects(ws: Workspace) -> Json<Vec<Project>> {
                 summary: p.str("summary").to_string(),
                 status: ProjectStatus::from_stored(p.int("state")),
                 color: p.str("color").to_string(),
+                icon: super::directory::icon_of(&ws, p.id),
                 lead_id: p.id_field("lead_id"),
                 start_on: day("start_date"),
                 target_on: day("target_date"),
