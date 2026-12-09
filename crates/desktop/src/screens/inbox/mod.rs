@@ -42,8 +42,6 @@ const LIST_W: f32 = metrics::INBOX_COL_W;
 /// Height of one notification row.
 const ROW_H: f32 = 57.;
 
-const HOUR: i64 = 3_600_000;
-
 impl Tracklet {
     // ------------------------------------------------------------------ view
     /// Inbox screen: list pane plus preview pane.
