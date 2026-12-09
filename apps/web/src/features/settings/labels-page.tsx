@@ -38,7 +38,7 @@ export function LabelsPage() {
                 value={label.name}
                 onSave={(name) => send(update("label", label.id, { name }))}
               />
-              <span className="w-32 truncate text-xs text-fg-tertiary">
+              <span className="w-32 truncate max-sm:w-20 text-xs text-fg-tertiary">
                 {label.team_id ? lookups.teams.get(label.team_id)?.name : "Workspace"}
               </span>
               <ConfirmButton
@@ -83,7 +83,7 @@ function NewLabel() {
       <TextInput
         aria-label="Name of the new label"
         placeholder="New label name..."
-        className="flex-1"
+        className="min-w-48 flex-1"
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
