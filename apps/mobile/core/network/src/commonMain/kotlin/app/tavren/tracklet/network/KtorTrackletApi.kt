@@ -365,6 +365,14 @@ class KtorTrackletApi(
         get(url("workspaces/$workspace/records/dashboard"))
     }.read<RecordsAnswer>().toDashboards()
 
+    override suspend fun dashboardTiles(workspace: String, id: String): String? = call {
+        get(url("workspaces/$workspace/records/dashboard"))
+    }.read<RecordsAnswer>().tilesOf(id)
+
+    override suspend fun setDashboardTiles(workspace: String, id: String, tiles: String, key: String) {
+        records(workspace, key, rowWrite("update", "dashboard", id) { put("tiles", tiles) })
+    }
+
     override suspend fun createDashboard(
         workspace: String,
         id: String,

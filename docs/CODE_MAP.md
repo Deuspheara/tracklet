@@ -730,7 +730,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · CrashSwitch.kt` (28) - "Send crash reports": on until the person turns it off. It belongs to the phone, like
 - `core:data · commonMain · CsvFiles.kt` (28) - A CSV file the person chose, as words.
 - `core:data · commonMain · CyclesRepository.kt` (49) - Cycles, which the server counts and changes in several rows at once: they need it now.
-- `core:data · commonMain · DashboardsRepository.kt` (49) - Dashboards, asked of the server when they are shown and changed there at once.
+- `core:data · commonMain · DashboardsRepository.kt` (62) - Dashboards, asked of the server when they are shown and changed there at once.
 - `core:data · commonMain · DataModule.kt` (53) - The repositories, with what they are made of: the app includes this and gives a `Vault`.
 - `core:data · commonMain · DirectoryRepository.kt` (25) - The names of the workspace: teams, statuses, people, labels and plans.
 - `core:data · commonMain · DocumentsRepository.kt` (93) - Documents, asked of the server when they are shown and changed there at once.
@@ -822,7 +822,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Browse.kt` (97) - What is browsed beside issues: projects, saved views and what the person keeps at hand.
 - `core:model · commonMain · Change.kt` (220) - One property of an issue, set to a new value. A null clears it.
 - `core:model · commonMain · CycleSummary.kt` (25) - A cycle with how far along it is, as the server counts it. Days are counted since 1970-01-01.
-- `core:model · commonMain · Dashboard.kt` (31) - What a tile draws.
+- `core:model · commonMain · Dashboard.kt` (56) - What a tile draws.
 - `core:model · commonMain · Directory.kt` (93) - What every screen needs to name things: teams and their statuses, people, labels and plans.
 - `core:model · commonMain · Document.kt` (38) - A page of text of the workspace, a team, a project or an issue. Days and moments are in milliseconds.
 - `core:model · commonMain · Failure.kt` (27) - Why a request did not succeed, in terms a screen can act on.
@@ -847,10 +847,10 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Triage.kt` (50) - An issue waiting in a team's triage queue.
 - `core:model · commonMain · Vault.kt` (12) - Where the platform keeps small secrets for the app: the iOS Keychain, or preferences encrypted
 - `core:network · androidMain · Platform.android.kt` (10)
-- `core:network · commonMain · KtorTrackletApi.kt` (1179) - Marks requests as the app's own; the server refuses writes without it.
+- `core:network · commonMain · KtorTrackletApi.kt` (1187) - Marks requests as the app's own; the server refuses writes without it.
 - `core:network · commonMain · NetworkModule.kt` (7)
 - `core:network · commonMain · Platform.kt` (10) - This phone's system as the server names it.
-- `core:network · commonMain · TrackletApi.kt` (432) - The server's web API as the app uses it. Failures are `TrackletException`.
+- `core:network · commonMain · TrackletApi.kt` (437) - The server's web API as the app uses it. Failures are `TrackletException`.
 - `core:network · commonMain · Wire.kt` (154) - The JSON of `/api/web` (`apps/web/openapi.json`) and its translation to the app's types.
 - `core:network · commonMain · WireAccount.kt` (79) - Deleting one's own account as `/api/web/account/deletion` writes it.
 - `core:network · commonMain · WireActions.kt` (171) - What is done to an issue as a whole, and what a text shows that is not in it.
@@ -858,7 +858,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:network · commonMain · WireAgentResult.kt` (75) - What the agent's tools answered, read for showing: which card fits it.
 - `core:network · commonMain · WireBrowse.kt` (105) - Projects, saved views and updates as `/api/web` writes them.
 - `core:network · commonMain · WireCycles.kt` (46) - Cycles as `/api/web` writes them.
-- `core:network · commonMain · WireDashboards.kt` (73) - Dashboards as `/api/web/records` writes them.
+- `core:network · commonMain · WireDashboards.kt` (128) - Dashboards as `/api/web/records` writes them.
 - `core:network · commonMain · WireDocuments.kt` (101) - Documents as `/api/web/records` gives and takes them.
 - `core:network · commonMain · WireEvents.kt` (77) - The event stream of `/api/web`: Server-Sent Events and what they carry.
 - `core:network · commonMain · WireImport.kt` (33) - A CSV import's report as the server writes it.
@@ -927,7 +927,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · Import.kt` (226) - Importing issues from a CSV file on a wide window: the file, its columns, the dry run, the report.
 - `feature:issues · androidMain · Cycles.kt` (552) - Cycles on a wide window: the list of them, and a page with the scope chart, stats and issues.
 - `feature:issues · androidMain · NewCycleDialog.kt` (59) - A new cycle of one of the person's teams, starting after its last.
-- `feature:issues · androidMain · Dashboards.kt` (382) - Dashboards on a wide window: the list of them, and a page of charts for each.
+- `feature:issues · androidMain · ChartControls.kt` (106) - A laptop's chips under a chart's title, each opening the choices for it.
+- `feature:issues · androidMain · Dashboards.kt` (373) - Dashboards on a wide window: the list of them, and a page of charts for each.
 - `feature:issues · androidMain · DescriptionEditor.kt` (144) - The editor of an issue's description, over its page.
 - `feature:issues · androidMain · Documents.kt` (522) - Documents on a wide window: the list of them, and a page to read and to write.
 - `feature:issues · androidMain · Initiatives.kt` (563) - Initiatives on a wide window: the list by status, and a page with projects, sub-initiatives and updates.
@@ -960,7 +961,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · commonMain · ArchiveViewModel.kt` (97) - Nothing has arrived yet.
 - `feature:issues · commonMain · ImportViewModel.kt` (153) - Where an import stands.
 - `feature:issues · commonMain · CyclesViewModel.kt` (188) - A cycle in the list, with the team it is of.
-- `feature:issues · commonMain · DashboardsViewModel.kt` (206) - What one tile of the open dashboard has got.
+- `feature:issues · commonMain · DashboardsViewModel.kt` (228) - What one tile of the open dashboard has got.
 - `feature:issues · commonMain · DescriptionViewModel.kt` (188) - Null while the text is being opened.
 - `feature:issues · commonMain · DocumentsViewModel.kt` (333) - A document being rewritten.
 - `feature:issues · commonMain · InitiativesViewModel.kt` (159) - Nothing has arrived yet.

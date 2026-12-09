@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -63,7 +62,7 @@ import app.tavren.tracklet.feature.issues.list.Trend
 import app.tavren.tracklet.model.DashTile
 import app.tavren.tracklet.model.Dashboard
 import app.tavren.tracklet.model.Directory
-import app.tavren.tracklet.model.Grouping
+import app.tavren.tracklet.model.TileEdit
 import app.tavren.tracklet.model.TileKind
 import app.tavren.tracklet.model.TileScope
 import app.tavren.tracklet.presentation.message
@@ -76,7 +75,8 @@ internal data class DashboardsActions(
     val naming: (Naming?) -> Unit = {},
     val create: (String) -> Unit = {},
     val rename: (String) -> Unit = {},
-    val delete: () -> Unit = {}
+    val delete: () -> Unit = {},
+    val edit: (TileEdit) -> Unit = {}
 )
 
 /** The dashboards of the workspace. */
@@ -84,7 +84,15 @@ internal data class DashboardsActions(
 fun DashboardsScreen(model: DashboardsViewModel = koinViewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
     val actions = remember(model) {
-        DashboardsActions(model::show, model::refresh, model::naming, model::create, model::rename, model::delete)
+        DashboardsActions(
+            model::show,
+            model::refresh,
+            model::naming,
+            model::create,
+            model::rename,
+            model::delete,
+            model::edit
+        )
     }
     DashboardsContent(state, actions)
 }
@@ -196,7 +204,8 @@ private fun ColumnScope.DashboardPage(state: DashboardsState, dashboard: Dashboa
     val desktop = LocalLook.current == Look.Desktop
     val crumbs = if (desktop) "Dashboards › ${dashboard.name}" else dashboard.name
     PageHeader(crumbs, { actions.show(null) }, TrackletIcons.Board) {
-        ScreenActions(primary = menu.first(), menu = menu)
+        val add = ScreenAction("Add chart", { actions.edit(TileEdit.Add) }, TrackletIcons.Plus)
+        ScreenActions(primary = if (desktop) add else menu.first(), menu = menu)
     }
     if (dashboard.tiles.isEmpty()) {
         Notice("This dashboard has no charts")
@@ -229,7 +238,8 @@ private fun ColumnScope.DashboardPage(state: DashboardsState, dashboard: Dashboa
                         dashboard.tiles[index],
                         state.figures.getOrElse(index) { TileFigures.Loading },
                         Modifier.weight(1f).fillMaxHeight(),
-                        state.directory
+                        state,
+                        actions.edit
                     )
                 }
                 if (row.size == 1) Column(Modifier.weight(1f)) {}
@@ -255,7 +265,7 @@ internal fun DashTile.title(): String {
     }
 }
 
-private fun DashTile.scopeWords(directory: Directory?): String = when (val of = scope) {
+internal fun DashTile.scopeWords(directory: Directory?): String = when (val of = scope) {
     TileScope.All -> "All issues"
     is TileScope.Team -> directory?.team(of.id)?.name ?: "A team"
     is TileScope.Project -> directory?.project(of.id)?.name ?: "A project"
@@ -263,7 +273,14 @@ private fun DashTile.scopeWords(directory: Directory?): String = when (val of = 
 }
 
 @Composable
-private fun TileCard(tile: DashTile, figures: TileFigures, modifier: Modifier, directory: Directory?) {
+private fun TileCard(
+    tile: DashTile,
+    figures: TileFigures,
+    modifier: Modifier,
+    state: DashboardsState,
+    onEdit: (TileEdit) -> Unit
+) {
+    val directory = state.directory
     Column(
         modifier
             .clip(RoundedCornerShape(Space.md))
@@ -272,23 +289,14 @@ private fun TileCard(tile: DashTile, figures: TileFigures, modifier: Modifier, d
             .padding(Space.md),
         verticalArrangement = Arrangement.spacedBy(Space.sm)
     ) {
-        Text(tile.title(), style = Tracklet.type.secondary, color = Tracklet.colors.text)
         if (LocalLook.current == Look.Desktop) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                verticalArrangement = Arrangement.spacedBy(Space.xs)
-            ) {
-                listOfNotNull(
-                    tile.kind.name,
-                    tile.scopeWords(directory),
-                    tile.measure.label,
-                    tile.slice?.takeIf { tile.kind == TileKind.Columns }?.let { "By ${it.name.lowercase()}" },
-                    tile.segment?.takeIf {
-                        tile.kind == TileKind.Columns && it != Grouping.None
-                    }?.let { "Stacked by ${it.name.lowercase()}" }
-                ).forEach { Setting(it) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(tile.title(), Modifier.weight(1f), style = Tracklet.type.secondary, color = Tracklet.colors.text)
+                ChartMenu(tile.at, onEdit)
             }
+            ChartSettings(tile, state, onEdit)
         } else {
+            Text(tile.title(), style = Tracklet.type.secondary, color = Tracklet.colors.text)
             Text(tile.scopeWords(directory), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
         }
         when (figures) {
@@ -327,23 +335,6 @@ private fun TileCard(tile: DashTile, figures: TileFigures, modifier: Modifier, d
                 )
             }
         }
-    }
-}
-
-/**
- * One of a chart's settings, in Material's chip shape. It is not a button: the apps cannot change
- * a chart, so it does not look as if it opened anything.
- */
-@Composable
-private fun Setting(words: String) {
-    Box(
-        Modifier
-            .height(28.dp)
-            .border(1.dp, Tracklet.colors.borderStrong, RoundedCornerShape(Space.sm))
-            .padding(horizontal = Space.md),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(words, style = Tracklet.type.caption, color = Tracklet.colors.textSecondary, maxLines = 1)
     }
 }
 
