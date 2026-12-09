@@ -53,7 +53,8 @@ pub(super) fn never_changes(kind: ModelKind, field: &str) -> bool {
         // The membership id is derived from both ends.
         K::InitiativeProject => matches!(field, "initiative_id" | "project_id"),
         K::InitiativeUpdate => field == "initiative_id",
-        K::ProjectPlan => field == "project_id",
+        K::ProjectPlan | K::ProjectIcon => field == "project_id",
+        K::UserAvatar => field == "user_id",
         K::InitiativePlan => field == "initiative_id",
         K::TeamProfile => matches!(field, "parent_id" | "inherits"),
         K::ProjectDependency => matches!(field, "project_id" | "blocker_id"),

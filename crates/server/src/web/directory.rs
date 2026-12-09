@@ -60,6 +60,8 @@ pub struct Person {
     pub name: String,
     pub email: String,
     pub color: String,
+    /// The companion they wear; the default for their id when they chose none.
+    pub avatar: Avatar,
     pub is_agent: bool,
     /// Workspace role; absent for someone who left.
     pub role: Option<i64>,
@@ -79,6 +81,43 @@ pub struct ProjectRef {
     pub id: Uuid,
     pub name: String,
     pub color: String,
+    /// A Phosphor icon name; the default for the id when none was chosen.
+    pub icon: String,
+}
+
+/// How a person is drawn: a character, a face, and their colour.
+#[derive(Serialize, ToSchema)]
+pub struct Avatar {
+    /// One of `cat`, `blob`, `peach`, `sprout`, `robot`, `ghost`.
+    pub character: String,
+    /// One of `wink`, `smile`, `happy`, `owl`, `visor`, `wow`.
+    pub face: String,
+    pub color: String,
+}
+
+/// What a person wears: their chosen row, else the default of their id (agents: a robot).
+pub fn avatar_of(ws: &Workspace, user: &Row) -> Avatar {
+    let chosen = ws.row(ModelKind::UserAvatar, user_avatar_id(user.id));
+    let (character, face) = match chosen {
+        Some(r) => (r.str("character").to_string(), r.str("face").to_string()),
+        None => {
+            let (c, f) = default_avatar(user.id, user.int("kind") == USER_AGENT);
+            (c.to_string(), f.to_string())
+        }
+    };
+    Avatar {
+        character,
+        face,
+        color: user.str("color").to_string(),
+    }
+}
+
+/// The icon of a project: its chosen row, else the default of its id.
+pub fn icon_of(ws: &Workspace, project: Uuid) -> String {
+    match ws.row(ModelKind::ProjectIcon, project_icon_id(project)) {
+        Some(r) => r.str("icon").to_string(),
+        None => default_project_icon(project).to_string(),
+    }
 }
 
 #[derive(Serialize, ToSchema)]
@@ -173,6 +212,7 @@ fn people(ws: &Workspace) -> Vec<Person> {
             name: u.str("name").to_string(),
             email: u.str("email").to_string(),
             color: u.str("color").to_string(),
+            avatar: avatar_of(ws, u),
             is_agent: u.int("kind") == USER_AGENT,
             role: ws
                 .rows_of(ModelKind::Membership, "user_id", u.id)
@@ -207,6 +247,7 @@ fn projects(ws: &Workspace) -> Vec<ProjectRef> {
             id: p.id,
             name: p.str("name").to_string(),
             color: p.str("color").to_string(),
+            icon: icon_of(ws, p.id),
         })
         .collect();
     projects.sort_by_cached_key(|p| (p.name.to_lowercase(), p.id));

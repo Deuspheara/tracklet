@@ -339,6 +339,8 @@ struct ProjectPatch {
     target_date: Option<String>,
     /// "me", a user's name or id, or "none".
     lead_id: Option<String>,
+    /// A Phosphor icon name (see `POST /api/v1/projects`).
+    icon: Option<String>,
 }
 
 #[utoipa::path(
@@ -384,19 +386,23 @@ async fn update_project(
         };
         f.insert("lead_id".into(), value);
     }
-    if f.is_empty() {
+    let icon = match &b.icon {
+        Some(i) => Some(crate::api_projects::icon_op(&v, project, i)?),
+        None => None,
+    };
+    if f.is_empty() && icon.is_none() {
         return Err(ApiError::bad("nothing to change"));
     }
-    run(
-        &st,
-        &ctx,
-        vec![Op::Update {
+    let mut ops = Vec::new();
+    if !f.is_empty() {
+        ops.push(Op::Update {
             model: ModelKind::Project,
             id: project,
             fields: f,
-        }],
-    )
-    .await?;
+        });
+    }
+    ops.extend(icon);
+    run(&st, &ctx, ops).await?;
     let v = view(&st, &ctx).await?;
     let p = v
         .get(ModelKind::Project, project)
