@@ -23,6 +23,9 @@
     "tmp": "^0.2.7",
     "sigstore": "^4.1.1",
     "simple-git": "^4.0.1",
-    "yeoman-environment": "^6.0.1"
+    "yeoman-environment": "^6.0.1",
+    "minimatch@^9.0.0": "^11.0.8",
+    "minimatch@^10.0.0": "^11.0.8",
+    "glob": "^14.0.6"
   }
 }
