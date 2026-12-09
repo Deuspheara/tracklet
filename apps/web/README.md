@@ -60,8 +60,9 @@ What can be done to issues is listed once (`features/issue-commands/commands.ts`
 the keyboard, the command menu and the right-click menu; `menu.ts` holds the menu's order. A
 screen says which issues it shows with `useIssueSubject`. Commands of the app are in
 `features/commands/app-commands.ts`; a screen adds its own, with their keys, through
-`useScreenCommands`, and they win over the app's. Keys follow the desktop's
-(`crates/desktop/keymap.default.json`).
+`useScreenCommands`, and they win over the app's. Keys come from the desktop's
+(`crates/desktop/keymap.default.json`): `bun run keymap` writes `features/commands/keymap.gen.ts`,
+`keymap.ts` reads it, and `bun run check` fails when it is out of date.
 
 ## Rules
 

@@ -29,6 +29,10 @@ while IFS= read -r f; do
     apps/automations/* | scripts/connectors_test.sh | docs/api/v1.openapi.json | crates/server/* | \
       migrations/*) connectors=true ;;
   esac
+  # The web app's keys are generated from the desktop's, and the phones' are checked against them.
+  case $f in
+    crates/desktop/keymap.default.json) web=true web_app=true mobile=true ;;
+  esac
   case $f in
     .github/* | scripts/ci/*) all ;;
     Cargo.toml | Cargo.lock | .cargo/*) server=true desktop=true web=true web_app=true deps=true ;;

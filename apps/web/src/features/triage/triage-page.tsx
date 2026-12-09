@@ -16,6 +16,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { shortcut } from "@/features/commands/keymap";
 import { useScreenCommands } from "@/features/commands/store";
 import { useIssueSubject } from "@/features/issue-commands/subject";
 import { useUpdateIssue } from "@/features/issues/mutations";
@@ -129,26 +130,29 @@ function Queue({ teamId, name }: { teamId: string; name: string }) {
     all: () => setSelected(new Set(waiting.map((w) => w.issue.id))),
     clear: () => (peeking ? setPeeking(false) : setSelected(new Set())),
   });
-  const decision = (verdict: Verdict, label: string, icon: typeof Check, bind: string[]) => ({
+  const decision = (
+    verdict: Verdict,
+    label: string,
+    icon: typeof Check,
+    action: `tracklet::Triage${Capitalize<Verdict>}`,
+  ) => ({
     id: `triage-${verdict}`,
     label,
     icon,
-    bind,
-    keys: [bind[0] === "1" ? "1" : bind[0] === "2" ? "2" : "3"],
+    ...shortcut("triage", action),
     run: () => ask(verdict),
   });
   useScreenCommands(
     targets.length
       ? [
-          decision("accept", "Accept from triage", Check, ["1"]),
-          decision("decline", "Decline", X, ["2"]),
-          decision("duplicate", "Mark as duplicate in triage", Copy, ["3", "m m"]),
+          decision("accept", "Accept from triage", Check, "tracklet::TriageAccept"),
+          decision("decline", "Decline", X, "tracklet::TriageDecline"),
+          decision("duplicate", "Mark as duplicate in triage", Copy, "tracklet::TriageDuplicate"),
           {
             id: "triage-snooze",
             label: "Snooze…",
             icon: Clock,
-            bind: ["h"],
-            keys: ["H"],
+            ...shortcut("triage", "tracklet::TriageSnooze"),
             run: () => setSnoozing(cursor ?? targets[0]?.issue.id ?? null),
           },
         ]

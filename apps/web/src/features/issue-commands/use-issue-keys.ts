@@ -1,6 +1,7 @@
 /** The desktop's keys for issues, acting on whatever is in front of you. */
 import { useEffect, useEffectEvent } from "react";
 import { tinykeys } from "tinykeys";
+import { bindOf } from "@/features/commands/keymap";
 import { screenCommands } from "@/features/commands/store";
 import { isDialogOpen, isSecondKey, isTyping } from "@/lib/keyboard";
 import { useIssueCommands } from "./commands";
@@ -11,27 +12,29 @@ type Bound = string | ((subject: Subject) => string);
 
 /** Single keys: never while writing, nor as the second of a sequence such as G then P. */
 const BARE: Record<string, Bound> = {
-  s: "status",
-  p: "priority",
-  a: "assignee",
+  [bindOf("rows", "tracklet::PickStatus")]: "status",
+  [bindOf("rows", "tracklet::PickPriority")]: "priority",
+  [bindOf("rows", "tracklet::PickAssignee")]: "assignee",
+  // The web's own: the desktop has no key for it.
   i: "assign-me",
-  l: "labels",
-  d: "due",
-  r: "relation",
-  "Shift+KeyC": "sub-issue",
-  "Shift+KeyE": "estimate",
+  [bindOf("rows", "tracklet::PickLabel")]: "labels",
+  [bindOf("rows", "issue::PickDue")]: "due",
+  [bindOf("rows", "issue::AddRelation")]: "relation",
+  [bindOf("rows", "issue::AddSubIssue")]: "sub-issue",
+  [bindOf("rows", "issue::PickEstimate")]: "estimate",
   // On a list E archives; on an issue's page it sets the estimate.
-  e: (subject) => (subject.place === "list" ? "archive" : "estimate"),
+  [bindOf("rows", "tracklet::ArchiveSelected")]: (subject) =>
+    subject.place === "list" ? "archive" : "estimate",
 };
 const HELD: Record<string, Bound> = {
-  "$mod+Shift+KeyD": "duplicate",
-  "$mod+Backspace": "delete",
+  [bindOf("rows", "issue::DuplicateIssue")]: "duplicate",
+  [bindOf("rows", "issue::DeleteIssue")]: "delete",
 };
 /** Copying also works while writing. */
 const COPYING: Record<string, Bound> = {
-  "$mod+Shift+KeyC": "copy-id",
-  "$mod+Shift+Period": "copy-branch",
-  "$mod+Alt+KeyL": "copy-link",
+  [bindOf("rows", "issue::CopyIssueId")]: "copy-id",
+  [bindOf("global", "tracklet::CopyGitBranch")]: "copy-branch",
+  [bindOf("global", "tracklet::CopyLink")]: "copy-link",
 };
 
 export function useIssueKeys() {

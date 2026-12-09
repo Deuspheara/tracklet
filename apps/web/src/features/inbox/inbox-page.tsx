@@ -28,6 +28,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { shortcut } from "@/features/commands/keymap";
 import { useScreenCommands } from "@/features/commands/store";
 import { IssuePage } from "@/features/issue-detail/issue-page";
 import { useListKeys } from "@/features/issues/use-list-keys";
@@ -105,8 +106,7 @@ export function InboxPage({
       id: "inbox-filter",
       label: "Filter notifications…",
       icon: ListFilter,
-      bind: ["f"],
-      keys: ["F"],
+      ...shortcut("list", "fx::OpenFilter"),
       run: () => setFiltering(true),
     },
     ...(current
@@ -115,24 +115,21 @@ export function InboxPage({
             id: "inbox-unread",
             label: current.read ? "Mark as unread" : "Mark as read",
             icon: Mail,
-            bind: ["Shift+KeyU"],
-            keys: ["⇧", "U"],
+            ...shortcut("inbox", "tracklet::InboxToggleUnread"),
             run: () => inbox.markRead(current.id, !current.read),
           },
           {
             id: "inbox-snooze",
             label: "Snooze notification…",
             icon: Clock,
-            bind: ["h"],
-            keys: ["H"],
+            ...shortcut("inbox", "tracklet::InboxSnooze"),
             run: () => setSnoozing(current.id),
           },
           {
             id: "inbox-delete",
             label: "Delete notification",
             icon: Trash2,
-            bind: ["$mod+Backspace"],
-            keys: ["⌘", "⌫"],
+            ...shortcut("inbox", "tracklet::InboxDelete"),
             run: () => remove(current),
           },
         ]
