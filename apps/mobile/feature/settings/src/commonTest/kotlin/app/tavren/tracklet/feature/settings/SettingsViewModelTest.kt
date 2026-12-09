@@ -2,6 +2,7 @@ package app.tavren.tracklet.feature.settings
 
 import app.tavren.tracklet.data.Appearance
 import app.tavren.tracklet.data.CrashSwitch
+import app.tavren.tracklet.data.DirectoryRepository
 import app.tavren.tracklet.data.PendingSignIn
 import app.tavren.tracklet.data.PushRepository
 import app.tavren.tracklet.data.Refusal
@@ -11,16 +12,19 @@ import app.tavren.tracklet.data.SettingsRepository
 import app.tavren.tracklet.data.Sync
 import app.tavren.tracklet.model.Account
 import app.tavren.tracklet.model.AppInfo
+import app.tavren.tracklet.model.AvatarLook
 import app.tavren.tracklet.model.CrashReportsBuild
 import app.tavren.tracklet.model.DeletionAnswer
 import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.DeletionRefusal
 import app.tavren.tracklet.model.Device
+import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Fate
 import app.tavren.tracklet.model.Goes
 import app.tavren.tracklet.model.MailPrefs
 import app.tavren.tracklet.model.NoticeKind
+import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.model.PushPrefs
 import app.tavren.tracklet.model.PushStatus
 import app.tavren.tracklet.model.SignInOptions
@@ -142,6 +146,23 @@ internal fun deletable(vararg spaces: WorkspaceFate, supported: Boolean = true) 
     workspaceDeletionSupported = supported
 )
 
+private class FakePeople : DirectoryRepository {
+    val me = Person("me", "Ada", "#3c7fdd", isAgent = false)
+    override val directory = MutableStateFlow<Directory?>(Directory("w", "Demo", "me", emptyList(), listOf(me)))
+    var looks = mutableListOf<AvatarLook?>()
+    var colors = mutableListOf<String>()
+
+    override suspend fun refresh(force: Boolean) = Unit
+
+    override suspend fun setAvatar(look: AvatarLook?) {
+        looks += look
+    }
+
+    override suspend fun setColor(color: String) {
+        colors += color
+    }
+}
+
 private class FakePush : PushRepository {
     override val status = MutableStateFlow(PushStatus.On)
     override val offered = MutableStateFlow(false)
@@ -174,6 +195,7 @@ class SettingsViewModelTest {
         }
     )
     private val push = FakePush()
+    private val people = FakePeople()
     private val sync = object : Sync {
         override val waiting = MutableStateFlow(2)
         override val refusals = MutableSharedFlow<Refusal>()
@@ -197,8 +219,24 @@ class SettingsViewModelTest {
     private val official =
         AppInfo("1.2.0", "Ada's phone", CrashReportsBuild("https://k@o1.ingest.de.sentry.io/2", "r", "beta"))
 
+    @Test
+    fun the_person_is_the_one_the_workspace_draws() = runTest {
+        val model = watching()
+        assertEquals("Ada", model.state.value.me?.name)
+    }
+
+    @Test
+    fun an_avatar_is_chosen_and_given_back() = runTest {
+        val model = watching()
+        model.avatar(AvatarLook("ghost", "wow"))
+        model.avatar(null)
+        model.avatar(AvatarLook("cat", "wink"), "#dd3c8c")
+        assertEquals(listOf(AvatarLook("ghost", "wow"), null), people.looks)
+        assertEquals(listOf("#dd3c8c"), people.colors)
+    }
+
     private fun TestScope.watching(app: AppInfo = AppInfo("1.2.0", "Ada's phone")): SettingsViewModel {
-        val model = SettingsViewModel(session, settings, appearance, push, sync, app, CrashSwitch(vault, app))
+        val model = SettingsViewModel(session, settings, appearance, push, sync, app, CrashSwitch(vault, app), people)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.state.collect {} }
         return model
     }

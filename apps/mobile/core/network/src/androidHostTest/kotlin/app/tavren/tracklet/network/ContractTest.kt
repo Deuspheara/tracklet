@@ -1,6 +1,7 @@
 package app.tavren.tracklet.network
 
 import app.tavren.tracklet.model.AppInfo
+import app.tavren.tracklet.model.AvatarLook
 import app.tavren.tracklet.model.Completed
 import app.tavren.tracklet.model.Document
 import app.tavren.tracklet.model.DocumentComment
@@ -451,7 +452,13 @@ private val calls = listOf(
     Call("registerPush") { registerPush(PushPlatform.Ios, "abc", true) },
     Call("pushPrefs", PushPrefsBody.serializer()) { pushPrefs("w") },
     Call("setPushPrefs") { setPushPrefs("w", PushPrefs(2)) },
-    Call("setMailPrefs") { setMailPrefs("w", "u", MailPrefs(), "k") }
+    Call("setMailPrefs") { setMailPrefs("w", "u", MailPrefs(), "k") },
+    Call("setAvatar") { setAvatar("w", "u", AvatarLook("cat", "wink"), "k") },
+    Call("setAvatar") { setAvatar("w", "u", null, "k") },
+    Call("setPersonColor") { setPersonColor("w", "u", "#3c7fdd", "k") },
+    Call("setProjectIcon") { setProjectIcon("w", "p", "rocket-launch", "k") },
+    Call("setProjectIcon") { setProjectIcon("w", "p", null, "k") },
+    Call("setProjectColor") { setProjectColor("w", "p", "#3c7fdd", "k") }
 ) + edits.map { edit -> Call("editIssue", IssueDto.serializer()) { editIssue("w", "i", edit, "k") } }
 
 /**

@@ -2,6 +2,7 @@
 package app.tavren.tracklet.network
 
 import app.tavren.tracklet.model.Account
+import app.tavren.tracklet.model.Companions
 import app.tavren.tracklet.model.Cycle
 import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.Directory
@@ -97,9 +98,17 @@ internal data class DirectoryAnswer(
                 estimateScale = team.estimateScale
             )
         },
-        people = users.map { Person(it.id, it.name, it.color, it.isAgent) },
+        people = users.map {
+            Person(
+                it.id,
+                it.name,
+                it.color,
+                it.isAgent,
+                Companions.knownLook(it.avatar?.character, it.avatar?.face, it.id, it.isAgent)
+            )
+        },
         labels = labels.map { Label(it.id, it.name, it.color, it.teamId) },
-        projects = projects.map { Project(it.id, it.name, it.color) },
+        projects = projects.map { Project(it.id, it.name, it.color, Companions.knownIcon(it.icon, it.id)) },
         cycles = cycles.map { Cycle(it.id, it.teamId, it.number, it.name, it.startsOn, it.endsOn) }
     )
 }
@@ -126,8 +135,13 @@ internal data class PersonDto(
     val id: String,
     val name: String,
     val color: String,
-    @SerialName("is_agent") val isAgent: Boolean
+    @SerialName("is_agent") val isAgent: Boolean,
+    /** Resolved by the server, which a server from before the avatars leaves out. */
+    val avatar: AvatarDto? = null
 )
+
+@Serializable
+internal data class AvatarDto(val character: String, val face: String, val color: String)
 
 @Serializable
 internal data class LabelDto(
@@ -138,7 +152,7 @@ internal data class LabelDto(
 )
 
 @Serializable
-internal data class ProjectDto(val id: String, val name: String, val color: String)
+internal data class ProjectDto(val id: String, val name: String, val color: String, val icon: String? = null)
 
 @Serializable
 internal data class CycleDto(

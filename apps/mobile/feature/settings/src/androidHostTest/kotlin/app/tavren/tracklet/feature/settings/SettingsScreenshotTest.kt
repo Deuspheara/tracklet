@@ -3,9 +3,11 @@ package app.tavren.tracklet.feature.settings
 import androidx.compose.runtime.CompositionLocalProvider
 import app.tavren.tracklet.designsystem.LocalWallClock
 import app.tavren.tracklet.designsystem.TrackletTheme
+import app.tavren.tracklet.model.AvatarLook
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Fate
 import app.tavren.tracklet.model.MailPrefs
+import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.model.PushPrefs
 import app.tavren.tracklet.model.PushStatus
 import app.tavren.tracklet.model.ShippedLibrary
@@ -31,7 +33,9 @@ class SettingsScreenshotTest : ScreenshotSuite() {
         "1.0.0"
     )
 
-    private val main = SettingsState(signed, mail = MailPrefs(enabled = true))
+    private val ada = Person("me", "Ada Moreau", "#dd3c8c", isAgent = false, look = AvatarLook("peach", "happy"))
+
+    private val main = SettingsState(signed, mail = MailPrefs(enabled = true), me = ada)
 
     private fun capture(name: String, state: SettingsState, dark: Boolean = false) = screenshot("settings-$name") {
         TrackletTheme(dark = dark) {
@@ -46,6 +50,9 @@ class SettingsScreenshotTest : ScreenshotSuite() {
 
     @Test
     fun mainDark() = capture("main-dark", main, dark = true)
+
+    @Test
+    fun avatar() = capture("avatar", main.copy(page = SettingsPage.Avatar))
 
     @Test
     fun unsent() = capture("unsent", main.copy(waiting = 3))

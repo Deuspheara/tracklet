@@ -185,7 +185,7 @@ internal fun MaterialSidebar(facts: SidebarFacts, here: Here, actions: FrameActi
                         favoriteLabel(favorite),
                         selected = here.tab == AppTab.Favorites && here.showing(favorite),
                         onClick = { actions.onFavorite(favorite) }
-                    ) { ink -> Glyph(glyphOf(favorite.kind), tint?.let(::colorOf) ?: ink) }
+                    ) { ink -> FavoriteMark(favorite, facts, tint, ink) }
                 }
             }
             if (facts.teams.isNotEmpty()) {

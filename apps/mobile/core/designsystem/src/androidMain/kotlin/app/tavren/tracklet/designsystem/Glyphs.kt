@@ -1,14 +1,8 @@
 package app.tavren.tracklet.designsystem
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
@@ -17,13 +11,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
-import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.StateKind
 
@@ -95,25 +85,6 @@ fun PriorityGlyph(priority: Priority, modifier: Modifier = Modifier, size: Dp = 
         tint = if (priority == Priority.Urgent) colors.urgent else colors.textTertiary,
         modifier = modifier.size(size)
     )
-}
-
-/** A person's initial on their colour: round for people, a rounded square for agents. */
-@Composable
-fun Avatar(person: Person, modifier: Modifier = Modifier, size: Dp = 24.dp) {
-    Box(
-        modifier
-            .size(size)
-            .background(colorOf(person.color), if (person.isAgent) RoundedCornerShape(6.dp) else CircleShape)
-            .clearAndSetSemantics { contentDescription = person.name },
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            person.name.take(1).uppercase(),
-            color = Color.White,
-            // Sized with the circle rather than with the text setting.
-            fontSize = (size.value * 0.46f).sp
-        )
-    }
 }
 
 /** `#rrggbb` as the server writes it; grey for anything else. */

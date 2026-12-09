@@ -308,10 +308,12 @@ struct CommandPalette: View {
             id: "\(target.kind.name)-\(target.id)",
             group: "\(noun)s",
             title: target.name,
-            icon: AnyView(
-                Image(systemName: symbol(of: target.kind))
-                    .foregroundStyle(row.color.isEmpty ? Color.secondary : Color(server: row.color))
-            ),
+            icon: target.kind == .project
+                ? AnyView(ProjectMark(icon: row.icon, color: row.color, size: 20))
+                : AnyView(
+                    Image(systemName: symbol(of: target.kind))
+                        .foregroundStyle(row.color.isEmpty ? Color.secondary : Color(server: row.color))
+                ),
             keys: "",
             run: { open(target) }
         )
@@ -342,6 +344,9 @@ struct CommandPalette: View {
     private func icon(of hit: Hit) -> AnyView {
         if let status = hit.status {
             return AnyView(StatusGlyph(kind: status.kind, name: status.name))
+        }
+        if hit.target.kind == .project {
+            return AnyView(ProjectMark(icon: Companions.shared.icon(id: hit.target.id), color: hit.color, size: 20))
         }
         return glyph(symbol(of: hit.target.kind))
     }

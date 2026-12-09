@@ -6,6 +6,7 @@ import app.tavren.tracklet.data.Announcement
 import app.tavren.tracklet.data.Announcements
 import app.tavren.tracklet.data.BrowseRepository
 import app.tavren.tracklet.data.DirectoryRepository
+import app.tavren.tracklet.model.Companions
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
@@ -41,7 +42,9 @@ data class BrowseRow(
     val project: ProjectInfo? = null,
     val lead: Person? = null,
     /** A view only its owner sees. */
-    val personal: Boolean = false
+    val personal: Boolean = false,
+    /** A project's icon, a Phosphor name; empty for anything else. */
+    val icon: String = ""
 )
 
 /** Rows under one heading; a list without headings is one group without a name. */
@@ -86,6 +89,7 @@ private fun Known.row(project: ProjectInfo) = BrowseRow(
     Favorite(FavoriteKind.Project, project.id, project.name),
     detail = if (project.issues > 0) "${project.done}/${project.issues}" else "",
     color = project.color,
+    icon = directory?.project(project.id)?.icon ?: Companions.icon(project.id),
     project = project,
     lead = directory?.person(project.leadId)
 )
@@ -122,7 +126,11 @@ private fun Known.favoriteRows(): List<BrowseRow> = favorites.map { favorite ->
         FavoriteKind.Issue -> null
     }
     val color = project?.color ?: team?.color
-    BrowseRow(favorite.copy(name = name ?: favorite.name), color = color.orEmpty())
+    BrowseRow(
+        favorite.copy(name = name ?: favorite.name),
+        color = color.orEmpty(),
+        icon = if (favorite.kind == FavoriteKind.Project) project?.icon ?: Companions.icon(favorite.id) else ""
+    )
 }
 
 private fun present(section: BrowseSection, known: Known, asked: Asking, arrangement: ProjectArrangement): BrowseState {

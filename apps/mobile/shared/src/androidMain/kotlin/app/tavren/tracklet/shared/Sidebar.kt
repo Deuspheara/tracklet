@@ -78,12 +78,14 @@ import app.tavren.tracklet.data.BrowseRepository
 import app.tavren.tracklet.data.DirectoryRepository
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
+import app.tavren.tracklet.designsystem.ProjectMark
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.colorOf
 import app.tavren.tracklet.designsystem.desktopHover
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.rememberReorder
 import app.tavren.tracklet.designsystem.reorderable
+import app.tavren.tracklet.model.Companions
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.Team
@@ -194,7 +196,7 @@ private fun FavoriteRows(facts: SidebarFacts, here: Here, actions: FrameActions)
                 modifier = Modifier.reorderable(reorder, favoriteKey(favorite), index, shown.size, step) { from, to ->
                     order.value = shown.map(::favoriteKey).moving(from, to)
                 }
-            ) { ink -> Glyph(glyphOf(favorite.kind), tint?.let(::colorOf) ?: ink) }
+            ) { ink -> FavoriteMark(favorite, facts, tint, ink) }
         }
     }
 }
@@ -468,4 +470,15 @@ internal fun glyphOf(kind: FavoriteKind): ImageVector = when (kind) {
     FavoriteKind.View -> TrackletIcons.Views
     FavoriteKind.Team -> TrackletIcons.Teams
     FavoriteKind.Issue -> TrackletIcons.Issue
+}
+
+/** A favorite's mark: a project's own icon on its colour, the place's glyph for the others. */
+@Composable
+internal fun FavoriteMark(favorite: Favorite, facts: SidebarFacts, tint: String?, ink: Color) {
+    if (favorite.kind == FavoriteKind.Project) {
+        val icon = facts.projectIcons[favorite.id] ?: Companions.icon(favorite.id)
+        ProjectMark(icon, tint.orEmpty(), size = 16.dp)
+    } else {
+        Glyph(glyphOf(favorite.kind), ink)
+    }
 }

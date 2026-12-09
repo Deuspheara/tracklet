@@ -735,7 +735,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · CyclesRepository.kt` (58) - Cycles, which the server counts and changes in several rows at once: they need it now.
 - `core:data · commonMain · DashboardsRepository.kt` (62) - Dashboards, asked of the server when they are shown and changed there at once.
 - `core:data · commonMain · DataModule.kt` (53) - The repositories, with what they are made of: the app includes this and gives a `Vault`.
-- `core:data · commonMain · DirectoryRepository.kt` (25) - The names of the workspace: teams, statuses, people, labels and plans.
+- `core:data · commonMain · DirectoryRepository.kt` (66) - The names of the workspace: teams, statuses, people, labels and plans.
 - `core:data · commonMain · DocumentsRepository.kt` (93) - Documents, asked of the server when they are shown and changed there at once.
 - `core:data · commonMain · Drafts.kt` (52) - Words being written, kept on the phone until they are sent, each under a name.
 - `core:data · commonMain · Fetches.kt` (117) - Asks the server for what is shown, once: while a request for a thing runs, whoever else wants it
@@ -775,6 +775,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · Chip.kt` (173) - A property of an issue: what stands for it, and its value as words. `quiet` for one that is not
 - `core:designsystem · androidMain · Clock.kt` (7) - The time screens read.
 - `core:designsystem · androidMain · CodeField.kt` (110) - A mailed code of [length] digits, one box each. One real field lies under the boxes, so that
+- `core:designsystem · androidMain · CompanionArt.kt` (145) - One stroke or fill of a face; [white] draws it in white, the rest in the ink colour.
+- `core:designsystem · androidMain · Companions.kt` (164) - A person's avatar: their character and face on their colour. A circle for people, a rounded square
 - `core:designsystem · androidMain · ContextMenu.kt` (413) - A menu of a wide window, as the web app and the desktop open one: where the person pressed, its
 - `core:designsystem · androidMain · Controls.kt` (169) - The screen's main action.
 - `core:designsystem · androidMain · Copy.kt` (20) - Puts text on the system's clipboard.
@@ -787,8 +789,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · FilterBar.kt` (86) - One filter in force: what it is of, what it is set to, and how to take it off.
 - `core:designsystem · androidMain · Floating.kt` (217) - The buttons screens share, in Material's expressive shapes, and the look of the one piece that
 - `core:designsystem · androidMain · Form.kt` (155) - A laptop's dialog for making something: a title, the fields, why it cannot be made yet, and the
-- `core:designsystem · androidMain · Gallery.kt` (100) - Every component of the design system with sample content, for looking at them side by side and
-- `core:designsystem · androidMain · Glyphs.kt` (123) - A glyph drawn in a square view box of `size`; the generated icons are built with it.
+- `core:designsystem · androidMain · Gallery.kt` (122) - Every component of the design system with sample content, for looking at them side by side and
+- `core:designsystem · androidMain · Glyphs.kt` (94) - A glyph drawn in a square view box of `size`; the generated icons are built with it.
 - `core:designsystem · androidMain · HoverRow.kt` (53) - A laptop's one-line list row, whose actions appear under the pointer.
 - `core:designsystem · androidMain · IssueRows.kt` (353) - Issues in a list, as every list of the app shows them.
 - `core:designsystem · androidMain · Keyboard.kt` (19) - What the system may offer to fill a field with.
@@ -800,7 +802,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · MarkupEditing.kt` (22) - What the editor does to the words being typed, in a Compose field.
 - `core:designsystem · androidMain · MarkupEditor.kt` (120) - How many people are formatKinds for a name being typed.
 - `core:designsystem · androidMain · OnBack.kt` (55) - The system's way back (the gesture, or Android's button), and what moves with it.
-- `core:designsystem · androidMain · PageHeader.kt` (65) - The head of a page of a team, a project or a view: the way back, if there is one, and the
+- `core:designsystem · androidMain · PageHeader.kt` (72) - The head of a page of a team, a project or a view: the way back, if there is one, and the
 - `core:designsystem · androidMain · Picker.kt` (279) - A choice floating over the screen: a card of options, drawn solid.
 - `core:designsystem · androidMain · Pointer.kt` (157) - A mouse or a trackpad over the rows of a list, as on the desktop (`crates/ui/src/modality.rs`):
 - `core:designsystem · androidMain · Popover.kt` (317) - The choices of a wide window: a card that opens where the person acted, as a menu does on the
@@ -808,7 +810,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · PropertyPicker.kt` (163) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
 - `core:designsystem · androidMain · Reorder.kt` (74) - Rows of a column that are pulled up or down to where they are let go.
 - `core:designsystem · androidMain · RichText.kt` (320) - Descriptions and comments, line by line, as the other Tracklet apps write them.
-- `core:designsystem · androidMain · Screen.kt` (164) - The height of a bar the platform shell floats over screens; zero where the system insets it.
+- `core:designsystem · androidMain · Screen.kt` (169) - The height of a bar the platform shell floats over screens; zero where the system insets it.
 - `core:designsystem · androidMain · ScreenActions.kt` (291) - Something a screen can do from its top right corner. The main one has a glyph.
 - `core:designsystem · androidMain · ShortcutsSheet.kt` (75) - The keys of the app in a card of a wide window, read from the registry the keys themselves are bound from.
 - `core:designsystem · androidMain · Table.kt` (65) - A grid as wide as its words ask, scrolled sideways when the screen is narrower. `cell` draws
@@ -825,9 +827,10 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Attaching.kt` (41) - A file to be attached to an issue.
 - `core:model · commonMain · Browse.kt` (101) - What is browsed beside issues: projects, saved views and what the person keeps at hand.
 - `core:model · commonMain · Change.kt` (220) - One property of an issue, set to a new value. A null clears it.
+- `core:model · commonMain · Companions.kt` (56) - What a person's avatar is drawn from: a character and a face, on their colour. The words are the
 - `core:model · commonMain · CycleSummary.kt` (25) - A cycle with how far along it is, as the server counts it. Days are counted since 1970-01-01.
 - `core:model · commonMain · Dashboard.kt` (56) - What a tile draws.
-- `core:model · commonMain · Directory.kt` (93) - What every screen needs to name things: teams and their statuses, people, labels and plans.
+- `core:model · commonMain · Directory.kt` (101) - What every screen needs to name things: teams and their statuses, people, labels and plans.
 - `core:model · commonMain · Document.kt` (38) - A page of text of the workspace, a team, a project or an issue. Days and moments are in milliseconds.
 - `core:model · commonMain · Failure.kt` (27) - Why a request did not succeed, in terms a screen can act on.
 - `core:model · commonMain · Import.kt` (37) - What a column of a CSV file can become in an issue.
@@ -851,11 +854,11 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Triage.kt` (50) - An issue waiting in a team's triage queue.
 - `core:model · commonMain · Vault.kt` (12) - Where the platform keeps small secrets for the app: the iOS Keychain, or preferences encrypted
 - `core:network · androidMain · Platform.android.kt` (10)
-- `core:network · commonMain · KtorTrackletApi.kt` (1201) - Marks requests as the app's own; the server refuses writes without it.
+- `core:network · commonMain · KtorTrackletApi.kt` (1253) - Marks requests as the app's own; the server refuses writes without it.
 - `core:network · commonMain · NetworkModule.kt` (7)
 - `core:network · commonMain · Platform.kt` (10) - This phone's system as the server names it.
-- `core:network · commonMain · TrackletApi.kt` (452) - The server's web API as the app uses it. Failures are `TrackletException`.
-- `core:network · commonMain · Wire.kt` (154) - The JSON of `/api/web` (`apps/web/openapi.json`) and its translation to the app's types.
+- `core:network · commonMain · TrackletApi.kt` (465) - The server's web API as the app uses it. Failures are `TrackletException`.
+- `core:network · commonMain · Wire.kt` (168) - The JSON of `/api/web` (`apps/web/openapi.json`) and its translation to the app's types.
 - `core:network · commonMain · WireAccount.kt` (79) - Deleting one's own account as `/api/web/account/deletion` writes it.
 - `core:network · commonMain · WireActions.kt` (177) - What is done to an issue as a whole, and what a text shows that is not in it.
 - `core:network · commonMain · WireAgent.kt` (83) - The agent's chats as `/workspaces/{id}/ai` gives them.
@@ -911,11 +914,11 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:auth · commonMain · AuthModule.kt` (9)
 - `feature:auth · commonMain · EntryViewModel.kt` (24) - What can be done about a kept session that could not be taken up.
 - `feature:auth · commonMain · SignInViewModel.kt` (269) - A link nobody asked for on this phone, waiting for a yes.
-- `feature:browse · androidMain · BrowseScreen.kt` (394) - One of the switcher's lists. `onOpen` shows what a row is of.
+- `feature:browse · androidMain · BrowseScreen.kt` (400) - One of the switcher's lists. `onOpen` shows what a row is of.
 - `feature:browse · androidMain · NewDialogs.kt` (102)
 - `feature:browse · androidMain · ProjectMenus.kt` (200) - What narrows and lays out a laptop's table of projects: two menus and the chips of what is chosen.
 - `feature:browse · commonMain · BrowseModule.kt` (9)
-- `feature:browse · commonMain · BrowseViewModel.kt` (253) - The lists the switcher leads to.
+- `feature:browse · commonMain · BrowseViewModel.kt` (261) - The lists the switcher leads to.
 - `feature:browse · commonMain · ProjectArrangement.kt` (108) - The headings a table of projects can stand under.
 - `feature:compose · androidMain · Drafts.kt` (103) - The draft of a new issue, as a page of a wide window: take it up or throw it away.
 - `feature:compose · androidMain · NewIssueScreen.kt` (303) - The new issue sheet: close, team and send over a title and a description.
@@ -950,17 +953,18 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · Peek.kt` (56) - The quick look at an issue that Space gives on a wide window: the facts, and Enter to open it.
 - `feature:issues · androidMain · Activity.kt` (274) - A recorded change, on the line that joins the changes.
 - `feature:issues · androidMain · CommentBar.kt` (148) - The comment bar: a floating field, with the send button once there is something to send.
-- `feature:issues · androidMain · Head.kt` (237) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
+- `feature:issues · androidMain · Head.kt` (238) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
 - `feature:issues · androidMain · IssuePageScreen.kt` (385) - What the page can lead to.
 - `feature:issues · androidMain · Overlays.kt` (151) - The card over the page, when one is open.
 - `feature:issues · androidMain · Sections.kt` (213) - A quiet card of related things under a heading.
 - `feature:issues · androidMain · Versions.kt` (77) - What one version of the description changed, line by line, as the server drew it.
-- `feature:issues · androidMain · ListPopovers.kt` (339) - What narrows and lays out a list, on a wide window: popovers under its buttons and a bar of chips.
-- `feature:issues · androidMain · ListSheets.kt` (145) - The cards over a list: how it is laid out, what narrows it, and what to do to one issue.
+- `feature:issues · androidMain · ListPopovers.kt` (340) - What narrows and lays out a list, on a wide window: popovers under its buttons and a bar of chips.
+- `feature:issues · androidMain · ListSheets.kt` (147) - The cards over a list: how it is laid out, what narrows it, and what to do to one issue.
 - `feature:issues · androidMain · RowMenu.kt` (142) - The menu of a row on a wide window: the desktop's, where the person pressed.
 - `feature:issues · androidMain · ViewCard.kt` (138) - Keeping a list as a view, and changing one: its name and who sees it.
+- `feature:issues · androidMain · MarkPicker.kt` (105) - The choice of a project's icon and colour.
 - `feature:issues · androidMain · ProjectParts.kt` (214) - A project's overview and what was written about it.
-- `feature:issues · androidMain · ProjectScreen.kt` (129) - What the project's page can ask for.
+- `feature:issues · androidMain · ProjectScreen.kt` (145) - What the project's page can ask for.
 - `feature:issues · androidMain · Timeline.kt` (532) - The projects timeline on a wide window: bars on a calendar, and a rail with the chosen project.
 - `feature:issues · androidMain · Triage.kt` (194) - The issues waiting in a team's triage queue, on a wide window: accept, decline or put off each.
 - `feature:issues · commonMain · IssuesModule.kt` (43)
@@ -979,20 +983,21 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · commonMain · Feed.kt` (88) - One entry of an issue's activity.
 - `feature:issues · commonMain · IssuePageViewModel.kt` (512) - What lies over the page.
 - `feature:issues · commonMain · PageSources.kt` (20) - What an issue's page is made from.
-- `feature:issues · commonMain · ProjectViewModel.kt` (141) - `#rrggbb`, or empty.
+- `feature:issues · commonMain · ProjectViewModel.kt` (171) - `#rrggbb`, or empty.
 - `feature:issues · commonMain · TimelineViewModel.kt` (113) - The day it is, counted since 1970-01-01.
 - `feature:issues · commonMain · TriageViewModel.kt` (118) - A team of the person's: its id and name.
-- `feature:search · androidMain · SearchScreen.kt` (262) - Issues by their identifier or their words; projects, views and teams by their names.
+- `feature:search · androidMain · SearchScreen.kt` (266) - Issues by their identifier or their words; projects, views and teams by their names.
 - `feature:search · commonMain · SearchModule.kt` (8)
 - `feature:search · commonMain · SearchViewModel.kt` (189) - How long typing must pause before the server is asked.
+- `feature:settings · androidMain · AvatarPage.kt` (132) - The page where a person chooses the character, the face and the colour they are drawn with.
 - `feature:settings · androidMain · DeletePage.kt` (198) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
-- `feature:settings · androidMain · Pages.kt` (282) - What each page of the settings lists.
-- `feature:settings · androidMain · Rows.kt` (167) - The kinds of line the settings are made of.
-- `feature:settings · androidMain · SettingsScreen.kt` (185) - Everything the settings can ask for.
+- `feature:settings · androidMain · Pages.kt` (284) - What each page of the settings lists.
+- `feature:settings · androidMain · Rows.kt` (177) - The kinds of line the settings are made of.
+- `feature:settings · androidMain · SettingsScreen.kt` (189) - Everything the settings can ask for.
 - `feature:settings · commonMain · CrashWords.kt` (8) - What the settings say about crash reports, the same on both phones (docs/sentry.md).
 - `feature:settings · commonMain · DeletionWords.kt` (66) - What the page that deletes the account says, the same on both phones.
 - `feature:settings · commonMain · SettingsModule.kt` (8)
-- `feature:settings · commonMain · SettingsViewModel.kt` (334) - The pages of the settings.
+- `feature:settings · commonMain · SettingsViewModel.kt` (355) - The pages of the settings.
 - `iosApp/ShareExtension/ShareViewController.swift` (153) - The group the app and this extension both belong to.
 - `iosApp/Tracklet/KeychainVault.swift` (43) - The shared code's vault in the Keychain. Values stay on this device and are readable after its
 - `iosApp/Tracklet/Push.swift` (98) - iOS's part of push: the permission, the device's token, and what pressing a notification opens.
@@ -1002,17 +1007,18 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Core/Typed.swift` (48) - Text fields that keep their own words while the screen's state catches up.
 - `iosApp/Tracklet/Design/Attaching.swift` (99) - Where a file to attach comes from: the camera, the photos or the files, each by the system's
 - `iosApp/Tracklet/Design/Chips.swift` (87) - Chips of properties, and the layout that wraps them.
+- `iosApp/Tracklet/Design/Companions.swift` (106) - The companions: a person's character and face on their colour, a project's icon on its tile.
 - `iosApp/Tracklet/Design/Components.swift` (128) - The small pieces screens share: empty states, rows of choices and the glass of the system.
 - `iosApp/Tracklet/Design/Diagrams.swift` (116) - A diagram written as text: its drawing, or the text while that is asked for and for what
-- `iosApp/Tracklet/Design/Glyphs.swift` (129) - The glyph of a workflow status, in its colour. `name` is what is read aloud.
+- `iosApp/Tracklet/Design/Glyphs.swift` (101) - The glyph of a workflow status, in its colour. `name` is what is read aloud.
 - `iosApp/Tracklet/Design/IssueMenu.swift` (140) - The desktop's menu of one or more issues (`issueMenu` in the shared code), as a list's rows
 - `iosApp/Tracklet/Design/LinkPreviews.swift` (108) - Compact cards under a text for its links to Figma, Loom, YouTube, Vimeo or Miro, as the web app
 - `iosApp/Tracklet/Design/Markup.swift` (96) - Writing rich text: the caret, naming people and the format bar.
 - `iosApp/Tracklet/Design/RichText.swift` (226) - Descriptions and comments, line by line, as the other Tracklet apps write them.
-- `iosApp/Tracklet/Design/WideBars.swift` (200) - The iPad's bars, as in the TRK-228 prototype (style v2): Liquid Glass for what floats over the
+- `iosApp/Tracklet/Design/WideBars.swift` (202) - The iPad's bars, as in the TRK-228 prototype (style v2): Liquid Glass for what floats over the
 - `iosApp/Tracklet/Generated/LayoutTokens.swift` (20) - Where a window's layout changes (Google's window size classes) and the panes' widths (the desktop app's), in points.
 - `iosApp/Tracklet/Generated/Palette.swift` (50) - The desktop theme's colour roles, each in the light or dark of where it is drawn.
-- `iosApp/Tracklet/Screens/Browse.swift` (102) - One of the switcher's lists: favorites, projects, views or teams.
+- `iosApp/Tracklet/Screens/Browse.swift` (107) - One of the switcher's lists: favorites, projects, views or teams.
 - `iosApp/Tracklet/Screens/DeleteAccount.swift` (129) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
 - `iosApp/Tracklet/Screens/DescriptionEditor.swift` (124) - The editor of an issue's description, over its page.
 - `iosApp/Tracklet/Screens/Entry.swift` (118) - Everything before someone is signed in: the kept session being taken up, why it could not be,
@@ -1025,20 +1031,21 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/IssueVersions.swift` (54) - What one version of an issue's description changed, line by line, as the server drew it.
 - `iosApp/Tracklet/Screens/ListSheets.swift` (293) - The sheets of a list: display options, filter and the choices of a property.
 - `iosApp/Tracklet/Screens/NewIssue.swift` (228) - The new issue sheet: close, team and create over a title and a description.
-- `iosApp/Tracklet/Screens/Project.swift` (224) - A project: how it stands, what was written about it, and its issues.
-- `iosApp/Tracklet/Screens/Search.swift` (100) - Issues by their identifier or their words; projects, views and teams by their names.
-- `iosApp/Tracklet/Screens/Settings.swift` (386) - The settings, in the system's sheet.
+- `iosApp/Tracklet/Screens/Project.swift` (234) - A project: how it stands, what was written about it, and its issues.
+- `iosApp/Tracklet/Screens/ProjectMark.swift` (64) - The choice of a project's icon and colour.
+- `iosApp/Tracklet/Screens/Search.swift` (107) - Issues by their identifier or their words; projects, views and teams by their names.
+- `iosApp/Tracklet/Screens/Settings.swift` (484) - The settings, in the system's sheet.
 - `iosApp/Tracklet/Screens/ShortcutHelp.swift` (89) - The keyboard shortcuts (`?` or ⌘/), read from the shared registry so that they cannot drift
 - `iosApp/Tracklet/Screens/SignIn.swift` (271) - Signing in: a welcome, the address, the code from the mail, and the question about a link
-- `iosApp/Tracklet/Shell/CommandPalette.swift` (424) - The iPad's command palette (⌘K), as in the TRK-228 prototype (style v2) and the desktop app's
-- `iosApp/Tracklet/Shell/GlassSidebar.swift` (258) - The iPad's sidebar, as in the TRK-228 prototype (style v2): a glass panel floating 8 pt from
+- `iosApp/Tracklet/Shell/CommandPalette.swift` (429) - The iPad's command palette (⌘K), as in the TRK-228 prototype (style v2) and the desktop app's
+- `iosApp/Tracklet/Shell/GlassSidebar.swift` (264) - The iPad's sidebar, as in the TRK-228 prototype (style v2): a glass panel floating 8 pt from
 - `iosApp/Tracklet/Shell/Keyboard.swift` (341) - A hardware keyboard, as on the desktop: the shared registry's keys (`Shortcuts`), sequences such
 - `iosApp/Tracklet/Shell/MainTabs.swift` (227) - The system tab bar: three places, the switcher, and search on its own.
 - `iosApp/Tracklet/Shell/MenuBar.swift` (84) - The iPad's menu bar, and the list a held Command key shows: the registry's commands with their
 - `iosApp/Tracklet/Shell/Messages.swift` (75) - What is said over whatever screen is shown: that the server would not take a change, which has
 - `iosApp/Tracklet/Shell/Router.swift` (274) - The places of the tab bar.
 - `iosApp/Tracklet/Shell/Switcher.swift` (81) - A place the switcher's menu leads to.
-- `iosApp/Tracklet/Shell/WideShell.swift` (431) - The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
+- `iosApp/Tracklet/Shell/WideShell.swift` (440) - The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
 - `iosApp/UITests/AccessibilityAudit.swift` (215) - Apple's accessibility audit over the screens people use, at the usual text size and at the
 - `iosApp/UITests/KeyboardAndPointer.swift` (196) - The iPad with a keyboard and a pointer (TRK-221): the registry's keys on a list and an issue,
 - `iosApp/UITests/LargeScreens.swift` (164) - Pictures of the shell on the device it runs on (TRK-220): the iPad's sidebar, its list and
@@ -1046,12 +1053,12 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/UITests/Resizing.swift` (85) - A comment being typed stays when the iPad is turned (TRK-223): on a small iPad, portrait is one
 - `iosApp/UITests/StoreShots.swift` (158) - The raw pictures of the App Store listing (`apps/mobile/store/listing.md`, "Screenshots"):
 - `shared · androidMain · Bar.kt` (118) - The phone's way between places: a floating bar at the foot of the screen.
-- `shared · androidMain · CommandPalette.kt` (562) - The command palette of a wide window (Ctrl+K), as the desktop app's
-- `shared · androidMain · Frame.kt` (343) - The frame of a wide window: a rail of places from 600 points, the desktop app's sidebar from
+- `shared · androidMain · CommandPalette.kt` (567) - The command palette of a wide window (Ctrl+K), as the desktop app's
+- `shared · androidMain · Frame.kt` (346) - The frame of a wide window: a rail of places from 600 points, the desktop app's sidebar from
 - `shared · androidMain · MaterialFrame.kt` (338) - A tablet's frame in Material 3 Expressive, as the validated prototype draws it (TRK-228, style
 - `shared · androidMain · Root.kt` (53) - Sign-in until someone is signed in, then the platform's shell around the tabs.
 - `shared · androidMain · Routes.kt` (151) - Where each tab is: its first screen and the pages open over it.
-- `shared · androidMain · Sidebar.kt` (471) - The desktop app's sidebar on a window 1200 points wide or more (`shell/sidebar.rs`): the
+- `shared · androidMain · Sidebar.kt` (484) - The desktop app's sidebar on a window 1200 points wide or more (`shell/sidebar.rs`): the
 - `shared · androidMain · SidebarMemory.kt` (94) - What the sidebar remembers between launches: which sections and team folders are open, and how wide it is.
 - `shared · androidMain · Surroundings.kt` (33) - What every screen of the app needs around it: where the pictures and drawings of texts come from.
 - `shared · androidMain · Switcher.kt` (166) - The glyph of a tab, for a bar the platform draws with these.

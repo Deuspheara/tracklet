@@ -50,6 +50,7 @@ import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Meter
 import app.tavren.tracklet.designsystem.Notice
+import app.tavren.tracklet.designsystem.ProjectMark
 import app.tavren.tracklet.designsystem.Refreshable
 import app.tavren.tracklet.designsystem.Screen
 import app.tavren.tracklet.designsystem.ScreenAction
@@ -62,6 +63,7 @@ import app.tavren.tracklet.designsystem.bottomClearance
 import app.tavren.tracklet.designsystem.colorOf
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.listTitleLines
+import app.tavren.tracklet.model.Companions
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.Health
@@ -288,6 +290,21 @@ private fun FavoriteKind.glyph(): ImageVector = when (this) {
     FavoriteKind.Issue -> TrackletIcons.MyIssues
 }
 
+/** A project's own icon, and for the rest the glyph of their kind, which a list that holds several names. */
+@Composable
+private fun KindMark(row: BrowseRow, size: Dp) {
+    if (row.target.kind == FavoriteKind.Project) {
+        ProjectMark(row.icon.ifEmpty { Companions.icon(row.target.id) }, row.color, size = size, name = "Project")
+        return
+    }
+    Icon(
+        row.target.kind.glyph(),
+        contentDescription = row.target.kind.name,
+        tint = if (row.color.isEmpty()) Tracklet.colors.textSecondary else colorOf(row.color),
+        modifier = Modifier.size(size)
+    )
+}
+
 @Composable
 private fun Line(row: BrowseRow, onClick: () -> Unit) {
     if (LocalLook.current == Look.Desktop) {
@@ -303,13 +320,7 @@ private fun Line(row: BrowseRow, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(Space.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            row.target.kind.glyph(),
-            // Its kind, for a list that holds several.
-            contentDescription = row.target.kind.name,
-            tint = if (row.color.isEmpty()) Tracklet.colors.textSecondary else colorOf(row.color),
-            modifier = Modifier.size(20.dp)
-        )
+        KindMark(row, 20.dp)
         Text(
             row.target.name,
             style = Tracklet.type.body,
@@ -328,12 +339,7 @@ private fun Line(row: BrowseRow, onClick: () -> Unit) {
 @Composable
 private fun Columns(row: BrowseRow, onClick: () -> Unit) {
     ListLine(onClick) {
-        Icon(
-            row.target.kind.glyph(),
-            contentDescription = row.target.kind.name,
-            tint = if (row.color.isEmpty()) Tracklet.colors.textSecondary else colorOf(row.color),
-            modifier = Modifier.size(16.dp)
-        )
+        KindMark(row, 16.dp)
         Text(
             row.target.name,
             Modifier.weight(1f),
