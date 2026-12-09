@@ -85,7 +85,7 @@ fun BrowseScreen(
     val makes = section == BrowseSection.Projects || section == BrowseSection.Views
     BrowseContent(state, onOpen, onCompose, model::refresh, bar, onNew = { making = true }.takeIf { makes })
     if (making && section == BrowseSection.Projects) {
-        NewProjectDialog(state.directory, model::create) { making = false }
+        NewProjectDialog(state.directory, model::create, { making = false })
     }
     if (making && section == BrowseSection.Views) {
         NewViewDialog(state.directory, model::create) { making = false }
