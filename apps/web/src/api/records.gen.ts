@@ -531,6 +531,19 @@ export interface IssueSubscriptionRecord {
   updated_at: number;
 }
 
+export interface UserAvatarRecord {
+  id: string;
+  user_id: string;
+  character: string;
+  face: string;
+}
+
+export interface ProjectIconRecord {
+  id: string;
+  project_id: string;
+  icon: string;
+}
+
 /** Row types by the name the API knows them by. */
 export interface Records {
   workspace: WorkspaceRecord;
@@ -589,4 +602,6 @@ export interface Records {
   issue_workspace: IssueWorkspaceRecord;
   issue_description_version: IssueDescriptionVersionRecord;
   issue_subscription: IssueSubscriptionRecord;
+  user_avatar: UserAvatarRecord;
+  project_icon: ProjectIconRecord;
 }

@@ -1,4 +1,5 @@
 //! Validation rules shared by clients (to avoid rejections) and the server (authoritative).
+use crate::avatar::{CHARACTERS, FACES, PROJECT_ICONS};
 use crate::entities::{
     ESTIMATE_FIBONACCI, ESTIMATE_TSHIRT, INHERIT_ALL, MAX_DASHBOARD_BYTES, meta,
 };
@@ -95,6 +96,15 @@ pub fn validate_fields(
         if matches!(fields.get("inherits"), Some(Value::Int(v)) if !(0..=INHERIT_ALL).contains(v)) {
             return rule("unknown inheritance");
         }
+    }
+    let unknown = |field: &str, list: &[&str]| matches!(fields.get(field), Some(Value::Str(v)) if !list.contains(&v.as_str()));
+    if kind == ModelKind::UserAvatar
+        && (unknown("character", &CHARACTERS) || unknown("face", &FACES))
+    {
+        return rule("unknown character or face");
+    }
+    if kind == ModelKind::ProjectIcon && unknown("icon", &PROJECT_ICONS) {
+        return rule("unknown project icon");
     }
     if kind == ModelKind::Dashboard
         && matches!(fields.get("tiles"), Some(Value::Str(t)) if t.len() > MAX_DASHBOARD_BYTES)
