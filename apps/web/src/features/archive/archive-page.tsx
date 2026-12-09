@@ -57,7 +57,7 @@ function Contents({ teamId, name }: { teamId: string; name: string }) {
 
   return (
     <>
-      <PageHeader crumbs={[name, "Archive"]} />
+      <PageHeader title={`${name} Archive`} crumbs={[name, "Archive"]} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {query.error && (
           <EmptyState title="The archive could not be loaded">

@@ -27,6 +27,7 @@ export function TeamPage({ teamKey, scope }: { teamKey: string; scope: TeamScope
   return (
     <>
       <PageHeader
+        title={`${team.name} Issues`}
         crumbs={[team.name, "Issues"]}
         actions={
           <Link

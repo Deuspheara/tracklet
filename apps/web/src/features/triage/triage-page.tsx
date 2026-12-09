@@ -158,6 +158,7 @@ function Queue({ teamId, name }: { teamId: string; name: string }) {
   return (
     <>
       <PageHeader
+        title={`${name} Triage`}
         crumbs={[name, "Triage"]}
         actions={
           (snoozed || !!query.data?.snoozed) && (

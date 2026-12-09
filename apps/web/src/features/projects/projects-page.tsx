@@ -128,6 +128,7 @@ export function ProjectsPage({
   return (
     <>
       <PageHeader
+        title={team ? `${team.name} Projects` : "Projects"}
         crumbs={team ? [team.name, "Projects"] : ["Projects"]}
         actions={
           <>

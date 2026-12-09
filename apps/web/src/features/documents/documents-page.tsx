@@ -31,6 +31,7 @@ export function DocumentsPage({ teamKey }: { teamKey?: string }) {
   return (
     <>
       <PageHeader
+        title={team ? `${team.name} Documents` : "Documents"}
         crumbs={team ? [team.name, "Documents"] : ["Documents"]}
         actions={
           <>

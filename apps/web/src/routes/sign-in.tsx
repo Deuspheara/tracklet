@@ -4,6 +4,7 @@ import { keptInvitation } from "@/features/auth/email-link";
 import { SignInPage } from "@/features/auth/sign-in-page";
 import { safeNext } from "@/features/session/next-path";
 import { fullPath } from "@/lib/paths";
+import { useTitle } from "@/lib/use-title";
 
 export const Route = createFileRoute("/sign-in")({
   validateSearch: z.object({ next: z.string().optional().catch(undefined) }),
@@ -11,6 +12,7 @@ export const Route = createFileRoute("/sign-in")({
 });
 
 function SignIn() {
+  useTitle("Sign in");
   const { next } = Route.useSearch();
   const { history } = useRouter();
   return (
