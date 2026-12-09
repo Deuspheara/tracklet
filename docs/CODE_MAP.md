@@ -445,7 +445,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/palette/pages.rs` (90) - Onboarding page wrapping the real palette panel ("Meet the command menu").
 - `screens/palette/rows.rs` (122) - Palette rows: command group/icon metadata, keycap hints and the right-aligned row hint.
 - `screens/peek/mod.rs` (305) - Space peek: a quick-look card of the issue under the cursor. Space or Esc closes, Enter opens
-- `screens/pickers/date.rs` (212) - Date picker body: type-to-parse input, parsed preview, month grid with keyboard cursor, presets.
+- `screens/pickers/date.rs` (234) - Date picker body: type-to-parse input, parsed preview, month grid with keyboard cursor, presets.
 - `screens/pickers/mod.rs` (21) - Property picker overlay (assignee, status, priority, label, project, ...).
 - `screens/pickers/popover.rs` (205) - Anchored popover variant of the picker (opened from a chip or the properties rail).
 - `screens/pickers/rows.rs` (186) - Option rows of the property picker (status, priority, assignee, label, ...).

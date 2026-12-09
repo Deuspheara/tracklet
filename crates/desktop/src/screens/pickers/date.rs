@@ -111,7 +111,7 @@ impl Tracklet {
                 .child(match typed {
                     Some(d) => div()
                         .text_color(t.colors.text)
-                        .child(format!("{} · {}", due_label(d, today), fmt_day(d)))
+                        .child(typed_label(d, today))
                         .into_any_element(),
                     None => div()
                         .text_color(t.colors.text_tertiary)
@@ -208,5 +208,27 @@ impl Tracklet {
             .child(header)
             .child(div().px(px(8.)).child(grid))
             .child(footer)
+    }
+}
+
+/// What the typed text means: the near name and the date, or the date alone when that is all
+/// `due_label` has to say.
+fn typed_label(day: i64, today: i64) -> String {
+    let (near, date) = (due_label(day, today), fmt_day(day));
+    if near == date {
+        date
+    } else {
+        format!("{near} · {date}")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_far_date_is_written_once() {
+        assert_eq!(typed_label(100, 10), fmt_day(100));
+        assert_eq!(typed_label(11, 10), format!("Tomorrow · {}", fmt_day(11)));
     }
 }
