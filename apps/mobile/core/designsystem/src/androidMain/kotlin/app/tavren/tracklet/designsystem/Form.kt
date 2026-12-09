@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,6 +39,7 @@ import androidx.compose.ui.unit.dp
  * A laptop's dialog for making something: a title, the fields, why it cannot be made yet, and the
  * two words at its foot. It stays open on a press outside, as it holds what was typed.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FormDialog(
     title: String,
@@ -64,19 +67,23 @@ fun FormDialog(
             fields()
             if (error != null) Text(error, style = Tracklet.type.caption, color = Tracklet.colors.danger)
         }
+        val colors = ButtonDefaults.buttonColors(
+            disabledContainerColor = Tracklet.colors.controlActive,
+            disabledContentColor = Tracklet.colors.textQuaternary
+        )
         Row(
-            Modifier.fillMaxWidth().padding(Space.md),
+            Modifier.fillMaxWidth().padding(horizontal = Space.xl, vertical = Space.lg),
             horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End),
             verticalAlignment = Alignment.CenterVertically
         ) {
             DialogButton("Cancel", onClose)
-            // Only as wide as a dialog's action, not the whole card.
-            Box(Modifier.width(ACTION_WIDTH)) { PrimaryButton(action, onSubmit, enabled = enabled) }
+            // Material's usual height, level with Cancel; the page-wide PrimaryButton is taller.
+            Button(onSubmit, ButtonDefaults.shapes(), enabled = enabled, colors = colors) {
+                Text(action, style = Tracklet.type.bodyStrong)
+            }
         }
     }
 }
-
-private val ACTION_WIDTH = 200.dp
 
 /** The chips of a form, side by side and wrapping. */
 @OptIn(ExperimentalLayoutApi::class)

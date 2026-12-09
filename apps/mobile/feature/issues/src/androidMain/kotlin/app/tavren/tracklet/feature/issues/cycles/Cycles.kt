@@ -163,7 +163,7 @@ private fun CycleList(state: CyclesState, actions: CyclesActions) {
     ScreenHeader("Cycles", TrackletIcons.Cycle) {
         if (LocalLook.current == Look.Desktop && state.teams.isNotEmpty() && !state.loading) {
             ScreenActions(
-                primary = ScreenAction("New cycle", { making = true }, TrackletIcons.Plus, short = "New"),
+                primary = ScreenAction("New cycle", { making = true }, TrackletIcons.Plus),
                 menu = listOf(ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle))
             )
         } else {

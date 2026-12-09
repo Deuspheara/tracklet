@@ -783,7 +783,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · DiagramDrawing.kt` (126) - Room around the drawing for the strokes at its edge, in its own units.
 - `core:designsystem · androidMain · Dialog.kt` (241) - What a wide window draws in the middle: a dialog over a scrim, as the web and the desktop do,
 - `core:designsystem · androidMain · Floating.kt` (217) - The buttons screens share, in Material's expressive shapes, and the look of the one piece that
-- `core:designsystem · androidMain · Form.kt` (148) - A laptop's dialog for making something: a title, the fields, why it cannot be made yet, and the
+- `core:designsystem · androidMain · Form.kt` (155) - A laptop's dialog for making something: a title, the fields, why it cannot be made yet, and the
 - `core:designsystem · androidMain · Gallery.kt` (100) - Every component of the design system with sample content, for looking at them side by side and
 - `core:designsystem · androidMain · Glyphs.kt` (123) - A glyph drawn in a square view box of `size`; the generated icons are built with it.
 - `core:designsystem · androidMain · HoverRow.kt` (53) - A laptop's one-line list row, whose actions appear under the pointer.
