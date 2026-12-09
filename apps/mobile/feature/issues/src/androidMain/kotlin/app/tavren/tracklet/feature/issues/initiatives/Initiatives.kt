@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +72,7 @@ import app.tavren.tracklet.designsystem.readingColumn
 import app.tavren.tracklet.model.Health
 import app.tavren.tracklet.model.Initiative
 import app.tavren.tracklet.model.InitiativeStatus
+import app.tavren.tracklet.model.NewInitiative
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.presentation.ago
@@ -87,7 +89,8 @@ internal data class InitiativesActions(
     val writing: (Boolean) -> Unit = {},
     val post: (Health, String) -> Unit = { _, _ -> },
     val status: (InitiativeStatus) -> Unit = {},
-    val archive: () -> Unit = {}
+    val archive: () -> Unit = {},
+    val create: (NewInitiative) -> Unit = {}
 )
 
 /** The initiatives of the workspace. */
@@ -101,7 +104,8 @@ fun InitiativesScreen(model: InitiativesViewModel = koinViewModel()) {
             model::writing,
             model::postUpdate,
             model::setStatus,
-            model::archive
+            model::archive,
+            model::create
         )
     }
     InitiativesContent(state, actions)
@@ -124,7 +128,18 @@ internal fun InitiativesContent(state: InitiativesState, actions: InitiativesAct
 
 @Composable
 private fun InitiativeList(state: InitiativesState, actions: InitiativesActions) {
-    ScreenHeader("Initiatives", TrackletIcons.Estimate) { LaptopRefresh(actions.refresh) }
+    var making by rememberSaveable { mutableStateOf(false) }
+    ScreenHeader("Initiatives", TrackletIcons.Estimate) {
+        if (LocalLook.current == Look.Desktop) {
+            ScreenActions(
+                primary = ScreenAction("New initiative", { making = true }, TrackletIcons.Plus, short = "New"),
+                menu = listOf(ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle))
+            )
+        } else {
+            LaptopRefresh(actions.refresh)
+        }
+    }
+    if (making) NewInitiativeDialog(state.directory, state.today, actions.create) { making = false }
     val failure = state.failure
     when {
         state.sections.isEmpty() && state.loading -> Notice("Loading initiatives…", loading = true)

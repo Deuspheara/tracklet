@@ -53,6 +53,23 @@ internal fun rowWrite(
     }
 }
 
+/** Several rows made together: all of them or none. */
+internal fun insertRows(vararg rows: Triple<String, String?, JsonObjectBuilder.() -> Unit>) = buildJsonObject {
+    putJsonArray("writes") {
+        rows.forEach { (model, id, fields) ->
+            add(
+                buildJsonObject {
+                    // A row without an id of its own is one whose id the server derives.
+                    put("action", if (id == null) "put" else "insert")
+                    put("model", model)
+                    if (id != null) put("id", id)
+                    putJsonObject("fields", fields)
+                }
+            )
+        }
+    }
+}
+
 /** Rows of any kind come as their fields by name. */
 @Serializable
 internal data class RecordsAnswer(val rows: List<JsonObject>)

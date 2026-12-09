@@ -65,7 +65,7 @@ class BrowseScreenshotTest : ScreenshotSuite() {
         val rows = listOf(BrowseRow(Favorite(FavoriteKind.Project, "a", "Atlas"), "3/12", "#4cb782", info, lead))
         TrackletTheme(dark = true) {
             CompositionLocalProvider(LocalLook provides Look.Desktop) {
-                BrowseContent(listed.copy(groups = listOf(BrowseGroup("In Progress", rows))), {}, {}, {})
+                BrowseContent(listed.copy(groups = listOf(BrowseGroup("In Progress", rows))), {}, {}, {}, onNew = {})
             }
         }
     }

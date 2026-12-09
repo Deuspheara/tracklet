@@ -24,7 +24,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,6 +75,7 @@ import app.tavren.tracklet.feature.issues.list.actions
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.Issue
 import app.tavren.tracklet.model.IssueQuery
+import app.tavren.tracklet.model.NewCycle
 import app.tavren.tracklet.model.TrendUnit
 import app.tavren.tracklet.presentation.CyclePhase
 import app.tavren.tracklet.presentation.ScopeSeries
@@ -92,7 +96,8 @@ internal data class CyclesActions(
     val start: (String) -> Unit = {},
     val rollOver: (String) -> Unit = {},
     val adding: (Boolean) -> Unit = {},
-    val add: (String) -> Unit = {}
+    val add: (String) -> Unit = {},
+    val create: (NewCycle) -> Unit = {}
 )
 
 /** The cycles of the teams the person is in. */
@@ -100,7 +105,15 @@ internal data class CyclesActions(
 fun CyclesScreen(onOpen: (id: String) -> Unit, onCompose: () -> Unit, model: CyclesViewModel = koinViewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
     val actions = remember(model) {
-        CyclesActions(model::show, model::refresh, model::start, model::rollOver, model::adding, model::add)
+        CyclesActions(
+            model::show,
+            model::refresh,
+            model::start,
+            model::rollOver,
+            model::adding,
+            model::add,
+            model::create
+        )
     }
     val cycle = state.opened
     CyclesContent(
@@ -146,7 +159,18 @@ internal fun CyclesContent(
 
 @Composable
 private fun CycleList(state: CyclesState, actions: CyclesActions) {
-    ScreenHeader("Cycles", TrackletIcons.Cycle) { LaptopRefresh(actions.refresh) }
+    var making by rememberSaveable { mutableStateOf(false) }
+    ScreenHeader("Cycles", TrackletIcons.Cycle) {
+        if (LocalLook.current == Look.Desktop && state.teams.isNotEmpty() && !state.loading) {
+            ScreenActions(
+                primary = ScreenAction("New cycle", { making = true }, TrackletIcons.Plus, short = "New"),
+                menu = listOf(ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle))
+            )
+        } else {
+            LaptopRefresh(actions.refresh)
+        }
+    }
+    if (making) NewCycleDialog(state, actions.create) { making = false }
     val failure = state.failure
     when {
         state.sections.isEmpty() && state.loading -> Notice("Loading cycles…", loading = true)

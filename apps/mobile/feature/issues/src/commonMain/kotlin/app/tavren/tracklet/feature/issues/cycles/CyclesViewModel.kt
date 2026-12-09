@@ -13,6 +13,7 @@ import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Issue
 import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.IssueQuery
+import app.tavren.tracklet.model.NewCycle
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.presentation.CycleSection
@@ -150,6 +151,9 @@ class CyclesViewModel(
             refresh()
         }
     }
+
+    /** Make a cycle; its number follows the team's last. */
+    fun create(cycle: NewCycle) = change("Cycle created", "The cycle was not created") { cycles.create(cycle) }
 
     /** Start an upcoming cycle today. */
     fun start(cycleId: String) = change("Cycle started", "The cycle was not started") {

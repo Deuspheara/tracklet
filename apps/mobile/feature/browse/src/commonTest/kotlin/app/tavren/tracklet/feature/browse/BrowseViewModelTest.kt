@@ -1,8 +1,11 @@
 package app.tavren.tracklet.feature.browse
 
+import app.tavren.tracklet.data.Announcements
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.model.NewProject
+import app.tavren.tracklet.model.ProjectStatus
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -20,6 +23,7 @@ import kotlinx.coroutines.test.setMain
 class BrowseViewModelTest {
     private val browse = FakeBrowse()
     private val directory = FakeDirectory()
+    private val announcements = Announcements()
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -28,13 +32,22 @@ class BrowseViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun TestScope.watching(section: BrowseSection): BrowseViewModel {
-        val model = BrowseViewModel(section, browse, directory)
+        val model = BrowseViewModel(section, browse, directory, announcements)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.state.collect {} }
         return model
     }
 
     private fun BrowseViewModel.named() = state.value.groups.map { group ->
         group.name to group.rows.map { "${it.target.name} ${it.detail}".trim() }
+    }
+
+    @Test
+    fun aProjectIsMadeAsItWasFilledIn() = runTest {
+        val project = NewProject("Delta", "", ProjectStatus.Planned, null, 20_000, null, "#5f64d5")
+
+        watching(BrowseSection.Projects).create(project)
+
+        assertEquals(listOf(project), browse.created)
     }
 
     @Test

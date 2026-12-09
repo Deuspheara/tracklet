@@ -5,6 +5,7 @@ import app.tavren.tracklet.data.DirectoryRepository
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
+import app.tavren.tracklet.model.NewProject
 import app.tavren.tracklet.model.Project
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectStatus
@@ -48,6 +49,14 @@ internal class FakeDirectory : DirectoryRepository {
 }
 
 internal class FakeBrowse : BrowseRepository {
+    val created = mutableListOf<NewProject>()
+
+    override suspend fun createProject(project: NewProject): String {
+        ask("create project")
+        created += project
+        return "new"
+    }
+
     override val projects = MutableStateFlow<List<ProjectInfo>?>(null)
     override val views = MutableStateFlow<List<SavedView>?>(null)
     override val favorites = MutableStateFlow(emptyList<Favorite>())
