@@ -908,7 +908,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:auth · commonMain · AuthModule.kt` (9)
 - `feature:auth · commonMain · EntryViewModel.kt` (24) - What can be done about a kept session that could not be taken up.
 - `feature:auth · commonMain · SignInViewModel.kt` (269) - A link nobody asked for on this phone, waiting for a yes.
-- `feature:browse · androidMain · BrowseScreen.kt` (388) - One of the switcher's lists. `onOpen` shows what a row is of.
+- `feature:browse · androidMain · BrowseScreen.kt` (394) - One of the switcher's lists. `onOpen` shows what a row is of.
 - `feature:browse · androidMain · NewDialogs.kt` (102)
 - `feature:browse · androidMain · ProjectMenus.kt` (200) - What narrows and lays out a laptop's table of projects: two menus and the chips of what is chosen.
 - `feature:browse · commonMain · BrowseModule.kt` (9)
