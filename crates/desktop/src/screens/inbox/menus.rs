@@ -197,7 +197,7 @@ impl Tracklet {
             "inbox-menu",
             "Snooze until",
             anchor,
-            popover_shell(210., cx),
+            popover_shell(240., cx),
         )
         .close_key('h')
         .child(Self::menu_title("Snooze until…", "H", cx));
