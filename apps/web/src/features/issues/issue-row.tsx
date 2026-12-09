@@ -1,11 +1,13 @@
 /** One 44px issue row. Each property opens its picker; the row opens the issue. */
+
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Box, CalendarDays, Clock, ListTree } from "lucide-react";
+import { CalendarDays, Clock, ListTree } from "lucide-react";
 import type { IssuePatch, IssueSummary } from "@/api/generated";
 import { Avatar, NoAvatar } from "@/components/tracklet/avatar";
 import { Dot, Pill } from "@/components/tracklet/pill";
 import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { StatusIcon } from "@/components/tracklet/status-icon";
+import { ProjectIcon } from "@/features/avatars/icons";
 import { useShell } from "@/features/shell/shell-state";
 import { useForm } from "@/features/shell/use-form";
 import { useLongPress } from "@/features/shell/use-long-press";
@@ -208,7 +210,7 @@ export function IssueRow({
           }
         />
         {props.project && project && (
-          <Pill lead={<Box size={14} style={{ color: project.color }} />} className="max-w-40">
+          <Pill lead={<ProjectIcon project={project} size={14} />} className="max-w-40">
             {project.name}
           </Pill>
         )}

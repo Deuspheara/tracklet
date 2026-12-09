@@ -1,11 +1,13 @@
 /** What a heading looks like and how a new one is named. */
-import { Box, CornerLeftUp, Diamond, RefreshCw } from "lucide-react";
+
+import { CornerLeftUp, Diamond, RefreshCw } from "lucide-react";
 import type { IssueGroup, IssueSummary } from "@/api/generated";
 import { Avatar, NoAvatar } from "@/components/tracklet/avatar";
 import { TeamMark } from "@/components/tracklet/logo";
 import { Dot } from "@/components/tracklet/pill";
 import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { StatusIcon } from "@/components/tracklet/status-icon";
+import { ProjectIcon } from "@/features/avatars/icons";
 import { useWorkspace } from "@/features/workspace/context";
 import { type Lookups, teamColor } from "@/features/workspace/lookups";
 import { PRIORITIES } from "@/lib/priority";
@@ -25,7 +27,7 @@ export function HeadingIcon({ group }: { group: IssueGroup }) {
       return user ? <Avatar name={user.name} agent={user.is_agent} size={16} /> : <NoAvatar />;
     }
     case "project":
-      return <Box size={14} style={{ color: lookups.projects.get(value)?.color }} />;
+      return <ProjectIcon project={lookups.projects.get(value)} size={14} />;
     case "label":
       return <Dot color={lookups.labels.get(value)?.color ?? "var(--t-text-quaternary)"} />;
     case "team": {

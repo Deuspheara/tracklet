@@ -1,6 +1,8 @@
 /** The starred pages in the sidebar. */
-import { Box, CircleDot, LayoutGrid, RefreshCw, Target } from "lucide-react";
+
+import { CircleDot, LayoutGrid, RefreshCw, Target } from "lucide-react";
 import { TeamMark } from "@/components/tracklet/logo";
+import { ProjectIcon } from "@/features/avatars/icons";
 import { SidebarLink } from "@/features/shell/sidebar-link";
 import { SidebarSection } from "@/features/shell/sidebar-section";
 import { useShellData } from "@/features/shell/use-shell-data";
@@ -38,7 +40,7 @@ export function FavoriteLinks() {
                 key={id}
                 to="/$slug/project/$id/overview"
                 params={{ slug, id }}
-                icon={<Box size={16} style={{ color: lookups.projects.get(id)?.color }} />}
+                icon={<ProjectIcon project={lookups.projects.get(id)} size={16} />}
                 label={lookups.projects.get(id)?.name ?? label}
               />
             );

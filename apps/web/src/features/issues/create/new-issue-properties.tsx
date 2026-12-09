@@ -1,10 +1,12 @@
 /** The row of property chips under the description of the new-issue form. */
-import { Bot, Box, Tag } from "lucide-react";
+
+import { Bot, Tag } from "lucide-react";
 import type { ReactNode } from "react";
 import { Controller, type UseFormReturn } from "react-hook-form";
 import { Avatar, NoAvatar } from "@/components/tracklet/avatar";
 import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { StatusIcon } from "@/components/tracklet/status-icon";
+import { ProjectIcon } from "@/features/avatars/icons";
 import { useWorkspace } from "@/features/workspace/context";
 import { PRIORITIES } from "@/lib/priority";
 import {
@@ -123,7 +125,7 @@ export function NewIssueProperties({
             trigger={
               <Chip
                 aria-label={`Project: ${project?.name ?? "none"}`}
-                icon={<Box size={14} style={{ color: project?.color }} />}
+                icon={<ProjectIcon project={project} size={14} />}
               >
                 {project?.name ?? "Project"}
               </Chip>
