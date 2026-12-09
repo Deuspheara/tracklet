@@ -53,6 +53,7 @@ impl Tracklet {
         }
         let about = id.map(|i| self.cycle_note(i)).unwrap_or_default();
         self.proj.summary.update(cx, |i, cx| i.set_text(&about, cx));
+        self.set_dialog_hints("Cycle name", "Add a description…", cx);
         self.proj.error = None;
         self.proj.cycle_menu = None;
         self.proj.dlg = Some(Dlg::Cycle(id));

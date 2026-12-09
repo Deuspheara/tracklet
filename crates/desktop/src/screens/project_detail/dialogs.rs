@@ -26,6 +26,7 @@ impl Tracklet {
         self.proj.error = None;
         self.proj.menu = None;
         self.proj.dlg = Some(Dlg::Milestone(project, id));
+        self.set_dialog_hints("Milestone name", "Add a description…", cx);
         self.proj.name.update(cx, |i, cx| i.set_text(&name, cx));
         self.proj.summary.update(cx, |i, cx| i.set_text(&desc, cx));
         self.proj.target.update(cx, |i, cx| i.set_text(&target, cx));
@@ -48,6 +49,7 @@ impl Tracklet {
         self.proj.u_health = health_to_i64(current);
         self.proj.error = None;
         self.proj.dlg = Some(Dlg::Update(project));
+        self.set_dialog_hints("", "Write an update…", cx);
         self.proj.summary.update(cx, |i, cx| i.set_text("", cx));
         let inp = self.proj.summary.clone();
         inp.update(cx, |i, cx| i.focus(window, cx));
