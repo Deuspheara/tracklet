@@ -259,11 +259,21 @@ async fn members(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> 
             json!({
                 "id": u.id, "name": u.str("name"), "email": u.str("email"),
                 "is_agent": u.int("kind") == USER_AGENT,
+                "avatar": avatar_json(&v, u),
             })
         })
         .collect();
     out.sort_by(|x, y| x["name"].as_str().cmp(&y["name"].as_str()));
     Ok(Json(json!({ "members": out })))
+}
+
+/// How a person is drawn: their chosen character and face, else the defaults of their id.
+fn avatar_json(v: &View, u: &Row) -> J {
+    let (character, face) = match v.get(ModelKind::UserAvatar, user_avatar_id(u.id)) {
+        Some(r) => (r.str("character"), r.str("face")),
+        None => default_avatar(u.id, u.int("kind") == USER_AGENT),
+    };
+    json!({"character": character, "face": face, "color": u.str("color")})
 }
 
 #[derive(Deserialize, Default, IntoParams)]

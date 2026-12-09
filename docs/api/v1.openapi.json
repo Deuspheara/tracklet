@@ -6253,6 +6253,13 @@
               "null"
             ]
           },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A Phosphor icon name from `PROJECT_ICONS` (`device-mobile`, `bug`, `rocket-launch`,\n`globe`, `palette`, `hard-drives`, `lightbulb`, `image`, `lock`, `chat-circle`,\n`megaphone`, `star`); one is picked from the id when omitted."
+          },
           "name": {
             "type": "string"
           },
@@ -6430,6 +6437,13 @@
       "ProjectPatch": {
         "type": "object",
         "properties": {
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A Phosphor icon name (see `POST /api/v1/projects`)."
+          },
           "lead_id": {
             "type": [
               "string",

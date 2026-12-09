@@ -571,7 +571,30 @@ pub fn issue_subscription_id(user: Uuid, issue: Uuid) -> Uuid {
     Uuid::new_v5(&NS, format!("issue_subscription:{user}:{issue}").as_bytes())
 }
 
-pub const ALL_METAS: [&ModelMeta; 56] = [
+// The companion a person chose to be shown as (TRK-270). One row per person and workspace, id =
+// `user_avatar_id(user)`; without one, `default_avatar` shows. Its colour is `User.color`. Seen by
+// the whole workspace, written by its person alone. Appended last, so builds without it never
+// receive it.
+entity!(UserAvatar, UserAvatar, Instant, GroupRule::Workspace, {
+    id: Uuid, None, false; user_id: Uuid, Some(K::User), true; character: String, None, false;
+    face: String, None, false;
+});
+
+pub fn user_avatar_id(user: Uuid) -> Uuid {
+    Uuid::new_v5(&NS, format!("user_avatar:{user}").as_bytes())
+}
+
+// The symbol a project shows (TRK-270). One row per project, id = `project_icon_id(project)`;
+// without one, `default_project_icon` shows. Its colour is `Project.color`.
+entity!(ProjectIcon, ProjectIcon, Instant, GroupRule::Workspace, {
+    id: Uuid, None, false; project_id: Uuid, Some(K::Project), true; icon: String, None, false;
+});
+
+pub fn project_icon_id(project: Uuid) -> Uuid {
+    Uuid::new_v5(&NS, format!("project_icon:{project}").as_bytes())
+}
+
+pub const ALL_METAS: [&ModelMeta; 58] = [
     &Workspace::META,
     &Team::META,
     &User::META,
@@ -628,6 +651,8 @@ pub const ALL_METAS: [&ModelMeta; 56] = [
     &IssueWorkspace::META,
     &IssueDescriptionVersion::META,
     &IssueSubscription::META,
+    &UserAvatar::META,
+    &ProjectIcon::META,
 ];
 
 /// Hash of the full schema, computed at compile time. Clients and servers compare it in the handshake.

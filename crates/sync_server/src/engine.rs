@@ -488,6 +488,8 @@ impl Work<'_> {
         let project = f.get("project_id").and_then(Value::as_id);
         let derived = match model {
             ModelKind::ProjectPlan => project.map(project_plan_id),
+            ModelKind::ProjectIcon => project.map(project_icon_id),
+            ModelKind::UserAvatar => f.get("user_id").and_then(Value::as_id).map(user_avatar_id),
             ModelKind::InitiativePlan => f
                 .get("initiative_id")
                 .and_then(Value::as_id)
@@ -810,6 +812,7 @@ impl Work<'_> {
                                     | ModelKind::ProjectTeam
                                     | ModelKind::InitiativeProject
                                     | ModelKind::ProjectPlan
+                                    | ModelKind::ProjectIcon
                                     | ModelKind::ProjectDependency
                             ))
                         || (model == ModelKind::Initiative
@@ -861,6 +864,7 @@ impl Work<'_> {
                                         | ModelKind::EmailPrefs
                                         | ModelKind::DocumentSubscription
                                         | ModelKind::IssueSubscription
+                                        | ModelKind::UserAvatar
                                         | ModelKind::SavedDraft
                                         | ModelKind::Favorite
                                         | ModelKind::Reaction
@@ -1416,6 +1420,8 @@ impl Engine {
                 | ModelKind::Document
                 | ModelKind::DocumentSubscription
                 | ModelKind::IssueSubscription
+                | ModelKind::UserAvatar
+                | ModelKind::ProjectIcon
                 | ModelKind::SavedDraft
                 | ModelKind::Favorite
                 | ModelKind::CycleAutoAdd
