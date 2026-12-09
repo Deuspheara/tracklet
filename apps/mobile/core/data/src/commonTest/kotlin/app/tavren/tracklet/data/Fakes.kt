@@ -49,6 +49,7 @@ import app.tavren.tracklet.model.NewProject
 import app.tavren.tracklet.model.PendingChange
 import app.tavren.tracklet.model.PreviewKind
 import app.tavren.tracklet.model.Priority
+import app.tavren.tracklet.model.ProgressDay
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.model.PushPlatform
@@ -488,6 +489,10 @@ internal class FakeApi : TrackletApi {
     }
 
     var plans: List<Milestone> = emptyList()
+
+    override suspend fun allMilestones(workspace: String): List<Milestone> = plans
+
+    override suspend fun cycleProgress(workspace: String, cycleId: String): List<ProgressDay> = emptyList()
 
     override suspend fun milestones(workspace: String, projectId: String): List<Milestone> {
         answer("milestones $projectId")

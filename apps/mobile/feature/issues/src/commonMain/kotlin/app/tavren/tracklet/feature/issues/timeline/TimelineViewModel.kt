@@ -9,6 +9,7 @@ import app.tavren.tracklet.data.DirectoryRepository
 import app.tavren.tracklet.data.TimelineRepository
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
+import app.tavren.tracklet.model.Milestone
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.presentation.TimelineRows
@@ -30,6 +31,7 @@ data class TimelineState(
     /** The project whose properties are shown. */
     val selected: String? = null,
     val directory: Directory? = null,
+    val milestones: List<Milestone> = emptyList(),
     /** Nothing has arrived yet. */
     val loading: Boolean = true,
     val failure: Failure? = null
@@ -40,7 +42,8 @@ data class TimelineState(
 private data class Asking(
     val zoom: TimelineZoom = TimelineZoom.Month,
     val selected: String? = null,
-    val failure: Failure? = null
+    val failure: Failure? = null,
+    val milestones: List<Milestone> = emptyList()
 )
 
 /** The projects on a calendar: bars to move and resize, and the properties of the one chosen. */
@@ -60,6 +63,7 @@ class TimelineViewModel(
             today = clock.today(),
             selected = asked.selected,
             directory = names,
+            milestones = asked.milestones,
             loading = projects == null && asked.failure == null,
             failure = asked.failure.takeIf { projects == null }
         )
@@ -76,6 +80,14 @@ class TimelineViewModel(
                 browse.refreshProjects(force = true)
             } catch (failed: TrackletException) {
                 asking.update { it.copy(failure = failed.failure) }
+            }
+        }
+        viewModelScope.launch {
+            try {
+                val found = timeline.milestones()
+                asking.update { it.copy(milestones = found) }
+            } catch (_: TrackletException) {
+                // The bars are of use without the markers.
             }
         }
     }
