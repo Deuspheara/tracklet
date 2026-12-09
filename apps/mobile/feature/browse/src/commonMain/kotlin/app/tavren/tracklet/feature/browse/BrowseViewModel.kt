@@ -2,17 +2,21 @@ package app.tavren.tracklet.feature.browse
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.tavren.tracklet.data.Announcement
+import app.tavren.tracklet.data.Announcements
 import app.tavren.tracklet.data.BrowseRepository
 import app.tavren.tracklet.data.DirectoryRepository
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.model.NewProject
 import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.model.ViewDraft
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -47,7 +51,9 @@ data class BrowseState(
     /** Nothing is kept and nothing has arrived yet. */
     val loading: Boolean = true,
     val refreshing: Boolean = false,
-    val failure: Failure? = null
+    val failure: Failure? = null,
+    /** The names a new project or view is chosen from. */
+    val directory: Directory? = null
 )
 
 private data class Asking(val refreshing: Boolean = false, val failure: Failure? = null)
@@ -138,14 +144,16 @@ private fun present(section: BrowseSection, known: Known, asked: Asking): Browse
         groups = groups,
         loading = !received && asked.failure == null,
         refreshing = asked.refreshing,
-        failure = asked.failure
+        failure = asked.failure,
+        directory = known.directory
     )
 }
 
 class BrowseViewModel(
     private val section: BrowseSection,
     private val browse: BrowseRepository,
-    private val directory: DirectoryRepository
+    private val directory: DirectoryRepository,
+    private val announcements: Announcements
 ) : ViewModel() {
     private val asking = MutableStateFlow(Asking())
 
@@ -166,6 +174,25 @@ class BrowseViewModel(
     fun refresh() {
         asking.update { it.copy(refreshing = true) }
         ask(force = true)
+    }
+
+    fun create(project: NewProject) = make("Project created", "The project was not created") {
+        browse.createProject(project)
+    }
+
+    /** A view without filters: they are set on its own page. */
+    fun create(view: ViewDraft) = make("View created", "The view was not created") { browse.saveView(view) }
+
+    private fun make(done: String, failed: String, request: suspend () -> Unit) {
+        viewModelScope.launch {
+            val said = try {
+                request()
+                done
+            } catch (_: TrackletException) {
+                failed
+            }
+            announcements.say(Announcement(said))
+        }
     }
 
     private fun ask(force: Boolean) {

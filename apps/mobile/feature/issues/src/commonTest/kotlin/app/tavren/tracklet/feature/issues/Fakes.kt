@@ -26,6 +26,7 @@ import app.tavren.tracklet.model.LinkPreview
 import app.tavren.tracklet.model.ListChoice
 import app.tavren.tracklet.model.Milestone
 import app.tavren.tracklet.model.NewIssue
+import app.tavren.tracklet.model.NewProject
 import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectUpdate
@@ -175,6 +176,7 @@ internal class FakeIssues : IssueRepository {
 
 /** Projects, views and updates as they are put in, and what is kept at hand. */
 internal class FakeBrowse : BrowseRepository {
+    override suspend fun createProject(project: NewProject): String = error("not used")
     override val projects = MutableStateFlow<List<ProjectInfo>?>(null)
     override val views = MutableStateFlow<List<SavedView>?>(null)
     val written = MutableStateFlow(mapOf<String, List<ProjectUpdate>>())

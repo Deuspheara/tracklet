@@ -1,6 +1,7 @@
 package app.tavren.tracklet.data
 
 import app.tavren.tracklet.model.CycleSummary
+import app.tavren.tracklet.model.NewCycle
 import app.tavren.tracklet.model.RolledOver
 import app.tavren.tracklet.network.TrackletApi
 import kotlin.uuid.ExperimentalUuidApi
@@ -10,6 +11,8 @@ import kotlin.uuid.Uuid
 interface CyclesRepository {
     /** The cycles of these teams, team by team, oldest first. */
     suspend fun cycles(teamIds: List<String>): List<CycleSummary>
+
+    suspend fun create(cycle: NewCycle)
 
     /** Start an upcoming cycle today; the one running ends yesterday. */
     suspend fun start(cycleId: String, today: Long)
@@ -23,6 +26,13 @@ class DefaultCyclesRepository(private val api: TrackletApi, private val places: 
     override suspend fun cycles(teamIds: List<String>): List<CycleSummary> {
         val place = places.require()
         return fetches.owned { teamIds.flatMap { api.cycles(place.workspace, it) } }
+    }
+
+    @OptIn(ExperimentalUuidApi::class)
+    override suspend fun create(cycle: NewCycle) {
+        val place = places.require()
+        val id = Uuid.random().toString()
+        fetches.owned { api.createCycle(place.workspace, id, cycle, Uuid.random().toString()) }
     }
 
     @OptIn(ExperimentalUuidApi::class)
