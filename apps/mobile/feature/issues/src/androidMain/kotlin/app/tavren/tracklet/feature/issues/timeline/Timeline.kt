@@ -3,6 +3,7 @@ package app.tavren.tracklet.feature.issues.timeline
 
 import android.view.PointerIcon as AndroidPointerIcon
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -17,12 +18,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -66,6 +75,7 @@ import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.Health
+import app.tavren.tracklet.model.Milestone
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.presentation.DragMode
 import app.tavren.tracklet.presentation.TimelineZoom
@@ -79,6 +89,7 @@ import app.tavren.tracklet.presentation.snapDays
 import org.koin.compose.viewmodel.koinViewModel
 
 private val NAMES_WIDTH = 220.dp
+private val MARKER = 12.dp
 private val ROW_HEIGHT = 44.dp
 private val AXIS_HEIGHT = 40.dp
 private val BAR_HEIGHT = 26.dp
@@ -290,6 +301,45 @@ private fun Lane(line: Line, span: LongRange, state: TimelineState, actions: Tim
             )
 
             is Line.Heading -> Unit
+        }
+        val project = (line as? Line.Dated)?.project
+        if (project != null && LocalLook.current == Look.Desktop) {
+            state.milestones.filter { it.projectId == project.id }.forEach { milestone ->
+                val day = milestone.targetOn
+                if (day != null && day in span) Marker(milestone, day, span, state)
+            }
+        }
+    }
+}
+
+/**
+ * A milestone on its project's line, centred on its day and low enough to leave the bar's dates
+ * readable; resting the pointer on it names it.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Marker(milestone: Milestone, day: Long, span: LongRange, state: TimelineState) {
+    val per = state.zoom.pxPerDay.dp
+    val words = "${milestone.name} · ${formatDay(day, state.today)}"
+    val ink = Tracklet.colors.text
+    val paper = Tracklet.colors.canvas
+    Box(
+        Modifier.offset(x = per * (day - span.first).toFloat() + (per - MARKER) / 2, y = ROW_HEIGHT - MARKER)
+    ) {
+        TooltipBox(
+            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+            tooltip = { PlainTooltip { Text(words, style = Tracklet.type.caption) } },
+            state = rememberTooltipState()
+        ) {
+            Box(
+                Modifier
+                    .size(MARKER)
+                    .rotate(45f)
+                    .padding(2.dp)
+                    .background(if (milestone.completed) ink else paper)
+                    .border(1.5.dp, ink)
+                    .semantics { contentDescription = "Milestone $words" }
+            )
         }
     }
 }

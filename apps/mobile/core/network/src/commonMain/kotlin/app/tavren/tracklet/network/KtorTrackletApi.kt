@@ -42,6 +42,7 @@ import app.tavren.tracklet.model.NewCycle
 import app.tavren.tracklet.model.NewInitiative
 import app.tavren.tracklet.model.NewIssue
 import app.tavren.tracklet.model.NewProject
+import app.tavren.tracklet.model.ProgressDay
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.ProjectUpdate
@@ -959,6 +960,14 @@ class KtorTrackletApi(
         call {
             delete(url("workspaces/$workspace/issues/$issueId/relations/$relationId")) { header(KEY_HEADER, key) }
         }.read<IssueDetailAnswer>().toModel()
+
+    override suspend fun allMilestones(workspace: String): List<Milestone> = call {
+        get(url("workspaces/$workspace/records/milestone"))
+    }.read<RecordsAnswer>().toMilestones()
+
+    override suspend fun cycleProgress(workspace: String, cycleId: String): List<ProgressDay> = call {
+        get(url("workspaces/$workspace/progress")) { parameter("cycle", cycleId) }
+    }.read<ProgressAnswer>().toModel()
 
     override suspend fun milestones(workspace: String, projectId: String): List<Milestone> = call {
         get(url("workspaces/$workspace/records/milestone")) {

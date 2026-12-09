@@ -40,6 +40,7 @@ import app.tavren.tracklet.model.NewCycle
 import app.tavren.tracklet.model.NewInitiative
 import app.tavren.tracklet.model.NewIssue
 import app.tavren.tracklet.model.NewProject
+import app.tavren.tracklet.model.ProgressDay
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.model.PushPlatform
@@ -277,6 +278,12 @@ interface BrowseApi {
     suspend fun createInitiative(workspace: String, id: String, initiative: NewInitiative, at: Long, key: String)
 
     suspend fun createCycle(workspace: String, id: String, cycle: NewCycle, key: String)
+
+    /** The milestones of every project, each project's in its order. */
+    suspend fun allMilestones(workspace: String): List<Milestone>
+
+    /** How a cycle has gone, a day at a time up to today. */
+    suspend fun cycleProgress(workspace: String, cycleId: String): List<ProgressDay>
 
     suspend fun projects(workspace: String): List<ProjectInfo>
 

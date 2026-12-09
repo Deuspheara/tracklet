@@ -5,6 +5,7 @@ import app.tavren.tracklet.data.TimelineRepository
 import app.tavren.tracklet.feature.issues.FakeBrowse
 import app.tavren.tracklet.feature.issues.FakeDirectory
 import app.tavren.tracklet.model.Failure
+import app.tavren.tracklet.model.Milestone
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.TrackletException
@@ -27,6 +28,8 @@ import kotlinx.coroutines.test.setMain
 private class FakeTimeline : TimelineRepository {
     val moved = mutableListOf<Triple<String, Long, Long>>()
     var failure: Failure? = null
+
+    override suspend fun milestones() = listOf(Milestone("m", "a", "Beta", 20_800))
 
     override suspend fun setDates(projectId: String, startOn: Long, targetOn: Long) {
         failure?.let { throw TrackletException(it) }

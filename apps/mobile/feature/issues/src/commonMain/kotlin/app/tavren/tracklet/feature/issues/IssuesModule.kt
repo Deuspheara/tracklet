@@ -3,6 +3,7 @@ package app.tavren.tracklet.feature.issues
 import app.tavren.tracklet.feature.issues.agent.AgentViewModel
 import app.tavren.tracklet.feature.issues.archive.ArchiveViewModel
 import app.tavren.tracklet.feature.issues.csvimport.ImportViewModel
+import app.tavren.tracklet.feature.issues.cycles.CycleCourseViewModel
 import app.tavren.tracklet.feature.issues.cycles.CyclesViewModel
 import app.tavren.tracklet.feature.issues.dashboards.DashboardsViewModel
 import app.tavren.tracklet.feature.issues.describe.DescriptionViewModel
@@ -25,6 +26,7 @@ val issuesModule = module {
     viewModel { (subject: ListSubject) -> IssueListViewModel(subject, get()) }
     viewModel { InsightsViewModel(get()) }
     viewModel { CyclesViewModel(get(), get(), get(), get()) }
+    viewModel { CycleCourseViewModel(get()) }
     viewModel { InitiativesViewModel(get(), get(), get(), get()) }
     viewModel { DocumentsViewModel(get(), get(), get()) }
     viewModel { AgentViewModel(get(), get()) }
