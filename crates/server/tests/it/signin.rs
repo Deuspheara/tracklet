@@ -523,6 +523,24 @@ fn the_binary_refuses_dev_auth_on_a_network_address() {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn the_api_docs_are_there_for_anyone(pool: PgPool) {
+    let (srv, _) = server(pool, |_| {}).await;
+    let read = async |path: &str| {
+        let r = srv.http.get(format!("{}{path}", srv.base)).send().await;
+        let r = r.unwrap();
+        assert_eq!(r.status().as_u16(), 200, "{path}");
+        r.text().await.unwrap()
+    };
+    let page = read("/docs").await;
+    assert!(page.contains("POST /api/v1/issues"), "{page}");
+    assert!(page.contains("href=\"docs/openapi.json\""), "{page}");
+    assert_eq!(
+        read("/docs/openapi.json").await,
+        server::api_doc::openapi_v1_json()
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn the_public_pages_are_published_once_someone_can_be_written_to(pool: PgPool) {
     let (silent, _) = server(pool.clone(), |_| {}).await;
     let (named, _) = server(pool, |c| {

@@ -9,6 +9,7 @@ mod api_bulk_view;
 pub mod api_changes;
 pub mod api_description;
 pub mod api_doc;
+pub mod api_docs_page;
 pub mod api_issue_fields;
 pub mod api_labels;
 pub mod api_planning;
@@ -75,6 +76,7 @@ pub fn router(st: AppState) -> Router {
         .merge(signin::routes())
         .merge(signin_page::routes())
         .merge(public_pages::routes())
+        .merge(api_docs_page::routes())
         .merge(app_links::routes())
         .merge(admin::routes())
         .merge(sync_http::routes())

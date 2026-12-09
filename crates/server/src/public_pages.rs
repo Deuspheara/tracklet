@@ -30,7 +30,8 @@ agent reads to do it (issues, and the titles and descriptions of pull requests) 
 Anthropic, which runs the model.</li>";
 const STYLE: &str = "body{font:16px/1.6 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;\
 margin:0;padding:32px 20px 64px;background:#fff;color:#1c1d21}main{max-width:640px;margin:0 auto}\
-h1{font-size:26px;line-height:1.25}h2{font-size:18px;margin-top:32px}a{color:#4a4fc4}\
+h1{font-size:26px;line-height:1.25}h2{font-size:18px;margin-top:32px}\
+h3{font-size:15px;margin-top:24px}code{overflow-wrap:anywhere}a{color:#4a4fc4}\
 p.small{color:#62666d;font-size:14px}\
 @media (prefers-color-scheme:dark){body{background:#101113;color:#e6e8eb}a{color:#a5a9f5}\
 p.small{color:#a3a9b1}}";
@@ -51,7 +52,7 @@ pub fn routes() -> Router<AppState> {
         .route("/account-deletion", page(Page::Deletion))
 }
 
-fn escaped(text: &str) -> String {
+pub(crate) fn escaped(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
@@ -206,7 +207,7 @@ everything in it and its files are deleted with your account.</p>\
 }
 
 /// A page that loads nothing but its own style.
-fn respond(status: StatusCode, title: &str, body: &str) -> impl IntoResponse + use<> {
+pub(crate) fn respond(status: StatusCode, title: &str, body: &str) -> impl IntoResponse + use<> {
     let page = format!(
         "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\
 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
