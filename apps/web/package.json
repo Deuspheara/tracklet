@@ -11,13 +11,14 @@
     "preview": "vite preview",
     "api": "cd ../.. && cargo run -q -p server -- --openapi > apps/web/openapi.json && cargo run -q -p server -- --record-types > apps/web/src/api/records.gen.ts && cd apps/web && openapi-ts",
     "tokens": "bun scripts/tokens.ts",
+    "keymap": "bun scripts/keymap.ts",
     "typecheck": "tsc -b",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
     "e2e": "playwright test",
     "e2e:seed": "bun scripts/seed.ts",
-    "check": "bun run lint && bun run typecheck && bun run test && bun scripts/tokens.ts --check"
+    "check": "bun run lint && bun run typecheck && bun run test && bun scripts/tokens.ts --check && bun scripts/keymap.ts --check"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

@@ -4,6 +4,7 @@
  */
 import { useEffect, useEffectEvent } from "react";
 import { tinykeys } from "tinykeys";
+import { bindOf, shortcut } from "@/features/commands/keymap";
 import { isDialogOpen, isSecondKey, isTyping } from "@/lib/keyboard";
 
 export interface ListKeys {
@@ -34,32 +35,36 @@ export function useListKeys(keys: ListKeys) {
     const on = (action: (k: ListKeys) => void) => (event: KeyboardEvent) => run(event, action);
     const down = on((k) => k.move(1));
     const up = on((k) => k.move(-1));
+    // Every key of an action: moving has a letter and an arrow.
+    const each = (binds: string[], press: (event: KeyboardEvent) => void) =>
+      Object.fromEntries(binds.map((bind) => [bind, press]));
     return tinykeys(window, {
-      j: down,
-      ArrowDown: down,
-      k: up,
-      ArrowUp: up,
-      // biome-ignore lint/correctness/noComponentHookFactories: a key name, not a component
-      Enter: (event) => {
+      ...each(shortcut("rows", "tracklet::SelectNext").bind, down),
+      ...each(shortcut("rows", "tracklet::SelectPrev").bind, up),
+      [bindOf("rows", "tracklet::OpenIssue")]: (event) => {
         // Enter on a button or link is that control's own.
         if ((event.target as Element).closest?.("a, button")) return;
         on((k) => k.open())(event);
       },
-      // biome-ignore lint/correctness/noComponentHookFactories: a key name, not a component
-      Space: (event) => {
+      [bindOf("rows", "fx::TogglePeek")]: (event) => {
         // Space on a button or a box is that control's own.
         if ((event.target as Element).closest?.("a, button, input")) return;
         on((k) => k.peek())(event);
       },
-      x: on((k) => k.select()),
-      ArrowLeft: on((k) => (k.across ? k.across(-1, false) : k.fold?.(true))),
-      ArrowRight: on((k) => (k.across ? k.across(1, false) : k.fold?.(false))),
-      "Shift+ArrowLeft": on((k) => k.across?.(-1, true)),
-      "Shift+ArrowRight": on((k) => k.across?.(1, true)),
-      "Shift+ArrowDown": on((k) => k.extend?.(1)),
-      "Shift+ArrowUp": on((k) => k.extend?.(-1)),
-      "$mod+KeyA": on((k) => k.all?.()),
-      Escape: on((k) => k.clear()),
+      [bindOf("rows", "tracklet::ToggleSelect")]: on((k) => k.select()),
+      // A board has columns where a list has groups, on the same two keys.
+      [bindOf("board", "board::ColumnLeft")]: on((k) =>
+        k.across ? k.across(-1, false) : k.fold?.(true),
+      ),
+      [bindOf("board", "board::ColumnRight")]: on((k) =>
+        k.across ? k.across(1, false) : k.fold?.(false),
+      ),
+      [bindOf("board", "board::MoveCardLeft")]: on((k) => k.across?.(-1, true)),
+      [bindOf("board", "board::MoveCardRight")]: on((k) => k.across?.(1, true)),
+      [bindOf("listRows", "list::ExtendSelectionDown")]: on((k) => k.extend?.(1)),
+      [bindOf("listRows", "list::ExtendSelectionUp")]: on((k) => k.extend?.(-1)),
+      [bindOf("allRows", "list::SelectAllIssues")]: on((k) => k.all?.()),
+      [bindOf("rows", "tracklet::ClearSelection")]: on((k) => k.clear()),
     });
   }, []);
 }

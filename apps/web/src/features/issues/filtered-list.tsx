@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { IconButton } from "@/components/tracklet/icon-button";
+import { shortcut } from "@/features/commands/keymap";
 import { useScreenCommands } from "@/features/commands/store";
 import { exportHref } from "@/features/insights/export";
 import { InsightsPanel } from "@/features/insights/insights-panel";
@@ -93,16 +94,14 @@ export function FilteredIssueList({
       id: "filter",
       label: "Filter…",
       icon: ListFilter,
-      bind: ["f"],
-      keys: ["F"],
+      ...shortcut("list", "fx::OpenFilter"),
       run: () => setPopup("filter"),
     },
     {
       id: "display",
       label: "Display options…",
       icon: SlidersHorizontal,
-      bind: ["v"],
-      keys: ["V"],
+      ...shortcut("list", "fx::OpenDisplay"),
       run: () => setPopup("display"),
     },
     ...(filtered
@@ -111,8 +110,7 @@ export function FilteredIssueList({
             id: "clear-filters",
             label: "Clear filters",
             icon: X,
-            bind: ["Shift+KeyF"],
-            keys: ["⇧", "F"],
+            ...shortcut("list", "fx::ClearFilters"),
             run: () => show(emptyFilter()),
           },
         ]
@@ -131,16 +129,14 @@ export function FilteredIssueList({
       id: "layout",
       label: display.board ? "Show as list" : "Show as board",
       icon: display.board ? List : LayoutGrid,
-      bind: ["Shift+KeyV"],
-      keys: ["⇧", "V"],
+      ...shortcut("list", "tracklet::ToggleListBoard"),
       run: () => change({ board: !display.board }),
     },
     {
       id: "insights",
       label: insights ? "Hide insights" : "Show insights",
       icon: BarChart3,
-      bind: ["$mod+Shift+KeyI"],
-      keys: ["⌘", "⇧", "I"],
+      ...shortcut("app", "insights::ToggleInsights"),
       run: () => setInsights(!insights),
     },
     { id: "export", label: "Export this view as CSV", icon: Download, run: download },
