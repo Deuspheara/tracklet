@@ -47,8 +47,8 @@ Nothing here creates an account, publishes or submits.
    public repository, a GitHub Actions publish with provenance and the MIT licence of the package);
    a support address in `package.json` (a placeholder is there); the Creator Portal submission.
    See [n8n/README.md](n8n/README.md).
-5. A **support address** for every listing (also open in TRK-174), and an **icon** for Zapier
-   (256 × 256 PNG; `assets/icon.svg` is the app icon).
+5. Links every listing asks for, on the hosted server: the support page (`/support`) and the API
+   docs (`/docs`). Zapier's icon is `zapier/icon.png`.
 
 ## Not checked against the platforms
 
