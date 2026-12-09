@@ -1,15 +1,9 @@
 //! Data gathered once per frame for the issue detail: facts about the issue plus activity, sub-issues and attachments.
 //!
-//! Owns: `SubRow`, `Ev`, `Act`, `IssueData`, `IssueFacts`, `project_icon`.
+//! Owns: `SubRow`, `Ev`, `Act`, `IssueData`, `IssueFacts`.
 //! Entry points: `Tracklet::issue_facts`.
 //! Depends on: `data::Lookup`, `sync_client` pool.
 use super::*;
-
-/// Project glyph by position, same cycle as the list rows.
-pub(crate) fn project_icon(l: &Lookup, id: Uuid) -> &'static str {
-    let i = l.projects.iter().position(|p| p.id == id).unwrap_or(0);
-    super::PROJECT_ICONS[i % super::PROJECT_ICONS.len()]
-}
 
 /// `SubRow` state.
 pub(crate) struct SubRow {

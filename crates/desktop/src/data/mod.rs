@@ -3,6 +3,7 @@
 //! Owns: pure data and formatting (no gpui entities). Submodules are re-exported flat so
 //! `crate::data::*` keeps one surface.
 mod activity;
+mod avatars;
 mod csv_export;
 mod csv_import;
 mod dashboards;
@@ -37,6 +38,7 @@ mod view_kind;
 mod view_scope;
 
 pub use activity::*;
+pub use avatars::*;
 pub use csv_export::*;
 pub use csv_import::*;
 pub use dashboards::*;

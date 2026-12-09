@@ -6,7 +6,7 @@
 //! - `anchored_popover`: The one popover primitive (deferred + anchored, flips and fits in the window, dismiss, bounds for tests).
 //! - `anchors`: Window-space bounds probes so pickers/popovers anchor to elements; capture probes; onboarding marker.
 //! - `attachment_card`: 48 px attachment strip card and the file card (icon, name, size, progress, actions); `fmt_size`.
-//! - `avatar`: Initial-letter avatar (round for people, rounded square for agents).
+//! - `avatar`: Companion avatars (round for people, rounded square for agents) and the project symbol tile.
 //! - `badge`: Tiny accent-soft text badge.
 //! - `button`: 28 px button with kinds (primary, secondary, ghost, danger); focus ring, disabled.
 //! - `checkbox`: 14 px checkboxes: row hover checkbox, form check box, picker checkbox.

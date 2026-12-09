@@ -3,7 +3,7 @@
 //! agent actions page both say, ask and load.
 //!
 //! Owns: re-exports of the shared submodules.
-//! Entry points: `RowData`, `DragIssue`, `Ghost`, `header_color`, `PROJECT_ICONS`.
+//! Entry points: `RowData`, `DragIssue`, `Ghost`, `header_color`.
 //! Depends on: `data`, `app`.
 pub(crate) mod agent_words;
 pub(crate) mod approval;
@@ -16,6 +16,7 @@ pub(crate) mod layout_probe;
 pub(crate) mod link_previews;
 pub(crate) mod list_height;
 pub(crate) mod modal;
+pub(crate) mod pick_tile;
 pub(crate) mod popover;
 pub(crate) mod presence;
 pub(crate) mod reactions;

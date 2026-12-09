@@ -156,7 +156,7 @@ impl Tracklet {
                         .when(ui::probes_enabled(), |d| {
                             d.child(ui::probe(format!("init-project-opt-{pid}")))
                         })
-                        .child(icon("box", 14., p.color))
+                        .child(ui::project_tile(p.icon, p.color.h, 14.))
                         .child(
                             div()
                                 .flex_1()

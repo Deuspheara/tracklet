@@ -106,6 +106,8 @@ pub struct ProjUi {
     pub dlg: Option<Dlg>,
     pub error: Option<String>,
     pub p_color: String,
+    /// Symbol picked in the project dialog; `None` keeps the server default.
+    pub p_icon: Option<&'static str>,
     pub p_state: i64,
     pub p_lead: Option<Uuid>,
     /// Health chosen in the project-update dialog (0 on track, 1 at risk, 2 off track).
@@ -191,6 +193,7 @@ impl ProjUi {
             dlg: None,
             error: None,
             p_color: hex_string(COLOR_CHOICES[6]),
+            p_icon: None,
             p_state: 0,
             p_lead: None,
             u_health: 0,

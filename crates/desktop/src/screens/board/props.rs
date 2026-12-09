@@ -83,7 +83,7 @@ pub(super) struct BoardFrame {
 pub(crate) struct CardData {
     pub rd: RowData,
     pub parent: Option<(String, String)>,
-    pub project: Option<(String, Hsla)>,
+    pub project: Option<(String, Hsla, &'static str)>,
     pub labels: Vec<(String, Hsla)>,
     pub sub: Option<(usize, usize)>,
     pub state: Uuid,

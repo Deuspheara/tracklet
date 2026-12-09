@@ -242,7 +242,7 @@ impl Tracklet {
             let p = project.and_then(|p| l.projects.iter().find(|x| x.id == p).cloned());
             let (lead, label): (AnyElement, Option<SharedString>) = match &p {
                 Some(p) => (
-                    icon("box", 14., p.color).into_any_element(),
+                    ui::project_tile(p.icon, p.color.h, 14.).into_any_element(),
                     Some(p.name.clone().into()),
                 ),
                 None => (
