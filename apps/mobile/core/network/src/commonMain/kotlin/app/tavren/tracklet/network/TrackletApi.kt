@@ -3,6 +3,7 @@ package app.tavren.tracklet.network
 import app.tavren.tracklet.model.AgentChat
 import app.tavren.tracklet.model.AgentChats
 import app.tavren.tracklet.model.AgentStart
+import app.tavren.tracklet.model.AvatarLook
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.Dashboard
 import app.tavren.tracklet.model.DeletionAnswer
@@ -360,6 +361,17 @@ interface BrowseApi {
 
     /** Move a project's start and target, as days counted since 1970-01-01. */
     suspend fun setProjectDates(workspace: String, projectId: String, startOn: Long, targetOn: Long, key: String)
+
+    /** Choose a person's character and face; null for both goes back to the default. */
+    suspend fun setAvatar(workspace: String, userId: String, look: AvatarLook?, key: String)
+
+    /** A person's colour, which their avatar and their name carry, as `#rrggbb`. */
+    suspend fun setPersonColor(workspace: String, userId: String, color: String, key: String)
+
+    /** Choose a project's icon, a Phosphor name; null goes back to the default. */
+    suspend fun setProjectIcon(workspace: String, projectId: String, icon: String?, key: String)
+
+    suspend fun setProjectColor(workspace: String, projectId: String, color: String, key: String)
 }
 
 /** What is asked of the workspace's agent. */

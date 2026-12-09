@@ -6,7 +6,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.model.AvatarLook
+import app.tavren.tracklet.model.Companions
 import app.tavren.tracklet.model.Line
 import app.tavren.tracklet.model.LineKind
 import app.tavren.tracklet.model.Person
@@ -30,6 +33,25 @@ fun Gallery() {
         Avatar(ada)
         Avatar(agent)
         AppMark(Space.xxl)
+    }
+    Heading("Companions and project marks")
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Space.md),
+        verticalArrangement = Arrangement.spacedBy(Space.md)
+    ) {
+        Companions.characters.forEachIndexed { index, character ->
+            CompanionAvatar(
+                AvatarLook(character, Companions.faces[index]),
+                Companions.swatches[index],
+                false,
+                character,
+                size = 40.dp
+            )
+        }
+        CompanionAvatar(AvatarLook("robot", "visor"), "#c2410c", true, "Claude", size = 40.dp)
+        Companions.icons.forEachIndexed { index, icon ->
+            ProjectMark(icon, Companions.swatches[index % Companions.swatches.size], size = 40.dp)
+        }
     }
     Heading("Actions")
     ScreenActions(primary = ScreenAction("New issue", {}, TrackletIcons.Compose), menu = listOf())

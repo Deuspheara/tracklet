@@ -71,7 +71,9 @@ private fun LazyListScope.waiting(key: String) {
 internal fun MainPage(state: SettingsState, actions: SettingsActions) {
     val signed = state.signed
     Page {
-        item(key = "account") { Account(signed.name, signed.email) }
+        item(key = "account") {
+            Account(signed.name, signed.email, state.me) { actions.go(SettingsPage.Avatar) }
+        }
         divider("account")
         item(key = "workspace") {
             val several = signed.workspaces.size > 1

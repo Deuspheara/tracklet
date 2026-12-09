@@ -39,6 +39,7 @@ import app.tavren.tracklet.designsystem.LocalWallClock
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.PlainField
 import app.tavren.tracklet.designsystem.PriorityGlyph
+import app.tavren.tracklet.designsystem.ProjectMark
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.StatusGlyph
 import app.tavren.tracklet.designsystem.Tracklet
@@ -190,7 +191,7 @@ internal fun Properties(issue: Issue, directory: Directory, milestones: List<Mil
         directory.project(issue.projectId)?.let { project ->
             if (rows) RailHeading("Project")
             Chip("Project: ${project.name}", pick(IssueProperty.Project), project.name) {
-                Mark(TrackletIcons.Projects, project.color)
+                ProjectMark(project.icon, project.color, size = 18.dp)
             }
         }
         milestones.firstOrNull { it.id == issue.milestoneId }?.let { milestone ->

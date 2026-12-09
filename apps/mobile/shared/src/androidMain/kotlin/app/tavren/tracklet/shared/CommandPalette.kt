@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.data.IssueRepository
 import app.tavren.tracklet.designsystem.Look
+import app.tavren.tracklet.designsystem.ProjectMark
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.StatusGlyph
 import app.tavren.tracklet.designsystem.Tracklet
@@ -83,6 +84,7 @@ import app.tavren.tracklet.feature.browse.BrowseViewModel
 import app.tavren.tracklet.feature.search.Hit
 import app.tavren.tracklet.feature.search.SearchType
 import app.tavren.tracklet.feature.search.SearchViewModel
+import app.tavren.tracklet.model.Companions
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.StateKind
@@ -455,6 +457,9 @@ private fun LineIcon(item: PaletteItem) {
     val colors = Tracklet.colors
     item.status?.let { return StatusGlyph(it, "", size = 15.dp) }
     val target = item.target
+    if (target is PaletteTarget.Open && target.target.kind == FavoriteKind.Project) {
+        return ProjectMark(Companions.icon(target.target.id), item.color, size = 16.dp)
+    }
     val (icon, tint) = when (target) {
         is PaletteTarget.Run -> commandIcon(target.command) to colors.textTertiary
 
