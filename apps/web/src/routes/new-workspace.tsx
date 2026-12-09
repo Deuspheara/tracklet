@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { NewWorkspacePage } from "@/features/auth/new-workspace-page";
 import { requireSession } from "@/features/session/require-session";
+import { useTitle } from "@/lib/use-title";
 
 export const Route = createFileRoute("/new-workspace")({
   beforeLoad: ({ context }) => requireSession(context.queryClient),
@@ -8,6 +9,7 @@ export const Route = createFileRoute("/new-workspace")({
 });
 
 function NewWorkspace() {
+  useTitle("New workspace");
   const navigate = useNavigate();
   return (
     <NewWorkspacePage

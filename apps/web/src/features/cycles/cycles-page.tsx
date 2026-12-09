@@ -55,6 +55,7 @@ function Cycles({ team, teams }: { team?: DirectoryTeam; teams: DirectoryTeam[] 
   return (
     <>
       <PageHeader
+        title={team ? `${team.name} Cycles` : "Cycles"}
         crumbs={team ? [team.name, "Cycles"] : ["Cycles"]}
         actions={
           <>

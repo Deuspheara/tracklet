@@ -118,6 +118,7 @@ function Issue({
   return (
     <>
       <PageHeader
+        title={`${issue.identifier} ${issue.title}`}
         crumbs={[
           team?.name ?? "Team",
           <Link key="list" to="/$slug/team/$key" params={{ slug, key: team?.key ?? "" }}>

@@ -20,7 +20,10 @@ export function ViewsPage({ teamKey }: { teamKey?: string }) {
   const sorted = [...found].sort((a, b) => a.name.localeCompare(b.name));
   return (
     <>
-      <PageHeader crumbs={team ? [team.name, "Views"] : ["Views"]} />
+      <PageHeader
+        title={team ? `${team.name} Views` : "Views"}
+        crumbs={team ? [team.name, "Views"] : ["Views"]}
+      />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {views.error && (
           <EmptyState title="The views could not be loaded">{errorMessage(views.error)}</EmptyState>

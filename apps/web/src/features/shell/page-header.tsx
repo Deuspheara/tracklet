@@ -1,15 +1,22 @@
 /** The 40px bar on top of every page: sidebar toggle, history, breadcrumbs, page actions. */
 import { useRouter } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, PanelLeft } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
+import { createContext, Fragment, type ReactNode, use } from "react";
 import { IconButton } from "@/components/tracklet/icon-button";
+import { useTitle } from "@/lib/use-title";
 import { useShell } from "./shell-state";
 
+/** True where a header belongs to something shown inside another page, which names the tab. */
+export const EmbeddedHeader = createContext(false);
+
 export function PageHeader({
+  title,
   crumbs,
   actions,
   lead,
 }: {
+  /** The tab's name, where the last crumb does not say it. */
+  title?: string;
   crumbs: ReactNode[];
   actions?: ReactNode;
   /** In place of the sidebar and history buttons, for a page shown in a pane. */
@@ -17,6 +24,10 @@ export function PageHeader({
 }) {
   const { toggleSidebar } = useShell();
   const { history } = useRouter();
+  const last = crumbs.at(-1);
+  // A header with its own lead is a pane beside a list: the list names the tab.
+  const named = !use(EmbeddedHeader) && lead === undefined;
+  useTitle(named ? (title ?? (typeof last === "string" ? last : undefined)) : undefined);
   return (
     <header className="flex h-(--size-header-h) shrink-0 items-center gap-1 border-b border-subtle px-3">
       {lead !== undefined ? (

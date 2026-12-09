@@ -7,6 +7,7 @@ test.beforeEach(async ({ page }) => {
 
 test("a team list groups, loads more as it scrolls and filters", async ({ page }) => {
   await page.goto("/demo/team/ENG");
+  await expect(page).toHaveTitle("Engineering Issues · Tracklet");
   await expect(page.getByRole("button", { name: /^In Progress \d+/ })).toBeVisible();
   const second = page.waitForResponse((r) => r.url().includes("cursor="));
   const list = page.locator("main .overflow-y-auto").last();
@@ -43,6 +44,7 @@ test("create an issue, change it, write in it and comment", async ({ page }) => 
   await page.keyboard.press("ControlOrMeta+Enter");
   await page.getByRole("button", { name: "View issue" }).click();
   await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue(title);
+  await expect(page).toHaveTitle(new RegExp(`^ENG-\\d+ ${title} · Tracklet$`));
   await expect(page.getByRole("textbox", { name: "Description" })).toHaveText(
     "Written before it existed",
   );
@@ -276,4 +278,13 @@ test("changes to issues are undone and redone", async ({ page }) => {
   await restored;
   await page.goto(`/demo/issue/${made.identifier}`);
   await expect(page.getByText("This issue is deleted.")).toHaveCount(0);
+});
+
+test("the tab is named after the page", async ({ page }) => {
+  await page.goto("/demo/inbox");
+  await expect(page).toHaveTitle("Inbox · Tracklet");
+  await page.getByRole("link", { name: "My issues" }).first().click();
+  await expect(page).toHaveTitle("My issues · Tracklet");
+  await page.goto("/demo/settings/labels");
+  await expect(page).toHaveTitle("Labels · Tracklet");
 });
