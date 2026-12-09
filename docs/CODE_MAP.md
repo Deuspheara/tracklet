@@ -32,7 +32,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `components/focus.rs` (405) - Keyboard focus: focus-visible ring, tab stops, arrow-key roving, focus trap with restore.
 - `components/health.rs` (78) - Project health enum with glyph and pill.
 - `components/hollow_switch.rs` (36) - 24x14 switch whose off knob is a hollow ring (the display popover).
-- `components/hover_fade.rs` (186) - Hover / pressed fill that fades in at the `fast` token (gpui's `.hover` is instant).
+- `components/hover_fade.rs` (205) - Hover / pressed fill that fades in at the `fast` token (gpui's `.hover` is instant).
 - `components/icon.rs` (15) - Lucide / own icon by name, tinted.
 - `components/icon_button.rs` (81) - 24 px ghost icon buttons (rail and card actions), on the foundation's `Button`. An icon has no
 - `components/image_preview.rs` (61) - Inline image thumbnail, placeholder and preview sizing.
