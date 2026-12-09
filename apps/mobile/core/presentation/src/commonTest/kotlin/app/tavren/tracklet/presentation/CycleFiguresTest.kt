@@ -3,6 +3,7 @@ package app.tavren.tracklet.presentation
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.InsightPeriod
 import app.tavren.tracklet.model.Progress
+import app.tavren.tracklet.model.ProgressDay
 import app.tavren.tracklet.model.TrendUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,6 +13,18 @@ class CycleFiguresTest {
     private fun cycle(id: String, from: Long, to: Long, done: Int = 0, total: Int = 0) = CycleSummary(
         id, "t", id.toInt(), "", "", from, to, Progress(done, total), 0, Progress()
     )
+
+    @Test
+    fun theServersDaysMakeTheThreeLines() {
+        val c = cycle("1", 100, 103, total = 5)
+        val series = progressSeries(c, listOf(ProgressDay(100, 4, 1, 0), ProgressDay(101, 5, 3, 1)), 101)
+
+        assertEquals(listOf(4, 5, 5, 5), series?.scope)
+        assertEquals(listOf(1, 3), series?.started)
+        assertEquals(listOf(0, 1), series?.completed)
+        assertEquals(1, series?.today)
+        assertNull(progressSeries(c, emptyList(), 90))
+    }
 
     @Test
     fun cyclesAreSortedByWhereTheyStand() {

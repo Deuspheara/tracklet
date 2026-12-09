@@ -60,7 +60,8 @@ class CyclesScreenshotTest : ScreenshotSuite() {
     private val series = ScopeSeries(
         scope = listOf(7, 7, 8, 8, 9, 9, 10, 10, 10, 11, 11, 11, 11, 11),
         completed = listOf(0, 0, 0, 1, 1, 1, 1, 4),
-        today = 7
+        today = 7,
+        started = listOf(1, 2, 2, 3, 4, 4, 5, 7)
     )
 
     @Composable

@@ -9,6 +9,7 @@ import app.tavren.tracklet.feature.issues.timeline.TimelineActions
 import app.tavren.tracklet.feature.issues.timeline.TimelineContent
 import app.tavren.tracklet.feature.issues.timeline.TimelineState
 import app.tavren.tracklet.model.Health
+import app.tavren.tracklet.model.Milestone
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.presentation.TimelineZoom
@@ -49,7 +50,17 @@ class TimelineScreenshotTest : ScreenshotSuite() {
 
     @Test
     fun monthDark() = screenshot("timeline-month-dark-1000", width = 1000, height = 480) {
-        Window(Look.Desktop, true, state)
+        Window(
+            Look.Desktop,
+            true,
+            state.copy(
+                milestones = listOf(
+                    Milestone("m", "a", "Beta", today - 10, completed = true),
+                    Milestone("n", "a", "Launch", today + 20),
+                    Milestone("o", "b", "Pilot", today + 40)
+                )
+            )
+        )
     }
 
     @Test

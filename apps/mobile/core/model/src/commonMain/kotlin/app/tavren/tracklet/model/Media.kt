@@ -4,7 +4,17 @@ import kotlinx.serialization.Serializable
 
 /** A step of a project that issues are grouped towards. */
 @Serializable
-data class Milestone(val id: String, val projectId: String, val name: String)
+data class Milestone(
+    val id: String,
+    val projectId: String,
+    val name: String,
+    /** The day it is due, counted since 1970-01-01. */
+    val targetOn: Long? = null,
+    val completed: Boolean = false
+)
+
+/** One day of a cycle: the issues in it, those started (finished ones too) and those finished. */
+data class ProgressDay(val day: Long, val scope: Int, val started: Int, val completed: Int)
 
 /** Your reminder of an issue; `at` is in milliseconds. */
 data class Reminder(val id: String, val at: Long)

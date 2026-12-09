@@ -84,7 +84,13 @@ internal fun RecordsAnswer.toMilestones(): List<Milestone> = rows
     .mapNotNull { row ->
         val id = row.words("id") ?: return@mapNotNull null
         val project = row.words("project_id") ?: return@mapNotNull null
-        Milestone(id, project, row.words("name").orEmpty())
+        Milestone(
+            id,
+            project,
+            row.words("name").orEmpty(),
+            row.number("target_date"),
+            row.number("completed_at") != null
+        )
     }
 
 /** No row means nothing was chosen: the server's default. */
