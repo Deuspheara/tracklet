@@ -148,6 +148,7 @@ internal data class Touched(val names: List<String>, val gone: List<String> = em
                 Kept.DETAILS,
                 Kept.PROJECTS,
                 Kept.VIEWS,
+                Kept.DEPENDENCIES,
                 Kept.UPDATES,
                 Kept.MAIL_PREFS
             )
@@ -202,6 +203,7 @@ internal fun touched(changes: Changes): Touched {
         if (any(noticing)) add(Kept.INBOX)
         if (any(projecting)) add(Kept.PROJECTS)
         if ("view" in changes.models) add(Kept.VIEWS)
+        if ("project_dependency" in changes.models) add(Kept.DEPENDENCIES)
         if ("email_prefs" in changes.models) add(Kept.MAIL_PREFS)
         if ("favorite" in changes.models) add(Kept.SHORTCUTS)
         if ("project_update" in changes.models) add(Kept.UPDATES)

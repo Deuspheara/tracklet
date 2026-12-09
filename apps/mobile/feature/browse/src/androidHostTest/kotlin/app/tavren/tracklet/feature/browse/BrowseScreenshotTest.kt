@@ -9,6 +9,7 @@ import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.Health
 import app.tavren.tracklet.model.Person
+import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.testing.LargeText
@@ -66,6 +67,28 @@ class BrowseScreenshotTest : ScreenshotSuite() {
         TrackletTheme(dark = true) {
             CompositionLocalProvider(LocalLook provides Look.Desktop) {
                 BrowseContent(listed.copy(groups = listOf(BrowseGroup("In Progress", rows))), {}, {}, {}, onNew = {})
+            }
+        }
+    }
+
+    @Test
+    fun laptopFiltered() = screenshot("browse-projects-laptop-filtered", width = 1000, height = 420) {
+        val arrangement = ProjectArrangement(
+            statuses = setOf(ProjectStatus.InProgress),
+            priorities = setOf(Priority.Urgent)
+        )
+        TrackletTheme(dark = true) {
+            CompositionLocalProvider(LocalLook provides Look.Desktop) {
+                BrowseContent(listed.copy(arrangement = arrangement, arranged = emptyList()), {}, {}, {})
+            }
+        }
+    }
+
+    @Test
+    fun laptopFilterMenu() = screenshot("browse-projects-laptop-filter", width = 700, height = 420) {
+        TrackletTheme(dark = true) {
+            CompositionLocalProvider(LocalLook provides Look.Desktop) {
+                ProjectFilterMenu(ProjectArrangement(), emptyList(), {}, {}, showing = 1)
             }
         }
     }

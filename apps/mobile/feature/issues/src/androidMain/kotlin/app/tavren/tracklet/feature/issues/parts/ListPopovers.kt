@@ -1,45 +1,29 @@
 /** What narrows and lays out a list, on a wide window: popovers under its buttons and a bar of chips. */
 package app.tavren.tracklet.feature.issues.parts
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.ContextMenu
 import app.tavren.tracklet.designsystem.Dot
 import app.tavren.tracklet.designsystem.LocalLook
-import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.MenuPart
+import app.tavren.tracklet.designsystem.Narrowing
+import app.tavren.tracklet.designsystem.NarrowingBar
 import app.tavren.tracklet.designsystem.PickerRow
 import app.tavren.tracklet.designsystem.PickerSearch
 import app.tavren.tracklet.designsystem.PopoverList
 import app.tavren.tracklet.designsystem.PopoverSearch
 import app.tavren.tracklet.designsystem.PriorityGlyph
-import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.StatusGlyph
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
@@ -321,7 +305,7 @@ internal fun FilterBar(
     val chips = buildList {
         if (filter.statuses.isNotEmpty()) {
             add(
-                Chip(
+                Narrowing(
                     "Status",
                     filter.statuses.sorted().joinToString {
                         it.label()
@@ -331,7 +315,7 @@ internal fun FilterBar(
         }
         if (filter.priorities.isNotEmpty()) {
             add(
-                Chip(
+                Narrowing(
                     "Priority",
                     filter.priorities.sorted().joinToString {
                         it.label()
@@ -341,66 +325,15 @@ internal fun FilterBar(
         }
         if (filter.labelIds.isNotEmpty()) {
             val names = filter.labelIds.map { id -> directory?.labels?.firstOrNull { it.id == id }?.name ?: "A label" }
-            add(Chip("Labels", names.joinToString()) { onChange(filter.copy(labelIds = emptySet())) })
+            add(Narrowing("Labels", names.joinToString()) { onChange(filter.copy(labelIds = emptySet())) })
         }
         if (filter.projectIds.isNotEmpty()) {
             val names = filter.projectIds.map { id ->
                 directory?.projects?.firstOrNull { it.id == id }?.name
                     ?: "A project"
             }
-            add(Chip("Project", names.joinToString()) { onChange(filter.copy(projectIds = emptySet())) })
+            add(Narrowing("Project", names.joinToString()) { onChange(filter.copy(projectIds = emptySet())) })
         }
     }
-    if (chips.isEmpty()) return
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = Space.md),
-        horizontalArrangement = Arrangement.spacedBy(Space.sm),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        chips.forEach { FilterChip(it, onOpen) }
-        app.tavren.tracklet.designsystem.WordButton("Clear", { onChange(IssueFilter()) }, quiet = true)
-    }
-}
-
-private class Chip(val field: String, val values: String, val remove: () -> Unit)
-
-@Composable
-private fun FilterChip(chip: Chip, onOpen: () -> Unit) {
-    val colors = Tracklet.colors
-    val shape = RoundedCornerShape(22.dp)
-    Row(
-        Modifier.widthIn(max = 320.dp).background(colors.controlActive, shape),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            Modifier
-                .weight(1f, fill = false)
-                .heightIn(min = 44.dp)
-                .clickable(role = Role.Button, onClick = onOpen)
-                .padding(start = Space.md, end = Space.xs),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            Text(
-                "${chip.field} is ${chip.values}",
-                style = Tracklet.type.caption,
-                color = colors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Box(
-            Modifier
-                .size(44.dp)
-                .clickable(role = Role.Button, onClick = chip.remove)
-                .semantics { contentDescription = "Remove the ${chip.field} filter" },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                TrackletIcons.Close,
-                contentDescription = null,
-                tint = colors.textTertiary,
-                modifier = Modifier.size(14.dp)
-            )
-        }
-    }
+    NarrowingBar(chips, onOpen) { onChange(IssueFilter()) }
 }

@@ -44,6 +44,7 @@ object Kept {
     const val LISTS = "list:"
     const val DETAILS = "detail:"
 
+    const val DEPENDENCIES = "project-dependencies"
     const val PROJECTS = "projects"
     const val VIEWS = "views"
     const val MAIL_PREFS = "mail-prefs"

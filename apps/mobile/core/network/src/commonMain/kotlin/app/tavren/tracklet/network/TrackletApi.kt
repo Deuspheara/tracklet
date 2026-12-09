@@ -41,6 +41,7 @@ import app.tavren.tracklet.model.NewInitiative
 import app.tavren.tracklet.model.NewIssue
 import app.tavren.tracklet.model.NewProject
 import app.tavren.tracklet.model.ProgressDay
+import app.tavren.tracklet.model.ProjectDependency
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.model.PushPlatform
@@ -297,6 +298,9 @@ interface BrowseApi {
 
     /** What was written about a project, the newest first. */
     suspend fun projectUpdates(workspace: String, projectId: String): List<ProjectUpdate>
+
+    /** Which projects of the workspace wait on which. */
+    suspend fun projectDependencies(workspace: String): List<ProjectDependency>
 
     /** The documents of the workspace that are not archived, with their text. */
     suspend fun documents(workspace: String): List<Document>
