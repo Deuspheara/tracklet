@@ -119,13 +119,11 @@ impl Tracklet {
                 (own || !r.children.is_empty()).then_some(r)
             })
             .collect();
-        out.sort_by(|a, b| {
-            b.created
-                .cmp(&a.created)
-                .then_with(|| b.short.to_lowercase().cmp(&a.short.to_lowercase()))
-        });
+        // The column says "Name ↑": A to Z, in groups too.
+        out.sort_by_cached_key(|r| (r.short.to_lowercase(), r.id));
         for r in &mut out {
-            r.children.sort_by_key(|a| (a.created, a.id));
+            r.children
+                .sort_by_cached_key(|c| (c.short.to_lowercase(), c.id));
         }
         out
     }
