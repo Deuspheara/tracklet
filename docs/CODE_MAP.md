@@ -532,7 +532,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/github/teams.rs` (148) - Which teams the integration may link and move, and where each move goes.
 - `screens/settings/labels/actions.rs` (133) - Label mutations: save, relabel issues, delete, merge. Writes go through `Tracklet::mutate`.
 - `screens/settings/labels/dialogs.rs` (198) - Create/edit label dialog, colour grid and merge dialog.
-- `screens/settings/labels/mod.rs` (310) - Issue labels page: filterable tree (labels named `Group/Name` nest under `Group`).
+- `screens/settings/labels/mod.rs` (308) - Issue labels page: filterable tree (labels named `Group/Name` nest under `Group`).
 - `screens/settings/labels/rows.rs` (250) - One row of the labels tree (group header, label, usage, actions menu).
 - `screens/settings/members/actions.rs` (103) - Member mutations: change role, remove, export CSV.
 - `screens/settings/members/invite.rs` (156) - Invite-teammates dialog and the send/answer flow.
