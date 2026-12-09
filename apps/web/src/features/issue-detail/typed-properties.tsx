@@ -1,8 +1,10 @@
 /** The properties that are typed in or picked from a scale rather than from the directory. */
+
 import { CalendarDays, Target } from "lucide-react";
 import { useRecords } from "@/api/records";
+import { DateInput } from "@/components/tracklet/date-input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { dayToInput, formatDay, inputToDay } from "@/lib/dates";
+import { formatDay } from "@/lib/dates";
 import { estimateChoices, estimateLabel, FIBONACCI } from "@/lib/estimates";
 import { Value } from "./property-row";
 
@@ -61,13 +63,7 @@ export function DueDateProperty({
         }
       />
       <PopoverContent align="start" className="w-52">
-        <input
-          type="date"
-          aria-label="Due date"
-          className="h-8 rounded-md border border-strong bg-transparent px-2 text-fg"
-          value={value !== null ? dayToInput(value) : ""}
-          onChange={(e) => onChange(inputToDay(e.target.value))}
-        />
+        <DateInput aria-label="Due date" value={value} onSave={onChange} />
         {value !== null && (
           <button
             type="button"
