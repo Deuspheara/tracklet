@@ -43,7 +43,7 @@ while IFS= read -r f; do
     crates/ui/* | crates/desktop/* | crates/store_web/*) desktop=true ;;
     crates/store_sqlite/*) server=true desktop=true ;;
     # Shared by the server and the desktop app.
-    crates/model/* | crates/protocol/* | crates/sync_client/* | crates/telemetry/*)
+    crates/model/* | crates/protocol/* | crates/rules/* | crates/sync_client/* | crates/telemetry/*)
       server=true desktop=true web=true web_app=true ;;
     crates/server/* | crates/sync_server/* | crates/mcp/* | crates/tools/* | crates/connectors/* | \
       crates/bus/* | crates/seed/* | migrations/* | .sqlx/*) server=true web=true ;;

@@ -18,21 +18,8 @@ impl Tracklet {
     /// choices (`IssueSubscription`) are applied on top (`apply_subscription_overrides`).
     pub(crate) fn subscribed_issue_ids(&self) -> std::collections::HashSet<Uuid> {
         let me = self.me;
-        self.sync.read(|c| {
-            c.pool
-                .by_index(ModelKind::Notification, "user_id", me)
-                .filter_map(|n| n.id_field("issue_id"))
-                .chain(
-                    c.pool
-                        .all(ModelKind::Issue)
-                        .filter(|r| {
-                            r.id_field("creator_id") == Some(me)
-                                || r.id_field("assignee_id") == Some(me)
-                        })
-                        .map(|r| r.id),
-                )
-                .collect()
-        })
+        self.sync
+            .read(|c| crate::data::implicit_subscriptions(&c.pool, me))
     }
 
     /// One tab pill (the header's sliding fill sits behind the active one).
