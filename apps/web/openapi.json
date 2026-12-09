@@ -4482,6 +4482,28 @@
           }
         }
       },
+      "Avatar": {
+        "type": "object",
+        "description": "How a person is drawn: a character, a face, and their colour.",
+        "required": [
+          "character",
+          "face",
+          "color"
+        ],
+        "properties": {
+          "character": {
+            "type": "string",
+            "description": "One of `cat`, `blob`, `peach`, `sprout`, `robot`, `ghost`."
+          },
+          "color": {
+            "type": "string"
+          },
+          "face": {
+            "type": "string",
+            "description": "One of `wink`, `smile`, `happy`, `owl`, `visor`, `wow`."
+          }
+        }
+      },
       "Bar": {
         "type": "object",
         "required": [
@@ -7114,9 +7136,14 @@
           "name",
           "email",
           "color",
+          "avatar",
           "is_agent"
         ],
         "properties": {
+          "avatar": {
+            "$ref": "#/components/schemas/Avatar",
+            "description": "The companion they wear; the default for their id when they chose none."
+          },
           "color": {
             "type": "string"
           },
@@ -7288,6 +7315,7 @@
           "summary",
           "status",
           "color",
+          "icon",
           "priority",
           "label_ids",
           "team_ids",
@@ -7307,6 +7335,10 @@
                 "type": "null"
               }
             ]
+          },
+          "icon": {
+            "type": "string",
+            "description": "A Phosphor icon name; the default for the id when none was chosen."
           },
           "id": {
             "type": "string",
@@ -7373,11 +7405,16 @@
         "required": [
           "id",
           "name",
-          "color"
+          "color",
+          "icon"
         ],
         "properties": {
           "color": {
             "type": "string"
+          },
+          "icon": {
+            "type": "string",
+            "description": "A Phosphor icon name; the default for the id when none was chosen."
           },
           "id": {
             "type": "string",
@@ -8192,9 +8229,9 @@
           },
           {
             "type": "object",
+            "description": "Remove a row, named by its id, or, for a row whose id is derived (a person's avatar, a\nproject's icon), by the fields that name it.",
             "required": [
               "model",
-              "id",
               "action"
             ],
             "properties": {
@@ -8204,8 +8241,14 @@
                   "delete"
                 ]
               },
+              "fields": {
+                "type": "object"
+              },
               "id": {
-                "type": "string",
+                "type": [
+                  "string",
+                  "null"
+                ],
                 "format": "uuid"
               },
               "model": {

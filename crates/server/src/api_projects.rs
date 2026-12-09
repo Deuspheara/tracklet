@@ -166,13 +166,48 @@ pub(crate) fn project_json(v: &View, p: &Row) -> J {
         "milestones": milestones,
         "issues": issues.len(),
         "done": done,
+        "icon": icon_name(v, p.id),
+    })
+}
+
+/// The Phosphor icon a project shows: its chosen one, else the default of its id.
+pub(crate) fn icon_name(v: &View, project: Uuid) -> String {
+    match v.get(ModelKind::ProjectIcon, project_icon_id(project)) {
+        Some(r) => r.str("icon").to_string(),
+        None => default_project_icon(project).to_string(),
+    }
+}
+
+/// The write that makes `icon` the project's: an update when a choice exists, else an insert.
+pub(crate) fn icon_op(v: &View, project: Uuid, icon: &str) -> ApiResult<Op> {
+    if !PROJECT_ICONS.contains(&icon) {
+        return Err(ApiError::bad("unknown project icon"));
+    }
+    let id = project_icon_id(project);
+    let row = ProjectIcon {
+        id,
+        project_id: project,
+        icon: icon.to_string(),
+    };
+    Ok(if v.get(ModelKind::ProjectIcon, id).is_some() {
+        Op::Update {
+            model: ModelKind::ProjectIcon,
+            id,
+            fields: [("icon".to_string(), Value::Str(icon.to_string()))].into(),
+        }
+    } else {
+        Op::Insert {
+            model: ModelKind::ProjectIcon,
+            id,
+            fields: row.to_fields(),
+        }
     })
 }
 
 #[utoipa::path(
     get, path = "/api/v1/projects", operation_id = "listProjects", tag = "projects",
     params(Ws),
-    responses((status = 200, description = "`projects` that are not archived, with their milestones and issue counts.", body = Object),
+    responses((status = 200, description = "`projects` that are not archived, with their milestones, issue counts and `icon` (a Phosphor icon name: the chosen one, else the default of the id).", body = Object),
         (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody))
 )]
 async fn projects(
@@ -200,6 +235,10 @@ struct NewProject {
     /// when omitted.
     status: Option<String>,
     color: Option<String>,
+    /// A Phosphor icon name from `PROJECT_ICONS` (`device-mobile`, `bug`, `rocket-launch`,
+    /// `globe`, `palette`, `hard-drives`, `lightbulb`, `image`, `lock`, `chat-circle`,
+    /// `megaphone`, `star`); one is picked from the id when omitted.
+    icon: Option<String>,
     /// Team key or id the project belongs to.
     team: Option<String>,
 }
@@ -261,6 +300,9 @@ async fn create_project(
             }
             .to_fields(),
         });
+    }
+    if let Some(icon) = &b.icon {
+        ops.push(icon_op(&v, id, icon)?);
     }
     run(&st, &ctx, ops).await?;
     let v = view(&st, &ctx).await?;

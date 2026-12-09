@@ -45,9 +45,14 @@ pub enum Write {
         #[schema(value_type = Object)]
         fields: Map<String, Json_>,
     },
+    /// Remove a row, named by its id, or, for a row whose id is derived (a person's avatar, a
+    /// project's icon), by the fields that name it.
     Delete {
         model: String,
-        id: Uuid,
+        id: Option<Uuid>,
+        #[serde(default)]
+        #[schema(value_type = Object)]
+        fields: Map<String, Json_>,
     },
     Archive {
         model: String,
@@ -153,14 +158,17 @@ impl Plan<'_> {
                 self.update(model, id, fields);
                 Ok(())
             }
-            Write::Delete { model, id } => {
-                self.push(
-                    id,
-                    Op::Delete {
-                        model: model_named(&model)?,
-                        id,
-                    },
-                );
+            Write::Delete { model, id, fields } => {
+                let model = model_named(&model)?;
+                let id = match id {
+                    Some(id) => id,
+                    None => {
+                        let fields = parse(model, &fields)?;
+                        ids::derived(model, self.ws.id(), &fields)
+                            .ok_or_else(|| ApiError::bad("name the row to delete by its id"))?
+                    }
+                };
+                self.push(id, Op::Delete { model, id });
                 Ok(())
             }
             Write::Archive { model, id } => {
