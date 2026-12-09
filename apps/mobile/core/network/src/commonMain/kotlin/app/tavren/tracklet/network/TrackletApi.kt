@@ -36,7 +36,10 @@ import app.tavren.tracklet.model.LiveEvent
 import app.tavren.tracklet.model.MailPrefs
 import app.tavren.tracklet.model.Milestone
 import app.tavren.tracklet.model.NewAttachment
+import app.tavren.tracklet.model.NewCycle
+import app.tavren.tracklet.model.NewInitiative
 import app.tavren.tracklet.model.NewIssue
+import app.tavren.tracklet.model.NewProject
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.model.PushPlatform
@@ -264,6 +267,12 @@ interface IssueActionsApi {
 
 /** Projects, saved views and what is said about them. */
 interface BrowseApi {
+    suspend fun createProject(workspace: String, id: String, project: NewProject, key: String)
+
+    suspend fun createInitiative(workspace: String, id: String, initiative: NewInitiative, at: Long, key: String)
+
+    suspend fun createCycle(workspace: String, id: String, cycle: NewCycle, key: String)
+
     suspend fun projects(workspace: String): List<ProjectInfo>
 
     /** The saved views you may read. */

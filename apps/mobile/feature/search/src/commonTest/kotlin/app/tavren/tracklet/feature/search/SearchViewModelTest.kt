@@ -15,6 +15,7 @@ import app.tavren.tracklet.model.IssueQuery
 import app.tavren.tracklet.model.Line
 import app.tavren.tracklet.model.ListChoice
 import app.tavren.tracklet.model.NewIssue
+import app.tavren.tracklet.model.NewProject
 import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.Project
 import app.tavren.tracklet.model.ProjectInfo
@@ -165,6 +166,7 @@ private val names = Directory(
 )
 
 private class FakeBrowse : BrowseRepository {
+    override suspend fun createProject(project: NewProject): String = error("not used")
     override val projects = MutableStateFlow<List<ProjectInfo>?>(null)
     override val views = MutableStateFlow<List<SavedView>?>(null)
     override val favorites = MutableStateFlow(emptyList<Favorite>())

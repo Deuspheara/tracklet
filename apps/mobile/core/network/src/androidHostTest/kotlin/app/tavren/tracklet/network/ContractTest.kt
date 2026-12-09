@@ -19,9 +19,13 @@ import app.tavren.tracklet.model.LineKind
 import app.tavren.tracklet.model.ListView
 import app.tavren.tracklet.model.MailPrefs
 import app.tavren.tracklet.model.NewAttachment
+import app.tavren.tracklet.model.NewCycle
+import app.tavren.tracklet.model.NewInitiative
 import app.tavren.tracklet.model.NewIssue
+import app.tavren.tracklet.model.NewProject
 import app.tavren.tracklet.model.Ordering
 import app.tavren.tracklet.model.Priority
+import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.PushPlatform
 import app.tavren.tracklet.model.PushPrefs
 import app.tavren.tracklet.model.RelationKind
@@ -324,6 +328,15 @@ private val calls = listOf(
         issues("w", everything, "next")
     },
     Call("cycles") { cycles("w", "t") },
+    Call("createCycle") { createCycle("w", "c", NewCycle("t", 1, "Sprint", "Ship it", 20_000, 20_013), "k") },
+    Call("createProject") {
+        val project = NewProject("Atlas", "", ProjectStatus.Planned, "a", 20_000, null, "#5f64d5")
+        createProject("w", "p", project, "k")
+    },
+    Call("createInitiative") {
+        val initiative = NewInitiative("Grow", "", InitiativeStatus.Planned, "a", null, "#5f64d5")
+        createInitiative("w", "i", initiative, 1, "k")
+    },
     Call("startCycle") { startCycle("w", "c", 20_000, "k") },
     Call("rollOverCycle", RolledOverAnswer.serializer()) { rollOverCycle("w", "c", "k") },
     Call("dashboards") { dashboards("w") },

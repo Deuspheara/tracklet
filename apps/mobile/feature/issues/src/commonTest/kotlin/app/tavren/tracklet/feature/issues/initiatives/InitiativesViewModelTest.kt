@@ -8,6 +8,7 @@ import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Health
 import app.tavren.tracklet.model.Initiative
 import app.tavren.tracklet.model.InitiativeStatus
+import app.tavren.tracklet.model.NewInitiative
 import app.tavren.tracklet.model.TrackletException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -23,6 +24,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
 private class FakeInitiatives : InitiativesRepository {
+    override suspend fun create(initiative: NewInitiative, at: Long) = error("not used")
     var all = listOf<Initiative>()
     var failure: Failure? = null
     var asked = 0

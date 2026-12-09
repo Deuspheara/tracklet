@@ -3,6 +3,7 @@ package app.tavren.tracklet.data
 import app.tavren.tracklet.database.Kept
 import app.tavren.tracklet.model.Change
 import app.tavren.tracklet.model.Favorite
+import app.tavren.tracklet.model.NewProject
 import app.tavren.tracklet.model.PendingChange
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectUpdate
@@ -48,6 +49,9 @@ interface BrowseRepository {
 
     /** Keep a view, new or changed, and read the views again. */
     suspend fun saveView(view: ViewDraft)
+
+    /** Make a project and read the projects again; gives its id. */
+    suspend fun createProject(project: NewProject): String
 
     /** Let a view go, and read the views again. */
     suspend fun deleteView(viewId: String)
@@ -104,6 +108,15 @@ class DefaultBrowseRepository(
         val place = places.require()
         api.saveView(place.workspace, place.account, view, Uuid.random().toString())
         refreshViews(force = true)
+    }
+
+    @OptIn(ExperimentalUuidApi::class)
+    override suspend fun createProject(project: NewProject): String {
+        val place = places.require()
+        val id = Uuid.random().toString()
+        api.createProject(place.workspace, id, project, Uuid.random().toString())
+        refreshProjects(force = true)
+        return id
     }
 
     @OptIn(ExperimentalUuidApi::class)

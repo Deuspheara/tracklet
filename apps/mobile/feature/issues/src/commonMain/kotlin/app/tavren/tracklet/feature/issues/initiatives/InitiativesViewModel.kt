@@ -12,6 +12,7 @@ import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Health
 import app.tavren.tracklet.model.Initiative
 import app.tavren.tracklet.model.InitiativeStatus
+import app.tavren.tracklet.model.NewInitiative
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.presentation.InitiativeSection
@@ -104,6 +105,10 @@ class InitiativesViewModel(
                 loaded.value.copy(loading = false, failure = failed.failure)
             }
         }
+    }
+
+    fun create(initiative: NewInitiative) = change("Initiative created", "The initiative was not created") {
+        initiatives.create(initiative, now())
     }
 
     fun show(id: String?) {
