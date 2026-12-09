@@ -126,6 +126,7 @@ interface WorkspaceApi :
     IssueActionsApi,
     InboxApi,
     BrowseApi,
+    MakeApi,
     AgentApi,
     ChoicesApi,
     MediaApi {
@@ -272,14 +273,17 @@ interface IssueActionsApi {
     suspend fun forgetReminder(workspace: String, reminderId: String, key: String)
 }
 
-/** Projects, saved views and what is said about them. */
-interface BrowseApi {
+/** Make a project, an initiative or a cycle. */
+interface MakeApi {
     suspend fun createProject(workspace: String, id: String, project: NewProject, key: String)
 
     suspend fun createInitiative(workspace: String, id: String, initiative: NewInitiative, at: Long, key: String)
 
     suspend fun createCycle(workspace: String, id: String, cycle: NewCycle, key: String)
+}
 
+/** Projects, saved views and what is said about them. */
+interface BrowseApi {
     /** The milestones of every project, each project's in its order. */
     suspend fun allMilestones(workspace: String): List<Milestone>
 
