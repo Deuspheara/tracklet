@@ -39,6 +39,7 @@ impl Tracklet {
             (String::new(), String::new(), String::new(), String::new());
         self.proj.p_color = hex_string(COLOR_CHOICES[6]);
         self.proj.p_state = 0;
+        self.proj.p_icon = None;
         self.proj.p_lead = Some(self.me);
         if let Some(id) = id {
             if let Some(r) = self
@@ -60,6 +61,7 @@ impl Tracklet {
                 self.proj.p_color = r.str("color").into();
                 self.proj.p_state = r.int("state");
                 self.proj.p_lead = r.id_field("lead_id");
+                self.proj.p_icon = Some(self.sync.read(|c| icon_of(c, id)));
             }
         } else {
             start = iso_day(today());
@@ -176,7 +178,16 @@ impl Tracklet {
                 .to_fields(),
             }
         };
-        self.mutate(vec![op], cx);
+        let mut ops = vec![op];
+        if let Some(icon) = self.proj.p_icon {
+            let exists = self.sync.read(|c| {
+                c.pool
+                    .get(ModelKind::ProjectIcon, model::project_icon_id(nid))
+                    .is_some()
+            });
+            ops.push(icon_op(exists, nid, icon));
+        }
+        self.mutate(ops, cx);
         // Added from a team's project list: the project belongs to that team.
         if id.is_none()
             && let View::TeamProjects(team) = self.view

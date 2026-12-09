@@ -26,6 +26,7 @@ impl Tracklet {
             .child(section_head("Your profile", Some("Shown to everyone in your workspace."), cx))
             .child(card(
                 vec![
+                    self.render_avatar_picker(cx),
                     div()
                         .p(px(12.))
                         .flex()

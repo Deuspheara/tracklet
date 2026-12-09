@@ -327,7 +327,12 @@ impl Tracklet {
                         )
                     })
                     .when_some(rd.project.filter(|_| props.project), |d, (n, c, ic)| {
-                        let chip = pill(Some(icon(ic, 14., c).into_any_element()), n, 84., cx);
+                        let chip = pill(
+                            Some(ui::project_tile(ic, c.h, 14.).into_any_element()),
+                            n,
+                            84.,
+                            cx,
+                        );
                         d.child(
                             pill_trigger(Prop::Project, cx)
                                 .min_w(px(PROJECT_MIN_W))

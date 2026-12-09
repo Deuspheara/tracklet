@@ -34,6 +34,10 @@ pub static ICONS: &[(&str, &[u8])] = &[
         include_bytes!("../../../../assets/icons/lucide/chart-line.svg"),
     ),
     (
+        "icons/chevron-right.svg",
+        include_bytes!("../../../../assets/icons/lucide/chevron-right.svg"),
+    ),
+    (
         "icons/chevrons-up-down.svg",
         include_bytes!("../../../../assets/icons/lucide/chevrons-up-down.svg"),
     ),
@@ -64,6 +68,10 @@ pub static ICONS: &[(&str, &[u8])] = &[
     (
         "icons/diamond.svg",
         include_bytes!("../../../../assets/icons/lucide/diamond.svg"),
+    ),
+    (
+        "icons/download.svg",
+        include_bytes!("../../../../assets/icons/lucide/download.svg"),
     ),
     (
         "icons/external-link.svg",
@@ -134,6 +142,10 @@ pub static ICONS: &[(&str, &[u8])] = &[
         include_bytes!("../../../../assets/icons/lucide/keyboard.svg"),
     ),
     (
+        "icons/layout-dashboard.svg",
+        include_bytes!("../../../../assets/icons/lucide/layout-dashboard.svg"),
+    ),
+    (
         "icons/lightbulb.svg",
         include_bytes!("../../../../assets/icons/lucide/lightbulb.svg"),
     ),
@@ -158,6 +170,10 @@ pub static ICONS: &[(&str, &[u8])] = &[
         include_bytes!("../../../../assets/icons/lucide/mail.svg"),
     ),
     (
+        "icons/menu.svg",
+        include_bytes!("../../../../assets/icons/lucide/menu.svg"),
+    ),
+    (
         "icons/minus.svg",
         include_bytes!("../../../../assets/icons/lucide/minus.svg"),
     ),
@@ -166,8 +182,16 @@ pub static ICONS: &[(&str, &[u8])] = &[
         include_bytes!("../../../../assets/icons/lucide/moon.svg"),
     ),
     (
+        "icons/pen-tool.svg",
+        include_bytes!("../../../../assets/icons/lucide/pen-tool.svg"),
+    ),
+    (
         "icons/pin.svg",
         include_bytes!("../../../../assets/icons/lucide/pin.svg"),
+    ),
+    (
+        "icons/play.svg",
+        include_bytes!("../../../../assets/icons/lucide/play.svg"),
     ),
     (
         "icons/presentation.svg",
@@ -556,5 +580,109 @@ pub static ICONS: &[(&str, &[u8])] = &[
     (
         "icons/x.svg",
         include_bytes!("../../../../assets/icons/tracklet/x.svg"),
+    ),
+    (
+        "icons/avatar-body-blob.svg",
+        include_bytes!("../../../../assets/icons/avatars/avatar-body-blob.svg"),
+    ),
+    (
+        "icons/avatar-body-cat.svg",
+        include_bytes!("../../../../assets/icons/avatars/avatar-body-cat.svg"),
+    ),
+    (
+        "icons/avatar-body-ghost.svg",
+        include_bytes!("../../../../assets/icons/avatars/avatar-body-ghost.svg"),
+    ),
+    (
+        "icons/avatar-body-peach.svg",
+        include_bytes!("../../../../assets/icons/avatars/avatar-body-peach.svg"),
+    ),
+    (
+        "icons/avatar-body-robot.svg",
+        include_bytes!("../../../../assets/icons/avatars/avatar-body-robot.svg"),
+    ),
+    (
+        "icons/avatar-body-sprout.svg",
+        include_bytes!("../../../../assets/icons/avatars/avatar-body-sprout.svg"),
+    ),
+    (
+        "icons/avatar-face-happy.svg",
+        include_bytes!("../../../../assets/icons/avatars/avatar-face-happy.svg"),
+    ),
+    (
+        "icons/avatar-face-owl-white.svg",
+        include_bytes!("../../../../assets/icons/avatars/avatar-face-owl-white.svg"),
+    ),
+    (
+        "icons/avatar-face-owl.svg",
+        include_bytes!("../../../../assets/icons/avatars/avatar-face-owl.svg"),
+    ),
+    (
+        "icons/avatar-face-smile.svg",
+        include_bytes!("../../../../assets/icons/avatars/avatar-face-smile.svg"),
+    ),
+    (
+        "icons/avatar-face-visor-white.svg",
+        include_bytes!("../../../../assets/icons/avatars/avatar-face-visor-white.svg"),
+    ),
+    (
+        "icons/avatar-face-visor.svg",
+        include_bytes!("../../../../assets/icons/avatars/avatar-face-visor.svg"),
+    ),
+    (
+        "icons/avatar-face-wink.svg",
+        include_bytes!("../../../../assets/icons/avatars/avatar-face-wink.svg"),
+    ),
+    (
+        "icons/avatar-face-wow.svg",
+        include_bytes!("../../../../assets/icons/avatars/avatar-face-wow.svg"),
+    ),
+    (
+        "icons/ph-bug.svg",
+        include_bytes!("../../../../assets/icons/avatars/ph-bug.svg"),
+    ),
+    (
+        "icons/ph-chat-circle.svg",
+        include_bytes!("../../../../assets/icons/avatars/ph-chat-circle.svg"),
+    ),
+    (
+        "icons/ph-device-mobile.svg",
+        include_bytes!("../../../../assets/icons/avatars/ph-device-mobile.svg"),
+    ),
+    (
+        "icons/ph-globe.svg",
+        include_bytes!("../../../../assets/icons/avatars/ph-globe.svg"),
+    ),
+    (
+        "icons/ph-hard-drives.svg",
+        include_bytes!("../../../../assets/icons/avatars/ph-hard-drives.svg"),
+    ),
+    (
+        "icons/ph-image.svg",
+        include_bytes!("../../../../assets/icons/avatars/ph-image.svg"),
+    ),
+    (
+        "icons/ph-lightbulb.svg",
+        include_bytes!("../../../../assets/icons/avatars/ph-lightbulb.svg"),
+    ),
+    (
+        "icons/ph-lock.svg",
+        include_bytes!("../../../../assets/icons/avatars/ph-lock.svg"),
+    ),
+    (
+        "icons/ph-megaphone.svg",
+        include_bytes!("../../../../assets/icons/avatars/ph-megaphone.svg"),
+    ),
+    (
+        "icons/ph-palette.svg",
+        include_bytes!("../../../../assets/icons/avatars/ph-palette.svg"),
+    ),
+    (
+        "icons/ph-rocket-launch.svg",
+        include_bytes!("../../../../assets/icons/avatars/ph-rocket-launch.svg"),
+    ),
+    (
+        "icons/ph-star.svg",
+        include_bytes!("../../../../assets/icons/avatars/ph-star.svg"),
     ),
 ];

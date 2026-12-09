@@ -5,6 +5,7 @@ Parts of this repository are other people's work, under their own licenses, whic
 | What | Where | License |
 |---|---|---|
 | [Lucide](https://lucide.dev) icons, some from Feather | `assets/icons/lucide`, and copies made for the web and phone apps | ISC and MIT: `assets/icons/lucide/LICENSE` |
+| [Phosphor Icons](https://phosphoricons.com) | `assets/icons/avatars` (the `ph-*` project symbols), and copies for the web and phone apps | MIT: `assets/icons/avatars/LICENSE` |
 | Inter typeface | `assets/fonts`, `website/static/fonts` | SIL Open Font License 1.1: `assets/fonts/Inter-OFL.txt` |
 | IBM Plex typefaces | `assets/fonts` | SIL Open Font License 1.1: `assets/fonts/IBMPlexSans-OFL.txt`, `IBMPlexMono-OFL.txt` |
 | gpui-base | a dependency, its license shipped with the Mac app | Apache-2.0: `packaging/licenses` |

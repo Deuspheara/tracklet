@@ -65,6 +65,25 @@ impl Tracklet {
                     .child(avatar("Ada Moreau", false, 20.))
                     .child(avatar("Triage Bot", true, 20.)),
             )
+            .child(section("Companions, faces, project tiles"))
+            .child(row().children(CHARACTERS.iter().enumerate().map(|(i, c)| {
+                companion(
+                    c,
+                    FACES[i],
+                    [0.68, 0.96, 0.44, 0.08, 0.57, 0.8][i],
+                    i == 4,
+                    34.,
+                )
+            })))
+            .child(row().children(FACES.iter().map(|f| companion("cat", f, 0.68, false, 34.))))
+            .child(row().children(
+                model::PROJECT_ICONS.iter().enumerate().map(|(i, s)| {
+                    project_tile(s, [0.61, 0.78, 0.07, 0.46, 0.92, 0.12][i % 6], 34.)
+                }),
+            ))
+            .child(
+                row().children((0..6).map(|i| companion(CHARACTERS[i], "wink", 0.68, false, 16.))),
+            )
             .child(section("Buttons"))
             .child(
                 row()

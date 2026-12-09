@@ -2,6 +2,7 @@
 //! Owns: `render_project_dialog_overlay`, `render_project_dialog`, `dlg_*` helpers (also used by the cycle dialog).
 //! Depends on: `actions` for submit / close.
 use super::*;
+use crate::screens::shared::pick_tile::pick_tile;
 
 gpui::actions!(projects, [CloseProjectDialog]);
 
@@ -214,6 +215,25 @@ impl Tracklet {
                         },
                     ))
                 }));
+        let hue = parse_hex(&color).h;
+        let symbols = div().flex().flex_wrap().gap(px(4.)).children(
+            model::PROJECT_ICONS.iter().enumerate().map(|(i, name)| {
+                let sel = self.proj.p_icon == Some(*name);
+                let name: &'static str = name;
+                pick_tile(
+                    ("psymbol", i),
+                    format!("Symbol {}", name.replace('-', " ")),
+                    sel,
+                    40.,
+                    ui::project_tile(name, hue, 28.),
+                    cx,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.proj.p_icon = Some(name);
+                    cx.notify();
+                }))
+            }),
+        );
         dialog_card(
             560.,
             if id.is_some() {
@@ -298,6 +318,8 @@ impl Tracklet {
                 )
                 .child(self.dlg_label("Colour", cx))
                 .child(colors)
+                .child(self.dlg_label("Symbol", cx))
+                .child(symbols)
                 .children(err.map(|e| field_error(e, cx)))
                 .child(self.dlg_footer(
                     id.map(|pid| {

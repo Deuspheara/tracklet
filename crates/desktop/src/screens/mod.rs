@@ -89,6 +89,6 @@ pub use shared::drag::DragIssue;
 pub(crate) use shared::drag::Ghost;
 pub use shared::exit::ExitState;
 pub use shared::reveal::ListReveal;
-pub(crate) use shared::row_data::{PROJECT_ICONS, RowData, header_color};
+pub(crate) use shared::row_data::{RowData, header_color};
 #[cfg(test)]
 pub(crate) use shell::NavSpot;

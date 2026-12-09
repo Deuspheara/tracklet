@@ -92,14 +92,9 @@ impl Tracklet {
             .into_any_element()
     }
 
-    /// 16 px project glyph in the project colour.
-    pub(crate) fn project_glyph(
-        &self,
-        icon_name: &'static str,
-        color: Hsla,
-        size: f32,
-    ) -> AnyElement {
-        icon(icon_name, size, color).into_any_element()
+    /// A project's symbol tile, in the hue of the project colour.
+    pub(crate) fn project_glyph(&self, icon_name: &str, color: Hsla, size: f32) -> AnyElement {
+        ui::project_tile(icon_name, color.h, size).into_any_element()
     }
 
     fn heading_parts(&self, heading: Heading, cx: &mut Context<Self>) -> (AnyElement, String) {

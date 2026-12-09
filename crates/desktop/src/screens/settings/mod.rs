@@ -16,6 +16,7 @@ mod actions;
 mod agent_actions;
 mod agent_rename;
 mod agents;
+mod avatar;
 mod capture;
 mod connect;
 mod connected_apps;

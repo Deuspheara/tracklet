@@ -214,7 +214,7 @@ impl Tracklet {
             .child(icon("chevron-right", 12., t.colors.text_quaternary))
             .when_some(project, |d, pi| {
                 let p = &l.projects[pi];
-                d.child(icon(PROJECT_ICONS[pi % PROJECT_ICONS.len()], 14., p.color))
+                d.child(ui::project_tile(p.icon, p.color.h, 14.))
                     .child({
                         let pid = p.id;
                         div()
@@ -314,7 +314,7 @@ impl Tracklet {
             .when_some(project, |d, pi| {
                 let p = &l.projects[pi];
                 d.child(pchip(
-                    icon(PROJECT_ICONS[pi % PROJECT_ICONS.len()], 14., p.color).into_any_element(),
+                    ui::project_tile(p.icon, p.color.h, 14.).into_any_element(),
                     p.name.clone(),
                 ))
             })
