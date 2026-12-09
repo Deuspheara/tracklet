@@ -1,11 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { Box, CalendarDays } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import type { DragEvent } from "react";
 import type { IssuePatch, IssueSummary } from "@/api/generated";
 import { Avatar, NoAvatar } from "@/components/tracklet/avatar";
 import { Dot, Pill } from "@/components/tracklet/pill";
 import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { StatusIcon } from "@/components/tracklet/status-icon";
+import { ProjectIcon } from "@/features/avatars/icons";
 import { useWorkspace } from "@/features/workspace/context";
 import { formatDay } from "@/lib/dates";
 import { EstimatePill } from "../estimate-pill";
@@ -107,7 +108,7 @@ export function BoardCard({
             <Pill lead={<CalendarDays size={14} />}>{formatDay(issue.due_on)}</Pill>
           )}
           {project && (
-            <Pill lead={<Box size={14} style={{ color: project.color }} />}>{project.name}</Pill>
+            <Pill lead={<ProjectIcon project={project} size={14} />}>{project.name}</Pill>
           )}
           {labels.map((l) => (
             <Pill key={l.id} lead={<Dot color={l.color} />}>

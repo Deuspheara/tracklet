@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/tracklet/empty-state";
 import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { ProgressBar } from "@/components/tracklet/progress";
 import { StatusIcon } from "@/components/tracklet/status-icon";
+import { ProjectIcon } from "@/features/avatars/icons";
 import { workspaceLabelOptions } from "@/features/issues/pickers/options";
 import { type Tab, TabBar } from "@/features/issues/tab-bar";
 import { PageHeader } from "@/features/shell/page-header";
@@ -34,7 +35,7 @@ const columns = (slug: string, lookups: Lookups): Column<Project>[] => [
         params={{ slug, id: row.original.id }}
         className="flex items-center gap-2.5 font-medium text-fg"
       >
-        <Box size={16} style={{ color: row.original.color }} aria-hidden />
+        <ProjectIcon project={row.original} size={16} />
         {row.original.name}
       </Link>
     ),

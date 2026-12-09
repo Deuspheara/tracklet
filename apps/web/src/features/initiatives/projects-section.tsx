@@ -1,10 +1,12 @@
 /** The projects that serve an initiative. */
+
 import { Link } from "@tanstack/react-router";
-import { Box, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import type { Project } from "@/api/generated";
 import { insert, remove, useRecords, useWrite } from "@/api/records";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { ProgressBar } from "@/components/tracklet/progress";
+import { ProjectIcon } from "@/features/avatars/icons";
 import { Section } from "@/features/issue-detail/section";
 import { Picker } from "@/features/issues/pickers/picker";
 import { HealthLabel } from "@/features/projects/health-label";
@@ -42,7 +44,7 @@ export function ProjectsSection({
           options={projects.map((p) => ({
             id: p.id,
             label: p.name,
-            icon: <Box size={14} style={{ color: p.color }} />,
+            icon: <ProjectIcon project={p} size={14} />,
           }))}
           selected={[...linked.keys()]}
           onSelect={toggle}
@@ -64,7 +66,7 @@ export function ProjectsSection({
                 params={{ slug, id: p.id }}
                 className="flex h-(--size-sub-row-h) min-w-0 flex-1 items-center gap-2.5 px-2"
               >
-                <Box size={15} style={{ color: p.color }} />
+                <ProjectIcon project={p} size={15} />
                 <span className="truncate font-medium text-fg">{p.name}</span>
                 <span className="ml-auto text-xs">
                   {p.health && <HealthLabel health={p.health} />}

@@ -4,12 +4,12 @@ import { Archive, Users } from "lucide-react";
 import type { Project } from "@/api/generated";
 import { archive, useWrite } from "@/api/records";
 import { Avatar, NoAvatar } from "@/components/tracklet/avatar";
-import { ColorPicker } from "@/components/tracklet/color-picker";
 import { DateInput } from "@/components/tracklet/date-input";
 import { ConfirmButton } from "@/components/tracklet/form";
 import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { StatusIcon } from "@/components/tracklet/status-icon";
 import { Button } from "@/components/ui/button";
+import { ProjectIconPicker } from "@/features/avatars/picker";
 import { Group, Value } from "@/features/issue-detail/property-row";
 import { Picker } from "@/features/issues/pickers/picker";
 import { AssigneePicker, PriorityPicker } from "@/features/issues/pickers/property-pickers";
@@ -141,12 +141,8 @@ export function ProjectProperties({
         );
       })}
       <DependencyProperties project={project} />
-      <Group title="Colour">
-        <ColorPicker
-          label="Project colour"
-          value={project.color}
-          onChange={(color) => changes.change({ color })}
-        />
+      <Group title="Icon">
+        <ProjectIconPicker project={project} onColor={(color) => changes.change({ color })} />
       </Group>
       <div className="mt-6">
         <ConfirmButton

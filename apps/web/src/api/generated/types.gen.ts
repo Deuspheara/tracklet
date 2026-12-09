@@ -74,6 +74,21 @@ export type AuthOptions = {
     digit_codes: boolean;
 };
 
+/**
+ * How a person is drawn: a character, a face, and their colour.
+ */
+export type Avatar = {
+    /**
+     * One of `cat`, `blob`, `peach`, `sprout`, `robot`, `ghost`.
+     */
+    character: string;
+    color: string;
+    /**
+     * One of `wink`, `smile`, `happy`, `owl`, `visor`, `wow`.
+     */
+    face: string;
+};
+
 export type Bar = {
     issues: number;
     /**
@@ -1192,6 +1207,10 @@ export type Period = {
 };
 
 export type Person = {
+    /**
+     * The companion they wear; the default for their id when they chose none.
+     */
+    avatar: Avatar;
     color: string;
     email: string;
     id: string;
@@ -1277,6 +1296,10 @@ export type Progress = {
 export type Project = {
     color: string;
     health?: Health | null;
+    /**
+     * A Phosphor icon name; the default for the id when none was chosen.
+     */
+    icon: string;
     id: string;
     label_ids: Array<string>;
     lead_id?: string | null;
@@ -1301,6 +1324,10 @@ export type Project = {
 
 export type ProjectRef = {
     color: string;
+    /**
+     * A Phosphor icon name; the default for the id when none was chosen.
+     */
+    icon: string;
     id: string;
     name: string;
 };
@@ -1633,7 +1660,10 @@ export type Write = {
     model: string;
 } | {
     action: 'delete';
-    id: string;
+    fields?: {
+        [key: string]: unknown;
+    };
+    id?: string | null;
     model: string;
 } | {
     action: 'archive';

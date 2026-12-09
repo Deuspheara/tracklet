@@ -39,6 +39,9 @@ export function WorkspaceProvider({
   return <Context value={value}>{children}</Context>;
 }
 
+/** The workspace when there is one: for pieces that also show where there is none. */
+export const useOptionalWorkspace = (): Workspace | null => useContext(Context);
+
 export function useWorkspace(): Workspace {
   const workspace = useContext(Context);
   if (!workspace) throw new Error("useWorkspace is used outside a workspace screen");

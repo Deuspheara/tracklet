@@ -4,6 +4,7 @@ import { Avatar } from "@/components/tracklet/avatar";
 import { EditableText } from "@/components/tracklet/form";
 import { List, Section, Setting } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
+import { AvatarPicker } from "@/features/avatars/picker";
 import { useSignOut } from "@/features/session/session";
 import { useWorkspace } from "@/features/workspace/context";
 import { SettingsPage } from "./settings-page";
@@ -18,8 +19,8 @@ export function ProfilePage() {
       <Section title="You">
         <List empty="">
           {[
-            <Setting key="avatar" title="Picture" description="Your initial on your colour.">
-              <Avatar name={user?.name ?? "?"} size={32} />
+            <Setting key="avatar" title="Avatar" description="Your character, face and colour.">
+              {user ? <AvatarPicker user={user} /> : <Avatar name="?" size={32} />}
             </Setting>,
             <Setting key="name" title="Name" description="How others see you in this workspace.">
               <EditableText

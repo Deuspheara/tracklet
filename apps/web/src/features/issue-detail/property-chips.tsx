@@ -2,13 +2,15 @@
  * The issue's properties as a row of chips under its title, for a pane too narrow for the rail
  * (tablets). Each chip opens the same picker as the rail.
  */
-import { Box, CalendarDays, Plus, RefreshCw } from "lucide-react";
+
+import { CalendarDays, Plus, RefreshCw } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import type { IssuePatch, IssueSummary } from "@/api/generated";
 import { Avatar, NoAvatar } from "@/components/tracklet/avatar";
 import { Dot } from "@/components/tracklet/pill";
 import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { StatusIcon } from "@/components/tracklet/status-icon";
+import { ProjectIcon } from "@/features/avatars/icons";
 import {
   AssigneePicker,
   CyclePicker,
@@ -113,7 +115,7 @@ export function PropertyChips({
           <Chip
             aria-label={`Project: ${project?.name ?? "none"}`}
             empty={!project}
-            lead={<Box size={13} style={{ color: project?.color }} />}
+            lead={<ProjectIcon project={project} size={13} />}
           >
             {project?.name ?? "Project"}
           </Chip>

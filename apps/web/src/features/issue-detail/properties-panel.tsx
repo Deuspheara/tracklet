@@ -1,11 +1,13 @@
 /** The rail beside an issue: every property, each opening its picker. */
-import { Bot, Box, Copy, CornerLeftUp, GitBranch, Link2, Plus, RefreshCw } from "lucide-react";
+
+import { Bot, Copy, CornerLeftUp, GitBranch, Link2, Plus, RefreshCw } from "lucide-react";
 import type { IssueLink, IssuePatch, IssueSummary } from "@/api/generated";
 import { Avatar, NoAvatar } from "@/components/tracklet/avatar";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { Dot, Pill } from "@/components/tracklet/pill";
 import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { StatusIcon } from "@/components/tracklet/status-icon";
+import { ProjectIcon } from "@/features/avatars/icons";
 import { openPick } from "@/features/issue-commands/pick-store";
 import { useCopyIssue } from "@/features/issues/copy";
 import {
@@ -157,7 +159,7 @@ export function PropertiesPanel({
               <Value
                 aria-label={`Project: ${project?.name ?? "none"}`}
                 empty={!project}
-                icon={<Box size={15} style={{ color: project?.color }} />}
+                icon={<ProjectIcon project={project} size={15} />}
               >
                 {project?.name ?? "Set project"}
               </Value>

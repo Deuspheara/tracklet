@@ -69,6 +69,9 @@ const SHOWN_BY: Record<string, ReadId[]> = {
   workspace: [...NAMING_READS, "getShell"],
   team: [...NAMING_READS, "getShell"],
   team_profile: ["getDirectory"],
+  // Looks chosen for people and projects (TRK-270): shown wherever they are named.
+  user_avatar: NAMING_READS,
+  project_icon: NAMING_READS,
   user: NAMING_READS,
   membership: [...NAMING_READS, "getShell"],
   workflow_state: NAMING_READS,

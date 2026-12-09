@@ -31,10 +31,18 @@ export const directory: Directory = {
     },
   ],
   users: [
-    { id: ids.me, name: "Ada", email: "ada@acme.test", color: "#555", is_agent: false, role: 3 },
+    {
+      id: ids.me,
+      name: "Ada",
+      email: "ada@acme.test",
+      color: "#555",
+      is_agent: false,
+      role: 3,
+      avatar: { character: "cat", face: "smile", color: "#555" },
+    },
   ],
   labels: [],
-  projects: [{ id: ids.project, name: "Atlas", color: "#55f" }],
+  projects: [{ id: ids.project, name: "Atlas", color: "#55f", icon: "rocket-launch" }],
   cycles: [],
 };
 

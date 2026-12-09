@@ -1,12 +1,14 @@
 /** Search issues and their comments, projects, initiatives and documents. */
+
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Box, FileText, Search, Target } from "lucide-react";
+import { FileText, Search, Target } from "lucide-react";
 import { type ReactNode, useDeferredValue, useState } from "react";
 import { listIssuesOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { useRecords } from "@/api/records";
 import { EmptyState } from "@/components/tracklet/empty-state";
 import { StatusIcon } from "@/components/tracklet/status-icon";
+import { ProjectIcon } from "@/features/avatars/icons";
 import { titleOf, useDocuments } from "@/features/documents/queries";
 import { RECENT_FIRST } from "@/features/issues/display/model";
 import { PageHeader } from "@/features/shell/page-header";
@@ -135,7 +137,7 @@ function Results({ words, onOpen }: { words: string; onOpen: () => void }) {
         {projects.map((p) => (
           <li key={p.id}>
             <Link to="/$slug/project/$id/overview" params={{ slug, id: p.id }} className={ROW}>
-              <Box size={15} style={{ color: p.color }} />
+              <ProjectIcon project={p} size={15} />
               <span className="truncate font-medium text-fg">{p.name}</span>
             </Link>
           </li>

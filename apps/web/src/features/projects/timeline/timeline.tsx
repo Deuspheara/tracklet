@@ -2,12 +2,13 @@
  * Projects along time. A bar is dragged to move its dates, or by an end to change one; an arrow
  * joins a project to one waiting on it, and is red when the dates break that.
  */
+
 import { Link } from "@tanstack/react-router";
-import { Box } from "lucide-react";
 import { type PointerEvent, useState } from "react";
 import type { Project } from "@/api/generated";
 import { update, useRecords, useWrite } from "@/api/records";
 import { Select } from "@/components/tracklet/form";
+import { ProjectIcon } from "@/features/avatars/icons";
 import { useWorkspace } from "@/features/workspace/context";
 import { formatDay, today } from "@/lib/dates";
 import { violated } from "../dependencies";
@@ -118,7 +119,7 @@ export function Timeline({ projects }: { projects: Project[] }) {
                 params={{ slug, id: project.id }}
                 className="flex h-full items-center gap-2 px-4 hover:bg-row-hover"
               >
-                <Box size={14} style={{ color: project.color }} />
+                <ProjectIcon project={project} size={14} />
                 <span className="truncate font-medium text-fg">{project.name}</span>
               </Link>
             </li>

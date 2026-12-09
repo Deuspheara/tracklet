@@ -1,10 +1,12 @@
 /** The choices of each property, from the directory. */
-import { Box, CircleDashed, RefreshCw } from "lucide-react";
+
+import { CircleDashed, RefreshCw } from "lucide-react";
 import type { Directory, DirectoryTeam } from "@/api/generated";
 import { Avatar, NoAvatar } from "@/components/tracklet/avatar";
 import { Dot } from "@/components/tracklet/pill";
 import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { StatusIcon } from "@/components/tracklet/status-icon";
+import { ProjectIcon } from "@/features/avatars/icons";
 import { labelsFor } from "@/features/workspace/lookups";
 import { PRIORITIES } from "@/lib/priority";
 import type { Option } from "./picker";
@@ -73,7 +75,7 @@ export const projectOptions = (directory: Directory): Option[] => [
   ...directory.projects.map((p) => ({
     id: p.id,
     label: p.name,
-    icon: <Box size={14} style={{ color: p.color }} />,
+    icon: <ProjectIcon project={p} size={14} />,
   })),
 ];
 
