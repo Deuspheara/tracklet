@@ -341,6 +341,10 @@ internal class FakeApi : TrackletApi {
         return emptyList()
     }
 
+    override suspend fun dashboardTiles(workspace: String, id: String): String? = "[]"
+
+    override suspend fun setDashboardTiles(workspace: String, id: String, tiles: String, key: String) = Unit
+
     override suspend fun createDashboard(
         workspace: String,
         id: String,
