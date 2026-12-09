@@ -312,7 +312,10 @@ private fun Lane(line: Line, span: LongRange, state: TimelineState, actions: Tim
     }
 }
 
-/** A milestone on its project's line, centred on its day; resting the pointer on it names it. */
+/**
+ * A milestone on its project's line, centred on its day and low enough to leave the bar's dates
+ * readable; resting the pointer on it names it.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Marker(milestone: Milestone, day: Long, span: LongRange, state: TimelineState) {
@@ -321,7 +324,7 @@ private fun Marker(milestone: Milestone, day: Long, span: LongRange, state: Time
     val ink = Tracklet.colors.text
     val paper = Tracklet.colors.canvas
     Box(
-        Modifier.offset(x = per * (day - span.first).toFloat() + (per - MARKER) / 2, y = (ROW_HEIGHT - MARKER) / 2)
+        Modifier.offset(x = per * (day - span.first).toFloat() + (per - MARKER) / 2, y = ROW_HEIGHT - MARKER)
     ) {
         TooltipBox(
             positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
