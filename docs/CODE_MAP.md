@@ -169,7 +169,6 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/undo.rs` (69) - Undo and redo of local mutations, and the toasts that offer them.
 - `app/actions/views.rs` (496) - Saved views: create from the current filter, rename, edit, duplicate, delete, share, and the
 - `app/state/create.rs` (54) - Create-issue modal draft state; the same modal edits an issue template.
-- `app/state/date_parse.rs` (301) - Day arithmetic and the type-to-parse date grammar of the due-date picker.
 - `app/state/detail.rs` (59) - Issue detail pane state (editors, rich replicas, pending flushes).
 - `app/state/document.rs` (46) - The open document page: its editors, the local replica of the text, and the side panel.
 - `app/state/favorites.rs` (126) - Favourites: starred issues, projects, views and cycles shown in the sidebar.
@@ -382,8 +381,8 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/inbox/document_preview.rs` (56) - The preview of a notification about a document: its text, and a way to open it.
 - `screens/inbox/filter.rs` (276) - Inbox filters as data: which notifications pass the type / project / priority / status type
 - `screens/inbox/list.rs` (469) - Inbox list pane: visible-notification query and the scrolling list.
-- `screens/inbox/menus.rs` (358) - Inbox menus: ellipsis, display options, type filter and snooze presets, all `ui::nav_menu`s.
-- `screens/inbox/mod.rs` (205) - Inbox: two panes (notification list + embedded issue preview).
+- `screens/inbox/menus.rs` (353) - Inbox menus: ellipsis, display options, type filter and snooze presets, all `ui::nav_menu`s.
+- `screens/inbox/mod.rs` (203) - Inbox: two panes (notification list + embedded issue preview).
 - `screens/inbox/persist.rs` (89) - Persisted triage state of notifications (snooze / archive) as `NotificationState` rows.
 - `screens/inbox/preview_actions.rs` (133) - Buttons of the inbox preview header and chip row: issue menu, favourite, subscribe, copy, and
 - `screens/inbox/preview_comment.rs` (106) - One comment of the inbox preview: author, time, text and its reaction chips.
@@ -605,7 +604,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/team_list/row_drag.rs` (237) - Dragging list rows: onto another group changes that property; between rows, with manual
 - `screens/team_list/select.rs` (135) - Multi-selection of issues: checkbox and modifier clicks, ranges from an anchor, Shift-arrows and
 - `screens/team_list/state.rs` (63) - List interaction state: collapsed groups, the keyboard cursor on a group header, the selection
-- `screens/triage/mod.rs` (151) - The triage page's action bar (above the ordinary issue list, which shows the queue) and the
+- `screens/triage/mod.rs` (144) - The triage page's action bar (above the ordinary issue list, which shows the queue) and the
 - `screens/views/mod.rs` (118) - Views page: the saved views of the workspace, a team and mine, to open, create, edit,
 - `screens/views/rows.rs` (197) - Rows of the views page: scope groups, and one row per view with its filters, layout, star and
 - `services/agent.rs` (255) - Starting a coding agent on an issue: the prompt it receives, the script that starts it in a

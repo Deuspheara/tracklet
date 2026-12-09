@@ -1,5 +1,8 @@
 //! The case tables in `cases/`: what every app that applies a rule must answer.
-use rules::{PriorityRule, reminder_choices};
+use rules::date::parse_date;
+use rules::{
+    PriorityRule, TRIAGE_SNOOZE_DAYS, inbox_snooze_choices, next_occurrence, reminder_choices,
+};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -51,4 +54,66 @@ fn reminders() {
         .map(|(label, at)| (label.to_string(), at))
         .into();
     assert_eq!(offered, table.choices);
+}
+
+#[derive(Deserialize)]
+struct Dates {
+    today: i64,
+    cases: Vec<(String, Option<i64>)>,
+}
+
+#[test]
+fn typed_dates() {
+    let table: Dates =
+        serde_json::from_str(include_str!("../cases/parse_date.json")).expect("the table");
+    assert!(!table.cases.is_empty());
+    for (text, day) in table.cases {
+        assert_eq!(parse_date(&text, table.today), day, "{text:?}");
+    }
+}
+
+#[derive(Deserialize)]
+struct Series {
+    anchor: i64,
+    unit: i64,
+    every: i64,
+    after: i64,
+    next: i64,
+}
+
+#[test]
+fn recurrence() {
+    let cases: Vec<Series> =
+        serde_json::from_str(include_str!("../cases/next_occurrence.json")).expect("the table");
+    assert!(!cases.is_empty());
+    for c in cases {
+        assert_eq!(
+            next_occurrence(c.anchor, c.unit, c.every, c.after),
+            c.next,
+            "from {} after {}",
+            c.anchor,
+            c.after
+        );
+    }
+}
+
+#[derive(Deserialize)]
+struct Snoozes {
+    now: i64,
+    inbox: Vec<(String, i64)>,
+    triage_days: Vec<(i64, String)>,
+}
+
+#[test]
+fn snoozes() {
+    let table: Snoozes =
+        serde_json::from_str(include_str!("../cases/snooze_choices.json")).expect("the table");
+    let inbox: Vec<(String, i64)> = inbox_snooze_choices(table.now)
+        .map(|(label, at)| (label.to_string(), at))
+        .into();
+    assert_eq!(inbox, table.inbox);
+    let triage: Vec<(i64, String)> = TRIAGE_SNOOZE_DAYS
+        .map(|(days, label)| (days, label.to_string()))
+        .into();
+    assert_eq!(triage, table.triage_days);
 }
