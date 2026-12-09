@@ -3,6 +3,7 @@
  * or the cycles, projects, views and initiatives beside the one on show.
  */
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { shortcut } from "./keymap";
 import { useScreenCommands } from "./store";
 
 /** The issues of the list last on screen, in its order. */
@@ -31,8 +32,7 @@ export function useSiblingCommands(found: ReturnType<typeof neighbours>, go: (id
             id: "previous",
             label: "Previous",
             icon: ChevronUp,
-            bind: ["Alt+ArrowUp"],
-            keys: ["⌥", "↑"],
+            ...shortcut("list", "tracklet::PrevSibling"),
             run: () => go(previous),
           },
         ]
@@ -43,8 +43,7 @@ export function useSiblingCommands(found: ReturnType<typeof neighbours>, go: (id
             id: "next",
             label: "Next",
             icon: ChevronDown,
-            bind: ["Alt+ArrowDown"],
-            keys: ["⌥", "↓"],
+            ...shortcut("list", "tracklet::NextSibling"),
             run: () => go(next),
           },
         ]

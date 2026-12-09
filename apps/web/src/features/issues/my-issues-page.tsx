@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Bell, History, PenLine, UserRound } from "lucide-react";
 import { z } from "zod";
 import { ActivityFeed } from "@/features/activity/activity-feed";
+import { shortcut } from "@/features/commands/keymap";
 import { useScreenCommands } from "@/features/commands/store";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
@@ -35,7 +36,7 @@ function Page({ tab }: { tab: MyTab }) {
     TABS.map((t, i) => ({
       id: `tab-${t.tab}`,
       label: `Show ${t.label.toLowerCase()} issues`,
-      bind: [String(i + 1)],
+      bind: shortcut("myIssues", `tracklet::MyTab${(i + 1) as 1 | 2 | 3 | 4}`).bind,
       hidden: true,
       run: () =>
         void navigate({ to: "/$slug/my-issues", params: { slug }, search: { tab: t.tab } }),
