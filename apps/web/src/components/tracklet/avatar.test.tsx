@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import type { Person } from "@/api/generated";
+import { defaultAvatar } from "@/lib/avatar";
 import { Avatar, avatarOf } from "./avatar";
 
 const person: Person = {
@@ -9,6 +10,7 @@ const person: Person = {
   email: "ada@example.test",
   color: "#5b3fdc",
   is_agent: false,
+  avatar: { character: "blob", face: "smile", color: "#5b3fdc" },
 };
 
 test("what the server sent for a person is what is drawn", () => {
@@ -18,7 +20,10 @@ test("what the server sent for a person is what is drawn", () => {
 
 test("a value this app does not know falls back to the default", () => {
   const sent = { ...person, avatar: { character: "dragon", face: "wow", color: person.color } };
-  expect(avatarOf(sent)).toEqual({ character: avatarOf(person).character, face: "wow" });
+  expect(avatarOf(sent)).toEqual({
+    character: defaultAvatar(person.id, false).character,
+    face: "wow",
+  });
 });
 
 test("someone the directory does not know is shown by their initial", () => {

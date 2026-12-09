@@ -11,7 +11,7 @@ import { ICON_PATHS } from "./icon-paths";
 
 /** What the server resolved for a project; older servers send none and the id decides. */
 export const iconOf = (project: ProjectRef): ProjectIconName => {
-  const icon = (project as ProjectRef & { icon?: string }).icon;
+  const icon = project.icon;
   return isProjectIcon(icon) ? icon : defaultProjectIcon(project.id);
 };
 

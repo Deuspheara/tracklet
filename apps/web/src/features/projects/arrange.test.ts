@@ -8,6 +8,7 @@ const project = (id: string, more: Partial<Project> = {}): Project => ({
   summary: "",
   status: "planned",
   color: "#000000",
+  icon: "star",
   priority: 0,
   label_ids: [],
   team_ids: [],

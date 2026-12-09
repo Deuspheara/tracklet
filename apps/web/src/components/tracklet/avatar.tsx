@@ -8,7 +8,7 @@ import { avatarColor } from "@/lib/colors";
 
 /** What the server resolved for a person; older servers send none and the id decides. */
 export function avatarOf(person: Person): AvatarChoice {
-  const sent = (person as Person & { avatar?: { character?: string; face?: string } }).avatar;
+  const sent = person.avatar;
   const fallback = defaultAvatar(person.id, person.is_agent);
   return {
     character: isCharacter(sent?.character) ? sent.character : fallback.character,
