@@ -58,6 +58,15 @@ test("a project is started, described, planned and reported on", async ({ page }
   await expect(rail.getByLabel("Target date")).toHaveValue("2027-03-01");
   await expect(updates.getByRole("listitem")).toContainText("Slipping a week");
 
+  // Typed key by key, a date passes through empty and half-written values on its way.
+  const start = rail.getByLabel("Start date");
+  await start.click({ position: { x: 12, y: 10 } });
+  await page.keyboard.type("03152027", { delay: 100 });
+  await start.blur();
+  await expect(start).toHaveValue("2027-03-15");
+  await page.reload();
+  await expect(start).toHaveValue("2027-03-15");
+
   await page.goto("/demo/projects");
   const row = page.getByRole("row", { name: new RegExp(name) });
   await expect(row).toContainText("At risk");

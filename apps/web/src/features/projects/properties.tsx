@@ -1,10 +1,12 @@
 /** The rail beside a project's overview. */
+
 import { Archive, Users } from "lucide-react";
 import type { Project } from "@/api/generated";
 import { archive, useWrite } from "@/api/records";
 import { Avatar, NoAvatar } from "@/components/tracklet/avatar";
 import { ColorPicker } from "@/components/tracklet/color-picker";
-import { ConfirmButton, TextInput } from "@/components/tracklet/form";
+import { DateInput } from "@/components/tracklet/date-input";
+import { ConfirmButton } from "@/components/tracklet/form";
 import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { StatusIcon } from "@/components/tracklet/status-icon";
 import { Button } from "@/components/ui/button";
@@ -13,7 +15,6 @@ import { Picker } from "@/features/issues/pickers/picker";
 import { AssigneePicker, PriorityPicker } from "@/features/issues/pickers/property-pickers";
 import { LabelsProperty } from "@/features/labels/labels-property";
 import { useWorkspace } from "@/features/workspace/context";
-import { dayToInput, inputToDay } from "@/lib/dates";
 import { PRIORITIES } from "@/lib/priority";
 import { DependencyProperties } from "./dependency-properties";
 import { PROJECT_STATUS, PROJECT_STATUSES } from "./status";
@@ -131,11 +132,10 @@ export function ProjectProperties({
         const day = field === "start_date" ? project.start_on : project.target_on;
         return (
           <Group key={field} title={title}>
-            <TextInput
-              type="date"
+            <DateInput
               aria-label={title}
-              value={day != null ? dayToInput(day) : ""}
-              onChange={(e) => changes.change({ [field]: inputToDay(e.target.value) })}
+              value={day ?? null}
+              onSave={(next) => changes.change({ [field]: next })}
             />
           </Group>
         );
