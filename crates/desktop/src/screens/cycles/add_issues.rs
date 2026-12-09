@@ -12,6 +12,7 @@ impl Tracklet {
         cx: &mut Context<Self>,
     ) {
         self.proj.add_sel.clear();
+        self.set_dialog_hints("", "Search issues…", cx);
         self.proj.error = None;
         self.proj.dlg = Some(Dlg::AddToCycle(cycle));
         self.proj.summary.update(cx, |i, cx| i.set_text("", cx));

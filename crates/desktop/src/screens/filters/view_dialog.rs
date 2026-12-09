@@ -29,6 +29,7 @@ impl Tracklet {
                 name.truncate(name.char_indices().nth(60).map_or(name.len(), |(i, _)| i));
             }
         }
+        self.set_dialog_hints("View name", "", cx);
         self.proj.v_scope = scope;
         self.proj.error = None;
         self.proj.menu = None;
