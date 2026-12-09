@@ -442,6 +442,8 @@ impl Work<'_> {
                 | ModelKind::IssueTrash
                 | ModelKind::IssueTriage
                 | ModelKind::ProjectPlan
+                | ModelKind::ProjectIcon
+                | ModelKind::UserAvatar
                 | ModelKind::InitiativePlan
                 | ModelKind::TeamProfile
                 | ModelKind::CycleArchive

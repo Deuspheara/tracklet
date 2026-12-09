@@ -8229,9 +8229,9 @@
           },
           {
             "type": "object",
+            "description": "Remove a row, named by its id, or, for a row whose id is derived (a person's avatar, a\nproject's icon), by the fields that name it.",
             "required": [
               "model",
-              "id",
               "action"
             ],
             "properties": {
@@ -8241,8 +8241,14 @@
                   "delete"
                 ]
               },
+              "fields": {
+                "type": "object"
+              },
               "id": {
-                "type": "string",
+                "type": [
+                  "string",
+                  "null"
+                ],
                 "format": "uuid"
               },
               "model": {

@@ -207,7 +207,7 @@ pub(crate) fn icon_op(v: &View, project: Uuid, icon: &str) -> ApiResult<Op> {
 #[utoipa::path(
     get, path = "/api/v1/projects", operation_id = "listProjects", tag = "projects",
     params(Ws),
-    responses((status = 200, description = "`projects` that are not archived, with their milestones and issue counts.", body = Object),
+    responses((status = 200, description = "`projects` that are not archived, with their milestones, issue counts and `icon` (a Phosphor icon name: the chosen one, else the default of the id).", body = Object),
         (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody))
 )]
 async fn projects(

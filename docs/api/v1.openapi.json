@@ -3785,7 +3785,7 @@
         ],
         "responses": {
           "200": {
-            "description": "`members`, people and agents, by name.",
+            "description": "`members`, people and agents, by name, each with an `avatar` (`character`, `face`, `color`): their chosen companion, else the default of their id (an agent is a robot).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4105,7 +4105,7 @@
         ],
         "responses": {
           "200": {
-            "description": "`projects` that are not archived, with their milestones and issue counts.",
+            "description": "`projects` that are not archived, with their milestones, issue counts and `icon` (a Phosphor icon name: the chosen one, else the default of the id).",
             "content": {
               "application/json": {
                 "schema": {

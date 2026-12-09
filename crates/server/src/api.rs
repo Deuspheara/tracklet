@@ -247,7 +247,7 @@ async fn labels(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> A
 #[utoipa::path(
     get, path = "/api/v1/members", operation_id = "listMembers", tag = "workspace",
     params(Ws),
-    responses((status = 200, description = "`members`, people and agents, by name.", body = Object),
+    responses((status = 200, description = "`members`, people and agents, by name, each with an `avatar` (`character`, `face`, `color`): their chosen companion, else the default of their id (an agent is a robot).", body = Object),
         (status = 400, description = "A missing workspace or a value not understood.", body = ErrorBody))
 )]
 async fn members(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> ApiResult<Json<J>> {
