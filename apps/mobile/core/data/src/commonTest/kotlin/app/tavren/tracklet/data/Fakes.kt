@@ -42,7 +42,10 @@ import app.tavren.tracklet.model.LiveEvent
 import app.tavren.tracklet.model.MailPrefs
 import app.tavren.tracklet.model.Milestone
 import app.tavren.tracklet.model.NewAttachment
+import app.tavren.tracklet.model.NewCycle
+import app.tavren.tracklet.model.NewInitiative
 import app.tavren.tracklet.model.NewIssue
+import app.tavren.tracklet.model.NewProject
 import app.tavren.tracklet.model.PendingChange
 import app.tavren.tracklet.model.PreviewKind
 import app.tavren.tracklet.model.Priority
@@ -259,6 +262,16 @@ internal class FakeStores : LocalStores {
  * set, holds list requests until it is completed.
  */
 internal class FakeApi : TrackletApi {
+    override suspend fun createProject(workspace: String, id: String, project: NewProject, key: String) =
+        error("not used")
+    override suspend fun createInitiative(
+        workspace: String,
+        id: String,
+        initiative: NewInitiative,
+        at: Long,
+        key: String
+    ) = error("not used")
+    override suspend fun createCycle(workspace: String, id: String, cycle: NewCycle, key: String) = error("not used")
     var server = ""
     var failure: Failure? = null
     var directoryFailure: Failure? = null

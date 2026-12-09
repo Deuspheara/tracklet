@@ -38,8 +38,12 @@ import app.tavren.tracklet.model.LiveEvent
 import app.tavren.tracklet.model.MailPrefs
 import app.tavren.tracklet.model.Milestone
 import app.tavren.tracklet.model.NewAttachment
+import app.tavren.tracklet.model.NewCycle
+import app.tavren.tracklet.model.NewInitiative
 import app.tavren.tracklet.model.NewIssue
+import app.tavren.tracklet.model.NewProject
 import app.tavren.tracklet.model.ProjectInfo
+import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.model.PushPlatform
 import app.tavren.tracklet.model.PushPrefs
@@ -98,6 +102,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -285,6 +290,69 @@ class KtorTrackletApi(
     override suspend fun cycles(workspace: String, team: String): List<CycleSummary> = call {
         get(url("workspaces/$workspace/cycles")) { parameter("team", team) }
     }.read<List<CycleSummaryDto>>().map { it.toModel() }
+
+    override suspend fun createProject(workspace: String, id: String, project: NewProject, key: String) {
+        records(
+            workspace,
+            key,
+            rowWrite("insert", "project", id) {
+                put("name", project.name)
+                put("summary", project.summary)
+                put("state", project.status.stored())
+                put("lead_id", project.leadId)
+                put("start_date", project.startsOn)
+                put("target_date", project.targetOn)
+                put("color", project.color)
+            }
+        )
+    }
+
+    override suspend fun createInitiative(
+        workspace: String,
+        id: String,
+        initiative: NewInitiative,
+        at: Long,
+        key: String
+    ) {
+        records(
+            workspace,
+            key,
+            rowWrite("insert", "initiative", id) {
+                put("name", initiative.name)
+                put("summary", initiative.summary)
+                put("status", initiative.status.ordinal)
+                put("owner_id", initiative.ownerId)
+                put("target_date", initiative.targetOn)
+                put("color", initiative.color)
+                put("created_at", at)
+            }
+        )
+    }
+
+    override suspend fun createCycle(workspace: String, id: String, cycle: NewCycle, key: String) {
+        val row = Triple<String, String?, JsonObjectBuilder.() -> Unit>("cycle", id) {
+            put("team_id", cycle.teamId)
+            put("number", cycle.number)
+            put("name", cycle.name)
+            put("starts_at", cycle.startsOn)
+            put("ends_at", cycle.endsOn)
+        }
+        val note = Triple<String, String?, JsonObjectBuilder.() -> Unit>("cycle_note", null) {
+            put("team_id", cycle.teamId)
+            put("cycle_id", id)
+            put("description", cycle.description)
+        }
+        records(workspace, key, if (cycle.description.isEmpty()) insertRows(row) else insertRows(row, note))
+    }
+
+    /** The server's number for a project's state. */
+    private fun ProjectStatus.stored() = when (this) {
+        ProjectStatus.Planned -> 0
+        ProjectStatus.InProgress -> 1
+        ProjectStatus.Completed -> 2
+        ProjectStatus.Canceled -> 3
+        ProjectStatus.Backlog -> 4
+    }
 
     override suspend fun startCycle(workspace: String, cycleId: String, today: Long, key: String) {
         call { post(url("workspaces/$workspace/cycles/$cycleId/start")) { write(key, CycleStartBody(today)) } }

@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,7 +81,15 @@ fun BrowseScreen(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.shown() }
-    BrowseContent(state, onOpen, onCompose, model::refresh, bar)
+    var making by rememberSaveable { mutableStateOf(false) }
+    val makes = section == BrowseSection.Projects || section == BrowseSection.Views
+    BrowseContent(state, onOpen, onCompose, model::refresh, bar, onNew = { making = true }.takeIf { makes })
+    if (making && section == BrowseSection.Projects) {
+        NewProjectDialog(state.directory, model::create, { making = false })
+    }
+    if (making && section == BrowseSection.Views) {
+        NewViewDialog(state.directory, model::create) { making = false }
+    }
 }
 
 @Composable
@@ -89,7 +98,9 @@ internal fun BrowseContent(
     onOpen: (Favorite) -> Unit,
     onCompose: () -> Unit,
     onRefresh: () -> Unit,
-    bar: @Composable () -> Unit = {}
+    bar: @Composable () -> Unit = {},
+    /** Makes a project or a view, where the list is of those; a laptop offers it. */
+    onNew: (() -> Unit)? = null
 ) {
     val table = LocalLook.current == Look.Desktop
     var chosen by rememberSaveable { mutableIntStateOf(0) }
@@ -98,8 +109,14 @@ internal fun BrowseContent(
     Screen {
         ScreenHeader(state.section.name, state.section.glyph()) {
             val refresh = ScreenAction("Refresh", onRefresh, TrackletIcons.Cycle)
-            // A laptop's sidebar already makes issues, and the apps make no projects or views.
-            if (table) {
+            // A laptop's sidebar already makes issues.
+            if (table && onNew != null) {
+                val what = if (state.section == BrowseSection.Projects) "New project" else "New view"
+                ScreenActions(
+                    primary = ScreenAction(what, onNew, TrackletIcons.Plus, short = "New"),
+                    menu = listOf(refresh)
+                )
+            } else if (table) {
                 ScreenActions(primary = refresh)
             } else {
                 ScreenActions(

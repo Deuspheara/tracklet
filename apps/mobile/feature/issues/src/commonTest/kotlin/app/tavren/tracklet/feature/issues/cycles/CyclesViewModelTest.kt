@@ -7,6 +7,7 @@ import app.tavren.tracklet.feature.issues.FakeIssues
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.IssueEdit
+import app.tavren.tracklet.model.NewCycle
 import app.tavren.tracklet.model.Progress
 import app.tavren.tracklet.model.RolledOver
 import app.tavren.tracklet.model.TrackletException
@@ -26,6 +27,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
 private class FakeCycles : CyclesRepository {
+    override suspend fun create(cycle: NewCycle) = error("not used")
     var all = listOf<CycleSummary>()
     var failure: Failure? = null
     val started = mutableListOf<Pair<String, Long>>()
