@@ -103,6 +103,47 @@ impl Facts {
     }
 }
 
+/// The issues `me` follows without having chosen to: notified about, made or assigned.
+pub fn implicit_subscriptions(pool: &Pool, me: Uuid) -> HashSet<Uuid> {
+    pool.by_index(ModelKind::Notification, "user_id", me)
+        .filter_map(|n| n.id_field("issue_id"))
+        .chain(
+            pool.all(ModelKind::Issue)
+                .filter(|r| {
+                    r.id_field("creator_id") == Some(me) || r.id_field("assignee_id") == Some(me)
+                })
+                .map(|r| r.id),
+        )
+        .collect()
+}
+
+/// `implicit` adjusted by the explicit choices in `choices`.
+pub fn merge_overrides(
+    mut implicit: HashSet<Uuid>,
+    choices: &HashMap<Uuid, bool>,
+) -> HashSet<Uuid> {
+    for (id, on) in choices {
+        if *on {
+            implicit.insert(*id);
+        } else {
+            implicit.remove(id);
+        }
+    }
+    implicit
+}
+
+/// What `me` chose to follow (true) or mute (false), by issue.
+pub fn choices_of(pool: &Pool, me: Uuid) -> HashMap<Uuid, bool> {
+    pool.by_index(ModelKind::IssueSubscription, "user_id", me)
+        .filter_map(|r| {
+            Some((
+                r.id_field("issue_id")?,
+                r.get("subscribed") == Some(&Value::Bool(true)),
+            ))
+        })
+        .collect()
+}
+
 /// The facts the lookup tables share with whoever evaluates a filter. Empty until a filter that
 /// needs them is in use.
 #[derive(Clone, Debug, Default)]
