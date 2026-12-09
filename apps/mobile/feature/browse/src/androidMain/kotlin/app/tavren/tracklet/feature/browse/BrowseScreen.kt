@@ -87,7 +87,13 @@ fun BrowseScreen(
     var making by rememberSaveable { mutableStateOf(false) }
     val makes = section == BrowseSection.Projects || section == BrowseSection.Views
     BrowseContent(
-        state, onOpen, onCompose, model::refresh, bar, model::arrange, model::filtering,
+        state,
+        onOpen,
+        onCompose,
+        model::refresh,
+        bar,
+        model::arrange,
+        model::filtering,
         onNew = { making = true }.takeIf { makes }
     )
     if (making && section == BrowseSection.Projects) {
