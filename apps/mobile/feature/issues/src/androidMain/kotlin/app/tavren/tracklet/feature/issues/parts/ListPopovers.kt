@@ -24,6 +24,7 @@ import app.tavren.tracklet.designsystem.PickerSearch
 import app.tavren.tracklet.designsystem.PopoverList
 import app.tavren.tracklet.designsystem.PopoverSearch
 import app.tavren.tracklet.designsystem.PriorityGlyph
+import app.tavren.tracklet.designsystem.ProjectMark
 import app.tavren.tracklet.designsystem.StatusGlyph
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
@@ -283,7 +284,7 @@ private fun ColumnScope.Projects(filter: IssueFilter, directory: Directory, onCh
                 project.name,
                 project.id in filter.projectIds,
                 { onChange(filter.copy(projectIds = toggled(filter.projectIds, project.id))) },
-                { Dot(project.color) },
+                { ProjectMark(project.icon, project.color, size = 16.dp) },
                 checkbox = true
             )
         }

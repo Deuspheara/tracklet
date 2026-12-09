@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.CapsuleChoice
 import app.tavren.tracklet.designsystem.PageHeader
+import app.tavren.tracklet.designsystem.ProjectMark
 import app.tavren.tracklet.designsystem.Screen
 import app.tavren.tracklet.designsystem.ScreenAction
 import app.tavren.tracklet.designsystem.ScreenActions
@@ -26,6 +27,7 @@ import app.tavren.tracklet.feature.issues.list.ListOverlay
 import app.tavren.tracklet.feature.issues.list.ListRoutes
 import app.tavren.tracklet.feature.issues.list.ListSubject
 import app.tavren.tracklet.feature.issues.list.actions
+import app.tavren.tracklet.model.Companions
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -36,7 +38,10 @@ internal data class ProjectActions(
     val favorite: () -> Unit = {},
     val pin: () -> Unit = {},
     val copyLink: () -> Unit = {},
-    val compose: () -> Unit = {}
+    val compose: () -> Unit = {},
+    val choosing: (Boolean) -> Unit = {},
+    val icon: (String?) -> Unit = {},
+    val color: (String) -> Unit = {}
 )
 
 /** The issues tab of a project's page, once it is shown. */
@@ -80,7 +85,10 @@ fun ProjectScreen(
                     model.announce("Link copied")
                 }
             },
-            compose = routes.compose
+            compose = routes.compose,
+            choosing = model::choosing,
+            icon = model::icon,
+            color = model::color
         )
     )
 }
@@ -90,7 +98,13 @@ internal fun ProjectContent(state: ProjectState, issues: ProjectIssues?, back: (
     Box(Modifier.fillMaxSize()) {
         Screen {
             val tint = if (state.color.isEmpty()) Tracklet.colors.textSecondary else colorOf(state.color)
-            PageHeader(state.name, back, TrackletIcons.Projects, tint) {
+            PageHeader(
+                state.name,
+                back,
+                TrackletIcons.Projects,
+                tint,
+                mark = { ProjectMark(state.icon.ifEmpty { Companions.icon(state.id) }, state.color, size = it) }
+            ) {
                 ScreenActions(
                     primary = ScreenAction("New issue", actions.compose, TrackletIcons.Compose),
                     menu = menu(state, issues, actions)
@@ -104,6 +118,7 @@ internal fun ProjectContent(state: ProjectState, issues: ProjectIssues?, back: (
             }
         }
         issues?.let { IssueListOverlay(it.state, it.actions) }
+        if (state.choosing) MarkPicker(state, actions)
     }
 }
 
@@ -123,6 +138,7 @@ private fun menu(state: ProjectState, issues: ProjectIssues?, actions: ProjectAc
             actions.favorite,
             TrackletIcons.Star
         ),
+        ScreenAction("Change icon and colour", { actions.choosing(true) }, TrackletIcons.Projects),
         ScreenAction("Copy link", actions.copyLink, TrackletIcons.Link),
         ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle)
     )

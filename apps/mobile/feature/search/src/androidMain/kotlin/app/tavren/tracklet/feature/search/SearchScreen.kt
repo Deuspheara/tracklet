@@ -52,6 +52,7 @@ import app.tavren.tracklet.designsystem.CoversScreen
 import app.tavren.tracklet.designsystem.Loading
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PlainField
+import app.tavren.tracklet.designsystem.ProjectMark
 import app.tavren.tracklet.designsystem.Screen
 import app.tavren.tracklet.designsystem.ScreenAction
 import app.tavren.tracklet.designsystem.ScreenActions
@@ -63,6 +64,7 @@ import app.tavren.tracklet.designsystem.bottomClearance
 import app.tavren.tracklet.designsystem.colorOf
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.listTitleLines
+import app.tavren.tracklet.model.Companions
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.presentation.message
@@ -211,6 +213,8 @@ private fun Line(hit: Hit, onClick: () -> Unit) {
         val status = hit.status
         if (status != null) {
             StatusGlyph(status.kind, status.name)
+        } else if (hit.target.kind == FavoriteKind.Project) {
+            ProjectMark(Companions.icon(hit.target.id), hit.color, size = 18.dp, name = hit.target.name)
         } else {
             Icon(
                 hit.target.kind.glyph(),

@@ -23,11 +23,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.Device
+import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.presentation.ago
 
 /** What a row's end says pressing it does. */
@@ -103,10 +105,18 @@ internal fun DangerRow(label: String, glyph: ImageVector, onClick: () -> Unit) {
 }
 
 @Composable
-internal fun Account(name: String, email: String) {
-    Column(line(null)) {
-        Text(name.ifEmpty { email }, style = Tracklet.type.bodyStrong, color = Tracklet.colors.text)
-        Text(email, style = Tracklet.type.secondary, color = Tracklet.colors.textTertiary)
+internal fun Account(name: String, email: String, me: Person?, onClick: () -> Unit) {
+    Row(
+        line(onClick.takeIf { me != null }),
+        horizontalArrangement = Arrangement.spacedBy(Space.md),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        me?.let { Avatar(it, size = 44.dp) }
+        Column(Modifier.weight(1f)) {
+            Text(name.ifEmpty { email }, style = Tracklet.type.bodyStrong, color = Tracklet.colors.text)
+            Text(email, style = Tracklet.type.secondary, color = Tracklet.colors.textTertiary)
+        }
+        if (me != null) TrailGlyph(Trail.Deeper)
     }
 }
 

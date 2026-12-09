@@ -8,10 +8,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.Dot
 import app.tavren.tracklet.designsystem.PickerCard
 import app.tavren.tracklet.designsystem.PickerRow
 import app.tavren.tracklet.designsystem.PriorityGlyph
+import app.tavren.tracklet.designsystem.ProjectMark
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.StatusGlyph
 import app.tavren.tracklet.designsystem.Tracklet
@@ -128,7 +130,7 @@ private fun LazyListScope.projects(filter: IssueFilter, directory: Directory?, o
             project.name,
             project.id in filter.projectIds,
             { onChange(filter.copy(projectIds = toggled(filter.projectIds, project.id))) },
-            { Dot(project.color) }
+            { ProjectMark(project.icon, project.color, size = 16.dp) }
         )
     }
 }

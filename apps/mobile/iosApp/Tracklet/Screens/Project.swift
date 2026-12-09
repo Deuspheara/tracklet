@@ -36,8 +36,17 @@ struct ProjectScreen: View {
                     .toolbar { toolbar(state, model, list: nil) }
                 }
             }
+            .sheet(isPresented: Binding(get: { state.choosing }, set: { model.choosing(open: $0) })) {
+                Observed(model.state) { MarkSheet(state: $0, model: model) }
+                    .presentationDetents([.medium, .large])
+            }
             .navigationTitle(state.name)
-            .wideTitle(state.name, symbol: "cube", wide: wide)
+            .wideTitle(
+                state.name,
+                symbol: "cube",
+                wide: wide,
+                mark: AnyView(ProjectMark(icon: state.icon, color: state.color, size: 20))
+            )
             .viewBar(wide) {
                 GlassSegments(
                     choices: ProjectTab.allCases,
@@ -103,6 +112,7 @@ struct ProjectScreen: View {
                     state.favorite ? "Remove from favorites" : "Favorite project",
                     systemImage: state.favorite ? "star.slash" : "star"
                 ) { model.toggleFavorite() }
+                Button("Change icon and colour", systemImage: "square.grid.2x2") { model.choosing(open: true) }
                 Button("Copy link", systemImage: "link") {
                     guard let address = model.webAddress() else { return }
                     UIPasteboard.general.string = address

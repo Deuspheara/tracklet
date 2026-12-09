@@ -146,11 +146,16 @@ fun DesktopHeader(
     onBack: (() -> Unit)?,
     glyph: ImageVector?,
     tint: Color = Tracklet.colors.textSecondary,
+    mark: (@Composable (Dp) -> Unit)? = null,
     actions: @Composable () -> Unit
 ) {
     DesktopBar {
         if (onBack != null) DesktopButton(onBack, glyph = TrackletIcons.Back, name = "Back")
-        if (glyph != null) Icon(glyph, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+        if (mark != null) {
+            mark(16.dp)
+        } else if (glyph != null) {
+            Icon(glyph, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+        }
         Text(
             title,
             style = Tracklet.type.bodyStrong,

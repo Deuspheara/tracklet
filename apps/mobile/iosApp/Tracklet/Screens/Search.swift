@@ -80,6 +80,13 @@ struct SearchScreen: View {
             HStack(spacing: 12) {
                 if let status = hit.status {
                     StatusGlyph(kind: status.kind, name: status.name)
+                } else if hit.target.kind == .project {
+                    ProjectMark(
+                        icon: Companions.shared.icon(id: hit.target.id),
+                        color: hit.color,
+                        size: 22,
+                        name: hit.target.kind.name
+                    )
                 } else {
                     Image(systemName: symbol(of: hit.target.kind))
                         .foregroundStyle(hit.color.isEmpty ? Color.secondary : Color(server: hit.color))

@@ -9,6 +9,7 @@ import app.tavren.tracklet.model.Account
 import app.tavren.tracklet.model.AgentChat
 import app.tavren.tracklet.model.AgentChats
 import app.tavren.tracklet.model.AgentStart
+import app.tavren.tracklet.model.AvatarLook
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.Dashboard
 import app.tavren.tracklet.model.DeletionAnswer
@@ -778,4 +779,16 @@ internal class FakeApi : TrackletApi {
 
     override suspend fun restoreNotice(workspace: String, userId: String, noticeId: String, key: String) =
         answer("restore $noticeId")
+
+    override suspend fun setAvatar(workspace: String, userId: String, look: AvatarLook?, key: String) =
+        answer("avatar ${look?.character}/${look?.face}")
+
+    override suspend fun setPersonColor(workspace: String, userId: String, color: String, key: String) =
+        answer("person-color $color")
+
+    override suspend fun setProjectIcon(workspace: String, projectId: String, icon: String?, key: String) =
+        answer("project-icon $projectId $icon")
+
+    override suspend fun setProjectColor(workspace: String, projectId: String, color: String, key: String) =
+        answer("project-color $projectId $color")
 }

@@ -68,7 +68,9 @@ data class Person(
     val name: String,
     /** `#rrggbb`, chosen by the server. */
     val color: String,
-    val isAgent: Boolean
+    val isAgent: Boolean,
+    /** What it is drawn with; the server's default until the person chooses. */
+    val look: AvatarLook = Companions.look(id, isAgent)
 )
 
 /** A label of one team, or of the whole workspace when `teamId` is null. */
@@ -76,7 +78,13 @@ data class Person(
 data class Label(val id: String, val name: String, val color: String, val teamId: String? = null)
 
 @Serializable
-data class Project(val id: String, val name: String, val color: String)
+data class Project(
+    val id: String,
+    val name: String,
+    val color: String,
+    /** A Phosphor name from [Companions.icons]; the server's default until someone chooses. */
+    val icon: String = Companions.icon(id)
+)
 
 /** Days are counted since 1970-01-01. */
 @Serializable

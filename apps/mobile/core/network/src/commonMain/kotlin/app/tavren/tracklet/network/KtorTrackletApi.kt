@@ -4,6 +4,7 @@ import app.tavren.tracklet.model.AgentChat
 import app.tavren.tracklet.model.AgentChats
 import app.tavren.tracklet.model.AgentStart
 import app.tavren.tracklet.model.AppInfo
+import app.tavren.tracklet.model.AvatarLook
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.Dashboard
 import app.tavren.tracklet.model.DeletionAnswer
@@ -685,6 +686,57 @@ class KtorTrackletApi(
                 put("target_date", targetOn)
             }
         )
+    }
+
+    override suspend fun setAvatar(workspace: String, userId: String, look: AvatarLook?, key: String) {
+        if (look != null) {
+            records(
+                workspace,
+                key,
+                rowWrite("put", "user_avatar") {
+                    put("user_id", userId)
+                    put("character", look.character)
+                    put("face", look.face)
+                }
+            )
+        } else {
+            forget(workspace, "user_avatar", "user_id", userId, key)
+        }
+    }
+
+    override suspend fun setPersonColor(workspace: String, userId: String, color: String, key: String) {
+        records(workspace, key, rowWrite("update", "user", userId) { put("color", color) })
+    }
+
+    override suspend fun setProjectIcon(workspace: String, projectId: String, icon: String?, key: String) {
+        if (icon != null) {
+            records(
+                workspace,
+                key,
+                rowWrite("put", "project_icon") {
+                    put("project_id", projectId)
+                    put("icon", icon)
+                }
+            )
+        } else {
+            forget(workspace, "project_icon", "project_id", projectId, key)
+        }
+    }
+
+    override suspend fun setProjectColor(workspace: String, projectId: String, color: String, key: String) {
+        records(workspace, key, rowWrite("update", "project", projectId) { put("color", color) })
+    }
+
+    /** Delete the row of `model` that belongs to `owner`, which is looked up for its id; none is no-op. */
+    private suspend fun forget(workspace: String, model: String, field: String, owner: String, key: String) {
+        val rows = call {
+            get(url("workspaces/$workspace/records/$model")) {
+                parameter("field", field)
+                parameter("value", owner)
+            }
+        }.read<RecordsAnswer>()
+        val id = rows.rows.firstOrNull()?.words("id") ?: return
+        records(workspace, key, rowWrite("delete", model, id))
     }
 
     // The agent's routes are beside the web API's, not under it; the session token reaches them

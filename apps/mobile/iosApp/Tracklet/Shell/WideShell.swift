@@ -177,7 +177,7 @@ struct WideShell: View {
                             Label {
                                 Text(row.target.name)
                             } icon: {
-                                Image(uiImage: mark(symbol(of: row.target.kind), color: row.color))
+                                Image(uiImage: favoriteMark(row))
                             }
                         }
                     }
@@ -323,6 +323,15 @@ struct WideShell: View {
     }
 
     /// A symbol in a colour of the server's, kept in it: the sidebar tints its icons otherwise.
+    /// A favorite's mark: a project's own icon on its colour, the place's symbol for the others.
+    @MainActor
+    private func favoriteMark(_ row: BrowseRow) -> UIImage {
+        guard row.target.kind == .project else { return mark(symbol(of: row.target.kind), color: row.color) }
+        let renderer = ImageRenderer(content: ProjectMark(icon: row.icon, color: row.color, size: 20))
+        renderer.scale = UIScreen.main.scale
+        return renderer.uiImage?.withRenderingMode(.alwaysOriginal) ?? UIImage()
+    }
+
     private func mark(_ symbol: String, color: String) -> UIImage {
         let size = UIImage.SymbolConfiguration(pointSize: 15, weight: .regular)
         guard let drawn = UIImage(systemName: symbol, withConfiguration: size) else { return UIImage() }

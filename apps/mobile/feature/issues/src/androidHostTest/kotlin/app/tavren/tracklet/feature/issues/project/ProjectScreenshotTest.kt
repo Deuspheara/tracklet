@@ -105,6 +105,11 @@ class ProjectScreenshotTest : ScreenshotSuite() {
     fun overviewDark() = page("overview-dark", overview, dark = true)
 
     @Test
+    fun marks() = capture("project-marks") {
+        ProjectContent(overview.copy(choosing = true, icon = "rocket-launch"), null, {}, ProjectActions())
+    }
+
+    @Test
     fun updates() = page("updates", updates)
 
     @Test

@@ -148,7 +148,9 @@ data class SidebarFacts(
     /** The teams the person is in. */
     val teams: List<Team> = emptyList(),
     /** Each project's colour, `#rrggbb`, which tints its favorite. */
-    val projectColors: Map<String, String> = emptyMap()
+    val projectColors: Map<String, String> = emptyMap(),
+    /** Each project's icon, a Phosphor name; a project not listed wears the default of its id. */
+    val projectIcons: Map<String, String> = emptyMap()
 )
 
 /** The sidebar's facts, as the phone knows them. */
@@ -161,7 +163,8 @@ fun sidebarFacts(): SidebarFacts {
     val unread = unreadNotices()
     val mine = names?.let { found -> found.teams.filter { found.myId in it.memberIds } }.orEmpty()
     val tints = names?.projects?.associate { it.id to it.color }.orEmpty()
-    return SidebarFacts(names?.workspaceName.orEmpty(), unread, favorites, mine, tints)
+    val icons = names?.projects?.associate { it.id to it.icon }.orEmpty()
+    return SidebarFacts(names?.workspaceName.orEmpty(), unread, favorites, mine, tints, icons)
 }
 
 /** What the rail and the sidebar do. */
