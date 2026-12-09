@@ -729,7 +729,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · ChangeSender.kt` (187) - Tells the server one change, and keeps what it answers.
 - `core:data · commonMain · CrashSwitch.kt` (28) - "Send crash reports": on until the person turns it off. It belongs to the phone, like
 - `core:data · commonMain · CsvFiles.kt` (28) - A CSV file the person chose, as words.
-- `core:data · commonMain · CyclesRepository.kt` (49) - Cycles, which the server counts and changes in several rows at once: they need it now.
+- `core:data · commonMain · CyclesRepository.kt` (58) - Cycles, which the server counts and changes in several rows at once: they need it now.
 - `core:data · commonMain · DashboardsRepository.kt` (62) - Dashboards, asked of the server when they are shown and changed there at once.
 - `core:data · commonMain · DataModule.kt` (53) - The repositories, with what they are made of: the app includes this and gives a `Vault`.
 - `core:data · commonMain · DirectoryRepository.kt` (25) - The names of the workspace: teams, statuses, people, labels and plans.
@@ -758,7 +758,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · Shares.kt` (37) - What other apps shared, held until the new issue sheet takes it: sharing often starts the app.
 - `core:data · commonMain · Shown.kt` (35) - Asks again for what is shown, and for what every screen relies on. Only what is marked old, or
 - `core:data · commonMain · Signals.kt` (15) - Two things the data layer's parts tell each other.
-- `core:data · commonMain · TimelineRepository.kt` (25) - The dates of projects, changed on the server at once; the projects are read again after.
+- `core:data · commonMain · TimelineRepository.kt` (34) - The dates of projects, changed on the server at once; the projects are read again after.
 - `core:data · commonMain · TriageRepository.kt` (28) - A team's triage queue, asked of the server when it is shown and decided there at once.
 - `core:data · commonMain · Watched.kt` (46) - The lists and issue pages on screen now: what a change is fetched again for.
 - `core:database · androidMain · DatabaseModule.android.kt` (22)
@@ -836,7 +836,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · LinkPreviews.kt` (61) - Which links of a text get a preview card, as the web app picks them
 - `core:model · commonMain · ListView.kt` (62) - What a list's headings are.
 - `core:model · commonMain · Live.kt` (27) - Rows that changed on the server, as far as it can list them.
-- `core:model · commonMain · Media.kt` (56) - A step of a project that issues are grouped towards.
+- `core:model · commonMain · Media.kt` (66) - A step of a project that issues are grouped towards.
 - `core:model · commonMain · New.kt` (40) - A project to make. Days are counted since 1970-01-01.
 - `core:model · commonMain · Push.kt` (41) - Notifications pushed to the phone.
 - `core:model · commonMain · Settings.kt` (40) - What a person chooses for themself.
@@ -847,13 +847,13 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Triage.kt` (50) - An issue waiting in a team's triage queue.
 - `core:model · commonMain · Vault.kt` (12) - Where the platform keeps small secrets for the app: the iOS Keychain, or preferences encrypted
 - `core:network · androidMain · Platform.android.kt` (10)
-- `core:network · commonMain · KtorTrackletApi.kt` (1187) - Marks requests as the app's own; the server refuses writes without it.
+- `core:network · commonMain · KtorTrackletApi.kt` (1196) - Marks requests as the app's own; the server refuses writes without it.
 - `core:network · commonMain · NetworkModule.kt` (7)
 - `core:network · commonMain · Platform.kt` (10) - This phone's system as the server names it.
-- `core:network · commonMain · TrackletApi.kt` (437) - The server's web API as the app uses it. Failures are `TrackletException`.
+- `core:network · commonMain · TrackletApi.kt` (444) - The server's web API as the app uses it. Failures are `TrackletException`.
 - `core:network · commonMain · Wire.kt` (154) - The JSON of `/api/web` (`apps/web/openapi.json`) and its translation to the app's types.
 - `core:network · commonMain · WireAccount.kt` (79) - Deleting one's own account as `/api/web/account/deletion` writes it.
-- `core:network · commonMain · WireActions.kt` (171) - What is done to an issue as a whole, and what a text shows that is not in it.
+- `core:network · commonMain · WireActions.kt` (177) - What is done to an issue as a whole, and what a text shows that is not in it.
 - `core:network · commonMain · WireAgent.kt` (83) - The agent's chats as `/workspaces/{id}/ai` gives them.
 - `core:network · commonMain · WireAgentResult.kt` (75) - What the agent's tools answered, read for showing: which card fits it.
 - `core:network · commonMain · WireBrowse.kt` (105) - Projects, saved views and updates as `/api/web` writes them.
@@ -865,13 +865,14 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:network · commonMain · WireInbox.kt` (48) - The inbox as `/api/web` writes it.
 - `core:network · commonMain · WireInitiatives.kt` (60) - Initiatives as `/api/web/records` writes them.
 - `core:network · commonMain · WireIssues.kt` (442) - Issues, their pages and their text as `/api/web` writes them.
+- `core:network · commonMain · WireProgress.kt` (18)
 - `core:network · commonMain · WirePush.kt` (44) - Push registration and preferences as `/api/web` writes them.
 - `core:network · commonMain · WireShortcuts.kt` (37) - What a person keeps at hand, as the server's `favorite` rows.
 - `core:network · commonMain · WireTriage.kt` (63) - A team's triage queue and archive as the server writes them.
 - `core:network · commonMain · WireViews.kt` (60) - How a list is laid out and narrowed, in the JSON `/api/web` shares with saved views.
 - `core:network · iosMain · Platform.ios.kt` (18)
 - `core:presentation · commonMain · Board.kt` (224) - The columns and lanes of a board, made of the sections of a list.
-- `core:presentation · commonMain · CycleFigures.kt` (92) - Where a cycle stands in time.
+- `core:presentation · commonMain · CycleFigures.kt` (116) - Where a cycle stands in time.
 - `core:presentation · commonMain · Dates.kt` (96) - Times as the other Tracklet apps show them. The server sends whole days and milliseconds.
 - `core:presentation · commonMain · Estimates.kt` (14) - A team's estimate scale: which values are offered and how they read, as the other apps.
 - `core:presentation · commonMain · Failures.kt` (14) - A failure as a sentence for the person using the app.
@@ -925,7 +926,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · AgentSteps.kt` (189) - The steps the agent took: a line each, with what it found, what it waits to do, and undo.
 - `feature:issues · androidMain · Archive.kt` (152) - What a team deleted or archived, on a wide window, with a way to bring an issue back.
 - `feature:issues · androidMain · Import.kt` (226) - Importing issues from a CSV file on a wide window: the file, its columns, the dry run, the report.
-- `feature:issues · androidMain · Cycles.kt` (552) - Cycles on a wide window: the list of them, and a page with the scope chart, stats and issues.
+- `feature:issues · androidMain · Cycles.kt` (573) - Cycles on a wide window: the list of them, and a page with the scope chart, stats and issues.
 - `feature:issues · androidMain · NewCycleDialog.kt` (59) - A new cycle of one of the person's teams, starting after its last.
 - `feature:issues · androidMain · ChartControls.kt` (106) - A laptop's chips under a chart's title, each opening the choices for it.
 - `feature:issues · androidMain · Dashboards.kt` (373) - Dashboards on a wide window: the list of them, and a page of charts for each.
@@ -954,12 +955,13 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · ViewCard.kt` (138) - Keeping a list as a view, and changing one: its name and who sees it.
 - `feature:issues · androidMain · ProjectParts.kt` (214) - A project's overview and what was written about it.
 - `feature:issues · androidMain · ProjectScreen.kt` (129) - What the project's page can ask for.
-- `feature:issues · androidMain · Timeline.kt` (482) - The projects timeline on a wide window: bars on a calendar, and a rail with the chosen project.
+- `feature:issues · androidMain · Timeline.kt` (532) - The projects timeline on a wide window: bars on a calendar, and a rail with the chosen project.
 - `feature:issues · androidMain · Triage.kt` (194) - The issues waiting in a team's triage queue, on a wide window: accept, decline or put off each.
-- `feature:issues · commonMain · IssuesModule.kt` (41)
+- `feature:issues · commonMain · IssuesModule.kt` (43)
 - `feature:issues · commonMain · AgentViewModel.kt` (158) - Why the agent cannot be asked, in the server's words; null when it can.
 - `feature:issues · commonMain · ArchiveViewModel.kt` (97) - Nothing has arrived yet.
 - `feature:issues · commonMain · ImportViewModel.kt` (153) - Where an import stands.
+- `feature:issues · commonMain · CycleCourseViewModel.kt` (30) - The days of the cycle being looked at; empty until they arrive, and when they cannot be read.
 - `feature:issues · commonMain · CyclesViewModel.kt` (188) - A cycle in the list, with the team it is of.
 - `feature:issues · commonMain · DashboardsViewModel.kt` (228) - What one tile of the open dashboard has got.
 - `feature:issues · commonMain · DescriptionViewModel.kt` (188) - Null while the text is being opened.
@@ -972,7 +974,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · commonMain · IssuePageViewModel.kt` (512) - What lies over the page.
 - `feature:issues · commonMain · PageSources.kt` (20) - What an issue's page is made from.
 - `feature:issues · commonMain · ProjectViewModel.kt` (141) - `#rrggbb`, or empty.
-- `feature:issues · commonMain · TimelineViewModel.kt` (101) - The day it is, counted since 1970-01-01.
+- `feature:issues · commonMain · TimelineViewModel.kt` (113) - The day it is, counted since 1970-01-01.
 - `feature:issues · commonMain · TriageViewModel.kt` (118) - A team of the person's: its id and name.
 - `feature:search · androidMain · SearchScreen.kt` (262) - Issues by their identifier or their words; projects, views and teams by their names.
 - `feature:search · commonMain · SearchModule.kt` (8)

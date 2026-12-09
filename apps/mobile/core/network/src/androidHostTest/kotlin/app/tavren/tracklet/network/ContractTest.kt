@@ -394,6 +394,8 @@ private val calls = listOf(
     Call("relate", IssueDetailAnswer.serializer()) { relate("w", "i", RelationKind.BlockedBy, "j", "k") },
     Call("unrelate", IssueDetailAnswer.serializer()) { unrelate("w", "i", "r", "k") },
     Call("milestones") { milestones("w", "p") },
+    Call("allMilestones") { allMilestones("w") },
+    Call("cycleProgress", ProgressAnswer.serializer()) { cycleProgress("w", "c") },
     Call("setMilestone") { setMilestone("w", "i", null, "k") },
     Call("descriptionVersion", DescriptionVersionDetailDto.serializer()) { descriptionVersion("w", "i", "v") },
     Call("reminder") { reminder("w", "i") },

@@ -84,6 +84,7 @@ import app.tavren.tracklet.presentation.formatDay
 import app.tavren.tracklet.presentation.message
 import app.tavren.tracklet.presentation.percentDone
 import app.tavren.tracklet.presentation.phase
+import app.tavren.tracklet.presentation.progressSeries
 import app.tavren.tracklet.presentation.scopeSeries
 import app.tavren.tracklet.presentation.timing
 import org.koin.compose.viewmodel.koinViewModel
@@ -387,17 +388,29 @@ private fun Stat(name: String, value: String, note: String, modifier: Modifier) 
 
 /** The scope chart: how the issues in the cycle grew and how many were finished, day by day. */
 @Composable
-private fun ScopeCard(cycle: CycleSummary, today: Long, model: InsightsViewModel = koinViewModel(key = "cycle-trend")) {
+private fun ScopeCard(
+    cycle: CycleSummary,
+    today: Long,
+    model: InsightsViewModel = koinViewModel(key = "cycle-trend"),
+    course: CycleCourseViewModel = koinViewModel()
+) {
+    val days by course.state.collectAsStateWithLifecycle()
+    // Only a laptop's chart has the line of what was started.
+    val desktop = LocalLook.current == Look.Desktop
+    LaunchedEffect(cycle.id, desktop) { if (desktop) course.about(cycle.id) }
     val figures by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(cycle.id) { model.about(IssueQuery(cycle = cycle.id)) }
-    val series = figures.insights?.let { scopeSeries(cycle, it.trend, it.unit, today) }
-    ScopeChart(cycle, series, today, figures.insights?.unit ?: TrendUnit.Day)
+    val known = if (desktop) progressSeries(cycle, days, today) else null
+    val series = known ?: figures.insights?.let { scopeSeries(cycle, it.trend, it.unit, today) }
+    val unit = if (known != null) TrendUnit.Day else figures.insights?.unit ?: TrendUnit.Day
+    ScopeChart(cycle, series, today, unit)
 }
 
 @Composable
 internal fun ScopeChart(cycle: CycleSummary, series: ScopeSeries?, today: Long, unit: TrendUnit) {
     val scopeColour = Tracklet.colors.textTertiary
     val doneColour = Tracklet.colors.accent
+    val startedColour = Tracklet.colors.warn
     val guide = Tracklet.colors.borderSubtle
     val markColour = Tracklet.colors.textQuaternary
     Column(
@@ -449,6 +462,13 @@ internal fun ScopeChart(cycle: CycleSummary, series: ScopeSeries?, today: Long, 
                         }
                     }
                     drawPath(scope, scopeColour, style = Stroke(2.dp.toPx()))
+                    if (desktop && series.started.isNotEmpty()) {
+                        val started = Path()
+                        series.started.forEachIndexed { index, value ->
+                            if (index == 0) started.moveTo(0f, y(value)) else started.lineTo(step * index, y(value))
+                        }
+                        drawPath(started, startedColour, style = Stroke(2.dp.toPx()))
+                    }
                     val done = Path()
                     series.completed.forEachIndexed { index, value ->
                         if (index == 0) done.moveTo(0f, y(value)) else done.lineTo(step * index, y(value))
@@ -488,6 +508,7 @@ internal fun ScopeChart(cycle: CycleSummary, series: ScopeSeries?, today: Long, 
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
                 Key("Scope", scopeColour)
+                if (desktop && series.started.isNotEmpty()) Key("Started", startedColour)
                 Key("Done", doneColour)
                 if (desktop) {
                     Key("Ideal pace", markColour)
