@@ -201,7 +201,7 @@ impl Tracklet {
         )
         .close_key('h')
         .child(Self::menu_title("Snooze until…", "H", cx));
-        let options = rules::inbox_snooze_choices(now);
+        let options = rules::inbox_snooze_choices(now, crate::platform::utc_offset_ms);
         for (i, (label, until)) in options.into_iter().enumerate() {
             let clock = Self::menu_icon("clock", cx);
             let row = self.menu_row(("snz", i), Some(clock), label, None, cx);
