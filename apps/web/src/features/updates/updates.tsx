@@ -1,6 +1,7 @@
 /**
  * Where a project or an initiative stands, said now and then by the people on it. Newest first.
  */
+
 import { useState } from "react";
 import type { Health } from "@/api/generated";
 import { insert, remove, useRecords, useWrite } from "@/api/records";
@@ -10,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Section } from "@/features/issue-detail/section";
 import { HEALTH, HEALTHS } from "@/features/projects/status";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { UpdateCard } from "./update-card";
 
 /** What the updates are about. */
@@ -40,7 +42,7 @@ export function Updates({ about }: { about: Subject }) {
   };
 
   return (
-    <Section title="Updates">
+    <Section title={t("updates.title")}>
       <form
         className="flex flex-col gap-2 px-2 py-2"
         onSubmit={(e) => {
@@ -49,14 +51,14 @@ export function Updates({ about }: { about: Subject }) {
         }}
       >
         <Textarea
-          aria-label="New update"
-          placeholder="How is it going?"
+          aria-label={t("updates.new")}
+          placeholder={t("updates.hint")}
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />
         <div className="flex justify-end gap-2">
           <Select
-            aria-label="Health"
+            aria-label={t("projects.health")}
             value={health}
             onChange={(e) => setHealth(e.target.value as Health)}
           >
@@ -67,7 +69,7 @@ export function Updates({ about }: { about: Subject }) {
             ))}
           </Select>
           <Button type="submit" size="sm" disabled={!body.trim() || isPending}>
-            Post update
+            {t("updates.post")}
           </Button>
         </div>
       </form>

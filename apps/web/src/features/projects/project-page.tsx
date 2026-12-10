@@ -1,7 +1,9 @@
 /** The issues of one project. */
+
 import { EmptyState } from "@/components/tracklet/empty-state";
 import { FilteredIssueList } from "@/features/issues/filtered-list";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { ProjectHeader, useProjectTabs } from "./project-header";
 
 export function ProjectPage({ projectId }: { projectId: string }) {
@@ -16,10 +18,10 @@ export function ProjectPage({ projectId }: { projectId: string }) {
           key={project.id}
           tabs={tabs}
           base={{ project: project.id }}
-          empty="This project has no issues"
+          empty={t("projects.noIssues")}
         />
       ) : (
-        <EmptyState title="Project not found" />
+        <EmptyState title={t("projects.notFound")} />
       )}
     </>
   );

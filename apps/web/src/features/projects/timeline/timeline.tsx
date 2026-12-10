@@ -10,6 +10,7 @@ import { update, useRecords, useWrite } from "@/api/records";
 import { Select } from "@/components/tracklet/form";
 import { ProjectIcon } from "@/features/avatars/icons";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { formatDay, today } from "@/lib/dates";
 import { violated } from "../dependencies";
 import { type Dates, type Drag, datesOf, dragged, months, span, ZOOMS, type Zoom } from "./scale";
@@ -67,7 +68,7 @@ export function Timeline({ projects }: { projects: Project[] }) {
           { start_on: after.start },
         ),
         path: `M ${x1} ${y1} C ${x1 + 24} ${y1}, ${x2 - 24} ${y2}, ${x2} ${y2}`,
-        title: `${a.project.name} blocks ${b.project.name}`,
+        title: t("timeline.blocks", { a: a.project.name, b: b.project.name }),
       },
     ];
   });
@@ -100,14 +101,14 @@ export function Timeline({ projects }: { projects: Project[] }) {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 justify-end border-b border-subtle px-4 py-1.5">
         <Select
-          aria-label="Zoom"
+          aria-label={t("timeline.zoom")}
           className="h-7"
           value={zoom}
           onChange={(e) => setZoom(e.target.value as Zoom)}
         >
-          <option value="week">Weeks</option>
-          <option value="month">Months</option>
-          <option value="quarter">Quarters</option>
+          <option value="week">{t("timeline.weeks")}</option>
+          <option value="month">{t("timeline.months")}</option>
+          <option value="quarter">{t("timeline.quarters")}</option>
         </Select>
       </div>
       <div className="flex min-h-0 flex-1 overflow-y-auto">
@@ -125,7 +126,7 @@ export function Timeline({ projects }: { projects: Project[] }) {
             </li>
           ))}
         </ul>
-        <section aria-label="Timeline" className="h-fit min-w-0 flex-1 overflow-x-auto">
+        <section aria-label={t("timeline.label")} className="h-fit min-w-0 flex-1 overflow-x-auto">
           <div className="relative" style={{ width: days * px, height: HEAD + dated.length * ROW }}>
             {months(from, days).map((m) => (
               <div
@@ -138,7 +139,7 @@ export function Timeline({ projects }: { projects: Project[] }) {
             ))}
             <div
               role="img"
-              aria-label="Today"
+              aria-label={t("timeline.today")}
               className="absolute bottom-0 w-px bg-brand"
               style={{ left: x(now), top: HEAD }}
             />
@@ -159,17 +160,21 @@ export function Timeline({ projects }: { projects: Project[] }) {
                 />
               ))}
             </svg>
-            <ul aria-label="Dependencies" className="sr-only">
+            <ul aria-label={t("timeline.dependencies")} className="sr-only">
               {arrows.map((a) => (
                 <li key={a.id}>
                   {a.title}
-                  {a.broken ? ", and the dates break it" : ""}
+                  {a.broken ? t("timeline.broken") : ""}
                 </li>
               ))}
             </ul>
             {dated.map(({ project, dates }, row) => {
               const at = shownDates(project.id, dates);
-              const label = `${project.name}: ${formatDay(at.start)} to ${formatDay(at.end)}`;
+              const label = t("timeline.span", {
+                name: project.name,
+                from: formatDay(at.start),
+                to: formatDay(at.end),
+              });
               return (
                 // Dragging is a shortcut: the dates are also set on the project's page.
                 <div
@@ -204,7 +209,7 @@ export function Timeline({ projects }: { projects: Project[] }) {
       </div>
       {undated.length > 0 && (
         <p className="shrink-0 border-t border-subtle px-4 py-2 text-xs text-fg-tertiary">
-          Without dates:{" "}
+          {t("timeline.undated")}{" "}
           {undated.map((p, i) => (
             <span key={p.id}>
               {i > 0 && ", "}

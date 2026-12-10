@@ -8,6 +8,7 @@ import { ProjectIcon } from "@/features/avatars/icons";
 import { Group, Value } from "@/features/issue-detail/property-row";
 import { Picker } from "@/features/issues/pickers/picker";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { wouldLoop } from "./dependencies";
 
 export function DependencyProperties({ project }: { project: Project }) {
@@ -30,11 +31,11 @@ export function DependencyProperties({ project }: { project: Project }) {
 
   return (
     <>
-      <Group title="Blocked by">
+      <Group title={t("projects.blockedBy")}>
         <Picker
           multiple
-          label="Blocked by"
-          placeholder="Waits on..."
+          label={t("projects.blockedBy")}
+          placeholder={t("projects.waitsOn")}
           options={directory.projects
             .filter(
               (p) =>
@@ -49,18 +50,20 @@ export function DependencyProperties({ project }: { project: Project }) {
           onSelect={toggle}
           trigger={
             <Value
-              aria-label={`Blocked by: ${names.join(", ") || "nothing"}`}
+              aria-label={t("projects.blockedByValue", {
+                names: names.join(", ") || t("projects.nothing"),
+              })}
               empty={names.length === 0}
               icon={<Link2 size={15} />}
             >
-              {names.join(", ") || "Add dependency"}
+              {names.join(", ") || t("projects.addDependency")}
             </Value>
           }
         />
       </Group>
       {blocking.length > 0 && (
-        <Group title="Blocks">
-          <ul aria-label="Blocks">
+        <Group title={t("projects.blocks")}>
+          <ul aria-label={t("projects.blocks")}>
             {blocking.map((d) => {
               const other = lookups.projects.get(d.project_id);
               return (
