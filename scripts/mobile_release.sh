@@ -5,6 +5,10 @@
 #   scripts/mobile_release.sh ios       the signed archive and .ipa  (DEVELOPMENT_TEAM)
 #   scripts/mobile_release.sh check     both builds unsigned, to see that they build
 #
+# CI signs Android apart from the build, so that nothing the build runs can read the upload key
+# (release.yml): `android-compile` writes the unsigned bundle, APK and R8 mapping, and
+# `android-sign`, on another runner, signs those files without Gradle (needs ANDROID_HOME).
+#
 # Settings come from the environment, or from ~/.tracklet/release.env. The upload key defaults to
 # ~/.tracklet/upload.jks, alias "upload", its password in the login keychain (item
 # "tracklet-android-upload"); TRACKLET_KEYSTORE and its three more name another.
@@ -15,7 +19,7 @@
 # sends the build to TestFlight instead of writing the .ipa.
 set -eu
 
-what=${1:?"say android, ios or check"}
+what=${1:?"say android, android-compile, android-sign, ios or check"}
 root=$(cd "$(dirname "$0")/.." && pwd)
 mobile="$root/apps/mobile"
 out="$mobile/build/release"
@@ -77,6 +81,38 @@ android() {
     ./gradlew -q :androidApp:checkReleaseSize :androidApp:bundleRelease
     cp androidApp/build/outputs/bundle/release/androidApp-release.aab "$out/Tracklet-$version-$build.aab"
     echo "Android: $out/Tracklet-$version-$build.aab"
+}
+
+# Signs what `android-compile` wrote, as Gradle would: the bundle as a jar, the APK with the
+# v2 scheme. The passwords are read from the environment, so no command line holds them.
+sign_android() {
+    bundle="$out/Tracklet-$version-$build.aab"
+    unsigned="$out/Tracklet-$version-$build-unsigned.apk"
+    apk="$out/Tracklet-$version-$build.apk"
+    for file in "$bundle" "$unsigned"; do
+        [ -f "$file" ] || {
+            echo "nothing to sign at $file" >&2
+            exit 1
+        }
+    done
+    tools=$(find "${ANDROID_HOME:?the Android SDK}/build-tools" -mindepth 1 -maxdepth 1 |
+        sort -V | tail -1)
+    "$JAVA_HOME/bin/jarsigner" -keystore "$TRACKLET_KEYSTORE" \
+        -storepass:env TRACKLET_KEYSTORE_PASSWORD -keypass:env TRACKLET_KEY_PASSWORD \
+        -sigalg SHA256withRSA -digestalg SHA-256 "$bundle" "$TRACKLET_KEY_ALIAS" >/dev/null
+    "$JAVA_HOME/bin/jarsigner" -verify "$bundle" | grep -q "jar verified" || {
+        echo "the bundle is not signed" >&2
+        exit 1
+    }
+    # Aligned before signing, native libraries on 16 KB pages as Play asks.
+    "$tools/zipalign" -f -P 16 4 "$unsigned" "$apk"
+    "$tools/apksigner" sign --ks "$TRACKLET_KEYSTORE" --ks-key-alias "$TRACKLET_KEY_ALIAS" \
+        --ks-pass env:TRACKLET_KEYSTORE_PASSWORD --key-pass env:TRACKLET_KEY_PASSWORD \
+        --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled false \
+        --v4-signing-enabled false "$apk"
+    "$tools/apksigner" verify "$apk"
+    rm "$unsigned"
+    echo "Android, signed: $apk"
 }
 
 archive() {
@@ -150,6 +186,18 @@ PLIST
         -exportOptionsPlist "$options" -exportPath "$out/ios" "$@" -quiet
     echo "iOS ($destination): $out/ios"
     ;;
+android-compile)
+    unset TRACKLET_KEYSTORE
+    android
+    cp androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk \
+        "$out/Tracklet-$version-$build-unsigned.apk"
+    cp androidApp/build/outputs/mapping/release/mapping.txt "$out/mapping.txt"
+    echo "Android, unsigned: $out"
+    ;;
+android-sign)
+    upload_key
+    sign_android
+    ;;
 check)
     unset TRACKLET_KEYSTORE
     android
@@ -157,7 +205,7 @@ check)
     echo "iOS (unsigned): $out/Tracklet-$version-$build.xcarchive"
     ;;
 *)
-    echo "say android, ios or check" >&2
+    echo "say android, android-compile, android-sign, ios or check" >&2
     exit 1
     ;;
 esac
