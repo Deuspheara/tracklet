@@ -1,7 +1,9 @@
 /** A settings page: the header bar and the readable column under it. */
+
 import type { ComponentProps } from "react";
 import { Page } from "@/components/tracklet/page";
 import { PageHeader } from "@/features/shell/page-header";
+import { t } from "@/i18n";
 
 export function SettingsPage({
   crumbs,
@@ -12,7 +14,7 @@ export function SettingsPage({
 }) {
   return (
     <>
-      <PageHeader crumbs={["Settings", ...(crumbs ?? []), page.title]} />
+      <PageHeader crumbs={[t("settings.title"), ...(crumbs ?? []), page.title]} />
       <Page {...page} />
     </>
   );
