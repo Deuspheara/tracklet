@@ -44,7 +44,7 @@ run() {
 
 xcrun simctl boot "$sim" 2>/dev/null || true
 xcrun simctl bootstatus "$sim" -b >/dev/null
-(cd "$tree/apps/mobile/iosApp" && xcodebuild build-for-testing -project Tracklet.xcodeproj \
+(cd "$tree/apps/mobile/iosApp" && xcodegen generate -q && xcodebuild build-for-testing -project Tracklet.xcodeproj \
     -scheme Tracklet -destination "platform=iOS Simulator,id=$sim" -derivedDataPath ../build/ios-store \
     -quiet >"$log/build.log" 2>&1) || { tail -20 "$log/build.log"; exit 1; }
 xcrun simctl uninstall "$sim" app.tavren.tracklet 2>/dev/null || true

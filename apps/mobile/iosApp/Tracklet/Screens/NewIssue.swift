@@ -180,7 +180,13 @@ private struct Draft: View {
                         label: project?.name ?? "Project",
                         quiet: project == nil,
                         action: pick(.project)
-                    ) { mark("cube") }
+                    ) {
+                        if let project {
+                            ProjectMark(icon: project.icon, color: project.color, size: 18)
+                        } else {
+                            mark("cube")
+                        }
+                    }
                     let due = issue.dueOn.map { Times.shared.day(day: $0.int64Value) }
                     Chip(
                         name: "Due date: \(due ?? "none")",
