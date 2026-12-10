@@ -429,7 +429,7 @@ struct IssueProperties: View {
             }
             if let project = directory.project(id: issue.projectId) {
                 Chip(name: "Project: \(project.name)", label: project.name, action: pick(.project)) {
-                    mark(.project, color: project.color)
+                    ProjectMark(icon: project.icon, color: project.color, size: 18)
                 }
             }
             if let milestone = milestones.first(where: { $0.id == issue.milestoneId }) {
