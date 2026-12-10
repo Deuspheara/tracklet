@@ -1073,6 +1073,23 @@ class KtorTrackletApi(
         records(workspace, key, rowWrite("delete", "reminder", reminderId))
     }
 
+    override suspend fun setSubscription(
+        workspace: String,
+        userId: String,
+        issueId: String,
+        subscribed: Boolean,
+        at: Long,
+        key: String
+    ) {
+        val write = rowWrite("put", "issue_subscription") {
+            put("user_id", userId)
+            put("issue_id", issueId)
+            put("subscribed", subscribed)
+            put("updated_at", at)
+        }
+        records(workspace, key, write)
+    }
+
     private suspend fun records(workspace: String, key: String, writes: JsonObject) {
         call { post(url("workspaces/$workspace/records")) { write(key, writes) } }
     }

@@ -41,6 +41,7 @@ private fun IssueFilter.asJson(cycle: String? = null): JsonObject = buildJsonObj
         clause("priority", priorities.map { it.ordinal }.sorted())
         clause("label", labelIds.sorted())
         clause("project", projectIds.sorted())
+        clause("assignee", assigneeIds.sorted())
         clause("cycle", listOfNotNull(cycle))
     }
 }

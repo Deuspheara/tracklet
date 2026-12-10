@@ -71,7 +71,8 @@ private fun IssueFilter.admits(issue: Issue, directory: Directory?): Boolean {
     return (statuses.isEmpty() || kind == null || kind in statuses) &&
         (priorities.isEmpty() || issue.priority in priorities) &&
         (labelIds.isEmpty() || issue.labelIds.any { it in labelIds }) &&
-        (projectIds.isEmpty() || issue.projectId in projectIds)
+        (projectIds.isEmpty() || issue.projectId in projectIds) &&
+        (assigneeIds.isEmpty() || (issue.assigneeId ?: IssueFilter.UNASSIGNED) in assigneeIds)
 }
 
 internal fun overlaid(

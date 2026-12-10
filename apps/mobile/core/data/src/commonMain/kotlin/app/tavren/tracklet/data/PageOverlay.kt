@@ -51,6 +51,8 @@ private fun IssueDetail.with(waiting: PendingChange, me: String, directory: Dire
 
         is Change.DeleteComment -> without(change.commentId)
 
+        is Change.Subscribe -> if (change.issueId == issue.id) copy(subscribed = change.subscribed) else this
+
         is Change.TrashIssue -> if (change.issueId == issue.id) copy(deleted = change.trashed) else this
 
         is Change.Relate -> if (change.issueId == issue.id) related(change, waiting.id) else this
