@@ -81,6 +81,14 @@ for p in people.values():
          p["token"])
     p["pat"] = call("POST", f"/workspaces/{WS}/tokens", {"name": "seed"}, p["token"])["token"]
 
+# A face each, chosen so that people look the same in every run of the pictures.
+for key, character, face in (("camille", "cat", "smile"), ("maya", "blob", "happy"),
+                             ("leo", "sprout", "wink"), ("ines", "peach", "owl")):
+    call("POST", f"/api/web/workspaces/{WS}/records",
+         {"writes": [{"action": "put", "model": "user_avatar",
+                      "fields": {"user_id": people[key]["id"], "character": character, "face": face}}]},
+         people[key]["token"])
+
 agents = {}
 for key, name in (("mobile", "Agent Mobile"), ("web", "Agent Web")):
     a = call("POST", f"/workspaces/{WS}/agents", {"name": name, "team_ids": [TEAM]}, cam["token"])
