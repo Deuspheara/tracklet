@@ -547,6 +547,7 @@ async fn the_public_pages_are_published_once_someone_can_be_written_to(pool: PgP
         c.support_email = Some("help@example.test".into());
         c.operator_name = Some("Ada <& Sons>".into());
         c.backup_keep_days = Some(9);
+        c.offsite_provider = Some("Far & Away".into());
     })
     .await;
     let read = async |srv: &Srv, path: &str| {
@@ -568,6 +569,10 @@ async fn the_public_pages_are_published_once_someone_can_be_written_to(pool: PgP
     let (_, policy) = read(&named, "/privacy").await;
     assert!(policy.contains("Ada &lt;&amp; Sons&gt;"), "{policy}");
     assert!(policy.contains("deleted after 9 days"), "{policy}");
+    assert!(
+        policy.contains("backups are stored with Far &amp; Away"),
+        "{policy}"
+    );
     assert!(
         policy.contains("unless you turn off \u{201c}Send crash reports\u{201d}")
             && policy.contains("This server is not involved.")

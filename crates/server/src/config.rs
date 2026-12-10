@@ -156,6 +156,9 @@ pub struct Config {
     pub operator_name: Option<String>,
     /// `BACKUP_KEEP_DAYS`: how long the deployment keeps its backups, for those pages to say.
     pub backup_keep_days: Option<u32>,
+    /// `OFFSITE_PROVIDER`: who keeps the deployment's copies of backups elsewhere, for the
+    /// privacy page to say. Set only where such copies are made (`deploy/compose.offsite.yml`).
+    pub offsite_provider: Option<String>,
     /// `REVIEW_EMAIL`, `REVIEW_CODE`, `REVIEW_WORKSPACE`: the store reviewers' way in
     /// (`review`). Off unless all three are set.
     pub review: Option<ReviewConfig>,
@@ -812,6 +815,7 @@ impl Config {
             support_email: var("SUPPORT_EMAIL").map(|v| v.trim().to_string()),
             operator_name: var("OPERATOR_NAME"),
             backup_keep_days: var("BACKUP_KEEP_DAYS").and_then(|v| v.parse().ok()),
+            offsite_provider: var("OFFSITE_PROVIDER").filter(|v| !v.trim().is_empty()),
             review: ReviewConfig::read(&var),
             inbound_mail: InboundMailConfig::read(&var),
             secret_key: var("SECRET_KEY"),
