@@ -1,8 +1,10 @@
 /** The 40px bar on top of every page: sidebar toggle, history, breadcrumbs, page actions. */
+
 import { useRouter } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, PanelLeft } from "lucide-react";
 import { createContext, Fragment, type ReactNode, use } from "react";
 import { IconButton } from "@/components/tracklet/icon-button";
+import { t } from "@/i18n";
 import { useTitle } from "@/lib/use-title";
 import { useShell } from "./shell-state";
 
@@ -34,20 +36,20 @@ export function PageHeader({
         lead
       ) : (
         <>
-          <IconButton label="Toggle sidebar" onClick={toggleSidebar}>
+          <IconButton label={t("header.toggleSidebar")} onClick={toggleSidebar}>
             <PanelLeft size={16} />
           </IconButton>
           <span className="hidden items-center sm:flex">
-            <IconButton label="Back" onClick={() => history.back()}>
+            <IconButton label={t("header.back")} onClick={() => history.back()}>
               <ChevronLeft size={16} />
             </IconButton>
-            <IconButton label="Forward" onClick={() => history.forward()}>
+            <IconButton label={t("header.forward")} onClick={() => history.forward()}>
               <ChevronRight size={16} />
             </IconButton>
           </span>
         </>
       )}
-      <nav aria-label="Breadcrumb" className="ml-2 flex min-w-0 items-center gap-2">
+      <nav aria-label={t("header.breadcrumb")} className="ml-2 flex min-w-0 items-center gap-2">
         {crumbs.map((crumb, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: crumbs have no identity of their own
           <Fragment key={i}>

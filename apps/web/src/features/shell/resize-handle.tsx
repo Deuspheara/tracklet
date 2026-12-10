@@ -2,7 +2,9 @@
  * The edge of the sidebar: drag it, or focus it and use the arrows; a double click restores the
  * usual width.
  */
+
 import type { KeyboardEvent, PointerEvent } from "react";
+import { t } from "@/i18n";
 import { SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN } from "./sidebar-width";
 
 const STEP = 8;
@@ -35,7 +37,7 @@ export function ResizeHandle({
       <div
         role="separator"
         aria-orientation="vertical"
-        aria-label="Sidebar width"
+        aria-label={t("sidebar.width")}
         aria-valuenow={width}
         aria-valuemin={SIDEBAR_MIN}
         aria-valuemax={SIDEBAR_MAX}

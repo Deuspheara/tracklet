@@ -3,8 +3,17 @@ import type { ReactNode } from "react";
 import { useOpen } from "./folded";
 
 /** A titled group of sidebar rows that folds. */
-export function SidebarSection({ title, children }: { title: string; children: ReactNode }) {
-  const [open, toggle] = useOpen(title);
+export function SidebarSection({
+  id,
+  title,
+  children,
+}: {
+  /** Names the remembered fold, the same in every language. */
+  id: string;
+  title: string;
+  children: ReactNode;
+}) {
+  const [open, toggle] = useOpen(id);
   return (
     <div className="mt-4 flex shrink-0 flex-col">
       <button
