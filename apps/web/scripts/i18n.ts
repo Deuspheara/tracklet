@@ -41,11 +41,15 @@ const placeholders = (message: Message) => {
 };
 
 const english = read("en");
-const macOnly = new Set<string>(
-  readdirSync(`${root}en`)
-    .filter((name) => name.startsWith("mac-") && name.endsWith(".json"))
-    .flatMap((name) => Object.keys(JSON.parse(readFileSync(`${root}en/${name}`, "utf8")))),
-);
+const keysOf = (wanted: (name: string) => boolean) =>
+  new Set<string>(
+    readdirSync(`${root}en`)
+      .filter((name) => name.endsWith(".json") && wanted(name))
+      .flatMap((name) => Object.keys(JSON.parse(readFileSync(`${root}en/${name}`, "utf8")))),
+  );
+const macOnly = keysOf((name) => name.startsWith("mac-"));
+// The shared files the Mac app reads too. The others stay out, so web work leaves its file alone.
+const macReads = keysOf((name) => name.startsWith("mac-") || name === "auth.json");
 const tables = languages.map((language) => (language === "en" ? english : read(language)));
 const problems: string[] = [];
 const blocks = languages.map((language, at) => {
@@ -81,7 +85,13 @@ ${blocks.join("\n")}
 
 const outputs: [string, string][] = [
   [output, generated],
-  [rustOutput, rustMessages(languages, tables)],
+  [
+    rustOutput,
+    rustMessages(
+      languages,
+      tables.map((table) => new Map([...table].filter(([key]) => macReads.has(key)))),
+    ),
+  ],
 ];
 if (process.argv.includes("--check")) {
   const stale = outputs.filter(([file, text]) => readFileSync(file, "utf8") !== text);

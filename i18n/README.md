@@ -8,6 +8,7 @@
   `{"one": "{count} issue", "other": "{count} issues"}`.
 
 Files named `mac-<area>.json` hold words only the Mac app says; the web app leaves them out.
+The Mac app also reads `auth.json`; to share another file with it, name it in `apps/web/scripts/i18n.ts`.
 
 After a change, run `bun run i18n` in `apps/web`; it writes the files the apps read, which are
 committed. `bun run check` fails when they are out of date, or a language misses a key.
