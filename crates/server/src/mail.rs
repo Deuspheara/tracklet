@@ -324,6 +324,34 @@ pub fn operator_message(public_url: &str, problem: &str) -> Mail {
     }
 }
 
+/// A report of what someone wrote (`reports`), for whoever runs the server. `facts` is one fact a
+/// line; `note` and `text` are what people typed.
+pub fn report_message(public_url: &str, facts: &str, note: &str, text: &str) -> Mail {
+    let note = if note.is_empty() { "(none)" } else { note };
+    let entries: Vec<Entry> = facts
+        .lines()
+        .map(|line| (line, ""))
+        .chain([("Their note", note), ("Reported text", text)])
+        .map(|(title, detail)| Entry {
+            title: title.to_string(),
+            detail: detail.to_string(),
+            url: public_url.to_string(),
+        })
+        .collect();
+    Mail {
+        subject: "Tracklet: content was reported".into(),
+        body: format!("{facts}\n\nTheir note:\n{note}\n\nReported text:\n{text}\n"),
+        html: render(&Layout {
+            icon: &icon_address(public_url),
+            preview: "Content was reported",
+            title: "Content was reported",
+            entries: &entries,
+            footer: &sent_by(public_url),
+            ..Layout::default()
+        }),
+    }
+}
+
 pub fn test_message(public_url: &str) -> Mail {
     let body = format!("Mail delivery of the Tracklet server at {public_url} works.");
     Mail {

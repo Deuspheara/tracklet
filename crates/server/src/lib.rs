@@ -47,6 +47,7 @@ pub mod push;
 pub mod ratelimit;
 pub mod reindex;
 pub mod repair;
+pub mod reports;
 pub mod review;
 pub mod signin;
 pub mod signin_page;

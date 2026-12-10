@@ -20,6 +20,7 @@
 mod account;
 mod activity;
 mod archive;
+mod blocked;
 mod bridge;
 mod cache;
 mod changes;
@@ -35,6 +36,7 @@ mod events;
 mod files;
 mod inbox;
 pub mod issues;
+mod moderation;
 mod previews;
 mod projects;
 mod push;
@@ -125,7 +127,8 @@ fn api() -> OpenApiRouter<AppState> {
         .merge(files::routes())
         .merge(previews::routes())
         .merge(records::routes())
-        .merge(teams::routes());
+        .merge(teams::routes())
+        .merge(moderation::routes());
     OpenApiRouter::with_openapi(Doc::openapi()).nest("/api/web", features)
 }
 

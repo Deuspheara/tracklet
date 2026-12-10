@@ -152,6 +152,7 @@ mod tests {
         assert!(!old.knows(ModelKind::TeamProfile) && !old.knows(ModelKind::CycleArchive));
         assert!(!old.knows(ModelKind::Favorite));
         assert!(!old.knows(ModelKind::UserAvatar) && !old.knows(ModelKind::ProjectIcon));
+        assert!(!old.knows(ModelKind::UserBlock));
     }
 
     /// The hash shipped with favorites and before other products' links (Mac 0.2.0-beta.1).

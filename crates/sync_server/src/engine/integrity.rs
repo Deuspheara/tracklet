@@ -55,6 +55,7 @@ pub(super) fn never_changes(kind: ModelKind, field: &str) -> bool {
         K::InitiativeUpdate => field == "initiative_id",
         K::ProjectPlan | K::ProjectIcon => field == "project_id",
         K::UserAvatar => field == "user_id",
+        K::UserBlock => matches!(field, "user_id" | "blocked_id"),
         K::InitiativePlan => field == "initiative_id",
         K::TeamProfile => matches!(field, "parent_id" | "inherits"),
         K::ProjectDependency => matches!(field, "project_id" | "blocker_id"),
@@ -277,6 +278,18 @@ impl Work<'_> {
                     .map(|(u, i)| issue_subscription_id(u, i));
                 if derived != id_of("id") {
                     return rej("subscription id must derive from its user and issue");
+                }
+            }
+            ModelKind::UserBlock if old.is_none() => {
+                let derived = id_of("user_id")
+                    .zip(id_of("blocked_id"))
+                    .map(|(u, b)| user_block_id(u, b));
+                if derived != id_of("id") {
+                    return rej("block id must derive from its two people");
+                }
+                let blocked = of(ModelKind::User, "blocked_id");
+                if blocked.is_some_and(|u| u.int("kind") == USER_AGENT) {
+                    return rej("agents cannot be blocked");
                 }
             }
             ModelKind::DocumentSubscription if old.is_none() => {
