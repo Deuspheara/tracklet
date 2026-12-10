@@ -1,7 +1,7 @@
 //! Accounts and sessions, the development login, creating personal/agent tokens and workspaces,
 //! naming and renaming agents, sending and accepting invitations. Email sign-in lives in `signin.rs`; listing and revoking
 //! tokens and invitations in `admin.rs`.
-use crate::{error::*, i18n::Lang, mail, state::*};
+use crate::{error::*, i18n::Lang, mail, state::*, throttle};
 use axum::{
     Json, Router,
     extract::{Path, State},
@@ -324,6 +324,11 @@ fn default_role() -> i64 {
     ROLE_MEMBER
 }
 
+/// Invitation mails in an hour: to one address, and from one account. Each is a mail sent in
+/// our name to someone who may not have asked for it (TRK-285).
+const INVITES_PER_ADDRESS: u32 = 5;
+const INVITES_PER_ACCOUNT: u32 = 100;
+
 async fn invite(
     State(st): State<AppState>,
     a: Authed,
@@ -341,6 +346,10 @@ async fn invite(
     if !(ROLE_GUEST..=ROLE_ADMIN).contains(&b.role) {
         return Err(bad());
     }
+    let bucket = format!("invite:account:{}", a.account_id);
+    throttle::allow_per(&st, &bucket, INVITES_PER_ACCOUNT, 3600).await?;
+    let bucket = throttle::email_bucket("invite", &email);
+    throttle::allow_per(&st, &bucket, INVITES_PER_ADDRESS, 3600).await?;
     let token = new_token("inv");
     // One pending invitation per address: a new one replaces the old, so revoking it revokes all.
     let mut tx = st.pg.begin().await?;

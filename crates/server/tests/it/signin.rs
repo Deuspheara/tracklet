@@ -603,3 +603,32 @@ async fn the_sign_in_mail_is_in_the_language_of_the_request(pool: PgPool) {
     // The code is found and works as in an English mail.
     assert_eq!(srv.verify_code("fr@example.com", &sent.code()).await.0, 200);
 }
+
+/// Each invitation is a mail to someone who may not want it: an admin cannot send them forever.
+#[sqlx::test(migrations = "../../migrations")]
+async fn invitations_to_one_address_are_limited(pool: PgPool) {
+    let (srv, mail) = server(pool, |_| {}).await;
+    let owner = srv.sign_in(&mail, "ada@example.com").await;
+    let body = json!({"name": "Acme", "slug": "acme", "team_name": "Eng", "team_key": "ENG"});
+    let (s, ws) = srv
+        .call(Method::POST, "/workspaces", Some(&owner), Some(body))
+        .await;
+    assert_eq!(s, 200, "{ws}");
+    let path = format!("/workspaces/{}/invitations", text(&ws["id"]));
+    let invite = |email: &str| {
+        let body = json!({ "email": email });
+        srv.call(Method::POST, &path, Some(&owner), Some(body))
+    };
+    for _ in 0..5 {
+        assert_eq!(invite("bob@example.com").await.0, 200);
+        mail.next().await;
+    }
+    let (s, j) = invite("Bob@Example.com").await;
+    assert_eq!(s, 429, "{j}");
+    mail.none().await;
+    // The invitation already sent still stands, and others can still be invited.
+    let (s, listed) = srv.call(Method::GET, &path, Some(&owner), None).await;
+    assert_eq!(s, 200, "{listed}");
+    assert_eq!(listed["invitations"].as_array().unwrap().len(), 1);
+    assert_eq!(invite("cleo@example.com").await.0, 200);
+}
