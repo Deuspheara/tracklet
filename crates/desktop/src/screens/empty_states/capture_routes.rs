@@ -41,6 +41,7 @@ impl Tracklet {
                     "ops" => ("assignee:me status:todo", SearchTab::Issues),
                     "projects" => ("sync", SearchTab::Projects),
                     "comments" => ("outbox", SearchTab::All),
+                    "documents" => ("rollout", SearchTab::Documents),
                     _ => ("", SearchTab::All),
                 };
                 self.search.tab = tab;

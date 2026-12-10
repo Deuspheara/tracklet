@@ -1,13 +1,15 @@
 //! Search results: hit lookup, result rows, highlighting and selection.
 //! Owns: `search_run`, `search_refresh`, `search_want_comments`, `search_hits`,
-//! `render_search_row`, `search_open_hit`, `search_move`.
+//! `matching_documents`, `render_search_row`, `search_open_hit`, `search_move`.
 //! Comments are loaded issue by issue, so opening the page asks for all those not yet here (once:
 //! the local store keeps them); results fill in as they arrive and work offline afterwards.
 //! Depends on: `query_parser`, `state::Hit`.
 use super::*;
 use crate::app::RevealSource;
+use crate::data::{DocRow, documents_in};
 use gpui::SharedString;
 use std::collections::{HashMap, HashSet};
+use sync_client::Pool;
 use ui::HoverRowExt as _;
 
 impl Tracklet {
@@ -134,6 +136,16 @@ impl Tracklet {
                     .map(|x| Hit::Project(x.id)),
             );
         }
+        let want_documents = matches!(self.search.tab, SearchTab::All | SearchTab::Documents);
+        if want_documents && !p.has_ops() && !p.text.is_empty() {
+            let needle = p.text.to_lowercase();
+            for (id, line) in self.sync.read(|c| matching_documents(&c.pool, &needle)) {
+                if let Some(line) = line {
+                    snippets.insert(id, SharedString::from(line));
+                }
+                hits.push(Hit::Document(id));
+            }
+        }
         (hits, snippets)
     }
 
@@ -153,6 +165,7 @@ impl Tracklet {
                 self.reveal(issue, RevealSource::Comment(comment), cx);
             }
             Hit::Project(id) => self.set_view(View::Project(id), window, cx),
+            Hit::Document(id) => self.set_view(View::Document(id), window, cx),
         }
     }
 
@@ -183,6 +196,10 @@ impl Tracklet {
                 .iter()
                 .find(|p| p.id == id)
                 .map(|p| format!("Project {}", p.name)),
+            Hit::Document(id) => self.sync.read(|c| {
+                let r = c.pool.get(ModelKind::Document, id)?;
+                Some(format!("Document {}", DocRow::read(r).title))
+            }),
         }
         .unwrap_or_else(|| "Search result".into())
     }
@@ -319,6 +336,78 @@ impl Tracklet {
                 })
                 .into_any_element()
             }
+            Hit::Document(id) => {
+                let Some((title, when)) = self.sync.read(|c| {
+                    c.pool.get(ModelKind::Document, id).map(|r| {
+                        let when = r.int("updated_at").max(r.int("created_at"));
+                        (DocRow::read(r).title, when)
+                    })
+                }) else {
+                    return base.into_any_element();
+                };
+                base.child(div().w(px(55.)).flex_none().child(icon(
+                    "file-text",
+                    14.,
+                    t.colors.text_secondary,
+                )))
+                .child(
+                    div()
+                        .mr(px(9.))
+                        .flex_1()
+                        .min_w_0()
+                        .font_weight(FontWeight(500.))
+                        .text_color(t.colors.text_strong)
+                        .child(ui::truncate_with_tooltip(
+                            ("search-document", i),
+                            title,
+                            t.text.body,
+                        )),
+                )
+                .children(self.search.snippets.get(&id).cloned().map(|said| {
+                    div()
+                        .mr(px(9.))
+                        .flex_1()
+                        .min_w_0()
+                        .text_size(t.text.small)
+                        .text_color(t.colors.text_meta)
+                        .child(ui::truncate_with_tooltip(
+                            ("search-document-line", i),
+                            said,
+                            t.text.small,
+                        ))
+                }))
+                .child(
+                    div()
+                        .flex_none()
+                        .text_size(t.text.small)
+                        .text_color(t.colors.text_meta)
+                        .child(ago(when)),
+                )
+                .into_any_element()
+            }
         }
     }
+}
+
+/// Live documents (not templates) whose title or body holds `needle` (lowercase), by title, each
+/// with the first body line that holds it.
+pub(super) fn matching_documents(pool: &Pool, needle: &str) -> Vec<(Uuid, Option<String>)> {
+    documents_in(pool, |d| !d.template)
+        .into_iter()
+        .filter_map(|d| {
+            let body = match pool
+                .get(ModelKind::Document, d.id)
+                .and_then(|r| r.get("content"))
+            {
+                Some(Value::Bytes(b)) => richtext::to_plain(b),
+                _ => String::new(),
+            };
+            let line = body
+                .lines()
+                .find(|l| l.to_lowercase().contains(needle))
+                .map(|l| l.trim().to_string());
+            (line.is_some() || d.title.to_lowercase().contains(needle)).then_some((d.id, line))
+        })
+        .take(MAX_HITS)
+        .collect()
 }
