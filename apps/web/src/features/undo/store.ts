@@ -29,6 +29,11 @@ function historyOf(ws: string): History {
   return history;
 }
 
+/** Forget the history of every workspace: nobody is signed in any more. */
+export function forgetUndo() {
+  histories.clear();
+}
+
 /** Something new was done: what had been taken back can no longer be done again. */
 export function record(ws: string, step: Step): Step {
   const history = historyOf(ws);
