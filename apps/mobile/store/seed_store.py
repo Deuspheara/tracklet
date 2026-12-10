@@ -89,6 +89,7 @@ for key, name in (("mobile", "Agent Mobile"), ("web", "Agent Web")):
 v1("POST", "/labels/new", {"name": "Design", "color": "#d1578a"}, cam["pat"])
 v1("POST", "/labels/new", {"name": "Bug", "color": "#d1453b"}, cam["pat"])
 v1("POST", "/projects", {"name": "Paiement en un clic", "team": "BTQ", "status": "in_progress",
+                         "icon": "rocket-launch",
                          "summary": "Payer sans quitter la page du panier."}, cam["pat"])
 
 ISSUES = [
