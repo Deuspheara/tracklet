@@ -9,12 +9,14 @@ import app.tavren.tracklet.model.Vault
 import app.tavren.tracklet.model.WorkspaceRef
 import app.tavren.tracklet.network.TrackletApi
 import kotlin.time.Clock
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 sealed interface SessionState {
     /** A kept session is being taken up again. */
@@ -89,8 +91,12 @@ interface SessionRepository {
     /** What the sign-in screen after a deletion says, once; null otherwise. */
     fun farewell(): String?
 
-    /** The server no longer knows this session. */
-    fun expired()
+    /**
+     * The server no longer knows this session (revoked, signed out elsewhere or too old): forget it
+     * and everything the phone kept of it, unsent changes included. Not being able to reach the
+     * server is not this, and keeps everything.
+     */
+    suspend fun expired()
 }
 
 /** Said on the sign-in screen once the account is deleted. */
@@ -118,7 +124,7 @@ class DefaultSessionRepository(
 
     override suspend fun restore() = restoring.withLock {
         if (current.value is SessionState.SignedIn) return@withLock
-        val kept = store.session ?: return@withLock
+        val kept = store.session?.takeIf { it.secret != forgetting } ?: return@withLock
         current.value = SessionState.Restoring
         api.connect(kept.server)
         api.resume(kept.secret)
@@ -258,30 +264,35 @@ class DefaultSessionRepository(
         } catch (failed: TrackletException) {
             // The phone forgets the session whether or not the server could be told.
         }
-        forgetHere()
+        expired()
     }
 
     override suspend fun forgetDeleted() {
         parting = ACCOUNT_DELETED
-        forgetHere()
+        expired()
     }
 
     override fun farewell(): String? = parting.also { parting = null }
 
-    private suspend fun forgetHere() {
-        val kept = store.session
-        expired()
-        // Signing out removes what was kept here; a session that merely expired does not.
-        val account = kept?.account ?: return
-        val all = (kept.workspaces + listOfNotNull(kept.workspace)).map { it.id }.distinct()
-        all.forEach { places.erase(account.id, it) }
-    }
+    /** The secret of a session whose data is being erased: it is not taken up again meanwhile. */
+    private var forgetting: String? = null
 
-    override fun expired() {
+    override suspend fun expired() {
+        val kept = store.session
+        forgetting = kept?.secret
         api.resume(null)
-        store.session = null
         current.value = SessionState.SignedOut
-        places.leave()
+        // Leaving the place stops the streams and queues, which may be what called this.
+        withContext(NonCancellable) {
+            places.leave()
+            val account = kept?.account
+            if (account != null) {
+                val all = (kept.workspaces + listOfNotNull(kept.workspace)).map { it.id }.distinct()
+                all.forEach { places.erase(account.id, it) }
+            }
+            // Forgotten last: an app closed halfway finds the session refused again and finishes.
+            if (store.session?.secret == kept?.secret) store.session = null
+        }
     }
 
     /** A sign-in succeeded: keep it at once, as the code or link that made it is now used up. */
@@ -311,7 +322,7 @@ class DefaultSessionRepository(
         keep(session.account, workspace, session.workspaces)
     }
 
-    private fun stall(failure: Failure) {
+    private suspend fun stall(failure: Failure) {
         if (failure == Failure.SignedOut) expired() else current.value = SessionState.Stalled(failure)
     }
 

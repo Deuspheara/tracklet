@@ -250,7 +250,7 @@ internal class FakeSession : SessionRepository {
     override suspend fun signOut() = error("not used")
     override suspend fun forgetDeleted() = error("not used")
     override fun farewell(): String? = null
-    override fun expired() = error("not used")
+    override suspend fun expired() = error("not used")
 }
 
 internal class FakeActions : IssueActions {

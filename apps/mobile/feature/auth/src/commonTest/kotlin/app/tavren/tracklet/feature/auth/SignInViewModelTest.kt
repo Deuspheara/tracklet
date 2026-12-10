@@ -214,5 +214,5 @@ private class FakeSession : SessionRepository {
     override suspend fun forgetDeleted() = error("not used")
     var parting: String? = null
     override fun farewell(): String? = parting.also { parting = null }
-    override fun expired() = error("not used")
+    override suspend fun expired() = error("not used")
 }

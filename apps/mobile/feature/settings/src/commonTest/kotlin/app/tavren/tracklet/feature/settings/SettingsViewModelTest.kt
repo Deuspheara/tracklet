@@ -85,7 +85,7 @@ private class FakeSession : SessionRepository {
     override suspend fun followLink(server: String, token: String) = error("not used")
     override suspend fun devSignIn(server: String, email: String) = error("not used")
     override fun forgetPending() = error("not used")
-    override fun expired() = error("not used")
+    override suspend fun expired() = error("not used")
 }
 
 private class FakeSettings : SettingsRepository {

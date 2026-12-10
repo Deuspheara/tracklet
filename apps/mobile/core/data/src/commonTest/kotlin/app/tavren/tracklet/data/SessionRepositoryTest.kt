@@ -40,6 +40,7 @@ class SessionRepositoryTest {
         next.restore()
 
         assertEquals(SessionState.SignedOut, next.state.value)
+        assertEquals(listOf("tracklet-me-w"), stores.deleted)
         assertEquals(SessionState.SignedOut, repository(FakeApi()).state.value)
     }
 
@@ -51,6 +52,7 @@ class SessionRepositoryTest {
         next.restore()
 
         assertIs<SessionState.SignedIn>(next.state.value)
+        assertEquals(emptyList(), stores.deleted)
     }
 
     @Test
@@ -112,13 +114,18 @@ class SessionRepositoryTest {
     }
 
     @Test
-    fun aSessionThatExpiredLeavesWhatWasKept() = runTest {
-        val repository = repository(FakeApi())
+    fun aSessionRefusedByTheServerErasesEveryWorkspace() = runTest {
+        val repository = repository(FakeApi().apply { workspaces = two })
         repository.verifyCode("https://server.test", "ada@demo.test", "123456")
+        repository.switchTo("x")
 
         repository.expired()
+        // Several requests may be refused at once.
+        repository.expired()
 
-        assertEquals(emptyList(), stores.deleted)
+        assertEquals(listOf("tracklet-me-w", "tracklet-me-x"), stores.deleted)
+        assertNull(repository.farewell())
+        assertEquals(SessionState.SignedOut, repository(FakeApi()).state.value)
     }
 
     private val two = listOf(WorkspaceRef("w", "Demo", "demo"), WorkspaceRef("x", "Other", "other"))
@@ -202,7 +209,7 @@ class SessionRepositoryTest {
 
         assertEquals(SessionState.SignedOut, repository.state.value)
         assertNull(api.sessionSecret)
-        assertEquals(emptyList(), stores.deleted)
+        assertEquals(listOf("tracklet-me-w"), stores.deleted)
     }
 
     @Test
