@@ -266,8 +266,8 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `i18n/messages_gen.rs` (64) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
-- `platform/native.rs` (102) - The desktop side of `platform`: the real file system, tokio and SQLite.
-- `platform/web.rs` (530) - The browser side of `platform`: files in `localStorage`, requests on the page's event loop,
+- `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
+- `platform/web.rs` (537) - The browser side of `platform`: files in `localStorage`, requests on the page's event loop,
 - `root/external.rs` (287) - Links and notification clicks at the window root: kept while signing in or connecting, then
 - `root/mod.rs` (385) - Root view: owns the sign-in/connecting/ready stage machine and the auth network calls.
 - `root/offline.rs` (58) - Starting without the server: what the server answers at startup, and the saved session's local
