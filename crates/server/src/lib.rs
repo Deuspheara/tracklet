@@ -28,6 +28,7 @@ pub mod erase_workspace;
 pub mod error;
 pub mod github;
 pub mod hub;
+pub mod i18n;
 pub mod import;
 pub mod inbound;
 pub mod integrations;

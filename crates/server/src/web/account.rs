@@ -14,11 +14,11 @@
 use super::common::{Done, ErrorBody};
 use super::session::{WebAuth, WithCookie, set_cookie};
 use crate::throttle::ClientIp;
-use crate::{erase, error::*, signin, state::*};
+use crate::{erase, error::*, i18n::Lang, signin, state::*};
 use axum::{
     Json,
     extract::State,
-    http::{StatusCode, header},
+    http::{HeaderMap, StatusCode, header},
     response::{AppendHeaders, IntoResponse, Response},
 };
 use serde::{Deserialize, Serialize};
@@ -220,9 +220,10 @@ async fn request_code(
     State(st): State<AppState>,
     WebAuth(a): WebAuth,
     ClientIp(ip): ClientIp,
+    headers: HeaderMap,
 ) -> ApiResult<Json<Done>> {
     let plan = plan_of(&st, &a).await?;
-    signin::request_erase_code(&st, &ip, &plan.email).await?;
+    signin::request_erase_code(&st, &ip, &plan.email, Lang::from_headers(&headers)).await?;
     Ok(Json(Done { done: true }))
 }
 

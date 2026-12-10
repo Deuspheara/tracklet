@@ -1,7 +1,8 @@
 /**
  * Writes the files the apps read from the translations in `i18n/` at the repository's root:
- * `src/i18n/messages.gen.ts` for the web app and `crates/desktop/src/i18n/messages_gen.rs` for the
- * Mac app. Files named `mac-*.json` hold words only the Mac app says. Fails when a language lacks a
+ * `src/i18n/messages.gen.ts` for the web app, `crates/desktop/src/i18n/messages_gen.rs` for the
+ * Mac app and `crates/server/src/i18n/messages_gen.rs` for the server's mails. Files named
+ * `mac-*.json` or `server-*.json` hold words only that one says. Fails when a language lacks a
  * key or has other placeholders than English; `--check` also fails when a file is out of date.
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -14,6 +15,7 @@ const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.u
 const root = path("../../../i18n/");
 const output = path("../src/i18n/messages.gen.ts");
 const rustOutput = path("../../../crates/desktop/src/i18n/messages_gen.rs");
+const serverOutput = path("../../../crates/server/src/i18n/messages_gen.rs");
 
 const languages = readdirSync(root, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
@@ -50,6 +52,7 @@ const keysOf = (wanted: (name: string) => boolean) =>
 const macOnly = keysOf((name) => name.startsWith("mac-"));
 // The shared files the Mac app reads too. The others stay out, so web work leaves its file alone.
 const macReads = keysOf((name) => name.startsWith("mac-") || name === "auth.json");
+const serverOnly = keysOf((name) => name.startsWith("server-"));
 const tables = languages.map((language) => (language === "en" ? english : read(language)));
 const problems: string[] = [];
 const blocks = languages.map((language, at) => {
@@ -69,7 +72,10 @@ const blocks = languages.map((language, at) => {
       problems.push(`${language}: ${key} has no "other" form`);
     return `    ${JSON.stringify(key)}: ${JSON.stringify(message)},`;
   });
-  const web = lines.filter((_, line) => !macOnly.has([...english.keys()][line]!));
+  const web = lines.filter((_, line) => {
+    const key = [...english.keys()][line]!;
+    return !macOnly.has(key) && !serverOnly.has(key);
+  });
   return `  ${JSON.stringify(language)}: {\n${web.join("\n")}\n  },`;
 });
 if (problems.length) {
@@ -83,15 +89,13 @@ ${blocks.join("\n")}
 } as const;
 `;
 
+const only = (keys: Set<string>) =>
+  tables.map((table) => new Map([...table].filter(([key]) => keys.has(key))));
+
 const outputs: [string, string][] = [
   [output, generated],
-  [
-    rustOutput,
-    rustMessages(
-      languages,
-      tables.map((table) => new Map([...table].filter(([key]) => macReads.has(key)))),
-    ),
-  ],
+  [rustOutput, rustMessages(languages, only(macReads))],
+  [serverOutput, rustMessages(languages, only(serverOnly))],
 ];
 if (process.argv.includes("--check")) {
   const stale = outputs.filter(([file, text]) => readFileSync(file, "utf8") !== text);
