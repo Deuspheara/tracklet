@@ -47,12 +47,19 @@ export function picked(filter: InboxFilter, dimension: Dimension, value: string)
 /** When a notification may be put off to, as the desktop's menu offers. */
 export function snoozeChoices(now: number) {
   const hour = 3_600_000;
-  return (
-    [
-      ["Later today", 3],
-      ["Tomorrow", 24],
-      ["This weekend", 4 * 24],
-      ["Next week", 7 * 24],
-    ] as const
-  ).map(([label, hours]) => ({ label, at: now + hours * hour }));
+  return [
+    { label: "Later today", at: now + 3 * hour },
+    { label: "Tomorrow", at: now + 24 * hour },
+    { label: "This weekend", at: comingSaturday(now) },
+    { label: "Next week", at: now + 7 * 24 * hour },
+  ];
+}
+
+/** 09:00 local on the first Saturday after today: from a weekend, the one after it. */
+function comingSaturday(now: number) {
+  const date = new Date(now);
+  const days = (6 - date.getDay() + 7) % 7 || 7;
+  date.setDate(date.getDate() + days);
+  date.setHours(9, 0, 0, 0);
+  return date.getTime();
 }
