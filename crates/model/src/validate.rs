@@ -30,7 +30,6 @@ fn rule(s: impl Into<String>) -> Result<(), ValidationError> {
     Err(ValidationError::Rule(s.into()))
 }
 
-/// Validate `fields` for `kind`. For inserts every field must be present.
 /// Whether `name` can be joined onto a directory on any computer and stay in it. Apps save an
 /// attachment under its stored name, so it may not point elsewhere or hide itself.
 pub fn is_plain_file_name(name: &str) -> bool {
@@ -46,6 +45,7 @@ pub fn is_plain_file_name(name: &str) -> bool {
 pub const PLAIN_FILE_NAME: &str =
     "file names cannot start with a dot or contain slashes or control characters";
 
+/// Validate `fields` for `kind`. For inserts every field must be present.
 pub fn validate_fields(
     kind: ModelKind,
     fields: &Fields,
