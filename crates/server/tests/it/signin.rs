@@ -576,3 +576,25 @@ async fn the_public_pages_are_published_once_someone_can_be_written_to(pool: PgP
         "{policy}"
     );
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_sign_in_mail_is_in_the_language_of_the_request(pool: PgPool) {
+    let (srv, mail) = server(pool, |_| {}).await;
+    let sent = srv
+        .http
+        .post(format!("{}/auth/magic-link", srv.base))
+        .header("accept-language", "fr-FR,fr;q=0.9,en;q=0.8")
+        .json(&json!({ "email": "fr@example.com" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(sent.status(), 200);
+    let sent = mail.next().await;
+    assert!(
+        sent.body.starts_with("Votre code de connexion Tracklet :"),
+        "{}",
+        sent.body
+    );
+    // The code is found and works as in an English mail.
+    assert_eq!(srv.verify_code("fr@example.com", &sent.code()).await.0, 200);
+}
