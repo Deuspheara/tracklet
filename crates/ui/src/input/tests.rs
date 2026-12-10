@@ -1,6 +1,6 @@
 //! Text input behaviour on GPUI's `TestAppContext`: typing, cursor movement, selection, clipboard, events.
 use super::*;
-use gpui::{Entity, MouseButton, TestAppContext, VisualTestContext, point, px};
+use gpui::{Entity, Modifiers, MouseButton, TestAppContext, VisualTestContext, point, px};
 
 type Events = Rc<RefCell<Vec<TextInputEvent>>>;
 
@@ -362,4 +362,53 @@ fn the_caret_blinks_and_stays_lit_while_it_moves(cx: &mut TestAppContext) {
     c.simulate_keystrokes("left");
     c.run_until_parked();
     assert!(!dark(c), "moving lights it");
+}
+
+#[gpui::test]
+fn cmd_click_opens_web_mail_and_app_links_only(cx: &mut TestAppContext) {
+    cx.update(crate::init);
+    let (v, c) = cx.add_window_view(|_, cx| TextInput::new_rich(cx, "placeholder"));
+    c.update(|window, cx| {
+        let h = v.read(cx).focus_handle.clone();
+        window.focus(&h, cx);
+    });
+    c.simulate_input("go there");
+    c.run_until_parked();
+    let at = v.read_with(c, |t, _| {
+        let b = t.last_bounds.expect("painted");
+        point(b.left() + px(4.), b.top() + t.line_height / 2.)
+    });
+    let mut click = |url: &str| {
+        v.update(c, |t, cx| {
+            let attrs = model::richtext::Attrs {
+                link: Some(url.into()),
+                ..Default::default()
+            };
+            t.runs = vec![Run { range: 0..8, attrs }];
+            cx.notify();
+        });
+        c.run_until_parked();
+        c.simulate_mouse_down(at, MouseButton::Left, Modifiers::command());
+        c.simulate_mouse_up(at, MouseButton::Left, Modifiers::command());
+        c.opened_url()
+    };
+    // Refused ones first: the context keeps the last address it was asked to open.
+    for url in [
+        "file:///Applications/Calculator.app",
+        "smb://host/share",
+        "vscode://x",
+        "javascript:alert(1)",
+        "/etc/hosts",
+        "no scheme",
+    ] {
+        assert_eq!(click(url), None, "{url}");
+    }
+    for url in [
+        "https://example.com/a",
+        "HTTP://example.com",
+        "mailto:someone@example.com",
+        "tracklet://issue/ENG-1",
+    ] {
+        assert_eq!(click(url).as_deref(), Some(url), "{url}");
+    }
 }
