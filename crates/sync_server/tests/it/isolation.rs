@@ -409,6 +409,62 @@ async fn presence_scenario(c: Ctx) {
     assert!(s.may_see_presence(&on(None)).await);
 }
 
+/// A group is named by an id, and accounts, roles and the workspace are named in the same space
+/// as teams: a team that took one of their ids would hand its members those private rows.
+async fn team_id_scenario(c: Ctx) {
+    let admin = Uuid::now_v7();
+    add_user(&c.e, &c.w, admin, "mallory", ROLE_ADMIN, &[]).await;
+    let team = |id: Uuid, key: &str| default_team_ops(id, "Mine", key, 0, &[]).remove(0);
+    for (i, id) in [c.w.owner, c.eve, c.w.ws, role_group(c.w.ws, ROLE_ADMIN)]
+        .into_iter()
+        .enumerate()
+    {
+        nack(c.send(admin, team(id, &format!("T{i}"))).await);
+    }
+    // The other way round: an account made later cannot step into a team's group.
+    let later = Uuid::now_v7();
+    ack(c.send(admin, team(later, "LAT")).await);
+    let joins =
+        c.e.mutate(
+            &system_ctx(c.w.ws, c.w.owner),
+            tx(user_ops(later, "late", USER_HUMAN, ROLE_MEMBER, &[])),
+        )
+        .await
+        .unwrap();
+    nack(joins);
+}
+
+/// Where an account's mail goes and what kind of account it is come from the server, never
+/// from a client: not even from an admin.
+async fn account_field_scenario(c: Ctx) {
+    let admin = Uuid::now_v7();
+    add_user(&c.e, &c.w, admin, "mallory", ROLE_ADMIN, &[]).await;
+    let set = |field: &str, value: Value| update(ModelKind::User, c.eve, field, value);
+    for who in [c.eve, admin] {
+        nack(
+            c.send(who, set("email", Value::Str("mallory@example.net".into())))
+                .await,
+        );
+        nack(c.send(who, set("kind", Value::Int(USER_AGENT))).await);
+    }
+    // Writing back what is there changes nothing, and a name is theirs to choose.
+    ack(c
+        .send(c.eve, set("email", Value::Str("eve@example.com".into())))
+        .await);
+    ack(c.send(c.eve, set("name", Value::Str("Eve".into()))).await);
+    // Members come by invitation, not as rows a client makes up.
+    let made_up = user_ops(Uuid::now_v7(), "ghost", USER_HUMAN, ROLE_MEMBER, &[]).remove(0);
+    nack(c.send(admin, made_up).await);
+    let erased =
+        c.e.mutate(
+            &system_ctx(c.w.ws, c.w.owner),
+            tx(vec![set("email", Value::Str(String::new()))]),
+        )
+        .await
+        .unwrap();
+    ack(erased);
+}
+
 macro_rules! on_both_stores {
     ($($mem:ident, $pg:ident => $run:ident;)*) => {$(
         #[test]
@@ -461,4 +517,6 @@ on_both_stores! {
     notifications_memory, notifications_postgres => notification_scenario;
     views_memory, views_postgres => view_scenario;
     presence_memory, presence_postgres => presence_scenario;
+    team_ids_memory, team_ids_postgres => team_id_scenario;
+    account_fields_memory, account_fields_postgres => account_field_scenario;
 }
