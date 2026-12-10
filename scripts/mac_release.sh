@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The Mac app other people download, and the update installed copies find (docs/mac-release.md).
 #
+#   scripts/mac_release.sh compile              the binary only, for a job that holds no keys
 #   scripts/mac_release.sh build                signed and notarized: disk image, update, feed;
 #                                               the debug information in mac-release-symbols/
 #   scripts/mac_release.sh build --unnotarized  the same without Apple's notary, to try the build;
@@ -18,11 +19,12 @@
 #   TRACKLET_NOTARY_PROFILE  the notarytool keychain profile (default: tracklet-notary)
 #   TRACKLET_SPARKLE_KEY_FILE  the update key in a file, instead of the keychain's (CI)
 #   TRACKLET_RELEASE_BASE_URL  where the feed says the update is (default: beside the feed)
+#   TRACKLET_PREBUILT=1        `build` signs what `compile` made, and neither compiles nor runs it
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 die() { echo "mac_release: $*" >&2; exit 1; }
-usage() { sed -n '2,20p' "$0" >&2; exit 2; }
+usage() { sed -n '2,22p' "$0" >&2; exit 2; }
 
 settings=${TRACKLET_RELEASE_ENV:-$HOME/.tracklet/release.env}
 # shellcheck source=/dev/null
@@ -64,6 +66,24 @@ notarize() {
     die "not accepted; see: xcrun notarytool log <id> --keychain-profile $profile"
 }
 
+# What is built into the binary: the same for `compile` and `build`.
+build_settings() {
+  local commit_time
+  commit_time=$(git log -1 --format=%ct)
+  TRACKLET_BUILD_NUMBER=${TRACKLET_BUILD_NUMBER:-$commit_time}
+  export TRACKLET_BUILD_NUMBER
+  export TRACKLET_DEFAULT_SERVER=${TRACKLET_DEFAULT_SERVER:-https://tracklet.tavren.app}
+  export MACOSX_DEPLOYMENT_TARGET=12.0
+  unset TRACKLET_FEED_URL
+}
+
+compile() {
+  [ "$(uname -sm)" = "Darwin arm64" ] || die "releases are built on an Apple silicon Mac"
+  build_settings
+  unset TRACKLET_PREBUILT TRACKLET_SIGN_IDENTITY
+  scripts/bundle.sh --compile
+}
+
 build() {
   local notary=1
   case ${1:-} in
@@ -98,13 +118,8 @@ build() {
   [ "$public" = "$in_plist" ] ||
     die "the update key is not the one in Info.plist: installed apps would refuse it"
 
-  local commit_time
-  commit_time=$(git log -1 --format=%ct)
-  TRACKLET_BUILD_NUMBER=${TRACKLET_BUILD_NUMBER:-$commit_time}
-  export TRACKLET_BUILD_NUMBER TRACKLET_SIGN_IDENTITY
-  export TRACKLET_DEFAULT_SERVER=${TRACKLET_DEFAULT_SERVER:-https://tracklet.tavren.app}
-  export MACOSX_DEPLOYMENT_TARGET=12.0
-  unset TRACKLET_FEED_URL
+  build_settings
+  export TRACKLET_SIGN_IDENTITY
   scripts/bundle.sh
 
   local app=${CARGO_TARGET_DIR:-target}/bundle/Tracklet.app
@@ -122,7 +137,10 @@ build() {
   # Read whole first: `grep -q` at the end of a pipe would end it early, which `pipefail` reports.
   signature_of_app=$(codesign -dv "$app" 2>&1)
   grep -q 'flags=.*runtime' <<<"$signature_of_app" || die "the hardened runtime is off"
-  "$app/Contents/MacOS/tracklet" --updater-check || die "the updater does not start"
+  # Running the app runs the dependencies' code: not where the keys are. The release workflow
+  # does it in a job of its own.
+  [ -n "${TRACKLET_PREBUILT:-}" ] ||
+    "$app/Contents/MacOS/tracklet" --updater-check || die "the updater does not start"
 
   # The debug information Sentry needs to read crash reports of this very binary (ADR 0034).
   local dsym=${CARGO_TARGET_DIR:-target}/bundle/tracklet.dSYM binary_uuid dsym_uuid
@@ -236,6 +254,7 @@ publish() {
 }
 
 case ${1:-} in
+  compile) compile ;;
   build) shift; build "$@" ;;
   publish) shift; publish "$@" ;;
   feed) shift; feed "$@" ;;
