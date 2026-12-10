@@ -4,6 +4,7 @@
 //! Entry points: `capture_step` / `capture_run` (called from `harness::capture`).
 //! Depends on: `harness::capture`.
 use super::state::*;
+use crate::i18n::{self, t};
 use gpui::{App, Context, Entity, px};
 use std::time::Duration;
 use ui::TextInput;
@@ -42,13 +43,13 @@ impl AuthView {
                 "loading" => self.busy = true,
                 "error" => {
                     self.error = Some(match self.step {
-                        Step::Code => (Field::Code, super::sign_in::BAD_CODE.into()),
-                        Step::Link => (Field::Link, super::sign_in::BAD_LINK.into()),
+                        Step::Code => (Field::Code, t(i18n::AUTH_CODE_REFUSED).into()),
+                        Step::Link => (Field::Link, t(i18n::AUTH_LINK_REFUSED).into()),
                         Step::Join => (Field::JoinCode, "Invalid or expired invitation.".into()),
                         Step::Workspace => (Field::WsSlug, "That URL is already taken.".into()),
                         Step::Team => (Field::TeamKey, "Use 2 to 5 letters.".into()),
                         Step::Invite => (Field::Invites, "\"nick@\" is not a valid email.".into()),
-                        _ => (Field::Email, "Enter a valid email address.".into()),
+                        _ => (Field::Email, t(i18n::AUTH_EMAIL_REQUIRED).into()),
                     })
                 }
                 "banner" => self.banner = Some("Too many attempts. Try again in a minute.".into()),
@@ -88,6 +89,8 @@ pub fn capture_step(route: &str) -> Option<Step> {
 #[cfg(not(target_family = "wasm"))]
 pub fn capture_run(cx: &mut App, args: crate::capture::Args, step: Step) {
     use gpui::{AppContext as _, Bounds, WindowBounds, WindowOptions, point, size};
+    // Captures are in English wherever they run, unless a language is asked for.
+    crate::i18n::choose(&Vec::from_iter(std::env::var("TRACKLET_LANG").ok()));
     ui::init(cx);
     crate::keymap::install(cx);
     let theme = if args.theme == "light" {

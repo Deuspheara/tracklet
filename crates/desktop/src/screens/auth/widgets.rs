@@ -236,7 +236,11 @@ impl AuthView {
                 .justify_center()
                 .text_size(t.text.small)
                 .text_color(t.colors.text_quaternary)
-                .child(format!("on {host}"))
+                .child(crate::i18n::fill(
+                    crate::i18n::t(crate::i18n::AUTH_ON_SERVER),
+                    "host",
+                    host,
+                ))
         })
     }
 
@@ -318,7 +322,7 @@ impl AuthView {
                 .gap(px(3.))
                 .text_size(t.text.small)
                 .text_color(c.text_tertiary)
-                .child("Signing in as")
+                .child(crate::i18n::t(crate::i18n::AUTH_SIGNING_IN_AS))
                 .child(div().text_color(c.text).child(self.sent_to.clone()))
                 .into_any_element(),
         ]

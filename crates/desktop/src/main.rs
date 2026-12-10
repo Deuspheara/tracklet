@@ -12,6 +12,7 @@ mod boot;
 mod cli;
 mod data;
 mod harness;
+mod i18n;
 mod keymap;
 mod platform;
 mod root;
