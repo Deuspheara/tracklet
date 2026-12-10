@@ -27,14 +27,17 @@ export interface AvatarChoice {
   face: Face;
 }
 
-/** The first 4 bytes of an id as a big-endian number, as the server and the Mac app read it. */
-function head(id: string): number {
-  return Number.parseInt(id.replaceAll("-", "").slice(0, 8), 16) || 0;
+/**
+ * The last 4 bytes of an id as a big-endian number, as the server and the Mac app read it. Not the
+ * first ones: a UUIDv7 opens with the time, so things made together would look alike.
+ */
+function tail(id: string): number {
+  return Number.parseInt(id.replaceAll("-", "").slice(-8), 16) || 0;
 }
 
 /** Whom no one has chosen for: the same pick on every device. Agents are always robots. */
 export function defaultAvatar(userId: string, isAgent = false): AvatarChoice {
-  const n = head(userId);
+  const n = tail(userId);
   return {
     character: isAgent ? "robot" : (CHARACTERS[n % 6] ?? "cat"),
     face: FACES[Math.floor(n / 6) % 6] ?? "smile",
@@ -42,7 +45,7 @@ export function defaultAvatar(userId: string, isAgent = false): AvatarChoice {
 }
 
 export const defaultProjectIcon = (projectId: string): ProjectIconName =>
-  PROJECT_ICONS[head(projectId) % 12] ?? "star";
+  PROJECT_ICONS[tail(projectId) % 12] ?? "star";
 
 export const isCharacter = (v: unknown): v is Character => CHARACTERS.includes(v as Character);
 export const isFace = (v: unknown): v is Face => FACES.includes(v as Face);
