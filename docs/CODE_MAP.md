@@ -757,7 +757,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · Places.kt` (74) - The signed-in person in one workspace, and what the phone keeps of it.
 - `core:data · commonMain · PushDevice.kt` (45) - What the phone says of itself and push.
 - `core:data · commonMain · PushRepository.kt` (133) - Push notifications: asking for them, registering the phone, and choosing which.
-- `core:data · commonMain · SessionRepository.kt` (319) - A kept session is being taken up again.
+- `core:data · commonMain · SessionRepository.kt` (330) - A kept session is being taken up again.
 - `core:data · commonMain · SessionStore.kt` (48) - A session that outlives the process, and who it was for, so that the app opens on what it keeps
 - `core:data · commonMain · SettingsRepository.kt` (82) - What the server keeps of a person's choices, and where they are signed in.
 - `core:data · commonMain · Shares.kt` (37) - What other apps shared, held until the new issue sheet takes it: sharing often starts the app.
@@ -856,7 +856,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Triage.kt` (50) - An issue waiting in a team's triage queue.
 - `core:model · commonMain · Vault.kt` (12) - Where the platform keeps small secrets for the app: the iOS Keychain, or preferences encrypted
 - `core:network · androidMain · Platform.android.kt` (10)
-- `core:network · commonMain · KtorTrackletApi.kt` (1253) - Marks requests as the app's own; the server refuses writes without it.
+- `core:network · commonMain · KtorTrackletApi.kt` (1267) - Marks requests as the app's own; the server refuses writes without it.
 - `core:network · commonMain · NetworkModule.kt` (7)
 - `core:network · commonMain · Platform.kt` (10) - This phone's system as the server names it.
 - `core:network · commonMain · TrackletApi.kt` (465) - The server's web API as the app uses it. Failures are `TrackletException`.
