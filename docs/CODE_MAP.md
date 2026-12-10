@@ -829,7 +829,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Attaching.kt` (41) - A file to be attached to an issue.
 - `core:model · commonMain · Browse.kt` (101) - What is browsed beside issues: projects, saved views and what the person keeps at hand.
 - `core:model · commonMain · Change.kt` (220) - One property of an issue, set to a new value. A null clears it.
-- `core:model · commonMain · Companions.kt` (56) - What a person's avatar is drawn from: a character and a face, on their colour. The words are the
+- `core:model · commonMain · Companions.kt` (59) - What a person's avatar is drawn from: a character and a face, on their colour. The words are the
 - `core:model · commonMain · CycleSummary.kt` (25) - A cycle with how far along it is, as the server counts it. Days are counted since 1970-01-01.
 - `core:model · commonMain · Dashboard.kt` (56) - What a tile draws.
 - `core:model · commonMain · Directory.kt` (101) - What every screen needs to name things: teams and their statuses, people, labels and plans.
