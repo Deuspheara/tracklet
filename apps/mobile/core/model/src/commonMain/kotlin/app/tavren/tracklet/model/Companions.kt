@@ -48,9 +48,12 @@ object Companions {
         )
     }
 
-    /** The first 4 bytes of the id as a big-endian number; an id that is no uuid still gives one. */
+    /**
+     * The last 4 bytes of the id as a big-endian number; an id that is no uuid still gives one. Not
+     * the first ones: a UUIDv7 opens with the time, so things made together would look alike.
+     */
     private fun number(id: String): Long {
-        val hex = id.filter { it != '-' }.take(8)
+        val hex = id.filter { it != '-' }.takeLast(8)
         return hex.toLongOrNull(16) ?: id.fold(7L) { a, c -> (a * 31 + c.code) and 0xFFFFFFFFL }
     }
 }

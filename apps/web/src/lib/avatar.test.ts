@@ -10,18 +10,25 @@ import {
   SWATCHES,
 } from "./avatar";
 
-// The first 4 bytes of the id are the number n: 0x0000002a = 42.
-const id = "0000002a-1111-4222-8333-444444444444";
+// The last 4 bytes of the id are the number n: 0x0000002a = 42.
+const id = "11111111-2222-4333-8444-55550000002a";
 
-test("a default is drawn from the first 4 bytes of the id, as on the server", () => {
+test("a default is drawn from the last 4 bytes of the id, as on the server", () => {
   expect(defaultAvatar(id)).toEqual({
     character: CHARACTERS[42 % 6],
     face: FACES[Math.floor(42 / 6) % 6],
   });
   expect(defaultProjectIcon(id)).toBe(PROJECT_ICONS[42 % 12]);
-  expect(defaultAvatar("ffffffff-0000-4000-8000-000000000000").character).toBe(
+  expect(defaultAvatar("00000000-0000-4000-8000-0000ffffffff").character).toBe(
     CHARACTERS[4294967295 % 6],
   );
+});
+
+test("two UUIDv7 made together do not look alike", () => {
+  const a = "01a261bf-b463-7644-acd1-85a800000000";
+  const b = "01a261bf-b463-7a10-9f02-11c30000000d";
+  expect(defaultAvatar(a)).not.toEqual(defaultAvatar(b));
+  expect(defaultProjectIcon(a)).not.toBe(defaultProjectIcon(b));
 });
 
 test("agents are always robots, their face drawn the same way", () => {
