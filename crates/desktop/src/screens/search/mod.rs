@@ -1,4 +1,4 @@
-//! Global search page: instant local full-text search over issues and projects.
+//! Global search page: instant local full-text search over issues, projects and documents.
 //! Owns: `render_search` and the `OpenSearch` gpui action.
 //! Entry points: `Tracklet::render_search`, `Tracklet::open_search`.
 //! Depends on: `state::SearchUi`, `query_parser`, `results`, `recent`, `input`.
@@ -30,7 +30,7 @@ impl Tracklet {
         let q = self.search.input.read(cx).text().trim().to_string();
         let body: AnyElement = if q.is_empty() {
             self.render_search_recent(cx)
-        } else if self.search.hits.is_empty() || self.search.tab == SearchTab::Documents {
+        } else if self.search.hits.is_empty() {
             let docs = self.search.tab == SearchTab::Documents;
             div()
                 .flex_1()

@@ -124,6 +124,7 @@ impl Tracklet {
                     }
                 }
             }
+            Some("account-delete") => self.open_remote_confirm(Confirm::DeleteAccount, cx),
             Some("email-on") => self.set_email_prefs(|p| p.enabled = true, cx),
             Some("team-new") => self.open_team_dialog(window, cx),
             Some("token-new") => self.open_token_dialog(window, cx),

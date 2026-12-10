@@ -325,3 +325,80 @@ fn the_inbox_preview_buttons_act_on_its_issue(cx: &mut TestAppContext) {
         assert_eq!(t.detail.as_ref().map(|d| d.id), Some(issue))
     });
 }
+
+#[gpui::test]
+fn search_finds_documents_by_title_and_body(cx: &mut TestAppContext) {
+    let _g = serial();
+    let (_fx, view, vcx) = boot_scene(cx, (1440., 900.));
+    let id = view.update_in(vcx, |t, w, cx| {
+        let home = crate::app::DocHome {
+            team: t.lookup.teams.first().map(|x| x.id),
+            project: None,
+            issue: None,
+        };
+        t.create_document(home, None, w, cx);
+        let id = t.doc.as_ref().map(|d| d.id).expect("a new document");
+        t.mutate(
+            vec![protocol::Op::Update {
+                model: model::ModelKind::Document,
+                id,
+                fields: model::Fields::from([(
+                    "title".to_string(),
+                    model::Value::Str("Zanzibar notes".into()),
+                )]),
+            }],
+            cx,
+        );
+        t.mutate(
+            vec![protocol::Op::LoroUpdate {
+                model: model::ModelKind::Document,
+                id,
+                field: "content".into(),
+                update: model::richtext::from_plain("Intro\nThe quokka ships on Friday."),
+            }],
+            cx,
+        );
+        id
+    });
+    settle(&view, vcx, false);
+    click(&view, vcx, "search-btn");
+    click(&view, vcx, "search-tab-3");
+    for (typed, line) in [
+        ("zanzibar", None),
+        ("QUOKKA", Some("The quokka ships on Friday.")),
+    ] {
+        view.update(vcx, |t, cx| {
+            t.search.input.update(cx, |i, cx| i.set_text(typed, cx));
+            t.search_run(cx);
+        });
+        view.read_with(vcx, |t, _| {
+            assert_eq!(t.search.hits, vec![crate::screens::Hit::Document(id)]);
+            assert_eq!(t.search.snippets.get(&id).map(|s| s.as_ref()), line);
+        });
+    }
+    view.update_in(vcx, |t, w, cx| {
+        t.search_open_hit(crate::screens::Hit::Document(id), w, cx)
+    });
+    assert_eq!(view_of(&view, vcx), View::Document(id));
+}
+
+#[gpui::test]
+fn account_deletion_asks_first_then_opens_the_web_page(cx: &mut TestAppContext) {
+    let _g = serial();
+    let (_fx, view, vcx) = boot_scene(cx, (1440., 900.));
+    view.update_in(vcx, |t, w, cx| {
+        t.nav.workspaces = vec![crate::app::WorkspaceInfo {
+            id: t.workspace_id(),
+            slug: "acme".into(),
+            name: "Acme".into(),
+        }];
+        t.open_settings_page(crate::data::SettingsPage::Profile, w, cx)
+    });
+    settle(&view, vcx, false);
+    click(&view, vcx, "prof-delete");
+    assert_eq!(vcx.opened_url(), None, "nothing happens before confirming");
+    view.update(vcx, |t, cx| t.submit_settings_dialog(cx));
+    let url = vcx.opened_url().expect("the browser is opened");
+    assert!(url.ends_with("/app/acme/settings/delete-account"), "{url}");
+    view.read_with(vcx, |t, _| assert!(t.settings.dialog.is_none()));
+}

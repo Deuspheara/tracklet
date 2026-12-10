@@ -207,6 +207,7 @@ impl Tracklet {
             Confirm::RemoveMember(u) => self.remove_member(u, cx),
             Confirm::DeleteLabel(l) => self.delete_label(l, cx),
             Confirm::DeleteState(s) => self.delete_workflow_state(s, cx),
+            Confirm::DeleteAccount => self.open_account_deletion(cx),
             // Server actions close the dialog themselves once they succeeded.
             c @ (Confirm::RevokeInvite { .. }
             | Confirm::InviteLink { .. }
@@ -233,6 +234,24 @@ impl Tracklet {
             return api.clone();
         }
         ApiClient::from_sync(&self.sync)
+    }
+
+    /// A settings page of this workspace in the web app, for what only the browser does.
+    pub(crate) fn web_settings_address(&self, page: &str) -> String {
+        let base = self.settings_api().base;
+        let here = self.workspace_id();
+        match self.nav.workspaces.iter().find(|w| w.id == here) {
+            Some(w) => format!("{base}/app/{}/settings/{page}", w.slug),
+            None => format!("{base}/app"),
+        }
+    }
+
+    /// The account is deleted in the browser: that takes a code mailed to its owner.
+    pub(crate) fn open_account_deletion(&mut self, cx: &mut Context<Self>) {
+        let address = self.web_settings_address("delete-account");
+        cx.open_url(&address);
+        self.settings_toast("Continue in your browser");
+        cx.notify();
     }
 
     /// Every team this person sees: what a new agent is made a member of.

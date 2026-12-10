@@ -129,6 +129,7 @@ onboarding-command|palette|onboarding-palette|default
 search|search||default
 search-ops|search|ops|default
 search-projects|search|projects|default
+search-documents|search|documents|default
 search-recent|search-recent||default
 search-empty|search-empty||default
 search-none|search-none||default

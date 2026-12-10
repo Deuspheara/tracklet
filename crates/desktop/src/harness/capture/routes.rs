@@ -56,6 +56,10 @@ pub(crate) fn apply_route(
         cx.notify();
         return;
     }
+    // Searching documents needs some to find.
+    if args.route == "search" && args.state.as_deref() == Some("documents") {
+        super::document_states::documents_route(t, "documents", None, window, cx);
+    }
     if t.states_capture(&args.route, args.state.as_deref(), window, cx) {
         cx.notify();
         return;
