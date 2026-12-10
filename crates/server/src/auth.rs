@@ -1,10 +1,11 @@
 //! Accounts and sessions, the development login, creating personal/agent tokens and workspaces,
 //! naming and renaming agents, sending and accepting invitations. Email sign-in lives in `signin.rs`; listing and revoking
 //! tokens and invitations in `admin.rs`.
-use crate::{error::*, mail, state::*};
+use crate::{error::*, i18n::Lang, mail, state::*};
 use axum::{
     Json, Router,
     extract::{Path, State},
+    http::HeaderMap,
     routing::{get, patch, post},
 };
 use model::*;
@@ -327,6 +328,7 @@ async fn invite(
     State(st): State<AppState>,
     a: Authed,
     Path(ws): Path<Uuid>,
+    headers: HeaderMap,
     Json(b): Json<InviteBody>,
 ) -> ApiResult<Json<Json_>> {
     let ctx = st.ctx_for(&a, ws).await?;
@@ -369,8 +371,15 @@ async fn invite(
     .bind(ws)
     .fetch_one(&st.pg)
     .await?;
-    let message =
-        mail::invitation_message(&st.cfg.public_url, &email, &token, &inviter, &workspace);
+    let lang = Lang::from_headers(&headers);
+    let message = mail::invitation_message(
+        &st.cfg.public_url,
+        &email,
+        &token,
+        &inviter,
+        &workspace,
+        lang,
+    );
     if let Err(e) = st.mailer.send(&email, message).await {
         tracing::error!(error = %e, "invitation mail could not be sent");
         // A development server hands the code back instead.

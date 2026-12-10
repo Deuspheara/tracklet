@@ -16,6 +16,10 @@ pub struct Entry {
 /// What one mail shows, top to bottom. Empty strings and `None` leave a block out.
 #[derive(Default)]
 pub struct Layout<'a> {
+    /// The language of the words (`en`, `fr`).
+    pub lang: &'a str,
+    /// What stands before the button's address, repeated as text.
+    pub fallback: &'a str,
     /// Address of the app icon next to the name (left out where images are blocked).
     pub icon: &'a str,
     /// The line inboxes show after the subject.
@@ -113,15 +117,16 @@ pub fn render(l: &Layout) -> String {
         .collect();
     let fallback = l.button.map_or(String::new(), |(_, url)| {
         let url = escape(url);
+        let words = escape(l.fallback);
         format!(
             "<p class=\"soft rule\" style=\"margin:24px 0 0;padding-top:20px;\
              border-top:1px solid #e4e6ea;font-size:12px;line-height:18px;color:#515763\">\
-             Button not working? Open this address:<br><a class=\"link\" href=\"{url}\" \
+             {words}<br><a class=\"link\" href=\"{url}\" \
              style=\"color:#4348bd;word-break:break-all\">{url}</a></p>"
         )
     });
     format!(
-        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\
+        "<!doctype html><html lang=\"{lang}\"><head><meta charset=\"utf-8\">\
          <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
          <meta name=\"color-scheme\" content=\"light dark\">\
          <meta name=\"supported-color-schemes\" content=\"light dark\">\
@@ -145,6 +150,7 @@ pub fn render(l: &Layout) -> String {
          <tr><td class=\"soft\" style=\"padding:16px 4px 0;font-size:12px;line-height:18px;\
          color:#5b616d\">{footer}</td></tr>\
          </table></td></tr></table></body></html>",
+        lang = escape(l.lang),
         icon = escape(l.icon),
         title = escape(l.title),
         preview = escape(l.preview),

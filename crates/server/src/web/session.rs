@@ -322,6 +322,7 @@ async fn request_code(
     State(st): State<AppState>,
     _: FromApp,
     ip: ClientIp,
+    headers: HeaderMap,
     Json(b): Json<CodeMailRequest>,
 ) -> ApiResult<Json<Done>> {
     // The mail speaks to whichever app asked, and its link leads back there.
@@ -334,7 +335,7 @@ async fn request_code(
         email: b.email,
         client: Some(client.into()),
     };
-    let Json(_) = signin::request_link(State(st), ip, Json(body)).await?;
+    let Json(_) = signin::request_link(State(st), ip, headers, Json(body)).await?;
     Ok(Json(Done { done: true }))
 }
 

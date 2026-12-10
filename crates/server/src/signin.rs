@@ -16,11 +16,12 @@
 use crate::{
     auth::{account_for_email, normalize_email, start_session},
     error::*,
+    i18n::Lang,
     mail, review,
     state::*,
     throttle::{self, ClientIp},
 };
-use axum::{Json, Router, extract::State, routing::post};
+use axum::{Json, Router, extract::State, http::HeaderMap, routing::post};
 use serde::Deserialize;
 use serde_json::{Value as J, json};
 use sqlx::PgPool;
@@ -164,6 +165,7 @@ pub(crate) struct EmailBody {
 pub(crate) async fn request_link(
     State(st): State<AppState>,
     ClientIp(ip): ClientIp,
+    headers: HeaderMap,
     Json(b): Json<EmailBody>,
 ) -> ApiResult<Json<J>> {
     let email = normalize_email(&b.email).ok_or_else(|| ApiError::bad("invalid email"))?;
@@ -209,8 +211,14 @@ pub(crate) async fn request_link(
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;
-    let message =
-        mail::sign_in_message(&st.cfg.public_url, &code, &token, EXPIRY_MINUTES, requester);
+    let message = mail::sign_in_message(
+        &st.cfg.public_url,
+        &code,
+        &token,
+        EXPIRY_MINUTES,
+        requester,
+        Lang::from_headers(&headers),
+    );
     let mailer = st.mailer.clone();
     tokio::spawn(async move {
         if let Err(e) = mailer.send(&email, message).await {
@@ -397,7 +405,12 @@ pub(crate) async fn end_session_of(st: &AppState, account: Uuid, session: Uuid) 
 /// Mail the signed-in person at `email` a code that confirms deleting their account. It has no
 /// link: nothing in the mail does anything by being opened or followed. Only the newest such code
 /// works. The review address takes its fixed code instead, and is mailed nothing.
-pub(crate) async fn request_erase_code(st: &AppState, ip: &str, email: &str) -> ApiResult<()> {
+pub(crate) async fn request_erase_code(
+    st: &AppState,
+    ip: &str,
+    email: &str,
+    lang: Lang,
+) -> ApiResult<()> {
     let limits = st.cfg.auth_limits;
     throttle::allow(st, &format!("erase-mail:ip:{ip}"), limits.mail_per_ip).await?;
     throttle::allow(
@@ -431,7 +444,7 @@ pub(crate) async fn request_erase_code(st: &AppState, ip: &str, email: &str) -> 
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;
-    let message = mail::erase_message(&st.cfg.public_url, &code, EXPIRY_MINUTES);
+    let message = mail::erase_message(&st.cfg.public_url, &code, EXPIRY_MINUTES, lang);
     let mailer = st.mailer.clone();
     let to = email.to_string();
     tokio::spawn(async move {
