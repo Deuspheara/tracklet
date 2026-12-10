@@ -350,7 +350,7 @@ class TrackletApiTest {
 
     @Test
     fun aStreamRefusedFails() = runTest {
-        val api = api { json("""{"error":"unauthorized"}""", HttpStatusCode.Unauthorized) }
+        val api = api { json("""{"error":"invalid or missing token"}""", HttpStatusCode.Unauthorized) }
 
         val failed = assertFailsWith<TrackletException> { api.events("w", after = null).toList() }
 
@@ -737,7 +737,7 @@ class TrackletApiTest {
 
     @Test
     fun anExpiredSessionAndAnUnreachableServerAreToldApart() = runTest {
-        val expired = api { json("""{"error":"unauthorized"}""", HttpStatusCode.Unauthorized) }
+        val expired = api { json("""{"error":"invalid or missing token"}""", HttpStatusCode.Unauthorized) }
         assertEquals(Failure.SignedOut, assertFailsWith<TrackletException> { expired.directory("w") }.failure)
 
         val unreachable = api { throw IllegalStateException("connection refused") }

@@ -288,4 +288,32 @@ class SyncTest {
 
         assertEquals(1, app.store.queue.size)
     }
+
+    @Test
+    fun nothingShortOfAGoneSessionErasesWhatIsKept() = runTest {
+        // No network or something in between, a server error, a refusal of one thing, an old app.
+        val failures = listOf(
+            Failure.Unreachable,
+            Failure.Unexpected,
+            Failure.Refused("not allowed"),
+            Failure.NotFound,
+            Failure.Outdated
+        )
+        for (failure in failures) {
+            val app = App(this)
+            app.signIn()
+            app.issues.refresh(mine)
+            app.api.failure = failure
+            app.outbox.start()
+
+            app.issues.edit("1", IssueEdit.Title("Offline"))
+            runCurrent()
+            runCatching { app.issues.refresh(mine, force = true) }
+            advanceTimeBy(600_000)
+            runCurrent()
+
+            assertEquals(emptyList<String>(), app.stores.deleted, "$failure")
+            assertTrue(app.session.state.value is SessionState.SignedIn, "$failure")
+        }
+    }
 }

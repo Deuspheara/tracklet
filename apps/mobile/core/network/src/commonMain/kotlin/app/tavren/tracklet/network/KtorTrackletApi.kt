@@ -140,6 +140,9 @@ private val passing =
 
 private const val KEY_HEADER = "Idempotency-Key"
 
+/** What the server answers when it no longer knows a session; its own test holds the words. */
+private const val SESSION_GONE = "invalid or missing token"
+
 /** What the server says of an error it does not explain. */
 private const val BARE_SERVER_ERROR = "internal error"
 
@@ -1217,11 +1220,22 @@ class KtorTrackletApi(
     }
 
     private suspend fun failureOf(response: HttpResponse): Failure = when {
-        response.status == HttpStatusCode.Unauthorized -> Failure.SignedOut
+        response.status == HttpStatusCode.Unauthorized -> unauthorized(response)
         response.status == HttpStatusCode.NotFound -> Failure.NotFound
         response.status == HttpStatusCode.UpgradeRequired -> Failure.Outdated
         response.status.value >= 500 -> Failure.Unexpected
         else -> refusal(response)
+    }
+
+    /**
+     * The phone erases what it kept when its session is gone, so only the server's own words for
+     * that count. A 401 from anything in between (a proxy, a Wi-Fi sign-in page) is not having
+     * reached the server, and everything stays.
+     */
+    private suspend fun unauthorized(response: HttpResponse): Failure {
+        val answer = refusal(response)
+        val ours = answer is Failure.Refused && answer.reason == SESSION_GONE
+        return if (ours) Failure.SignedOut else Failure.Unreachable
     }
 
     /**
