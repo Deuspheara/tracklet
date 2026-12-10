@@ -203,12 +203,7 @@ impl Tracklet {
 
     /// The web app's GitHub page: GitHub sends the person back there, signed in to it.
     pub(crate) fn github_web_address(&self) -> String {
-        let base = self.settings_api().base;
-        let here = self.workspace_id();
-        match self.nav.workspaces.iter().find(|w| w.id == here) {
-            Some(w) => format!("{base}/app/{}/settings/github", w.slug),
-            None => format!("{base}/app"),
-        }
+        self.web_settings_address("github")
     }
 
     /// Connecting happens in the browser.

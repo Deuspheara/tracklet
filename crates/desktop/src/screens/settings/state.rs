@@ -67,6 +67,8 @@ pub enum Confirm {
         id: Uuid,
         name: String,
     },
+    /// Leave for the web page that deletes the account.
+    DeleteAccount,
 }
 
 /// `Dialog` variants.

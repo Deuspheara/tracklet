@@ -1,7 +1,10 @@
 //! Help sheet rendering: keycaps, chord rows, help links and the overlay itself.
-//! Owns: `cap`, `chord_view`, `render_help_link`, `render_help_sheet`.
+//! Owns: `cap`, `chord_view`, `render_help_link`, `server_page`, `render_help_sheet`.
 //! Depends on: `state`, `rows_from_keymap`.
 use super::*;
+
+/// The repository's documentation, readable without a server.
+const DOCS_URL: &str = "https://github.com/Deuspheara/tracklet/tree/main/docs";
 
 // ------------------------------------------------------------------------------------ view
 /// One keycap.
@@ -74,6 +77,12 @@ impl Tracklet {
             .child(icon(ic, 14., t.colors.accent))
             .child(div().flex_1().child(label))
             .children(trail.map(|n| icon(n, 14., t.colors.text_tertiary)))
+    }
+
+    /// A public page of the server this app syncs with (`/support`, `/privacy`).
+    pub(crate) fn server_page(&self, page: &str) -> String {
+        let base = &self.sync.config().base_url;
+        format!("{}/{page}", base.trim_end_matches('/'))
     }
 
     /// The side sheet plus its scrim, or `None` while closed.
@@ -201,12 +210,30 @@ impl Tracklet {
                         Some("external-link"),
                         cx,
                     )
+                    .on_click(cx.listener(|_, _: &ClickEvent, _, cx| cx.open_url(DOCS_URL))),
+                )
+                .child(
+                    self.render_help_link(
+                        "help-support",
+                        "circle-help",
+                        "Help and support",
+                        Some("external-link"),
+                        cx,
+                    )
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                        this.toasts.push((
-                            "Docs live in the repository: docs/".into(),
-                            web_time::Instant::now(),
-                        ));
-                        cx.notify();
+                        cx.open_url(&this.server_page("support"))
+                    })),
+                )
+                .child(
+                    self.render_help_link(
+                        "help-privacy",
+                        "eye",
+                        "Privacy policy",
+                        Some("external-link"),
+                        cx,
+                    )
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        cx.open_url(&this.server_page("privacy"))
                     })),
                 )
                 .child(
