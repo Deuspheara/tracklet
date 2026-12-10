@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { InboxItem } from "@/api/generated";
-import { admits, picked } from "./filter";
+import { admits, picked, snoozeChoices } from "./filter";
 
 const item = (more: Partial<InboxItem> = {}): InboxItem => ({
   id: "n",
@@ -35,5 +35,23 @@ describe("filtering the inbox", () => {
   it("clears a value chosen twice", () => {
     expect(picked({ kind: "1" }, "kind", "1")).toEqual({});
     expect(picked({ kind: "1" }, "kind", "3")).toEqual({ kind: "3" });
+  });
+});
+
+describe("snoozing until the weekend", () => {
+  // December 2026: the 11th is a Friday. Local time, as the menu reads it.
+  const until = (day: number, hour: number) =>
+    snoozeChoices(new Date(2026, 11, day, hour).getTime()).find((c) => c.label === "This weekend")
+      ?.at;
+  const saturday = (day: number) => new Date(2026, 11, day, 9).getTime();
+
+  it("is the next Saturday morning", () => {
+    expect(until(7, 8)).toBe(saturday(12));
+    expect(until(11, 23)).toBe(saturday(12));
+  });
+
+  it("is the following Saturday when chosen on a weekend", () => {
+    expect(until(12, 8)).toBe(saturday(19));
+    expect(until(13, 18)).toBe(saturday(19));
   });
 });
