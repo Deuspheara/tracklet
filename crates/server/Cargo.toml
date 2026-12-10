@@ -48,7 +48,7 @@ hmac = "=0.13.0"
 base64 = "=0.23.1"
 # Inbound mail (issues from email): MIME, encodings and headers, without dependencies.
 mail-parser = "=1.0.4"
-lettre = { version = "=0.11.24", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls", "aws-lc-rs", "webpki-roots"] }
+lettre = { version = "=0.11.26", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls", "aws-lc-rs", "webpki-roots"] }
 object_store = { version = "=0.14.2", features = ["aws"] }
 metrics = "=0.24.6"
 metrics-exporter-prometheus = { version = "=0.18.3", default-features = false }
