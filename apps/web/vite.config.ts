@@ -29,28 +29,26 @@ function releaseName(): string {
 const release = releaseName();
 
 /**
- * With `SENTRY_AUTH_TOKEN` (and `SENTRY_ORG`), a build makes hidden source maps, uploads them to
- * the `tracklet-web` project and deletes them: none is served. Only from a clean checkout, so
- * that the maps are of the code the release names. Without the token, nothing changes.
+ * With `TRACKLET_SOURCE_MAPS=1`, a build makes hidden source maps and writes their debug IDs.
+ * It needs no token and sends nothing: `scripts/upload-sourcemaps.ts` uploads the maps afterwards
+ * and deletes them. Only from a clean checkout, so that the maps are of the code the release
+ * names. Without the flag, nothing changes.
  */
+const maps = process.env.TRACKLET_SOURCE_MAPS === "1";
+
 function sourceMaps(command: string) {
-  const authToken = process.env.SENTRY_AUTH_TOKEN;
-  if (command !== "build" || !authToken) return null;
-  const org = process.env.SENTRY_ORG;
-  if (!org) throw new Error("SENTRY_AUTH_TOKEN is set: set SENTRY_ORG too");
+  if (command !== "build" || !maps) return null;
   if (git("status", "--porcelain") !== "") {
     throw new Error(
-      "SENTRY_AUTH_TOKEN is set but the checkout has changes: commit them first, so that the uploaded source maps are of the released code",
+      "TRACKLET_SOURCE_MAPS is set but the checkout has changes: commit them first, so that the uploaded source maps are of the released code",
     );
   }
   return sentryVitePlugin({
-    org,
-    project: process.env.SENTRY_PROJECT ?? "tracklet-web",
-    authToken,
     telemetry: false,
-    release: { name: release, inject: false, setCommits: false },
-    sourcemaps: { filesToDeleteAfterUpload: ["dist/**/*.map"] },
-    // A failed upload stops the ship, rather than leave the release without readable traces.
+    // Quiet about the token the plugin does not get here; a failure still throws below.
+    silent: true,
+    release: { inject: false, create: false, finalize: false },
+    sourcemaps: { disable: "disable-upload" },
     errorHandler: (error) => {
       throw error;
     },
@@ -66,7 +64,7 @@ export default defineConfig(({ command }) => ({
     sourceMaps(command),
   ],
   define: { "import.meta.env.TRACKLET_RELEASE": JSON.stringify(release) },
-  build: { sourcemap: command === "build" && process.env.SENTRY_AUTH_TOKEN ? "hidden" : false },
+  build: { sourcemap: command === "build" && maps ? "hidden" : false },
   resolve: { alias: { "@": here("./src") } },
   server: {
     port: 5173,

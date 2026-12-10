@@ -4,7 +4,7 @@
  * decides everything shown; the words follow its public "Deleting your account" page.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { errorMessage } from "@/api/errors";
@@ -17,6 +17,7 @@ import {
 import { TextInput } from "@/components/tracklet/form";
 import { List, Row, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
+import { useLeave } from "@/features/session/session";
 import { SettingsPage } from "../settings-page";
 import {
   BLOCKER_TEXT,
@@ -48,7 +49,7 @@ export function DeleteAccountPage() {
 
 function Deletion({ preview }: { preview: DeletionPreview }) {
   const client = useQueryClient();
-  const navigate = useNavigate();
+  const leave = useLeave();
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
@@ -80,9 +81,8 @@ function Deletion({ preview }: { preview: DeletionPreview }) {
       },
       {
         onSuccess: async () => {
-          // The answer cleared the session cookie: nothing of the person stays in memory.
-          await navigate({ to: "/sign-in" });
-          client.clear();
+          // The answer cleared the session cookie.
+          await leave();
           toast.success("Your account was deleted");
         },
         onError: (error) => {

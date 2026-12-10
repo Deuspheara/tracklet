@@ -321,6 +321,10 @@ jobs:
         with:
           bun-version: ${{ env.BUN_VERSION }}
       - run: bun install --frozen-lockfile
+      # A new advisory is news, not a fault of this change: it warns here and fails the weekly run.
+      - name: web advisories
+        run: bun audit
+        continue-on-error: true
       - name: lint, types, unit tests, tokens, keymap
         run: bun run check
       - run: bun run build
