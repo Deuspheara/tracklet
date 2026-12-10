@@ -4,6 +4,7 @@ import { z } from "zod";
 import { core } from "@/api/core";
 import { errorMessage } from "@/api/errors";
 import { sessionQuery, useSignOut } from "@/features/session/session";
+import { t } from "@/i18n";
 import { AUTH_BUTTON, AuthCard, Problem } from "./auth-card";
 import { dropInvitation, keptInvitation } from "./email-link";
 
@@ -25,12 +26,14 @@ export function InvitationPage({ onDone }: { onDone: () => void }) {
     },
   });
   return (
-    <AuthCard title="Accept your invitation">
+    <AuthCard title={t("auth.invite.title")}>
       {!token ? (
-        <p className="text-fg-tertiary">Open the link in the invitation mail again.</p>
+        <p className="text-fg-tertiary">{t("auth.invite.open")}</p>
       ) : (
         <>
-          <p className="text-fg-secondary">You are signed in as {session?.account.email}.</p>
+          <p className="text-fg-secondary">
+            {t("auth.invite.signedInAs", { email: session?.account.email ?? "" })}
+          </p>
           <Problem>{accept.error ? errorMessage(accept.error) : undefined}</Problem>
           <button
             type="button"
@@ -38,10 +41,10 @@ export function InvitationPage({ onDone }: { onDone: () => void }) {
             disabled={accept.isPending}
             onClick={() => accept.mutate()}
           >
-            Join the workspace
+            {t("auth.invite.join")}
           </button>
           <button type="button" className="mt-5 font-medium text-fg" onClick={() => signOut()}>
-            Use another address
+            {t("auth.invite.otherAddress")}
           </button>
         </>
       )}
@@ -53,7 +56,7 @@ export function InvitationPage({ onDone }: { onDone: () => void }) {
           onDone();
         }}
       >
-        Not now
+        {t("auth.invite.later")}
       </button>
     </AuthCard>
   );

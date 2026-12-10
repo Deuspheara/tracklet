@@ -12,6 +12,7 @@ import {
   verifyCodeMutation,
 } from "@/api/generated/@tanstack/react-query.gen";
 import { sessionQuery } from "@/features/session/session";
+import { t } from "@/i18n";
 import { AUTH_BUTTON, AUTH_FIELD, AuthCard, Problem } from "./auth-card";
 import { codeSchema, emailSchema } from "./sign-in-schema";
 
@@ -23,11 +24,11 @@ export function SignInPage({ onSignedIn }: { onSignedIn: () => void }) {
     onSignedIn();
   };
   return email === null ? (
-    <AuthCard title="What’s your email address?">
+    <AuthCard title={t("auth.email.title")}>
       <EmailStep onSent={setEmail} onSignedIn={signedIn} />
     </AuthCard>
   ) : (
-    <AuthCard title="Check your email">
+    <AuthCard title={t("auth.code.title")}>
       <CodeStep email={email} onBack={() => setEmail(null)} onSignedIn={signedIn} />
     </AuthCard>
   );
@@ -59,8 +60,8 @@ function EmailStep({
         autoFocus
         type="email"
         autoComplete="email"
-        aria-label="Email address"
-        placeholder="Enter your email address..."
+        aria-label={t("auth.email.label")}
+        placeholder={t("auth.email.placeholder")}
         className={AUTH_FIELD}
         {...form.register("email")}
       />
@@ -68,7 +69,7 @@ function EmailStep({
         {form.formState.errors.email?.message ?? (failed ? errorMessage(failed) : undefined)}
       </Problem>
       <button type="submit" disabled={send.isPending} className={AUTH_BUTTON}>
-        {send.isPending ? "Sending..." : "Continue with email"}
+        {send.isPending ? t("auth.email.sending") : t("auth.email.submit")}
       </button>
       {options.data?.dev_sign_in && (
         <button
@@ -79,7 +80,7 @@ function EmailStep({
             develop.mutate({ body: { email } }, { onSuccess: onSignedIn }),
           )}
         >
-          Sign in without a code (development server)
+          {t("auth.email.dev")}
         </button>
       )}
     </form>
@@ -105,11 +106,11 @@ function CodeStep({
         verify.mutate({ body: { email, code } }, { onSuccess: onSignedIn }),
       )}
     >
-      <p className="mb-3 text-fg-tertiary">If {email} can sign in, we sent it a code.</p>
+      <p className="mb-3 text-fg-tertiary">{t("auth.code.sent", { email })}</p>
       <input
         // biome-ignore lint/a11y/noAutofocus: the only thing on the page
         autoFocus
-        aria-label="Sign-in code"
+        aria-label={t("auth.code.label")}
         autoComplete="one-time-code"
         inputMode="numeric"
         placeholder="123456"
@@ -121,10 +122,10 @@ function CodeStep({
           (verify.error ? errorMessage(verify.error) : undefined)}
       </Problem>
       <button type="submit" disabled={verify.isPending} className={AUTH_BUTTON}>
-        {verify.isPending ? "Checking..." : "Sign in"}
+        {verify.isPending ? t("auth.code.checking") : t("auth.signIn")}
       </button>
       <button type="button" onClick={onBack} className="mt-5 font-medium text-fg">
-        Back to login
+        {t("auth.back")}
       </button>
     </form>
   );

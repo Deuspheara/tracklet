@@ -6,6 +6,7 @@
       "!dist",
       "!src/api/generated",
       "!src/api/records.gen.ts",
+      "!src/i18n/messages.gen.ts",
       "!src/routeTree.gen.ts",
       "!src/styles/tokens.css",
       "!openapi.json",

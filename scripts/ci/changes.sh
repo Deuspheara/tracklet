@@ -39,6 +39,8 @@ while IFS= read -r f; do
     deny.toml) deps=true ;;
     apps/web/openapi.json) server=true web=true web_app=true ;;
     apps/web/*) web=true web_app=true ;;
+    # Translations, written into each app by a generator.
+    i18n/*) web=true web_app=true ;;
     apps/mobile/*) mobile=true ;;
     crates/ui/* | crates/desktop/* | crates/store_web/*) desktop=true ;;
     crates/store_sqlite/*) server=true desktop=true ;;
