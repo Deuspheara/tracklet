@@ -2,6 +2,7 @@
 # Builds target/bundle/Tracklet.app (release binary, Info.plist, icon, signature), and beside it
 # tracklet.dSYM, the debug information of that binary, which never goes in the app (ADR 0034).
 # `--install` also copies it to ~/Applications. Never launches or registers the app.
+# `--compile` stops after the Rust build: the only part that runs the dependencies' code.
 # See docs/adr/0018-macos-bundle.md and docs/mac-release.md.
 #
 # Without settings the app is ad-hoc signed, for this Mac, and never updates itself.
@@ -10,6 +11,8 @@
 #   TRACKLET_SPARKLE=1       put the updater in an ad-hoc build too, to try updates
 #   TRACKLET_BUILD_NUMBER    what updates are compared by (default: the time of the commit)
 #   TRACKLET_FEED_URL        another update feed, to try updates
+#   TRACKLET_PREBUILT=1      do not compile: bundle the binary and dSYM already in
+#                            target/desktop-release (the release workflow's signing job)
 #   TRACKLET_SENTRY_DSN, TRACKLET_SENTRY_RELEASE, TRACKLET_SENTRY_ENVIRONMENT
 #                            crash reports, built in (docs/sentry.md; the release workflow's)
 set -euo pipefail
@@ -23,7 +26,13 @@ sparkle=${TRACKLET_SPARKLE:-}
 [ -z "$identity" ] || sparkle=1
 [ -z "$sparkle" ] || scripts/fetch_sparkle.sh
 
-cargo build --profile desktop-release -p desktop
+if [ -n "${TRACKLET_PREBUILT:-}" ]; then
+  [ -x "$target/desktop-release/tracklet" ] && [ -d "$target/desktop-release/tracklet.dSYM" ] ||
+    { echo "TRACKLET_PREBUILT: no binary and dSYM in $target/desktop-release"; exit 1; }
+else
+  cargo build --profile desktop-release -p desktop
+fi
+[ "${1:-}" != "--compile" ] || exit 0
 version=$(sed -n '/^\[workspace\.package\]/,/^\[workspace\.dependencies\]/s/^version *= *"\(.*\)"/\1/p' Cargo.toml)
 [ -n "$version" ] || { echo "no workspace version in Cargo.toml"; exit 1; }
 build=${TRACKLET_BUILD_NUMBER:-$(git log -1 --format=%ct)}
