@@ -770,7 +770,7 @@ checksum = "3a8241f3ebb85c056b509d4327ad0358fbbba6ffb340bf388f26350aeda225b1"
 
 [[package]]
 name = "bench"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "anyhow",
  "clap",
@@ -1000,7 +1000,7 @@ checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 
 [[package]]
 name = "bus"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "async-nats",
  "async-trait",
@@ -1382,7 +1382,7 @@ dependencies = [
 
 [[package]]
 name = "connectors"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1968,7 +1968,7 @@ dependencies = [
 
 [[package]]
 name = "desktop"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -2525,7 +2525,7 @@ dependencies = [
 
 [[package]]
 name = "ffi"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "model",
  "protocol",
@@ -5232,7 +5232,7 @@ dependencies = [
 
 [[package]]
 name = "mcp"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "anyhow",
  "axum",
@@ -5503,7 +5503,7 @@ dependencies = [
 
 [[package]]
 name = "model"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "fractional_index",
  "loro",
@@ -7180,7 +7180,7 @@ dependencies = [
 
 [[package]]
 name = "protocol"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "criterion",
  "insta",
@@ -7944,7 +7944,7 @@ dependencies = [
 
 [[package]]
 name = "rules"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "serde",
  "serde_json",
@@ -8264,7 +8264,7 @@ dependencies = [
 
 [[package]]
 name = "seed"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "anyhow",
  "bus",
@@ -8572,7 +8572,7 @@ dependencies = [
 
 [[package]]
 name = "server"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -8622,7 +8622,7 @@ dependencies = [
 
 [[package]]
 name = "server_bundle"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "anyhow",
  "model",
@@ -8729,7 +8729,7 @@ dependencies = [
 
 [[package]]
 name = "sim"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "async-trait",
  "bus",
@@ -9149,7 +9149,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 
 [[package]]
 name = "store_sqlite"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "criterion",
  "crossbeam-channel",
@@ -9165,7 +9165,7 @@ dependencies = [
 
 [[package]]
 name = "store_web"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "futures",
  "js-sys",
@@ -9327,7 +9327,7 @@ dependencies = [
 
 [[package]]
 name = "sync_client"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "criterion",
  "futures",
@@ -9352,7 +9352,7 @@ dependencies = [
 
 [[package]]
 name = "sync_server"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "async-trait",
  "bus",
@@ -9471,7 +9471,7 @@ dependencies = [
 
 [[package]]
 name = "telemetry"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "opentelemetry",
  "opentelemetry-otlp",
@@ -10195,7 +10195,7 @@ dependencies = [
 
 [[package]]
 name = "tools"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "async-trait",
  "serde",
@@ -10495,7 +10495,7 @@ dependencies = [
 
 [[package]]
 name = "ui"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "gpui-base",
  "gpui-pre",
@@ -12097,7 +12097,7 @@ dependencies = [
 
 [[package]]
 name = "worker"
-version = "0.2.0-beta.4"
+version = "0.2.0-beta.5"
 dependencies = [
  "anyhow",
  "axum",
