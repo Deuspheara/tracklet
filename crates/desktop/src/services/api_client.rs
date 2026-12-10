@@ -57,6 +57,8 @@ impl ApiClient {
                 let mut req = reqwest::Client::new()
                     .request(method, url)
                     .bearer_auth(token)
+                    // Mails this causes (invitations) are written in the app's language.
+                    .header(reqwest::header::ACCEPT_LANGUAGE, crate::i18n::code())
                     .timeout(std::time::Duration::from_secs(15));
                 if let Some(b) = body {
                     req = req.json(&b);

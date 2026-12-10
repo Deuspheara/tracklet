@@ -112,10 +112,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `motion/tween.rs` (282) - Value tween element: eases a number toward a changing target and hands it to a builder.
 
 ## crates/desktop/src
-- `boot.rs` (183) - Process start-up helpers: tracing/OTLP export, the main window, the app menu and the wiring of
+- `boot.rs` (184) - Process start-up helpers: tracing/OTLP export, the main window, the app menu and the wiring of
 - `cli.rs` (231) - Command line of the `tracklet` binary: what a list of arguments asks for, decided before
 - `keymap.rs` (192) - Key bindings live in a JSON file the user can override:
-- `main.rs` (129) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
+- `main.rs` (130) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
 - `tests.rs` (407) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
 - `app/mod.rs` (221) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
@@ -263,15 +263,17 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
+- `i18n/messages_gen.rs` (64) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
-- `platform/native.rs` (82) - The desktop side of `platform`: the real file system, tokio and SQLite.
-- `platform/web.rs` (522) - The browser side of `platform`: files in `localStorage`, requests on the page's event loop,
+- `platform/native.rs` (102) - The desktop side of `platform`: the real file system, tokio and SQLite.
+- `platform/web.rs` (530) - The browser side of `platform`: files in `localStorage`, requests on the page's event loop,
 - `root/external.rs` (287) - Links and notification clicks at the window root: kept while signing in or connecting, then
-- `root/mod.rs` (383) - Root view: owns the sign-in/connecting/ready stage machine and the auth network calls.
+- `root/mod.rs` (385) - Root view: owns the sign-in/connecting/ready stage machine and the auth network calls.
 - `root/offline.rs` (58) - Starting without the server: what the server answers at startup, and the saved session's local
 - `root/onboarding.rs` (79) - Workspace onboarding of a signed-in account: accepting an invitation, creating another
-- `root/session.rs` (371) - The saved session's profile, local data paths, the connect flow and the cold-start UI snapshot.
-- `root/sign_out.rs` (253) - Ending the session: connections closed, the server told, the saved session forgotten and the
+- `root/session.rs` (375) - The saved session's profile, local data paths, the connect flow and the cold-start UI snapshot.
+- `root/sign_out.rs` (249) - Ending the session: connections closed, the server told, the saved session forgotten and the
 - `root/stage.rs` (136) - The root stage machine and its render: cached-snapshot first paint, connecting, login, ready.
 - `root/tests.rs` (350) - The window root against a stand-in HTTP server: request and verify a code, an emailed link
 - `screens/debug_panel.rs` (77) - Debug overlay: frame time, pool counts and sync state (toggled with the debug action).
@@ -295,21 +297,21 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/agent/parts/steps.rs` (266) - The agent's reasoning and the steps it took: one quiet line each, which opens on what is
 - `screens/agent/parts/turn.rs` (165) - One message of the person's and everything the agent did and said in answer: the bubble, the
 - `screens/archive/mod.rs` (299) - A team's archive: recently deleted issues (restorable for 30 days), archived issues,
-- `screens/auth/actions.rs` (462) - Auth form behaviour: construction, answers from `root`, navigation, submit, keys. The email
-- `screens/auth/capture_steps.rs` (157) - Capture-only entry points for the auth routes (no shell, no fixture workspace).
-- `screens/auth/code.rs` (90) - Auth/onboarding screen bodies: code.
-- `screens/auth/email.rs` (82) - Auth/onboarding screen bodies: email.
-- `screens/auth/landing.rs` (77) - Auth/onboarding screen bodies: landing.
-- `screens/auth/link.rs` (93) - Auth/onboarding screen bodies: the confirmation of an emailed sign-in link. It names the
-- `screens/auth/mod.rs` (133) - Sign-in and first-run onboarding screens (landing, email, code, link, join, welcome, workspace, team, invite, tutorial).
+- `screens/auth/actions.rs` (463) - Auth form behaviour: construction, answers from `root`, navigation, submit, keys. The email
+- `screens/auth/capture_steps.rs` (160) - Capture-only entry points for the auth routes (no shell, no fixture workspace).
+- `screens/auth/code.rs` (91) - Auth/onboarding screen bodies: code.
+- `screens/auth/email.rs` (83) - Auth/onboarding screen bodies: email.
+- `screens/auth/landing.rs` (78) - Auth/onboarding screen bodies: landing.
+- `screens/auth/link.rs` (94) - Auth/onboarding screen bodies: the confirmation of an emailed sign-in link. It names the
+- `screens/auth/mod.rs` (134) - Sign-in and first-run onboarding screens (landing, email, code, link, join, welcome, workspace, team, invite, tutorial).
 - `screens/auth/onboarding_invite.rs` (52) - Auth/onboarding screen bodies: onboarding invite.
 - `screens/auth/onboarding_join.rs` (74) - Auth/onboarding screen bodies: join a workspace with an invitation, for a signed-in account
 - `screens/auth/onboarding_team.rs` (66) - Auth/onboarding screen bodies: onboarding team.
 - `screens/auth/onboarding_workspace.rs` (67) - Auth/onboarding screen bodies: onboarding workspace.
-- `screens/auth/sign_in.rs` (215) - Email sign-in behaviour: the code screen (submit, resend countdown), emailed links (offer,
+- `screens/auth/sign_in.rs` (209) - Email sign-in behaviour: the code screen (submit, resend countdown), emailed links (offer,
 - `screens/auth/state.rs` (342) - Auth/onboarding step machine, events and form state.
 - `screens/auth/tutorial.rs` (211) - Auth/onboarding screen bodies: tutorial.
-- `screens/auth/widgets.rs` (420) - Shared building blocks of the auth screens: buttons, links, fields, headings, corners.
+- `screens/auth/widgets.rs` (424) - Shared building blocks of the auth screens: buttons, links, fields, headings, corners.
 - `screens/board/actions.rs` (168) - Board keyboard: moving the cursor between cards and columns (keeping it on screen) and moving
 - `screens/board/card.rs` (393) - One board card: pool lookup (`board_card_data`), its look (`card_body`, shared with the drag
 - `screens/board/column.rs` (312) - One board column: header (glyph, title, live count, `...` menu, add button), drop zone with the
@@ -615,7 +617,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/api_admin.rs` (200) - Account administration endpoints (`crates/server/src/admin.rs`): pending invitations and API /
 - `services/api_ai.rs` (426) - The agent endpoints (`crates/server/src/ai/api.rs`): what waits for a person, what agents
 - `services/api_chats.rs` (290) - Chats with the agent (`crates/server/src/ai/chats.rs`): the person's past chats, one chat with
-- `services/api_client.rs` (255) - Small HTTP client for the server's account-level endpoints that are not part of sync:
+- `services/api_client.rs` (257) - Small HTTP client for the server's account-level endpoints that are not part of sync:
 - `services/api_connected_apps.rs` (122) - The apps a person connected by OAuth (`crates/server/src/oauth/grants.rs`): the list of this
 - `services/api_connectors.rs` (300) - The connector registry's endpoints (`crates/server/src/integrations`, ADR 0030): every
 - `services/api_github.rs` (228) - The GitHub integration endpoints (`crates/server/src/github/admin.rs`): the connection and its

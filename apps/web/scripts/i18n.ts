@@ -1,16 +1,19 @@
 /**
- * Writes `src/i18n/messages.gen.ts` from the translations in `i18n/` at the repository's root.
- * Fails when a language lacks a key or has other placeholders than English; `--check` also fails
- * when the file is out of date.
+ * Writes the files the apps read from the translations in `i18n/` at the repository's root:
+ * `src/i18n/messages.gen.ts` for the web app and `crates/desktop/src/i18n/messages_gen.rs` for the
+ * Mac app. Files named `mac-*.json` hold words only the Mac app says. Fails when a language lacks a
+ * key or has other placeholders than English; `--check` also fails when a file is out of date.
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { rustMessages } from "./i18n_rust";
 
 type Message = string | Record<string, string>;
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
 const root = path("../../../i18n/");
 const output = path("../src/i18n/messages.gen.ts");
+const rustOutput = path("../../../crates/desktop/src/i18n/messages_gen.rs");
 
 const languages = readdirSync(root, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
@@ -38,9 +41,19 @@ const placeholders = (message: Message) => {
 };
 
 const english = read("en");
+const keysOf = (wanted: (name: string) => boolean) =>
+  new Set<string>(
+    readdirSync(`${root}en`)
+      .filter((name) => name.endsWith(".json") && wanted(name))
+      .flatMap((name) => Object.keys(JSON.parse(readFileSync(`${root}en/${name}`, "utf8")))),
+  );
+const macOnly = keysOf((name) => name.startsWith("mac-"));
+// The shared files the Mac app reads too. The others stay out, so web work leaves its file alone.
+const macReads = keysOf((name) => name.startsWith("mac-") || name === "auth.json");
+const tables = languages.map((language) => (language === "en" ? english : read(language)));
 const problems: string[] = [];
-const blocks = languages.map((language) => {
-  const messages = language === "en" ? english : read(language);
+const blocks = languages.map((language, at) => {
+  const messages = tables[at]!;
   for (const key of messages.keys())
     if (!english.has(key)) problems.push(`${language}: ${key} is not in English`);
   const lines = [...english].map(([key, reference]) => {
@@ -56,7 +69,8 @@ const blocks = languages.map((language) => {
       problems.push(`${language}: ${key} has no "other" form`);
     return `    ${JSON.stringify(key)}: ${JSON.stringify(message)},`;
   });
-  return `  ${JSON.stringify(language)}: {\n${lines.join("\n")}\n  },`;
+  const web = lines.filter((_, line) => !macOnly.has([...english.keys()][line]!));
+  return `  ${JSON.stringify(language)}: {\n${web.join("\n")}\n  },`;
 });
 if (problems.length) {
   console.error(problems.join("\n"));
@@ -69,11 +83,22 @@ ${blocks.join("\n")}
 } as const;
 `;
 
+const outputs: [string, string][] = [
+  [output, generated],
+  [
+    rustOutput,
+    rustMessages(
+      languages,
+      tables.map((table) => new Map([...table].filter(([key]) => macReads.has(key)))),
+    ),
+  ],
+];
 if (process.argv.includes("--check")) {
-  if (readFileSync(output, "utf8") !== generated) {
-    console.error("messages.gen.ts is out of date: run `bun run i18n`");
+  const stale = outputs.filter(([file, text]) => readFileSync(file, "utf8") !== text);
+  if (stale.length) {
+    console.error(`${stale.map(([file]) => file).join(", ")} out of date: run \`bun run i18n\``);
     process.exit(1);
   }
 } else {
-  writeFileSync(output, generated);
+  for (const [file, text] of outputs) writeFileSync(file, text);
 }
