@@ -16,6 +16,7 @@ import {
   type ReadyEvent,
 } from "@/api/generated";
 import { hear } from "@/features/presence/store";
+import { sessionQuery } from "@/features/session/session";
 import { type Change, changeOf, type Held, merge, plan, type ReadId } from "./invalidation";
 
 /** Changes arriving this close together are handled as one. */
@@ -231,6 +232,11 @@ export function useLiveUpdates(ws: string): boolean {
     source.onerror = () => {
       watching(ws, false);
       setOnline(false);
+      // Refused rather than dropped, so the browser will not try again. Ask who is signed in:
+      // if the session ended, the answer clears the screen.
+      if (source.readyState === EventSource.CLOSED) {
+        void client.fetchQuery({ ...sessionQuery(), staleTime: 0 }).catch(() => {});
+      }
     };
 
     return () => {

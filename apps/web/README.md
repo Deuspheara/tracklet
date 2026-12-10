@@ -129,9 +129,16 @@ addresses, tokens, secrets, URL queries and quoted text. Stack frames keep file,
 keep their names and major versions. No breadcrumbs, user, cookies, headers, request data,
 sessions, tracing or replay.
 
-The release is `tracklet-web@<workspace version>+<commit time>`. Source maps are made and
-uploaded only when the build has `SENTRY_AUTH_TOKEN` (`deploy/README.md`, "Error reports of the
+The release is `tracklet-web@<workspace version>+<commit time>`. A build with
+`TRACKLET_SOURCE_MAPS=1` makes source maps and needs no token; `bun run upload:sourcemaps`, with
+`SENTRY_AUTH_TOKEN`, then uploads and deletes them (`deploy/README.md`, "Error reports of the
 browser app"); none is served.
+
+## Signing out
+
+Sign-out, account deletion and a session found ended clear the query cache, the undo history and
+the `tracklet.` keys of `localStorage` except the device's look (`features/session/forget.ts`);
+other tabs of the browser are told. A new stored key is cleared unless it is listed there.
 
 ## Deploying
 

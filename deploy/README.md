@@ -576,9 +576,10 @@ upload source maps, kept outside the checkout:
 deploy/ship_app.sh me@host -p 189
 ```
 
-`ship_app.sh` reads that file when it exists. The build then makes hidden source maps, uploads them
-to the `tracklet-web` project (`SENTRY_PROJECT` names another) and deletes them; it refuses to run
-from a checkout with changes, and the script refuses to ship if a map is left.
+`ship_app.sh` reads that file when it exists. The build then makes hidden source maps; it refuses
+to run from a checkout with changes. A separate step uploads them to the `tracklet-web` project
+(`SENTRY_PROJECT` names another) and deletes them, and only that step sees the token: not the
+install or the build. The script refuses to ship if a map is left.
 
 ### The older WebAssembly build
 
