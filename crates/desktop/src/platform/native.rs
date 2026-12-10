@@ -100,3 +100,17 @@ pub fn preferred_languages() -> Vec<String> {
         .into_iter()
         .collect()
 }
+
+/// How far ahead of UTC (ms) the user's clock is at the instant `at` (ms).
+#[cfg(target_os = "macos")]
+pub fn utc_offset_ms(at: i64) -> i64 {
+    use objc2_foundation::{NSDate, NSTimeZone};
+    let date = NSDate::dateWithTimeIntervalSince1970(at as f64 / 1000.);
+    NSTimeZone::localTimeZone().secondsFromGMTForDate(&date) as i64 * 1000
+}
+
+/// Only the Mac app reads the time zone; other native builds count in UTC.
+#[cfg(not(target_os = "macos"))]
+pub fn utc_offset_ms(_at: i64) -> i64 {
+    0
+}

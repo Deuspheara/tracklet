@@ -256,6 +256,13 @@ impl Tracklet {
                 "Disconnect",
                 false,
             ),
+            Confirm::DeleteAccount => (
+                "Delete account",
+                "Your account, name and email are removed, and you are signed out everywhere. Issues, comments and documents others read stay, under a deleted-account name. A workspace where you are the only member is deleted with you; one where you are the only owner needs a new owner first.\n\nThis cannot be undone. You finish in your browser, with a code we email you."
+                    .to_string(),
+                "Continue in browser",
+                false,
+            ),
             Confirm::RevokeToken { name, agent, .. } => (
                 "Revoke token",
                 format!(

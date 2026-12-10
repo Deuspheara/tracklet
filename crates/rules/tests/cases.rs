@@ -98,9 +98,18 @@ fn recurrence() {
 }
 
 #[derive(Deserialize)]
+struct Weekend {
+    when: String,
+    now: i64,
+    utc_offset_ms: i64,
+    until: i64,
+}
+
+#[derive(Deserialize)]
 struct Snoozes {
     now: i64,
     inbox: Vec<(String, i64)>,
+    weekend: Vec<Weekend>,
     triage_days: Vec<(i64, String)>,
 }
 
@@ -108,10 +117,14 @@ struct Snoozes {
 fn snoozes() {
     let table: Snoozes =
         serde_json::from_str(include_str!("../cases/snooze_choices.json")).expect("the table");
-    let inbox: Vec<(String, i64)> = inbox_snooze_choices(table.now)
+    let inbox: Vec<(String, i64)> = inbox_snooze_choices(table.now, |_| 0)
         .map(|(label, at)| (label.to_string(), at))
         .into();
     assert_eq!(inbox, table.inbox);
+    for c in table.weekend {
+        let [_, _, (_, until), _] = inbox_snooze_choices(c.now, |_| c.utc_offset_ms);
+        assert_eq!(until, c.until, "{}", c.when);
+    }
     let triage: Vec<(i64, String)> = TRIAGE_SNOOZE_DAYS
         .map(|(days, label)| (days, label.to_string()))
         .into();

@@ -528,3 +528,10 @@ pub fn preferred_languages() -> Vec<String> {
         .map(|all| all.iter().filter_map(|l| l.as_string()).collect())
         .unwrap_or_default()
 }
+
+/// How far ahead of UTC (ms) the user's clock is at the instant `at` (ms).
+pub fn utc_offset_ms(at: i64) -> i64 {
+    let date = js_sys::Date::new(&wasm_bindgen::JsValue::from_f64(at as f64));
+    // Minutes behind UTC, so the sign turns over.
+    (-date.get_timezone_offset() * 60_000.) as i64
+}

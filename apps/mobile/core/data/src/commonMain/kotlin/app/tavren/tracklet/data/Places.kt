@@ -47,7 +47,7 @@ class Places(private val stores: LocalStores) {
         return Place(account, workspace, store).also { place -> held.update { it + place } }
     }
 
-    /** Nobody is here any more. What is kept stays for the next sign-in. */
+    /** Nobody is here any more. What is kept stays until it is erased. */
     fun leave() {
         current.value = null
         held.value = emptyList()

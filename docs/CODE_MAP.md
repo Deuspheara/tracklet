@@ -239,7 +239,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/capture/mod.rs` (36) - `--capture <out.png> --route <r> [--fixture <name>] --theme dark|light --size WxH
 - `harness/capture/popover_states.rs` (167) - `--route popover --state <name>`: every popover / menu open state, for the popover capture sweep.
 - `harness/capture/qa_states.rs` (61) - Capture states used by the layout QA sweep and the layout probes: toasts with Undo, a crowded
-- `harness/capture/routes.rs` (327) - Maps `--route` / `--state` onto `Tracklet` calls once the offscreen window exists.
+- `harness/capture/routes.rs` (331) - Maps `--route` / `--state` onto `Tracklet` calls once the offscreen window exists.
 - `harness/capture/save.rs` (89) - Saving and validating captures: window-id screen capture fallback, rescale, blank detection.
 - `harness/capture/states.rs` (357) - Per-route capture states: inbox (`selected`, `read-all`, ...), my-issues tabs, filter/menu
 - `harness/capture/templates.rs` (103) - `--route templates [--state new|edit|create|pick|palette]`: the templates settings page, the
@@ -266,8 +266,8 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `i18n/messages_gen.rs` (64) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
-- `platform/native.rs` (102) - The desktop side of `platform`: the real file system, tokio and SQLite.
-- `platform/web.rs` (530) - The browser side of `platform`: files in `localStorage`, requests on the page's event loop,
+- `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
+- `platform/web.rs` (537) - The browser side of `platform`: files in `localStorage`, requests on the page's event loop,
 - `root/external.rs` (287) - Links and notification clicks at the window root: kept while signing in or connecting, then
 - `root/mod.rs` (385) - Root view: owns the sign-in/connecting/ready stage machine and the auth network calls.
 - `root/offline.rs` (58) - Starting without the server: what the server answers at startup, and the saved session's local
@@ -352,7 +352,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/documents/page.rs` (244) - One document: its title, where it belongs, and its text (or the kept version being looked
 - `screens/documents/panel.rs` (275) - The side panel of a document: comment threads on its passages, and the kept versions.
 - `screens/empty_states/block.rs` (151) - The shared empty-state block (illustration, title, body, actions) and its buttons.
-- `screens/empty_states/capture_routes.rs` (112) - Capture-only routes for the empty / offline / search / help states (`just capture --route ...`).
+- `screens/empty_states/capture_routes.rs` (113) - Capture-only routes for the empty / offline / search / help states (`just capture --route ...`).
 - `screens/empty_states/connection.rs` (241) - Connection model (`ConnState`), the sidebar-footer pill and the offline banner.
 - `screens/empty_states/copy.rs` (93) - Copy and actions of the empty list states (team, saved view, project) per tab and filter.
 - `screens/empty_states/illustrations.rs` (43) - Own 64 px line illustrations used by empty states.
@@ -375,7 +375,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/gallery/mod.rs` (166) - Component gallery view (`View::Gallery`): typography, colours and widget samples for design review.
 - `screens/help/mod.rs` (46) - Help side sheet: `?` opens the shortcuts page, the sidebar button the help page.
 - `screens/help/rows_from_keymap.rs` (267) - Shortcut rows generated from the real keymap (`keymap.default.json` plus the user override), so they cannot drift.
-- `screens/help/sheet.rs` (360) - Help sheet rendering: keycaps, chord rows, help links and the overlay itself.
+- `screens/help/sheet.rs` (387) - Help sheet rendering: keycaps, chord rows, help links and the overlay itself.
 - `screens/help/state.rs` (61) - Help sheet state: current page, query input and the `Shortcut` row type.
 - `screens/help/tests.rs` (46) - Unit tests for the shortcut generation.
 - `screens/import/mapping.rs` (439) - The mapping stage: which column feeds which property, the target team, the label option and
@@ -483,29 +483,29 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/root_view/page_motion.rs` (244) - Page transitions: how the main pane arrives when what it shows changes (destination, back /
 - `screens/search/filter_menu.rs` (115) - The "Filter" button of the search page: a menu that adds a query operator (`assignee:me`,
 - `screens/search/input.rs` (130) - Search header: input box, tabs, filter bar and keyboard handling (open, submit, escape).
-- `screens/search/mod.rs` (88) - Global search page: instant local full-text search over issues and projects.
+- `screens/search/mod.rs` (88) - Global search page: instant local full-text search over issues, projects and documents.
 - `screens/search/query_parser.rs` (114) - Search query parsing: `assignee:` / `status:` / `label:` / `priority:` operators and ID jumps.
 - `screens/search/recent.rs` (135) - Recent searches: in-memory list, on-disk persistence and the recent block.
-- `screens/search/results.rs` (324) - Search results: hit lookup, result rows, highlighting and selection.
-- `screens/search/state.rs` (92) - Search screen state: tabs, hits (with the words of matching comments) and the `SearchUi` input
+- `screens/search/results.rs` (413) - Search results: hit lookup, result rows, highlighting and selection.
+- `screens/search/state.rs` (93) - Search screen state: tabs, hits (with the words of matching comments) and the `SearchUi` input
 - `screens/search/tests.rs` (21) - Unit tests for the search query parser.
-- `screens/settings/actions.rs` (308) - Settings mutations shared by all pages: navigation, seeding, prefs, submit/confirm, workspace/profile saves.
+- `screens/settings/actions.rs` (327) - Settings mutations shared by all pages: navigation, seeding, prefs, submit/confirm, workspace/profile saves.
 - `screens/settings/agent_rename.rs` (126) - Renaming an agent from the API tokens page (TRK-201): its comments, history, the member list
 - `screens/settings/agents.rs` (89) - The "Coding agents" part of Preferences: which tools, their standing instructions and each
 - `screens/settings/avatar.rs` (137) - The avatar picker of the profile page: character, face and colour (TRK-270).
-- `screens/settings/capture.rs` (255) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
+- `screens/settings/capture.rs` (256) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
 - `screens/settings/connected_apps.rs` (260) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
-- `screens/settings/dialogs.rs` (290) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
+- `screens/settings/dialogs.rs` (297) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
 - `screens/settings/email.rs` (117) - The email part of the Notifications page: on or off, as they come or gathered, and which
 - `screens/settings/mod.rs` (125) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks) and the dialogs they share.
 - `screens/settings/nav.rs` (146) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
 - `screens/settings/notifications.rs` (149) - Notifications settings page: the desktop channel, email, and which kinds raise an alert.
 - `screens/settings/preferences.rs` (187) - Preferences settings page (appearance, behaviour toggles).
 - `screens/settings/prefs.rs` (187) - Local per-user preferences persisted to a JSON file (theme, notification toggles, sidebar).
-- `screens/settings/profile.rs` (107) - Profile settings page (name, avatar colour).
+- `screens/settings/profile.rs` (124) - Profile settings page (name, avatar, account deletion).
 - `screens/settings/remote.rs` (195) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
 - `screens/settings/slack.rs` (137) - The Slack part of the Notifications page (ADR 0032): link your own Slack account in the
-- `screens/settings/state.rs` (354) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
+- `screens/settings/state.rs` (356) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
 - `screens/settings/templates.rs` (210) - Issue templates page: the workspace's templates and each team's, to write, use, duplicate
 - `screens/settings/tokens.rs` (473) - API tokens settings page with the create-token and secret dialogs. An agent token's row names
 - `screens/settings/widgets.rs` (155) - Shared form helpers for settings pages.
@@ -526,7 +526,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/connections/mod.rs` (246) - The connections pages (ADR 0030): every connector the server knows, and one connector's
 - `screens/settings/connections/state.rs` (42) - State of the connections pages: the list of connectors, which one is open, and what the
 - `screens/settings/connections/teams.rs` (139) - Which of the open connector's resources each team takes: all of them (the default), or the
-- `screens/settings/github/actions.rs` (271) - What the GitHub page does: load, connect, a new secret, disconnect and the team rules, and
+- `screens/settings/github/actions.rs` (266) - What the GitHub page does: load, connect, a new secret, disconnect and the team rules, and
 - `screens/settings/github/app.rs` (307) - The GitHub App on the GitHub page: connect an account, how each connection is doing, the
 - `screens/settings/github/capture.rs` (138) - Capture-only server answers and open states of the GitHub page
 - `screens/settings/github/dialog.rs` (91) - The dialog that shows a new webhook's address and secret, once.
@@ -686,7 +686,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests/markdown_tests.rs` (56) - Markdown on real screens: a description stored as plain markdown offers to be formatted, and a
 - `tests/menu_a11y_tests.rs` (268) - Menus and lists on real screens as assistive technology sees them: every popover is read as a
 - `tests/menu_key_tests.rs` (435) - Keyboard flows of every action menu (`ui::nav_menu`): open it as the UI does, drive it with
-- `tests/nav_click_tests.rs` (327) - Moving between pages with real clicks and keys: nav bar, breadcrumbs and the project switcher,
+- `tests/nav_click_tests.rs` (404) - Moving between pages with real clicks and keys: nav bar, breadcrumbs and the project switcher,
 - `tests/nav_tests.rs` (216) - Navigation and shell-state flows on `TestAppContext`: back/forward keys, route memory, restore
 - `tests/new_issue_link_tests.rs` (59) - Pre-filled new issue links, from the link to the composer and back.
 - `tests/open_tests.rs` (390) - Outside requests on `TestAppContext`: `tracklet://` URLs, invitation confirmation, system
@@ -757,7 +757,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · Places.kt` (74) - The signed-in person in one workspace, and what the phone keeps of it.
 - `core:data · commonMain · PushDevice.kt` (45) - What the phone says of itself and push.
 - `core:data · commonMain · PushRepository.kt` (133) - Push notifications: asking for them, registering the phone, and choosing which.
-- `core:data · commonMain · SessionRepository.kt` (319) - A kept session is being taken up again.
+- `core:data · commonMain · SessionRepository.kt` (330) - A kept session is being taken up again.
 - `core:data · commonMain · SessionStore.kt` (48) - A session that outlives the process, and who it was for, so that the app opens on what it keeps
 - `core:data · commonMain · SettingsRepository.kt` (82) - What the server keeps of a person's choices, and where they are signed in.
 - `core:data · commonMain · Shares.kt` (37) - What other apps shared, held until the new issue sheet takes it: sharing often starts the app.
@@ -856,7 +856,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Triage.kt` (50) - An issue waiting in a team's triage queue.
 - `core:model · commonMain · Vault.kt` (12) - Where the platform keeps small secrets for the app: the iOS Keychain, or preferences encrypted
 - `core:network · androidMain · Platform.android.kt` (10)
-- `core:network · commonMain · KtorTrackletApi.kt` (1253) - Marks requests as the app's own; the server refuses writes without it.
+- `core:network · commonMain · KtorTrackletApi.kt` (1267) - Marks requests as the app's own; the server refuses writes without it.
 - `core:network · commonMain · NetworkModule.kt` (7)
 - `core:network · commonMain · Platform.kt` (10) - This phone's system as the server names it.
 - `core:network · commonMain · TrackletApi.kt` (465) - The server's web API as the app uses it. Failures are `TrackletException`.
