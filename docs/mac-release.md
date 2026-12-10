@@ -23,6 +23,10 @@ Installed copies ask once a day, and when someone chooses **Check for Updates…
 menu. A release cannot be taken back from copies that installed it: to undo one, release the
 older code as a new commit.
 
+The release workflow splits this in two machines: `mac_release.sh compile` where no key is, then
+`TRACKLET_PREBUILT=1 mac_release.sh build` where the keys are ([releases](releases.md)). By hand,
+`build` alone does both on this Mac.
+
 `build --unnotarized` makes the same files without Apple's notary, from uncommitted code if
 need be, to try a build. `publish` refuses them.
 
