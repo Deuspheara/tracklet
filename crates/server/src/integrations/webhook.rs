@@ -105,9 +105,9 @@ async fn receive(
     if declared.is_some_and(|l| l > max) {
         return Err(large());
     }
-    let _slot = st
+    let mut slot = st
         .webhooks
-        .slot()
+        .slot((!shared).then_some(address.as_str()))
         .ok_or_else(|| refuse(StatusCode::SERVICE_UNAVAILABLE, "busy, deliver again"))?;
     let bytes = tokio::time::timeout(READ_TIMEOUT, axum::body::to_bytes(body, max))
         .await
@@ -129,6 +129,7 @@ async fn receive(
         }
         Err(e) => return Err(ApiError::bad(e.to_string())),
     };
+    slot.proven();
     let ignored = |why: &str| Ok((StatusCode::ACCEPTED, Json(json!({ "ignored": why }))));
     let gone = || {
         Ok((
