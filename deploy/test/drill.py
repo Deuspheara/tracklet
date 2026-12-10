@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rehearse a whole deployment on this machine and throw it away.
 
-    python3 -I deploy/test/drill.py [--keep] [--monitoring]
+    python3 -I deploy/test/drill.py [--keep] [--monitoring] [--offsite]
 
 Starts deploy/compose.yml under its own project name, on localhost-only ports, with Caddy's
 private certificate and a mail catcher that requires STARTTLS and a password. Checks HTTPS and
@@ -10,6 +10,8 @@ store, restores, checks the data, exercises retention and `upgrade`, then remove
 container, volume, network and image it made. Needs Docker and openssl; standard library only.
 With --monitoring, MONITORING=1 as well: every target, dashboard and rule is checked
 (../../monitoring/check.py), what the monitoring may reach, and that an alert is mailed.
+With --offsite, the encrypted copy of the backups too, in a stand-in bucket on this machine: a
+failing upload shows, and the restore starts from the copy alone, the local backups gone.
 """
 import base64
 import hashlib
@@ -37,6 +39,8 @@ ALERTS = "alerts@drill.test"
 PORTS = {"GRAFANA_PORT": 28300, "PROMETHEUS_PORT": 28090, "JAEGER_PORT": 28686,
          "DOZZLE_PORT": 28301}
 MONITORING = "--monitoring" in sys.argv
+OFFSITE = "--offsite" in sys.argv
+BUCKET = "drill-offsite"
 
 
 def say(text):
@@ -52,6 +56,7 @@ def check(condition, what):
 class Drill:
     def __init__(self, work):
         self.work = work
+        self.identity = None
         self.env_file = os.path.join(work, "env")
         self.env = dict(
             os.environ,
@@ -61,6 +66,7 @@ class Drill:
                 os.path.join(DEPLOY, "test", name)
                 for name in ["compose.drill.yml"]
                 + (["compose.drill.monitoring.yml"] if MONITORING else [])
+                + (["compose.drill.offsite.yml"] if OFFSITE else [])
             ),
         )
         self.tls = None
@@ -139,12 +145,91 @@ class Drill:
                 "MONITORING_SUBNET": "172.30.98.0/24",
                 "MONITORING_GATEWAY": "172.30.98.1",
             })
+        if OFFSITE:
+            values.update({
+                "OFFSITE_S3_ENDPOINT": "http://offsite-store:9000",
+                "OFFSITE_S3_BUCKET": BUCKET,
+                "OFFSITE_S3_REGION": "fr-par",
+                "OFFSITE_S3_ACCESS_KEY": "drilloffsite",
+                "OFFSITE_S3_SECRET_KEY": hashlib.sha256(os.urandom(32)).hexdigest()[:32],
+                "OFFSITE_AGE_RECIPIENT": self.age_key(),
+                "OFFSITE_PROVIDER": "'The Drill Store'",
+                "SUPPORT_EMAIL": OWNER,
+            })
         with open(self.env_file) as f:
             kept = [l for l in f if l.split("=")[0] not in values]
         with open(self.env_file, "w") as f:
             f.writelines(kept)
             f.writelines(f"{k}={v}\n" for k, v in values.items())
         check(os.stat(self.env_file).st_mode & 0o077 == 0, "the settings file is private")
+
+    # -- the copy elsewhere ------------------------------------------------------------------
+    def age_key(self):
+        """A key pair for the rehearsal: the private half stays here, as on a person's machine."""
+        image = f"{IMAGE}-backup:keys"
+        subprocess.run(["docker", "build", "-q", "-t", image, os.path.join(DEPLOY, "backup")],
+                       check=True, capture_output=True)
+        key = subprocess.run(["docker", "run", "--rm", image, "age-keygen"], check=True,
+                             capture_output=True, text=True).stdout
+        self.identity = os.path.join(self.work, "age.key")
+        with open(self.identity, "w") as f:
+            f.write(key)
+        return re.search(r"age1[0-9a-z]+", key).group()
+
+    def in_backup(self, script, *options):
+        """Run `script` in a new backup container, with the store of the copies as `offsite`."""
+        prelude = ('export AWS_ACCESS_KEY_ID=$OFFSITE_S3_ACCESS_KEY '
+                   'AWS_SECRET_ACCESS_KEY=$OFFSITE_S3_SECRET_KEY; '
+                   'offsite() { aws --endpoint-url "$OFFSITE_S3_ENDPOINT" "$@"; }; ')
+        return self.compose("run", "--rm", "--no-deps", "-T", *options, "backup", "bash",
+                            "-euo", "pipefail", "-c", prelude + script)
+
+    def offsite_failing(self):
+        say("off-site: there is no bucket yet, and that shows")
+        check(self.health("server") == "healthy", "`up` succeeded all the same")
+        for _ in range(30):
+            logs = self.compose("logs", "backup")
+            if "OFF-SITE UPLOAD FAILED" in logs:
+                break
+            time.sleep(2)
+        check("OFF-SITE UPLOAD FAILED" in logs, "the log says the upload failed")
+        check(self.setting("OFFSITE_S3_SECRET_KEY") not in logs, "without the secret key")
+        check(self.health("backup") != "healthy", "and the service is not healthy")
+        # As the provider's bucket: versioned, with object lock and no default retention.
+        self.in_backup(f"offsite s3api create-bucket --bucket {BUCKET} "
+                       "--object-lock-enabled-for-bucket >/dev/null")
+
+    def offsite_sent(self, name):
+        say("off-site: the copy")
+        keys = self.in_backup(f"offsite s3api list-objects-v2 --bucket {BUCKET} "
+                              "--query 'Contents[].Key' --output text")
+        check(f"backups/{name}.tar.age" in keys.split(), f"backup {name} is in the other store")
+        head = self.in_backup(f"offsite s3 cp s3://{BUCKET}/backups/{name}.tar.age /tmp/copy "
+                              "--only-show-errors; head -n 2 /tmp/copy")
+        check(head.startswith("age-encryption.org/v1") and "X25519" in head,
+              "encrypted to the public key")
+        for _ in range(90):
+            if self.health("backup") == "healthy":
+                break
+            time.sleep(2)
+        check(self.health("backup") == "healthy", "and the service is healthy again")
+        status, page = self.request("GET", "/privacy")
+        check(status == 200 and b"stored with The Drill Store" in page,
+              "the privacy page names who keeps the copies")
+
+    def offsite_recover(self, name):
+        say("off-site: the local backups are gone too; take the copy back")
+        self.compose("stop", "backup")
+        self.in_backup("rm -rf /backups/[0-9]* /backups/.offsite-sent")
+        # Only here does the private key meet the copy.
+        found = self.in_backup(
+            f"mkdir /tmp/restore; offsite s3 cp s3://{BUCKET}/backups/{name}.tar.age - "
+            "| age -d -i /run/age.key | tar -xf - -C /tmp/restore; "
+            f"cp -a /tmp/restore/{name} /backups/; cat /tmp/restore/env",
+            "-v", f"{self.identity}:/run/age.key:ro")
+        for key in ("POSTGRES_PASSWORD", "SECRET_KEY"):
+            check(f"{key}={self.setting(key)}" in found.splitlines(),
+                  f"with the settings file ({key})")
 
     def trust_caddy(self):
         root = os.path.join(self.work, "caddy-root.crt")
@@ -379,6 +464,8 @@ class Drill:
         say("Temporal and the worker")
         self.background("after the first start")
         check(self.setting("TEMPORAL_VERSION"), "the Temporal version that ran is recorded")
+        if OFFSITE:
+            self.offsite_failing()
 
         say("HTTPS and what is public")
         check(self.request("GET", "/healthz")[0] == 200, "healthy over HTTPS (verified chain)")
@@ -481,7 +568,12 @@ class Drill:
         cursor = int(self.sql("SELECT last_sync_id FROM workspace_sync_state"))
         self.create_issue(token, ws, "written after the backup")
 
+        if OFFSITE:
+            self.offsite_sent(name)
+
         say("disaster: database and object store destroyed")
+        if OFFSITE:
+            self.offsite_recover(name)
         self.compose("down", capture=False)
         for volume in ("pgdata", "storage"):
             subprocess.run(["docker", "volume", "rm", f"{PROJECT}_{volume}"], check=True,
