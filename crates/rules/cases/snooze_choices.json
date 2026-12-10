@@ -11,12 +11,20 @@
     ],
     [
       "This weekend",
-      1797033600000
+      1797066000000
     ],
     [
       "Next week",
       1797292800000
     ]
+  ],
+  "weekend": [
+    { "when": "Monday", "now": 1796644800000, "utc_offset_ms": 0, "until": 1797066000000 },
+    { "when": "Friday, late", "now": 1797030000000, "utc_offset_ms": 0, "until": 1797066000000 },
+    { "when": "Saturday before 09:00", "now": 1797058800000, "utc_offset_ms": 0, "until": 1797670800000 },
+    { "when": "Sunday", "now": 1797163200000, "utc_offset_ms": 0, "until": 1797670800000 },
+    { "when": "Friday in UTC, Saturday at UTC+2", "now": 1797030000000, "utc_offset_ms": 7200000, "until": 1797663600000 },
+    { "when": "Saturday in UTC, Friday at UTC-5", "now": 1797040800000, "utc_offset_ms": -18000000, "until": 1797084000000 }
   ],
   "triage_days": [
     [
