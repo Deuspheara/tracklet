@@ -31,6 +31,21 @@ fn rule(s: impl Into<String>) -> Result<(), ValidationError> {
 }
 
 /// Validate `fields` for `kind`. For inserts every field must be present.
+/// Whether `name` can be joined onto a directory on any computer and stay in it. Apps save an
+/// attachment under its stored name, so it may not point elsewhere or hide itself.
+pub fn is_plain_file_name(name: &str) -> bool {
+    !name.trim().is_empty()
+        && !name.starts_with('.')
+        && !name.contains(['/', '\\'])
+        && !name.chars().any(char::is_control)
+        // Joined on Windows, `C:x` replaces the whole path. Other colons are ordinary.
+        && !matches!(name.as_bytes(), [drive, b':', ..] if drive.is_ascii_alphabetic())
+}
+
+/// What a refused file name is told, by the sync engine and the upload endpoint alike.
+pub const PLAIN_FILE_NAME: &str =
+    "file names cannot start with a dot or contain slashes or control characters";
+
 pub fn validate_fields(
     kind: ModelKind,
     fields: &Fields,
@@ -151,6 +166,12 @@ pub fn validate_fields(
         if t.chars().count() > MAX_TITLE {
             return rule("title too long");
         }
+    }
+    if kind == ModelKind::Attachment
+        && let Some(Value::Str(n)) = fields.get("filename")
+        && !is_plain_file_name(n)
+    {
+        return rule(PLAIN_FILE_NAME);
     }
     if let Some(Value::Str(n)) = fields.get("name")
         && (n.trim().is_empty() || n.chars().count() > MAX_NAME)

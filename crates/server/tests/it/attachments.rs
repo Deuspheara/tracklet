@@ -209,6 +209,18 @@ async fn upload_round_trip_and_authz(pool: PgPool) {
         .await;
     assert_eq!(s, 404, "unknown issue");
 
+    // a name that is a path, or hidden, gets no upload link
+    for name in ["../a.png", "a/b.png", "a\\b.png", ".env", "a\nb.png", ""] {
+        let (s, j) = srv
+            .post(
+                "/api/attachments/presign",
+                Some(&alice),
+                presign_body(ws_id, issue_id, name, 10, "image/png"),
+            )
+            .await;
+        assert_eq!(s, 400, "{name:?}: {j}");
+    }
+
     // real upload
     let bytes: Vec<u8> = (0..4096u32).map(|i| (i % 251) as u8).collect();
     let (s, p) = srv
@@ -218,7 +230,7 @@ async fn upload_round_trip_and_authz(pool: PgPool) {
             presign_body(
                 ws_id,
                 issue_id,
-                "../sneaky name (1).png",
+                "sneaky name (1).png",
                 bytes.len() as i64,
                 "image/png",
             ),

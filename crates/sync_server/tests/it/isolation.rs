@@ -422,7 +422,39 @@ macro_rules! on_both_stores {
     )*};
 }
 
+/// A file's name is where apps save it: the engine refuses a path, new or renamed.
+async fn attachment_name_scenario(c: Ctx) {
+    let mut file = Attachment {
+        id: Uuid::now_v7(),
+        team_id: c.team_b,
+        issue_id: c.mine,
+        filename: "../../.zshrc".into(),
+        size: 1,
+        content_type: "text/plain".into(),
+        s3_key: String::new(),
+        creator_id: c.eve,
+        created_at: 0,
+    };
+    nack(c.send(c.eve, insert(ModelKind::Attachment, &file)).await);
+    assert!(c.row(ModelKind::Attachment, file.id).await.is_none());
+
+    file.filename = "notes.txt".into();
+    ack(c.send(c.eve, insert(ModelKind::Attachment, &file)).await);
+    for bad in ["../x", "a\\b", ".hidden", "a\nb"] {
+        let rename = update(
+            ModelKind::Attachment,
+            file.id,
+            "filename",
+            Value::Str(bad.into()),
+        );
+        nack(c.send(c.eve, rename).await);
+    }
+    let row = c.row(ModelKind::Attachment, file.id).await.unwrap();
+    assert_eq!(row.str("filename"), "notes.txt");
+}
+
 on_both_stores! {
+    attachment_name_memory, attachment_name_postgres => attachment_name_scenario;
     child_team_memory, child_team_postgres => child_team_scenario;
     hidden_links_memory, hidden_links_postgres => hidden_issue_link_scenario;
     team_fields_memory, team_fields_postgres => team_scoped_field_scenario;
