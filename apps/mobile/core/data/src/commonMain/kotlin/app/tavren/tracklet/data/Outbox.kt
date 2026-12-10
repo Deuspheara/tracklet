@@ -137,7 +137,7 @@ class Outbox(
                 wait = (wait * 2).coerceAtMost(LONGEST_WAIT)
             }
         } while (outcome == Outcome.Later || outcome == Outcome.Unreadable)
-        // A session that ended keeps its queue for the next sign-in.
+        // A session that ended took the queue with it.
         if (outcome == Outcome.Settled) {
             place.store.remove(next.id)
             // Sent or refused, the file's bytes are no longer needed.

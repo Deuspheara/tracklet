@@ -52,3 +52,16 @@ impl From<sync_server::EngineError> for ApiError {
     }
 }
 pub type ApiResult<T> = Result<T, ApiError>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The phone apps erase what they kept on exactly this answer and on no other 401.
+    #[test]
+    fn a_dead_session_is_refused_in_the_words_the_phones_know() {
+        let refused = ApiError::unauthorized();
+        assert_eq!(refused.0, StatusCode::UNAUTHORIZED);
+        assert_eq!(refused.1, "invalid or missing token");
+    }
+}
