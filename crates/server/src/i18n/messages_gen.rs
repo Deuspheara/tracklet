@@ -1,0 +1,44 @@
+//! Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+#![allow(dead_code)] // Words the web app also says have no reader here.
+use super::Msg;
+
+pub const LANGUAGES: &[&str] = &["en", "fr"];
+pub const MAIL_SIGN_IN_SUBJECT: Msg = Msg(&["Your Tracklet sign-in code", "Votre code de connexion Tracklet"]);
+pub const MAIL_SIGN_IN_SUBJECT_WITH_CODE: Msg = Msg(&["{code} is your Tracklet sign-in code", "{code} est votre code de connexion Tracklet"]);
+pub const MAIL_SIGN_IN_TEXT_LEAD: Msg = Msg(&["Your Tracklet sign-in code is:", "Votre code de connexion Tracklet :"]);
+pub const MAIL_SIGN_IN_TEXT_EXPIRY: Msg = Msg(&["The code and the link work once and expire in {minutes} minutes.\nIf you did not ask to sign in, ignore this email.", "Le code et le lien ne servent qu’une fois et expirent dans {minutes} minutes.\nSi vous n’avez pas demandé à vous connecter, ignorez cet e-mail."]);
+pub const MAIL_SIGN_IN_PREVIEW: Msg = Msg(&["Your sign-in code is {code}", "Votre code de connexion est {code}"]);
+pub const MAIL_SIGN_IN_TITLE: Msg = Msg(&["Your sign-in code", "Votre code de connexion"]);
+pub const MAIL_SIGN_IN_NOTE: Msg = Msg(&["The code and the button work once and expire in {minutes} minutes. If you did not ask to sign in, ignore this email: nobody gets in without it.", "Le code et le bouton ne servent qu’une fois et expirent dans {minutes} minutes. Si vous n’avez pas demandé à vous connecter, ignorez cet e-mail : personne ne peut entrer sans lui."]);
+pub const MAIL_SIGN_IN_IOS_INTRO: Msg = Msg(&["Enter this code in Tracklet on your iPhone or iPad.", "Saisissez ce code dans Tracklet sur votre iPhone ou iPad."]);
+pub const MAIL_SIGN_IN_IOS_ASKED: Msg = Msg(&["Asked from the Tracklet app for iPhone and iPad.", "Demandé depuis l’application Tracklet pour iPhone et iPad."]);
+pub const MAIL_SIGN_IN_ANDROID_INTRO: Msg = Msg(&["Enter this code in Tracklet on your Android device.", "Saisissez ce code dans Tracklet sur votre appareil Android."]);
+pub const MAIL_SIGN_IN_ANDROID_ASKED: Msg = Msg(&["Asked from the Tracklet app for Android.", "Demandé depuis l’application Tracklet pour Android."]);
+pub const MAIL_SIGN_IN_PHONE_BUTTON: Msg = Msg(&["Open Tracklet", "Ouvrir Tracklet"]);
+pub const MAIL_SIGN_IN_PHONE_OPEN: Msg = Msg(&["Or open this link on that device:", "Ou ouvrez ce lien sur cet appareil :"]);
+pub const MAIL_SIGN_IN_WEB_INTRO: Msg = Msg(&["Enter this code in the browser tab where you asked to sign in.", "Saisissez ce code dans l’onglet du navigateur où vous avez demandé à vous connecter."]);
+pub const MAIL_SIGN_IN_WEB_BUTTON: Msg = Msg(&["Sign in on the web", "Se connecter sur le web"]);
+pub const MAIL_SIGN_IN_WEB_OPEN: Msg = Msg(&["Or open this link in that browser:", "Ou ouvrez ce lien dans ce navigateur :"]);
+pub const MAIL_SIGN_IN_WEB_ASKED: Msg = Msg(&["Asked from Tracklet in a web browser.", "Demandé depuis Tracklet dans un navigateur web."]);
+pub const MAIL_SIGN_IN_DESKTOP_INTRO: Msg = Msg(&["Enter this code in the Tracklet desktop app.", "Saisissez ce code dans l’application de bureau Tracklet."]);
+pub const MAIL_SIGN_IN_DESKTOP_BUTTON: Msg = Msg(&["Sign in", "Se connecter"]);
+pub const MAIL_SIGN_IN_DESKTOP_OPEN: Msg = Msg(&["Or open this link on that computer:", "Ou ouvrez ce lien sur cet ordinateur :"]);
+pub const MAIL_SIGN_IN_DESKTOP_ASKED: Msg = Msg(&["Asked from the Tracklet desktop app.", "Demandé depuis l’application de bureau Tracklet."]);
+pub const MAIL_ERASE_SUBJECT: Msg = Msg(&["{code} confirms deleting your Tracklet account", "{code} confirme la suppression de votre compte Tracklet"]);
+pub const MAIL_ERASE_TEXT_LEAD: Msg = Msg(&["Your code to delete your Tracklet account is:", "Votre code pour supprimer votre compte Tracklet :"]);
+pub const MAIL_ERASE_INTRO: Msg = Msg(&["Someone signed in as you asked to delete your Tracklet account. Type this code in the app to confirm. Deleting cannot be undone.", "Une personne connectée à votre compte a demandé sa suppression. Saisissez ce code dans l’application pour confirmer. La suppression est définitive."]);
+pub const MAIL_ERASE_NOTE: Msg = Msg(&["The code works once and expires in {minutes} minutes. If you did not ask for this, ignore this email and sign out of the devices you do not know in Settings.", "Le code ne sert qu’une fois et expire dans {minutes} minutes. Si vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail et déconnectez dans les Réglages les appareils que vous ne connaissez pas."]);
+pub const MAIL_ERASE_PREVIEW: Msg = Msg(&["Your code to delete your account is {code}", "Votre code pour supprimer votre compte est {code}"]);
+pub const MAIL_ERASE_TITLE: Msg = Msg(&["Delete your account", "Supprimer votre compte"]);
+pub const MAIL_INVITE_SUBJECT: Msg = Msg(&["{inviter} invited you to {workspace} on Tracklet", "{inviter} vous invite à rejoindre {workspace} sur Tracklet"]);
+pub const MAIL_INVITE_TITLE: Msg = Msg(&["Join {workspace} on Tracklet", "Rejoignez {workspace} sur Tracklet"]);
+pub const MAIL_INVITE_INTRO: Msg = Msg(&["{inviter} invited you to the {workspace} workspace. Open the invitation, sign in as {email}, then accept.", "{inviter} vous invite dans l’espace de travail {workspace}. Ouvrez l’invitation, connectez-vous avec {email}, puis acceptez."]);
+pub const MAIL_INVITE_TEXT_LEAD: Msg = Msg(&["{inviter} invited you to the {workspace} workspace on Tracklet.", "{inviter} vous invite dans l’espace de travail {workspace} sur Tracklet."]);
+pub const MAIL_INVITE_TEXT_OPEN: Msg = Msg(&["1. Open this link:", "1. Ouvrez ce lien :"]);
+pub const MAIL_INVITE_TEXT_SIGN_IN: Msg = Msg(&["2. Sign in as {email} (a desktop app connects to {url}), then accept.", "2. Connectez-vous avec {email} (une application de bureau se connecte à {url}), puis acceptez."]);
+pub const MAIL_INVITE_PASTE: Msg = Msg(&["Or paste this code in the desktop app:", "Ou collez ce code dans l’application de bureau :"]);
+pub const MAIL_INVITE_EXPIRES: Msg = Msg(&["The invitation expires in 7 days.", "L’invitation expire dans 7 jours."]);
+pub const MAIL_INVITE_BUTTON: Msg = Msg(&["Accept invitation", "Accepter l’invitation"]);
+pub const MAIL_SERVER: Msg = Msg(&["Server: {url}", "Serveur : {url}"]);
+pub const MAIL_SENT_BY: Msg = Msg(&["Sent by the Tracklet server at {url}", "Envoyé par le serveur Tracklet à l’adresse {url}"]);
+pub const MAIL_BUTTON_FALLBACK: Msg = Msg(&["Button not working? Open this address:", "Le bouton ne fonctionne pas ? Ouvrez cette adresse :"]);
