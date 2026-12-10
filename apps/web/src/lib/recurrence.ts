@@ -2,13 +2,20 @@
  * The dates a repeating issue falls on, as the server counts them (`model/src/recurrence.rs`).
  * Days are counted since 1970-01-01. Pure.
  */
+import { t } from "@/i18n";
+
 export const UNITS = ["day", "week", "month", "year"] as const;
 const DAY_MS = 86_400_000;
+const EVERY = {
+  day: "every.day",
+  week: "every.week",
+  month: "every.month",
+  year: "every.year",
+} as const;
 
 /** "Every week", "Every 3 months". */
 export function cadence(unit: number, every: number): string {
-  const word = UNITS[unit] ?? "year";
-  return every === 1 ? `Every ${word}` : `Every ${every} ${word}s`;
+  return t(EVERY[UNITS[unit] ?? "year"], { count: every });
 }
 
 /** The day `months` after `day`, on the same day of the month or its last one. */

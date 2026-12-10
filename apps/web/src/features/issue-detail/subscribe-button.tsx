@@ -1,9 +1,11 @@
 /** The bell of an issue's page: follow it, or stop (TRK-194). */
+
 import { Bell, BellRing } from "lucide-react";
 import { useState } from "react";
 import type { IssueDetail } from "@/api/generated";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { useSetSubscription } from "@/features/issues/subscription";
+import { t } from "@/i18n";
 
 export function SubscribeButton({ detail }: { detail: IssueDetail }) {
   const set = useSetSubscription();
@@ -13,7 +15,7 @@ export function SubscribeButton({ detail }: { detail: IssueDetail }) {
   const on = chosen && chosen.was === said ? chosen.on : said;
   return (
     <IconButton
-      label={on ? "Unsubscribe" : "Subscribe"}
+      label={on ? t("issue.unsubscribe") : t("issue.subscribe")}
       aria-pressed={on}
       onClick={() => {
         setChosen({ was: said, on: !on });

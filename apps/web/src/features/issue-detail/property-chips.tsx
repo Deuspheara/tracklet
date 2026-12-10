@@ -20,6 +20,7 @@ import {
   StatusPicker,
 } from "@/features/issues/pickers/property-pickers";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { formatDay } from "@/lib/dates";
 import { PRIORITIES } from "@/lib/priority";
 
@@ -39,7 +40,7 @@ export function PropertyChips({
   const teamHasCycles = [...lookups.cycles.values()].some((c) => c.team_id === issue.team_id);
   return (
     <fieldset
-      aria-label="Properties"
+      aria-label={t("projects.properties")}
       className="m-0 mt-3 flex min-w-0 flex-wrap gap-1.5 border-0 p-0"
     >
       <StatusPicker
@@ -47,7 +48,10 @@ export function PropertyChips({
         value={issue.state_id}
         onChange={(state_id) => onChange({ state_id })}
         trigger={
-          <Chip aria-label={`Status: ${state?.name}`} lead={<StatusIcon kind={state?.kind ?? 1} />}>
+          <Chip
+            aria-label={t("field.statusValue", { value: state?.name ?? "" })}
+            lead={<StatusIcon kind={state?.kind ?? 1} />}
+          >
             {state?.name}
           </Chip>
         }
@@ -57,11 +61,11 @@ export function PropertyChips({
         onChange={(priority) => onChange({ priority })}
         trigger={
           <Chip
-            aria-label={`Priority: ${PRIORITIES[issue.priority]}`}
+            aria-label={t("field.priorityValue", { value: PRIORITIES[issue.priority] ?? "" })}
             lead={<PriorityIcon priority={issue.priority} />}
             empty={issue.priority === 0}
           >
-            {issue.priority === 0 ? "Priority" : PRIORITIES[issue.priority]}
+            {issue.priority === 0 ? t("field.priority") : PRIORITIES[issue.priority]}
           </Chip>
         }
       />
@@ -70,7 +74,7 @@ export function PropertyChips({
         onChange={(assignee_id) => onChange({ assignee_id })}
         trigger={
           <Chip
-            aria-label={`Assignee: ${assignee?.name ?? "none"}`}
+            aria-label={t("issue.assigneeValue", { name: assignee?.name ?? t("common.none") })}
             empty={!assignee}
             lead={
               assignee ? (
@@ -80,7 +84,7 @@ export function PropertyChips({
               )
             }
           >
-            {assignee?.name ?? "Assign"}
+            {assignee?.name ?? t("issue.assign")}
           </Chip>
         }
       />
@@ -90,7 +94,9 @@ export function PropertyChips({
         onChange={(label_ids) => onChange({ label_ids })}
         trigger={
           <Chip
-            aria-label={`Labels: ${labels.map((l) => l.name).join(", ") || "none"}`}
+            aria-label={t("issue.labelsValue", {
+              names: labels.map((l) => l.name).join(", ") || t("common.none"),
+            })}
             empty={labels.length === 0}
             lead={
               labels.length ? (
@@ -101,10 +107,10 @@ export function PropertyChips({
             }
           >
             {labels.length === 0
-              ? "Labels"
+              ? t("issue.labels")
               : labels.length === 1
                 ? labels[0]?.name
-                : `${labels.length} labels`}
+                : t("issue.labelCount", { count: labels.length })}
           </Chip>
         }
       />
@@ -113,11 +119,11 @@ export function PropertyChips({
         onChange={(project_id) => onChange({ project_id })}
         trigger={
           <Chip
-            aria-label={`Project: ${project?.name ?? "none"}`}
+            aria-label={t("issue.projectValue", { name: project?.name ?? t("common.none") })}
             empty={!project}
             lead={<ProjectIcon project={project} size={13} />}
           >
-            {project?.name ?? "Project"}
+            {project?.name ?? t("projects.project")}
           </Chip>
         }
       />
@@ -128,11 +134,13 @@ export function PropertyChips({
           onChange={(cycle_id) => onChange({ cycle_id })}
           trigger={
             <Chip
-              aria-label={`Cycle: ${cycle ? cycle.name : "none"}`}
+              aria-label={t("issue.cycleValue", { name: cycle ? cycle.name : t("common.none") })}
               empty={!cycle}
               lead={<RefreshCw size={13} />}
             >
-              {cycle ? cycle.name || `Cycle ${cycle.number}` : "Cycle"}
+              {cycle
+                ? cycle.name || t("issue.cycleNumber", { number: cycle.number })
+                : t("issue.cycle")}
             </Chip>
           }
         />

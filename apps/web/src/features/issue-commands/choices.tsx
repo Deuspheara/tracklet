@@ -1,4 +1,5 @@
 /** What each choice offers for the issues at hand, and what choosing does. */
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { CalendarDays, Clock, Diamond, Layers, Link2, Repeat, Target } from "lucide-react";
@@ -22,6 +23,7 @@ import { useIssueChanges } from "@/features/issues/use-bulk";
 import { useWorkspace } from "@/features/workspace/context";
 import { staleReads } from "@/features/workspace/invalidation";
 import { invalidate } from "@/features/workspace/live";
+import { t } from "@/i18n";
 import { formatDay, today } from "@/lib/dates";
 import { estimateChoices, estimateLabel, FIBONACCI } from "@/lib/estimates";
 import { parseDate } from "@/lib/parse-date";
@@ -43,10 +45,10 @@ export interface Choices {
 }
 
 export const RELATION_ACTIONS: Record<RelationPick, string> = {
-  blocked_by: "Mark as blocked by…",
-  blocks: "Mark as blocking…",
-  related: "Add related issue…",
-  duplicate_of: "Mark as duplicate of…",
+  blocked_by: t("relation.markBlockedBy"),
+  blocks: t("relation.markBlocking"),
+  related: t("relation.addRelated"),
+  duplicate_of: t("relation.markDuplicate"),
 };
 
 /** `[unit, every]`, as the desktop offers them. */
@@ -73,7 +75,16 @@ const MOVED = [
   "external_link",
 ];
 
-const DUE_WORDS = ["today", "tomorrow", "next week", "next month"];
+/** The words `parseDate` reads; they are shown translated. */
+const DUE_WORDS = ["today", "tomorrow", "next week", "next month"] as const;
+
+const dueName = (word: (typeof DUE_WORDS)[number]) =>
+  ({
+    today: t("due.today"),
+    tomorrow: t("due.tomorrow"),
+    "next week": t("due.nextWeek"),
+    "next month": t("due.nextMonth"),
+  })[word];
 
 /** The value every issue shares, as the choice that is ticked. */
 function shared(issues: IssueSummary[], of: (i: IssueSummary) => string): string[] {
@@ -112,7 +123,9 @@ export function useChoices(pick: ListPick, issues: IssueSummary[]): Choices {
     ...repeatIssueMutation(),
     onSuccess: (detail) => {
       const due = detail.issue.due_on;
-      toast.success(due != null ? `Repeats after ${formatDay(due)}` : "The issue repeats");
+      toast.success(
+        due != null ? t("toast.repeatsAfter", { day: formatDay(due) }) : t("toast.repeats"),
+      );
     },
     onSettled: () => {
       const models = ["issue", "recurring_issue"];
@@ -124,7 +137,12 @@ export function useChoices(pick: ListPick, issues: IssueSummary[]): Choices {
     ...moveIssueMutation(),
     onSuccess: (moved, { path: { issue } }) => {
       const to = lookups.teams.get(moved.team_id);
-      toast.success(`Moved to ${to?.name ?? "the team"} as ${moved.identifier}`);
+      toast.success(
+        t("toast.moved", {
+          team: to?.name ?? t("toast.theTeam"),
+          identifier: moved.identifier,
+        }),
+      );
       // The page of the issue moved shows it where it is now.
       const was = issues.find((i) => i.id === issue);
       if (was && decodeURIComponent(path).endsWith(`/issue/${was.identifier}`)) {
@@ -161,48 +179,48 @@ export function useChoices(pick: ListPick, issues: IssueSummary[]): Choices {
   switch (pick) {
     case "status":
       return one(
-        "Status",
-        "Change status...",
+        t("field.status"),
+        t("projects.changeStatus"),
         team ? statusOptions(team) : [],
         (i) => i.state_id,
         (state_id) => ({ state_id }),
       );
     case "priority":
       return one(
-        "Priority",
-        "Set priority...",
+        t("field.priority"),
+        t("pick.setPriority"),
         priorityOptions,
         (i) => String(i.priority),
         (id) => ({ priority: Number(id) }),
       );
     case "assignee":
       return one(
-        "Assignee",
-        "Assign to...",
+        t("issue.assignee"),
+        t("pick.assignTo"),
         assigneeOptions(directory),
         (i) => i.assignee_id ?? NONE,
         (id) => ({ assignee_id: orNull(id) }),
       );
     case "delegate":
       return one(
-        "Delegate",
-        "Delegate to agent...",
+        t("issue.delegate"),
+        t("pick.delegate"),
         delegateOptions(directory),
         (i) => i.delegate_agent_id ?? NONE,
         (id) => ({ delegate_agent_id: orNull(id) }),
       );
     case "project":
       return one(
-        "Project",
-        "Set project...",
+        t("projects.project"),
+        t("pick.setProject"),
         projectOptions(directory),
         (i) => i.project_id ?? NONE,
         (id) => ({ project_id: orNull(id) }),
       );
     case "cycle":
       return one(
-        "Cycle",
-        "Set cycle...",
+        t("issue.cycle"),
+        t("pick.setCycle"),
         cycleOptions(directory, teamId),
         (i) => i.cycle_id ?? NONE,
         (id) => ({ cycle_id: orNull(id) }),
@@ -210,10 +228,10 @@ export function useChoices(pick: ListPick, issues: IssueSummary[]): Choices {
     case "estimate": {
       const scale = estimates.data?.[0]?.scale ?? FIBONACCI;
       return one(
-        "Estimate",
-        "Set estimate...",
+        t("issue.estimate"),
+        t("pick.setEstimate"),
         [
-          { id: NONE, label: "No estimate", icon: <Target size={14} /> },
+          { id: NONE, label: t("pick.noEstimate"), icon: <Target size={14} /> },
           ...estimateChoices(scale).map((n) => ({
             id: String(n),
             label: estimateLabel(n, scale),
@@ -232,14 +250,14 @@ export function useChoices(pick: ListPick, issues: IssueSummary[]): Choices {
       });
       const set = DUE_WORDS.map((word) => {
         const found = parseDate(word, now) ?? now;
-        const name = word.charAt(0).toUpperCase() + word.slice(1);
+        const name = dueName(word);
         return day(String(found), `${name} · ${formatDay(found)}`);
       });
       return {
         ...one(
-          "Due date",
-          "Type a date: fri, next month, 12 dec…",
-          [...set, day(NONE, "No due date")],
+          t("issue.dueDate"),
+          t("pick.typeDate"),
+          [...set, day(NONE, t("pick.noDueDate"))],
           (i) => (i.due_on == null ? NONE : String(i.due_on)),
           (id) => ({ due_on: id === NONE ? null : Number(id) }),
         ),
@@ -254,8 +272,8 @@ export function useChoices(pick: ListPick, issues: IssueSummary[]): Choices {
         .map((o) => o.id)
         .filter((id) => issues.every((i) => i.label_ids.includes(id)));
       return {
-        title: "Labels",
-        placeholder: "Add labels...",
+        title: t("issue.labels"),
+        placeholder: t("pick.addLabels"),
         options: labelOptions(directory, teamId),
         selected: common,
         multiple: true,
@@ -276,10 +294,10 @@ export function useChoices(pick: ListPick, issues: IssueSummary[]): Choices {
         a.sort_key < b.sort_key ? -1 : 1,
       );
       return {
-        title: "Milestone",
-        placeholder: "Set milestone...",
+        title: t("issue.milestone"),
+        placeholder: t("issue.setMilestone"),
         options: [
-          { id: NONE, label: "No milestone", icon: <Diamond size={14} /> },
+          { id: NONE, label: t("issue.noMilestone"), icon: <Diamond size={14} /> },
           ...ordered.map((m) => ({ id: m.id, label: m.name, icon: <Diamond size={14} /> })),
         ],
         selected: shared(issues, (i) => i.milestone_id ?? NONE),
@@ -297,15 +315,17 @@ export function useChoices(pick: ListPick, issues: IssueSummary[]): Choices {
       const current = reminders.data?.[0];
       const choices = reminderChoices(Date.now());
       return {
-        title: "Remind me",
-        placeholder: "Remind me...",
+        title: t("pick.remindMe"),
+        placeholder: t("pick.remindMeHint"),
         options: [
           ...choices.map((c) => ({ id: c.label, label: c.label, icon: <Clock size={14} /> })),
           ...(current
             ? [
                 {
                   id: NONE,
-                  label: `Remove reminder (${formatDay(Math.floor(current.due_at / 86_400_000))})`,
+                  label: t("pick.removeReminder", {
+                    day: formatDay(Math.floor(current.due_at / 86_400_000)),
+                  }),
                   icon: <Clock size={14} />,
                 },
               ]
@@ -323,7 +343,7 @@ export function useChoices(pick: ListPick, issues: IssueSummary[]): Choices {
                 due_at: chosen.at,
               }),
             );
-            toast.success(`Reminder set: ${chosen.label.toLowerCase()}`);
+            toast.success(t("toast.reminderSet", { when: chosen.label.toLowerCase() }));
           } else if (current) send(remove("reminder", current.id));
           return undefined;
         },
@@ -331,8 +351,8 @@ export function useChoices(pick: ListPick, issues: IssueSummary[]): Choices {
     }
     case "repeat":
       return {
-        title: "Repeat",
-        placeholder: "Repeat...",
+        title: t("pick.repeat"),
+        placeholder: t("pick.repeatHint"),
         options: CADENCES.map(([unit, every]) => ({
           id: `${unit}:${every}`,
           label: cadence(unit, every),
@@ -349,11 +369,11 @@ export function useChoices(pick: ListPick, issues: IssueSummary[]): Choices {
       };
     case "team":
       return {
-        title: "Move to team",
-        placeholder: "Move to team...",
-        options: directory.teams.map((t) => ({
-          id: t.id,
-          label: `${t.key}  ${t.name}`,
+        title: t("pick.moveTeam"),
+        placeholder: t("pick.moveTeamHint"),
+        options: directory.teams.map((other) => ({
+          id: other.id,
+          label: `${other.key}  ${other.name}`,
           icon: <Layers size={14} />,
         })),
         selected: teamId ? [teamId] : [],
@@ -366,8 +386,8 @@ export function useChoices(pick: ListPick, issues: IssueSummary[]): Choices {
       };
     case "relation":
       return {
-        title: "Add relation",
-        placeholder: "Add relation...",
+        title: t("pick.addRelation"),
+        placeholder: t("pick.addRelationHint"),
         options: Object.entries(RELATION_ACTIONS).map(([id, label]) => ({
           id,
           label,
