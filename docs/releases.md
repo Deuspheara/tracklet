@@ -14,10 +14,10 @@ scripts/release.sh 0.2.0           # a release
 ```
 
 It sets the version, commits, tags `v<version>` and pushes. Then approve the run on GitHub
-(Actions, `release`, "Review deployments"). It asks twice: once for the builds, then for the
-Mac signing job, which starts after the Mac compile. The run does not repeat CI: it checks that main's
-`ci` passed on the commit before the tag and that the tag changes only the version (it waits for
-that `ci` when it is still running), then:
+(Actions, `release`, "Review deployments"). It asks again as the signing jobs come up: once for
+the builds, then for the Mac and Android signing jobs, which start after their builds. The run
+does not repeat CI: it checks that main's `ci` passed on the commit before the tag and that the
+tag changes only the version (it waits for that `ci` when it is still running), then:
 
 | Platform | What it publishes on the GitHub release |
 |---|---|
@@ -32,6 +32,12 @@ The Mac app is compiled in `mac-compile`, a job that names no signing key, since
 runs the build code of every dependency. `mac` signs and notarizes that binary without compiling
 or running it, and `mac-check` starts the signed app on a runner without keys. Never move a
 compile or a run of the app into `mac`.
+
+Android is the same: `android-compile` builds the bundle and the APK unsigned, and names no
+upload key. `android` signs those files with `jarsigner` and `apksigner`. Never run Gradle in
+`android`.
+
+The iOS job is not split: Xcode signs while it archives, with the App Store Connect key.
 
 If a job fails for a reason outside the code (GitHub has no free Mac runner, Apple's notary does
 not answer), use "Re-run failed jobs". Otherwise fix `main` and release the next number.
