@@ -35,13 +35,14 @@ impl SearchTab {
     }
 }
 
-/// A search result (issue, project, or an issue found by one of its comments).
+/// A search result (issue, project, document, or an issue found by one of its comments).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Hit {
     Issue(Uuid),
     /// `(issue, comment)`: the words are in the comment, not in the title or description.
     Comment(Uuid, Uuid),
     Project(Uuid),
+    Document(Uuid),
 }
 
 /// Search page state (input entity, tab, hits, recents).
@@ -50,7 +51,7 @@ pub struct SearchUi {
     pub tab: SearchTab,
     pub recent: Vec<String>,
     pub hits: Vec<Hit>,
-    /// The matching words of each comment hit, by comment.
+    /// The matching words of each comment and document-body hit, by comment or document.
     pub snippets: HashMap<Uuid, SharedString>,
     pub sel: usize,
     /// Selection is only drawn once the keyboard moved it.

@@ -1,4 +1,4 @@
-//! Profile settings page (name, avatar colour).
+//! Profile settings page (name, avatar, account deletion).
 //!
 //! Owns: `Tracklet::render_profile_page`.
 //! Entry points: `profile_page`.
@@ -101,7 +101,24 @@ impl Tracklet {
                             cx.listener(|this, _: &ClickEvent, _, cx| this.settings_save_profile(cx)),
                         )
                     })),
-            );
+            )
+            .child(section_head("Delete account", None, cx))
+            .child(card(
+                vec![
+                    setting_row(
+                        "Delete your account",
+                        Some("Removes you from every workspace. This cannot be undone."),
+                        button("prof-delete", "Delete account…", BtnKind::Danger, false, cx)
+                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                                this.open_remote_confirm(Confirm::DeleteAccount, cx)
+                            }))
+                            .into_any_element(),
+                        cx,
+                    )
+                    .into_any_element(),
+                ],
+                cx,
+            ));
         self.render_settings_frame("Profile", true, body.into_any_element(), cx)
     }
 }
