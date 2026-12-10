@@ -5,6 +5,7 @@
 //! Depends on: `widgets`, `state`.
 use super::state::*;
 use super::widgets::*;
+use crate::i18n::{self, t};
 use crate::services::server_url;
 use gpui::{ClickEvent, Context, Div, ParentElement, Styled, Window, div, prelude::*, px};
 
@@ -16,7 +17,7 @@ impl AuthView {
             .flex_col()
             .items_center()
             .child(self.render_logo())
-            .child(self.render_heading("Log in to Tracklet", cx))
+            .child(self.render_heading(t(i18n::AUTH_LANDING_TITLE), cx))
             .children(self.render_server_line(cx))
             .child(div().h(px(22.)));
         if let Some(b) = self.render_banner(cx) {
@@ -25,7 +26,7 @@ impl AuthView {
         col = col.child(
             action_button(
                 "landing-email",
-                "Continue with email",
+                t(i18n::AUTH_EMAIL_SUBMIT),
                 Look::Accent,
                 false,
                 COL_W,
@@ -55,9 +56,9 @@ impl AuthView {
             text_link(
                 "landing-server",
                 if self.show_server {
-                    "Use the default server"
+                    t(i18n::AUTH_LANDING_DEFAULT_SERVER)
                 } else {
-                    "Connect to a self-hosted server"
+                    t(i18n::AUTH_LANDING_SELF_HOSTED)
                 },
                 cx,
             )

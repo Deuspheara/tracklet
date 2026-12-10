@@ -5,8 +5,9 @@
 //! Owns: `Root::{sign_out, check_session}`, `remove_local_data`.
 //! Entry points: `Root::on_auth`, `Root::on_app_event`, the status tick of `session`.
 //! Depends on: `session` (saved session, local data paths).
-use super::session::{SESSION_EXPIRED, data_dir, session_store};
+use super::session::{data_dir, session_store};
 use super::{Root, stage::Stage};
+use crate::i18n::{self, t};
 use gpui::{Context, Window};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -15,11 +16,6 @@ use web_time::Instant;
 
 /// Least time between two questions about a refused session.
 const CHECK_EVERY: Duration = Duration::from_secs(60);
-/// Banner after signing out.
-const SIGNED_OUT: &str = "You are logged out.";
-/// Banner when unsent changes stay on this computer.
-const SIGNED_OUT_UNSENT: &str =
-    "Logged out. Unsent changes stay on this computer and sync when you sign in again.";
 
 impl Root {
     /// "Log out": works offline too (the server session then expires on its own).
@@ -60,11 +56,11 @@ impl Root {
             _ => unsent.len(),
         };
         let message = if kept == 0 {
-            SIGNED_OUT
+            i18n::AUTH_BANNER_LOGGED_OUT
         } else {
-            SIGNED_OUT_UNSENT
+            i18n::AUTH_BANNER_LOGGED_OUT_UNSENT
         };
-        self.show_sign_in(message, window, cx);
+        self.show_sign_in(t(message), window, cx);
     }
 
     /// Back to the first sign-in screen with `banner`.
@@ -119,7 +115,7 @@ impl Root {
                 if let Some(sessions) = session_store() {
                     sessions.clear();
                 }
-                t.show_sign_in(SESSION_EXPIRED, window, cx);
+                t.show_sign_in(i18n::t(i18n::AUTH_BANNER_SESSION_EXPIRED), window, cx);
             });
         })
         .detach();

@@ -6,6 +6,7 @@
 //! Depends on: `widgets`, `state`.
 use super::state::*;
 use super::widgets::*;
+use crate::i18n::{self, t};
 use gpui::{
     AnyElement, ClickEvent, Context, Div, IntoElement, ParentElement, Styled, div, prelude::*, px,
 };
@@ -30,25 +31,25 @@ impl AuthView {
                     .into_any_element(),
             ],
             (None, Some(email)) => vec![
-                line("A sign-in link was opened. Sign in as"),
+                line(t(i18n::AUTH_LINK_OPENED)),
                 div()
                     .text_color(c.text)
                     .child(email.clone())
                     .into_any_element(),
                 div()
                     .mt(px(12.))
-                    .child("Only continue if you asked for this email yourself.")
+                    .child(t(i18n::AUTH_LINK_ONLY_IF_ASKED))
                     .into_any_element(),
             ],
-            (None, None) if self.busy => vec![line("Checking the link\u{2026}")],
-            (None, None) => vec![line("The link could not be checked.")],
+            (None, None) if self.busy => vec![line(t(i18n::AUTH_LINK_CHECKING))],
+            (None, None) => vec![line(t(i18n::AUTH_LINK_UNCHECKED))],
         };
         let mut col = div()
             .flex()
             .flex_col()
             .items_center()
             .child(self.render_logo())
-            .child(self.render_heading("Sign in with this link?", cx))
+            .child(self.render_heading(t(i18n::AUTH_LINK_HEADING), cx))
             .child(self.render_paragraph(lines, cx))
             .children(self.render_server_line(cx))
             .child(div().h(px(32.)));
@@ -58,7 +59,7 @@ impl AuthView {
         let button = match &refused {
             Some(_) => action_button(
                 "link-new",
-                "Send a new email",
+                t(i18n::AUTH_LINK_SEND_NEW),
                 Look::Accent,
                 false,
                 COL_W,
@@ -69,9 +70,9 @@ impl AuthView {
             None => action_button(
                 "link-confirm",
                 if email.is_some() || self.busy {
-                    "Sign in"
+                    t(i18n::AUTH_SIGN_IN)
                 } else {
-                    "Try again"
+                    t(i18n::AUTH_LINK_TRY_AGAIN)
                 },
                 Look::Accent,
                 self.busy,
@@ -82,7 +83,7 @@ impl AuthView {
             .on_click(cx.listener(|this, _: &ClickEvent, w, cx| this.submit(w, cx))),
         };
         col.child(button).child(div().h(px(24.))).child(
-            text_link("link-cancel", "Cancel", cx).on_click(cx.listener(
+            text_link("link-cancel", t(i18n::AUTH_LINK_CANCEL), cx).on_click(cx.listener(
                 |this, _: &ClickEvent, w, cx| {
                     this.busy = false;
                     this.back(w, cx)

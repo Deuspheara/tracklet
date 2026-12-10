@@ -520,3 +520,11 @@ pub fn touch_screen() -> bool {
         .and_then(|w| w.match_media("(pointer: coarse)").ok().flatten())
         .is_some_and(|q| q.matches())
 }
+
+/// The languages the user reads, preferred first, as the browser names them.
+pub fn preferred_languages() -> Vec<String> {
+    web_sys::window()
+        .map(|w| w.navigator().languages())
+        .map(|all| all.iter().filter_map(|l| l.as_string()).collect())
+        .unwrap_or_default()
+}

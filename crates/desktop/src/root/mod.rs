@@ -156,6 +156,8 @@ impl Root {
                 let mut req = reqwest::Client::new()
                     .post(url)
                     .timeout(Duration::from_secs(15))
+                    // Sign-in mails are written in the language of this request.
+                    .header(reqwest::header::ACCEPT_LANGUAGE, crate::i18n::code())
                     .json(&body);
                 if let Some(t) = bearer {
                     req = req.bearer_auth(t);

@@ -1,21 +1,15 @@
 //! Email sign-in behaviour: the code screen (submit, resend countdown), emailed links (offer,
 //! confirm) and the answers and errors of `root`.
 //!
-//! Owns: `impl AuthView` sign-in mutations, `BAD_CODE`, `BAD_LINK`.
+//! Owns: `impl AuthView` sign-in mutations, their error lines.
 //! Entry points: `link_sent`, `offer_sign_in`, `link_preview`, `fail`, `submit_code`,
 //! `confirm_link`, `resend`, `signed_out`.
 //! Depends on: `state`.
 use super::state::*;
+use crate::i18n::{self, t};
 use gpui::{Context, Window};
 use std::time::Duration;
 use web_time::Instant;
-
-/// The server refused a typed or pasted code.
-pub(crate) const BAD_CODE: &str = "Wrong or expired code. Use the newest email, or resend.";
-/// The server refused an emailed link.
-pub(crate) const BAD_LINK: &str = "This link has expired or was already used.";
-/// Banner after a second mail was asked for.
-const RESENT: &str = "A new code is on its way. Use the newest email.";
 
 impl AuthView {
     /// The server accepted the request for a sign-in mail.
@@ -32,7 +26,7 @@ impl AuthView {
         self.resend_at = Some(Instant::now() + Duration::from_secs(RESEND_SECS));
         if again {
             self.code.update(cx, |i, cx| i.set_text("", cx));
-            self.banner = Some(RESENT.into());
+            self.banner = Some(t(i18n::AUTH_CODE_RESENT).into());
         } else {
             self.code.update(cx, |i, cx| i.set_text("", cx));
             self.goto(Step::Code, window, cx);
@@ -75,9 +69,9 @@ impl AuthView {
             }
             None => {
                 let m = if typed.is_empty() {
-                    "Enter the code from your email."
+                    t(i18n::AUTH_CODE_MISSING)
                 } else {
-                    CODE_SHAPE
+                    t(code_shape())
                 };
                 self.error = Some((Field::Code, m.into()));
             }
@@ -92,7 +86,7 @@ impl AuthView {
             self.step,
             Step::Landing | Step::Email | Step::Code | Step::Link
         ) {
-            self.banner = Some(ALREADY_SIGNED_IN.into());
+            self.banner = Some(t(i18n::AUTH_BANNER_ALREADY_SIGNED_IN).into());
             cx.notify();
             return;
         }
@@ -167,8 +161,8 @@ impl AuthView {
             let refused = lower.contains("invalid or expired");
             self.expired = self.step == Step::Code && refused;
             let msg = match f {
-                Field::Code if refused => BAD_CODE.into(),
-                Field::Link if refused => BAD_LINK.into(),
+                Field::Code if refused => t(i18n::AUTH_CODE_REFUSED).into(),
+                Field::Link if refused => t(i18n::AUTH_LINK_REFUSED).into(),
                 _ => msg,
             };
             self.banner = None;

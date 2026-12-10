@@ -80,3 +80,23 @@ pub fn is_mac() -> bool {
 pub fn touch_screen() -> bool {
     false
 }
+
+/// The languages the user reads, preferred first, as tags such as `fr-FR`.
+#[cfg(target_os = "macos")]
+pub fn preferred_languages() -> Vec<String> {
+    objc2_foundation::NSLocale::preferredLanguages()
+        .iter()
+        .map(|language| language.to_string())
+        .collect()
+}
+
+/// The language of the shell's locale, `fr_FR.UTF-8` read as `fr-FR`.
+#[cfg(not(target_os = "macos"))]
+pub fn preferred_languages() -> Vec<String> {
+    ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .find_map(|name| std::env::var(name).ok().filter(|v| !v.is_empty()))
+        .map(|v| v.split('.').next().unwrap_or_default().replace('_', "-"))
+        .into_iter()
+        .collect()
+}
