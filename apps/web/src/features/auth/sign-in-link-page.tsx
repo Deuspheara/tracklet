@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { errorMessage } from "@/api/errors";
 import { followLinkMutation, peekLinkMutation } from "@/api/generated/@tanstack/react-query.gen";
 import { sessionQuery } from "@/features/session/session";
+import { t } from "@/i18n";
 import { AUTH_BUTTON, AuthCard, Problem } from "./auth-card";
 import { dropSignInToken, keptSignInToken } from "./email-link";
 
@@ -29,12 +30,16 @@ export function SignInLinkPage({
   const failed = follow.error ?? owner.error;
 
   return (
-    <AuthCard title="Sign in to Tracklet">
+    <AuthCard title={t("auth.link.title")}>
       {!token ? (
-        <p className="text-fg-tertiary">This link was already used or is incomplete.</p>
+        <p className="text-fg-tertiary">{t("auth.link.used")}</p>
       ) : (
         <>
-          {owner.data && <p className="text-fg-secondary">Sign in as {owner.data.email}?</p>}
+          {owner.data && (
+            <p className="text-fg-secondary">
+              {t("auth.link.confirm", { email: owner.data.email })}
+            </p>
+          )}
           <Problem>{failed ? errorMessage(failed) : undefined}</Problem>
           <button
             type="button"
@@ -53,7 +58,7 @@ export function SignInLinkPage({
               )
             }
           >
-            Sign in
+            {t("auth.signIn")}
           </button>
         </>
       )}
@@ -65,7 +70,7 @@ export function SignInLinkPage({
           onGiveUp();
         }}
       >
-        Back to login
+        {t("auth.back")}
       </button>
     </AuthCard>
   );
