@@ -14,7 +14,8 @@ export function InvitationPage({ onDone }: { onDone: () => void }) {
   const token = keptInvitation();
   const client = useQueryClient();
   const { data: session } = useQuery(sessionQuery());
-  const signOut = useSignOut();
+  // The invitation stays for the other address.
+  const signOut = useSignOut({ keepInvitation: true });
   const accept = useMutation({
     mutationFn: () => core("POST", "/invitations/accept", joined, { token }),
     meta: { quiet: true },
