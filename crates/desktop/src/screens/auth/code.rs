@@ -5,6 +5,7 @@
 //! Depends on: `widgets`, `state`.
 use super::state::*;
 use super::widgets::*;
+use crate::i18n::{self, fill, t};
 use gpui::{
     AnyElement, ClickEvent, Context, Div, IntoElement, ParentElement, Styled, Window, div,
     prelude::*, px,
@@ -14,14 +15,14 @@ use ui::theme;
 impl AuthView {
     /// Body column of the Code step.
     pub(crate) fn render_code(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
-        let t = theme(cx);
-        let c = t.colors;
+        let th = theme(cx);
+        let c = th.colors;
         let busy = self.busy;
         let lines: Vec<AnyElement> = vec![
+            div().child(t(i18n::AUTH_CODE_TEMPORARY)).into_any_element(),
             div()
-                .child("We\u{2019}ve sent you a temporary login code.")
+                .child(t(i18n::AUTH_CODE_CHECK_INBOX))
                 .into_any_element(),
-            div().child("Please check your inbox at").into_any_element(),
             div()
                 .child(div().text_color(c.text).child(format!("{}.", self.sent_to)))
                 .into_any_element(),
@@ -31,7 +32,7 @@ impl AuthView {
             .flex_col()
             .items_center()
             .child(self.render_logo())
-            .child(self.render_heading("Check your email", cx))
+            .child(self.render_heading(t(i18n::AUTH_CODE_TITLE), cx))
             .child(self.render_paragraph(lines, cx))
             .children(self.render_server_line(cx))
             .child(div().h(px(40.)));
@@ -54,7 +55,7 @@ impl AuthView {
             .child(
                 action_button(
                     "verify",
-                    "Continue with login code",
+                    t(i18n::AUTH_CODE_SUBMIT),
                     Look::Accent,
                     busy,
                     COL_W,
@@ -64,22 +65,22 @@ impl AuthView {
                 .on_click(cx.listener(|this, _: &ClickEvent, w, cx| this.submit(w, cx))),
             )
             .child(div().h(px(24.)))
-            .child(text_link("back-login", "Back to login", cx).on_click(
+            .child(text_link("back-login", t(i18n::AUTH_BACK), cx).on_click(
                 cx.listener(|this, _: &ClickEvent, w, cx| this.goto(Step::Landing, w, cx)),
             ));
         if let Some(rem) = self.resend_remaining() {
             let row = div()
                 .mt(px(16.))
-                .text_size(t.text.small)
+                .text_size(th.text.small)
                 .text_color(c.text_quaternary);
             col = col.child(if rem > 0 {
-                row.child(format!("Resend code in {rem}s"))
+                row.child(fill(t(i18n::AUTH_CODE_RESEND_IN), "seconds", rem))
             } else {
                 row.flex()
                     .gap(px(6.))
-                    .when(!self.expired, |d| d.child("Didn\u{2019}t get it?"))
+                    .when(!self.expired, |d| d.child(t(i18n::AUTH_CODE_NOT_RECEIVED)))
                     .child(
-                        text_link("resend", "Resend code", cx)
+                        text_link("resend", t(i18n::AUTH_CODE_RESEND), cx)
                             .text_color(c.text_link)
                             .on_click(cx.listener(|this, _: &ClickEvent, _w, cx| this.resend(cx))),
                     )

@@ -198,11 +198,15 @@ impl Root {
                 Err(e) => {
                     t.stage = Stage::Login;
                     t.token = None;
-                    if e == SESSION_EXPIRED
-                        && let Some(sessions) = session_store()
-                    {
+                    let expired = e == SESSION_EXPIRED;
+                    if expired && let Some(sessions) = session_store() {
                         sessions.clear();
                     }
+                    let e = if expired {
+                        crate::i18n::t(crate::i18n::AUTH_BANNER_SESSION_EXPIRED).to_string()
+                    } else {
+                        e
+                    };
                     t.auth.update(cx, |a, cx| {
                         a.goto(Step::Landing, window, cx);
                         a.fail(e, cx);

@@ -21,6 +21,7 @@ mod state;
 mod tutorial;
 mod widgets;
 
+use crate::i18n::{self, t};
 #[cfg(not(target_family = "wasm"))]
 pub use capture_steps::{capture_run, capture_step};
 use gpui::{
@@ -37,8 +38,8 @@ use ui::{Pressable as _, icon, motion, theme};
 
 impl Render for AuthView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let t = theme(cx);
-        let c = t.colors;
+        let th = theme(cx);
+        let c = th.colors;
         let h = f32::from(window.viewport_size().height);
         let step = self.step;
         let top = (h * TOP_FRAC).round();
@@ -87,7 +88,7 @@ impl Render for AuthView {
             })
             .text_color(c.text)
             .font_family(ui::FONT_UI)
-            .text_size(t.text.body)
+            .text_size(th.text.body)
             .flex()
             .flex_col()
             .items_center()
@@ -104,19 +105,19 @@ impl Render for AuthView {
             root = root.child(
                 div()
                     .id("back-app")
-                    .pressable("Back to Tracklet")
+                    .pressable(t(i18n::AUTH_BACK_TO_APP))
                     .absolute()
                     .top(px(widgets::CORNER_TOP))
                     .left(px(24.))
                     .flex()
                     .items_center()
                     .gap(px(8.))
-                    .text_size(t.text.small)
+                    .text_size(th.text.small)
                     .text_color(c.text_tertiary)
                     .cursor_pointer()
                     .hover(move |s| s.text_color(c.text))
                     .child(icon("chevron-left", 12., c.text_tertiary))
-                    .child("Back to Tracklet")
+                    .child(t(i18n::AUTH_BACK_TO_APP))
                     .on_click(
                         cx.listener(|this, _: &ClickEvent, w, cx| this.goto(Step::Landing, w, cx)),
                     ),

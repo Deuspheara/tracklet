@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 MAX=${MAX_LINES:-600}
 bad=0
 while IFS= read -r f; do
-  case "$f" in *assets_gen.rs|*/assets/gen.rs) continue;; esac
+  case "$f" in *assets_gen.rs|*/assets/gen.rs|*/i18n/messages_gen.rs) continue;; esac
   n=$(wc -l < "$f")
   if [ "$n" -gt "$MAX" ]; then echo "too long ($n > $MAX): $f"; bad=1; fi
   head -c 3 "$f" | grep -q '//!' || { echo "missing //! header: $f"; bad=1; }

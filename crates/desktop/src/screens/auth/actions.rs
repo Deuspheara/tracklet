@@ -5,6 +5,7 @@
 //! Entry points: `AuthView::new`, `set_server`, `submit`, `goto`, `back`.
 //! Depends on: `state`.
 use super::state::*;
+use crate::i18n::{self, t};
 use crate::services::server_url;
 use gpui::{App, Context, FocusHandle, Focusable, KeyDownEvent, Window};
 use ui::TextInputEvent;
@@ -12,8 +13,8 @@ use ui::TextInputEvent;
 impl AuthView {
     /// New.
     pub fn new(step: Step, dev_login: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let email = input(cx, "Enter your email address...", false);
-        let code = input(cx, CODE_HINT, false);
+        let email = input(cx, t(i18n::AUTH_EMAIL_PLACEHOLDER), false);
+        let code = input(cx, t(code_hint()), false);
         let ws_name = input(cx, "Acme Inc.", false);
         let ws_slug = input(cx, "acme", false);
         let team_name = input(cx, "Engineering", false);
@@ -151,7 +152,7 @@ impl AuthView {
                 true
             }
             Step::Landing | Step::Email | Step::Code | Step::Link if self.banner.is_none() => {
-                self.banner = Some(SIGN_IN_FOR_INVITE.into());
+                self.banner = Some(t(i18n::AUTH_BANNER_INVITE).into());
                 cx.notify();
                 false
             }
@@ -309,7 +310,7 @@ impl AuthView {
             Step::Email => {
                 let e = self.email.read(cx).text().trim().to_string();
                 if !valid_email(&e) {
-                    self.error = Some((Field::Email, "Enter a valid email address.".into()));
+                    self.error = Some((Field::Email, t(i18n::AUTH_EMAIL_REQUIRED).into()));
                 } else {
                     self.error = None;
                     self.busy = true;

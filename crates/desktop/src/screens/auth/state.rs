@@ -15,27 +15,27 @@ pub(crate) const FORM_W: f32 = 360.;
 pub(crate) const TOP_FRAC: f32 = 0.254;
 /// `MARK` constant.
 pub(crate) const MARK: f32 = 42.;
-/// Banner of the sign-in screens while an invitation link waits.
-pub(crate) const SIGN_IN_FOR_INVITE: &str = "Sign in to accept your invitation.";
-/// Banner of a sign-in link opened by an account that is already signed in.
-pub(crate) const ALREADY_SIGNED_IN: &str =
-    "You are already signed in. The sign-in link was ignored.";
 /// Length of an emailed sign-in code, without its dash.
 const CODE_LEN: usize = 8;
 /// Length of the code of digits the server mails to a browser.
 const DIGITS: usize = 6;
-/// What the code field shows before anything is typed, and says of a code it cannot read. The
-/// browser build asks as a browser, so its mails carry digits.
-pub(crate) const CODE_HINT: &str = if cfg!(target_family = "wasm") {
-    "6-digit code, or paste the link"
-} else {
-    "ABCD-EFGH, or paste the link"
-};
-pub(crate) const CODE_SHAPE: &str = if cfg!(target_family = "wasm") {
-    "The code has 6 digits."
-} else {
-    "The code has 8 letters and digits, like ABCD-EFGH."
-};
+/// What the code field shows before anything is typed. The browser build asks as a browser, so
+/// its mails carry digits.
+pub(crate) fn code_hint() -> crate::i18n::Msg {
+    if cfg!(target_family = "wasm") {
+        crate::i18n::AUTH_CODE_HINT_DIGITS
+    } else {
+        crate::i18n::AUTH_CODE_HINT_LETTERS
+    }
+}
+/// What is said of a code that cannot be read.
+pub(crate) fn code_shape() -> crate::i18n::Msg {
+    if cfg!(target_family = "wasm") {
+        crate::i18n::AUTH_CODE_SHAPE_DIGITS
+    } else {
+        crate::i18n::AUTH_CODE_SHAPE_LETTERS
+    }
+}
 /// `RESEND_SECS` constant.
 pub(crate) const RESEND_SECS: u64 = 30;
 

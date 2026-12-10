@@ -126,6 +126,7 @@ pub fn open_main_window(
     opener: Opener,
     opens: UnboundedReceiver<OpenRequest>,
 ) {
+    crate::i18n::choose(&crate::platform::preferred_languages());
     ui::init(cx);
     ui::move_windows_for_real(cx);
     crate::keymap::install(cx);
