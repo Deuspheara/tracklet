@@ -8,6 +8,7 @@ import { SidebarSection } from "@/features/shell/sidebar-section";
 import { useShellData } from "@/features/shell/use-shell-data";
 import { useWorkspace } from "@/features/workspace/context";
 import { teamColor } from "@/features/workspace/lookups";
+import { t } from "@/i18n";
 import { useFavorites, useHandOverBrowserFavorites } from "./store";
 
 export function FavoriteLinks() {
@@ -21,7 +22,7 @@ export function FavoriteLinks() {
   );
   if (shown.length === 0) return null;
   return (
-    <SidebarSection title="Favorites">
+    <SidebarSection id="Favorites" title={t("nav.favorites")}>
       {shown.map(({ kind, id, label }) => {
         switch (kind) {
           case "view":

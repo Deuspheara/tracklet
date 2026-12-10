@@ -1,4 +1,5 @@
 /** The "More" row: the workspace pages without a row of their own. */
+
 import { Link } from "@tanstack/react-router";
 import {
   Activity,
@@ -19,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { useShell } from "./shell-state";
 
 export function MoreMenu() {
@@ -26,14 +28,14 @@ export function MoreMenu() {
   const { openHelp } = useShell();
   const params = { slug };
   const pages = [
-    { label: "All cycles", icon: RefreshCw, to: "/$slug/cycles" },
-    { label: "Pulse", icon: Activity, to: "/$slug/pulse" },
-    { label: "Dashboards", icon: LayoutDashboard, to: "/$slug/dashboards" },
-    { label: "Search", icon: Search, to: "/$slug/search" },
-    { label: "Members", icon: UserRound, to: "/$slug/settings/members" },
-    { label: "Labels", icon: Tag, to: "/$slug/settings/labels" },
-    { label: "Teams", icon: Users, to: "/$slug/settings/teams" },
-    { label: "Settings", icon: Settings, to: "/$slug/settings/preferences" },
+    { label: t("nav.allCycles"), icon: RefreshCw, to: "/$slug/cycles" },
+    { label: t("nav.pulse"), icon: Activity, to: "/$slug/pulse" },
+    { label: t("nav.dashboards"), icon: LayoutDashboard, to: "/$slug/dashboards" },
+    { label: t("nav.search"), icon: Search, to: "/$slug/search" },
+    { label: t("nav.members"), icon: UserRound, to: "/$slug/settings/members" },
+    { label: t("nav.labels"), icon: Tag, to: "/$slug/settings/labels" },
+    { label: t("nav.teams"), icon: Users, to: "/$slug/settings/teams" },
+    { label: t("nav.settings"), icon: Settings, to: "/$slug/settings/preferences" },
   ] as const;
   return (
     <DropdownMenu>
@@ -41,7 +43,7 @@ export function MoreMenu() {
         <span className="flex size-4 items-center justify-center text-fg-meta">
           <MoreHorizontal size={16} />
         </span>
-        More
+        {t("nav.more")}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">
         {pages.map((page) => (
@@ -52,7 +54,7 @@ export function MoreMenu() {
         ))}
         <DropdownMenuItem onClick={openHelp}>
           <CircleHelp size={14} />
-          Keyboard shortcuts
+          {t("nav.shortcuts")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

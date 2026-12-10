@@ -1,7 +1,9 @@
 /** The saved views you can see: the workspace's first, then teams', then your own. */
+
 import { Layers } from "lucide-react";
 import { scopeOf } from "@/features/views/model";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { SidebarLink } from "./sidebar-link";
 import { SidebarSection } from "./sidebar-section";
 import { useShellData } from "./use-shell-data";
@@ -16,7 +18,7 @@ export function ViewsSection() {
   );
   if (listed.length === 0) return null;
   return (
-    <SidebarSection title="Views">
+    <SidebarSection id="Views" title={t("nav.views")}>
       {listed.map((view) => (
         <SidebarLink
           key={view.id}

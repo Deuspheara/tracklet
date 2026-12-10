@@ -1,4 +1,5 @@
 /** The desktop's sidebar: your pages, the workspace's, favorites, views and teams. */
+
 import { Link } from "@tanstack/react-router";
 import {
   Bot,
@@ -16,6 +17,7 @@ import {
 import { IconButton } from "@/components/tracklet/icon-button";
 import { FavoriteLinks } from "@/features/favorites/favorite-links";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { MoreMenu } from "./more-menu";
 import { useShell } from "./shell-state";
 import { SidebarFooter } from "./sidebar-footer";
@@ -44,74 +46,83 @@ export function Sidebar({ online }: { online: boolean }) {
           <Link
             to="/$slug/search"
             params={params}
-            aria-label="Search"
-            title="Search (/)"
+            aria-label={t("nav.search")}
+            title={t("nav.searchShortcut")}
             className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
           >
             <Search size={16} />
           </Link>
-          <IconButton label="New issue (C)" className="bg-control" onClick={() => createIssue()}>
+          <IconButton
+            label={t("nav.newIssue")}
+            className="bg-control"
+            onClick={() => createIssue()}
+          >
             <SquarePen size={15} />
           </IconButton>
         </div>
       </div>
-      <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <nav aria-label={t("nav.main")} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <SidebarLink
           to="/$slug/inbox"
           params={params}
           icon={<Inbox size={16} />}
-          label="Inbox"
+          label={t("nav.inbox")}
           badge={counts?.unread}
         />
         <SidebarLink
           to="/$slug/my-issues"
           params={params}
           icon={<Focus size={16} />}
-          label="My issues"
+          label={t("nav.myIssues")}
         />
-        <SidebarLink to="/$slug/agent" params={params} icon={<Bot size={16} />} label="Agent" />
+        <SidebarLink
+          to="/$slug/agent"
+          params={params}
+          icon={<Bot size={16} />}
+          label={t("nav.agent")}
+        />
         {!!counts?.drafts && (
           <SidebarLink
             to="/$slug/drafts"
             params={params}
             icon={<FileEdit size={16} />}
-            label="Drafts"
+            label={t("nav.drafts")}
             badge={counts.drafts}
           />
         )}
-        <SidebarSection title="Workspace">
+        <SidebarSection id="Workspace" title={t("nav.workspace")}>
           <SidebarLink
             to="/$slug/initiatives"
             params={params}
             icon={<Target size={16} />}
-            label="Initiatives"
+            label={t("nav.initiatives")}
           />
           <SidebarLink
             to="/$slug/projects"
             params={params}
             icon={<Box size={16} />}
-            label="Projects"
+            label={t("nav.projects")}
             activeOptions={everywhere}
           />
           <SidebarLink
             to="/$slug/documents"
             params={params}
             icon={<FileText size={16} />}
-            label="Documents"
+            label={t("nav.documents")}
             activeOptions={everywhere}
           />
           <SidebarLink
             to="/$slug/views"
             params={params}
             icon={<Layers size={16} />}
-            label="Views"
+            label={t("nav.views")}
             activeOptions={everywhere}
           />
           <MoreMenu />
         </SidebarSection>
         <FavoriteLinks />
         <ViewsSection />
-        <SidebarSection title="Your teams">
+        <SidebarSection id="Your teams" title={t("nav.yourTeams")}>
           {teams.map((team) => (
             <TeamLinks
               key={team.id}
@@ -128,7 +139,7 @@ export function Sidebar({ online }: { online: boolean }) {
               to="/$slug/settings/members"
               params={params}
               icon={<Plus size={16} />}
-              label="Invite people"
+              label={t("nav.invite")}
               activeOptions={everywhere}
               search={{ invite: true }}
             />
