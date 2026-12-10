@@ -1,4 +1,5 @@
 /** The workspace name at the top of the sidebar: switch workspace, theme, sign out. */
+
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronDown, LogOut, Settings, UserPlus } from "lucide-react";
 import { WorkspaceMark } from "@/components/tracklet/logo";
@@ -16,11 +17,12 @@ import {
 import { useSignOut } from "@/features/session/session";
 import { setTheme, type ThemeChoice, useTheme } from "@/features/theme/theme";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 
 const THEMES: { value: ThemeChoice; label: string }[] = [
-  { value: "dark", label: "Dark" },
-  { value: "light", label: "Light" },
-  { value: "system", label: "System" },
+  { value: "dark", label: t("theme.dark") },
+  { value: "light", label: t("theme.light") },
+  { value: "system", label: t("theme.system") },
 ];
 
 export function WorkspaceMenu() {
@@ -40,17 +42,19 @@ export function WorkspaceMenu() {
           {session.workspaces.map((w) => (
             <DropdownMenuItem key={w.id} render={<Link to="/$slug" params={{ slug: w.slug }} />}>
               <span className="truncate">{w.name}</span>
-              {w.slug === slug && <Check size={14} className="ml-auto" aria-label="Current" />}
+              {w.slug === slug && (
+                <Check size={14} className="ml-auto" aria-label={t("workspace.current")} />
+              )}
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Theme</DropdownMenuLabel>
+          <DropdownMenuLabel>{t("theme.label")}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as ThemeChoice)}>
-            {THEMES.map((t) => (
-              <DropdownMenuRadioItem key={t.value} value={t.value}>
-                {t.label}
+            {THEMES.map((choice) => (
+              <DropdownMenuRadioItem key={choice.value} value={choice.value}>
+                {choice.label}
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
@@ -58,15 +62,15 @@ export function WorkspaceMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem render={<Link to="/$slug/settings/preferences" params={{ slug }} />}>
           <Settings size={14} />
-          Settings
+          {t("nav.settings")}
         </DropdownMenuItem>
         <DropdownMenuItem render={<Link to="/$slug/settings/members" params={{ slug }} />}>
           <UserPlus size={14} />
-          Invite people
+          {t("nav.invite")}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => signOut()}>
           <LogOut size={14} />
-          Sign out
+          {t("session.signOut")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

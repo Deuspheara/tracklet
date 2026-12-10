@@ -16,3 +16,22 @@ committed. `bun run check` fails when they are out of date, or a language misses
 The apps follow the device's language and fall back to English.
 
 To add a language, copy `en/` to a folder named by its code, translate, and run the generator.
+
+## French words
+
+Use the same ones on every platform:
+
+| English | French |
+|---|---|
+| issue | ticket |
+| workspace | espace de travail |
+| team | équipe |
+| project | projet |
+| view | vue |
+| label | étiquette |
+| inbox | boîte de réception |
+| draft | brouillon |
+| settings | réglages |
+| sign in / sign out | se connecter / se déconnecter |
+
+Speak to the reader with "vous". "Agent", "cycle", "initiative" and "triage" stay as they are.

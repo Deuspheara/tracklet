@@ -6,6 +6,7 @@ import type { DirectoryTeam } from "@/api/generated";
 import { TeamMark } from "@/components/tracklet/logo";
 import { useWorkspace } from "@/features/workspace/context";
 import { teamColor } from "@/features/workspace/lookups";
+import { t } from "@/i18n";
 import { useOpen } from "./folded";
 import { SidebarLink } from "./sidebar-link";
 
@@ -48,21 +49,21 @@ export function TeamLinks({
             to="/$slug/team/$key"
             params={params}
             icon={<Copy size={16} />}
-            label="Issues"
+            label={t("nav.issues")}
             indent
           />
           <SidebarLink
             to="/$slug/team/$key/cycles"
             params={params}
             icon={<RefreshCw size={16} />}
-            label="Cycles"
+            label={t("nav.cycles")}
             indent
           />
           <SidebarLink
             {...filtered}
             to="/$slug/projects"
             icon={<Box size={16} />}
-            label="Projects"
+            label={t("nav.projects")}
             activeOptions={{ includeSearch: true }}
             indent
           />
@@ -70,7 +71,7 @@ export function TeamLinks({
             {...filtered}
             to="/$slug/views"
             icon={<Layers size={16} />}
-            label="Views"
+            label={t("nav.views")}
             activeOptions={{ includeSearch: true }}
             indent
           />
@@ -78,7 +79,7 @@ export function TeamLinks({
             {...filtered}
             to="/$slug/documents"
             icon={<FileText size={16} />}
-            label="Documents"
+            label={t("nav.documents")}
             activeOptions={{ includeSearch: true }}
             indent
           />
@@ -96,7 +97,7 @@ function TriageLink({ team, waiting }: { team: DirectoryTeam; waiting: number })
       to="/$slug/team/$key/triage"
       params={{ slug, key: team.key }}
       icon={<Inbox size={16} />}
-      label="Triage"
+      label={t("nav.triage")}
       badge={waiting}
       indent
     />
