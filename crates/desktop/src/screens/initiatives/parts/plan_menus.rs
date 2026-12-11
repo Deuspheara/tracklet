@@ -5,6 +5,7 @@
 use super::super::*;
 use super::menus::check;
 use crate::data::initiative_can_nest;
+use crate::i18n;
 use crate::screens::projects::label_dot;
 
 impl Tracklet {
@@ -48,7 +49,10 @@ impl Tracklet {
         let on_it = self.initiative(id).map(|i| i.labels).unwrap_or_default();
         let all = l.workspace_labels();
         if all.is_empty() {
-            pop = pop.child(nothing("No workspace labels yet", cx));
+            pop = pop.child(nothing(
+                i18n::t(i18n::MAC_INITIATIVES_NO_WORKSPACE_LABELS_YET),
+                cx,
+            ));
         }
         for (i, label) in all.into_iter().enumerate() {
             let (lid, on) = (label.id, on_it.contains(&label.id));
@@ -82,7 +86,11 @@ impl Tracklet {
             .iter()
             .filter(|r| now == Some(r.id) || initiative_can_nest(&rows, id, r.id))
             .map(|r| (Some(r.id), r.name.clone(), r.color));
-        let none = (None, "No parent".to_string(), gpui::transparent_black());
+        let none = (
+            None,
+            i18n::t(i18n::MAC_INITIATIVES_NO_PARENT).to_string(),
+            gpui::transparent_black(),
+        );
         for (i, (parent, name, color)) in std::iter::once(none).chain(choices).enumerate() {
             let on = now == parent;
             let t = theme(cx);
@@ -141,7 +149,7 @@ impl Tracklet {
         if initiative_can_nest(&rows, Uuid::nil(), id) {
             pop = pop.item(self.initiative_menu_row(
                 "init-new-sub",
-                "New sub-initiative…",
+                i18n::t(i18n::MAC_INITIATIVES_NEW_SUB_INITIATIVE),
                 "plus",
                 false,
                 Box::new(move |this, window, cx| this.open_sub_initiative_dialog(id, window, cx)),

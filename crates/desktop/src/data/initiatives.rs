@@ -6,6 +6,7 @@
 //! `initiatives_of_project`, `initiative_updates`.
 //! Entry points: `initiative_rows(core)`. How they nest is in `initiative_tree.rs`.
 //! Not allowed: rendering or mutation.
+use crate::i18n;
 use gpui::Hsla;
 use model::*;
 use sync_client::ClientCore;
@@ -25,11 +26,17 @@ pub const INITIATIVE_STATUSES: [i64; 5] = [
 /// 4 canceled).
 pub fn initiative_status(status: i64) -> (&'static str, i64) {
     match status {
-        INITIATIVE_ACTIVE => ("Active", STATE_STARTED),
-        INITIATIVE_COMPLETED => ("Completed", STATE_DONE),
-        INITIATIVE_PROPOSED => ("Proposed", STATE_BACKLOG),
-        INITIATIVE_CANCELED => ("Canceled", STATE_CANCELED),
-        _ => ("Planned", STATE_TODO),
+        INITIATIVE_ACTIVE => (i18n::t(i18n::MAC_INITIATIVES_STATUS_ACTIVE), STATE_STARTED),
+        INITIATIVE_COMPLETED => (i18n::t(i18n::MAC_INITIATIVES_STATUS_COMPLETED), STATE_DONE),
+        INITIATIVE_PROPOSED => (
+            i18n::t(i18n::MAC_INITIATIVES_STATUS_PROPOSED),
+            STATE_BACKLOG,
+        ),
+        INITIATIVE_CANCELED => (
+            i18n::t(i18n::MAC_INITIATIVES_STATUS_CANCELED),
+            STATE_CANCELED,
+        ),
+        _ => (i18n::t(i18n::MAC_INITIATIVES_STATUS_PLANNED), STATE_TODO),
     }
 }
 

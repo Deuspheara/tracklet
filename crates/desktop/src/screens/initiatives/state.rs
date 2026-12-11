@@ -5,6 +5,7 @@
 //! Entry points: `InitiativesUi::new`.
 //! Not allowed: rendering (no `div()` here).
 use super::*;
+use crate::i18n;
 use gpui::{AppContext as _, Entity, ScrollHandle, Subscription};
 use std::collections::BTreeSet;
 use ui::{TextInput, TextInputEvent};
@@ -28,10 +29,10 @@ impl InitTab {
 
     pub(crate) fn label(self) -> &'static str {
         match self {
-            InitTab::All => "All initiatives",
-            InitTab::Active => "Active",
-            InitTab::Planned => "Planned",
-            InitTab::Completed => "Completed",
+            InitTab::All => i18n::t(i18n::MAC_INITIATIVES_ALL_INITIATIVES),
+            InitTab::Active => i18n::t(i18n::MAC_INITIATIVES_ACTIVE),
+            InitTab::Planned => i18n::t(i18n::MAC_INITIATIVES_PLANNED),
+            InitTab::Completed => i18n::t(i18n::MAC_INITIATIVES_COMPLETED_TAB),
         }
     }
 
@@ -76,10 +77,10 @@ impl InitGroup {
 
     pub(super) fn label(self) -> &'static str {
         match self {
-            InitGroup::Status => "Status",
-            InitGroup::Priority => "Priority",
-            InitGroup::Label => "Label",
-            InitGroup::Nothing => "No grouping",
+            InitGroup::Status => i18n::t(i18n::MAC_INITIATIVES_STATUS),
+            InitGroup::Priority => i18n::t(i18n::MAC_INITIATIVES_PRIORITY),
+            InitGroup::Label => i18n::t(i18n::MAC_INITIATIVES_LABEL),
+            InitGroup::Nothing => i18n::t(i18n::MAC_INITIATIVES_NO_GROUPING),
         }
     }
 }
@@ -161,11 +162,11 @@ impl InitiativesUi {
         let mk = |cx: &mut Context<Tracklet>, ph: &'static str, multiline: bool| {
             cx.new(|cx| TextInput::new(cx, ph, multiline))
         };
-        let name = mk(cx, "Initiative name", false);
-        let summary = mk(cx, "Add a short summary…", false);
-        let description = mk(cx, "Why it matters, and what done looks like…", true);
-        let target = mk(cx, "YYYY-MM-DD", false);
-        let body = mk(cx, "What changed since the last update?", true);
+        let name = mk(cx, i18n::t(i18n::MAC_INITIATIVES_INITIATIVE_NAME), false);
+        let summary = mk(cx, i18n::t(i18n::MAC_INITIATIVES_ADD_ASHORT_SUMMARY), false);
+        let description = mk(cx, i18n::t(i18n::MAC_INITIATIVES_WHY_IT_MATTERS), true);
+        let target = mk(cx, i18n::t(i18n::MAC_INITIATIVES_YYYY_MM_DD), false);
+        let body = mk(cx, i18n::t(i18n::MAC_INITIATIVES_SINCE_LAST), true);
         let subs = [&name, &summary, &description, &target, &body]
             .map(|inp| {
                 cx.subscribe(
