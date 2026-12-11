@@ -45,7 +45,9 @@ private struct Editor: View {
             if let theirs = state.theirs { conflict(theirs) }
             if state.restored && state.theirs == nil {
                 banner(SharedWords.shared.describeKept) {
-                    Button(SharedWords.shared.describeDiscard, role: .destructive) { model.discard() }
+                    AskedButton(words: SharedWords.shared.describeDiscard) { model.discard() } label: {
+                        Text(SharedWords.shared.describeDiscard)
+                    }
                 }
             }
             if let failure = state.failure {

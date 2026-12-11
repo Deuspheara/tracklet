@@ -208,7 +208,7 @@ private struct SubIssueSheet: View {
     @FocusState private var typing: Bool
 
     var body: some View {
-        SheetFrame(title: SharedWords.shared.pageNewSubIssue, onClose: { model.close() }, detents: [.medium]) {
+        SheetFrame(title: SharedWords.shared.pageNewSubIssue, onClose: { model.close() }, detents: [.medium, .large]) {
             Form {
                 TextField(SharedWords.shared.pageTitleField, text: $words)
                     .focused($typing)
@@ -218,6 +218,8 @@ private struct SubIssueSheet: View {
                     .disabled(words.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
+        // Words typed are not lost to a swipe.
+        .interactiveDismissDisabled(words != title)
         .onAppear {
             words = title
             typing = true
