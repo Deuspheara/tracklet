@@ -9,6 +9,7 @@
 //! (each change of the sign-in screens).
 //! Not allowed: parsing links or navigating (that is `Tracklet::receive_open_request`).
 use super::{Root, stage::Stage};
+use crate::i18n;
 use crate::services::deep_link::{self, DeepLink};
 use crate::services::open_requests::OpenRequest;
 use gpui::{Context, Window};
@@ -191,7 +192,7 @@ impl Root {
                 }
                 Route::Refuse => app.update(cx, |a, cx| {
                     a.toasts.push((
-                        "That notification belongs to a workspace you cannot open".into(),
+                        i18n::t(i18n::MAC_MENU_THAT_NOTIFICATION_BELONGS_TO_AWORKSPACE).into(),
                         Instant::now(),
                     ));
                     cx.notify();

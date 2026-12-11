@@ -5,6 +5,7 @@
 //! Owns: `Me`, `ask_me`, `local_copy`, `PATIENT`, `QUICK`.
 //! Entry points: `Root::connect`. Depends on: `session` (saved session, local data paths).
 use super::session::{data_dir, session_store};
+use crate::i18n;
 use std::time::Duration;
 use uuid::Uuid;
 
@@ -37,7 +38,7 @@ pub(super) async fn ask_me(server: &str, token: &str, wait: Duration) -> Me {
     };
     match answer.json::<serde_json::Value>().await {
         Ok(me) if me["id"].is_string() => Me::Answer(me),
-        _ => Me::Unreachable("the server did not answer as expected".into()),
+        _ => Me::Unreachable(i18n::t(i18n::MAC_MENU_THE_SERVER_DID_NOT_ANSWER_AS).into()),
     }
 }
 
