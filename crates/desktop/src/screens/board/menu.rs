@@ -7,6 +7,7 @@
 use super::columns::ColKey;
 use super::props::{BoardFrame, HIDDEN_W, NARROW_W};
 use super::*;
+use crate::i18n;
 
 /// Bounds key of the `...` button of the column `slug`.
 pub(super) fn trigger_key(slug: &str) -> String {
@@ -50,21 +51,21 @@ impl Tracklet {
         let collapse = item(
             "col-collapse",
             "panel-left",
-            "Collapse column",
+            i18n::t(i18n::MAC_LISTS_COLLAPSE_COLUMN),
             |t, key, col| t.set_column_narrow(key, col, true),
             cx,
         );
         let hide = item(
             "col-hide",
             "x",
-            "Hide column",
+            i18n::t(i18n::MAC_LISTS_HIDE_COLUMN),
             |t, key, col| t.set_column_hidden(key, col, true),
             cx,
         );
         let show = item(
             "col-show-all",
             "layout-grid",
-            "Show all columns",
+            i18n::t(i18n::MAC_LISTS_SHOW_ALL_COLUMNS),
             |t, key, _| t.show_all_columns(key),
             cx,
         )
@@ -72,7 +73,7 @@ impl Tracklet {
         Some(
             ui::nav_menu(
                 "board-col-menu",
-                "Column actions",
+                i18n::t(i18n::MAC_LISTS_COLUMN_ACTIONS),
                 anchor,
                 popover_shell(208., cx),
             )
@@ -128,7 +129,14 @@ impl Tracklet {
             })
             .cursor_pointer()
             .hover(|d| d.border_color(t.colors.border_strong))
-            .tooltip_with_shortcut(format!("Expand {}", self.column_name(col)), None)
+            .tooltip_with_shortcut(
+                i18n::fill(
+                    i18n::t(i18n::MAC_LISTS_EXPAND_COLUMN),
+                    "name",
+                    self.column_name(col),
+                ),
+                None,
+            )
             .child(self.column_lead(col, cx))
             .child(
                 div()
@@ -231,7 +239,7 @@ impl Tracklet {
                     .text_size(t.text.small)
                     .font_weight(FontWeight(500.))
                     .text_color(t.colors.text_tertiary)
-                    .child("Hidden columns"),
+                    .child(i18n::t(i18n::MAC_LISTS_HIDDEN_COLUMNS)),
             )
             .children(rows)
             .with_scrollbar()

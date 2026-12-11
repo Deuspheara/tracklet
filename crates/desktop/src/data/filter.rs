@@ -5,6 +5,7 @@
 use super::filter_match::{date_label, relation_label};
 use super::format::{kind_name, priority_name};
 use super::lookup::Lookup;
+use crate::i18n;
 use uuid::Uuid;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -62,26 +63,26 @@ impl FilterField {
     ];
     pub fn name(self) -> &'static str {
         match self {
-            FilterField::Status => "Status",
-            FilterField::Assignee => "Assignee",
-            FilterField::Creator => "Creator",
-            FilterField::Priority => "Priority",
-            FilterField::Label => "Labels",
-            FilterField::Project => "Project",
-            FilterField::Cycle => "Cycle",
-            FilterField::Due => "Due date",
-            FilterField::Title => "Content",
-            FilterField::Team => "Team",
-            FilterField::TimeInStatus => "Time in status",
-            FilterField::Triage => "Triage",
-            FilterField::Estimate => "Estimate",
-            FilterField::Milestone => "Milestone",
-            FilterField::Delegate => "Delegate",
-            FilterField::Subscriber => "Subscriber",
-            FilterField::Relation => "Relations",
-            FilterField::Links => "Links",
-            FilterField::Created => "Created date",
-            FilterField::Completed => "Completed date",
+            FilterField::Status => i18n::t(i18n::MAC_LISTS_STATUS),
+            FilterField::Assignee => i18n::t(i18n::MAC_LISTS_ASSIGNEE),
+            FilterField::Creator => i18n::t(i18n::MAC_LISTS_CREATOR),
+            FilterField::Priority => i18n::t(i18n::MAC_LISTS_PRIORITY),
+            FilterField::Label => i18n::t(i18n::MAC_LISTS_LABELS),
+            FilterField::Project => i18n::t(i18n::MAC_LISTS_PROJECT),
+            FilterField::Cycle => i18n::t(i18n::MAC_LISTS_CYCLE),
+            FilterField::Due => i18n::t(i18n::MAC_LISTS_DUE_DATE),
+            FilterField::Title => i18n::t(i18n::MAC_LISTS_CONTENT),
+            FilterField::Team => i18n::t(i18n::MAC_LISTS_TEAM),
+            FilterField::TimeInStatus => i18n::t(i18n::MAC_LISTS_TIME_IN_STATUS),
+            FilterField::Triage => i18n::t(i18n::MAC_LISTS_TRIAGE),
+            FilterField::Estimate => i18n::t(i18n::MAC_LISTS_ESTIMATE),
+            FilterField::Milestone => i18n::t(i18n::MAC_LISTS_MILESTONE),
+            FilterField::Delegate => i18n::t(i18n::MAC_LISTS_DELEGATE),
+            FilterField::Subscriber => i18n::t(i18n::MAC_LISTS_SUBSCRIBER),
+            FilterField::Relation => i18n::t(i18n::MAC_LISTS_RELATIONS),
+            FilterField::Links => i18n::t(i18n::MAC_LISTS_LINKS),
+            FilterField::Created => i18n::t(i18n::MAC_LISTS_CREATED_DATE),
+            FilterField::Completed => i18n::t(i18n::MAC_LISTS_COMPLETED_DATE),
         }
     }
     pub fn icon(self) -> &'static str {
@@ -170,7 +171,7 @@ pub enum Op {
 impl Op {
     fn key(self) -> &'static str {
         match self {
-            Op::Is => "is",
+            Op::Is => i18n::t(i18n::MAC_LISTS_IS),
             Op::IsNot => "is_not",
             Op::Any => "any",
             Op::All => "all",
@@ -185,20 +186,24 @@ impl Op {
     /// Operator text in a chip: `is`, `is not`, `include any of`, ... (plural when several values).
     pub fn label(self, field: FilterField, n: usize) -> &'static str {
         match (field, self, n > 1) {
-            (FilterField::Created | FilterField::Completed, Op::Is, _) => "after",
-            (FilterField::Created | FilterField::Completed, Op::IsNot, _) => "before",
-            (FilterField::TimeInStatus, Op::Is, _) => "is over",
-            (FilterField::TimeInStatus, Op::IsNot, _) => "is under",
-            (FilterField::Title, Op::Is, _) => "contains",
-            (FilterField::Title, Op::IsNot, _) => "does not contain",
-            (_, Op::Is, false) => "is",
-            (_, Op::Is, true) => "is any of",
-            (_, Op::IsNot, false) => "is not",
-            (_, Op::IsNot, true) => "is none of",
-            (_, Op::Any, false) => "include",
-            (_, Op::Any, true) => "include any of",
-            (_, Op::All, _) => "include all of",
-            (_, Op::NoneOf, _) => "do not include",
+            (FilterField::Created | FilterField::Completed, Op::Is, _) => {
+                i18n::t(i18n::MAC_LISTS_AFTER)
+            }
+            (FilterField::Created | FilterField::Completed, Op::IsNot, _) => {
+                i18n::t(i18n::MAC_LISTS_BEFORE)
+            }
+            (FilterField::TimeInStatus, Op::Is, _) => i18n::t(i18n::MAC_LISTS_IS_OVER),
+            (FilterField::TimeInStatus, Op::IsNot, _) => i18n::t(i18n::MAC_LISTS_IS_UNDER),
+            (FilterField::Title, Op::Is, _) => i18n::t(i18n::MAC_LISTS_CONTAINS),
+            (FilterField::Title, Op::IsNot, _) => i18n::t(i18n::MAC_LISTS_DOES_NOT_CONTAIN),
+            (_, Op::Is, false) => i18n::t(i18n::MAC_LISTS_IS),
+            (_, Op::Is, true) => i18n::t(i18n::MAC_LISTS_IS_ANY_OF),
+            (_, Op::IsNot, false) => i18n::t(i18n::MAC_LISTS_IS_NOT),
+            (_, Op::IsNot, true) => i18n::t(i18n::MAC_LISTS_IS_NONE_OF),
+            (_, Op::Any, false) => i18n::t(i18n::MAC_LISTS_INCLUDE),
+            (_, Op::Any, true) => i18n::t(i18n::MAC_LISTS_INCLUDE_ANY_OF),
+            (_, Op::All, _) => i18n::t(i18n::MAC_LISTS_INCLUDE_ALL_OF),
+            (_, Op::NoneOf, _) => i18n::t(i18n::MAC_LISTS_DO_NOT_INCLUDE),
         }
     }
 }
@@ -239,34 +244,36 @@ impl Val {
     }
     pub fn label(&self, field: FilterField, l: &Lookup) -> String {
         match self {
-            Val::Me => "Me".into(),
+            Val::Me => i18n::t(i18n::MAC_LISTS_ME).into(),
             Val::Unset => match field {
-                FilterField::Estimate => "No estimate".into(),
-                FilterField::Milestone => "No milestone".into(),
-                FilterField::Delegate => "Not delegated".into(),
-                FilterField::Assignee => "No assignee".into(),
-                FilterField::Label => "No label".into(),
-                FilterField::Project => "No project".into(),
-                _ => "None".into(),
+                FilterField::Estimate => i18n::t(i18n::MAC_LISTS_NO_ESTIMATE).into(),
+                FilterField::Milestone => i18n::t(i18n::MAC_LISTS_NO_MILESTONE).into(),
+                FilterField::Delegate => i18n::t(i18n::MAC_LISTS_NOT_DELEGATED).into(),
+                FilterField::Assignee => i18n::t(i18n::MAC_LISTS_NO_ASSIGNEE).into(),
+                FilterField::Label => i18n::t(i18n::MAC_LISTS_NO_LABEL).into(),
+                FilterField::Project => i18n::t(i18n::MAC_LISTS_NO_PROJECT).into(),
+                _ => i18n::t(i18n::MAC_LISTS_NONE).into(),
             },
             Val::Int(i) => match field {
                 FilterField::Status => kind_name(*i).into(),
                 FilterField::Estimate => i.to_string(),
-                FilterField::TimeInStatus if *i == 1 => "1 day".into(),
-                FilterField::TimeInStatus => format!("{i} days"),
+                FilterField::TimeInStatus if *i == 1 => i18n::t(i18n::MAC_LISTS_ONE_DAY).into(),
+                FilterField::TimeInStatus => i18n::fill(i18n::t(i18n::MAC_LISTS_N_DAYS), "n", i),
                 _ => priority_name(*i).into(),
             },
             Val::Text(t) => match (field, t.as_str()) {
-                (FilterField::Triage, _) => "In triage".into(),
+                (FilterField::Triage, _) => i18n::t(i18n::MAC_LISTS_IN_TRIAGE).into(),
                 (FilterField::Relation, k) => relation_label(k).into(),
-                (FilterField::Links, "pull_request") => "Pull request".into(),
-                (FilterField::Links, "file") => "File".into(),
-                (FilterField::Links, _) => "No links".into(),
+                (FilterField::Links, "pull_request") => {
+                    i18n::t(i18n::MAC_LISTS_PULL_REQUEST).into()
+                }
+                (FilterField::Links, "file") => i18n::t(i18n::MAC_LISTS_FILE).into(),
+                (FilterField::Links, _) => i18n::t(i18n::MAC_LISTS_NO_LINKS).into(),
                 (FilterField::Created | FilterField::Completed, d) => date_label(d),
-                (FilterField::Due, "overdue") => "Overdue".into(),
-                (FilterField::Due, "today") => "Today".into(),
-                (FilterField::Due, "week") => "Next 7 days".into(),
-                (FilterField::Due, "none") => "No due date".into(),
+                (FilterField::Due, "overdue") => i18n::t(i18n::MAC_LISTS_OVERDUE).into(),
+                (FilterField::Due, "today") => i18n::t(i18n::MAC_LISTS_TODAY).into(),
+                (FilterField::Due, "week") => i18n::t(i18n::MAC_LISTS_NEXT7_DAYS).into(),
+                (FilterField::Due, "none") => i18n::t(i18n::MAC_LISTS_NO_DUE_DATE).into(),
                 _ => t.clone(),
             },
             Val::Id(u) => match field {
@@ -280,12 +287,12 @@ impl Val {
                 FilterField::Team => l.team(*u).map(|t| t.name.clone()),
                 FilterField::Milestone => l.milestones.get(u).cloned(),
                 _ => Some(if *u == l.me {
-                    "Me".into()
+                    i18n::t(i18n::MAC_LISTS_ME).into()
                 } else {
                     l.user_name(*u)
                 }),
             }
-            .unwrap_or_else(|| "Unknown".into()),
+            .unwrap_or_else(|| i18n::t(i18n::MAC_LISTS_UNKNOWN).into()),
         }
     }
 }

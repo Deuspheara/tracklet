@@ -3,6 +3,7 @@
 //! Owns: `render_view_groups`.
 //! Entry points: called from `render_views_page`.
 use super::*;
+use crate::i18n;
 use gpui::MouseDownEvent;
 use ui::HoverRowExt as _;
 
@@ -101,9 +102,9 @@ impl Tracklet {
         )
         .tooltip_with_shortcut(
             if starred {
-                "Remove from favorites"
+                i18n::t(i18n::MAC_LISTS_REMOVE_FROM_FAVORITES)
             } else {
-                "Add to favorites"
+                i18n::t(i18n::MAC_LISTS_ADD_TO_FAVORITES)
             },
             None,
         )
@@ -112,7 +113,7 @@ impl Tracklet {
             this.toggle_favorite(FavKind::View, id, cx)
         }));
         let more = button("view-more", "ellipsis", t.colors.text_secondary)
-            .tooltip_with_shortcut("Rename, duplicate, delete", None)
+            .tooltip_with_shortcut(i18n::t(i18n::MAC_LISTS_RENAME_DUPLICATE_DELETE), None)
             .on_click(cx.listener(move |this, e: &ClickEvent, _, cx| {
                 cx.stop_propagation();
                 let at = e.position();
@@ -178,7 +179,7 @@ impl Tracklet {
                     .text_size(t.text.small)
                     .text_color(t.colors.text_tertiary)
                     .child(if summary.is_empty() {
-                        "No filters".to_string()
+                        i18n::t(i18n::MAC_LISTS_NO_FILTERS).to_string()
                     } else {
                         summary
                     }),

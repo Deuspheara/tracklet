@@ -4,6 +4,7 @@
 //! Not allowed: editing or replying (open the issue for that).
 use super::*;
 use crate::data::ReactionGroup;
+use crate::i18n;
 use crate::screens::shared::comment_anchor::comment_anchor;
 use crate::screens::shared::reactions::{ReactionBar, header_anchor};
 use gpui::SharedString;
@@ -20,7 +21,9 @@ impl Tracklet {
         let l = &self.lookup;
         let cid = cm.id;
         let u = cm.id_field("author_id").and_then(|a| l.users.get(&a));
-        let name = u.map_or("Someone".to_string(), |u| u.name.clone());
+        let name = u.map_or(i18n::t(i18n::MAC_LISTS_SOMEONE).to_string(), |u| {
+            u.name.clone()
+        });
         let body = match cm.get("body") {
             Some(Value::Bytes(b)) => crate::data::shown(b).text.clone(),
             _ => String::new(),

@@ -6,6 +6,7 @@
 //! Depends on: `filters` (menu state), `menus` (`CtxAct` pages).
 use super::filters::*;
 use super::*;
+use crate::i18n;
 use gpui::point;
 
 /// Space a list leaves under its last row while the bar floats over it.
@@ -102,7 +103,7 @@ impl Tracklet {
             .child(
                 div()
                     .id("fx-bulk-clear")
-                    .pressable("Clear selection")
+                    .pressable(i18n::t(i18n::MAC_LISTS_CLEAR_SELECTION))
                     .size(px(28.))
                     .flex()
                     .items_center()
@@ -131,37 +132,58 @@ impl Tracklet {
             ))
             .child(divider())
             .child(
-                btn("fx-bulk-b-status", "status-progress", "Status", KEYS[0]).on_click(
-                    cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.open_bulk_picker(Sub::Status, KEYS[0], window, cx)
-                    }),
-                ),
+                btn(
+                    "fx-bulk-b-status",
+                    "status-progress",
+                    i18n::t(i18n::MAC_LISTS_STATUS),
+                    KEYS[0],
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.open_bulk_picker(Sub::Status, KEYS[0], window, cx)
+                })),
             )
             .child(
-                btn("fx-bulk-b-assign", "circle-user-round", "Assignee", KEYS[1]).on_click(
-                    cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.open_bulk_picker(Sub::Assign, KEYS[1], window, cx)
-                    }),
-                ),
+                btn(
+                    "fx-bulk-b-assign",
+                    "circle-user-round",
+                    i18n::t(i18n::MAC_LISTS_ASSIGNEE),
+                    KEYS[1],
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.open_bulk_picker(Sub::Assign, KEYS[1], window, cx)
+                })),
             )
             .child(
-                btn("fx-bulk-b-priority", "priority-high", "Priority", KEYS[2]).on_click(
-                    cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.open_bulk_picker(Sub::Priority, KEYS[2], window, cx)
-                    }),
-                ),
+                btn(
+                    "fx-bulk-b-priority",
+                    "priority-high",
+                    i18n::t(i18n::MAC_LISTS_PRIORITY),
+                    KEYS[2],
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.open_bulk_picker(Sub::Priority, KEYS[2], window, cx)
+                })),
             )
             .child(
-                btn("fx-bulk-b-labels", "tag", "Labels", KEYS[3]).on_click(cx.listener(
-                    |this, _: &ClickEvent, window, cx| {
-                        this.open_bulk_picker(Sub::Labels, KEYS[3], window, cx)
-                    },
-                )),
+                btn(
+                    "fx-bulk-b-labels",
+                    "tag",
+                    i18n::t(i18n::MAC_LISTS_LABELS),
+                    KEYS[3],
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.open_bulk_picker(Sub::Labels, KEYS[3], window, cx)
+                })),
             )
             .child(divider())
             .child(
-                btn("fx-bulk-b-archive", "archive", "Archive", "fx-bulk-archive")
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.archive_targets(cx))),
+                btn(
+                    "fx-bulk-b-archive",
+                    "archive",
+                    i18n::t(i18n::MAC_LISTS_ARCHIVE),
+                    "fx-bulk-archive",
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.archive_targets(cx))),
             );
         Some(
             div()

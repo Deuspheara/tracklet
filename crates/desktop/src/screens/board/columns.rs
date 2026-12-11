@@ -6,6 +6,7 @@
 //! Entry points: `board_lists`, used by rendering, keyboard movement and drops.
 //! Depends on: `data::{GroupKey, Grouping}`, `team_list::ListUi` (persisted preferences).
 use super::*;
+use crate::i18n;
 use crate::services::list_prefs::{is_in, set_in};
 use std::collections::HashMap;
 
@@ -190,7 +191,10 @@ impl Tracklet {
             return None;
         };
         self.state_for(s, team).is_none().then(|| {
-            let name = self.lookup.team(team).map_or("This team", |t| &t.name);
+            let name = self
+                .lookup
+                .team(team)
+                .map_or(i18n::t(i18n::MAC_LISTS_THIS_TEAM), |t| &t.name);
             format!("{name} has no {} status", self.column_name(col))
         })
     }

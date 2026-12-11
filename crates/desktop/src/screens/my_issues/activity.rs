@@ -1,6 +1,7 @@
 //! My issues Activity tab: timeline of `IssueHistory` changes and comments on my issues.
 //! Owns: `render_my_activity`. A row opens its issue, scrolled to the comment it is about.
 use super::*;
+use crate::i18n;
 use ui::HoverRowExt as _;
 
 /// One line of the timeline: when, on which issue, by whom, what, and the comment it is about.
@@ -65,10 +66,10 @@ impl Tracklet {
                         name_of(h.get("to_value").and_then(Value::as_str))
                             .unwrap_or_else(|| "none".into())
                     ),
-                    "label_ids" => "changed labels".to_string(),
-                    "assignee_id" => "changed the assignee".to_string(),
-                    "project_id" => "changed the project".to_string(),
-                    "cycle_id" => "changed the cycle".to_string(),
+                    "label_ids" => i18n::t(i18n::MAC_LISTS_CHANGED_LABELS).to_string(),
+                    "assignee_id" => i18n::t(i18n::MAC_LISTS_CHANGED_THE_ASSIGNEE).to_string(),
+                    "project_id" => i18n::t(i18n::MAC_LISTS_CHANGED_THE_PROJECT).to_string(),
+                    "cycle_id" => i18n::t(i18n::MAC_LISTS_CHANGED_THE_CYCLE).to_string(),
                     _ => format!(
                         "updated {}",
                         field.trim_end_matches("_id").replace('_', " ")
@@ -181,7 +182,7 @@ impl Tracklet {
                 .justify_center()
                 .text_size(t.text.body)
                 .text_color(t.colors.text_tertiary)
-                .child("No recent activity on your issues")
+                .child(i18n::t(i18n::MAC_LISTS_NO_RECENT_ACTIVITY_ON_YOUR_ISSUES))
                 .into_any_element();
         }
         div()

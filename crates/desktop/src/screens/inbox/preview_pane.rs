@@ -3,6 +3,7 @@
 //! Depends on: `preview_comment`, `shared::reactions`.
 use super::*;
 use crate::data::group_reactions;
+use crate::i18n;
 use crate::screens::shared::reactions::ReactionBar;
 
 impl Tracklet {
@@ -45,7 +46,9 @@ impl Tracklet {
                 }
                 let actor = h.id_field("actor_id");
                 let u = actor.and_then(|a| l.users.get(&a));
-                let name = u.map_or("Someone".to_string(), |u| u.name.clone());
+                let name = u.map_or(i18n::t(i18n::MAC_LISTS_SOMEONE).to_string(), |u| {
+                    u.name.clone()
+                });
                 let sname = |v: Option<&str>| {
                     v.and_then(|v| Uuid::parse_str(v).ok())
                         .and_then(|i| l.states.get(&i))
@@ -79,12 +82,22 @@ impl Tracklet {
                         }
                     };
                     let text = match (field.as_str(), from, to) {
-                        ("project_id", _, Some(_)) => format!("added to project {}", nm(to)),
-                        ("project_id", _, None) => "removed from project".to_string(),
-                        ("assignee_id", _, Some(_)) => format!("assigned to {}", nm(to)),
-                        ("assignee_id", _, None) => "unassigned".to_string(),
-                        ("label_ids", _, Some(_)) => format!("added label {}", nm(to)),
-                        ("label_ids", Some(_), None) => format!("removed label {}", nm(from)),
+                        ("project_id", _, Some(_)) => {
+                            i18n::fill(i18n::t(i18n::MAC_LISTS_ADDED_TO_PROJECT), "name", nm(to))
+                        }
+                        ("project_id", _, None) => {
+                            i18n::t(i18n::MAC_LISTS_REMOVED_FROM_PROJECT).to_string()
+                        }
+                        ("assignee_id", _, Some(_)) => {
+                            i18n::fill(i18n::t(i18n::MAC_LISTS_ASSIGNED_TO), "name", nm(to))
+                        }
+                        ("assignee_id", _, None) => i18n::t(i18n::MAC_LISTS_UNASSIGNED).to_string(),
+                        ("label_ids", _, Some(_)) => {
+                            i18n::fill(i18n::t(i18n::MAC_LISTS_ADDED_LABEL), "name", nm(to))
+                        }
+                        ("label_ids", Some(_), None) => {
+                            i18n::fill(i18n::t(i18n::MAC_LISTS_REMOVED_LABEL), "name", nm(from))
+                        }
                         _ => format!(
                             "updated {}",
                             field.trim_end_matches("_id").replace('_', " ")
@@ -204,7 +217,7 @@ impl Tracklet {
                         .cursor_pointer()
                         .rounded_full()
                         .hover_bg(t.colors.row_hover, px(8.))
-                        .tooltip_with_shortcut("Team issues", None)
+                        .tooltip_with_shortcut(i18n::t(i18n::MAC_LISTS_TEAM_ISSUES), None)
                         .child(avatar(&tm.name, true, 16.))
                         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                             this.set_view(View::Team(tid), window, cx)
@@ -245,7 +258,7 @@ impl Tracklet {
                     .text_size(t.text.body)
                     .font_weight(FontWeight(500.))
                     .hover(|s| s.text_color(t.colors.text_secondary))
-                    .tooltip_with_shortcut("Open issue", Some("↵"))
+                    .tooltip_with_shortcut(i18n::t(i18n::MAC_LISTS_OPEN_ISSUE), Some("↵"))
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                         this.run_cmd(PaletteCmd::Open(issue_id), window, cx)
                     }))
@@ -262,7 +275,7 @@ impl Tracklet {
                         d.bg(t.colors.row_hover)
                     })
                     .tooltip_with_shortcut(
-                        "Snooze",
+                        i18n::t(i18n::MAC_LISTS_SNOOZE),
                         crate::keymap::shortcut_for("tracklet::InboxSnooze"),
                     )
                     .on_click(
@@ -278,7 +291,7 @@ impl Tracklet {
                         d.child(ui::probe("pv-done".to_string()))
                     })
                     .tooltip_with_shortcut(
-                        "Mark as done",
+                        i18n::t(i18n::MAC_LISTS_MARK_AS_DONE),
                         crate::keymap::shortcut_for("tracklet::ArchiveSelected"),
                     )
                     .on_click(
@@ -326,7 +339,9 @@ impl Tracklet {
             .children(self.render_preview_copy_buttons(issue_id, cx));
         let creator_name = creator
             .as_ref()
-            .map_or("Someone".to_string(), |u| u.name.clone());
+            .map_or(i18n::t(i18n::MAC_LISTS_SOMEONE).to_string(), |u| {
+                u.name.clone()
+            });
         let created_line = div()
             .h(px(24.))
             .px(px(10.))
@@ -349,7 +364,7 @@ impl Tracklet {
         // The preview is read-only: writing happens on the issue, which this opens.
         let composer = div()
             .id("pv-composer")
-            .pressable("Write a comment")
+            .pressable(i18n::t(i18n::MAC_LISTS_WRITE_ACOMMENT))
             .cursor_pointer()
             .hover(|s| s.border_color(t.colors.border_strong))
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
@@ -373,7 +388,7 @@ impl Tracklet {
             .justify_between()
             .text_size(px(14.))
             .text_color(t.colors.text_tertiary)
-            .child("Leave a comment...")
+            .child(i18n::t(i18n::MAC_LISTS_LEAVE_ACOMMENT))
             .child(
                 div()
                     .flex()
@@ -382,7 +397,7 @@ impl Tracklet {
                     .gap(px(8.))
                     .child(
                         icon_btn("pv-attach2", "paperclip", cx)
-                            .tooltip_with_shortcut("Attach file", None)
+                            .tooltip_with_shortcut(i18n::t(i18n::MAC_LISTS_ATTACH_FILE), None)
                             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                                 cx.stop_propagation();
                                 this.pick_files(issue_id, cx)
@@ -456,7 +471,10 @@ impl Tracklet {
                             )
                             .child(
                                 icon_btn("pv-attach", "paperclip", cx)
-                                    .tooltip_with_shortcut("Attach file", None)
+                                    .tooltip_with_shortcut(
+                                        i18n::t(i18n::MAC_LISTS_ATTACH_FILE),
+                                        None,
+                                    )
                                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                                         this.pick_files(issue_id, cx)
                                     })),
@@ -465,7 +483,7 @@ impl Tracklet {
                     .child(
                         div()
                             .id("pv-add-sub")
-                            .pressable("Add sub-issues")
+                            .pressable(i18n::t(i18n::MAC_LISTS_ADD_SUB_ISSUES))
                             .cursor_pointer()
                             .rounded_full()
                             .hover(|s| s.text_color(t.colors.text))
@@ -485,7 +503,7 @@ impl Tracklet {
                             .text_size(t.text.small)
                             .text_color(t.colors.text_tertiary)
                             .child(icon("plus", 14., t.colors.text_tertiary))
-                            .child("Add sub-issues"),
+                            .child(i18n::t(i18n::MAC_LISTS_ADD_SUB_ISSUES)),
                     )
                     .child(
                         div()
@@ -495,12 +513,12 @@ impl Tracklet {
                             .items_center()
                             .text_size(px(15.))
                             .font_weight(FontWeight(500.))
-                            .child("Activity")
+                            .child(i18n::t(i18n::MAC_LISTS_ACTIVITY))
                             .child(div().flex_1())
                             .child(
                                 div()
                                     .id("pv-unsubscribe")
-                                    .pressable("Subscribe")
+                                    .pressable(i18n::t(i18n::MAC_LISTS_SUBSCRIBE))
                                     .cursor_pointer()
                                     .hover(|s| s.text_color(t.colors.text))
                                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -511,9 +529,9 @@ impl Tracklet {
                                     .font_weight(FontWeight(400.))
                                     .text_color(t.colors.text_tertiary)
                                     .child(if self.is_subscribed(issue_id) {
-                                        "Unsubscribe"
+                                        i18n::t(i18n::MAC_LISTS_UNSUBSCRIBE)
                                     } else {
-                                        "Subscribe"
+                                        i18n::t(i18n::MAC_LISTS_SUBSCRIBE)
                                     }),
                             )
                             .child(avatar(&creator_name, false, 20.)),

@@ -6,6 +6,7 @@
 //! Depends on: `super::display_controls`.
 use super::display_controls::{Act2, DISP_COLUMNS, DISP_DEFAULT, DISP_NESTED, DISP_RESET};
 use super::*;
+use crate::i18n;
 use gpui::{Hsla, Pixels, Size, point};
 
 /// Room around the popover's options, and the width of every select in it.
@@ -182,7 +183,7 @@ impl Tracklet {
         };
         let order_toggle = div()
             .id("fx-order-dir")
-            .pressable_toggled("Reverse order", d.descending)
+            .pressable_toggled(i18n::t(i18n::MAC_LISTS_REVERSE_ORDER), d.descending)
             .size(px(24.))
             .flex_none()
             .flex()
@@ -209,7 +210,7 @@ impl Tracklet {
                 let on = d.props.get(i);
                 div()
                     .id(("fx-prop", i))
-                    .pressable_toggled(Props::NAMES[i], on)
+                    .pressable_toggled(i18n::t(Props::NAMES[i]), on)
                     .h(px(24.))
                     .px(px(10.))
                     .flex()
@@ -235,7 +236,7 @@ impl Tracklet {
                     })
                     .cursor_pointer()
                     .when(!on, |c| c.hover_bg(t.colors.popover_field_on, t.radii.pill))
-                    .child(Props::NAMES[i])
+                    .child(i18n::t(Props::NAMES[i]))
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                         this.set_display_opts(|d| d.props.toggle(i), cx)
                     }))
@@ -341,7 +342,7 @@ impl Tracklet {
                         .child(mode_btn(
                             "fx-mode-list",
                             "layout-list",
-                            "List",
+                            i18n::t(i18n::MAC_LISTS_LIST),
                             !board,
                             false,
                             cx,
@@ -349,7 +350,7 @@ impl Tracklet {
                         .child(mode_btn(
                             "fx-mode-board",
                             "layout-grid",
-                            "Board",
+                            i18n::t(i18n::MAC_LISTS_BOARD),
                             board,
                             true,
                             cx,
@@ -357,16 +358,24 @@ impl Tracklet {
                 )
             })
             .when(has(1), |p| {
-                let label = if board { "Columns" } else { "Grouping" };
+                let label = if board {
+                    i18n::t(i18n::MAC_LISTS_COLUMNS)
+                } else {
+                    i18n::t(i18n::MAC_LISTS_GROUPING)
+                };
                 p.child(self.render_display_row(label, group_sel, cx))
             })
             .when(has(2), |p| {
-                let label = if board { "Rows" } else { "Sub-grouping" };
+                let label = if board {
+                    i18n::t(i18n::MAC_LISTS_ROWS)
+                } else {
+                    i18n::t(i18n::MAC_LISTS_SUB_GROUPING)
+                };
                 p.child(self.render_display_row(label, sub_sel, cx))
             })
             .when(has(3), |p| {
                 p.child(self.render_display_row(
-                    "Ordering",
+                    i18n::t(i18n::MAC_LISTS_ORDERING),
                     div().flex().gap(px(6.)).child(order_toggle).child(ord_sel),
                     cx,
                 ))
@@ -374,7 +383,7 @@ impl Tracklet {
             .when(has(4), |p| {
                 p.child(self.render_display_toggle(
                     "fx-t-recency",
-                    "Order completed by recency",
+                    i18n::t(i18n::MAC_LISTS_COMPLETED_BY_RECENCY),
                     d.completed_recency,
                     foc(4),
                     cx,
@@ -382,10 +391,10 @@ impl Tracklet {
                 ))
             })
             .when(has(1), |p| p.child(rule()))
-            .child(self.render_display_row("Completed issues", done_sel, cx))
+            .child(self.render_display_row(i18n::t(i18n::MAC_LISTS_COMPLETED_ISSUES), done_sel, cx))
             .child(self.render_display_toggle(
                 "fx-t-subs",
-                "Show sub-issues",
+                i18n::t(i18n::MAC_LISTS_SHOW_SUB_ISSUES),
                 d.show_sub_issues,
                 foc(6),
                 cx,
@@ -394,7 +403,7 @@ impl Tracklet {
             .when(has(DISP_NESTED), |p| {
                 p.child(self.render_display_toggle(
                     "fx-t-nested",
-                    "Nested sub-issues",
+                    i18n::t(i18n::MAC_LISTS_NESTED_SUB_ISSUES),
                     d.nested,
                     foc(DISP_NESTED),
                     cx,
@@ -403,28 +412,37 @@ impl Tracklet {
             })
             .child(rule())
             .when(has(7), |p| {
-                p.child(section("List options", t.colors.text))
-                    .child(self.render_display_toggle(
-                        "fx-t-empty",
-                        "Show empty groups",
-                        d.show_empty_groups,
-                        foc(7),
-                        cx,
-                        |d| d.show_empty_groups = !d.show_empty_groups,
-                    ))
+                p.child(section(
+                    i18n::t(i18n::MAC_LISTS_LIST_OPTIONS),
+                    t.colors.text,
+                ))
+                .child(self.render_display_toggle(
+                    "fx-t-empty",
+                    i18n::t(i18n::MAC_LISTS_SHOW_EMPTY_GROUPS),
+                    d.show_empty_groups,
+                    foc(7),
+                    cx,
+                    |d| d.show_empty_groups = !d.show_empty_groups,
+                ))
             })
             .when(has(DISP_COLUMNS), |p| {
-                p.child(section("Board options", t.colors.text))
-                    .child(self.render_display_toggle(
-                        "fx-t-columns",
-                        "Show empty columns",
-                        d.show_empty_columns,
-                        foc(DISP_COLUMNS),
-                        cx,
-                        |d| d.show_empty_columns = !d.show_empty_columns,
-                    ))
+                p.child(section(
+                    i18n::t(i18n::MAC_LISTS_BOARD_OPTIONS),
+                    t.colors.text,
+                ))
+                .child(self.render_display_toggle(
+                    "fx-t-columns",
+                    i18n::t(i18n::MAC_LISTS_SHOW_EMPTY_COLUMNS),
+                    d.show_empty_columns,
+                    foc(DISP_COLUMNS),
+                    cx,
+                    |d| d.show_empty_columns = !d.show_empty_columns,
+                ))
             })
-            .child(section("Display properties", t.colors.text_meta))
+            .child(section(
+                i18n::t(i18n::MAC_LISTS_DISPLAY_PROPERTIES),
+                t.colors.text_meta,
+            ))
             .child(
                 div()
                     .flex()
@@ -441,17 +459,23 @@ impl Tracklet {
                         .justify_end()
                         .gap(px(8.))
                         .children(dirty.then(|| {
-                            footer("fx-reset", "Reset", t.colors.text, foc(DISP_RESET)).on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| {
+                            footer(
+                                "fx-reset",
+                                i18n::t(i18n::MAC_LISTS_RESET),
+                                t.colors.text,
+                                foc(DISP_RESET),
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| {
                                     let base = this.display_baseline();
                                     this.set_display_opts(|d| *d = base, cx)
-                                }),
-                            )
+                                },
+                            ))
                         }))
                         .children(has(DISP_DEFAULT).then(|| {
                             footer(
                                 "fx-default",
-                                "Set default for everyone",
+                                i18n::t(i18n::MAC_LISTS_SET_DEFAULT_FOR_EVERYONE),
                                 t.colors.text_link,
                                 foc(DISP_DEFAULT),
                             )

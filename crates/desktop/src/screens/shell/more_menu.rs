@@ -1,4 +1,4 @@
-//! The i18n::t(i18n::MAC_SHELL_MORE) row of the sidebar and its menu: the workspace pages without a row of their own.
+//! The "More" row of the sidebar and its menu: the workspace pages without a row of their own.
 //!
 //! Owns: `render_more_row`. State: `NavState::more_menu`.
 //! Entry points: called from `render_sidebar`.

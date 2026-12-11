@@ -204,7 +204,7 @@ impl Tracklet {
     }
 }
 
-/// The privacy line under i18n::t(i18n::MAC_SETTINGS_SEND_CRASH_REPORTS) (docs/sentry.md, "What leaves a device").
+/// The privacy line under "Send crash reports" (docs/sentry.md, "What leaves a device").
 pub(crate) const CRASH_REPORTS_TEXT: &str = "When Tracklet crashes, send a technical report to its \
      developers: where in the code it stopped and on which macOS. Text you typed is masked, and \
      nothing about you or your workspace is sent.";

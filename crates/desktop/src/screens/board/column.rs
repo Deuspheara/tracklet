@@ -8,6 +8,7 @@ use super::columns::ColKey;
 use super::drag::{auto_scroll, track_column};
 use super::props::{BoardFrame, CARD_GAP, CARD_W, COL_CARD_CAP, COL_PAD, CardMarks};
 use super::*;
+use crate::i18n;
 use gpui::{Div, Stateful};
 
 impl Tracklet {
@@ -131,14 +132,14 @@ impl Tracklet {
         let add = self.header_button(
             ("column-add", ci),
             "plus",
-            "Add issue",
+            i18n::t(i18n::MAC_LISTS_ADD_ISSUE),
             format!("col-add-{ci}"),
             cx,
         );
         let more_button = self.header_button(
             ("column-more", ci),
             "ellipsis",
-            "Column actions",
+            i18n::t(i18n::MAC_LISTS_COLUMN_ACTIONS),
             format!("col-more-{ci}"),
             cx,
         );

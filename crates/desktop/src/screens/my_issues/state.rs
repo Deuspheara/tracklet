@@ -1,6 +1,7 @@
 //! My issues state: the selected tab and its helpers.
 //! Owns: `MyTab`, `MyIssuesUi`.
 //! Not allowed: rendering.
+use crate::i18n;
 
 /// My issues tab.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -23,10 +24,10 @@ impl MyTab {
     /// Display label.
     pub fn label(self) -> &'static str {
         match self {
-            MyTab::Assigned => "Assigned",
-            MyTab::Created => "Created",
-            MyTab::Subscribed => "Subscribed",
-            MyTab::Activity => "Activity",
+            MyTab::Assigned => i18n::t(i18n::MAC_LISTS_ASSIGNED),
+            MyTab::Created => i18n::t(i18n::MAC_LISTS_CREATED),
+            MyTab::Subscribed => i18n::t(i18n::MAC_LISTS_SUBSCRIBED),
+            MyTab::Activity => i18n::t(i18n::MAC_LISTS_ACTIVITY),
         }
     }
     /// Created and Subscribed show no status groups.

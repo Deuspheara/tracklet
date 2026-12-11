@@ -1,5 +1,5 @@
 //! Workspace switcher: dropdown under the sidebar header listing the account's workspaces,
-//! workspace settings shortcuts, i18n::t(i18n::MAC_SHELL_CREATE_WORKSPACE2) and i18n::t(i18n::MAC_SHELL_LOG_OUT) (a `ui::nav_menu`).
+//! workspace settings shortcuts, "Create workspace" and "Log out" (a `ui::nav_menu`).
 //!
 //! Owns: `render_workspace_switcher`. State: `NavState::{ws_menu, workspaces}`; actions in `app/actions/shell.rs`.
 //! Entry points: called from the sidebar header. Dismiss: outside click, Esc, or `Cmd-Alt-W` again.

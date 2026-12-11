@@ -1,5 +1,6 @@
 //! Saved-view scope (personal / team / workspace) and the sidebar row shape.
 //! Owns: `ViewScope`, `SidebarView`. Pure data, no gpui.
+use crate::i18n;
 use uuid::Uuid;
 
 /// Who can see a saved view.
@@ -13,9 +14,9 @@ pub enum ViewScope {
 impl ViewScope {
     pub fn label(self) -> &'static str {
         match self {
-            ViewScope::Personal => "Personal",
-            ViewScope::Team => "Team",
-            ViewScope::Workspace => "Workspace",
+            ViewScope::Personal => i18n::t(i18n::MAC_LISTS_PERSONAL),
+            ViewScope::Team => i18n::t(i18n::MAC_LISTS_TEAM),
+            ViewScope::Workspace => i18n::t(i18n::MAC_LISTS_WORKSPACE),
         }
     }
     /// Position in lists of views: workspace first, then team, then personal.

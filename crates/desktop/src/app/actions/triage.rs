@@ -7,6 +7,7 @@
 //! Not allowed: rendering (`screens/triage/`).
 use crate::app::{PickerKind, RelKind, Tracklet};
 use crate::data::{View, display_now_ms};
+use crate::i18n;
 use gpui::{Context, Window};
 use model::Entity as _;
 use model::*;
@@ -27,10 +28,10 @@ pub enum TriageAction {
 impl TriageAction {
     pub fn label(self) -> &'static str {
         match self {
-            TriageAction::Accept => "Accept",
-            TriageAction::Decline => "Decline",
-            TriageAction::Duplicate => "Mark duplicate",
-            TriageAction::Snooze => "Snooze",
+            TriageAction::Accept => i18n::t(i18n::MAC_LISTS_ACCEPT),
+            TriageAction::Decline => i18n::t(i18n::MAC_LISTS_DECLINE),
+            TriageAction::Duplicate => i18n::t(i18n::MAC_LISTS_MARK_DUPLICATE2),
+            TriageAction::Snooze => i18n::t(i18n::MAC_LISTS_SNOOZE),
         }
     }
 }

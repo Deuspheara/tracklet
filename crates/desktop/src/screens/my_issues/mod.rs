@@ -7,6 +7,7 @@ mod state;
 mod tabs;
 
 use super::*;
+use crate::i18n;
 use gpui::actions;
 pub use state::{MyIssuesUi, MyTab};
 
@@ -60,16 +61,16 @@ impl Tracklet {
     fn render_my_empty(&mut self, tab: MyTab, cx: &mut Context<Self>) -> AnyElement {
         let (title, body) = match tab {
             MyTab::Assigned => (
-                "Nothing assigned to you",
-                "Issues assigned to you will show up here.",
+                i18n::t(i18n::MAC_LISTS_NOTHING_ASSIGNED_TO_YOU),
+                i18n::t(i18n::MAC_LISTS_ASSIGNED_HINT),
             ),
             MyTab::Created => (
-                "You have not created any issues",
-                "Issues you create will show up here.",
+                i18n::t(i18n::MAC_LISTS_YOU_HAVE_NOT_CREATED_ANY_ISSUES),
+                i18n::t(i18n::MAC_LISTS_CREATED_HINT),
             ),
             _ => (
-                "No subscriptions yet",
-                "Issues you follow will show up here.",
+                i18n::t(i18n::MAC_LISTS_NO_SUBSCRIPTIONS_YET),
+                i18n::t(i18n::MAC_LISTS_FOLLOWED_HINT),
             ),
         };
         let art = if tab == MyTab::Assigned {
@@ -77,11 +78,12 @@ impl Tracklet {
         } else {
             empty_states::Art::Issues
         };
-        let create = empty_states::secondary("my-create", "Create issue", cx)
-            .on_click(
-                cx.listener(|this, _: &ClickEvent, window, cx| this.open_create(None, window, cx)),
-            )
-            .into_any_element();
+        let create =
+            empty_states::secondary("my-create", i18n::t(i18n::MAC_LISTS_CREATE_ISSUE), cx)
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.open_create(None, window, cx)
+                }))
+                .into_any_element();
         empty_states::empty_block(art, title, Some(body.into()), vec![create], false, cx)
     }
 }

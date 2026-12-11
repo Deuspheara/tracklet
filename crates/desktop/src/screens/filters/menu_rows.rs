@@ -4,6 +4,7 @@
 //! Entry points: used by `layout` and the bulk bar.
 //! Depends on: `super::entry`.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     pub(crate) fn render_menu_lead(&self, l: &Lead, cx: &App) -> Option<AnyElement> {
@@ -105,10 +106,10 @@ impl Tracklet {
             // One row per frame is announced: the cursor's, on the level that has the keys.
             let cursor = i == sel && active;
             let said = match &e.hint {
-                Hint::Count(1) => Some("1 issue".to_string()),
+                Hint::Count(1) => Some(i18n::t(i18n::MAC_LISTS_ONE_ISSUE).to_string()),
                 Hint::Count(n) => Some(format!("{n} issues")),
-                _ if e.mark => Some("Current".into()),
-                _ if e.caret => Some("Submenu".into()),
+                _ if e.mark => Some(i18n::t(i18n::MAC_LISTS_CURRENT).into()),
+                _ if e.caret => Some(i18n::t(i18n::MAC_LISTS_SUBMENU).into()),
                 _ => None,
             };
             let row = div()

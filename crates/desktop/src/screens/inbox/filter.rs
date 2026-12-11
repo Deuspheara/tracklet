@@ -5,6 +5,7 @@
 //! Entry points: `InboxFilters::{matches, toggle, active}`, `FilterDim::choices`.
 //! Not allowed: rendering.
 use super::*;
+use crate::i18n;
 use row::kind_label;
 
 /// What the filtered list can be narrowed by.
@@ -74,21 +75,21 @@ impl FilterDim {
     /// Menu entry and chip prefix.
     pub(super) fn title(self) -> &'static str {
         match self {
-            FilterDim::Kind => "Notification type",
-            FilterDim::Actor => "From",
-            FilterDim::Project => "Project",
-            FilterDim::Priority => "Issue priority",
-            FilterDim::Status => "Issue status type",
+            FilterDim::Kind => i18n::t(i18n::MAC_LISTS_NOTIFICATION_TYPE),
+            FilterDim::Actor => i18n::t(i18n::MAC_LISTS_FROM),
+            FilterDim::Project => i18n::t(i18n::MAC_LISTS_PROJECT),
+            FilterDim::Priority => i18n::t(i18n::MAC_LISTS_ISSUE_PRIORITY),
+            FilterDim::Status => i18n::t(i18n::MAC_LISTS_ISSUE_STATUS_TYPE),
         }
     }
 
     fn short(self) -> &'static str {
         match self {
-            FilterDim::Kind => "Type",
-            FilterDim::Actor => "From",
-            FilterDim::Project => "Project",
-            FilterDim::Priority => "Priority",
-            FilterDim::Status => "Status",
+            FilterDim::Kind => i18n::t(i18n::MAC_LISTS_TYPE),
+            FilterDim::Actor => i18n::t(i18n::MAC_LISTS_FROM),
+            FilterDim::Project => i18n::t(i18n::MAC_LISTS_PROJECT),
+            FilterDim::Priority => i18n::t(i18n::MAC_LISTS_PRIORITY),
+            FilterDim::Status => i18n::t(i18n::MAC_LISTS_STATUS),
         }
     }
 
@@ -122,8 +123,14 @@ impl FilterDim {
                 let mut users: Vec<_> = lookup.users.values().collect();
                 users.sort_by(|a, b| (&a.name, a.id).cmp(&(&b.name, b.id)));
                 [
-                    (FilterValue::Actor(ActorPick::People), "Any person".into()),
-                    (FilterValue::Actor(ActorPick::Agents), "Any agent".into()),
+                    (
+                        FilterValue::Actor(ActorPick::People),
+                        i18n::t(i18n::MAC_LISTS_ANY_PERSON).into(),
+                    ),
+                    (
+                        FilterValue::Actor(ActorPick::Agents),
+                        i18n::t(i18n::MAC_LISTS_ANY_AGENT).into(),
+                    ),
                 ]
                 .into_iter()
                 .chain(
@@ -133,16 +140,17 @@ impl FilterDim {
                 )
                 .collect()
             }
-            FilterDim::Project => {
-                std::iter::once((FilterValue::Project(None), "No project".into()))
-                    .chain(
-                        lookup
-                            .projects
-                            .iter()
-                            .map(|p| (FilterValue::Project(Some(p.id)), p.name.clone())),
-                    )
-                    .collect()
-            }
+            FilterDim::Project => std::iter::once((
+                FilterValue::Project(None),
+                i18n::t(i18n::MAC_LISTS_NO_PROJECT).into(),
+            ))
+            .chain(
+                lookup
+                    .projects
+                    .iter()
+                    .map(|p| (FilterValue::Project(Some(p.id)), p.name.clone())),
+            )
+            .collect(),
             // Urgent first, "No priority" last.
             FilterDim::Priority => [1, 2, 3, 4, 0]
                 .map(|p| (FilterValue::Priority(p), priority_name(p).to_string()))
@@ -197,7 +205,7 @@ impl InboxFilters {
                     .choices(lookup)
                     .into_iter()
                     .find(|(v, _)| *v == value)
-                    .map_or_else(|| "Unknown".to_string(), |(_, l)| l);
+                    .map_or_else(|| i18n::t(i18n::MAC_LISTS_UNKNOWN).to_string(), |(_, l)| l);
                 Some((dim, format!("{}: {label}", dim.short())))
             })
             .collect()

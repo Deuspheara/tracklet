@@ -8,7 +8,7 @@ use super::*;
 use crate::i18n;
 use crate::services::api_admin::ApiTokenInfo;
 
-/// i18n::t(i18n::MAC_SETTINGS_NEVER), i18n::t(i18n::MAC_SETTINGS_JUST_NOW2), "5m ago", or the day once it is more than a month old.
+/// "Never", "Just now", "5m ago", or the day once it is more than a month old.
 fn last_used(at: Option<i64>) -> String {
     let Some(at) = at else {
         return i18n::t(i18n::MAC_SETTINGS_NEVER).into();
