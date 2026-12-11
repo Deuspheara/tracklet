@@ -19,6 +19,7 @@ pub(crate) use automations::Automation;
 
 use super::labels::hex_of;
 use super::*;
+use crate::i18n;
 
 /// `KINDS` constant.
 pub(crate) const KINDS: [(&str, i64); 5] = [
@@ -28,6 +29,19 @@ pub(crate) const KINDS: [(&str, i64); 5] = [
     ("Done", STATE_DONE),
     ("Canceled", STATE_CANCELED),
 ];
+
+/// The label of a kind of `KINDS` in the reader's language.
+fn state_kind_label(english: &'static str, kind: i64) -> &'static str {
+    let msg = match kind {
+        STATE_BACKLOG => i18n::MAC_SETTINGS_KIND_BACKLOG,
+        STATE_TODO => i18n::MAC_SETTINGS_KIND_TODO,
+        STATE_STARTED => i18n::MAC_SETTINGS_KIND_IN_PROGRESS,
+        STATE_DONE => i18n::MAC_SETTINGS_KIND_DONE,
+        STATE_CANCELED => i18n::MAC_SETTINGS_KIND_CANCELED,
+        _ => return english,
+    };
+    i18n::t(msg)
+}
 
 impl Tracklet {
     /// State usage.

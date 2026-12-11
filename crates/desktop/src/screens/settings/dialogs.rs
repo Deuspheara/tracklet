@@ -4,6 +4,7 @@
 //! Entry points: `settings_overlay` (called from the root render).
 //! Depends on: `state`, per-page dialogs.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Settings overlay.
@@ -92,7 +93,7 @@ impl Tracklet {
     /// Dialog close button.
     pub(crate) fn render_dialog_close_button(&self, cx: &mut Context<Self>) -> AnyElement {
         ui::icon_btn("dialog-x", "x", cx)
-            .accessibility_label("Close")
+            .accessibility_label(i18n::t(i18n::MAC_SETTINGS_CLOSE))
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close_settings_dialog(cx)))
             .into_any_element()
     }
@@ -115,14 +116,25 @@ impl Tracklet {
             .children(left)
             .child(div().flex_1())
             .child(
-                button("dlg-cancel", "Cancel", BtnKind::Secondary, false, cx).on_click(
+                button(
+                    "dlg-cancel",
+                    i18n::t(i18n::MAC_SETTINGS_CANCEL),
+                    BtnKind::Secondary,
+                    false,
+                    cx,
+                )
+                .on_click(
                     cx.listener(|this, _: &ClickEvent, _, cx| this.close_settings_dialog(cx)),
                 ),
             )
             .child(
                 button(
                     "dlg-ok",
-                    if busy { "Working…" } else { primary },
+                    if busy {
+                        i18n::t(i18n::MAC_SETTINGS_WORKING)
+                    } else {
+                        primary
+                    },
                     kind,
                     disabled || busy,
                     cx,
@@ -143,41 +155,52 @@ impl Tracklet {
         let mut kind = BtnKind::Danger;
         let (title, body, action, blocked) = match &c {
             Confirm::RemoveMember(u) => (
-                "Remove member",
-                format!(
-                    "{} will lose access to this workspace. Their issues and comments stay.",
-                    l.user_name(*u)
+                i18n::t(i18n::MAC_SETTINGS_REMOVE_MEMBER),
+                i18n::fill(
+                    i18n::t(i18n::MAC_SETTINGS_REMOVE_MEMBER_BODY),
+                    "name",
+                    l.user_name(*u),
                 ),
-                "Remove",
+                i18n::t(i18n::MAC_SETTINGS_REMOVE),
                 false,
             ),
             Confirm::RevokeInvite { email, .. } => (
-                "Revoke invitation",
-                format!("{email} can no longer use this invitation. You can invite them again."),
-                "Revoke",
+                i18n::t(i18n::MAC_SETTINGS_REVOKE_INVITATION),
+                i18n::fill(
+                    i18n::t(i18n::MAC_SETTINGS_REVOKE_INVITE_BODY),
+                    "email",
+                    email,
+                ),
+                i18n::t(i18n::MAC_SETTINGS_REVOKE),
                 false,
             ),
             Confirm::InviteLink { email, .. } => {
                 kind = BtnKind::Primary;
                 (
-                    "Copy invite link",
-                    format!(
-                        "This creates a new link for {email}, valid for 7 days, and copies it. The code in the earlier email stops working."
-                    ),
-                    "Copy link",
+                    i18n::t(i18n::MAC_SETTINGS_COPY_INVITE_LINK),
+                    i18n::fill(i18n::t(i18n::MAC_SETTINGS_INVITE_LINK_BODY), "email", email),
+                    i18n::t(i18n::MAC_SETTINGS_COPY_LINK),
                     false,
                 )
             }
             Confirm::DeleteLabel(id) => {
                 let n = self.count_label_usage(*id).0;
                 (
-                    "Delete label",
-                    format!(
-                        "Delete \u{201c}{}\u{201d}? It is removed from {n} issue{}.",
+                    i18n::t(i18n::MAC_SETTINGS_DELETE_LABEL),
+                    i18n::fill(
+                        &i18n::fill(
+                            i18n::t(if n == 1 {
+                                i18n::MAC_SETTINGS_DELETE_LABEL_ONE
+                            } else {
+                                i18n::MAC_SETTINGS_DELETE_LABEL_MANY
+                            }),
+                            "count",
+                            n,
+                        ),
+                        "name",
                         l.labels.get(id).map_or("", |x| x.name.as_str()),
-                        if n == 1 { "" } else { "s" }
                     ),
-                    "Delete",
+                    i18n::t(i18n::MAC_SETTINGS_DELETE),
                     false,
                 )
             }
@@ -189,91 +212,101 @@ impl Tracklet {
                     .and_then(|x| l.states_by_team.get(&x.team))
                     .is_some_and(|v| v.len() <= 1);
                 (
-                    "Delete status",
+                    i18n::t(i18n::MAC_SETTINGS_DELETE_STATUS),
                     if only {
-                        "A team needs at least one status.".to_string()
+                        i18n::t(i18n::MAC_SETTINGS_A_TEAM_NEEDS_AT_LEAST_ONE).to_string()
                     } else if n > 0 {
-                        format!(
-                            "{n} issue{} use this status. Move them to another status first.",
-                            if n == 1 { "" } else { "s" }
+                        i18n::fill(
+                            i18n::t(if n == 1 {
+                                i18n::MAC_SETTINGS_STATUS_USED_ONE
+                            } else {
+                                i18n::MAC_SETTINGS_STATUS_USED_MANY
+                            }),
+                            "count",
+                            n,
                         )
                     } else {
-                        "No issues use this status. Delete it?".to_string()
+                        i18n::t(i18n::MAC_SETTINGS_NO_ISSUES_USE_THIS_STATUS_DELETE).to_string()
                     },
-                    "Delete",
+                    i18n::t(i18n::MAC_SETTINGS_DELETE),
                     only || n > 0,
                 )
             }
             Confirm::RotateGithubSecret => (
-                "New webhook secret",
-                "GitHub\u{2019}s deliveries are refused until you paste the new secret into the webhook there.".to_string(),
-                "Create secret",
+                i18n::t(i18n::MAC_SETTINGS_NEW_WEBHOOK_SECRET),
+                i18n::t(i18n::MAC_SETTINGS_GITHUB_SDELIVERIES_ARE_REFUSED_UNTIL).to_string(),
+                i18n::t(i18n::MAC_SETTINGS_CREATE_SECRET),
                 false,
             ),
             Confirm::DisconnectGithub => (
-                "Disconnect GitHub",
-                "The webhook address stops working and the team rules are removed. Links already on issues stay. Delete the webhook in GitHub too.".to_string(),
-                "Disconnect",
+                i18n::t(i18n::MAC_SETTINGS_DISCONNECT_GITHUB),
+                i18n::t(i18n::MAC_SETTINGS_THE_WEBHOOK_ADDRESS_STOPS_WORKING_AND).to_string(),
+                i18n::t(i18n::MAC_SETTINGS_DISCONNECT),
                 false,
             ),
             Confirm::DisconnectGithubApp { account, .. } => (
-                "Disconnect account",
-                format!(
-                    "The app is removed from {account} on GitHub. Links already on issues stay."
-                ),
-                "Disconnect",
+                i18n::t(i18n::MAC_SETTINGS_DISCONNECT_ACCOUNT),
+                i18n::fill(i18n::t(i18n::MAC_SETTINGS_APP_REMOVED), "account", account),
+                i18n::t(i18n::MAC_SETTINGS_DISCONNECT),
                 false,
             ),
             Confirm::DisconnectConnection { account, name, .. } => (
-                "Disconnect account",
-                format!(
-                    "Tracklet\u{2019}s access to {account} on {name} is removed. Links already on issues stay."
+                i18n::t(i18n::MAC_SETTINGS_DISCONNECT_ACCOUNT),
+                i18n::fill(
+                    &i18n::fill(
+                        i18n::t(i18n::MAC_SETTINGS_ACCESS_REMOVED),
+                        "account",
+                        account,
+                    ),
+                    "name",
+                    name,
                 ),
-                "Disconnect",
+                i18n::t(i18n::MAC_SETTINGS_DISCONNECT),
                 false,
             ),
             Confirm::RotateWebhookSecret(_) => (
-                "New signing secret",
-                "What is sent from now on is signed with the new secret: give it to the receiver.".to_string(),
-                "Create secret",
+                i18n::t(i18n::MAC_SETTINGS_NEW_SIGNING_SECRET),
+                i18n::t(i18n::MAC_SETTINGS_WHAT_IS_SENT_FROM_NOW_ON).to_string(),
+                i18n::t(i18n::MAC_SETTINGS_CREATE_SECRET),
                 false,
             ),
             Confirm::DeleteWebhook(id) => {
-                let url = self.settings.webhooks.hook(*id).map_or("this address", |h| &h.url);
+                let url = self
+                    .settings
+                    .webhooks
+                    .hook(*id)
+                    .map_or(i18n::t(i18n::MAC_SETTINGS_THIS_ADDRESS), |h| &h.url);
                 (
-                    "Delete webhook",
-                    format!("Nothing more is sent to {url}, including what is waiting."),
-                    "Delete",
+                    i18n::t(i18n::MAC_SETTINGS_DELETE_WEBHOOK),
+                    i18n::fill(i18n::t(i18n::MAC_SETTINGS_WEBHOOK_GONE), "url", url),
+                    i18n::t(i18n::MAC_SETTINGS_DELETE),
                     false,
                 )
             }
             Confirm::DisconnectApp { name, .. } => (
-                "Disconnect app",
-                format!(
-                    "\u{201c}{name}\u{201d} stops at once: its access ends and its webhooks are \
-                     removed. To use it again, connect it from the app."
-                ),
-                "Disconnect",
+                i18n::t(i18n::MAC_SETTINGS_DISCONNECT_APP),
+                i18n::fill(i18n::t(i18n::MAC_SETTINGS_APP_STOPS), "name", name),
+                i18n::t(i18n::MAC_SETTINGS_DISCONNECT),
                 false,
             ),
             Confirm::DeleteAccount => (
-                "Delete account",
-                "Your account, name and email are removed, and you are signed out everywhere. Issues, comments and documents others read stay, under a deleted-account name. A workspace where you are the only member is deleted with you; one where you are the only owner needs a new owner first.\n\nThis cannot be undone. You finish in your browser, with a code we email you."
-                    .to_string(),
-                "Continue in browser",
+                i18n::t(i18n::MAC_SETTINGS_DELETE_ACCOUNT),
+                i18n::t(i18n::MAC_SETTINGS_DELETE_ACCOUNT_BODY).to_string(),
+                i18n::t(i18n::MAC_SETTINGS_CONTINUE_IN_BROWSER),
                 false,
             ),
             Confirm::RevokeToken { name, agent, .. } => (
-                "Revoke token",
-                format!(
-                    "\u{201c}{name}\u{201d} stops working immediately, including connections that are open now. This cannot be undone.{}",
+                i18n::t(i18n::MAC_SETTINGS_REVOKE_TOKEN),
+                {
+                    let mut body =
+                        i18n::fill(i18n::t(i18n::MAC_SETTINGS_TOKEN_STOPS), "name", name);
                     if *agent {
-                        " The agent stays a member of the workspace."
-                    } else {
-                        ""
+                        body.push(' ');
+                        body.push_str(i18n::t(i18n::MAC_SETTINGS_AGENT_STAYS));
                     }
-                ),
-                "Revoke",
+                    body
+                },
+                i18n::t(i18n::MAC_SETTINGS_REVOKE),
                 false,
             ),
         };

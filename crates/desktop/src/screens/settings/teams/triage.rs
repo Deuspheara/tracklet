@@ -4,6 +4,7 @@
 //! Depends on: `app/actions/triage.rs` (`set_triage_rule`).
 use super::*;
 use crate::data::TriageRule;
+use crate::i18n;
 
 impl Tracklet {
     pub(crate) fn render_team_triage(&mut self, team: Uuid, cx: &mut Context<Self>) -> AnyElement {
@@ -18,16 +19,16 @@ impl Tracklet {
         let rows: [(&str, &str, &str, bool, bool, Change); 2] = [
             (
                 "switch:triage",
-                "Triage",
-                "Issues from agents, integrations and non-members wait to be accepted",
+                i18n::t(i18n::MAC_SETTINGS_TRIAGE),
+                i18n::t(i18n::MAC_SETTINGS_ISSUES_FROM_AGENTS_INTEGRATIONS_AND_NON),
                 rule.enabled,
                 admin,
                 |r| r.enabled = !r.enabled,
             ),
             (
                 "switch:triage-priority",
-                "Require a priority",
-                "An issue needs a priority before it leaves triage",
+                i18n::t(i18n::MAC_SETTINGS_REQUIRE_APRIORITY),
+                i18n::t(i18n::MAC_SETTINGS_AN_ISSUE_NEEDS_APRIORITY_BEFORE),
                 rule.require_priority,
                 admin && rule.enabled,
                 |r| r.require_priority = !r.require_priority,
@@ -45,7 +46,7 @@ impl Tracklet {
             })
             .collect();
         div()
-            .child(section_head("Triage", None, cx))
+            .child(section_head(i18n::t(i18n::MAC_SETTINGS_TRIAGE), None, cx))
             .child(card(rows, cx))
             .into_any_element()
     }

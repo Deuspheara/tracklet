@@ -5,18 +5,19 @@
 //! Entry points: `tokens_page`.
 //! Depends on: `widgets`, `state`, `remote`.
 use super::*;
+use crate::i18n;
 use crate::services::api_admin::ApiTokenInfo;
 
-/// "Never", "Just now", "5m ago", or the day once it is more than a month old.
+/// i18n::t(i18n::MAC_SETTINGS_NEVER), i18n::t(i18n::MAC_SETTINGS_JUST_NOW2), "5m ago", or the day once it is more than a month old.
 fn last_used(at: Option<i64>) -> String {
     let Some(at) = at else {
-        return "Never".into();
+        return i18n::t(i18n::MAC_SETTINGS_NEVER).into();
     };
     if display_now_ms() - at > 30 * 86_400_000 {
         return fmt_day(at / 86_400_000);
     }
     match ago(at).as_str() {
-        "now" => "Just now".into(),
+        "now" => i18n::t(i18n::MAC_SETTINGS_JUST_NOW2).into(),
         a => format!("{a} ago"),
     }
 }
@@ -39,9 +40,9 @@ impl Tracklet {
         let list = self.settings.tokens.clone();
         let admin = self.settings_my_role() >= ROLE_ADMIN;
         let intro = if admin {
-            "Personal tokens act as a person; agent tokens act as an agent user that can be assigned issues."
+            i18n::t(i18n::MAC_SETTINGS_PERSONAL_TOKENS_ACT_AS_APERSON)
         } else {
-            "Your personal tokens. Admins also see agent tokens and everyone else\u{2019}s."
+            i18n::t(i18n::MAC_SETTINGS_YOUR_PERSONAL_TOKENS_ADMINS_ALSO_SEE)
         };
         let toolbar = div()
             .mt(px(14.))
@@ -58,11 +59,16 @@ impl Tracklet {
                     .child(intro),
             )
             .child(
-                button("token-new", "New token", BtnKind::Primary, false, cx).on_click(
-                    cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.open_token_dialog(window, cx)
-                    }),
-                ),
+                button(
+                    "token-new",
+                    i18n::t(i18n::MAC_SETTINGS_NEW_TOKEN),
+                    BtnKind::Primary,
+                    false,
+                    cx,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.open_token_dialog(window, cx)
+                })),
             );
         let head = div()
             .mt(px(14.))
@@ -70,11 +76,11 @@ impl Tracklet {
             .flex()
             .items_center()
             .px(px(12.))
-            .child(th("Name", cx).flex_1())
-            .child(th("Type", cx).w(px(80.)))
-            .child(th("Scopes", cx).w(px(150.)))
-            .child(th("Created", cx).w(px(70.)))
-            .child(th("Last used", cx).w(px(80.)));
+            .child(th(i18n::t(i18n::MAC_SETTINGS_NAME), cx).flex_1())
+            .child(th(i18n::t(i18n::MAC_SETTINGS_TYPE), cx).w(px(80.)))
+            .child(th(i18n::t(i18n::MAC_SETTINGS_SCOPES), cx).w(px(150.)))
+            .child(th(i18n::t(i18n::MAC_SETTINGS_CREATED), cx).w(px(70.)))
+            .child(th(i18n::t(i18n::MAC_SETTINGS_LAST_USED), cx).w(px(80.)));
         let rows: Vec<AnyElement> = list
             .items
             .iter()
@@ -94,13 +100,13 @@ impl Tracklet {
                         div()
                             .text_size(t.text.body)
                             .text_color(t.colors.text_secondary)
-                            .child("No tokens yet"),
+                            .child(i18n::t(i18n::MAC_SETTINGS_NO_TOKENS_YET)),
                     )
                     .child(
                         div()
                             .text_size(t.text.small)
                             .text_color(t.colors.text_tertiary)
-                            .child("Create one to use the REST API or connect an agent."),
+                            .child(i18n::t(i18n::MAC_SETTINGS_CREATE_ONE_TO_USE_THE_REST)),
                     )
             });
             div().children(empty)
@@ -108,7 +114,7 @@ impl Tracklet {
             div().flex().flex_col().child(head).children(rows)
         };
         self.render_settings_frame(
-            "API tokens",
+            i18n::t(i18n::MAC_SETTINGS_API_TOKENS),
             false,
             div()
                 .child(toolbar)
@@ -169,13 +175,13 @@ impl Tracklet {
                     .text_ellipsis()
                     .text_size(t.text.small)
                     .text_color(t.colors.text_tertiary)
-                    .child(format!("Acts as {who}"))
+                    .child(i18n::fill(i18n::t(i18n::MAC_SETTINGS_ACTS_AS), "name", who))
             }));
         let renamed = tk.clone();
         let rename = (admin && tk.agent_id.is_some()).then(|| {
             div()
                 .id(("agent-rename", i))
-                .pressable("Rename agent")
+                .pressable(i18n::t(i18n::MAC_SETTINGS_RENAME_AGENT))
                 .size(px(24.))
                 .flex()
                 .items_center()
@@ -187,7 +193,7 @@ impl Tracklet {
                 .hover_bg(t.colors.control_active, t.radii.pill)
                 .focusable()
                 .focus_visible(|s| s.border_1().border_color(t.colors.border_focus).opacity(1.))
-                .tooltip_with_shortcut("Rename agent", None)
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_SETTINGS_RENAME_AGENT), None)
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     this.open_agent_rename(&renamed, window, cx)
                 }))
@@ -207,7 +213,7 @@ impl Tracklet {
             .children(rename);
         let revoke = div()
             .id(("token-revoke", i))
-            .pressable("Revoke token")
+            .pressable(i18n::t(i18n::MAC_SETTINGS_REVOKE_TOKEN))
             .size(px(24.))
             .flex()
             .items_center()
@@ -219,7 +225,7 @@ impl Tracklet {
             .hover_bg(t.colors.control_active, t.radii.pill)
             .focusable()
             .focus_visible(|s| s.border_1().border_color(t.colors.border_focus).opacity(1.))
-            .tooltip_with_shortcut("Revoke token", None)
+            .tooltip_with_shortcut(i18n::t(i18n::MAC_SETTINGS_REVOKE_TOKEN), None)
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.open_remote_confirm(confirm.clone(), cx)
             }))
@@ -231,7 +237,12 @@ impl Tracklet {
             .child(name)
             .child(cell(
                 80.,
-                if tk.agent { "Agent" } else { "Personal" }.into(),
+                if tk.agent {
+                    i18n::t(i18n::MAC_SETTINGS_AGENT)
+                } else {
+                    i18n::t(i18n::MAC_SETTINGS_PERSONAL)
+                }
+                .into(),
             ))
             .child(cell(150., tk.scopes.clone()))
             .child(cell(70., fmt_day(tk.created_at / 86_400_000)))
@@ -265,7 +276,11 @@ impl Tracklet {
         let t = theme(cx);
         let err = self.settings.error.clone();
         let kind_seg = segmented_bar("seg-token-kind", cx).children(
-            [(false, "Personal token"), (true, "Agent")].map(|(a, label)| {
+            [
+                (false, i18n::t(i18n::MAC_SETTINGS_PERSONAL_TOKEN)),
+                (true, i18n::t(i18n::MAC_SETTINGS_AGENT)),
+            ]
+            .map(|(a, label)| {
                 segment(("token-kind", a as usize), label, agent == a, cx).on_click(cx.listener(
                     move |this, _: &ClickEvent, _, cx| {
                         this.settings.dialog = Some(Dialog::Token { agent: a, scopes });
@@ -321,14 +336,14 @@ impl Tracklet {
             || !scopes.iter().any(|s| *s);
         dialog_card(
             440.,
-            "New API token",
+            i18n::t(i18n::MAC_SETTINGS_NEW_API_TOKEN),
             self.render_dialog_close_button(cx),
             cx,
         )
         .child(
             div()
                 .p(px(20.))
-                .child(label_text("Name", cx))
+                .child(label_text(i18n::t(i18n::MAC_SETTINGS_NAME), cx))
                 .child(text_field(
                     "token-name",
                     self.settings.token_name.focused,
@@ -343,13 +358,21 @@ impl Tracklet {
                     cx,
                 ))
                 .children(err.map(|e| field_error(e, cx)))
-                .child(div().mt(px(16.)).child(label_text("Type", cx)))
+                .child(
+                    div()
+                        .mt(px(16.))
+                        .child(label_text(i18n::t(i18n::MAC_SETTINGS_TYPE), cx)),
+                )
                 .child(kind_seg)
-                .child(div().mt(px(16.)).child(label_text("Scopes", cx)))
+                .child(
+                    div()
+                        .mt(px(16.))
+                        .child(label_text(i18n::t(i18n::MAC_SETTINGS_SCOPES), cx)),
+                )
                 .children(scope_rows)
                 .child(self.render_dialog_footer(
                     None,
-                    "Create token",
+                    i18n::t(i18n::MAC_SETTINGS_CREATE_TOKEN),
                     BtnKind::Primary,
                     empty,
                     cx,
@@ -420,54 +443,77 @@ impl Tracklet {
     ) -> AnyElement {
         let t = theme(cx);
         let tok = token.clone();
-        dialog_card(480., "Copy your token", self.render_dialog_close_button(cx), cx)
-            .child(
-                div()
-                    .p(px(20.))
-                    .child(
-                        div()
-                            .text_size(t.text.body)
-                            .text_color(t.colors.text_secondary)
-                            .line_height(px(20.))
-                            .child(format!(
-                                "\u{201c}{name}\u{201d} is created. This is the only time the secret is shown."
-                            )),
-                    )
-                    .child(
-                        div()
-                            .mt(px(12.))
-                            .p(px(10.))
-                            .rounded(t.radii.md)
-                            .border_1()
-                            .border_color(t.colors.border_strong)
-                            .bg(t.colors.input)
-                            .text_size(t.text.small)
-                            .text_color(t.colors.text)
-                            .overflow_hidden()
-                            .child(token),
-                    )
-                    .child(
-                        div()
-                            .mt(px(16.))
-                            .flex()
-                            .justify_end()
-                            .gap(px(8.))
-                            .child(
-                                button("secret-copy", "Copy", BtnKind::Secondary, false, cx).on_click(
-                                    cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                        cx.write_to_clipboard(gpui::ClipboardItem::new_string(tok.clone()));
-                                        this.settings_toast("Token copied");
-                                        cx.notify();
-                                    }),
-                                ),
+        dialog_card(
+            480.,
+            i18n::t(i18n::MAC_SETTINGS_COPY_YOUR_TOKEN),
+            self.render_dialog_close_button(cx),
+            cx,
+        )
+        .child(
+            div()
+                .p(px(20.))
+                .child(
+                    div()
+                        .text_size(t.text.body)
+                        .text_color(t.colors.text_secondary)
+                        .line_height(px(20.))
+                        .child(i18n::fill(
+                            i18n::t(i18n::MAC_SETTINGS_TOKEN_CREATED),
+                            "name",
+                            &name,
+                        )),
+                )
+                .child(
+                    div()
+                        .mt(px(12.))
+                        .p(px(10.))
+                        .rounded(t.radii.md)
+                        .border_1()
+                        .border_color(t.colors.border_strong)
+                        .bg(t.colors.input)
+                        .text_size(t.text.small)
+                        .text_color(t.colors.text)
+                        .overflow_hidden()
+                        .child(token),
+                )
+                .child(
+                    div()
+                        .mt(px(16.))
+                        .flex()
+                        .justify_end()
+                        .gap(px(8.))
+                        .child(
+                            button(
+                                "secret-copy",
+                                i18n::t(i18n::MAC_SETTINGS_COPY),
+                                BtnKind::Secondary,
+                                false,
+                                cx,
                             )
-                            .child(
-                                button("secret-done", "Done", BtnKind::Primary, false, cx).on_click(
-                                    cx.listener(|this, _: &ClickEvent, _, cx| this.close_settings_dialog(cx)),
-                                ),
-                            ),
-                    ),
-            )
-            .into_any_element()
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| {
+                                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(
+                                        tok.clone(),
+                                    ));
+                                    this.settings_toast(i18n::t(i18n::MAC_SETTINGS_TOKEN_COPIED));
+                                    cx.notify();
+                                },
+                            )),
+                        )
+                        .child(
+                            button(
+                                "secret-done",
+                                i18n::t(i18n::MAC_SETTINGS_DONE),
+                                BtnKind::Primary,
+                                false,
+                                cx,
+                            )
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| this.close_settings_dialog(cx),
+                            )),
+                        ),
+                ),
+        )
+        .into_any_element()
     }
 }
