@@ -261,15 +261,17 @@ private fun DenseIssueRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         PriorityGlyph(row.priority)
+        // As wide as the text is large, or the number of an identifier is cut off.
+        val identifierWidth = 52.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
         if (row.waiting) {
-            Box(Modifier.width(52.dp)) { WaitingMark() }
+            Box(Modifier.width(identifierWidth)) { WaitingMark() }
         } else {
             Text(
                 row.identifier,
                 style = Tracklet.type.caption.copy(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
                 color = colors.textQuaternary,
                 maxLines = 1,
-                modifier = Modifier.width(52.dp)
+                modifier = Modifier.width(identifierWidth)
             )
         }
         StatusGlyph(row.status, row.statusName, size = 16.dp)
