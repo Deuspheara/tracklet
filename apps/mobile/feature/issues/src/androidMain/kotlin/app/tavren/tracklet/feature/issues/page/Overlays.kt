@@ -16,6 +16,7 @@ import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.feature.issues.describe.DescriptionEditor
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.StateKind
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.formatMoment
 import app.tavren.tracklet.presentation.offeredEmoji
 import app.tavren.tracklet.presentation.offeredRelations
@@ -41,7 +42,7 @@ internal fun PageOverlay(state: IssuePageState, actions: PageActions, onOpen: (S
             state.looked.milestones.filter { it.projectId == page.issue.projectId }
         )
 
-        Overlay.AddProperty -> PickerCard("Add property", actions::close) {
+        Overlay.AddProperty -> PickerCard(SharedWords.pageAddProperty, actions::close) {
             val missing = unset(page.issue)
             items(missing.size, key = { missing[it].name }) { index ->
                 val property = missing[index]
@@ -50,23 +51,23 @@ internal fun PageOverlay(state: IssuePageState, actions: PageActions, onOpen: (S
         }
 
         is Overlay.Reaction -> EmojiStrip(
-            "Reaction",
+            SharedWords.pageReaction,
             offeredEmoji.map { it.sign to it.name },
             { actions.react(overlay.commentId, it) },
             actions::close
         )
 
         is Overlay.SubIssue -> PickerCard(
-            "New sub-issue",
+            SharedWords.pageNewSubIssue,
             actions::close,
-            search = PickerSearch(overlay.title, { actions.open(Overlay.SubIssue(it)) }, "Title")
+            search = PickerSearch(overlay.title, { actions.open(Overlay.SubIssue(it)) }, SharedWords.pageTitleField)
         ) {
             if (overlay.title.isNotBlank()) {
-                item(key = "create") { PickerRow("Create sub-issue", false, actions::addSubIssue) }
+                item(key = "create") { PickerRow(SharedWords.pageCreateSubIssue, false, actions::addSubIssue) }
             }
         }
 
-        Overlay.RelationKinds -> PickerCard("Add relation", actions::close) {
+        Overlay.RelationKinds -> PickerCard(SharedWords.pageAddRelation, actions::close) {
             items(offeredRelations.size, key = { offeredRelations[it].name }) { index ->
                 val kind = offeredRelations[index]
                 PickerRow(kind.title(), false, { actions.open(Overlay.Related(kind)) })
@@ -79,7 +80,7 @@ internal fun PageOverlay(state: IssuePageState, actions: PageActions, onOpen: (S
             search = PickerSearch(
                 overlay.words,
                 { actions.open(Overlay.Related(overlay.kind, it)) },
-                "Search issues…"
+                SharedWords.pageSearchIssues
             )
         ) {
             val found = state.looked.candidates
@@ -95,12 +96,14 @@ internal fun PageOverlay(state: IssuePageState, actions: PageActions, onOpen: (S
         is Overlay.Relation -> page.relations.firstOrNull { it.id == overlay.id }?.let { relation ->
             PickerCard(relation.issue.identifier, actions::close) {
                 item(key = "open") {
-                    PickerRow("Open issue", false, {
+                    PickerRow(SharedWords.rowOpen, false, {
                         actions.close()
                         onOpen(relation.issue.id)
                     })
                 }
-                item(key = "remove") { PickerRow("Remove relation", false, { actions.unrelate(relation.id) }) }
+                item(key = "remove") {
+                    PickerRow(SharedWords.pageRemoveRelation, false, { actions.unrelate(relation.id) })
+                }
             }
         }
 
@@ -110,10 +113,14 @@ internal fun PageOverlay(state: IssuePageState, actions: PageActions, onOpen: (S
 
         is Overlay.CommentActions -> page.comments.firstOrNull { it.id == overlay.id }?.let { comment ->
             if (comment.authorId == directory.myId) {
-                PickerCard("Your comment", actions::close) {
-                    item(key = "edit") { PickerRow("Edit comment", false, { actions.rewriteComment(comment) }) }
+                PickerCard(SharedWords.pageYourComment, actions::close) {
+                    item(key = "edit") {
+                        PickerRow(SharedWords.pageEditComment, false, { actions.rewriteComment(comment) })
+                    }
                     item(key = "delete") {
-                        PickerRow("Delete comment", false, { actions.open(Overlay.DeleteComment(comment.id)) })
+                        PickerRow(SharedWords.pageDeleteComment, false, {
+                            actions.open(Overlay.DeleteComment(comment.id))
+                        })
                     }
                 }
             } else {
@@ -126,17 +133,17 @@ internal fun PageOverlay(state: IssuePageState, actions: PageActions, onOpen: (S
         is Overlay.Block -> BlockCard(overlay, directory, actions)
 
         is Overlay.DeleteComment -> ConfirmCard(
-            "Delete this comment?",
-            "This cannot be undone.",
-            "Delete for good",
+            SharedWords.pageDeleteCommentAsk,
+            SharedWords.pageCannotUndo,
+            SharedWords.pageDeleteForGood,
             { actions.deleteComment(overlay.id) },
             actions::close,
-            keep = "Keep it"
+            keep = SharedWords.pageKeepIt
         )
 
         is Overlay.Version -> VersionCard(state.looked.version, actions::close)
 
-        Overlay.Remind -> ChoiceDialog("Remind me", actions::close) {
+        Overlay.Remind -> ChoiceDialog(SharedWords.rowRemind, actions::close) {
             val choices = reminderChoices(clock.now())
             items(choices.size, key = { choices[it].first }) { index ->
                 val (name, at) = choices[index]
@@ -147,7 +154,7 @@ internal fun PageOverlay(state: IssuePageState, actions: PageActions, onOpen: (S
             state.looked.reminder?.let { reminder ->
                 item(key = "forget") {
                     PickerRow(
-                        "Remove reminder",
+                        SharedWords.pageRemoveReminder,
                         false,
                         actions::forgetReminder,
                         detail = formatMoment(reminder.at, clock.zone(), clock.today())

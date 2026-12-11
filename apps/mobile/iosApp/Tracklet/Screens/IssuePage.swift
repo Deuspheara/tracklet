@@ -48,10 +48,10 @@ struct IssuePageScreen: View {
                 .issueOverlays(state: state, page: page, directory: directory, model: model)
         } else {
             QuietScreen(
-                title: state.loading ? "Loading…" : "This issue is not available",
+                title: state.loading ? SharedWords.shared.pageLoading : SharedWords.shared.pageUnavailable,
                 detail: state.failure?.words
             ) {
-                if !state.loading { Button("Try again") { model.refresh() } }
+                if !state.loading { Button(SharedWords.shared.listRetry) { model.refresh() } }
             }
         }
     }
@@ -84,11 +84,11 @@ struct IssuePageScreen: View {
         case .deleteIssue: model.delete()
         case .copyIssueId:
             UIPasteboard.general.string = page.issue.identifier
-            model.announce(words: "\(page.issue.identifier) copied")
+            model.announce(words: SharedWords.shared.pageIdCopied(id: page.issue.identifier))
         case .copyLink:
             guard let address = model.webAddress() else { return false }
             UIPasteboard.general.string = address
-            model.announce(words: "Link copied")
+            model.announce(words: SharedWords.shared.pageLinkCopied)
         default: return false
         }
         return true
@@ -104,9 +104,9 @@ struct IssuePageScreen: View {
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if let page = state.page, !page.issue.identifier.isEmpty, !page.deleted {
-                    Button("Copy link", systemImage: "link") { copyLink(model) }
+                    Button(SharedWords.shared.pageCopyLink, systemImage: "link") { copyLink(model) }
                     Button(
-                        state.favorite ? "Remove from favorites" : "Favorite",
+                        state.favorite ? SharedWords.shared.rowUnfavorite : SharedWords.shared.pageFavorite,
                         systemImage: state.favorite ? "star.fill" : "star"
                     ) { model.toggleFavorite() }
                 }
@@ -121,44 +121,44 @@ struct IssuePageScreen: View {
     }
 
     private func menu(_ state: IssuePageState, _ model: IssuePageViewModel) -> some View {
-        Menu("More options", systemImage: "ellipsis") {
+        Menu(SharedWords.shared.pageMoreOptions, systemImage: "ellipsis") {
             if let page = state.page, !page.issue.identifier.isEmpty, !page.deleted {
                 Section {
-                    Button("Edit description", systemImage: "square.and.pencil") {
+                    Button(SharedWords.shared.pageEditDescription, systemImage: "square.and.pencil") {
                         model.open(overlay: OverlayDescribe.shared)
                     }
-                    Button("Attach file", systemImage: "paperclip") { model.open(overlay: OverlayAttach.shared) }
-                    Button("Add sub-issue", systemImage: "arrow.turn.down.right") {
+                    Button(SharedWords.shared.pageAttach, systemImage: "paperclip") { model.open(overlay: OverlayAttach.shared) }
+                    Button(SharedWords.shared.rowAddSubIssue, systemImage: "arrow.turn.down.right") {
                         model.open(overlay: OverlaySubIssue(title: ""))
                     }
-                    Button("Add relation", systemImage: "link.badge.plus") {
+                    Button(SharedWords.shared.pageAddRelation, systemImage: "link.badge.plus") {
                         model.open(overlay: OverlayRelationKinds.shared)
                     }
-                    Button("Remind me", systemImage: "bell") { model.open(overlay: OverlayRemind.shared) }
+                    Button(SharedWords.shared.rowRemind, systemImage: "bell") { model.open(overlay: OverlayRemind.shared) }
                 }
                 Section {
                     Button(
-                        page.subscribed ? "Unsubscribe" : "Subscribe",
+                        page.subscribed ? SharedWords.shared.rowUnsubscribe : SharedWords.shared.rowSubscribe,
                         systemImage: page.subscribed ? "bell.slash" : "bell.badge"
                     ) { model.toggleSubscription() }
                     Button(
-                        state.favorite ? "Remove from favorites" : "Favorite",
+                        state.favorite ? SharedWords.shared.rowUnfavorite : SharedWords.shared.pageFavorite,
                         systemImage: state.favorite ? "star.slash" : "star"
                     ) { model.toggleFavorite() }
-                    Button("Copy link", systemImage: "link") { copyLink(model) }
-                    Button("Copy ID", systemImage: "number") {
+                    Button(SharedWords.shared.pageCopyLink, systemImage: "link") { copyLink(model) }
+                    Button(SharedWords.shared.rowCopyId, systemImage: "number") {
                         UIPasteboard.general.string = page.issue.identifier
-                        model.announce(words: "\(page.issue.identifier) copied")
+                        model.announce(words: SharedWords.shared.pageIdCopied(id: page.issue.identifier))
                     }
                 }
                 Section {
-                    Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicate() }
-                    Button("Archive", systemImage: "archivebox") { model.archive() }
-                    Button("Delete", systemImage: "trash", role: .destructive) { model.delete() }
+                    Button(SharedWords.shared.rowDuplicate, systemImage: "plus.square.on.square") { model.duplicate() }
+                    Button(SharedWords.shared.rowArchive, systemImage: "archivebox") { model.archive() }
+                    Button(SharedWords.shared.pageDelete, systemImage: "trash", role: .destructive) { model.delete() }
                 }
             }
             moderation(state, model)
-            Button("Refresh", systemImage: "arrow.clockwise") { model.refresh() }
+            Button(SharedWords.shared.pageRefresh, systemImage: "arrow.clockwise") { model.refresh() }
         }
     }
 
@@ -182,7 +182,7 @@ struct IssuePageScreen: View {
     private func copyLink(_ model: IssuePageViewModel) {
         guard let address = model.webAddress() else { return }
         UIPasteboard.general.string = address
-        model.announce(words: "Link copied")
+        model.announce(words: SharedWords.shared.pageLinkCopied)
     }
 }
 
@@ -251,7 +251,7 @@ private struct IssueBody: View {
                 Divider().ignoresSafeArea(edges: .bottom)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Properties")
+                        Text(SharedWords.shared.pageProperties)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .accessibilityAddTraits(.isHeader)
@@ -292,7 +292,7 @@ private struct IssueBody: View {
                 if !page.attachments.isEmpty || !page.codeLinks.isEmpty { Files(page: page, model: model) }
                 if !page.branches.isEmpty { Branches(page: page, directory: directory) }
                 Divider().padding(.top, 8)
-                Text("Activity").font(.headline).accessibilityAddTraits(.isHeader)
+                Text(SharedWords.shared.pageActivity).font(.headline).accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(feed.indices, id: \.self) { index in
                         FeedEntry(
@@ -314,9 +314,9 @@ private struct IssueBody: View {
 
     private var deleted: some View {
         HStack {
-            Text("This issue was deleted").font(.subheadline).foregroundStyle(Palette.danger)
+            Text(SharedWords.shared.pageDeleted).font(.subheadline).foregroundStyle(Palette.danger)
             Spacer()
-            Button("Restore") { model.restore() }
+            Button(SharedWords.shared.pageRestore) { model.restore() }
         }
     }
 
@@ -330,7 +330,7 @@ private struct IssueBody: View {
             .padding(.vertical, 4)
         } else if !page.issue.identifier.isEmpty && !page.deleted {
             Button { model.open(overlay: OverlayDescribe.shared) } label: {
-                Text("Add description…")
+                Text(SharedWords.shared.pageAddDescription)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
@@ -354,11 +354,11 @@ private struct IssueHead: View {
         VStack(alignment: .leading, spacing: 4) {
             // The iPad has it in its bar (`IssueCrumbs`).
             if !wide || page.issue.identifier.isEmpty {
-                Text(page.issue.identifier.isEmpty ? "New issue · not sent" : page.issue.identifier)
+                Text(page.issue.identifier.isEmpty ? SharedWords.shared.pageNewNotSent : page.issue.identifier)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            TextField("Issue title", text: $title, axis: .vertical)
+            TextField(SharedWords.shared.pageTitle, text: $title, axis: .vertical)
                 .font(.title2.weight(.bold))
                 .remeasuredWithTextSize()
                 .focused($editing)
@@ -389,7 +389,7 @@ private struct IssueHead: View {
                     router.open(.issue(parent.id), from: pane)
                 } label: {
                     HStack(spacing: 8) {
-                        Text("Sub-issue of").foregroundStyle(.secondary)
+                        Text(SharedWords.shared.pageSubIssueOf).foregroundStyle(.secondary)
                         Text("\(parent.identifier): \(parent.title)").foregroundStyle(.primary).lineLimit(1)
                     }
                     .font(.subheadline)
@@ -416,18 +416,18 @@ struct IssueProperties: View {
             : AnyLayout(Flow())
         layout {
             let status = directory.state(id: issue.stateId)
-            Chip(name: "Status: \(status?.name ?? "")", label: status?.name ?? "Status", action: pick(.status)) {
+            Chip(name: SharedWords.shared.pageField(property: IssueProperty.status.title, value: status?.name ?? ""), label: status?.name ?? IssueProperty.status.title, action: pick(.status)) {
                 StatusGlyph(kind: status?.kind ?? .backlog)
             }
             Chip(
-                name: "Priority: \(issue.priority.label())",
+                name: SharedWords.shared.propertyPriorityIs(priority: issue.priority.label()),
                 label: issue.priority == .none ? nil : issue.priority.name,
                 action: pick(.priority)
             ) { PriorityGlyph(priority: issue.priority) }
             let assignee = directory.person(id: issue.assigneeId)
             Chip(
-                name: "Assignee: \(assignee?.name ?? "none")",
-                label: assignee?.name.split(separator: " ").first.map(String.init) ?? "Assign",
+                name: SharedWords.shared.pageField(property: IssueProperty.assignee.title, value: assignee?.name ?? SharedWords.shared.pageNone),
+                label: assignee?.name.split(separator: " ").first.map(String.init) ?? SharedWords.shared.pageAssign,
                 quiet: assignee == nil,
                 action: pick(.assignee)
             ) {
@@ -438,44 +438,44 @@ struct IssueProperties: View {
                 }
             }
             if let agent = directory.person(id: issue.delegateId) {
-                Chip(name: "Agent: \(agent.name)", label: agent.name, action: pick(.agent)) {
+                Chip(name: SharedWords.shared.pageField(property: IssueProperty.agent.title, value: agent.name), label: agent.name, action: pick(.agent)) {
                     Avatar(person: agent, size: 20)
                 }
             }
             let labels = issue.labelIds.compactMap { directory.label(id: $0) }
             if let first = labels.first {
                 Chip(
-                    name: "Labels: \(labels.map(\.name).joined(separator: ", "))",
-                    label: labels.count == 1 ? first.name : "\(labels.count) labels",
+                    name: SharedWords.shared.pageField(property: IssueProperty.labels.title, value: labels.map(\.name).joined(separator: ", ")),
+                    label: labels.count == 1 ? first.name : SharedWords.shared.pageLabelCount(count: Int32(labels.count)),
                     action: pick(.labels)
                 ) { Dot(first.color) }
             }
             if let project = directory.project(id: issue.projectId) {
-                Chip(name: "Project: \(project.name)", label: project.name, action: pick(.project)) {
+                Chip(name: SharedWords.shared.pageField(property: IssueProperty.project.title, value: project.name), label: project.name, action: pick(.project)) {
                     ProjectMark(icon: project.icon, color: project.color, size: 18)
                 }
             }
             if let milestone = milestones.first(where: { $0.id == issue.milestoneId }) {
-                Chip(name: "Milestone: \(milestone.name)", label: milestone.name, action: pick(.milestone)) {
+                Chip(name: SharedWords.shared.pageField(property: IssueProperty.milestone.title, value: milestone.name), label: milestone.name, action: pick(.milestone)) {
                     mark(.milestone)
                 }
             }
             if let cycle = directory.cycle(id: issue.cycleId) {
-                Chip(name: "Cycle: \(cycle.title)", label: cycle.title, action: pick(.cycle)) { mark(.cycle) }
+                Chip(name: SharedWords.shared.pageField(property: IssueProperty.cycle.title, value: cycle.title), label: cycle.title, action: pick(.cycle)) { mark(.cycle) }
             }
             if let points = issue.estimate {
                 let words = EstimatesKt.estimateLabel(
                     value: points.int32Value,
                     scale: directory.team(id: issue.teamId)?.estimateScale ?? 0
                 )
-                Chip(name: "Estimate: \(words)", label: words, action: pick(.estimate)) { mark(.estimate) }
+                Chip(name: SharedWords.shared.pageField(property: IssueProperty.estimate.title, value: words), label: words, action: pick(.estimate)) { mark(.estimate) }
             }
             if let day = issue.dueOn {
                 let words = Times.shared.day(day: day.int64Value)
-                Chip(name: "Due date: \(words)", label: words, action: pick(.due)) { mark(.due) }
+                Chip(name: SharedWords.shared.pageField(property: IssueProperty.due.title, value: words), label: words, action: pick(.due)) { mark(.due) }
             }
             if !PageWordsKt.unset(issue: issue).isEmpty {
-                Chip(name: "Add property", action: { open(OverlayAddProperty.shared) }) {
+                Chip(name: SharedWords.shared.pageAddProperty, action: { open(OverlayAddProperty.shared) }) {
                     Image(systemName: "plus").foregroundStyle(.secondary)
                 }
             }

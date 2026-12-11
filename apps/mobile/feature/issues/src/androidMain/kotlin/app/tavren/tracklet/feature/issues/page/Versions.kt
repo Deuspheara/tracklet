@@ -18,6 +18,7 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.model.DiffChange
 import app.tavren.tracklet.model.DiffLine
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.ago
 
 /** What one version of the description changed, line by line, as the server drew it. */
@@ -25,7 +26,13 @@ import app.tavren.tracklet.presentation.ago
 internal fun VersionCard(look: VersionLook?, onClose: () -> Unit) {
     val detail = look?.detail
     val clock = LocalWallClock.current
-    ChoiceDialog(detail?.let { "Version ${it.version.number}" } ?: "Description", onClose, width = 560.dp) {
+    ChoiceDialog(
+        detail?.let {
+            SharedWords.versionNumber(it.version.number)
+        } ?: SharedWords.versionTitle,
+        onClose,
+        width = 560.dp
+    ) {
         when {
             detail != null -> {
                 item(key = "who") {
@@ -34,16 +41,16 @@ internal fun VersionCard(look: VersionLook?, onClose: () -> Unit) {
                             "+${detail.version.added} −${detail.version.removed}"
                     )
                 }
-                if (detail.hunks.isEmpty()) item(key = "same") { Note("Nothing changed.") }
+                if (detail.hunks.isEmpty()) item(key = "same") { Note(SharedWords.versionNothing) }
                 detail.hunks.forEachIndexed { at, hunk ->
-                    item(key = "hunk-$at") { Note("Line ${hunk.newStart}") }
+                    item(key = "hunk-$at") { Note(SharedWords.versionLine(hunk.newStart)) }
                     items(hunk.lines.size, key = { "line-$at-$it" }) { Changed(hunk.lines[it]) }
                 }
             }
 
-            look?.failed == true -> item(key = "failed") { Note("This version could not be loaded. Try again later.") }
+            look?.failed == true -> item(key = "failed") { Note(SharedWords.versionFailed) }
 
-            else -> item(key = "loading") { Note("Loading…") }
+            else -> item(key = "loading") { Note(SharedWords.versionLoading) }
         }
     }
 }
@@ -60,9 +67,9 @@ private fun Note(words: String) = Text(
 @Composable
 private fun Changed(line: DiffLine) {
     val (sign, tone, said) = when (line.change) {
-        DiffChange.Added -> Triple("+", Tracklet.colors.ok, "Added")
-        DiffChange.Removed -> Triple("−", Tracklet.colors.danger, "Removed")
-        DiffChange.Kept -> Triple(" ", Color.Transparent, "Unchanged")
+        DiffChange.Added -> Triple("+", Tracklet.colors.ok, SharedWords.versionAdded)
+        DiffChange.Removed -> Triple("−", Tracklet.colors.danger, SharedWords.versionRemoved)
+        DiffChange.Kept -> Triple(" ", Color.Transparent, SharedWords.versionUnchanged)
     }
     Text(
         "$sign ${line.text}",

@@ -14,17 +14,17 @@ struct DescriptionEditor: View {
                 Editor(state: state, model: model)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
-                            Button("Close") { model.close() }.tint(.primary)
+                            Button(SharedWords.shared.describeClose) { model.close() }.tint(.primary)
                         }
                         ToolbarItem(placement: .confirmationAction) {
-                            Button(state.saving ? "Saving…" : "Save") { model.save() }
+                            Button(state.saving ? SharedWords.shared.describeSaving : SharedWords.shared.describeSave) { model.save() }
                                 // A conflict is settled by its own choices.
                                 .disabled(state.text == nil || state.saving || state.theirs != nil)
                         }
                     }
                     .onChange(of: state.done) { _, done in if done { onClose() } }
             }
-            .navigationTitle("Description")
+            .navigationTitle(SharedWords.shared.versionTitle)
             .navigationBarTitleDisplayMode(.inline)
             .background(Palette.canvas)
         }
@@ -44,12 +44,12 @@ private struct Editor: View {
         VStack(alignment: .leading, spacing: 8) {
             if let theirs = state.theirs { conflict(theirs) }
             if state.restored && state.theirs == nil {
-                banner("What you had written is still here.") {
-                    Button("Discard", role: .destructive) { model.discard() }
+                banner(SharedWords.shared.describeKept) {
+                    Button(SharedWords.shared.describeDiscard, role: .destructive) { model.discard() }
                 }
             }
             if let failure = state.failure {
-                Text("Not saved. \(failure.words) Your text is kept.")
+                Text(SharedWords.shared.describeNotSaved(why: failure.words))
                     .font(.subheadline)
                     .foregroundStyle(Palette.danger)
                     .padding(.horizontal, 20)
@@ -61,7 +61,7 @@ private struct Editor: View {
                     .padding(.horizontal, 16)
                     .overlay(alignment: .topLeading) {
                         if words.isEmpty {
-                            Text("Add description…")
+                            Text(SharedWords.shared.pageAddDescription)
                                 .foregroundStyle(.tertiary)
                                 .padding(.horizontal, 21)
                                 .padding(.top, 8)
@@ -70,7 +70,7 @@ private struct Editor: View {
                     }
                     .typed($words, kept: text) { model.type(text: $0) }
                     .onAppear { typing = true }
-                    .accessibilityLabel("Description")
+                    .accessibilityLabel(SharedWords.shared.versionTitle)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -99,10 +99,10 @@ private struct Editor: View {
     /// Someone else saved meanwhile: what is written is kept, and the writer chooses.
     private func conflict(_ theirs: Description) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            banner("Someone else changed this description while you were writing.") {
-                Button("Keep mine") { model.replaceTheirs() }
-                Button("Take theirs") { model.takeTheirs() }
-                Button(seeing ? "Hide theirs" : "See theirs") { seeing.toggle() }.tint(.secondary)
+            banner(SharedWords.shared.describeConflict) {
+                Button(SharedWords.shared.describeKeepMine) { model.replaceTheirs() }
+                Button(SharedWords.shared.describeTakeTheirs) { model.takeTheirs() }
+                Button(seeing ? SharedWords.shared.describeHideTheirs : SharedWords.shared.describeSeeTheirs) { seeing.toggle() }.tint(.secondary)
             }
             if seeing {
                 ScrollView { RichText(lines: theirs.lines, font: .subheadline).padding(.horizontal, 20) }
