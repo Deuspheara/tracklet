@@ -13,7 +13,7 @@ import { SettingsPage } from "../settings-page";
 import { DAY, entitlement } from "./entitlement";
 import { Banner, Checkout, Meter, Plans } from "./parts";
 import { type Period, PRICE, SCENARIOS, type ScenarioId, scenario } from "./scenarios";
-import { day, euros, inApps, notice, PLAN } from "./words";
+import { count, day, euros, inApps, notice, PLAN } from "./words";
 
 const nothing = () => toast("Preview: the payment provider's portal would open here.");
 
@@ -141,13 +141,13 @@ export function BillingPage({ start = "free" }: { start?: ScenarioId }) {
             label="Files"
             used={facts.storageGb}
             limit={has.limits.storageGb}
-            said={`${facts.storageGb} GB of ${has.limits.storageGb} GB`}
+            said={`${count(facts.storageGb)} GB of ${has.limits.storageGb} GB`}
           />
           <Meter
             label="Agent tokens today"
             used={facts.agentTokensToday}
             limit={has.limits.agentDayTokens}
-            said={`${facts.agentTokensToday.toLocaleString("en-GB")} of ${has.limits.agentDayTokens.toLocaleString("en-GB")}`}
+            said={`${count(facts.agentTokensToday)} of ${count(has.limits.agentDayTokens)}`}
           />
         </ul>
       </Section>
