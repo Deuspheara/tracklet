@@ -335,5 +335,6 @@
   "mac.settings.kindTodo": "Todo",
   "mac.settings.kindInProgress": "In Progress",
   "mac.settings.kindDone": "Done",
-  "mac.settings.kindCanceled": "Canceled"
+  "mac.settings.kindCanceled": "Canceled",
+  "mac.settings.scaleLinear": "Evenly spaced"
 }

@@ -21,7 +21,7 @@ pub fn priority_name(p: i64) -> &'static str {
 }
 
 /// The short name of a month, 1 to 12.
-pub(crate) fn month_short(month: usize) -> &'static str {
+pub fn month_short(month: usize) -> &'static str {
     const MONTHS: [i18n::Msg; 12] = [
         i18n::MAC_DATA_JAN,
         i18n::MAC_DATA_FEB,
@@ -37,6 +37,25 @@ pub(crate) fn month_short(month: usize) -> &'static str {
         i18n::MAC_DATA_DEC,
     ];
     i18n::t(MONTHS[month - 1])
+}
+
+/// `month_name` as the reader's language says it (`month` counts from 1).
+pub fn month_long(month: u32) -> &'static str {
+    const MONTHS: [i18n::Msg; 12] = [
+        i18n::MAC_DATA_JANUARY,
+        i18n::MAC_DATA_FEBRUARY,
+        i18n::MAC_DATA_MARCH,
+        i18n::MAC_DATA_APRIL,
+        i18n::MAC_DATA_MAY_LONG,
+        i18n::MAC_DATA_JUNE,
+        i18n::MAC_DATA_JULY,
+        i18n::MAC_DATA_AUGUST,
+        i18n::MAC_DATA_SEPTEMBER,
+        i18n::MAC_DATA_OCTOBER,
+        i18n::MAC_DATA_NOVEMBER,
+        i18n::MAC_DATA_DECEMBER,
+    ];
+    i18n::t(MONTHS[(month.clamp(1, 12) - 1) as usize])
 }
 
 /// `kind_name` as the reader's language says it; `kind_name` itself is what links and files hold.

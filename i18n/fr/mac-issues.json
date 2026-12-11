@@ -148,5 +148,7 @@
   "mac.issues.duplicatedBy": "A pour doublon",
   "mac.issues.issueTitle": "Titre du ticket",
   "mac.issues.addDescription": "Ajouter une description…",
-  "mac.issues.leaveComment": "Laisser un commentaire…  (⌘↵ pour envoyer)"
+  "mac.issues.leaveComment": "Laisser un commentaire…  (⌘↵ pour envoyer)",
+  "mac.issues.pointOne": "1 point",
+  "mac.issues.pointMany": "{n} points"
 }

@@ -1,7 +1,7 @@
 //! Tracklet component library on top of GPUI: theme tokens, motion, embedded assets, components,
 //! text / rich-text input. Re-exports only; `init` registers fonts, theme and key bindings.
 //! Layout: `theme`, `chart_theme` (data mark colours), `motion`, `assets/`, `components/` (see its header for the map), `input/`,
-//! `foundation` (gpui-base under the controls), `a11y` (test reads of accessibility), `right_click`.
+//! `foundation` (gpui-base under the controls), `i18n` (words and language), `a11y` (test reads of accessibility), `right_click`.
 #[cfg(any(test, feature = "test-support"))]
 pub mod a11y;
 mod announce;
@@ -10,6 +10,7 @@ mod chart_theme;
 pub mod components;
 mod font_smoothing;
 mod foundation;
+pub mod i18n;
 pub mod input;
 pub mod modality;
 pub mod motion;

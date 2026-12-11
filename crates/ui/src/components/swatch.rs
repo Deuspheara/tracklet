@@ -2,6 +2,7 @@
 //! Props: colour, selected.
 //! States: rest, hover, pressed, selected (ring), keyboard-focus ring.
 //! Entry points: `swatch`.
+use crate::i18n;
 use crate::theme::*;
 use gpui::prelude::*;
 use gpui::{App, Div, ElementId, Hsla, Stateful, div, px};
@@ -13,7 +14,7 @@ pub fn swatch(id: impl Into<ElementId>, color: Hsla, selected: bool, cx: &App) -
     div()
         .id(id)
         .role(gpui::Role::RadioButton)
-        .aria_label("Colour")
+        .aria_label(i18n::t(i18n::MAC_UI_COLOUR))
         .aria_toggled(gpui::Toggled::from(selected))
         .size(px(24.))
         .flex_none()
