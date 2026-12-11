@@ -109,8 +109,8 @@ private fun RailItem(tab: AppTab, selected: Boolean, count: Int, onClick: () -> 
             Modifier
                 .padding(top = 4.dp)
                 .size(width = Indicator, height = IndicatorHeight)
-                .clip(CircleShape)
-                .then(if (selected) Modifier.background(tones.secondary) else Modifier),
+                // Shaped, not clipped: the count hangs over the edge and grows with the text.
+                .then(if (selected) Modifier.background(tones.secondary, CircleShape) else Modifier),
             contentAlignment = Alignment.Center
         ) {
             Icon(
