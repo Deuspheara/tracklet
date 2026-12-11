@@ -47,7 +47,7 @@ struct GlassSidebar: View {
 
     private var topRow: some View {
         HStack {
-            Button(open ? "Fold the sidebar" : "Open the sidebar", systemImage: "sidebar.left", action: toggle)
+            Button(open ? SharedWords.shared.navFoldSidebar : SharedWords.shared.navOpenSidebar, systemImage: "sidebar.left", action: toggle)
                 .labelStyle(.iconOnly)
                 .font(.system(size: 15))
                 .foregroundStyle(.secondary)
@@ -77,7 +77,7 @@ struct GlassSidebar: View {
                         }
                     }
                 }
-                Button("Settings", systemImage: "gearshape") { router.configuring = true }
+                Button(SharedWords.shared.navSettings, systemImage: "gearshape") { router.configuring = true }
             } label: {
                 HStack(spacing: 8) {
                     Text(initials)
@@ -92,17 +92,17 @@ struct GlassSidebar: View {
                 .frame(minWidth: 36, minHeight: 36)
                 .contentShape(Rectangle())
             }
-            .accessibilityLabel("Switch workspace, in \(name)")
+            .accessibilityLabel(SharedWords.shared.navSwitchWorkspaceIn(name: name))
             if open {
                 Spacer(minLength: 0)
-                Button("Command palette", systemImage: "magnifyingglass") { router.paletteShown = true }
+                Button(SharedWords.shared.menuPalette, systemImage: "magnifyingglass") { router.paletteShown = true }
                     .labelStyle(.iconOnly)
                     .font(.system(size: 15))
                     .foregroundStyle(.secondary)
                     .frame(width: 32, height: 32)
                     .contentShape(Circle())
                     .buttonStyle(.plain)
-                Button("New issue", systemImage: "square.and.pencil") { router.compose() }
+                Button(SharedWords.shared.navNewIssue, systemImage: "square.and.pencil") { router.compose() }
                     .labelStyle(.iconOnly)
                     .font(.system(size: 14))
                     .foregroundStyle(.primary)
@@ -117,18 +117,18 @@ struct GlassSidebar: View {
 
     @ViewBuilder
     private var places: some View {
-        place(.inbox, "Inbox", "tray", count: unread)
-        place(.myIssues, "My issues", "dot.viewfinder")
+        place(.inbox, SharedWords.shared.navInbox, "tray", count: unread)
+        place(.myIssues, SharedWords.shared.navMyIssues, "dot.viewfinder")
         if !open {
-            place(.search, "Search", "magnifyingglass")
+            place(.search, SharedWords.shared.navSearch, "magnifyingglass")
         }
-        heading("Workspace")
-        place(.projects, "Projects", "cube")
-        place(.views, "Views", "square.stack.3d.up")
-        place(.triage, "Triage", "tray.and.arrow.down")
-        place(.archive, "Archive", "archivebox")
+        heading(SharedWords.shared.navWorkspace)
+        place(.projects, SharedWords.shared.navProjects, "cube")
+        place(.views, SharedWords.shared.navViews, "square.stack.3d.up")
+        place(.triage, SharedWords.shared.navTriage, "tray.and.arrow.down")
+        place(.archive, SharedWords.shared.navArchive, "archivebox")
         if !favorites.isEmpty {
-            heading("Favorites")
+            heading(SharedWords.shared.navFavorites)
             ForEach(favorites, id: \.self) { row in
                 let page = Page(row.target)
                 if row.target.kind == .project {
@@ -141,13 +141,13 @@ struct GlassSidebar: View {
             }
         }
         if !teams.isEmpty {
-            heading("Your teams")
+            heading(SharedWords.shared.navYourTeams)
             ForEach(teams, id: \.self) { row in
                 team(row)
             }
         }
         if open {
-            place(.search, "Search", "magnifyingglass")
+            place(.search, SharedWords.shared.navSearch, "magnifyingglass")
         }
     }
 
@@ -246,7 +246,7 @@ struct GlassSidebar: View {
         HStack(spacing: 6) {
             Circle().fill(waiting == 0 ? Palette.ok : Palette.warn).frame(width: 6, height: 6)
             if open {
-                Text(waiting == 0 ? "Synced" : waiting == 1 ? "1 change to send" : "\(waiting) changes to send")
+                Text(waiting == 0 ? SharedWords.shared.navSynced : SharedWords.shared.navToSend(count: Int32(waiting)))
                     .font(.caption)
                     .foregroundStyle(Palette.textTertiary)
             }
@@ -254,7 +254,7 @@ struct GlassSidebar: View {
         .padding(.horizontal, open ? 12 : 0)
         .frame(minHeight: 28)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(waiting == 0 ? "Synced" : "\(waiting) changes to send")
+        .accessibilityLabel(waiting == 0 ? SharedWords.shared.navSynced : SharedWords.shared.navToSend(count: Int32(waiting)))
     }
 
     private var name: String { workspace.isEmpty ? "Tracklet" : workspace }

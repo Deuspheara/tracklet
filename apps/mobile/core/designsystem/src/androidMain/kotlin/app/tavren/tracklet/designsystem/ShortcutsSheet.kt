@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.commands.KeyStyle
 import app.tavren.tracklet.presentation.commands.Scope
 import app.tavren.tracklet.presentation.commands.Shortcut
@@ -25,12 +26,12 @@ data class ShortcutLine(val title: String, val keys: String)
 /** A part of the card: a heading and its lines. */
 data class ShortcutGroup(val title: String, val lines: List<ShortcutLine>)
 
-private val GROUPS = listOf(
-    "General" to listOf(Scope.Global, Scope.App),
-    "Lists" to listOf(Scope.List, Scope.Rows, Scope.ListRows, Scope.AllRows),
-    "Board" to listOf(Scope.Board),
-    "Inbox" to listOf(Scope.Inbox),
-    "Issue" to listOf(Scope.Issue)
+private val GROUPS get() = listOf(
+    SharedWords.groupGeneral to listOf(Scope.Global, Scope.App),
+    SharedWords.groupLists to listOf(Scope.List, Scope.Rows, Scope.ListRows, Scope.AllRows),
+    SharedWords.groupBoard to listOf(Scope.Board),
+    SharedWords.navInbox to listOf(Scope.Inbox),
+    SharedWords.menuIssue to listOf(Scope.Issue)
 )
 
 /** The groups of the card, from `shortcuts`: each command once with all its keys, in the order of the registry. */
@@ -46,7 +47,7 @@ fun sheetGroups(shortcuts: List<Shortcut> = Shortcuts.all, style: KeyStyle = Key
 
 @Composable
 fun ShortcutsSheet(onClose: () -> Unit) {
-    ModalCard("Keyboard shortcuts", onClose, width = 560.dp, height = 560.dp) {
+    ModalCard(SharedWords.commandOpenHelp, onClose, width = 560.dp, height = 560.dp) {
         ShortcutsList(sheetGroups())
     }
 }

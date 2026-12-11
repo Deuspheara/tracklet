@@ -5,6 +5,8 @@
  */
 package app.tavren.tracklet.presentation.commands
 
+import app.tavren.tracklet.presentation.SharedWords
+
 /** One key with the modifiers held for it. `key` is lower case: a character, or a name such as `enter`. */
 data class Chord(
     val key: String,
@@ -74,18 +76,19 @@ data class KeyBinding(val chords: List<Chord>) {
 }
 
 // The named keys: Apple's symbol, then the word.
-private val KEY_NAMES = mapOf(
-    "enter" to ("↩" to "Enter"),
-    "escape" to ("⎋" to "Esc"),
-    "space" to ("Space" to "Space"),
-    "backspace" to ("⌫" to "Backspace"),
-    "tab" to ("⇥" to "Tab"),
-    "up" to ("↑" to "Up"),
-    "down" to ("↓" to "Down"),
-    "left" to ("←" to "Left"),
-    "right" to ("→" to "Right"),
-    "home" to ("↖" to "Home"),
-    "end" to ("↘" to "End"),
-    "pageup" to ("⇞" to "Page Up"),
-    "pagedown" to ("⇟" to "Page Down")
-)
+private val KEY_NAMES
+    get() = mapOf(
+        "enter" to ("↩" to "Enter"),
+        "escape" to ("⎋" to SharedWords.keyEscape),
+        "space" to (SharedWords.keySpace to SharedWords.keySpace),
+        "backspace" to ("⌫" to "Backspace"),
+        "tab" to ("⇥" to "Tab"),
+        "up" to ("↑" to "Up"),
+        "down" to ("↓" to "Down"),
+        "left" to ("←" to "Left"),
+        "right" to ("→" to "Right"),
+        "home" to ("↖" to "Home"),
+        "end" to ("↘" to "End"),
+        "pageup" to ("⇞" to "Page Up"),
+        "pagedown" to ("⇟" to "Page Down")
+    )

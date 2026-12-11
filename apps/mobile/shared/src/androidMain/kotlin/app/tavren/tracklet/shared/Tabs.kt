@@ -77,6 +77,7 @@ import app.tavren.tracklet.feature.search.SearchScreen
 import app.tavren.tracklet.model.AppLink
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.generated.LayoutTokens
 import app.tavren.tracklet.presentation.layout.Pane
 import kotlinx.coroutines.flow.filterIsInstance
@@ -130,7 +131,7 @@ internal val detailPane = ListDetailSceneStrategy.detailPane()
 @Composable
 private fun NothingOpen() {
     Box(Modifier.fillMaxSize().background(Tracklet.colors.canvas), contentAlignment = Alignment.Center) {
-        Text("No issue open", style = Tracklet.type.secondary, color = Tracklet.colors.textTertiary)
+        Text(SharedWords.navNoIssueOpen, style = Tracklet.type.secondary, color = Tracklet.colors.textTertiary)
     }
 }
 
@@ -194,7 +195,7 @@ private fun ProjectsPlace(opener: Opener, onCompose: () -> Unit) {
     }
     var timeline by rememberSaveable { mutableStateOf(false) }
     val switch: @Composable () -> Unit = {
-        CapsuleChoice(listOf(false to "List", true to "Timeline"), timeline) { timeline = it }
+        CapsuleChoice(listOf(false to SharedWords.navList, true to SharedWords.navTimeline), timeline) { timeline = it }
     }
     if (timeline) {
         TimelineScreen(onOpen = opener::page, bar = { DesktopBar { switch() } })
