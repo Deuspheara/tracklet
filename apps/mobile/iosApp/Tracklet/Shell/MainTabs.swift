@@ -50,6 +50,8 @@ struct MainTabs: View {
                         BrowseScreen(section: section).id(router.behind)
                     } else if router.behind == .triage {
                         TriageScreen()
+                    } else if router.behind == .cycles {
+                        CyclesScreen()
                     } else {
                         ArchiveScreen()
                     }
@@ -127,6 +129,7 @@ struct MainTabs: View {
                     case .project(let id): ProjectScreen(id: id).id(id)
                     case .team(let id): IssueListScreen(subject: .team(id)).id(id)
                     case .view(let id): IssueListScreen(subject: .view(id)).id(id)
+                    case .cycle(let id): CycleScreen(id: id).id(id)
                     }
                 }
         }
@@ -215,6 +218,7 @@ struct MainTabs: View {
         case .projects: "cube"
         case .triage: "tray.and.arrow.down"
         case .archive: "archivebox"
+        case .cycles: "arrow.triangle.2.circlepath"
         }
     }
 

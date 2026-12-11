@@ -141,6 +141,7 @@ struct WideShell: View {
         case .views: PlacePanes(spot: .views, empty: SharedWords.shared.navNoIssue) { BrowseScreen(section: .views) }
         case .triage: PlacePanes(spot: .triage, empty: SharedWords.shared.navNoIssue) { TriageScreen() }
         case .archive: PlacePanes(spot: .archive, splits: false, empty: "") { ArchiveScreen() }
+        case .cycles: PlacePanes(spot: .cycles, empty: SharedWords.shared.navNoCycle) { CyclesScreen() }
         case .favorite(let page): favorite(page).id(spot)
         case .team(let id):
             PlacePanes(spot: .team(id), empty: SharedWords.shared.navNoIssue) { IssueListScreen(subject: .team(id)).id(id) }
@@ -167,6 +168,9 @@ struct WideShell: View {
                 }
                 Tab(SharedWords.shared.navViews, systemImage: "square.stack.3d.up", value: Spot.views) {
                     PlacePanes(spot: .views, empty: SharedWords.shared.navNoIssue) { BrowseScreen(section: .views) }
+                }
+                Tab(SharedWords.shared.navCycles, systemImage: "arrow.triangle.2.circlepath", value: Spot.cycles) {
+                    PlacePanes(spot: .cycles, empty: SharedWords.shared.navNoCycle) { CyclesScreen() }
                 }
                 Tab(SharedWords.shared.navTriage, systemImage: "tray.and.arrow.down", value: Spot.triage) {
                     PlacePanes(spot: .triage, empty: SharedWords.shared.navNoIssue) { TriageScreen() }
@@ -274,6 +278,8 @@ struct WideShell: View {
         case .project(let id): PlacePanes(spot: spot, empty: SharedWords.shared.navNoIssue) { ProjectScreen(id: id).id(id) }
         case .team(let id): PlacePanes(spot: spot, empty: SharedWords.shared.navNoIssue) { IssueListScreen(subject: .team(id)).id(id) }
         case .view(let id): PlacePanes(spot: spot, empty: SharedWords.shared.navNoIssue) { IssueListScreen(subject: .view(id)).id(id) }
+        // A cycle cannot be a favorite.
+        case .cycle(let id): PlacePanes(spot: spot, splits: false, empty: "") { CycleScreen(id: id).id(id) }
         }
     }
 
@@ -473,6 +479,7 @@ struct PageScreen: View {
         case .project(let id): ProjectScreen(id: id).id(id)
         case .team(let id): IssueListScreen(subject: .team(id)).id(id)
         case .view(let id): IssueListScreen(subject: .view(id)).id(id)
+        case .cycle(let id): CycleScreen(id: id).id(id)
         }
     }
 }

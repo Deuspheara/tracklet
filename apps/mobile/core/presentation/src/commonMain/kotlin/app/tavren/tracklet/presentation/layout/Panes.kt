@@ -10,8 +10,8 @@ import app.tavren.tracklet.model.FavoriteKind
 /** Where a screen stands: alone, as the list beside the detail, or as the detail. */
 enum class Pane { Single, List, Detail }
 
-/** A page open over a place's first screen. */
-data class OpenPage(val kind: FavoriteKind, val id: String) {
+/** A page open over a place's first screen. `kind` is null for a cycle, which cannot be a favorite. */
+data class OpenPage(val kind: FavoriteKind?, val id: String) {
     /** A list of issues stands in the list's pane; an issue or a project is a detail. */
     val isList: Boolean get() = kind == FavoriteKind.Team || kind == FavoriteKind.View
 }

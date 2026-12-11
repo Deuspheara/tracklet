@@ -125,6 +125,7 @@ struct GlassSidebar: View {
         heading(SharedWords.shared.navWorkspace)
         place(.projects, SharedWords.shared.navProjects, "cube")
         place(.views, SharedWords.shared.navViews, "square.stack.3d.up")
+        place(.cycles, SharedWords.shared.navCycles, "arrow.triangle.2.circlepath")
         place(.triage, SharedWords.shared.navTriage, "tray.and.arrow.down")
         place(.archive, SharedWords.shared.navArchive, "archivebox")
         if !favorites.isEmpty {
