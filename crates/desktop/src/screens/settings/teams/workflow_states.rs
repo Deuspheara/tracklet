@@ -4,6 +4,7 @@
 //! Entry points: `team_detail` renders the rows.
 //! Depends on: `Tracklet::mutate`.
 use super::*;
+use crate::i18n;
 use ui::HoverRowExt as _;
 
 impl Tracklet {
@@ -46,31 +47,49 @@ impl Tracklet {
             .opacity(0.)
             .group_hover(group.clone(), |s| s.opacity(1.))
             .child(
-                icon_btn_("state-up", "arrow-up", "Move up", i > 0).on_click(cx.listener(
-                    move |this, _: &ClickEvent, _, cx| this.move_workflow_state(tid, sid, -1, cx),
-                )),
+                icon_btn_(
+                    "state-up",
+                    "arrow-up",
+                    i18n::t(i18n::MAC_SETTINGS_MOVE_UP),
+                    i > 0,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.move_workflow_state(tid, sid, -1, cx)
+                })),
             )
             .child(
-                icon_btn_("state-down", "arrow-down", "Move down", i + 1 < n).on_click(
-                    cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.move_workflow_state(tid, sid, 1, cx)
-                    }),
-                ),
+                icon_btn_(
+                    "state-down",
+                    "arrow-down",
+                    i18n::t(i18n::MAC_SETTINGS_MOVE_DOWN),
+                    i + 1 < n,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.move_workflow_state(tid, sid, 1, cx)
+                })),
             )
             .child(
-                icon_btn_("state-edit", "square-pen", "Edit status", true).on_click(cx.listener(
-                    move |this, _: &ClickEvent, window, cx| {
-                        this.open_state_dialog(tid, Some(sid), window, cx)
-                    },
-                )),
+                icon_btn_(
+                    "state-edit",
+                    "square-pen",
+                    i18n::t(i18n::MAC_SETTINGS_EDIT_STATUS),
+                    true,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.open_state_dialog(tid, Some(sid), window, cx)
+                })),
             )
             .child(
-                icon_btn_("state-del", "trash-2", "Delete status", true).on_click(cx.listener(
-                    move |this, _: &ClickEvent, _, cx| {
-                        this.settings.dialog = Some(Dialog::Confirm(Confirm::DeleteState(sid)));
-                        cx.notify();
-                    },
-                )),
+                icon_btn_(
+                    "state-del",
+                    "trash-2",
+                    i18n::t(i18n::MAC_SETTINGS_DELETE_STATUS),
+                    true,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.settings.dialog = Some(Dialog::Confirm(Confirm::DeleteState(sid)));
+                    cx.notify();
+                })),
             );
         div()
             .group(group)
@@ -99,7 +118,7 @@ impl Tracklet {
                         div()
                             .text_size(t.text.small)
                             .text_color(t.colors.text_tertiary)
-                            .child(kind_name(s.kind)),
+                            .child(crate::data::kind_label(s.kind)),
                     ),
             )
             .child(actions)
@@ -172,17 +191,21 @@ impl Tracklet {
         let c3 = color.clone();
         let seg = segmented_bar("seg-state-kind", cx).children(KINDS.map(|(label, k)| {
             let c = c2.clone();
-            segment(("state-kind", k as usize), label, kind == k, cx).on_click(cx.listener(
-                move |this, _: &ClickEvent, _, cx| {
-                    this.settings.dialog = Some(Dialog::State {
-                        team,
-                        id,
-                        kind: k,
-                        color: c.clone(),
-                    });
-                    cx.notify();
-                },
-            ))
+            segment(
+                ("state-kind", k as usize),
+                state_kind_label(label, k),
+                kind == k,
+                cx,
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.settings.dialog = Some(Dialog::State {
+                    team,
+                    id,
+                    kind: k,
+                    color: c.clone(),
+                });
+                cx.notify();
+            }))
         }));
         let empty = self.settings.name.input.read(cx).text().trim().is_empty();
         let label = |s: &'static str| {
@@ -196,9 +219,9 @@ impl Tracklet {
         dialog_card(
             480.,
             if id.is_some() {
-                "Edit status"
+                i18n::t(i18n::MAC_SETTINGS_EDIT_STATUS)
             } else {
-                "New status"
+                i18n::t(i18n::MAC_SETTINGS_NEW_STATUS)
             },
             self.render_dialog_close_button(cx),
             cx,
@@ -211,7 +234,7 @@ impl Tracklet {
                         .mb(px(8.))
                         .text_size(t.text.body)
                         .font_weight(FontWeight(500.))
-                        .child("Name"),
+                        .child(i18n::t(i18n::MAC_SETTINGS_NAME)),
                 )
                 .child(text_field(
                     "state-name",
@@ -227,13 +250,17 @@ impl Tracklet {
                     cx,
                 ))
                 .children(err.map(|e| field_error(e, cx)))
-                .child(label("Type"))
+                .child(label(i18n::t(i18n::MAC_SETTINGS_TYPE)))
                 .child(seg)
-                .child(label("Colour"))
+                .child(label(i18n::t(i18n::MAC_SETTINGS_COLOUR)))
                 .child(grid)
                 .child(self.render_dialog_footer(
                     None,
-                    if id.is_some() { "Save" } else { "Add status" },
+                    if id.is_some() {
+                        i18n::t(i18n::MAC_SETTINGS_SAVE)
+                    } else {
+                        i18n::t(i18n::MAC_SETTINGS_ADD_STATUS)
+                    },
                     BtnKind::Primary,
                     empty,
                     cx,
@@ -253,7 +280,7 @@ impl Tracklet {
     ) {
         let name = self.settings.name.input.read(cx).text().trim().to_string();
         if name.is_empty() {
-            self.settings.error = Some("Name is required".into());
+            self.settings.error = Some(i18n::t(i18n::MAC_SETTINGS_NAME_IS_REQUIRED).into());
             cx.notify();
             return;
         }
@@ -269,7 +296,8 @@ impl Tracklet {
             .iter()
             .any(|s| Some(s.id) != id && s.name.eq_ignore_ascii_case(&name))
         {
-            self.settings.error = Some("This team already has a status with that name".into());
+            self.settings.error =
+                Some(i18n::t(i18n::MAC_SETTINGS_THIS_TEAM_ALREADY_HAS_ASTATUS).into());
             cx.notify();
             return;
         }
@@ -363,6 +391,6 @@ impl Tracklet {
             }],
             cx,
         );
-        self.settings_toast("Status deleted");
+        self.settings_toast(i18n::t(i18n::MAC_SETTINGS_STATUS_DELETED));
     }
 }

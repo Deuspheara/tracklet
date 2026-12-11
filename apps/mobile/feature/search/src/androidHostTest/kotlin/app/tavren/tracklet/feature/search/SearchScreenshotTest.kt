@@ -9,6 +9,7 @@ import app.tavren.tracklet.testing.LargeText
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
+import org.robolectric.RuntimeEnvironment
 
 class SearchScreenshotTest : ScreenshotSuite() {
     private fun issue(number: Int, title: String, status: StateKind) = Hit(
@@ -56,5 +57,11 @@ class SearchScreenshotTest : ScreenshotSuite() {
         LargeText {
             TrackletTheme(dark = false) { SearchContent(SearchState(hits = seen), typing = false, SearchActions()) }
         }
+    }
+
+    @Test
+    fun offlineInFrench() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        capture("offline-fr", SearchState("add", hits = seen.subList(1, 3), failure = Failure.Unreachable))
     }
 }

@@ -441,5 +441,57 @@
   "team.title": "{team} Issues",
   "team.archive": "Archive",
   "team.empty": "No issues here",
-  "issue.estimateValue": "Estimate: {value}"
+  "issue.estimateValue": "Estimate: {value}",
+  "new.title": "New issue",
+  "new.chooseTeam": "Choose a team",
+  "new.needsTitle": "An issue needs a title",
+  "new.titleLong": "That title is too long",
+  "new.teamHint": "Choose team...",
+  "new.description": "Description",
+  "new.descriptionHint": "Add description...",
+  "new.subHint": "Sub-issues, one title per line",
+  "new.created": "{identifier} created",
+  "new.view": "View issue",
+  "new.teamValue": "Team: {name}",
+  "new.subTitle": "New sub-issue",
+  "new.issueTitle": "Issue title",
+  "new.subIssues": "Sub-issues",
+  "new.addSubs": "Add sub-issues",
+  "new.more": "Create more",
+  "new.saveDraft": "Save draft",
+  "new.creating": "Creating...",
+  "new.create": "Create issue",
+  "new.statusValue": "Status: {name}",
+  "new.priorityValue": "Priority: {name}",
+  "new.assigneeValue": "Assignee: {name}",
+  "new.delegateValue": "Delegate: {name}",
+  "new.projectValue": "Project: {name}",
+  "new.points": "Points",
+  "new.dueOn": "Due on",
+  "new.repeats": "Repeats",
+  "new.repeat": "Repeat",
+  "new.noRepeat": "Does not repeat",
+  "new.byDay": "By the day",
+  "new.byWeek": "By the week",
+  "new.byMonth": "By the month",
+  "new.byYear": "By the year",
+  "new.every": "Every",
+  "new.days": {
+    "one": "day",
+    "other": "days"
+  },
+  "new.weeks": {
+    "one": "week",
+    "other": "weeks"
+  },
+  "new.months": {
+    "one": "month",
+    "other": "months"
+  },
+  "new.years": {
+    "one": "year",
+    "other": "years"
+  },
+  "new.templateHint": "Start from...",
+  "new.template": "Template"
 }

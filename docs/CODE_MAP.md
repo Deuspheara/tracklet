@@ -264,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (320) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (657) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -490,27 +490,27 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/search/results.rs` (413) - Search results: hit lookup, result rows, highlighting and selection.
 - `screens/search/state.rs` (93) - Search screen state: tabs, hits (with the words of matching comments) and the `SearchUi` input
 - `screens/search/tests.rs` (21) - Unit tests for the search query parser.
-- `screens/settings/actions.rs` (327) - Settings mutations shared by all pages: navigation, seeding, prefs, submit/confirm, workspace/profile saves.
+- `screens/settings/actions.rs` (328) - Settings mutations shared by all pages: navigation, seeding, prefs, submit/confirm, workspace/profile saves.
 - `screens/settings/agent_rename.rs` (126) - Renaming an agent from the API tokens page (TRK-201): its comments, history, the member list
 - `screens/settings/agents.rs` (89) - The "Coding agents" part of Preferences: which tools, their standing instructions and each
-- `screens/settings/avatar.rs` (137) - The avatar picker of the profile page: character, face and colour (TRK-270).
+- `screens/settings/avatar.rs` (148) - The avatar picker of the profile page: character, face and colour (TRK-270).
 - `screens/settings/capture.rs` (256) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
 - `screens/settings/connected_apps.rs` (260) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
-- `screens/settings/dialogs.rs` (297) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
-- `screens/settings/email.rs` (117) - The email part of the Notifications page: on or off, as they come or gathered, and which
+- `screens/settings/dialogs.rs` (330) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
+- `screens/settings/email.rs` (131) - The email part of the Notifications page: on or off, as they come or gathered, and which
 - `screens/settings/mod.rs` (125) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks) and the dialogs they share.
-- `screens/settings/nav.rs` (146) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
-- `screens/settings/notifications.rs` (149) - Notifications settings page: the desktop channel, email, and which kinds raise an alert.
-- `screens/settings/preferences.rs` (187) - Preferences settings page (appearance, behaviour toggles).
+- `screens/settings/nav.rs` (147) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
+- `screens/settings/notifications.rs` (185) - Notifications settings page: the desktop channel, email, and which kinds raise an alert.
+- `screens/settings/preferences.rs` (226) - Preferences settings page (appearance, behaviour toggles).
 - `screens/settings/prefs.rs` (187) - Local per-user preferences persisted to a JSON file (theme, notification toggles, sidebar).
-- `screens/settings/profile.rs` (124) - Profile settings page (name, avatar, account deletion).
+- `screens/settings/profile.rs` (160) - Profile settings page (name, avatar, account deletion).
 - `screens/settings/remote.rs` (195) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
 - `screens/settings/slack.rs` (137) - The Slack part of the Notifications page (ADR 0032): link your own Slack account in the
-- `screens/settings/state.rs` (356) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
-- `screens/settings/templates.rs` (210) - Issue templates page: the workspace's templates and each team's, to write, use, duplicate
-- `screens/settings/tokens.rs` (473) - API tokens settings page with the create-token and secret dialogs. An agent token's row names
+- `screens/settings/state.rs` (369) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
+- `screens/settings/templates.rs` (240) - Issue templates page: the workspace's templates and each team's, to write, use, duplicate
+- `screens/settings/tokens.rs` (519) - API tokens settings page with the create-token and secret dialogs. An agent token's row names
 - `screens/settings/widgets.rs` (155) - Shared form helpers for settings pages.
-- `screens/settings/workspace.rs` (167) - Workspace settings page (name, URL, danger zone).
+- `screens/settings/workspace.rs` (186) - Workspace settings page (name, URL, danger zone).
 - `screens/settings/agent_actions/actions.rs` (307) - What the agent actions page does: load and look again while open, decide, undo, start and
 - `screens/settings/agent_actions/approvals.rs` (123) - What waits for a person's decision, and what agents changed, with its undo.
 - `screens/settings/agent_actions/capture.rs` (165) - Capture-only server answers and open states of the agent actions page
@@ -535,25 +535,25 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/github/setup.rs` (352) - The parts of the GitHub page about the connection itself: what is missing, connecting, the
 - `screens/settings/github/state.rs` (49) - State of the GitHub settings page: what the server last answered of the webhook and of the
 - `screens/settings/github/teams.rs` (148) - Which teams the integration may link and move, and where each move goes.
-- `screens/settings/labels/actions.rs` (133) - Label mutations: save, relabel issues, delete, merge. Writes go through `Tracklet::mutate`.
-- `screens/settings/labels/dialogs.rs` (198) - Create/edit label dialog, colour grid and merge dialog.
-- `screens/settings/labels/mod.rs` (308) - Issue labels page: filterable tree (labels named `Group/Name` nest under `Group`).
-- `screens/settings/labels/rows.rs` (250) - One row of the labels tree (group header, label, usage, actions menu).
-- `screens/settings/members/actions.rs` (103) - Member mutations: change role, remove, export CSV.
-- `screens/settings/members/invite.rs` (156) - Invite-teammates dialog and the send/answer flow.
-- `screens/settings/members/mod.rs` (305) - Members settings page: workspace memberships table plus the pending invitations (admins).
-- `screens/settings/members/rows.rs` (393) - Rows of the members table: member rows, pending invitation rows and the empty state.
-- `screens/settings/teams/automations.rs` (134) - When a team's issues close and archive by themselves (synced `TeamAutomation` row, admins
-- `screens/settings/teams/cycle_auto.rs` (47) - Whether started or completed issues join the team's current cycle (synced `CycleAutoAdd`,
-- `screens/settings/teams/dialogs.rs` (321) - Create-team dialog and key validation.
-- `screens/settings/teams/estimates.rs` (94) - Estimate scale of a team (synced `TeamEstimate` row, admins only).
-- `screens/settings/teams/list.rs` (313) - Teams list and team detail pages (rename, key, delete).
-- `screens/settings/teams/look.rs` (145) - A team's appearance (icon and colour) and, for a sub-team, what it takes from its parent.
-- `screens/settings/teams/members.rs` (170) - Who is in a team. Only members see a team and its issues, so this is where access is given
-- `screens/settings/teams/mod.rs` (50) - Teams settings pages: teams list, team detail and the workflow-state editor.
-- `screens/settings/teams/recurring.rs` (211) - A team's recurring issues: what repeats, how often and when next, with editing and
-- `screens/settings/teams/triage.rs` (52) - Whether a team has a triage queue (synced `TeamTriage` row, admins only).
-- `screens/settings/teams/workflow_states.rs` (368) - Workflow-state editor (add / rename / reorder / recolour / delete). Order is the fractional `position` key; each change is one optimistic op.
+- `screens/settings/labels/actions.rs` (139) - Label mutations: save, relabel issues, delete, merge. Writes go through `Tracklet::mutate`.
+- `screens/settings/labels/dialogs.rs` (221) - Create/edit label dialog, colour grid and merge dialog.
+- `screens/settings/labels/mod.rs` (314) - Issue labels page: filterable tree (labels named `Group/Name` nest under `Group`).
+- `screens/settings/labels/rows.rs` (251) - One row of the labels tree (group header, label, usage, actions menu).
+- `screens/settings/members/actions.rs` (112) - Member mutations: change role, remove, export CSV.
+- `screens/settings/members/invite.rs` (170) - Invite-teammates dialog and the send/answer flow.
+- `screens/settings/members/mod.rs` (360) - Members settings page: workspace memberships table plus the pending invitations (admins).
+- `screens/settings/members/rows.rs` (415) - Rows of the members table: member rows, pending invitation rows and the empty state.
+- `screens/settings/teams/automations.rs` (135) - When a team's issues close and archive by themselves (synced `TeamAutomation` row, admins
+- `screens/settings/teams/cycle_auto.rs` (48) - Whether started or completed issues join the team's current cycle (synced `CycleAutoAdd`,
+- `screens/settings/teams/dialogs.rs` (346) - Create-team dialog and key validation.
+- `screens/settings/teams/estimates.rs` (109) - Estimate scale of a team (synced `TeamEstimate` row, admins only).
+- `screens/settings/teams/list.rs` (352) - Teams list and team detail pages (rename, key, delete).
+- `screens/settings/teams/look.rs` (168) - A team's appearance (icon and colour) and, for a sub-team, what it takes from its parent.
+- `screens/settings/teams/members.rs` (191) - Who is in a team. Only members see a team and its issues, so this is where access is given
+- `screens/settings/teams/mod.rs` (64) - Teams settings pages: teams list, team detail and the workflow-state editor.
+- `screens/settings/teams/recurring.rs` (233) - A team's recurring issues: what repeats, how often and when next, with editing and
+- `screens/settings/teams/triage.rs` (53) - Whether a team has a triage queue (synced `TeamTriage` row, admins only).
+- `screens/settings/teams/workflow_states.rs` (396) - Workflow-state editor (add / rename / reorder / recolour / delete). Order is the fractional `position` key; each change is one optimistic op.
 - `screens/settings/webhooks/actions.rs` (191) - What the webhooks page does: load, add and edit through the dialog, turn off and on, test, a
 - `screens/settings/webhooks/capture.rs` (69) - Capture-only server answers and open states of the webhooks page
 - `screens/settings/webhooks/dialog.rs` (151) - The webhook dialogs: the address and events of one, and the signing secret, shown once.
@@ -888,7 +888,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:network · iosMain · Platform.ios.kt` (18)
 - `core:presentation · commonMain · Board.kt` (224) - The columns and lanes of a board, made of the sections of a list.
 - `core:presentation · commonMain · CycleFigures.kt` (116) - Where a cycle stands in time.
-- `core:presentation · commonMain · Dates.kt` (96) - Times as the other Tracklet apps show them. The server sends whole days and milliseconds.
+- `core:presentation · commonMain · Dates.kt` (100) - Times as the other Tracklet apps show them. The server sends whole days and milliseconds.
 - `core:presentation · commonMain · Estimates.kt` (14) - A team's estimate scale: which values are offered and how they read, as the other apps.
 - `core:presentation · commonMain · Failures.kt` (14) - A failure as a sentence for the person using the app.
 - `core:presentation · commonMain · FavoriteOrder.kt` (24) - The order a person puts their favorites in, kept on the device as the desktop keeps it.
@@ -896,13 +896,13 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · InsightFigures.kt` (46) - A figure as the panel writes it: whole where it is whole, one decimal otherwise, with its unit.
 - `core:presentation · commonMain · IssueProperty.kt` (19) - A property of an issue that is chosen from a list.
 - `core:presentation · commonMain · IssueSections.kt` (143) - Issues under their headings, as every list of the apps shows them.
-- `core:presentation · commonMain · ListLabels.kt` (66) - How the choices and kinds of lists, projects and notifications are called.
+- `core:presentation · commonMain · ListLabels.kt` (75) - How the choices and kinds of lists, projects and notifications are called.
 - `core:presentation · commonMain · MarkupEditing.kt` (54) - What the editor does to the words being typed.
 - `core:presentation · commonMain · NewCycles.kt` (19) - Where a team's next cycle would start: after its last one, and not before today.
 - `core:presentation · commonMain · PageWords.kt` (100) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
-- `core:presentation · commonMain · SharedWords.kt` (42) - What the code both phone apps share says, in the device's language.
-- `core:presentation · commonMain · Spoken.kt` (10) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
+- `core:presentation · commonMain · SharedWords.kt` (279) - What the code both phone apps share says, in the device's language.
+- `core:presentation · commonMain · Spoken.kt` (17) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
 - `core:presentation · commonMain · TextBlocks.kt` (88) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
 - `core:presentation · commonMain · TimelineFigures.kt` (78) - How much of the calendar the timeline shows: `pxPerDay` is in dp.
@@ -936,11 +936,11 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:compose · commonMain · DraftsViewModel.kt` (38) - The draft of a new issue left on the phone, if there is one with something in it.
 - `feature:compose · commonMain · KeptDrafts.kt` (57) - A file chosen for a new issue; what it holds is kept under `id`.
 - `feature:compose · commonMain · NewIssueViewModel.kt` (317) - The draft as an issue, which the pickers read.
-- `feature:inbox · androidMain · InboxCards.kt` (92) - The cards over the inbox: what to do to one notification, and which kinds to see.
-- `feature:inbox · androidMain · InboxScreen.kt` (331) - Everything the inbox screen can ask for.
-- `feature:inbox · androidMain · NoticeLine.kt` (245) - The mark of an unread one.
+- `feature:inbox · androidMain · InboxCards.kt` (111) - The cards over the inbox: what to do to one notification, and which kinds to see.
+- `feature:inbox · androidMain · InboxScreen.kt` (359) - Everything the inbox screen can ask for.
+- `feature:inbox · androidMain · NoticeLine.kt` (248) - The mark of an unread one.
 - `feature:inbox · commonMain · InboxModule.kt` (8)
-- `feature:inbox · commonMain · InboxViewModel.kt` (239) - One notification, with who it came from.
+- `feature:inbox · commonMain · InboxViewModel.kt` (244) - One notification, with who it came from.
 - `feature:issues · androidMain · Agent.kt` (273) - The Agent on a wide window: the chats on the left, the conversation beside them.
 - `feature:issues · androidMain · AgentSteps.kt` (189) - The steps the agent took: a line each, with what it found, what it waits to do, and undo.
 - `feature:issues · androidMain · Archive.kt` (152) - What a team deleted or archived, on a wide window, with a way to bring an issue back.
@@ -997,9 +997,9 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · commonMain · ProjectViewModel.kt` (171) - `#rrggbb`, or empty.
 - `feature:issues · commonMain · TimelineViewModel.kt` (113) - The day it is, counted since 1970-01-01.
 - `feature:issues · commonMain · TriageViewModel.kt` (118) - A team of the person's: its id and name.
-- `feature:search · androidMain · SearchScreen.kt` (266) - Issues by their identifier or their words; projects, views and teams by their names.
+- `feature:search · androidMain · SearchScreen.kt` (278) - Issues by their identifier or their words; projects, views and teams by their names.
 - `feature:search · commonMain · SearchModule.kt` (8)
-- `feature:search · commonMain · SearchViewModel.kt` (189) - How long typing must pause before the server is asked.
+- `feature:search · commonMain · SearchViewModel.kt` (199) - How long typing must pause before the server is asked.
 - `feature:settings · androidMain · AvatarPage.kt` (132) - The page where a person chooses the character, the face and the colour they are drawn with.
 - `feature:settings · androidMain · DeletePage.kt` (198) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
 - `feature:settings · androidMain · Pages.kt` (310) - What each page of the settings lists.
@@ -1034,7 +1034,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/DeleteAccount.swift` (129) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
 - `iosApp/Tracklet/Screens/DescriptionEditor.swift` (124) - The editor of an issue's description, over its page.
 - `iosApp/Tracklet/Screens/Entry.swift` (117) - Everything before someone is signed in: the kept session being taken up, why it could not be,
-- `iosApp/Tracklet/Screens/Inbox.swift` (408) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.
+- `iosApp/Tracklet/Screens/Inbox.swift` (410) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.
 - `iosApp/Tracklet/Screens/IssueActivity.swift` (276) - An issue's activity: recorded changes, comments, reactions and the comment bar.
 - `iosApp/Tracklet/Screens/IssueLists.swift` (455) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
 - `iosApp/Tracklet/Screens/IssueOverlays.swift` (257) - What lies over the page when something is open: a sheet, the editor of the description, or
@@ -1046,7 +1046,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/NewIssue.swift` (234) - The new issue sheet: close, team and create over a title and a description.
 - `iosApp/Tracklet/Screens/Project.swift` (234) - A project: how it stands, what was written about it, and its issues.
 - `iosApp/Tracklet/Screens/ProjectMark.swift` (64) - The choice of a project's icon and colour.
-- `iosApp/Tracklet/Screens/Search.swift` (107) - Issues by their identifier or their words; projects, views and teams by their names.
+- `iosApp/Tracklet/Screens/Search.swift` (108) - Issues by their identifier or their words; projects, views and teams by their names.
 - `iosApp/Tracklet/Screens/Settings.swift` (525) - The settings, in the system's sheet.
 - `iosApp/Tracklet/Screens/ShortcutHelp.swift` (89) - The keyboard shortcuts (`?` or ⌘/), read from the shared registry so that they cannot drift
 - `iosApp/Tracklet/Screens/SignIn.swift` (292) - Signing in: a welcome, the address, the code from the mail, and the question about a link

@@ -4,6 +4,7 @@
 //! Entry points: `open_invite`.
 //! Depends on: `api_client`, `dialogs`.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Open invite.
@@ -32,7 +33,7 @@ impl Tracklet {
             .child(icon("check", 11., t.colors.accent_fg));
         let seg = segmented_bar("seg-invite-role", cx).children(
             [ROLE_MEMBER, ROLE_ADMIN, ROLE_GUEST].map(|r| {
-                segment(("invite-role", r as usize), role_name(r), role == r, cx).on_click(
+                segment(("invite-role", r as usize), role_label(r), role == r, cx).on_click(
                     cx.listener(move |this, _: &ClickEvent, _, cx| {
                         this.settings.dialog = Some(Dialog::Invite { role: r });
                         cx.notify();
@@ -45,42 +46,48 @@ impl Tracklet {
             .items_center()
             .gap(px(8.))
             .child(mark)
-            .child("Invite to your workspace");
+            .child(i18n::t(i18n::MAC_SETTINGS_INVITE_TO_YOUR_WORKSPACE));
         let close = self.render_dialog_close_button(cx);
-        let card = ui::dialog_card_titled(560., "Invite to your workspace", title, close, cx)
-            .child(
-                div()
-                    .p(px(20.))
-                    .child(
-                        div()
-                            .mb(px(8.))
-                            .text_size(t.text.body)
-                            .font_weight(FontWeight(500.))
-                            .text_color(t.colors.text)
-                            .child("Email"),
-                    )
-                    .child(text_field(
-                        "invite-email",
-                        self.settings.invite.focused,
-                        &self.settings.invite.input,
-                        None,
-                        None,
-                        FieldState {
-                            error: err.is_some(),
-                            disabled: false,
-                        },
-                        Some(52.),
-                        cx,
-                    ))
-                    .children(err.map(|e| field_error(e, cx)))
-                    .child(self.render_dialog_footer(
-                        Some(seg.into_any_element()),
-                        "Send invites",
-                        BtnKind::Primary,
-                        false,
-                        cx,
-                    )),
-            );
+        let card = ui::dialog_card_titled(
+            560.,
+            i18n::t(i18n::MAC_SETTINGS_INVITE_TO_YOUR_WORKSPACE),
+            title,
+            close,
+            cx,
+        )
+        .child(
+            div()
+                .p(px(20.))
+                .child(
+                    div()
+                        .mb(px(8.))
+                        .text_size(t.text.body)
+                        .font_weight(FontWeight(500.))
+                        .text_color(t.colors.text)
+                        .child(i18n::t(i18n::MAC_SETTINGS_EMAIL)),
+                )
+                .child(text_field(
+                    "invite-email",
+                    self.settings.invite.focused,
+                    &self.settings.invite.input,
+                    None,
+                    None,
+                    FieldState {
+                        error: err.is_some(),
+                        disabled: false,
+                    },
+                    Some(52.),
+                    cx,
+                ))
+                .children(err.map(|e| field_error(e, cx)))
+                .child(self.render_dialog_footer(
+                    Some(seg.into_any_element()),
+                    i18n::t(i18n::MAC_SETTINGS_SEND_INVITES),
+                    BtnKind::Primary,
+                    false,
+                    cx,
+                )),
+        );
         card.into_any_element()
     }
 
@@ -96,7 +103,8 @@ impl Tracklet {
             .into_iter()
             .collect();
         if emails.is_empty() {
-            self.settings.error = Some("Enter at least one email address".into());
+            self.settings.error =
+                Some(i18n::t(i18n::MAC_SETTINGS_ENTER_AT_LEAST_ONE_EMAIL_ADDRESS).into());
             cx.notify();
             return;
         }
@@ -104,8 +112,10 @@ impl Tracklet {
             .iter()
             .find(|e| !e.contains('@') || e.starts_with('@') || e.ends_with('@'))
         {
-            self.settings.error = Some(format!(
-                "\u{201c}{bad}\u{201d} is not a valid email address"
+            self.settings.error = Some(i18n::fill(
+                i18n::t(i18n::MAC_SETTINGS_BAD_EMAIL),
+                "email",
+                bad,
             ));
             cx.notify();
             return;
@@ -138,7 +148,11 @@ impl Tracklet {
         match first_err {
             Some(m) => {
                 self.settings.error = Some(if ok > 0 {
-                    format!("{ok} sent, others failed: {m}")
+                    i18n::fill(
+                        &i18n::fill(i18n::t(i18n::MAC_SETTINGS_SOME_FAILED), "count", ok),
+                        "error",
+                        m,
+                    )
                 } else {
                     m
                 });

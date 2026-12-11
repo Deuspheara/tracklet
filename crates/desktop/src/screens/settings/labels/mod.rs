@@ -8,6 +8,7 @@ mod dialogs;
 mod rows;
 
 use super::*;
+use crate::i18n;
 
 /// Largest transaction the server accepts is 200 ops; stay well under it.
 pub(crate) const CHUNK: usize = 150;
@@ -145,7 +146,7 @@ impl Tracklet {
         let clear = (!q_empty).then(|| {
             div()
                 .id("label-q-clear")
-                .pressable("Clear search")
+                .pressable(i18n::t(i18n::MAC_SETTINGS_CLEAR_SEARCH))
                 .size(px(16.))
                 .flex_none()
                 .flex()
@@ -187,7 +188,7 @@ impl Tracklet {
             .child(
                 button(
                     "label-new-group",
-                    "New group",
+                    i18n::t(i18n::MAC_SETTINGS_NEW_GROUP),
                     BtnKind::Secondary,
                     false,
                     cx,
@@ -197,11 +198,16 @@ impl Tracklet {
                 })),
             )
             .child(
-                button("label-new", "New label", BtnKind::Primary, false, cx).on_click(
-                    cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.open_label_dialog(None, None, window, cx)
-                    }),
-                ),
+                button(
+                    "label-new",
+                    i18n::t(i18n::MAC_SETTINGS_NEW_LABEL),
+                    BtnKind::Primary,
+                    false,
+                    cx,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.open_label_dialog(None, None, window, cx)
+                })),
             );
         if tree.is_empty() {
             let body = if q_empty {
@@ -209,12 +215,12 @@ impl Tracklet {
                     .mt(px(48.))
                     .text_size(t.text.body)
                     .text_color(t.colors.text_tertiary)
-                    .child("No labels yet. Create one to categorise issues.")
+                    .child(i18n::t(i18n::MAC_SETTINGS_NO_LABELS_YET_CREATE_ONE_TO))
                     .into_any_element()
             } else {
                 self.render_settings_empty(
-                    "No labels match your search",
-                    "Clear filter",
+                    i18n::t(i18n::MAC_SETTINGS_NO_LABELS_MATCH_YOUR_SEARCH),
+                    i18n::t(i18n::MAC_SETTINGS_CLEAR_FILTER),
                     cx.listener(|this, _: &ClickEvent, _, cx| {
                         this.settings
                             .label_q
@@ -226,7 +232,7 @@ impl Tracklet {
                 )
             };
             return self.render_settings_frame(
-                "Issue labels",
+                i18n::t(i18n::MAC_SETTINGS_ISSUE_LABELS),
                 false,
                 div().child(toolbar).child(body).into_any_element(),
                 cx,
@@ -237,10 +243,10 @@ impl Tracklet {
             .h(px(32.))
             .flex()
             .items_center()
-            .child(th("Name \u{2191}", cx).flex_1())
-            .child(th("Usage", cx).w(px(158.)))
-            .child(th("Last applied", cx).w(px(102.)))
-            .child(th("Created", cx).w(px(78.)));
+            .child(th(format!("{} \u{2191}", i18n::t(i18n::MAC_SETTINGS_NAME)), cx).flex_1())
+            .child(th(i18n::t(i18n::MAC_SETTINGS_USAGE), cx).w(px(158.)))
+            .child(th(i18n::t(i18n::MAC_SETTINGS_LAST_APPLIED), cx).w(px(102.)))
+            .child(th(i18n::t(i18n::MAC_SETTINGS_CREATED), cx).w(px(78.)));
         let mut rows: Vec<AnyElement> = vec![];
         for g in &tree {
             let is_group = !g.children.is_empty();
@@ -262,7 +268,7 @@ impl Tracklet {
             }
         }
         self.render_settings_frame(
-            "Issue labels",
+            i18n::t(i18n::MAC_SETTINGS_ISSUE_LABELS),
             false,
             div()
                 .child(toolbar)
@@ -298,7 +304,7 @@ pub(crate) fn hex_of(c: Hsla) -> String {
 pub(crate) fn ago_long(ms: i64) -> String {
     let d = (display_now_ms() - ms).max(0) / 1000;
     let (n, unit) = match d {
-        0..=59 => return "just now".into(),
+        0..=59 => return i18n::t(i18n::MAC_SETTINGS_JUST_NOW).into(),
         60..=3599 => (d / 60, "minute"),
         3600..=86_399 => (d / 3600, "hour"),
         86_400..=2_591_999 => (d / 86_400, "day"),
