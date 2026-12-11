@@ -9,6 +9,7 @@
 //! (`FxState::saved`) and ad-hoc filters (`Tracklet::filter`) layer on top.
 use crate::app::Tracklet;
 use crate::data::*;
+use crate::i18n;
 use crate::screens::filters::SavedViewState;
 use gpui::Context;
 use model::Entity as _;
@@ -59,7 +60,7 @@ impl Tracklet {
     pub fn save_view(&mut self, cx: &mut Context<Self>) {
         if self.filter.is_empty() {
             self.toasts.push((
-                "Add a filter first, then save it as a view".into(),
+                i18n::t(i18n::MAC_APP_ADD_AFILTER_FIRST_THEN_SAVE).into(),
                 Instant::now(),
             ));
             cx.notify();
@@ -167,7 +168,10 @@ impl Tracklet {
             }],
             cx,
         );
-        self.toasts.push(("View duplicated".into(), Instant::now()));
+        self.toasts.push((
+            i18n::t(i18n::MAC_APP_VIEW_DUPLICATED).into(),
+            Instant::now(),
+        ));
         Some(nid)
     }
 
@@ -184,7 +188,8 @@ impl Tracklet {
             .favorites
             .retain(|k, i| !(k == crate::app::FavKind::View && i == id));
         self.nav.dirty = true;
-        self.toasts.push(("View deleted".into(), Instant::now()));
+        self.toasts
+            .push((i18n::t(i18n::MAC_APP_VIEW_DELETED).into(), Instant::now()));
     }
 
     /// The stored JSON of view `id` (empty when unknown).
@@ -380,7 +385,8 @@ impl Tracklet {
             cx,
         );
         self.rebuild_query(cx);
-        self.toasts.push(("View saved".into(), Instant::now()));
+        self.toasts
+            .push((i18n::t(i18n::MAC_APP_VIEW_SAVED).into(), Instant::now()));
         cx.notify();
     }
 

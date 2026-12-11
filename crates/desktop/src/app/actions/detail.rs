@@ -42,7 +42,7 @@ impl Tracklet {
             t
         });
         let desc = cx.new(|cx| {
-            let mut t = TextInput::new_rich(cx, "Add a description…");
+            let mut t = TextInput::new_rich(cx, i18n::t(i18n::MAC_APP_ADD_ADESCRIPTION));
             t.set_rich_text(&lay.text, lay.runs.clone(), lay.blocks.clone(), cx);
             t.set_mention_candidates(cands.clone());
             t
@@ -111,7 +111,8 @@ impl Tracklet {
             window,
             move |this: &mut Self, _i, ev: &RichEvent, _window, cx| this.comment_rich(ev, cx),
         ));
-        let sub_input = cx.new(|cx| TextInput::new(cx, "Sub-issue title", false));
+        let sub_input =
+            cx.new(|cx| TextInput::new(cx, i18n::t(i18n::MAC_APP_SUB_ISSUE_TITLE), false));
         subs.push(cx.subscribe_in(
             &sub_input,
             window,
@@ -193,8 +194,10 @@ impl Tracklet {
             .with_core(|c| c.mutate_coalesced(ModelKind::Issue, id, f, now_ms()))
             .is_err()
         {
-            self.toasts
-                .push(("Title is invalid".into(), Instant::now()));
+            self.toasts.push((
+                i18n::t(i18n::MAC_APP_TITLE_IS_INVALID).into(),
+                Instant::now(),
+            ));
         }
         self.after_local(cx);
     }

@@ -3,6 +3,7 @@
 //! Owns: `Tracklet::editor_files`. Entry points: `desc_rich`, `comment_rich`.
 //! Not allowed: rendering.
 use crate::app::Tracklet;
+use crate::i18n;
 use gpui::Context;
 use ui::input::RichEvent;
 use uuid::Uuid;
@@ -31,7 +32,7 @@ impl Tracklet {
                     files: true,
                     directories: false,
                     multiple: true,
-                    prompt: Some("Insert".into()),
+                    prompt: Some(i18n::t(i18n::MAC_APP_INSERT).into()),
                 });
                 cx.spawn(async move |this, cx| {
                     if let Ok(Ok(Some(paths))) = chosen.await {

@@ -2,6 +2,7 @@
 //! Owns: plain data types (no rendering).
 use super::PickerKind;
 use crate::data::View;
+use crate::i18n;
 use uuid::Uuid;
 
 #[derive(Clone, Debug)]
@@ -121,21 +122,23 @@ impl NavCmd {
     /// Palette group and icon of the command.
     pub fn meta(&self) -> (&'static str, &'static str) {
         match self {
-            NavCmd::Back => ("Navigation", "chevron-left"),
-            NavCmd::Forward => ("Navigation", "chevron-right"),
+            NavCmd::Back => (i18n::t(i18n::MAC_APP_NAVIGATION), "chevron-left"),
+            NavCmd::Forward => (i18n::t(i18n::MAC_APP_NAVIGATION), "chevron-right"),
             NavCmd::NewTab | NavCmd::CloseTab | NavCmd::NextTab | NavCmd::PinTab => {
-                ("Navigation", "layers")
+                (i18n::t(i18n::MAC_APP_NAVIGATION), "layers")
             }
-            NavCmd::ToggleSidebar => ("General", "panel-left"),
-            NavCmd::ToggleListBoard => ("Views", "layout-grid"),
-            NavCmd::OpenLinkFromClipboard | NavCmd::CopyLink => ("Links", "link"),
-            NavCmd::CopyGitBranch => ("Links", "git-branch"),
-            NavCmd::ToggleFavorite => ("General", "star"),
+            NavCmd::ToggleSidebar => (i18n::t(i18n::MAC_APP_GENERAL), "panel-left"),
+            NavCmd::ToggleListBoard => (i18n::t(i18n::MAC_APP_VIEWS), "layout-grid"),
+            NavCmd::OpenLinkFromClipboard | NavCmd::CopyLink => {
+                (i18n::t(i18n::MAC_APP_LINKS), "link")
+            }
+            NavCmd::CopyGitBranch => (i18n::t(i18n::MAC_APP_LINKS), "git-branch"),
+            NavCmd::ToggleFavorite => (i18n::t(i18n::MAC_APP_GENERAL), "star"),
             NavCmd::SwitchWorkspace(_) | NavCmd::OpenWorkspaceSwitcher => {
-                ("Workspace", "building-2")
+                (i18n::t(i18n::MAC_APP_WORKSPACE), "building-2")
             }
-            NavCmd::NewWorkspace => ("Workspace", "plus"),
-            NavCmd::SignOut => ("Workspace", "log-out"),
+            NavCmd::NewWorkspace => (i18n::t(i18n::MAC_APP_WORKSPACE), "plus"),
+            NavCmd::SignOut => (i18n::t(i18n::MAC_APP_WORKSPACE), "log-out"),
         }
     }
 }

@@ -90,7 +90,7 @@ impl Tracklet {
             });
         if unset {
             self.toasts.push((
-                "Set a priority before it leaves triage".into(),
+                i18n::t(i18n::MAC_APP_SET_APRIORITY_BEFORE_IT_LEAVES).into(),
                 Instant::now(),
             ));
             self.open_picker(PickerKind::Priority, window, cx);
