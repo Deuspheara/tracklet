@@ -1,9 +1,11 @@
 /** The parts of an issue, put in order by dragging them or with the arrows of a row. */
+
 import { ChevronDown, ChevronUp, Plus } from "lucide-react";
 import type { DragEvent } from "react";
 import type { IssueDetail } from "@/api/generated";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { useShell } from "@/features/shell/shell-state";
+import { t } from "@/i18n";
 import { IssueReference } from "./issue-reference";
 import { Section } from "./section";
 import { placeBefore } from "./sub-order";
@@ -32,10 +34,14 @@ export function SubIssuesSection({
 
   return (
     <Section
-      title={done.total ? `Sub-issues ${done.done}/${done.total}` : "Sub-issues"}
+      title={
+        done.total
+          ? t("issue.subIssuesCount", { done: done.done, total: done.total })
+          : t("issue.subIssues")
+      }
       action={
         <IconButton
-          label="Add sub-issue"
+          label={t("issue.addSub")}
           onClick={() => createIssue({ teamId: issue.team_id, parentId: issue.id })}
         >
           <Plus size={14} />
@@ -57,14 +63,14 @@ export function SubIssuesSection({
               children.length > 1 && (
                 <>
                   <IconButton
-                    label={`Move ${child.identifier} up`}
+                    label={t("issue.moveUp", { identifier: child.identifier })}
                     disabled={i === 0}
                     onClick={() => onPlace(child.id, order[i - 1] ?? null)}
                   >
                     <ChevronUp size={14} />
                   </IconButton>
                   <IconButton
-                    label={`Move ${child.identifier} down`}
+                    label={t("issue.moveDown", { identifier: child.identifier })}
                     disabled={i === children.length - 1}
                     onClick={() => onPlace(child.id, order[i + 2] ?? null)}
                   >

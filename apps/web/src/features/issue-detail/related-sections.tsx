@@ -1,4 +1,5 @@
 /** What hangs off an issue: sub-issues, relations, files and code. */
+
 import { cn } from "cn";
 import {
   Bug,
@@ -13,8 +14,9 @@ import type { IssueBranch, IssueDetail } from "@/api/generated";
 import { LinkedDocuments } from "@/features/documents/linked-documents";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
+import { t } from "@/i18n";
 import { AttachmentsSection } from "./attachments-section";
-import { chipColor, gitIcon, gitShort, gitState, orderLinks } from "./git-state";
+import { chipColor, chipLabel, gitIcon, gitShort, gitState, orderLinks } from "./git-state";
 import { IssueReference } from "./issue-reference";
 import { RELATIONS } from "./relations";
 import { Section } from "./section";
@@ -43,14 +45,14 @@ export function RelatedSections({
     <>
       <SubIssuesSection detail={detail} onPlace={actions.placeSubIssue} />
       {relations.length > 0 && (
-        <Section title="Relations">
+        <Section title={t("issue.relations")}>
           {relations.map((r) => (
             <IssueReference
               key={r.id}
               issue={r.issue}
               note={RELATIONS[r.kind]}
               remove={{
-                label: `Remove the relation with ${r.issue.identifier}`,
+                label: t("issue.removeRelation", { identifier: r.issue.identifier }),
                 run: () => actions.unrelate(r.id),
               }}
             />
@@ -60,7 +62,7 @@ export function RelatedSections({
       <AttachmentsSection files={attachments} />
       <LinkedDocuments quiet about={{ issue_id: issue.id, team_id: issue.team_id }} />
       {(code_links.length > 0 || branches.length > 0) && (
-        <Section title="Code">
+        <Section title={t("issue.code")}>
           {branches.map((b) => (
             <BranchRow key={b.id} branch={b} />
           ))}
@@ -106,7 +108,7 @@ function BranchRow({ branch }: { branch: IssueBranch }) {
   return (
     <Row
       {...(href ? { href, target: "_blank", rel: "noreferrer" } : {})}
-      aria-label={`${who} works on ${branch.branch}: ${branch.chip_label}`}
+      aria-label={t("issue.worksOn", { who, branch: branch.branch, state: chipLabel(branch.chip) })}
       className={cn(
         "flex h-(--size-sub-row-h) items-center gap-2.5 rounded-md px-2",
         href && "hover:bg-row-hover",
@@ -123,7 +125,7 @@ function BranchRow({ branch }: { branch: IssueBranch }) {
           chipColor(branch.chip),
         )}
       >
-        {branch.chip_label}
+        {chipLabel(branch.chip)}
       </span>
     </Row>
   );

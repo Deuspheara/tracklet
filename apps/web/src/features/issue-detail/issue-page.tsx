@@ -20,6 +20,7 @@ import { Viewers } from "@/features/presence/viewers";
 import { PageHeader } from "@/features/shell/page-header";
 import { useForm } from "@/features/shell/use-form";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { ActivitySection } from "./activity-section";
 import { DescriptionSection } from "./description-section";
 import { IssueActionsMenu } from "./issue-actions-menu";
@@ -43,7 +44,7 @@ export interface Pane {
 function paneLead(pane?: Pane): ReactNode | undefined {
   if (!pane) return undefined;
   return pane.onBack ? (
-    <IconButton label="Back to the list" onClick={pane.onBack}>
+    <IconButton label={t("issue.back")} onClick={pane.onBack}>
       <ChevronLeft size={16} />
     </IconButton>
   ) : null;
@@ -65,7 +66,7 @@ export function IssuePage({ identifier, pane }: { identifier: string; pane?: Pan
       {query.isPending ? (
         <div
           role="status"
-          aria-label="Loading the issue"
+          aria-label={t("issue.loading")}
           className="mx-auto mt-12 w-full max-w-(--size-content-max) px-6"
         >
           <Skeleton className="mb-6 h-7 w-2/3" />
@@ -73,12 +74,12 @@ export function IssuePage({ identifier, pane }: { identifier: string; pane?: Pan
           <Skeleton className="h-3 w-4/5" />
         </div>
       ) : (
-        <EmptyState title={missing ? "Issue not found" : "The issue could not be loaded"}>
+        <EmptyState title={missing ? t("issue.notFound") : t("issue.loadFailed")}>
           {missing ? (
-            "It may have been deleted, or it belongs to a team you are not in."
+            t("issue.gone")
           ) : (
             <Button variant="outline" onClick={() => void query.refetch()}>
-              Try again
+              {t("common.retry")}
             </Button>
           )}
         </EmptyState>
@@ -120,9 +121,9 @@ function Issue({
       <PageHeader
         title={`${issue.identifier} ${issue.title}`}
         crumbs={[
-          team?.name ?? "Team",
+          team?.name ?? t("projects.team"),
           <Link key="list" to="/$slug/team/$key" params={{ slug, key: team?.key ?? "" }}>
-            Issues
+            {t("projects.issues")}
           </Link>,
           issue.identifier,
         ]}
@@ -134,8 +135,8 @@ function Issue({
               <Link
                 to="/$slug/issue/$identifier"
                 params={{ slug, identifier: issue.identifier }}
-                aria-label="Open as a page"
-                title="Open as a page"
+                aria-label={t("issue.openPage")}
+                title={t("issue.openPage")}
                 className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
               >
                 <Maximize2 size={14} />
@@ -167,9 +168,9 @@ function Issue({
                   role="status"
                   className="mb-4 flex items-center justify-between rounded-lg border border-subtle bg-raised px-3 py-2"
                 >
-                  <span className="text-fg-secondary">This issue is deleted.</span>
+                  <span className="text-fg-secondary">{t("issue.deleted")}</span>
                   <Button size="sm" variant="outline" onClick={actions.restore}>
-                    Restore
+                    {t("issue.restore")}
                   </Button>
                 </div>
               )}
@@ -183,9 +184,9 @@ function Issue({
                 <div className="-mx-2 mt-1">
                   <IssueReference
                     issue={detail.parent}
-                    note="Sub-issue of"
+                    note={t("issue.subOf")}
                     remove={{
-                      label: "Remove the parent",
+                      label: t("issue.removeParentLink"),
                       run: () => update(issue.id, { parent_id: null }),
                     }}
                   />
@@ -205,13 +206,13 @@ function Issue({
                 />
                 <span className="flex">
                   <IconButton
-                    label="Attach files"
+                    label={t("issue.attach")}
                     onClick={() => void pickFiles().then(actions.attach)}
                   >
                     <Paperclip size={15} />
                   </IconButton>
                   <IconButton
-                    label="Add a document"
+                    label={t("issue.addDocument")}
                     onClick={() =>
                       void createDocument({ issue_id: issue.id, team_id: issue.team_id })
                     }
@@ -224,7 +225,7 @@ function Issue({
               <ActivitySection detail={detail} actions={actions} />
             </article>
           </div>
-          <aside aria-label="Properties" className={fluid ? FLUID.rail : PAGE.rail}>
+          <aside aria-label={t("projects.properties")} className={fluid ? FLUID.rail : PAGE.rail}>
             <PropertiesPanel
               issue={issue}
               milestoneId={issue.milestone_id ?? null}

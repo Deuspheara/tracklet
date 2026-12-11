@@ -1,4 +1,5 @@
 /** A team's estimate scale: which values are offered and how they read. As the desktop has it. */
+import { t } from "@/i18n";
 
 /** The stored `team_estimate.scale`; a team without one uses Fibonacci. */
 export const FIBONACCI = 0;
@@ -14,7 +15,7 @@ export function estimateChoices(scale: number): number[] {
 /** "5 points", "1 point" or "M". */
 export function estimateLabel(value: number, scale: number): string {
   const size = scale === TSHIRT ? SIZES[value - 1] : undefined;
-  return size ?? (value === 1 ? "1 point" : `${value} points`);
+  return size ?? t("estimate.points", { count: value });
 }
 
 /** What a chip says: "5" or "M". */

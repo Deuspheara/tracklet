@@ -1,4 +1,5 @@
 /** The "..." menu of an issue's page: the same menu as a right click, as on the desktop. */
+
 import { Clipboard, MoreHorizontal, RotateCcw } from "lucide-react";
 import { Fragment } from "react";
 import {
@@ -15,6 +16,7 @@ import {
 import { useIssueCommands } from "@/features/issue-commands/commands";
 import { copyCommands, menuGroups } from "@/features/issue-commands/menu";
 import type { Subject } from "@/features/issue-commands/types";
+import { t } from "@/i18n";
 
 interface Props {
   subject: Subject;
@@ -26,7 +28,7 @@ export function IssueActionsMenu(props: Props) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label="Issue actions"
+        aria-label={t("issue.actions")}
         className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
       >
         <MoreHorizontal size={16} />
@@ -48,7 +50,7 @@ function Items({ subject, deleted, onRestore }: Props) {
           return (
             <DropdownMenuSub key="copy">
               <DropdownMenuSubTrigger>
-                <Clipboard /> Copy
+                <Clipboard /> {t("common.copy")}
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="w-60">
                 {copyCommands(commands).map((c) => (
@@ -66,7 +68,7 @@ function Items({ subject, deleted, onRestore }: Props) {
         if (command.id === "delete" && deleted) {
           return (
             <DropdownMenuItem key="restore" onClick={onRestore}>
-              <RotateCcw /> Restore issue
+              <RotateCcw /> {t("issue.restoreIssue")}
             </DropdownMenuItem>
           );
         }

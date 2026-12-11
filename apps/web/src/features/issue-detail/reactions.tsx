@@ -2,6 +2,7 @@ import { SmilePlus } from "lucide-react";
 import { useState } from "react";
 import type { ReactionCount } from "@/api/generated";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { t } from "@/i18n";
 
 const CHOICES = ["👍", "👎", "❤️", "🎉", "😄", "👀", "🚀", "✅"];
 
@@ -31,7 +32,7 @@ export function Reactions({
       ))}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
-          aria-label="Add reaction"
+          aria-label={t("issue.addReaction")}
           className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
         >
           <SmilePlus size={16} />

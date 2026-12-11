@@ -13,6 +13,7 @@ import { RichTextEditor } from "@/features/editor/rich-text-editor";
 import { LinkPreviews } from "@/features/link-previews/link-preview-card";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
+import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
 import { CommentComposer } from "./comment-composer";
 import { Reactions } from "./reactions";
@@ -33,7 +34,6 @@ export function CommentThread({
   const [replying, setReplying] = useState(false);
   // Folded for this look at the page, as on the desktop.
   const [folded, setFolded] = useState(false);
-  const count = `${replies.length} ${replies.length === 1 ? "reply" : "replies"}`;
   return (
     <article className="rounded-lg border border-subtle bg-raised">
       <Comment
@@ -52,7 +52,7 @@ export function CommentThread({
           onClick={() => setFolded(!folded)}
         >
           {folded ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
-          {folded ? `Show ${count}` : `Hide ${count}`}
+          {t(folded ? "comment.showReplies" : "comment.hideReplies", { count: replies.length })}
         </button>
       )}
       {!folded &&
@@ -65,7 +65,7 @@ export function CommentThread({
         <div className="border-t border-subtle p-2">
           <CommentComposer
             autoFocus
-            placeholder="Leave a reply..."
+            placeholder={t("comment.leaveReply")}
             busy={actions.commenting}
             onSend={(lines) => actions.comment(lines, comment.id).then(() => setReplying(false))}
             onFiles={actions.attach}
@@ -104,25 +104,27 @@ function Comment({
         </time>
         <div className="ml-auto flex items-center opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
           {onReply && (
-            <IconButton label="Reply" onClick={onReply}>
+            <IconButton label={t("comment.reply")} onClick={onReply}>
               <Reply size={14} />
             </IconButton>
           )}
           {mayChange && (
             <DropdownMenu>
               <DropdownMenuTrigger
-                aria-label="Comment actions"
+                aria-label={t("comment.actions")}
                 className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover"
               >
                 <MoreHorizontal size={14} />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-40">
-                <DropdownMenuItem onClick={() => setEditing(true)}>Edit comment</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setEditing(true)}>
+                  {t("comment.edit")}
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   variant="destructive"
                   onClick={() => actions.deleteComment(comment.id)}
                 >
-                  Delete comment
+                  {t("comment.delete")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -133,7 +135,7 @@ function Comment({
         {editing ? (
           <CommentComposer
             autoFocus
-            placeholder="Edit comment"
+            placeholder={t("comment.edit")}
             initial={comment.lines}
             busy={false}
             onSend={(lines) => actions.editComment(comment.id, lines).then(() => setEditing(false))}

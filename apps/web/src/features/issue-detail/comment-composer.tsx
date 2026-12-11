@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Line } from "@/api/generated";
 import { isBlank } from "@/features/editor/document";
 import { RichTextEditor, type RichTextEditorProps } from "@/features/editor/rich-text-editor";
+import { t } from "@/i18n";
 
 /** The box a comment or a reply is written or rewritten in. ⌘↵ sends. */
 export function CommentComposer({
@@ -55,7 +56,7 @@ export function CommentComposer({
     >
       <RichTextEditor
         label={placeholder}
-        placeholder={`${placeholder}  (⌘↵ to send)`}
+        placeholder={t("comment.sendHint", { placeholder })}
         className="min-h-12"
         content={start}
         revision={revision}
@@ -67,12 +68,12 @@ export function CommentComposer({
       <div className="flex items-center justify-end gap-2">
         {onCancel && (
           <button type="button" onClick={onCancel} className="text-fg-tertiary hover:text-fg">
-            Cancel
+            {t("common.cancel")}
           </button>
         )}
         <button
           type="button"
-          aria-label={onCancel ? "Save comment" : "Send comment"}
+          aria-label={onCancel ? t("comment.save") : t("comment.send")}
           disabled={blank || busy}
           onClick={send}
           className="flex size-7 items-center justify-center rounded-full bg-control text-fg hover:bg-brand hover:text-brand-fg disabled:pointer-events-none disabled:opacity-40"
