@@ -274,9 +274,9 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `root/offline.rs` (58) - Starting without the server: what the server answers at startup, and the saved session's local
 - `root/onboarding.rs` (79) - Workspace onboarding of a signed-in account: accepting an invitation, creating another
 - `root/session.rs` (375) - The saved session's profile, local data paths, the connect flow and the cold-start UI snapshot.
-- `root/sign_out.rs` (249) - Ending the session: connections closed, the server told, the saved session forgotten and the
+- `root/sign_out.rs` (297) - Ending the session: connections closed, the server told, the saved session forgotten and the
 - `root/stage.rs` (136) - The root stage machine and its render: cached-snapshot first paint, connecting, login, ready.
-- `root/tests.rs` (350) - The window root against a stand-in HTTP server: request and verify a code, an emailed link
+- `root/tests.rs` (363) - The window root against a stand-in HTTP server: request and verify a code, an emailed link
 - `screens/debug_panel.rs` (77) - Debug overlay: frame time, pool counts and sync state (toggled with the debug action).
 - `screens/drafts.rs` (94) - The Drafts page: saved drafts of new issues, to take up or throw away.
 - `screens/mod.rs` (94) - Rendering, one folder per screen (shell, team_list, board, inbox, issue_detail, settings, ...), plus

@@ -1,8 +1,10 @@
 //! Ending the session: connections closed, the server told, the saved session forgotten and the
-//! local copies of the account removed (a database that still holds unsent changes is kept).
+//! local copies of the account removed (a database that still holds unsent changes is kept),
+//! with the downloaded attachments and agent prompts in the cache folder. A session the server
+//! ended erases nothing.
 //! Also asks the server whether a refused session is still alive.
 //!
-//! Owns: `Root::{sign_out, check_session}`, `remove_local_data`.
+//! Owns: `Root::{sign_out, check_session}`, `remove_local_data`, `remove_cached_copies`.
 //! Entry points: `Root::on_auth`, `Root::on_app_event`, the status tick of `session`.
 //! Depends on: `session` (saved session, local data paths).
 use super::session::{data_dir, session_store};
@@ -55,6 +57,11 @@ impl Root {
             (Some(s), Some(dir)) => remove_local_data(&dir, s.account_id, &unsent),
             _ => unsent.len(),
         };
+        // A browser has no cache folder.
+        #[cfg(not(target_family = "wasm"))]
+        if let Some(cache) = crate::services::paths::cache_root() {
+            remove_cached_copies(&cache);
+        }
         let message = if kept == 0 {
             i18n::AUTH_BANNER_LOGGED_OUT
         } else {
@@ -119,6 +126,17 @@ impl Root {
             });
         })
         .detach();
+    }
+}
+
+/// Delete what was copied out of the account into the cache folder `cache`: downloaded
+/// attachments and the prompts (issue text and comments) written for agents. Crash reports and
+/// anything else there stay.
+#[cfg(not(target_family = "wasm"))]
+fn remove_cached_copies(cache: &Path) {
+    for folder in ["attachments", "agent"] {
+        // A link met on the way is removed itself, never what it points to.
+        let _ = crate::platform::fs::remove_dir_all(cache.join(folder));
     }
 }
 
@@ -244,6 +262,36 @@ mod tests {
         assert!(!synced.exists());
         assert!(unsent.exists() && known_unsent.exists() && theirs.exists());
         assert!(dir.join("notes.txt").exists());
+        let _ = crate::platform::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn only_the_copies_of_attachments_and_prompts_leave_the_cache() {
+        let dir = std::env::temp_dir().join(format!("tracklet-cache-{}", Uuid::now_v7()));
+        let cache = dir.join("cache");
+        let outside = dir.join("outside");
+        let write = |file: PathBuf| {
+            crate::platform::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            crate::platform::fs::write(&file, "x").unwrap();
+            file
+        };
+        let gone = [
+            write(cache.join("attachments/a1")),
+            write(cache.join("attachments/open/a1/notes.pdf")),
+            write(cache.join("agent/i1/prompt.md")),
+            write(cache.join("agent/i1/files/0-trace.png")),
+        ];
+        let kept = [
+            write(cache.join("crashes/report.dmp")),
+            write(outside.join("mine.txt")),
+        ];
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&outside, cache.join("attachments/link")).unwrap();
+        remove_cached_copies(&cache);
+        assert!(gone.iter().all(|f| !f.exists()));
+        assert!(kept.iter().all(|f| f.exists()));
+        // Nothing to remove is not an error.
+        remove_cached_copies(&cache);
         let _ = crate::platform::fs::remove_dir_all(dir);
     }
 }
