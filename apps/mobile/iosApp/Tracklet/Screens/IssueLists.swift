@@ -403,7 +403,7 @@ struct IssueRowView: View {
     @Environment(\.wide) private var wide
     /// A line of the title, so that the glyphs stand beside the first one at every text size.
     @ScaledMetric(relativeTo: .body) private var line: CGFloat = 22
-    @ScaledMetric(relativeTo: .footnote) private var identifierWidth: CGFloat = 56
+    @ScaledMetric(relativeTo: .footnote) private var identifierWidth: CGFloat = 64
 
     var body: some View {
         if wide && !textSize.isAccessibilitySize {
@@ -447,7 +447,9 @@ struct IssueRowView: View {
                 }
             }
             .lineLimit(1)
-            .frame(width: identifierWidth, alignment: .leading)
+            // A column that a long identifier widens instead of being cut.
+            .fixedSize(horizontal: true, vertical: false)
+            .frame(minWidth: identifierWidth, alignment: .leading)
             StatusGlyph(kind: row.status, name: row.statusName)
             Text(row.title)
                 .font(.subheadline)
