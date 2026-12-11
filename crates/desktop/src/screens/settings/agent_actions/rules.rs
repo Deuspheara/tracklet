@@ -82,7 +82,7 @@ impl Tracklet {
             )
             .into_any_element(),
         ];
-        // Under i18n::t(i18n::MAC_INTEGRATIONS_APPROVE_EVERY_CHANGE), which wins over it.
+        // Under "Approve every change", which wins over it.
         if let Some(row) = unasked {
             rows.insert(2, row);
         }

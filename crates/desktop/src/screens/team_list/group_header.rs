@@ -5,6 +5,7 @@
 //! Entry points: called from `render_list_item`.
 //! Depends on: `data::{GroupKey, Item}`, `actions::toggle_group`, `row_drag`.
 use super::*;
+use crate::i18n;
 use gpui::{SharedString, Stateful, Transformation, radians};
 
 impl Tracklet {
@@ -22,7 +23,7 @@ impl Tracklet {
         let lead = status_icon(kind, color, 14.).into_any_element();
         let add = div()
             .id(("group-add", i))
-            .pressable("Add issue")
+            .pressable(i18n::t(i18n::MAC_LISTS_ADD_ISSUE))
             .size(px(24.))
             .flex()
             .items_center()
@@ -115,7 +116,7 @@ impl Tracklet {
         };
         let folded = self.group_folded(key);
         let name = match key {
-            GroupKey::Status(kind) => kind_name(kind).to_string(),
+            GroupKey::Status(kind) => crate::data::kind_label(kind).to_string(),
             _ => key.name(&self.lookup),
         };
         let slug = key.slug();
@@ -135,7 +136,7 @@ impl Tracklet {
         let drop_line = t.colors.accent;
         div()
             .id(("group", i))
-            .pressable("Group")
+            .pressable(i18n::t(i18n::MAC_LISTS_GROUP2))
             .relative()
             .h(px(metrics::GROUP_H))
             .w_full()

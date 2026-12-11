@@ -4,6 +4,7 @@
 //! Entry points: `render_menu_overlays` (called by the root view).
 //! Depends on: `super::menu_rows`, `super::display_popover`, `bulk_bar`, `peek`, `menus`.
 use super::*;
+use crate::i18n;
 use gpui::{KeyDownEvent, Pixels, Size, point};
 
 /// Anchor-probe keys of the operator buttons of the filter chips.
@@ -92,7 +93,11 @@ impl Tracklet {
         // follows a cursor only inside the element that holds it, and a popover is not inside
         // this layer for it. Otherwise the layer does.
         let layer = match &m.kind {
-            MenuKind::Display => ui::dialog_semantics(div(), "fx-backdrop", "Display options"),
+            MenuKind::Display => ui::dialog_semantics(
+                div(),
+                "fx-backdrop",
+                i18n::t(i18n::MAC_LISTS_DISPLAY_OPTIONS),
+            ),
             _ => ui::observed(div().id("fx-backdrop")),
         };
         Some(
@@ -163,15 +168,21 @@ impl Tracklet {
         let sub_has_keys = shows_sub && (m.level == 1 || solo);
         let root_has_keys = !solo && !sub_has_keys;
         let name = match &m.kind {
-            MenuKind::Filter => "Filter",
-            MenuKind::Operator(_) => "Filter operator",
-            MenuKind::Value(_) => "Filter value",
-            _ => "Issue actions",
+            MenuKind::Filter => i18n::t(i18n::MAC_LISTS_FILTER),
+            MenuKind::Operator(_) => i18n::t(i18n::MAC_LISTS_FILTER_OPERATOR),
+            MenuKind::Value(_) => i18n::t(i18n::MAC_LISTS_FILTER_VALUE),
+            _ => i18n::t(i18n::MAC_LISTS_ISSUE_ACTIONS),
         };
         let focus = self.fx.focus.clone();
         if !solo {
             let search = root_search.then(|| {
-                self.render_menu_search(&m.q[0], "Filter...", Some("F"), m.level == 0, cx)
+                self.render_menu_search(
+                    &m.q[0],
+                    i18n::t(i18n::MAC_LISTS_FILTER2),
+                    Some("F"),
+                    m.level == 0,
+                    cx,
+                )
             });
             let rows = self.render_menu_rows(&entries0, m.sel[0], 0, m.level == 0, cx);
             self.fx.reveal[0].follow(m.sel[0], m.sel[0]);
@@ -197,11 +208,15 @@ impl Tracklet {
             };
             let search = sub_searchable.then(|| {
                 let ph = match m.sub {
-                    Some(Sub::Field(f)) => format!("Filter {}...", f.name().to_lowercase()),
-                    Some(Sub::Labels) => "Change labels...".into(),
-                    Some(Sub::Assign) => "Assign to...".into(),
-                    Some(Sub::Project) => "Add to project...".into(),
-                    _ => "Search...".into(),
+                    Some(Sub::Field(f)) => i18n::fill(
+                        i18n::t(i18n::MAC_LISTS_FILTER_FIELD),
+                        "field",
+                        f.name().to_lowercase(),
+                    ),
+                    Some(Sub::Labels) => i18n::t(i18n::MAC_LISTS_CHANGE_LABELS).into(),
+                    Some(Sub::Assign) => i18n::t(i18n::MAC_LISTS_ASSIGN_TO).into(),
+                    Some(Sub::Project) => i18n::t(i18n::MAC_LISTS_ADD_TO_PROJECT).into(),
+                    _ => i18n::t(i18n::MAC_LISTS_SEARCH).into(),
                 };
                 self.render_menu_search(&m.q[1], &ph, None, m.level == 1, cx)
             });
@@ -245,7 +260,10 @@ impl Tracklet {
                 let parent = entries0
                     .iter()
                     .find(|e| matches!(e.act, Act::Open(s) if Some(s) == m.sub))
-                    .map_or_else(|| "Submenu".to_string(), |e| e.label.clone());
+                    .map_or_else(
+                        || i18n::t(i18n::MAC_LISTS_SUBMENU).to_string(),
+                        |e| e.label.clone(),
+                    );
                 ui::anchored_popover(sub_id, row, panel)
                     .semantics(gpui::Role::Menu, parent)
                     .side(ui::Side::Right)

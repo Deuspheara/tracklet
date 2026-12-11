@@ -2,6 +2,7 @@
 //! Owns: `inbox_visible`, `inbox_total`, `nrow`, `inbox_issue_of`, `inbox_pos`, `render_inbox_list`.
 //! Depends on: `state`, `row` for rows, `shared::exit` for rows leaving.
 use super::*;
+use crate::i18n;
 use crate::screens::shared::exit;
 use crate::screens::shared::layout_probe::lq_container;
 
@@ -157,8 +158,8 @@ impl Tracklet {
                 Some(r) => format!("{} {}", l.identifier(r), r.str("title")),
                 None => match document {
                     Some(d) if !d.str("title").trim().is_empty() => d.str("title").to_string(),
-                    Some(_) => "Untitled document".into(),
-                    None => "An issue".into(),
+                    Some(_) => i18n::t(i18n::MAC_LISTS_UNTITLED_DOCUMENT).into(),
+                    None => i18n::t(i18n::MAC_LISTS_AN_ISSUE).into(),
                 },
             };
             let comment = || {
@@ -174,14 +175,20 @@ impl Tracklet {
                 })
             };
             let sub = match kind {
-                KIND_ASSIGNED => format!("{actor} assigned you"),
-                KIND_MENTION => format!("{actor} mentioned you"),
-                KIND_STATUS => format!("Status changed by {actor}"),
+                KIND_ASSIGNED => i18n::fill(i18n::t(i18n::MAC_LISTS_ASSIGNED_YOU), "actor", &actor),
+                KIND_MENTION => i18n::fill(i18n::t(i18n::MAC_LISTS_MENTIONED_YOU), "actor", &actor),
+                KIND_STATUS => {
+                    i18n::fill(i18n::t(i18n::MAC_LISTS_STATUS_CHANGED_BY), "actor", &actor)
+                }
                 KIND_COMMENT => match comment() {
-                    Some(t) if !t.is_empty() => format!("{actor} commented: {t}"),
-                    _ => format!("{actor} commented"),
+                    Some(t) if !t.is_empty() => i18n::fill(
+                        &i18n::fill(i18n::t(i18n::MAC_LISTS_COMMENTED_TEXT), "actor", &actor),
+                        "text",
+                        t,
+                    ),
+                    _ => i18n::fill(i18n::t(i18n::MAC_LISTS_COMMENTED), "actor", &actor),
                 },
-                KIND_REMINDER => "You asked to be reminded about this issue".into(),
+                KIND_REMINDER => i18n::t(i18n::MAC_LISTS_REMINDER_SUB).into(),
                 KIND_REACTION => match crate::data::reaction_news(&c.pool, self.me, n) {
                     Some(news) => {
                         let line = news.headline(|u| l.user_name(u));
@@ -197,10 +204,14 @@ impl Tracklet {
                             None => line,
                         }
                     }
-                    None => format!("{actor} reacted"),
+                    None => i18n::fill(i18n::t(i18n::MAC_LISTS_REACTED), "actor", &actor),
                 },
-                KIND_DOCUMENT => format!("{actor} changed or commented on it"),
-                _ => format!("Marked as completed by {actor}"),
+                KIND_DOCUMENT => i18n::fill(
+                    i18n::t(i18n::MAC_LISTS_CHANGED_OR_COMMENTED),
+                    "actor",
+                    &actor,
+                ),
+                _ => i18n::fill(i18n::t(i18n::MAC_LISTS_COMPLETED_BY), "actor", &actor),
             };
             let state = issue
                 .and_then(|r| r.id_field("state_id"))
@@ -280,13 +291,17 @@ impl Tracklet {
         }
         let t = theme(cx);
         let chips = active.into_iter().map(|(dim, label)| {
-            let said = format!("Remove filter: {label}");
+            let said = i18n::fill(
+                i18n::t(i18n::MAC_LISTS_REMOVE_FILTER_NAMED),
+                "label",
+                &label,
+            );
             chip_lg(label, t.colors.accent, Some(180.), cx)
                 .id(("inbox-filter-chip", dim as usize))
                 .pressable(said)
                 .cursor_pointer()
                 .hover_bg(t.colors.row_hover, px(CHIP_H / 2.))
-                .tooltip_with_shortcut("Remove filter", None)
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_LISTS_REMOVE_FILTER), None)
                 .child(icon("x", 12., t.colors.text_tertiary))
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.inbox_ui.filters.clear(dim);
@@ -335,7 +350,7 @@ impl Tracklet {
                 "inbox-filter",
                 "list-filter",
                 matches!(menu, Some(InboxMenu::Filter | InboxMenu::FilterBy(_))),
-                "Filter notifications",
+                i18n::t(i18n::MAC_LISTS_FILTER_NOTIFICATIONS),
                 crate::keymap::shortcut_for("fx::OpenFilter"),
                 cx,
             )
@@ -347,7 +362,7 @@ impl Tracklet {
                 "inbox-display",
                 "sliders-horizontal",
                 menu == Some(InboxMenu::Display),
-                "Display options",
+                i18n::t(i18n::MAC_LISTS_DISPLAY_OPTIONS),
                 None,
                 cx,
             )
@@ -359,7 +374,7 @@ impl Tracklet {
                 "inbox-more",
                 "ellipsis",
                 menu == Some(InboxMenu::Ellipsis),
-                "Inbox options",
+                i18n::t(i18n::MAC_LISTS_INBOX_OPTIONS),
                 None,
                 cx,
             )
@@ -379,20 +394,20 @@ impl Tracklet {
             .border_b_1()
             .border_color(t.colors.border_subtle)
             .font_weight(gpui::FontWeight(500.))
-            .child("Inbox")
+            .child(i18n::t(i18n::MAC_LISTS_INBOX))
             .child(div().flex_1())
             .children(controls);
         let header = self.render_inbox_tabs(vec![], cx);
         let body: AnyElement = if rows.is_empty() {
             let (title, text) = if total == 0 {
                 (
-                    "No notifications",
-                    "You will see updates on issues you follow here.",
+                    i18n::t(i18n::MAC_LISTS_NO_NOTIFICATIONS),
+                    i18n::t(i18n::MAC_LISTS_INBOX_EMPTY_HINT),
                 )
             } else {
                 (
-                    "Nothing to show",
-                    "Notifications are hidden by your filters or display options.",
+                    i18n::t(i18n::MAC_LISTS_NOTHING_TO_SHOW),
+                    i18n::t(i18n::MAC_LISTS_INBOX_HIDDEN_HINT),
                 )
             };
             let art = if total == 0 {
@@ -425,17 +440,17 @@ impl Tracklet {
                             .text_size(t.text.small)
                             .text_color(t.colors.text_tertiary)
                             .child(match hidden {
-                                1 => "1 notification hidden".to_string(),
-                                n => format!("{n} notifications hidden"),
+                                1 => i18n::t(i18n::MAC_LISTS_ONE_HIDDEN).to_string(),
+                                n => i18n::fill(i18n::t(i18n::MAC_LISTS_N_HIDDEN), "n", n),
                             })
                             .child(
                                 div()
                                     .id("inbox-clear")
-                                    .pressable("Clear")
+                                    .pressable(i18n::t(i18n::MAC_LISTS_CLEAR))
                                     .cursor_pointer()
                                     .text_color(t.colors.text_secondary)
                                     .hover(|d| d.text_color(t.colors.text))
-                                    .child("Clear")
+                                    .child(i18n::t(i18n::MAC_LISTS_CLEAR))
                                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                                         this.inbox_ui.filters = InboxFilters::default();
                                         this.inbox_ui.tab = InboxTab::All;

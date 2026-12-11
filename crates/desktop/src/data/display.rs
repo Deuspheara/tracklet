@@ -4,8 +4,8 @@
 //! Entry points: `GroupKey::of`, `order_cmp`, `view_json`, `view_display`.
 use super::activity::Activity;
 use super::filter_set::Filter;
-use super::format::{kind_name, priority_name};
 use super::lookup::Lookup;
+use crate::i18n;
 use model::*;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -47,16 +47,16 @@ impl Grouping {
     ];
     pub fn name(self) -> &'static str {
         match self {
-            Grouping::Status => "Status",
-            Grouping::Assignee => "Assignee",
-            Grouping::Project => "Project",
-            Grouping::Priority => "Priority",
-            Grouping::Cycle => "Cycle",
-            Grouping::Label => "Label",
-            Grouping::None => "No grouping",
-            Grouping::Parent => "Parent issue",
-            Grouping::Team => "Team",
-            Grouping::Milestone => "Milestone",
+            Grouping::Status => i18n::t(i18n::MAC_LISTS_STATUS),
+            Grouping::Assignee => i18n::t(i18n::MAC_LISTS_ASSIGNEE),
+            Grouping::Project => i18n::t(i18n::MAC_LISTS_PROJECT),
+            Grouping::Priority => i18n::t(i18n::MAC_LISTS_PRIORITY),
+            Grouping::Cycle => i18n::t(i18n::MAC_LISTS_CYCLE),
+            Grouping::Label => i18n::t(i18n::MAC_LISTS_LABEL),
+            Grouping::None => i18n::t(i18n::MAC_LISTS_NO_GROUPING),
+            Grouping::Parent => i18n::t(i18n::MAC_LISTS_PARENT_ISSUE),
+            Grouping::Team => i18n::t(i18n::MAC_LISTS_TEAM),
+            Grouping::Milestone => i18n::t(i18n::MAC_LISTS_MILESTONE),
         }
     }
 }
@@ -86,13 +86,13 @@ impl OrderBy {
     ];
     pub fn name(self) -> &'static str {
         match self {
-            OrderBy::Priority => "Priority",
-            OrderBy::Updated => "Updated",
-            OrderBy::Created => "Created",
-            OrderBy::Due => "Due date",
-            OrderBy::Title => "Title",
-            OrderBy::Manual => "Manual",
-            OrderBy::TimeInStatus => "Time in status",
+            OrderBy::Priority => i18n::t(i18n::MAC_LISTS_PRIORITY),
+            OrderBy::Updated => i18n::t(i18n::MAC_LISTS_UPDATED),
+            OrderBy::Created => i18n::t(i18n::MAC_LISTS_CREATED2),
+            OrderBy::Due => i18n::t(i18n::MAC_LISTS_DUE_DATE),
+            OrderBy::Title => i18n::t(i18n::MAC_LISTS_TITLE),
+            OrderBy::Manual => i18n::t(i18n::MAC_LISTS_MANUAL),
+            OrderBy::TimeInStatus => i18n::t(i18n::MAC_LISTS_TIME_IN_STATUS),
         }
     }
 }
@@ -114,10 +114,10 @@ impl Completed {
     ];
     pub fn name(self) -> &'static str {
         match self {
-            Completed::All => "All",
-            Completed::Week => "Past week",
-            Completed::Month => "Past month",
-            Completed::None => "None",
+            Completed::All => i18n::t(i18n::MAC_LISTS_ALL),
+            Completed::Week => i18n::t(i18n::MAC_LISTS_PAST_WEEK),
+            Completed::Month => i18n::t(i18n::MAC_LISTS_PAST_MONTH),
+            Completed::None => i18n::t(i18n::MAC_LISTS_NONE),
         }
     }
 }
@@ -160,19 +160,19 @@ impl Default for Props {
 }
 
 impl Props {
-    pub const NAMES: [&'static str; 12] = [
-        "Priority",
-        "ID",
-        "Status",
-        "Labels",
-        "Project",
-        "Milestone",
-        "Due date",
-        "Created",
-        "Updated",
-        "Links",
-        "Assignee",
-        "Time in status",
+    pub const NAMES: [i18n::Msg; 12] = [
+        i18n::MAC_LISTS_PRIORITY,
+        i18n::MAC_LISTS_ID,
+        i18n::MAC_LISTS_STATUS,
+        i18n::MAC_LISTS_LABELS,
+        i18n::MAC_LISTS_PROJECT,
+        i18n::MAC_LISTS_MILESTONE,
+        i18n::MAC_LISTS_DUE_DATE,
+        i18n::MAC_LISTS_CREATED2,
+        i18n::MAC_LISTS_UPDATED,
+        i18n::MAC_LISTS_LINKS,
+        i18n::MAC_LISTS_ASSIGNEE,
+        i18n::MAC_LISTS_TIME_IN_STATUS,
     ];
     /// The properties the display popover offers: those a list or board can actually draw
     /// (no milestone or link column exists).
@@ -372,24 +372,27 @@ impl GroupKey {
     }
     pub fn name(&self, l: &Lookup) -> String {
         match self {
-            GroupKey::Status(k) => kind_name(*k).into(),
-            GroupKey::Priority(p) => priority_name(*p).into(),
+            GroupKey::Status(k) => crate::data::kind_label(*k).into(),
+            GroupKey::Priority(p) => crate::data::priority_label(*p).into(),
             GroupKey::Assignee(Some(u)) => l.user_name(*u),
-            GroupKey::Assignee(None) => "No assignee".into(),
+            GroupKey::Assignee(None) => i18n::t(i18n::MAC_LISTS_NO_ASSIGNEE).into(),
             GroupKey::Project(Some(u)) => l
                 .projects
                 .iter()
                 .find(|p| p.id == *u)
-                .map_or("Project".into(), |p| p.name.clone()),
-            GroupKey::Project(None) => "No project".into(),
+                .map_or(i18n::t(i18n::MAC_LISTS_PROJECT).into(), |p| p.name.clone()),
+            GroupKey::Project(None) => i18n::t(i18n::MAC_LISTS_NO_PROJECT).into(),
             GroupKey::Cycle(Some(u)) => l
                 .cycles
                 .iter()
                 .find(|c| c.id == *u)
-                .map_or("Cycle".into(), |c| c.name.clone()),
-            GroupKey::Cycle(None) => "No cycle".into(),
-            GroupKey::Label(Some(u)) => l.labels.get(u).map_or("Label".into(), |x| x.name.clone()),
-            GroupKey::Label(None) => "No label".into(),
+                .map_or(i18n::t(i18n::MAC_LISTS_CYCLE).into(), |c| c.name.clone()),
+            GroupKey::Cycle(None) => i18n::t(i18n::MAC_LISTS_NO_CYCLE).into(),
+            GroupKey::Label(Some(u)) => l
+                .labels
+                .get(u)
+                .map_or(i18n::t(i18n::MAC_LISTS_LABEL).into(), |x| x.name.clone()),
+            GroupKey::Label(None) => i18n::t(i18n::MAC_LISTS_NO_LABEL).into(),
             GroupKey::Parent(Some(u)) => l.parent_title(*u),
             GroupKey::Parent(None) => "No parent".into(),
             GroupKey::Team(o) => o
@@ -399,7 +402,7 @@ impl GroupKey {
                 .milestones
                 .get(u)
                 .cloned()
-                .unwrap_or_else(|| "Milestone".into()),
+                .unwrap_or_else(|| i18n::t(i18n::MAC_LISTS_MILESTONE).into()),
             GroupKey::Milestone(None) => "No milestone".into(),
         }
     }

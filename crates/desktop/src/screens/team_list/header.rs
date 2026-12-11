@@ -5,12 +5,13 @@
 //! Entry points: `render_list_header` (called by the root view).
 //! Depends on: `filters` (`render_view_bar`, `render_filter_bar`), `ui::tab_button`.
 use super::*;
+use crate::i18n;
 
 /// The header's tabs: element id, label and the status kinds they show (none: everything).
-const TABS: [(&str, &str, &[i64]); 3] = [
-    ("tab-all", "All issues", &[]),
-    ("tab-active", "Active", &[1, 2]),
-    ("tab-backlog", "Backlog", &[0]),
+const TABS: [(&str, i18n::Msg, &[i64]); 3] = [
+    ("tab-all", i18n::MAC_LISTS_ALL_ISSUES, &[]),
+    ("tab-active", i18n::MAC_LISTS_ACTIVE, &[1, 2]),
+    ("tab-backlog", i18n::MAC_LISTS_BACKLOG, &[0]),
 ];
 
 impl Tracklet {
@@ -32,7 +33,7 @@ impl Tracklet {
             } else {
                 self.filter.only_kinds(kinds)
             };
-            row = row.child(tab_button(id, label, on, cx).on_click(cx.listener(
+            row = row.child(tab_button(id, i18n::t(label), on, cx).on_click(cx.listener(
                 move |this, _: &ClickEvent, _, cx| {
                     this.apply_filter(
                         |f, _| {
@@ -46,7 +47,7 @@ impl Tracklet {
         }
         row.child(
             ui::bar_button("team-views", "layers", false, cx)
-                .tooltip_with_shortcut("Saved views", None)
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_LISTS_SAVED_VIEWS), None)
                 .child(ui::trigger_bounds("team-views"))
                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                     let to = this.views_of_this_list();
@@ -81,12 +82,17 @@ impl Tracklet {
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         vec![
-            ui::bare_text_button("fx-edit-view", "Edit view", Some("pencil"), cx)
-                .child(ui::trigger_bounds("fx-edit-view"))
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    this.open_save_view_dialog(Some(id), cx)
-                }))
-                .into_any_element(),
+            ui::bare_text_button(
+                "fx-edit-view",
+                i18n::t(i18n::MAC_LISTS_EDIT_VIEW),
+                Some("pencil"),
+                cx,
+            )
+            .child(ui::trigger_bounds("fx-edit-view"))
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.open_save_view_dialog(Some(id), cx)
+            }))
+            .into_any_element(),
         ]
     }
 }

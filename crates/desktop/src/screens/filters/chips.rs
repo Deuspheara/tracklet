@@ -5,6 +5,7 @@
 //! Depends on: `super::layout` (`OP_KEYS`, `VAL_KEYS`), `super::state`.
 use super::layout::{OP_KEYS, VAL_KEYS};
 use super::*;
+use crate::i18n;
 
 /// Widest value text of a chip before it is cut with an ellipsis, in px.
 const VALUE_MAX_W: f32 = 220.;
@@ -134,7 +135,11 @@ impl Tracklet {
             .child(
                 div()
                     .id(("fx-chip-val", i))
-                    .pressable(format!("Filter value: {first}"))
+                    .pressable(i18n::fill(
+                        i18n::t(i18n::MAC_LISTS_FILTER_VALUE_OF),
+                        "value",
+                        &first,
+                    ))
                     .relative()
                     .h_full()
                     .px(px(8.))
@@ -177,7 +182,7 @@ impl Tracklet {
             .child(
                 div()
                     .id(("fx-chip-x", i))
-                    .pressable("Remove filter")
+                    .pressable(i18n::t(i18n::MAC_LISTS_REMOVE_FILTER))
                     .h_full()
                     .w(px(24.))
                     .flex()

@@ -2,6 +2,7 @@
 //! Owns: `render_inbox_tabs`, `inbox_priority_menu`, `set_inbox_tab`, `change_priority_rule`.
 //! Depends on: `data::{InboxTab, PriorityRule}`; the rule is saved with the preferences.
 use super::*;
+use crate::i18n;
 use gpui::{Bounds, Pixels};
 use row::kind_label;
 
@@ -54,7 +55,7 @@ impl Tracklet {
                 "inbox-priority",
                 "target",
                 self.inbox_ui.menu == Some(InboxMenu::Priority),
-                "What Priority holds",
+                i18n::t(i18n::MAC_LISTS_WHAT_PRIORITY_HOLDS),
                 None,
                 cx,
             )
@@ -78,7 +79,7 @@ impl Tracklet {
         let rule = self.settings.prefs.inbox_priority.clone();
         let mut menu = ui::nav_menu(
             "inbox-menu",
-            "Priority holds",
+            i18n::t(i18n::MAC_LISTS_PRIORITY_HOLDS),
             anchor,
             popover_shell(260., cx),
         )
@@ -91,12 +92,15 @@ impl Tracklet {
                 .items_center()
                 .text_size(t.text.micro)
                 .text_color(t.colors.text_tertiary)
-                .child("Priority holds"),
+                .child(i18n::t(i18n::MAC_LISTS_PRIORITY_HOLDS)),
         );
         let kinds = KINDS.map(|k| (kind_label(k), rule.kinds.contains(&k)));
         let extra = [
-            ("Agents count too", rule.agents),
-            ("Anything about urgent issues", rule.urgent),
+            (i18n::t(i18n::MAC_LISTS_AGENTS_COUNT_TOO), rule.agents),
+            (
+                i18n::t(i18n::MAC_LISTS_ANYTHING_ABOUT_URGENT_ISSUES),
+                rule.urgent,
+            ),
         ];
         for (i, (label, on)) in kinds.into_iter().chain(extra).enumerate() {
             let row = menu_row(("prio", i), false, cx)

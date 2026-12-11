@@ -1,4 +1,4 @@
-//! The i18n::t(i18n::MAC_INTEGRATIONS_CODING_AGENTS) part of Preferences: which tools, their standing instructions and each
+//! The "Coding agents" part of Preferences: which tools, their standing instructions and each
 //! team's repository folder, all kept on this computer.
 //!
 //! Owns: `render_agent_preferences`. Entry points: the preferences page.

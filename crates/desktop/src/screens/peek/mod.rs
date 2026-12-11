@@ -5,6 +5,7 @@
 //! Entry points: `toggle_peek` (action `TogglePeek`), `render_peek_overlay` (from `filters::render_menu_overlays`).
 //! Depends on: `filters::FxState::peek`, `RowData`.
 use super::*;
+use crate::i18n;
 use gpui::KeyDownEvent;
 
 /// How far the card slides down into place as it opens.
@@ -109,7 +110,7 @@ impl Tracklet {
             .into_any_element(),
             prop_chip(
                 priority_pop(("peek", id), rd.priority, cx),
-                Some(priority_name(rd.priority).into()),
+                Some(crate::data::priority_label(rd.priority).into()),
                 rd.priority > 0,
                 cx,
             )
@@ -124,7 +125,9 @@ impl Tracklet {
                 Some(
                     rd.assignee
                         .as_ref()
-                        .map_or("Unassigned".to_string(), |a| a.0.clone())
+                        .map_or(i18n::t(i18n::MAC_LISTS_UNASSIGNED2).to_string(), |a| {
+                            a.0.clone()
+                        })
                         .into(),
                 ),
                 rd.assignee.is_some(),
@@ -240,7 +243,7 @@ impl Tracklet {
                         t.colors.text_secondary
                     })
                     .child(if desc.is_empty() {
-                        "No description".into_any_element()
+                        i18n::t(i18n::MAC_LISTS_NO_DESCRIPTION).into_any_element()
                     } else {
                         ui::read_text("peek-description", 0, desc).into_any_element()
                     }),
@@ -256,12 +259,20 @@ impl Tracklet {
                     .border_color(t.colors.border_subtle)
                     .text_size(t.text.small)
                     .text_color(t.colors.text_tertiary)
-                    .child(format!("Created {} by {}", fmt_day(rd.created), created_by))
+                    .child(i18n::fill(
+                        &i18n::fill(
+                            i18n::t(i18n::MAC_LISTS_CREATED_BY),
+                            "day",
+                            fmt_day(rd.created),
+                        ),
+                        "name",
+                        &created_by,
+                    ))
                     .child(div().flex_1())
                     .child(shortcut_chip("↵", cx))
-                    .child("Open")
+                    .child(i18n::t(i18n::MAC_LISTS_OPEN))
                     .child(shortcut_chip("Esc", cx))
-                    .child("Close"),
+                    .child(i18n::t(i18n::MAC_LISTS_CLOSE)),
             );
         Some(
             deferred(shared::presence::exit_fade(

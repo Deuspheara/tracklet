@@ -7,6 +7,7 @@
 //! Depends on: `super::chips`.
 use super::groups;
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// The chips and what to do with them; `None` while there is nothing to show.
@@ -83,9 +84,9 @@ impl Tracklet {
                     div()
                         .id("fx-match")
                         .pressable(if any {
-                            "Match any filter"
+                            i18n::t(i18n::MAC_LISTS_MATCH_ANY_FILTER)
                         } else {
-                            "Match all filters"
+                            i18n::t(i18n::MAC_LISTS_MATCH_ALL_FILTERS)
                         })
                         .h(px(24.))
                         .px(px(8.))
@@ -100,9 +101,9 @@ impl Tracklet {
                         .cursor_pointer()
                         .hover_bg(t.colors.row_hover, t.radii.pill)
                         .child(if any {
-                            "Match any filter"
+                            i18n::t(i18n::MAC_LISTS_MATCH_ANY_FILTER)
                         } else {
-                            "Match all filters"
+                            i18n::t(i18n::MAC_LISTS_MATCH_ALL_FILTERS)
                         })
                         .child(icon("chevron-down", 12., t.colors.text_tertiary))
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -126,10 +127,10 @@ impl Tracklet {
                         .text_size(t.text.small)
                         .text_color(t.colors.text_secondary)
                         .child(div().size(px(6.)).rounded_full().bg(t.colors.warn))
-                        .child("Unsaved changes"),
+                        .child(i18n::t(i18n::MAC_LISTS_UNSAVED_CHANGES)),
                 )
                 .child(
-                    self.render_bar_button("fx-revert", "Revert", false, cx)
+                    self.render_bar_button("fx-revert", i18n::t(i18n::MAC_LISTS_REVERT), false, cx)
                         .text_color(t.colors.text_secondary)
                         .on_click(
                             cx.listener(|this, _: &ClickEvent, _, cx| this.revert_view_changes(cx)),
@@ -137,16 +138,21 @@ impl Tracklet {
                 )
                 .when(can_save, |d| {
                     d.child(
-                        self.render_bar_button("fx-save-changes", "Save changes", true, cx)
-                            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.save_view_changes(cx)
-                            })),
+                        self.render_bar_button(
+                            "fx-save-changes",
+                            i18n::t(i18n::MAC_LISTS_SAVE_CHANGES),
+                            true,
+                            cx,
+                        )
+                        .on_click(
+                            cx.listener(|this, _: &ClickEvent, _, cx| this.save_view_changes(cx)),
+                        ),
                     )
                 })
             })
             .when(active && saved_view.is_none(), |d| {
                 d.child(
-                    self.render_bar_button("fx-clear", "Clear", false, cx)
+                    self.render_bar_button("fx-clear", i18n::t(i18n::MAC_LISTS_CLEAR), false, cx)
                         .text_color(t.colors.text_secondary)
                         .on_click(
                             cx.listener(|this, _: &ClickEvent, _, cx| this.clear_filters(cx)),
@@ -155,7 +161,7 @@ impl Tracklet {
                 // "My issues" is not something a view can store: it would list everyone's.
                 .when(self.view != View::MyIssues, |d| {
                     d.child(
-                        self.render_bar_button("fx-save", "Save", true, cx)
+                        self.render_bar_button("fx-save", i18n::t(i18n::MAC_LISTS_SAVE), true, cx)
                             .on_click(
                                 cx.listener(|this, _: &ClickEvent, _, cx| this.save_view(cx)),
                             ),
@@ -210,23 +216,27 @@ impl Tracklet {
                                     .text_color(t.colors.text_secondary)
                                     .child(format!(
                                         "{n} {}",
-                                        if n == 1 { "issue" } else { "issues" }
+                                        i18n::t(if n == 1 {
+                                            i18n::MAC_LISTS_ISSUE_ONE
+                                        } else {
+                                            i18n::MAC_LISTS_ISSUE_MANY
+                                        })
                                     )),
                             )
-                            .child("hidden by filters"),
+                            .child(i18n::t(i18n::MAC_LISTS_HIDDEN_BY_FILTERS)),
                     ),
                 )
                 .child(
                     div()
                         .id("fx-clear-footer")
-                        .pressable("Clear filters")
+                        .pressable(i18n::t(i18n::MAC_LISTS_CLEAR_FILTERS))
                         .flex()
                         .items_center()
                         .gap(px(4.))
                         .cursor_pointer()
                         .text_color(t.colors.text_secondary)
                         .hover(|d| d.text_color(t.colors.text))
-                        .child("Clear Filters")
+                        .child(i18n::t(i18n::MAC_LISTS_CLEAR_FILTERS2))
                         .child(icon("x", 12., t.colors.text_tertiary))
                         .on_click(
                             cx.listener(|this, _: &ClickEvent, _, cx| this.clear_filters(cx)),
