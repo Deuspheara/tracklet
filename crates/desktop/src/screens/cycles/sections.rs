@@ -2,6 +2,7 @@
 //! Owns: `status_pill`, `render_cycle_row`.
 //! Depends on: `state`, `scope_chart` for the chart card.
 use super::*;
+use crate::i18n;
 use ui::HoverRowExt as _;
 
 impl Tracklet {
@@ -9,9 +10,9 @@ impl Tracklet {
     pub(super) fn status_pill(&self, st: CycleStatus, cx: &mut Context<Self>) -> AnyElement {
         let t = theme(cx);
         let (label, col) = match st {
-            CycleStatus::Current => ("Current", t.colors.accent),
-            CycleStatus::Upcoming => ("Upcoming", t.colors.text_secondary),
-            CycleStatus::Past => ("Done", t.colors.text_tertiary),
+            CycleStatus::Current => (i18n::t(i18n::MAC_CYCLES_CURRENT), t.colors.accent),
+            CycleStatus::Upcoming => (i18n::t(i18n::MAC_CYCLES_UPCOMING), t.colors.text_secondary),
+            CycleStatus::Past => (i18n::t(i18n::MAC_CYCLES_DONE), t.colors.text_tertiary),
         };
         div()
             .h(px(20.))
@@ -127,16 +128,16 @@ impl Tracklet {
                     .flex_none()
                     .text_size(t.text.small)
                     .text_color(t.colors.text_tertiary)
-                    .child(format!(
-                        "{} issue{}",
-                        r.total,
-                        if r.total == 1 { "" } else { "s" }
-                    )),
+                    .child(if r.total == 1 {
+                        i18n::t(i18n::MAC_CYCLES_ONE_ISSUE).to_string()
+                    } else {
+                        i18n::fill(i18n::t(i18n::MAC_CYCLES_N_ISSUES), "n", r.total)
+                    }),
             )
             .child(
                 div()
                     .id(("cycle-more", i + r.status as usize * 1000))
-                    .pressable("Cycle actions")
+                    .pressable(i18n::t(i18n::MAC_CYCLES_CYCLE_ACTIONS))
                     .size(px(24.))
                     .flex()
                     .items_center()

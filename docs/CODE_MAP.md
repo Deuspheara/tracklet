@@ -264,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (1627) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (1707) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -332,16 +332,16 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/create_issue/empty_scene.rs` (106) - Empty Active-tab scene painted behind the create modal when the list is empty.
 - `screens/create_issue/mod.rs` (501) - Create-issue modal: title, description, sub-issues, property chips and footer. It doubles as
 - `screens/create_issue/template.rs` (174) - What templates add to the create modal: the template chip, the editor's scope chip and name
-- `screens/cycles/actions.rs` (220) - Cycle mutations: open dialog, save, rollover incomplete issues.
-- `screens/cycles/add_issues.rs` (208) - "Add issues to cycle" multi-picker: search the team's open issues, tick several, add them at once.
+- `screens/cycles/actions.rs` (236) - Cycle mutations: open dialog, save, rollover incomplete issues.
+- `screens/cycles/add_issues.rs` (224) - "Add issues to cycle" multi-picker: search the team's open issues, tick several, add them at once.
 - `screens/cycles/automation.rs` (217) - Cycle automation rules as pure planning code: create the next cycles and roll unfinished issues over.
-- `screens/cycles/cycle_detail.rs` (288) - Cycle detail page: issue list plus the stats side panel.
-- `screens/cycles/cycle_dialog.rs` (158) - Cycle dialogs: create / edit form and the rollover confirmation.
-- `screens/cycles/job.rs` (362) - Cycle automation job: snapshot -> `automation::plan` -> writes, plus the per-team rule dialog.
-- `screens/cycles/mod.rs` (332) - Cycles screen (every team or one): current / upcoming / past sections and the row context menu (`ui::nav_menu`).
+- `screens/cycles/cycle_detail.rs` (334) - Cycle detail page: issue list plus the stats side panel.
+- `screens/cycles/cycle_dialog.rs` (176) - Cycle dialogs: create / edit form and the rollover confirmation.
+- `screens/cycles/job.rs` (388) - Cycle automation job: snapshot -> `automation::plan` -> writes, plus the per-team rule dialog.
+- `screens/cycles/mod.rs` (361) - Cycles screen (every team or one): current / upcoming / past sections and the row context menu (`ui::nav_menu`).
 - `screens/cycles/rows.rs` (88) - Derived cycle rows and rollover candidates.
-- `screens/cycles/scope_chart.rs` (196) - Cycle scope chart: series computation and the chart card.
-- `screens/cycles/sections.rs` (156) - Cycle list rows: status pill and the per-cycle row with progress.
+- `screens/cycles/scope_chart.rs` (212) - Cycle scope chart: series computation and the chart card.
+- `screens/cycles/sections.rs` (157) - Cycle list rows: status pill and the per-cycle row with progress.
 - `screens/cycles/state.rs` (38) - Cycle row data: status and the derived `CRow` summary.
 - `screens/dashboards/capture.rs` (59) - Capture-only states of Pulse and the dashboards (`--route pulse|dashboards|dashboard
 - `screens/dashboards/data.rs` (62) - Computing the charts of the dashboard on screen, only when what they count may have changed.

@@ -2,6 +2,7 @@
 //! Owns: `render_cycle_detail`.
 //! Depends on: `state`, `scope_chart`.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     // ------------------------------------------------------------------ detail
@@ -16,7 +17,7 @@ impl Tracklet {
         // The insights panel takes the place of the cycle panel while it shows.
         let panel_open = self.proj.panel && !self.insights_showing();
         let panel_button = ui::bar_button("cyc-panel", "panel-right", self.proj.panel, cx)
-            .tooltip_with_shortcut("Show or hide the cycle panel", None)
+            .tooltip_with_shortcut(i18n::t(i18n::MAC_CYCLES_SHOW_OR_HIDE_THE_CYCLE_PANEL), None)
             .child(ui::trigger_bounds("cyc-panel"))
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                 this.proj.panel = !this.proj.panel;
@@ -54,7 +55,13 @@ impl Tracklet {
                 }
             });
             for (u, (d, n)) in m {
-                by_user.push((u.map_or("Unassigned".into(), |u| l.user_name(u)), d, n));
+                by_user.push((
+                    u.map_or(i18n::t(i18n::MAC_CYCLES_UNASSIGNED).into(), |u| {
+                        l.user_name(u)
+                    }),
+                    d,
+                    n,
+                ));
             }
             by_user.sort_by(|a, b| b.2.cmp(&a.2).then(a.0.cmp(&b.0)));
         }
@@ -65,14 +72,23 @@ impl Tracklet {
             .flatten()
             .map(|c| {
                 let planned = self.cycle_planned(id, c).amount;
-                let unit = if c.points { "points" } else { "issues" };
+
                 if c.amount <= 0. {
-                    return format!("Nothing completed in the last cycles · {planned} planned");
+                    return i18n::fill(i18n::t(i18n::MAC_CYCLES_NOTHING_DONE), "planned", planned);
                 }
-                format!(
-                    "Capacity about {} {unit} · {planned} planned ({}%)",
-                    (c.amount * 10.).round() / 10.,
-                    (planned / c.amount * 100.).round() as i64
+                let text = i18n::t(if c.points {
+                    i18n::MAC_CYCLES_CAPACITY_POINTS
+                } else {
+                    i18n::MAC_CYCLES_CAPACITY_ISSUES
+                });
+                i18n::fill(
+                    &i18n::fill(
+                        &i18n::fill(text, "amount", (c.amount * 10.).round() / 10.),
+                        "planned",
+                        planned,
+                    ),
+                    "percent",
+                    (planned / c.amount * 100.).round() as i64,
                 )
             });
         let words =
@@ -108,9 +124,24 @@ impl Tracklet {
                     .flex()
                     .flex_col()
                     .gap(px(6.))
-                    .child(legend("Scope", scope, t.colors.text_tertiary, cx))
-                    .child(legend("Started", r.started, t.colors.warn, cx))
-                    .child(legend("Completed", r.done, t.colors.accent, cx)),
+                    .child(legend(
+                        i18n::t(i18n::MAC_CYCLES_SCOPE),
+                        scope,
+                        t.colors.text_tertiary,
+                        cx,
+                    ))
+                    .child(legend(
+                        i18n::t(i18n::MAC_CYCLES_STARTED),
+                        r.started,
+                        t.colors.warn,
+                        cx,
+                    ))
+                    .child(legend(
+                        i18n::t(i18n::MAC_CYCLES_COMPLETED),
+                        r.done,
+                        t.colors.accent,
+                        cx,
+                    )),
             )
             .child(scope_chart(s, 210., 140., cx))
             .child(
@@ -119,7 +150,7 @@ impl Tracklet {
                     .text_size(t.text.small)
                     .font_weight(FontWeight(500.))
                     .text_color(t.colors.text_secondary)
-                    .child("Assignees"),
+                    .child(i18n::t(i18n::MAC_CYCLES_ASSIGNEES)),
             )
             .children(
                 by_user
@@ -242,41 +273,56 @@ impl Tracklet {
         let mut out = vec![];
         if r.status == CycleStatus::Upcoming {
             out.push(
-                ui::bare_text_button("cyc-start-now", "Start now", None, cx)
-                    .child(ui::trigger_bounds("cyc-start-now"))
-                    .on_click(
-                        cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.start_cycle_now(id, cx)
-                        }),
-                    )
-                    .into_any_element(),
+                ui::bare_text_button(
+                    "cyc-start-now",
+                    i18n::t(i18n::MAC_CYCLES_START_NOW),
+                    None,
+                    cx,
+                )
+                .child(ui::trigger_bounds("cyc-start-now"))
+                .on_click(
+                    cx.listener(move |this, _: &ClickEvent, _, cx| this.start_cycle_now(id, cx)),
+                )
+                .into_any_element(),
             );
         }
         out.push(
-            ui::bare_text_button("cyc-add", "Add issues", Some("plus"), cx)
-                .child(ui::trigger_bounds("cyc-add"))
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.open_add_to_cycle(id, window, cx)
-                }))
-                .into_any_element(),
+            ui::bare_text_button(
+                "cyc-add",
+                i18n::t(i18n::MAC_CYCLES_ADD_ISSUES),
+                Some("plus"),
+                cx,
+            )
+            .child(ui::trigger_bounds("cyc-add"))
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.open_add_to_cycle(id, window, cx)
+            }))
+            .into_any_element(),
         );
         out.push(
-            ui::bare_text_button("cyc-roll", "Roll over", Some("arrow-right"), cx)
-                .child(ui::trigger_bounds("cyc-roll"))
-                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                    if this.cycle_incomplete(id).is_empty() {
-                        this.toasts
-                            .push(("Nothing to roll over".into(), Instant::now()));
-                    } else {
-                        this.proj.dlg = Some(Dlg::Rollover(id));
-                    }
-                    cx.notify();
-                }))
-                .into_any_element(),
+            ui::bare_text_button(
+                "cyc-roll",
+                i18n::t(i18n::MAC_CYCLES_ROLL_OVER),
+                Some("arrow-right"),
+                cx,
+            )
+            .child(ui::trigger_bounds("cyc-roll"))
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                if this.cycle_incomplete(id).is_empty() {
+                    this.toasts.push((
+                        i18n::t(i18n::MAC_CYCLES_NOTHING_TO_ROLL_OVER).into(),
+                        Instant::now(),
+                    ));
+                } else {
+                    this.proj.dlg = Some(Dlg::Rollover(id));
+                }
+                cx.notify();
+            }))
+            .into_any_element(),
         );
         out.push(
             ui::bare_button("cyc-edit", "settings", false, cx)
-                .tooltip_with_shortcut("Edit cycle", None)
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_CYCLES_EDIT_CYCLE), None)
                 .child(ui::trigger_bounds("cyc-edit"))
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     this.open_cycle_dialog(Some(id), window, cx)

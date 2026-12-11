@@ -30,6 +30,8 @@ pub enum Job {
     Alerts = 6,
     /// People's own notifications sent to Slack (ADR 0032).
     Chat = 7,
+    /// Cancelling the subscriptions of deleted accounts.
+    Billing = 8,
 }
 
 impl Job {
@@ -42,6 +44,7 @@ impl Job {
             Job::Dispatch => "dispatch",
             Job::Alerts => "alerts",
             Job::Chat => "chat",
+            Job::Billing => "billing",
         }
     }
 }
