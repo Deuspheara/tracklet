@@ -7,6 +7,7 @@
 use super::super::results::{Card, Issue, Project, state_kind};
 use super::super::*;
 use super::conversation::Counters;
+use crate::i18n;
 use gpui::{Div, Pixels, SharedString, Stateful};
 
 /// Issues shown before asking for the rest.
@@ -80,7 +81,11 @@ impl Tracklet {
                             div()
                                 .text_size(t.text.small)
                                 .text_color(t.colors.text_tertiary)
-                                .child(format!("and {rest} more")),
+                                .child(i18n::fill(
+                                    i18n::t(i18n::MAC_AGENT_AND_MORE),
+                                    "count",
+                                    rest,
+                                )),
                         )
                     })
                     .into_any_element()
@@ -127,7 +132,7 @@ impl Tracklet {
                 .px(px(14.))
                 .py(px(9.))
                 .text_color(t.colors.text_tertiary)
-                .child("No issue matches")
+                .child(i18n::t(i18n::MAC_AGENT_NO_MATCH))
                 .into_any_element();
         }
         let all = self.agent.all_rows.contains(&key);
@@ -185,7 +190,7 @@ impl Tracklet {
             let more = (rest > 0).then(|| {
                 button(
                     SharedString::from(format!("agent-more-{n}")),
-                    format!("Show {rest} more"),
+                    i18n::fill(i18n::t(i18n::MAC_AGENT_SHOW_MORE), "count", rest),
                     BtnKind::Ghost,
                     false,
                     cx,
@@ -208,7 +213,11 @@ impl Tracklet {
                     .border_color(t.colors.border_subtle)
                     .text_size(t.text.small)
                     .text_color(t.colors.text_tertiary)
-                    .child(format!("{shown} of {total}"))
+                    .child(i18n::fill(
+                        &i18n::fill(i18n::t(i18n::MAC_AGENT_SHOWN_OF), "shown", shown),
+                        "total",
+                        total,
+                    ))
                     .children(more),
             );
         }
@@ -296,7 +305,7 @@ impl Tracklet {
             let name = project.name.clone();
             let probe =
                 ui::probes_enabled().then(|| ui::probe(format!("agent-project-{}", project.name)));
-            let status = project.status.as_deref().map(|s| s.replace('_', " "));
+            let status = project.status.as_deref().map(project_status);
             let bar = (project.issues > 0).then(|| {
                 let done = (project.done as f32 / project.issues as f32).clamp(0., 1.);
                 div()
@@ -315,7 +324,15 @@ impl Tracklet {
             });
             let said = match project.issues {
                 0 => name.clone(),
-                all => format!("{name}, {} of {all} done", project.done),
+                all => i18n::fill(
+                    &i18n::fill(
+                        &i18n::fill(i18n::t(i18n::MAC_AGENT_PROJECT_DONE), "name", &name),
+                        "done",
+                        project.done,
+                    ),
+                    "all",
+                    all,
+                ),
             };
             list = list.child(
                 div()
@@ -358,4 +375,18 @@ impl Tracklet {
         }
         list.into_any_element()
     }
+}
+
+/// A project's status as the server stores it, in the reader's language.
+fn project_status(status: &str) -> String {
+    let said = match status {
+        "backlog" => i18n::t(i18n::MAC_AGENT_PROJECT_BACKLOG),
+        "planned" => i18n::t(i18n::MAC_AGENT_PROJECT_PLANNED),
+        "in_progress" => i18n::t(i18n::MAC_AGENT_PROJECT_IN_PROGRESS),
+        "started" => i18n::t(i18n::MAC_AGENT_PROJECT_STARTED),
+        "completed" => i18n::t(i18n::MAC_AGENT_PROJECT_COMPLETED),
+        "canceled" => i18n::t(i18n::MAC_AGENT_PROJECT_CANCELED),
+        other => return other.replace('_', " "),
+    };
+    said.into()
 }
