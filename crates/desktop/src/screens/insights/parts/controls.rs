@@ -4,6 +4,7 @@
 //! Depends on: `actions`.
 use super::*;
 use crate::data::insights::{Dimension, Measure};
+use crate::i18n;
 use crate::screens::shared::popover::{dismiss_with, trigger};
 
 /// Width of the caption in front of a selector (px).
@@ -31,8 +32,16 @@ impl Tracklet {
     pub(super) fn render_insights_controls(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let tab = self.insights.tab;
         let tabs = [
-            ("ins-tab-breakdown", "Breakdown", InsightsTab::Breakdown),
-            ("ins-tab-trend", "Over time", InsightsTab::Trend),
+            (
+                "ins-tab-breakdown",
+                i18n::t(i18n::MAC_INSIGHTS_BREAKDOWN),
+                InsightsTab::Breakdown,
+            ),
+            (
+                "ins-tab-trend",
+                i18n::t(i18n::MAC_INSIGHTS_OVER_TIME),
+                InsightsTab::Trend,
+            ),
         ];
         let mut bar = segmented_bar("seg-insights", cx);
         for (id, label, to) in tabs {
@@ -58,19 +67,31 @@ impl Tracklet {
             let cfg = self.insights.config;
             let segment = match cfg.effective_segment() {
                 Some(d) => d.name(),
-                None if cfg.measure.is_duration() => "Not for durations",
-                None => "None",
+                None if cfg.measure.is_duration() => i18n::t(i18n::MAC_INSIGHTS_NOT_FOR_DURATIONS),
+                None => i18n::t(i18n::MAC_INSIGHTS_NONE),
             };
             col = col
                 .child(self.render_selector(
                     Choice::Measure,
-                    "Measure",
+                    i18n::t(i18n::MAC_INSIGHTS_MEASURE),
                     cfg.measure.name(),
                     "M",
                     cx,
                 ))
-                .child(self.render_selector(Choice::Slice, "Slice by", cfg.slice.name(), "S", cx))
-                .child(self.render_selector(Choice::Segment, "Segment", segment, "B", cx))
+                .child(self.render_selector(
+                    Choice::Slice,
+                    i18n::t(i18n::MAC_INSIGHTS_SLICE_BY),
+                    cfg.slice.name(),
+                    "S",
+                    cx,
+                ))
+                .child(self.render_selector(
+                    Choice::Segment,
+                    i18n::t(i18n::MAC_INSIGHTS_SEGMENT),
+                    segment,
+                    "B",
+                    cx,
+                ))
                 .children(self.render_selector_menu(cx));
         }
         col.into_any_element()
@@ -143,7 +164,7 @@ impl Tracklet {
             }
             Choice::Segment => {
                 out.push((
-                    "None",
+                    i18n::t(i18n::MAC_INSIGHTS_NONE),
                     cfg.segment.is_none(),
                     Box::new(|t, cx| t.set_insights_config(|c| c.segment = None, cx)),
                 ));
@@ -163,9 +184,9 @@ impl Tracklet {
         let choice = self.insights.menu?;
         let anchor = trigger(cx, trigger_key(choice))?;
         let name = match choice {
-            Choice::Measure => "Measure",
-            Choice::Slice => "Slice",
-            Choice::Segment => "Segment",
+            Choice::Measure => i18n::t(i18n::MAC_INSIGHTS_MEASURE),
+            Choice::Slice => i18n::t(i18n::MAC_INSIGHTS_SLICE),
+            Choice::Segment => i18n::t(i18n::MAC_INSIGHTS_SEGMENT),
         };
         let t = theme(cx);
         let items: Vec<ui::NavItem> = self

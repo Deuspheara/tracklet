@@ -6,6 +6,7 @@
 mod plan;
 mod values;
 
+use crate::i18n;
 pub use plan::*;
 
 use std::collections::HashMap;
@@ -47,18 +48,18 @@ impl ImportField {
     /// Name in the mapping menu.
     pub fn label(self) -> &'static str {
         match self {
-            ImportField::Id => "ID (links parents)",
-            ImportField::Title => "Title",
-            ImportField::Description => "Description",
-            ImportField::Status => "Status",
-            ImportField::Priority => "Priority",
-            ImportField::Estimate => "Estimate",
-            ImportField::Assignee => "Assignee",
-            ImportField::Labels => "Labels",
-            ImportField::Project => "Project",
-            ImportField::DueDate => "Due date",
-            ImportField::Created => "Created",
-            ImportField::Parent => "Parent issue",
+            ImportField::Id => i18n::t(i18n::MAC_IMPORT_ID_LINKS_PARENTS),
+            ImportField::Title => i18n::t(i18n::MAC_IMPORT_TITLE),
+            ImportField::Description => i18n::t(i18n::MAC_IMPORT_DESCRIPTION),
+            ImportField::Status => i18n::t(i18n::MAC_IMPORT_STATUS),
+            ImportField::Priority => i18n::t(i18n::MAC_IMPORT_PRIORITY),
+            ImportField::Estimate => i18n::t(i18n::MAC_IMPORT_ESTIMATE),
+            ImportField::Assignee => i18n::t(i18n::MAC_IMPORT_ASSIGNEE),
+            ImportField::Labels => i18n::t(i18n::MAC_IMPORT_LABELS),
+            ImportField::Project => i18n::t(i18n::MAC_IMPORT_PROJECT),
+            ImportField::DueDate => i18n::t(i18n::MAC_IMPORT_DUE_DATE),
+            ImportField::Created => i18n::t(i18n::MAC_IMPORT_CREATED),
+            ImportField::Parent => i18n::t(i18n::MAC_IMPORT_PARENT_ISSUE),
         }
     }
 

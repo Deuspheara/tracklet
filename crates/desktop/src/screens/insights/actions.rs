@@ -6,6 +6,7 @@
 //! Not allowed: rendering; changing issues (insights only reads them and edits the filter).
 use super::*;
 use crate::data::insights::{Config, Dimension, Fact, Key, Measure, aggregate, collect, trend};
+use crate::i18n;
 use std::sync::Arc;
 use web_time::Instant;
 
@@ -223,10 +224,8 @@ impl Tracklet {
     pub(crate) fn insights_drill(&mut self, picks: &[(Dimension, Key)], cx: &mut Context<Self>) {
         self.filter.migrate();
         if self.filter.any && self.filter.clauses.len() > 1 {
-            self.toasts.push((
-                "Set the filters to \u{201c}match all\u{201d} to filter from a chart".into(),
-                Instant::now(),
-            ));
+            self.toasts
+                .push((i18n::t(i18n::MAC_INSIGHTS_MATCH_ALL).into(), Instant::now()));
             cx.notify();
             return;
         }
