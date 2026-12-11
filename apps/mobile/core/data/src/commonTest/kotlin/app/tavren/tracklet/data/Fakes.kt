@@ -53,6 +53,7 @@ import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.ProgressDay
 import app.tavren.tracklet.model.ProjectDependency
 import app.tavren.tracklet.model.ProjectInfo
+import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.model.PushPlatform
 import app.tavren.tracklet.model.PushPrefs
@@ -696,11 +697,31 @@ internal class FakeApi : TrackletApi {
     override suspend fun setProjectDates(
         workspace: String,
         projectId: String,
-        startOn: Long,
-        targetOn: Long,
+        startOn: Long?,
+        targetOn: Long?,
         key: String
     ) {
         answer("dates $projectId $startOn $targetOn")
+    }
+
+    override suspend fun setProjectStatus(workspace: String, projectId: String, status: ProjectStatus, key: String) {
+        answer("status $projectId $status")
+    }
+
+    override suspend fun setProjectLead(workspace: String, projectId: String, leadId: String?, key: String) {
+        answer("lead $projectId $leadId")
+    }
+
+    override suspend fun postProjectUpdate(
+        workspace: String,
+        projectId: String,
+        authorId: String,
+        health: Health,
+        body: String,
+        at: Long,
+        key: String
+    ) {
+        answer("update $projectId $authorId $health $body $at")
     }
 
     override suspend fun agentChats(workspace: String): AgentChats {

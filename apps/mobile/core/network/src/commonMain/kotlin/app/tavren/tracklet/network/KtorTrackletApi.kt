@@ -678,8 +678,8 @@ class KtorTrackletApi(
     override suspend fun setProjectDates(
         workspace: String,
         projectId: String,
-        startOn: Long,
-        targetOn: Long,
+        startOn: Long?,
+        targetOn: Long?,
         key: String
     ) {
         records(
@@ -689,6 +689,36 @@ class KtorTrackletApi(
                 put("start_date", startOn)
                 put("target_date", targetOn)
             }
+        )
+    }
+
+    override suspend fun setProjectStatus(workspace: String, projectId: String, status: ProjectStatus, key: String) {
+        records(workspace, key, rowWrite("update", "project", projectId) { put("state", status.stored()) })
+    }
+
+    override suspend fun setProjectLead(workspace: String, projectId: String, leadId: String?, key: String) {
+        records(workspace, key, rowWrite("update", "project", projectId) { put("lead_id", leadId) })
+    }
+
+    override suspend fun postProjectUpdate(
+        workspace: String,
+        projectId: String,
+        authorId: String,
+        health: Health,
+        body: String,
+        at: Long,
+        key: String
+    ) {
+        records(
+            workspace,
+            key,
+            rowWrite("insert", "project_update", fields = {
+                put("project_id", projectId)
+                put("author_id", authorId)
+                put("health", health.number())
+                put("body", body)
+                put("created_at", at)
+            })
         )
     }
 

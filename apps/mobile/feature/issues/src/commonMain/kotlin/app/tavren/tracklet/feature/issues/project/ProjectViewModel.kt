@@ -4,15 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.tavren.tracklet.data.Announcement
 import app.tavren.tracklet.data.Announcements
+import app.tavren.tracklet.data.ProjectsRepository
 import app.tavren.tracklet.feature.issues.list.ListSources
 import app.tavren.tracklet.model.Companions
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.model.Health
 import app.tavren.tracklet.model.ProjectInfo
+import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.presentation.now
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -44,7 +48,13 @@ data class ProjectState(
     val choosing: Boolean = false,
     val id: String = "",
     /** A Phosphor name from [Companions.icons]. */
-    val icon: String = ""
+    val icon: String = "",
+    /** The update form is open. */
+    val writing: Boolean = false,
+    /** A change is on its way to the server: no other is taken until it answers. */
+    val saving: Boolean = false,
+    /** Why the update in the form was not posted. */
+    val postFailure: Failure? = null
 )
 
 /** What the person is doing with the page. */
@@ -52,7 +62,10 @@ private data class Doing(
     val tab: ProjectTab = ProjectTab.Overview,
     val refreshing: Boolean = false,
     val failure: Failure? = null,
-    val choosing: Boolean = false
+    val choosing: Boolean = false,
+    val writing: Boolean = false,
+    val saving: Boolean = false,
+    val postFailure: Failure? = null
 )
 
 /** What the person keeps of the project. */
@@ -61,7 +74,8 @@ private data class Kept(val favorite: Boolean, val pinned: Boolean)
 class ProjectViewModel(
     private val id: String,
     private val from: ListSources,
-    private val announcements: Announcements
+    private val announcements: Announcements,
+    private val projects: ProjectsRepository
 ) : ViewModel() {
     private val doing = MutableStateFlow(Doing())
 
@@ -93,7 +107,10 @@ class ProjectViewModel(
             missing = projects != null && project == null,
             refreshing = doing.refreshing,
             failure = doing.failure,
-            choosing = doing.choosing
+            choosing = doing.choosing,
+            writing = doing.writing,
+            saving = doing.saving,
+            postFailure = doing.postFailure
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProjectState())
 
@@ -124,6 +141,57 @@ class ProjectViewModel(
 
     /** The project's colour, as `#rrggbb`. */
     fun color(color: String) = change { from.directory.setProjectColor(id, color) }
+
+    /** Open or close the update form. */
+    fun writing(open: Boolean) = doing.update { it.copy(writing = open, postFailure = null) }
+
+    /** Write how the project goes. The form stays open, with its words, until the server took them. */
+    fun postUpdate(health: Health, body: String) {
+        val words = body.trim()
+        if (words.isEmpty() || doing.value.saving) return
+        doing.update { it.copy(saving = true, postFailure = null) }
+        viewModelScope.launch {
+            try {
+                projects.postUpdate(id, health, words, now())
+                doing.update { it.copy(saving = false, writing = false) }
+                announce("Update posted")
+            } catch (failed: TrackletException) {
+                doing.update { it.copy(saving = false, postFailure = failed.failure) }
+            }
+        }
+    }
+
+    fun setStatus(status: ProjectStatus) = edit("The status was not changed") { projects.setStatus(id, status) }
+
+    fun setLead(personId: String?) = edit("The lead was not changed") { projects.setLead(id, personId) }
+
+    /** The day work starts, counted since 1970-01-01; null for none. */
+    fun setStart(day: Long?) = dates(day, state.value.project?.targetOn)
+
+    /** The day it should be done; null for none. */
+    fun setTarget(day: Long?) = dates(state.value.project?.startOn, day)
+
+    private fun dates(startOn: Long?, targetOn: Long?) {
+        if (state.value.project == null) return
+        if (startOn != null && targetOn != null && targetOn < startOn) {
+            announce("The target date is before the start date")
+            return
+        }
+        edit("The dates were not changed") { projects.setDates(id, startOn, targetOn) }
+    }
+
+    private fun edit(failed: String, write: suspend () -> Unit) {
+        if (doing.value.saving) return
+        doing.update { it.copy(saving = true) }
+        viewModelScope.launch {
+            try {
+                write()
+            } catch (_: TrackletException) {
+                announce(failed)
+            }
+            doing.update { it.copy(saving = false) }
+        }
+    }
 
     private fun change(write: suspend () -> Unit) {
         viewModelScope.launch {
