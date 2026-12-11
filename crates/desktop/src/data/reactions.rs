@@ -3,6 +3,7 @@
 //! Owns: `ReactionGroup`, `group_reactions`, `reaction_sentence`, `recent_emoji`,
 //! `ReactionNews`, `reaction_news`.
 //! Not allowed: gpui, mutations.
+use crate::i18n;
 use model::*;
 use std::collections::HashMap;
 use sync_client::Pool;
@@ -56,21 +57,22 @@ pub fn group_reactions<'a>(
 /// everyone but the viewer.
 pub fn reaction_sentence(mine: bool, others: &[String], what: &str) -> String {
     const SHOWN: usize = 8;
-    let mut who: Vec<String> = mine.then(|| "You".to_string()).into_iter().collect();
+    let mut who: Vec<String> = mine
+        .then(|| i18n::t(i18n::MAC_DATA_YOU).to_string())
+        .into_iter()
+        .collect();
     who.extend(others.iter().take(SHOWN).cloned());
     let hidden = others.len().saturating_sub(SHOWN);
     if hidden > 0 {
-        who.push(format!(
-            "{hidden} {}",
-            if hidden == 1 { "other" } else { "others" }
-        ));
+        who.push(others_count(hidden));
     }
     let list = match who.split_last() {
-        None => "Someone".to_string(),
+        None => i18n::t(i18n::MAC_DATA_SOMEONE).to_string(),
         Some((one, [])) => one.clone(),
-        Some((last, head)) => format!("{} and {last}", head.join(", ")),
+        Some((last, head)) => and_last(head, last),
     };
-    format!("{list} reacted with {what}")
+    let said = i18n::t(i18n::MAC_DATA_REACTED);
+    i18n::fill(&i18n::fill(said, "what", what), "who", list)
 }
 
 /// The viewer's emoji, most recent first: the ones picked in this session (`picked`, which
@@ -164,15 +166,12 @@ impl ReactionNews {
             .collect();
         let hidden = self.users.len().saturating_sub(NEWS_NAMES);
         if hidden > 0 {
-            who.push(format!(
-                "{hidden} {}",
-                if hidden == 1 { "other" } else { "others" }
-            ));
+            who.push(others_count(hidden));
         }
         let who = match who.split_last() {
-            None => "Someone".to_string(),
+            None => i18n::t(i18n::MAC_DATA_SOMEONE).to_string(),
             Some((one, [])) => one.clone(),
-            Some((last, head)) => format!("{} and {last}", head.join(", ")),
+            Some((last, head)) => and_last(head, last),
         };
         let emoji: String = self
             .emoji
@@ -183,6 +182,20 @@ impl ReactionNews {
         let target = if self.on_comment { "comment" } else { "issue" };
         format!("{who} reacted {emoji}to your {target}")
     }
+}
+
+/// "1 other", "3 others".
+fn others_count(hidden: usize) -> String {
+    match hidden {
+        1 => i18n::t(i18n::MAC_DATA_OTHER_ONE).to_string(),
+        n => i18n::fill(i18n::t(i18n::MAC_DATA_OTHER_MANY), "count", n),
+    }
+}
+
+/// "Bob, Cy and Dee".
+fn and_last(head: &[String], last: &str) -> String {
+    let said = i18n::t(i18n::MAC_DATA_AND_LAST);
+    i18n::fill(&i18n::fill(said, "rest", head.join(", ")), "last", last)
 }
 
 #[cfg(test)]

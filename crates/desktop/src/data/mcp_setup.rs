@@ -3,6 +3,7 @@
 //!
 //! Owns: `McpClient`, `endpoint`, `Snippet`, `snippet`, `install_link`, `KEY_PLACEHOLDER`.
 //! Not allowed: UI, network, or keeping a key.
+use crate::i18n;
 use base64::Engine as _;
 use serde_json::{Value, json};
 
@@ -74,38 +75,38 @@ fn headers(key: &str) -> Value {
 pub fn snippet(client: McpClient, url: &str, key: &str) -> Snippet {
     let (intro, text, note) = match client {
         McpClient::ClaudeCode => (
-            "Run this in a terminal:",
+            i18n::t(i18n::MAC_DATA_RUN_THIS_IN_ATERMINAL),
             format!(
                 "claude mcp add --transport http --scope user {NAME} {url} \\\n  \
                  --header \"Authorization: Bearer {key}\""
             ),
-            Some("Added before? Run claude mcp remove --scope user tracklet first."),
+            Some(i18n::t(i18n::MAC_DATA_ADDED_BEFORE_RUN_CLAUDE_MCP_REMOVE)),
         ),
         McpClient::Codex => (
-            "Add this to ~/.codex/config.toml:",
+            i18n::t(i18n::MAC_DATA_ADD_THIS_TO_CODEX_CONFIG_TOML),
             format!(
                 "[mcp_servers.{NAME}]\nurl = \"{url}\"\n\
                  http_headers = {{ \"Authorization\" = \"Bearer {key}\" }}"
             ),
-            Some("If the file already has a [mcp_servers.tracklet] section, replace it."),
+            Some(i18n::t(i18n::MAC_DATA_IF_THE_FILE_ALREADY_HAS_A)),
         ),
         McpClient::Cursor => (
-            "Use the button, or put this in ~/.cursor/mcp.json:",
+            i18n::t(i18n::MAC_DATA_USE_THE_BUTTON_OR_PUT_THIS),
             format!(
                 "{{\n  \"mcpServers\": {{\n    \"{NAME}\": {{\n      \"url\": {},\n      \
                  \"headers\": {{ \"Authorization\": {} }}\n    }}\n  }}\n}}",
                 json!(url),
                 json!(format!("Bearer {key}"))
             ),
-            Some("Keep the other servers in that file: add only the tracklet entry."),
+            Some(i18n::t(i18n::MAC_DATA_KEEP_THE_OTHER_SERVERS_IN_THAT)),
         ),
         McpClient::VsCode => (
-            "Use the button, or run this in a terminal:",
+            i18n::t(i18n::MAC_DATA_USE_THE_BUTTON_OR_RUN_THIS),
             format!("code --add-mcp '{}'", vscode_server(url, key)),
             None,
         ),
         McpClient::Other => (
-            "Any tool that speaks MCP over HTTP takes an address and one header:",
+            i18n::t(i18n::MAC_DATA_ANY_TOOL_THAT_SPEAKS_MCP_OVER),
             format!("Address: {url}\nHeader:  Authorization: Bearer {key}"),
             None,
         ),

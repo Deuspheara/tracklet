@@ -4,7 +4,7 @@
 //! stop_recurrence}`. Entry points: the `Recurrence` picker, the composer, team settings.
 //! Not allowed: rendering.
 use crate::app::{Opt, Tracklet};
-use crate::data::{CADENCES, cadence_of, cadence_value, fmt_day, today};
+use crate::data::{CADENCES, cadence_of, cadence_text, cadence_value, fmt_day, today};
 use gpui::{Context, Window};
 use model::Entity as _;
 use model::*;
@@ -84,7 +84,7 @@ impl Tracklet {
             .into_iter()
             .chain(CADENCES.map(Some))
             .map(|c| Opt {
-                label: c.map_or("Does not repeat".into(), |c| cadence_label(c.0, c.1)),
+                label: c.map_or("Does not repeat".into(), |c| cadence_text(c.0, c.1)),
                 value: c.map_or(Value::Null, cadence_value),
                 kind: -1,
                 color: None,
@@ -111,7 +111,7 @@ impl Tracklet {
     pub(crate) fn add_recurrence(&mut self, rule: RecurringIssue, cx: &mut Context<Self>) {
         let message = format!(
             "{} after {}",
-            cadence_label(rule.unit, rule.every),
+            cadence_text(rule.unit, rule.every),
             fmt_day(rule.last_due)
         );
         self.mutate(

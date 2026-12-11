@@ -2,6 +2,7 @@
 //! Owns: `DocRow`, `DocThread`, `DocVersionRow`, `documents_in`, `document_threads`,
 //! `document_versions`, `find_quote`.
 //! Not allowed: rendering or mutation.
+use crate::i18n;
 use model::*;
 use sync_client::Pool;
 use uuid::Uuid;
@@ -23,7 +24,7 @@ impl DocRow {
         DocRow {
             id: r.id,
             title: match r.str("title").trim() {
-                "" => "Untitled".into(),
+                "" => i18n::t(i18n::MAC_DATA_UNTITLED).into(),
                 t => t.to_string(),
             },
             team: r.id_field("team_id"),
