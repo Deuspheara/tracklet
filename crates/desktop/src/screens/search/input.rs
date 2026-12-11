@@ -2,6 +2,7 @@
 //! Owns: `open_search`, `search_submit`, `search_escape`, `search_set_tab`, `render_search_header`, `render_search_tab`, `render_search_filter_bar`.
 //! Depends on: `state`, `results`.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Open the search page and focus the input.
@@ -91,7 +92,7 @@ impl Tracklet {
                 d.child(
                     div()
                         .id("search-clear")
-                        .pressable("Clear search")
+                        .pressable(i18n::t(i18n::MAC_SEARCH_CLEAR_SEARCH))
                         .when(ui::probes_enabled(), |d| {
                             d.child(ui::probe("search-clear".to_string()))
                         })
@@ -102,7 +103,7 @@ impl Tracklet {
                         .rounded_full()
                         .cursor_pointer()
                         .hover_bg(t.colors.row_hover, t.radii.pill)
-                        .tooltip_with_shortcut("Clear", Some("Esc"))
+                        .tooltip_with_shortcut(i18n::t(i18n::MAC_SEARCH_CLEAR), Some("Esc"))
                         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                             this.search.input.update(cx, |i, cx| i.set_text("", cx));
                             this.search_run(cx);

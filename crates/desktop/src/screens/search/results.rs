@@ -7,6 +7,7 @@
 use super::*;
 use crate::app::RevealSource;
 use crate::data::{DocRow, documents_in};
+use crate::i18n;
 use gpui::SharedString;
 use std::collections::{HashMap, HashSet};
 use sync_client::Pool;
@@ -189,19 +190,24 @@ impl Tracklet {
         };
         match hit {
             Hit::Issue(id) => issue(id),
-            Hit::Comment(id, _) => issue(id).map(|name| format!("{name}, comment")),
+            Hit::Comment(id, _) => issue(id)
+                .map(|name| i18n::fill(i18n::t(i18n::MAC_SEARCH_COMMENT_OF), "name", &name)),
             Hit::Project(id) => self
                 .lookup
                 .projects
                 .iter()
                 .find(|p| p.id == id)
-                .map(|p| format!("Project {}", p.name)),
+                .map(|p| i18n::fill(i18n::t(i18n::MAC_SEARCH_PROJECT_NAMED), "name", &p.name)),
             Hit::Document(id) => self.sync.read(|c| {
                 let r = c.pool.get(ModelKind::Document, id)?;
-                Some(format!("Document {}", DocRow::read(r).title))
+                Some(i18n::fill(
+                    i18n::t(i18n::MAC_SEARCH_DOCUMENT_NAMED),
+                    "title",
+                    DocRow::read(r).title,
+                ))
             }),
         }
-        .unwrap_or_else(|| "Search result".into())
+        .unwrap_or_else(|| i18n::t(i18n::MAC_SEARCH_SEARCH_RESULT).into())
     }
 
     /// One result row.

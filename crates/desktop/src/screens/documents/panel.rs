@@ -3,6 +3,7 @@
 //! Depends on: `app/actions/document_comments.rs`.
 use super::*;
 use crate::app::DocPanel;
+use crate::i18n;
 
 const PANEL_W: f32 = 300.;
 
@@ -13,8 +14,8 @@ impl Tracklet {
         };
         let (tab, scroll) = (page.panel, page.panel_scroll.clone());
         let tabs = [
-            (DocPanel::Comments, "Comments"),
-            (DocPanel::History, "History"),
+            (DocPanel::Comments, i18n::t(i18n::MAC_DOCUMENTS_COMMENTS)),
+            (DocPanel::History, i18n::t(i18n::MAC_DOCUMENTS_HISTORY)),
         ]
         .into_iter()
         .enumerate()
@@ -140,7 +141,7 @@ impl Tracklet {
                 div()
                     .text_size(t.text.small)
                     .text_color(t.colors.text_tertiary)
-                    .child("Select text and choose “Comment on selection”, or comment on the whole document below.")
+                    .child(i18n::t(i18n::MAC_DOCUMENTS_SELECT_HINT))
                     .into_any_element(),
             );
         }
@@ -158,7 +159,11 @@ impl Tracklet {
                 card = card.child(
                     div()
                         .id(("doc-quote", i))
-                        .pressable(format!("Show the passage: {quote_text}"))
+                        .pressable(i18n::fill(
+                            i18n::t(i18n::MAC_DOCUMENTS_SHOW_PASSAGE),
+                            "text",
+                            &quote_text,
+                        ))
                         .cursor_pointer()
                         .rounded(t.radii.md)
                         .hover_bg(t.colors.row_hover, t.radii.md)
@@ -168,10 +173,19 @@ impl Tracklet {
                         })),
                 );
             }
-            let reply = link(("doc-reply", i), "Reply".into(), cx).on_click(cx.listener(
-                move |this, _: &ClickEvent, window, cx| this.reply_to_thread(root, window, cx),
-            ));
-            let word = if done { "Reopen" } else { "Resolve" };
+            let reply = link(
+                ("doc-reply", i),
+                i18n::t(i18n::MAC_DOCUMENTS_REPLY).into(),
+                cx,
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.reply_to_thread(root, window, cx)
+            }));
+            let word = if done {
+                i18n::t(i18n::MAC_DOCUMENTS_REOPEN)
+            } else {
+                i18n::t(i18n::MAC_DOCUMENTS_RESOLVE)
+            };
             let resolve =
                 link(("doc-resolve", i), word.into(), cx).on_click(cx.listener(
                     move |this, _: &ClickEvent, _, cx| this.resolve_thread(root, !done, cx),
@@ -184,9 +198,9 @@ impl Tracklet {
         }
         if resolved > 0 {
             let label = if show_resolved {
-                "Hide resolved".to_string()
+                i18n::t(i18n::MAC_DOCUMENTS_HIDE_RESOLVED).to_string()
             } else {
-                format!("Show {resolved} resolved")
+                i18n::fill(i18n::t(i18n::MAC_DOCUMENTS_SHOW_RESOLVED), "n", resolved)
             };
             out.push(
                 link(("doc-resolved", 0), label, cx)
@@ -205,7 +219,7 @@ impl Tracklet {
                 div()
                     .text_size(t.text.small)
                     .text_color(t.colors.text_tertiary)
-                    .child("Replying (Esc to cancel)")
+                    .child(i18n::t(i18n::MAC_DOCUMENTS_REPLYING))
                     .into_any_element(),
             ),
             _ => None,
@@ -230,7 +244,7 @@ impl Tracklet {
         let versions = self.sync.read(|c| document_versions(&c.pool, id));
         let looking = self.doc.as_ref().and_then(|d| d.preview);
         if versions.is_empty() {
-            let none = "Versions are kept by the server as the document is edited.";
+            let none = i18n::t(i18n::MAC_DOCUMENTS_VERSIONS_KEPT);
             return vec![
                 div()
                     .text_size(t.text.small)
@@ -248,7 +262,10 @@ impl Tracklet {
                 let vid = v.id;
                 div()
                     .id(("doc-version-row", i))
-                    .pressable_selected(format!("Version by {line}"), looking == Some(vid))
+                    .pressable_selected(
+                        i18n::fill(i18n::t(i18n::MAC_DOCUMENTS_VERSION_LINE), "line", &line),
+                        looking == Some(vid),
+                    )
                     .h(px(32.))
                     .flex_none()
                     .px(px(8.))

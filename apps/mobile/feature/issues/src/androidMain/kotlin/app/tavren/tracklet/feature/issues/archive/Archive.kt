@@ -35,6 +35,7 @@ import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.PutAway
 import app.tavren.tracklet.model.PutAwayIssue
 import app.tavren.tracklet.model.TeamArchive
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.ago
 import app.tavren.tracklet.presentation.message
 import app.tavren.tracklet.presentation.now
@@ -60,7 +61,7 @@ fun ArchiveScreen(model: ArchiveViewModel = koinViewModel()) {
 internal fun ArchiveContent(state: ArchiveState, actions: ArchiveActions, now: Long?) {
     Screen {
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader("Archive", TrackletIcons.Archive) {
+            ScreenHeader(SharedWords.navArchive, TrackletIcons.Archive) {
                 if (state.teams.size > 1) {
                     CapsuleChoice(state.teams.map { it.id to it.name }, state.team.orEmpty(), actions.choose)
                 }
@@ -69,10 +70,10 @@ internal fun ArchiveContent(state: ArchiveState, actions: ArchiveActions, now: L
             val failure = state.failure
             val archive = state.archive
             when {
-                state.loading -> Notice("Loading…", loading = true)
-                failure != null -> Notice(failure.message()) { WordButton("Try again", actions.refresh) }
-                state.team == null -> Notice("You are in no team")
-                archive == null || archive.isEmpty -> Notice("Nothing was put away")
+                state.loading -> Notice(SharedWords.pageLoading, loading = true)
+                failure != null -> Notice(failure.message()) { WordButton(SharedWords.listRetry, actions.refresh) }
+                state.team == null -> Notice(SharedWords.triageNoTeam)
+                archive == null || archive.isEmpty -> Notice(SharedWords.archiveEmpty)
                 else -> Refreshable(state.loading, actions.refresh) { Archived(archive, actions, now) }
             }
         }
@@ -82,10 +83,16 @@ internal fun ArchiveContent(state: ArchiveState, actions: ArchiveActions, now: L
 @Composable
 private fun Archived(archive: TeamArchive, actions: ArchiveActions, now: Long?) {
     LazyColumn(Modifier.fillMaxSize()) {
-        section("Archived issues", archive.issues, actions.unarchive, now)
-        section("Deleted issues", archive.deleted, actions.restore, now, "Kept ${archive.keptDays} days")
-        away("Archived projects", archive.projects, now)
-        away("Archived cycles", archive.cycles, now)
+        section(SharedWords.archiveIssues, archive.issues, actions.unarchive, now)
+        section(
+            SharedWords.archiveDeleted,
+            archive.deleted,
+            actions.restore,
+            now,
+            SharedWords.archiveKept(archive.keptDays)
+        )
+        away(SharedWords.archiveProjects, archive.projects, now)
+        away(SharedWords.archiveCycles, archive.cycles, now)
     }
 }
 
@@ -102,9 +109,9 @@ private fun LazyListScope.section(
         val issue = issues[i]
         Line(issue.identifier, issue.title, ago(issue.at, now ?: now())) {
             if (LocalLook.current == Look.Desktop) {
-                DesktopButton({ bringBack(issue.id) }, label = "Restore")
+                DesktopButton({ bringBack(issue.id) }, label = SharedWords.pageRestore)
             } else {
-                WordButton("Restore", { bringBack(issue.id) })
+                WordButton(SharedWords.pageRestore, { bringBack(issue.id) })
             }
         }
     }

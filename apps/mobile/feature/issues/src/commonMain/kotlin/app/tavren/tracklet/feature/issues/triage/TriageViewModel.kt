@@ -10,6 +10,7 @@ import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.model.TriageQueue
 import app.tavren.tracklet.model.TriageVerdict
+import app.tavren.tracklet.presentation.SharedWords
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -78,15 +79,15 @@ class TriageViewModel(
     /** Decide about one issue of the queue; `done` is what the queue says of it afterwards. */
     fun decide(issueId: String, verdict: TriageVerdict) {
         val done = when (verdict) {
-            TriageVerdict.Accept -> "Accepted"
-            TriageVerdict.Decline -> "Declined"
-            is TriageVerdict.Snooze -> "Snoozed"
+            TriageVerdict.Accept -> SharedWords.triageAccepted
+            TriageVerdict.Decline -> SharedWords.triageDeclined
+            is TriageVerdict.Snooze -> SharedWords.triageSnoozed
         }
         // A queue that asks for a priority does not let an issue without one go, except to be put off.
         val queue = shown.value.queue
         val unset = queue?.waiting?.firstOrNull { it.id == issueId }?.priority == 0
         if (queue?.requirePriority == true && unset && verdict !is TriageVerdict.Snooze) {
-            announcements.say(Announcement("Set a priority before it leaves triage"))
+            announcements.say(Announcement(SharedWords.triageNeedsPriority))
             return
         }
         shown.update { it.copy(deciding = issueId) }
@@ -95,7 +96,7 @@ class TriageViewModel(
                 triage.decide(issueId, verdict)
                 announcements.say(Announcement(done))
             } catch (failed: TrackletException) {
-                val why = (failed.failure as? Failure.Refused)?.reason ?: "It was not decided"
+                val why = (failed.failure as? Failure.Refused)?.reason ?: SharedWords.triageNotDecided
                 announcements.say(Announcement(why))
             }
             shown.update { it.copy(deciding = null) }

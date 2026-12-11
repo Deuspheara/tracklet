@@ -12,6 +12,7 @@ mod state;
 mod tests;
 
 use super::*;
+use crate::i18n;
 use crate::screens::empty_states::{Art, empty_block};
 use gpui::{Entity, actions};
 pub(crate) use query_parser::parse_query;
@@ -41,9 +42,9 @@ impl Tracklet {
                 .text_size(px(14.))
                 .text_color(t.colors.text_secondary)
                 .child(if docs {
-                    format!("No documents found for \"{q}\"")
+                    i18n::fill(i18n::t(i18n::MAC_SEARCH_NO_DOCUMENTS), "q", &q)
                 } else {
-                    format!("No results found for \"{q}\"")
+                    i18n::fill(i18n::t(i18n::MAC_SEARCH_NO_RESULTS), "q", &q)
                 })
                 .into_any_element()
         } else {

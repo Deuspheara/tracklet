@@ -3010,6 +3010,517 @@ object SharedWords {
         "$id copié"
     )
 
+    val triageNoTeam: String get() = spoken(
+        "You are in no team",
+        "Vous ne faites partie d’aucune équipe"
+    )
+
+    val triageOff: String get() = spoken(
+        "Triage is off for this team",
+        "Le triage est désactivé pour cette équipe"
+    )
+
+    val triageOffDetail: String get() = spoken(
+        "A team's admin can turn it on in its settings.",
+        "Un administrateur de l’équipe peut l’activer dans ses réglages."
+    )
+
+    val triageEmpty: String get() = spoken(
+        "Nothing is waiting",
+        "Rien n’est en attente"
+    )
+
+    val triageHide: String get() = spoken(
+        "Hide those put off",
+        "Masquer les tickets reportés"
+    )
+
+    val triageShow: String get() = spoken(
+        "Show those put off",
+        "Afficher les tickets reportés"
+    )
+
+    val triageAccept: String get() = spoken(
+        "Accept",
+        "Accepter"
+    )
+
+    val triageDecline: String get() = spoken(
+        "Decline",
+        "Refuser"
+    )
+
+    val triageSnooze: String get() = spoken(
+        "Snooze",
+        "Reporter"
+    )
+
+    val triageSnoozeDay: String get() = spoken(
+        "Snooze a day",
+        "Reporter d’un jour"
+    )
+
+    val triagePutOff: String get() = spoken(
+        "Put off",
+        "Reporté"
+    )
+
+    fun triagePutOffWith(priority: Any): String = spoken(
+        "Put off · $priority",
+        "Reporté · $priority"
+    )
+
+    val triageTomorrow: String get() = spoken(
+        "Tomorrow",
+        "Demain"
+    )
+
+    val triageThreeDays: String get() = spoken(
+        "3 days",
+        "3 jours"
+    )
+
+    val triageWeek: String get() = spoken(
+        "A week",
+        "Une semaine"
+    )
+
+    val triageMonth: String get() = spoken(
+        "A month",
+        "Un mois"
+    )
+
+    fun triageDecide(id: Any): String = spoken(
+        "Decide about $id",
+        "Décider du sort de $id"
+    )
+
+    val triageAccepted: String get() = spoken(
+        "Accepted",
+        "Accepté"
+    )
+
+    val triageDeclined: String get() = spoken(
+        "Declined",
+        "Refusé"
+    )
+
+    val triageSnoozed: String get() = spoken(
+        "Snoozed",
+        "Reporté"
+    )
+
+    val triageNeedsPriority: String get() = spoken(
+        "Set a priority before it leaves triage",
+        "Définissez une priorité avant de le sortir du triage"
+    )
+
+    val triageNotDecided: String get() = spoken(
+        "It was not decided",
+        "La décision n’a pas été enregistrée"
+    )
+
+    val archiveEmpty: String get() = spoken(
+        "Nothing was put away",
+        "Rien n’a été archivé"
+    )
+
+    val archiveIssues: String get() = spoken(
+        "Archived issues",
+        "Tickets archivés"
+    )
+
+    val archiveDeleted: String get() = spoken(
+        "Deleted issues",
+        "Tickets supprimés"
+    )
+
+    val archiveProjects: String get() = spoken(
+        "Archived projects",
+        "Projets archivés"
+    )
+
+    val archiveCycles: String get() = spoken(
+        "Archived cycles",
+        "Cycles archivés"
+    )
+
+    val archiveRestored: String get() = spoken(
+        "Issue restored",
+        "Ticket restauré"
+    )
+
+    val archiveNotRestored: String get() = spoken(
+        "It was not restored",
+        "La restauration a échoué"
+    )
+
+    fun archiveRestoreOne(id: Any): String = spoken(
+        "Restore $id",
+        "Restaurer $id"
+    )
+
+    val browseNewProject: String get() = spoken(
+        "New project",
+        "Nouveau projet"
+    )
+
+    val browseNewView: String get() = spoken(
+        "New view",
+        "Nouvelle vue"
+    )
+
+    val browseNew: String get() = spoken(
+        "New",
+        "Nouveau"
+    )
+
+    val browseDisplay: String get() = spoken(
+        "Display",
+        "Affichage"
+    )
+
+    val browseNoMatch: String get() = spoken(
+        "No project matches",
+        "Aucun projet ne correspond"
+    )
+
+    val browseNothing: String get() = spoken(
+        "Nothing here",
+        "Rien ici"
+    )
+
+    val browseName: String get() = spoken(
+        "Name",
+        "Nom"
+    )
+
+    val browseHealth: String get() = spoken(
+        "Health",
+        "Santé"
+    )
+
+    val browseLead: String get() = spoken(
+        "Lead",
+        "Responsable"
+    )
+
+    val browseTarget: String get() = spoken(
+        "Target",
+        "Échéance"
+    )
+
+    val browseProgress: String get() = spoken(
+        "Progress",
+        "Progression"
+    )
+
+    val browseAll: String get() = spoken(
+        "All",
+        "Tous"
+    )
+
+    val browseActive: String get() = spoken(
+        "Active",
+        "Actifs"
+    )
+
+    val browseDone: String get() = spoken(
+        "Done",
+        "Terminés"
+    )
+
+    val browsePersonal: String get() = spoken(
+        "Personal",
+        "Personnelles"
+    )
+
+    val browseShared: String get() = spoken(
+        "Shared",
+        "Partagées"
+    )
+
+    val browseFavoritesHere: String get() = spoken(
+        "Your favorites will appear here.",
+        "Vos favoris apparaîtront ici."
+    )
+
+    val browseNoFavorites: String get() = spoken(
+        "No favorites",
+        "Aucun favori"
+    )
+
+    val browseNoProjects: String get() = spoken(
+        "No projects",
+        "Aucun projet"
+    )
+
+    val browseNoViews: String get() = spoken(
+        "No views",
+        "Aucune vue"
+    )
+
+    val browseNoTeams: String get() = spoken(
+        "No teams",
+        "Aucune équipe"
+    )
+
+    val browseNoUpdate: String get() = spoken(
+        "No update",
+        "Aucun point d’étape"
+    )
+
+    val browseCreateProject: String get() = spoken(
+        "Create project",
+        "Créer le projet"
+    )
+
+    val browseSummary: String get() = spoken(
+        "Summary",
+        "Résumé"
+    )
+
+    val browseStart: String get() = spoken(
+        "Start",
+        "Début"
+    )
+
+    val browseCreateView: String get() = spoken(
+        "Create view",
+        "Créer la vue"
+    )
+
+    val browseVisibleTo: String get() = spoken(
+        "Visible to",
+        "Visible par"
+    )
+
+    val browseOnlyMine: String get() = spoken(
+        "Personal",
+        "Personnelle"
+    )
+
+    val browseProjectCreated: String get() = spoken(
+        "Project created",
+        "Projet créé"
+    )
+
+    val browseProjectNotCreated: String get() = spoken(
+        "The project was not created",
+        "Le projet n’a pas été créé"
+    )
+
+    val browseViewCreated: String get() = spoken(
+        "View created",
+        "Vue créée"
+    )
+
+    val browseViewNotCreated: String get() = spoken(
+        "The view was not created",
+        "La vue n’a pas été créée"
+    )
+
+    val browseDisplayOptions: String get() = spoken(
+        "Display options",
+        "Options d’affichage"
+    )
+
+    val browseLabel: String get() = spoken(
+        "Label",
+        "Étiquette"
+    )
+
+    val browseALabel: String get() = spoken(
+        "A label",
+        "Une étiquette"
+    )
+
+    val browseNoLabel: String get() = spoken(
+        "No label",
+        "Sans étiquette"
+    )
+
+    val browseDependency: String get() = spoken(
+        "Dependency",
+        "Dépendance"
+    )
+
+    val browseNoGrouping: String get() = spoken(
+        "No grouping",
+        "Aucun regroupement"
+    )
+
+    val browseTargetDate: String get() = spoken(
+        "Target date",
+        "Date cible"
+    )
+
+    val browseBlocked: String get() = spoken(
+        "Blocked",
+        "Bloqué"
+    )
+
+    val browseBlocking: String get() = spoken(
+        "Blocking",
+        "Bloquant"
+    )
+
+    val browseBrokenDependency: String get() = spoken(
+        "Dependency broken",
+        "Dépendance rompue"
+    )
+
+    val composeCreate: String get() = spoken(
+        "Create issue",
+        "Créer le ticket"
+    )
+
+    val composeDescription: String get() = spoken(
+        "Description…",
+        "Description…"
+    )
+
+    fun composeRemoveFile(name: Any): String = spoken(
+        "Remove $name",
+        "Retirer $name"
+    )
+
+    val composeDiscardDraft: String get() = spoken(
+        "Discard draft",
+        "Abandonner le brouillon"
+    )
+
+    val composeAttachShort: String get() = spoken(
+        "Attach",
+        "Joindre"
+    )
+
+    fun composeRemoveSubIssue(number: Any): String = spoken(
+        "Remove sub-issue $number",
+        "Retirer le sous-ticket $number"
+    )
+
+    val composeSubIssueTitle: String get() = spoken(
+        "Sub-issue title",
+        "Titre du sous-ticket"
+    )
+
+    val composeAddSubIssue: String get() = spoken(
+        "Add sub-issue",
+        "Ajouter un sous-ticket"
+    )
+
+    val composeNoTeam: String get() = spoken(
+        "No team",
+        "Aucune équipe"
+    )
+
+    val composeFiled: String get() = spoken(
+        "Issue filed",
+        "Ticket créé"
+    )
+
+    val composeView: String get() = spoken(
+        "View",
+        "Voir"
+    )
+
+    val draftsEmpty: String get() = spoken(
+        "No drafts",
+        "Aucun brouillon"
+    )
+
+    val draftsEmptyDetail: String get() = spoken(
+        "An issue you start and leave unfiled is kept here until you finish it.",
+        "Un ticket commencé et non créé est gardé ici jusqu’à ce que vous le terminiez."
+    )
+
+    val draftsResume: String get() = spoken(
+        "Resume",
+        "Reprendre"
+    )
+
+    val draftsUntitled: String get() = spoken(
+        "Untitled draft",
+        "Brouillon sans titre"
+    )
+
+    val attachTitle: String get() = spoken(
+        "Attach",
+        "Joindre"
+    )
+
+    val attachTakePhoto: String get() = spoken(
+        "Take photo",
+        "Prendre une photo"
+    )
+
+    val attachChoosePhoto: String get() = spoken(
+        "Choose photo",
+        "Choisir une photo"
+    )
+
+    val attachChooseFile: String get() = spoken(
+        "Choose file",
+        "Choisir un fichier"
+    )
+
+    val attachBadKind: String get() = spoken(
+        "This kind of file cannot be attached.",
+        "Ce type de fichier ne peut pas être joint."
+    )
+
+    val attachEmpty: String get() = spoken(
+        "Empty files cannot be attached.",
+        "Les fichiers vides ne peuvent pas être joints."
+    )
+
+    val attachTooBig: String get() = spoken(
+        "Attachments are limited to 25 MB.",
+        "Les pièces jointes sont limitées à 25 Mo."
+    )
+
+    fun triageSnoozedCount(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count put off",
+            "$count reporté"
+        ),
+        other = listOf(
+            "$count put off",
+            "$count reportés"
+        )
+    )
+
+    fun triageShowCount(count: Int): String = counted(
+        count,
+        one = listOf(
+            "Show $count put off",
+            "Afficher le ticket reporté"
+        ),
+        other = listOf(
+            "Show $count put off",
+            "Afficher les $count reportés"
+        )
+    )
+
+    fun archiveKept(count: Int): String = counted(
+        count,
+        one = listOf(
+            "Kept $count day",
+            "Conservé $count jour"
+        ),
+        other = listOf(
+            "Kept $count days",
+            "Conservés $count jours"
+        )
+    )
+
+    val browseLeadShort: String get() = spoken(
+        "Lead",
+        "Resp."
+    )
+
     val navNoCycle: String get() = spoken(
         "No cycle chosen",
         "Aucun cycle choisi"
