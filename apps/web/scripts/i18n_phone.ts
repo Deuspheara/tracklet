@@ -48,7 +48,8 @@ export function phoneOutputs(
   mobile: string,
   languages: string[],
   tables: Map<string, Message>[],
-  keys: { screens: Set<string>; shared: Set<string> },
+  /** The keys of each `phone-<area>.json`, and of `phone-shared.json`. */
+  keys: { screens: Map<string, Set<string>>; shared: Set<string> },
 ): [string, string][] {
   const only = (table: Map<string, Message>, wanted: Iterable<string>): Texts =>
     new Map(
@@ -57,29 +58,35 @@ export function phoneOutputs(
         return typeof text === "string" ? [[key, text] as const] : [];
       }),
     );
-  const screens = [...ALSO, ...keys.screens];
+  // Each area's words go to the Android feature of that name; iOS has one file for the app.
+  const areas = [...keys.screens].map(
+    ([area, own]) => [area, area === "auth" ? [...ALSO, ...own] : [...own]] as const,
+  );
+  const screens = areas.flatMap(([, wanted]) => wanted);
   const english = only(tables[0]!, screens);
   const outputs: [string, string][] = languages.flatMap((language, at) => {
-    const texts = only(tables[at]!, screens);
-    const resources = [...texts].map(
-      ([key, text]) =>
-        `    <string name="${key.replace(/\./g, "_")}">${android(formatted(text, english.get(key) ?? text, "s"))}</string>`,
-    );
-    const lines = [...texts].map(
-      ([key, text]) =>
-        `${quoted(key)} = ${quoted(formatted(text, english.get(key) ?? text, "@"))};`,
-    );
     const values = language === "en" ? "values" : `values-${language}`;
-    return [
-      [
-        `${mobile}feature/auth/src/androidMain/res/${values}/strings_i18n.xml`,
+    const androidFiles = areas.map(([area, wanted]): [string, string] => {
+      const resources = [...only(tables[at]!, wanted)].map(
+        ([key, text]) =>
+          `    <string name="${key.replace(/\./g, "_")}">${android(formatted(text, english.get(key) ?? text, "s"))}</string>`,
+      );
+      return [
+        `${mobile}feature/${area}/src/androidMain/res/${values}/strings_i18n.xml`,
         `<?xml version="1.0" encoding="utf-8"?>
 <!-- Written by apps/web/scripts/i18n.ts from i18n/. Do not edit. -->
 <resources>
 ${resources.join("\n")}
 </resources>
 `,
-      ],
+      ];
+    });
+    const lines = [...only(tables[at]!, screens)].map(
+      ([key, text]) =>
+        `${quoted(key)} = ${quoted(formatted(text, english.get(key) ?? text, "@"))};`,
+    );
+    return [
+      ...androidFiles,
       [
         `${mobile}iosApp/Tracklet/${language}.lproj/Localizable.strings`,
         `/* Written by apps/web/scripts/i18n.ts from i18n/. Do not edit. */

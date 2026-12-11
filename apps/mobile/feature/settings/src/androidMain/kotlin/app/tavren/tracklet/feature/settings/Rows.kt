@@ -28,6 +28,7 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.model.BlockedPerson
 import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.presentation.ago
@@ -169,6 +170,18 @@ internal fun DeviceRow(device: Device, now: Long, onSignOut: () -> Unit) {
         }
         // Signing this phone out is "Log out".
         if (!device.current) WordButton("Sign out", onSignOut)
+    }
+}
+
+@Composable
+internal fun BlockedRow(person: BlockedPerson, unblock: String, onUnblock: () -> Unit) {
+    Row(
+        line(null),
+        horizontalArrangement = Arrangement.spacedBy(Space.md),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(person.name, style = Tracklet.type.body, color = Tracklet.colors.text, modifier = Modifier.weight(1f))
+        WordButton(unblock, onUnblock)
     }
 }
 
