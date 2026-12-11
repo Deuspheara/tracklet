@@ -226,7 +226,7 @@ impl Tracklet {
             let (lead, label): (AnyElement, Option<SharedString>) = match repeat {
                 Some((unit, every)) => (
                     icon("repeat", 14., t.colors.text_secondary).into_any_element(),
-                    Some(model::cadence_label(unit, every).into()),
+                    Some(crate::data::cadence_text(unit, every).into()),
                 ),
                 None => (
                     icon("repeat", 14., t.colors.text_tertiary).into_any_element(),

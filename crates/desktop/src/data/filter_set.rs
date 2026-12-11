@@ -4,6 +4,7 @@
 //! `Filter::to_json`, `Filter::from_json`, `Filter::flat`.
 use super::filter::{Clause, FilterField, Op, Val};
 use super::lookup::Lookup;
+use crate::i18n;
 use model::*;
 use std::collections::BTreeSet;
 use uuid::Uuid;
@@ -231,9 +232,11 @@ impl Filter {
             .map(|c| c.describe(lookup))
             .collect();
         for g in self.groups.iter().filter(|g| !g.is_empty()) {
-            let joined = g
-                .describe(lookup)
-                .join(if g.any { " or " } else { " and " });
+            let joined = g.describe(lookup).join(i18n::t(if g.any {
+                i18n::MAC_DATA_OR
+            } else {
+                i18n::MAC_DATA_AND
+            }));
             out.push(format!("({joined})"));
         }
         out

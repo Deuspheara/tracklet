@@ -1,6 +1,7 @@
 //! Issue templates read from the pool, in the order menus and settings list them.
 //! Owns: `templates`, `template_summary`.
 //! Not allowed: gpui, mutations.
+use crate::i18n;
 use model::*;
 use sync_client::Pool;
 use uuid::Uuid;
@@ -37,8 +38,12 @@ pub fn template_summary(t: &IssueTemplate) -> String {
     }
     match subs {
         0 => {}
-        1 => parts.push("1 sub-issue".into()),
-        n => parts.push(format!("{n} sub-issues")),
+        1 => parts.push(i18n::t(i18n::MAC_DATA_SUB_ISSUE_ONE).into()),
+        n => parts.push(i18n::fill(
+            i18n::t(i18n::MAC_DATA_SUB_ISSUE_MANY),
+            "count",
+            n,
+        )),
     }
     parts.join(" · ")
 }

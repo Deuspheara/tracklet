@@ -8,7 +8,7 @@ use super::*;
 use crate::data::CADENCES;
 use crate::i18n;
 use crate::screens::projects::{iso_day, parse_day};
-use model::{RecurringIssue, cadence_label, next_occurrence};
+use model::{RecurringIssue, next_occurrence};
 
 /// The due date of the next issue a rule will file.
 fn next_due(r: &RecurringIssue) -> i64 {
@@ -30,7 +30,7 @@ impl Tracklet {
                     &i18n::fill(
                         i18n::t(i18n::MAC_SETTINGS_RECURRING_ABOUT),
                         "cadence",
-                        cadence_label(r.unit, r.every),
+                        cadence_text(r.unit, r.every),
                     ),
                     "due",
                     fmt_day(next_due(r)),
@@ -133,7 +133,7 @@ impl Tracklet {
         };
         let mut choices = div().flex().flex_wrap().gap(px(6.));
         for (i, c) in CADENCES.into_iter().enumerate() {
-            let label = cadence_label(c.0, c.1);
+            let label = cadence_text(c.0, c.1);
             let kind = if cadence == c {
                 BtnKind::Primary
             } else {
