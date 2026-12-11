@@ -34,7 +34,8 @@ class ModerationTest {
 
         assertEquals(
             listOf(
-                """POST /api/web/workspaces/w/reports {"issue_id":"i","comment_id":"c","reason":"illegal","note":"look"}""",
+                """POST /api/web/workspaces/w/reports {"issue_id":"i","comment_id":"c",""" +
+                    """"reason":"illegal","note":"look"}""",
                 """POST /api/web/workspaces/w/reports {"issue_id":"i","reason":"other"}"""
             ),
             asked

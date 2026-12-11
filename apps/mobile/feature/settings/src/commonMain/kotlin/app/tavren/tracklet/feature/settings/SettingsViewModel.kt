@@ -138,7 +138,7 @@ private data class Looking(
 )
 
 // The settings' every action: they share its state, so they are one class.
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LongParameterList")
 class SettingsViewModel(
     private val session: SessionRepository,
     private val settings: SettingsRepository,
