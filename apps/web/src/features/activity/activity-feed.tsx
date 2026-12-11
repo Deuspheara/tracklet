@@ -1,4 +1,5 @@
 /** What happened lately on the issues you made or have, newest first. */
+
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { errorMessage } from "@/api/errors";
@@ -8,6 +9,7 @@ import { EmptyState } from "@/components/tracklet/empty-state";
 import { describeChange } from "@/features/issue-detail/feed";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
+import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
 
 export function ActivityFeed() {
@@ -15,12 +17,12 @@ export function ActivityFeed() {
   const query = useQuery(getActivityOptions({ path: { ws } }));
   if (query.error) {
     return (
-      <EmptyState title="The activity could not be loaded">{errorMessage(query.error)}</EmptyState>
+      <EmptyState title={t("more.activity.loadFailed")}>{errorMessage(query.error)}</EmptyState>
     );
   }
-  if (query.data?.length === 0) return <EmptyState title="Nothing has happened yet" />;
+  if (query.data?.length === 0) return <EmptyState title={t("more.activity.empty")} />;
   return (
-    <ol aria-label="Activity" className="min-h-0 flex-1 overflow-y-auto">
+    <ol aria-label={t("issue.activity")} className="min-h-0 flex-1 overflow-y-auto">
       {query.data?.map((event) => {
         const name = event.change?.actor_name ?? userName(lookups, event.actor_id);
         return (
@@ -38,7 +40,9 @@ export function ActivityFeed() {
                 </span>
                 <span className="truncate text-fg-tertiary">
                   {name}{" "}
-                  {event.change ? describeChange(event.change) : `commented: ${event.comment}`}
+                  {event.change
+                    ? describeChange(event.change)
+                    : t("more.activity.commented", { comment: event.comment ?? "" })}
                 </span>
               </span>
               <span className="shrink-0 text-xs text-fg-tertiary">{ago(event.at)}</span>

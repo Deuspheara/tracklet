@@ -9,6 +9,7 @@ mod empty_scene;
 mod template;
 
 use super::*;
+use crate::i18n;
 use crate::screens::shared::due::{due_label, due_tone};
 use gpui::{Div, SharedString, actions};
 
@@ -42,10 +43,14 @@ impl Tracklet {
         let l = self.lookup.clone();
         let team_key = l.team(team).map_or("TEAM".into(), |t| t.key.clone());
         let crumb = match (template, c.parent) {
-            (true, _) if editing => "Edit template".into(),
-            (true, _) => "New template".into(),
-            (false, Some(p)) => format!("New sub-issue of {}", self.identifier_of(p)),
-            (false, None) => "New issue".into(),
+            (true, _) if editing => i18n::t(i18n::MAC_ISSUES_EDIT_TEMPLATE).into(),
+            (true, _) => i18n::t(i18n::MAC_ISSUES_NEW_TEMPLATE).into(),
+            (false, Some(p)) => i18n::fill(
+                i18n::t(i18n::MAC_ISSUES_NEW_SUB_ISSUE_OF),
+                "ident",
+                self.identifier_of(p),
+            ),
+            (false, None) => i18n::t(i18n::MAC_ISSUES_NEW_ISSUE).into(),
         };
         let st = state
             .or_else(|| l.default_state(team).filter(|_| !template))
@@ -55,9 +60,9 @@ impl Tracklet {
             div()
                 .id(id)
                 .pressable(if id == "create-close" {
-                    "Close"
+                    i18n::t(i18n::MAC_ISSUES_CLOSE)
                 } else {
-                    "Expand"
+                    i18n::t(i18n::MAC_ISSUES_EXPAND)
                 })
                 .size(px(24.))
                 .flex()
@@ -86,9 +91,9 @@ impl Tracklet {
                 None => (
                     icon("circle-dot", 14., sec).into_any_element(),
                     if template {
-                        "Default status".into()
+                        i18n::t(i18n::MAC_ISSUES_DEFAULT_STATUS).into()
                     } else {
-                        "Status".into()
+                        i18n::t(i18n::MAC_ISSUES_STATUS).into()
                     },
                 ),
             };
@@ -103,9 +108,9 @@ impl Tracklet {
         };
         let prio_chip = {
             let label = if prio == 0 {
-                "Priority".to_string()
+                i18n::t(i18n::MAC_ISSUES_PRIORITY).to_string()
             } else {
-                priority_name(prio).to_string()
+                priority_label(prio).to_string()
             };
             chip_btn(
                 "chip-p",
@@ -125,7 +130,7 @@ impl Tracklet {
                 ),
                 None => (
                     icon("circle-user-round", 14., t.colors.text_tertiary).into_any_element(),
-                    "Assignee".into(),
+                    i18n::t(i18n::MAC_ISSUES_ASSIGNEE).into(),
                 ),
             };
             chip_btn(
@@ -185,7 +190,7 @@ impl Tracklet {
                 prop_chip(lead, label, due.is_some(), cx),
             )
             .tooltip_with_shortcut(
-                "Set due date",
+                i18n::t(i18n::MAC_ISSUES_SET_DUE_DATE),
                 crate::keymap::shortcut_for("issue::PickDue"),
             )
             .on_click(
@@ -210,7 +215,7 @@ impl Tracklet {
                 prop_chip(lead, label, estimate.is_some(), cx),
             )
             .tooltip_with_shortcut(
-                "Set estimate",
+                i18n::t(i18n::MAC_ISSUES_SET_ESTIMATE),
                 crate::keymap::shortcut_for("issue::PickEstimate"),
             )
             .on_click(cx.listener(|this, _: &ClickEvent, w, cx| {
@@ -233,7 +238,7 @@ impl Tracklet {
                 "chip-repeat",
                 prop_chip(lead, label, repeat.is_some(), cx),
             )
-            .tooltip_with_shortcut("Repeat", None)
+            .tooltip_with_shortcut(i18n::t(i18n::MAC_ISSUES_REPEAT), None)
             .on_click(cx.listener(|this, _: &ClickEvent, w, cx| {
                 this.open_picker(PickerKind::Recurrence, w, cx)
             }))
@@ -410,7 +415,7 @@ impl Tracklet {
                     .children((!template).then(|| {
                         div()
                             .id("create-more")
-                            .pressable_toggled("Create more", more)
+                            .pressable_toggled(i18n::t(i18n::MAC_ISSUES_CREATE_MORE), more)
                             .flex()
                             .items_center()
                             .gap(px(8.))
@@ -419,7 +424,7 @@ impl Tracklet {
                             .text_size(t.text.small)
                             .text_color(t.colors.text_tertiary)
                             .child(switch(more, cx))
-                            .child("Create more")
+                            .child(i18n::t(i18n::MAC_ISSUES_CREATE_MORE))
                             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                                 if let Some(c) = &mut this.create {
                                     c.create_more = !c.create_more;
@@ -431,9 +436,9 @@ impl Tracklet {
                         div()
                             .id("create-submit")
                             .pressable(if template {
-                                "Save template"
+                                i18n::t(i18n::MAC_ISSUES_SAVE_TEMPLATE)
                             } else {
-                                "Create issue"
+                                i18n::t(i18n::MAC_ISSUES_CREATE_ISSUE)
                             })
                             .h(px(28.))
                             .w(px(if template { 112. } else { 100. }))
@@ -452,9 +457,9 @@ impl Tracklet {
                             .cursor_pointer()
                             .hover_bg(t.colors.accent_hover, px(14.))
                             .child(if template {
-                                "Save template"
+                                i18n::t(i18n::MAC_ISSUES_SAVE_TEMPLATE)
                             } else {
-                                "Create issue"
+                                i18n::t(i18n::MAC_ISSUES_CREATE_ISSUE)
                             })
                             .when(ui::probes_enabled(), |d| {
                                 d.child(ui::probe("create-submit".to_string()))
@@ -471,7 +476,13 @@ impl Tracklet {
             );
         let asking = self.create.as_ref().is_some_and(|c| c.confirm_close);
         let body = body.children(asking.then(|| self.render_close_question(cx)));
-        let modal = self.render_modal(cx, "New issue", metrics::MODAL_W, px(100.), body);
+        let modal = self.render_modal(
+            cx,
+            i18n::t(i18n::MAC_ISSUES_NEW_ISSUE),
+            metrics::MODAL_W,
+            px(100.),
+            body,
+        );
         let scene = self.render_empty_active_scene(cx);
         let picker = self
             .picker

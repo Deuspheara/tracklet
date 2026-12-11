@@ -1,0 +1,13 @@
+{
+  "date.justNow": "just now",
+  "date.minutesAgo": "{n}min ago",
+  "date.hoursAgo": "{n}h ago",
+  "date.daysAgo": "{n}d ago",
+  "date.soon": "soon",
+  "date.inMinutes": "in {n}min",
+  "date.inHours": "in {n}h",
+  "date.inDays": "in {n}d",
+  "date.minutes": "{n}min",
+  "date.hours": "{n}h",
+  "date.days": "{n}d"
+}

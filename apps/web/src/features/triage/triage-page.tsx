@@ -1,4 +1,5 @@
 /** The issues waiting to be accepted into a team. */
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Check, Clock, Copy, X } from "lucide-react";
@@ -29,15 +30,16 @@ import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
 import { invalidate } from "@/features/workspace/live";
 import { userName } from "@/features/workspace/lookups";
+import { t } from "@/i18n";
 import { ago, formatDate } from "@/lib/dates";
 import { PRIORITIES } from "@/lib/priority";
 import { TriageDialog } from "./triage-dialog";
 
 const SNOOZES: [string, number][] = [
-  ["1 day", 1],
-  ["1 week", 7],
-  ["2 weeks", 14],
-  ["1 month", 30],
+  [t("triage.days", { count: 1 }), 1],
+  [t("triage.weeks", { count: 1 }), 7],
+  [t("triage.weeks", { count: 2 }), 14],
+  [t("triage.months", { count: 1 }), 30],
 ];
 
 type Verdict = "accept" | "decline" | "duplicate";
@@ -50,7 +52,7 @@ export function TriagePage({ teamKey }: { teamKey: string }) {
     return (
       <>
         <PageHeader crumbs={[teamKey]} />
-        <EmptyState title="Team not found" />
+        <EmptyState title={t("team.notFound")} />
       </>
     );
   }
@@ -145,12 +147,12 @@ function Queue({ teamId, name }: { teamId: string; name: string }) {
   useScreenCommands(
     targets.length
       ? [
-          decision("accept", "Accept from triage", Check, "tracklet::TriageAccept"),
-          decision("decline", "Decline", X, "tracklet::TriageDecline"),
-          decision("duplicate", "Mark as duplicate in triage", Copy, "tracklet::TriageDuplicate"),
+          decision("accept", t("triage.acceptCommand"), Check, "tracklet::TriageAccept"),
+          decision("decline", t("triage.decline"), X, "tracklet::TriageDecline"),
+          decision("duplicate", t("triage.duplicateCommand"), Copy, "tracklet::TriageDuplicate"),
           {
             id: "triage-snooze",
-            label: "Snooze…",
+            label: t("triage.snoozeCommand"),
             icon: Clock,
             ...shortcut("triage", "tracklet::TriageSnooze"),
             run: () => setSnoozing(cursor ?? targets[0]?.issue.id ?? null),
@@ -162,8 +164,8 @@ function Queue({ teamId, name }: { teamId: string; name: string }) {
   return (
     <>
       <PageHeader
-        title={`${name} Triage`}
-        crumbs={[name, "Triage"]}
+        title={t("triage.title", { team: name })}
+        crumbs={[name, t("nav.triage")]}
         actions={
           (snoozed || !!query.data?.snoozed) && (
             <button
@@ -172,26 +174,24 @@ function Queue({ teamId, name }: { teamId: string; name: string }) {
               onClick={() => setSnoozed(!snoozed)}
               className="flex h-7 items-center rounded-md border border-strong px-2.5 font-medium text-fg-tertiary aria-pressed:bg-control-active aria-pressed:text-fg"
             >
-              {snoozed ? "Hide snoozed" : `Show ${query.data?.snoozed} snoozed`}
+              {snoozed
+                ? t("triage.hideSnoozed")
+                : t("triage.showSnoozed", { count: query.data?.snoozed ?? 0 })}
             </button>
           )
         }
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {query.error && (
-          <EmptyState title="The queue could not be loaded">{errorMessage(query.error)}</EmptyState>
+          <EmptyState title={t("triage.loadFailed")}>{errorMessage(query.error)}</EmptyState>
         )}
         {query.data && !query.data.enabled && (
-          <EmptyState title="Triage is off for this team">
-            An admin can turn it on in the team's settings.
-          </EmptyState>
+          <EmptyState title={t("triage.off")}>{t("triage.offHint")}</EmptyState>
         )}
         {query.data?.enabled && waiting.length === 0 && (
-          <EmptyState title="Nothing to triage">
-            Issues filed from outside the team wait here.
-          </EmptyState>
+          <EmptyState title={t("triage.empty")}>{t("triage.emptyHint")}</EmptyState>
         )}
-        <ul aria-label="Waiting issues">
+        <ul aria-label={t("triage.waiting")}>
           {waiting.map((w) => (
             <Row
               key={w.issue.id}
@@ -217,7 +217,7 @@ function Queue({ teamId, name }: { teamId: string; name: string }) {
       )}
       {asking?.verdict === "duplicate" && !original && (
         <IssueSearchDialog
-          title="Duplicate of"
+          title={t("relation.duplicateOf")}
           exclude={asking.about.map((w) => w.issue.id)}
           onPick={(issue) => {
             picked.current = true;
@@ -229,11 +229,12 @@ function Queue({ teamId, name }: { teamId: string; name: string }) {
       )}
       {asking && (asking.verdict !== "duplicate" || original) && (
         <TriageDialog
-          title={`${LABELS[asking.verdict]} ${
-            asking.about.length === 1
-              ? asking.about[0]?.issue.identifier
-              : `${asking.about.length} issues`
-          }`}
+          title={t(TITLES[asking.verdict], {
+            what:
+              asking.about.length === 1
+                ? (asking.about[0]?.issue.identifier ?? "")
+                : t("cmd.issueCount", { count: asking.about.length }),
+          })}
           confirm={LABELS[asking.verdict]}
           onConfirm={confirm}
           onClose={close}
@@ -243,7 +244,16 @@ function Queue({ teamId, name }: { teamId: string; name: string }) {
   );
 }
 
-const LABELS = { accept: "Accept", decline: "Decline", duplicate: "Mark duplicate" } as const;
+const LABELS = {
+  accept: t("triage.accept"),
+  decline: t("triage.decline"),
+  duplicate: t("triage.markDuplicate"),
+} as const;
+const TITLES = {
+  accept: "triage.acceptTitle",
+  decline: "triage.declineTitle",
+  duplicate: "triage.duplicateTitle",
+} as const;
 
 function Row({
   waiting: { issue, snoozed_until },
@@ -282,7 +292,7 @@ function Row({
         trigger={
           <button
             type="button"
-            aria-label={`Priority: ${PRIORITIES[issue.priority]}`}
+            aria-label={t("field.priorityValue", { value: PRIORITIES[issue.priority] ?? "" })}
             className="flex size-6 items-center justify-center rounded-sm hover:bg-popover-hover"
           >
             <PriorityIcon priority={issue.priority} />
@@ -299,25 +309,25 @@ function Row({
       </Link>
       {snoozed_until != null && (
         <span className="shrink-0 text-xs text-fg-tertiary">
-          Snoozed until {formatDate(snoozed_until)}
+          {t("triage.snoozedUntil", { date: formatDate(snoozed_until) })}
         </span>
       )}
       <Avatar name={creator} />
       <span className="w-16 shrink-0 text-right text-xs text-fg-tertiary">
         {ago(issue.created_at)}
       </span>
-      <IconButton label="Accept" onClick={() => onAsk("accept")}>
+      <IconButton label={t("triage.accept")} onClick={() => onAsk("accept")}>
         <Check size={15} className="text-ok" />
       </IconButton>
-      <IconButton label="Decline" onClick={() => onAsk("decline")}>
+      <IconButton label={t("triage.decline")} onClick={() => onAsk("decline")}>
         <X size={15} className="text-danger" />
       </IconButton>
-      <IconButton label="Mark duplicate" onClick={() => onAsk("duplicate")}>
+      <IconButton label={t("triage.markDuplicate")} onClick={() => onAsk("duplicate")}>
         <Copy size={14} />
       </IconButton>
       <DropdownMenu open={snoozing} onOpenChange={onSnoozing}>
         <DropdownMenuTrigger
-          aria-label="Snooze"
+          aria-label={t("triage.snooze")}
           className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
         >
           <Clock size={14} />

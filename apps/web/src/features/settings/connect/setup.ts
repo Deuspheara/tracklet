@@ -3,8 +3,10 @@
  * per tool and the one-click install links. The same texts as the desktop's. Pure.
  */
 
+import { t } from "@/i18n";
+
 /** Stands where the key goes until one is made. */
-export const KEY_PLACEHOLDER = "<your key>";
+export const KEY_PLACEHOLDER = t("connect.keyPlaceholder");
 
 /** The name the server gets in a tool's settings. */
 const NAME = "tracklet";
@@ -14,7 +16,7 @@ export const TOOLS = [
   { id: "codex", label: "Codex" },
   { id: "cursor", label: "Cursor" },
   { id: "vscode", label: "VS Code" },
-  { id: "other", label: "Other" },
+  { id: "other", label: t("connect.tool.other") },
 ] as const;
 
 export type Tool = (typeof TOOLS)[number]["id"];
@@ -45,31 +47,31 @@ export function snippet(tool: Tool, url: string, key: string): Snippet {
   switch (tool) {
     case "claude":
       return {
-        intro: "Run this in a terminal:",
+        intro: t("connect.claude.intro"),
         text: `claude mcp add --transport http --scope user ${NAME} ${url} \\\n  --header "Authorization: Bearer ${key}"`,
-        note: "Added before? Run claude mcp remove --scope user tracklet first.",
+        note: t("connect.claude.note"),
       };
     case "codex":
       return {
-        intro: "Add this to ~/.codex/config.toml:",
+        intro: t("connect.codex.intro"),
         text: `[mcp_servers.${NAME}]\nurl = "${url}"\nhttp_headers = { "Authorization" = "Bearer ${key}" }`,
-        note: "If the file already has a [mcp_servers.tracklet] section, replace it.",
+        note: t("connect.codex.note"),
       };
     case "cursor":
       return {
-        intro: "Use the button, or put this in ~/.cursor/mcp.json:",
+        intro: t("connect.cursor.intro"),
         text: JSON.stringify({ mcpServers: { [NAME]: { url, headers: headers(key) } } }, null, 2),
-        note: "Keep the other servers in that file: add only the tracklet entry.",
+        note: t("connect.cursor.note"),
       };
     case "vscode":
       return {
-        intro: "Use the button, or run this in a terminal:",
+        intro: t("connect.vscode.intro"),
         text: `code --add-mcp '${JSON.stringify(vscodeServer(url, key))}'`,
       };
     case "other":
       return {
-        intro: "Any tool that speaks MCP over HTTP takes an address and one header:",
-        text: `Address: ${url}\nHeader:  Authorization: Bearer ${key}`,
+        intro: t("connect.other.intro"),
+        text: t("connect.other.text", { url, key }),
       };
   }
 }

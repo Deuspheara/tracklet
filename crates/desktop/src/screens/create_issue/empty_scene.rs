@@ -4,6 +4,7 @@
 //! Entry points: `empty_active_scene`.
 //! Depends on: `create_issue`.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// The backdrop the create modal sits on when the list behind it is empty: the Active-tab empty
@@ -53,14 +54,14 @@ impl Tracklet {
                                 .text_size(t.text.title)
                                 .font_weight(FontWeight(500.))
                                 .text_color(t.colors.text_secondary)
-                                .child("Active issues"),
+                                .child(i18n::t(i18n::MAC_ISSUES_ACTIVE_ISSUES)),
                         )
                         .child(
                             div()
                                 .text_size(t.text.body)
                                 .line_height(px(18.))
                                 .text_color(t.colors.text_tertiary)
-                                .child("Active issues represent work that is currently in flight or should be worked on next. There are currently no active issues in this team. Once an issue moves to the Todo or In Progress state, it will show up here."),
+                                .child(i18n::t(i18n::MAC_ISSUES_ACTIVE_ISSUES_EXPLAINED)),
                         )
                         .child(
                             div()
@@ -79,7 +80,7 @@ impl Tracklet {
                                         .text_size(t.text.small)
                                         .font_weight(FontWeight(500.))
                                         .text_color(t.colors.accent_fg)
-                                        .child("Create new issue")
+                                        .child(i18n::t(i18n::MAC_ISSUES_CREATE_NEW_ISSUE))
                                         .child(shortcut_chip("C", cx)),
                                 )
                                 .child(
@@ -95,7 +96,7 @@ impl Tracklet {
                                         .text_size(t.text.small)
                                         .font_weight(FontWeight(500.))
                                         .text_color(t.colors.text)
-                                        .child("Documentation"),
+                                        .child(i18n::t(i18n::MAC_ISSUES_DOCUMENTATION)),
                                 ),
                         ),
                 )

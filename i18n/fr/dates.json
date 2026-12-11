@@ -1,0 +1,13 @@
+{
+  "date.justNow": "à l’instant",
+  "date.minutesAgo": "il y a {n} min",
+  "date.hoursAgo": "il y a {n} h",
+  "date.daysAgo": "il y a {n} j",
+  "date.soon": "bientôt",
+  "date.inMinutes": "dans {n} min",
+  "date.inHours": "dans {n} h",
+  "date.inDays": "dans {n} j",
+  "date.minutes": "{n} min",
+  "date.hours": "{n} h",
+  "date.days": "{n} j"
+}

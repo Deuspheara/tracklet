@@ -1,4 +1,5 @@
 /** Every initiative by status, each under its parent, with how it is doing. */
+
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Plus, Target } from "lucide-react";
 import { Fragment, useState } from "react";
@@ -15,6 +16,7 @@ import { HealthLabel } from "@/features/projects/health-label";
 import { healthOf, percent } from "@/features/projects/status";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { formatDay } from "@/lib/dates";
 import { colorFor } from "@/lib/palette";
 import { outline, STATUSES, statusOf } from "./model";
@@ -37,16 +39,16 @@ export function InitiativesPage() {
   return (
     <>
       <PageHeader
-        crumbs={["Initiatives"]}
+        crumbs={[t("nav.initiatives")]}
         actions={
           <Button size="sm" variant="outline" onClick={() => setCreating(true)}>
-            <Plus /> New initiative
+            <Plus /> {t("initiatives.new")}
           </Button>
         }
       />
       <fieldset className="flex shrink-0 flex-wrap gap-1 border-b border-subtle px-6 py-2 max-sm:px-3">
-        <legend className="sr-only">Status</legend>
-        {[{ stored: null, label: "All" }, ...STATUSES].map((s) => (
+        <legend className="sr-only">{t("field.status")}</legend>
+        {[{ stored: null, label: t("initiatives.all") }, ...STATUSES].map((s) => (
           <button
             key={s.label}
             type="button"
@@ -60,15 +62,15 @@ export function InitiativesPage() {
       </fieldset>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {error && (
-          <EmptyState title="The initiatives could not be loaded">{errorMessage(error)}</EmptyState>
+          <EmptyState title={t("initiatives.loadFailed")}>{errorMessage(error)}</EmptyState>
         )}
         {!isPending && shown.length === 0 && (
-          <EmptyState title="No initiatives" icon={<Target size={32} strokeWidth={1.25} />}>
-            An initiative gathers the projects that serve one goal.
+          <EmptyState title={t("initiatives.empty")} icon={<Target size={32} strokeWidth={1.25} />}>
+            {t("initiatives.emptyNote")}
           </EmptyState>
         )}
         {/* Under "All" the list is headed by status; each keeps its nesting within a heading. */}
-        <ul aria-label="Initiatives">
+        <ul aria-label={t("nav.initiatives")}>
           {(status === null ? STATUSES : [statusOf(status)]).map((of) => {
             const rows = outline(shown.filter((i) => statusOf(i.status).stored === of.stored));
             if (rows.length === 0) return null;
@@ -120,7 +122,7 @@ function Row({ initiative: i, depth }: { initiative: Initiative; depth: number }
           {i.target_date !== null ? formatDay(i.target_date) : "—"}
         </span>
         <span className="w-20 shrink-0 text-right text-xs text-fg-tertiary max-sm:hidden">
-          {i.projectIds.length} {i.projectIds.length === 1 ? "project" : "projects"}
+          {t("initiatives.projectCount", { count: i.projectIds.length })}
         </span>
         <span className="shrink-0 max-sm:hidden">
           <ProgressBar percent={percent(done, total)} />
@@ -159,7 +161,7 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent showCloseButton={false} className="gap-3 p-5 sm:max-w-md">
-        <DialogTitle>New initiative</DialogTitle>
+        <DialogTitle>{t("initiatives.new")}</DialogTitle>
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
@@ -168,22 +170,22 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
             create().catch(() => {});
           }}
         >
-          <Field label="Name">
+          <Field label={t("common.name")}>
             {(id) => (
               <TextInput id={id} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
             )}
           </Field>
-          <Field label="Summary">
+          <Field label={t("projects.summary")}>
             {(id) => (
               <TextInput id={id} value={summary} onChange={(e) => setSummary(e.target.value)} />
             )}
           </Field>
           <div className="mt-1 flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={!name.trim() || isPending}>
-              Create initiative
+              {t("initiatives.create")}
             </Button>
           </div>
         </form>

@@ -1,10 +1,12 @@
 /** The GitHub App on the GitHub settings page: connect, what each connection is doing, remove. */
+
 import { useQuery } from "@tanstack/react-query";
 import { core } from "@/api/core";
 import { errorMessage } from "@/api/errors";
 import { List, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
 import { adminQueries, connectAddress, useAdminAction } from "../admin-api";
 import { ConnectionRow, type Shown } from "./connection-row";
@@ -40,12 +42,14 @@ export function GithubAppSection() {
   if (!app || (!app.configured && !app.connections.length)) return null;
   return (
     <Section
-      title="GitHub App"
-      description="Pull requests are read from the repositories you choose, even when a delivery is lost."
+      title={t("integrations.github.app")}
+      description={t("integrations.github.app.description")}
       actions={
         app.configured && (
           <Button disabled={connect.isPending} onClick={() => start(undefined)}>
-            {app.connections.length ? "Connect another account" : "Connect an account"}
+            {app.connections.length
+              ? t("integrations.connectAnother")
+              : t("integrations.connectAccount")}
           </Button>
         )
       }
@@ -55,17 +59,13 @@ export function GithubAppSection() {
           {errorMessage(connect.error)}
         </p>
       )}
-      {!app.background && (
-        <p className="text-xs text-warn">
-          This server runs no background work, so connections do not sync.
-        </p>
-      )}
+      {!app.background && <p className="text-xs text-warn">{t("integrations.noBackground")}</p>}
       {app.delayed_since !== null && (
         <p role="status" className="text-xs text-warn">
-          Integrations are delayed since {ago(app.delayed_since)}.
+          {t("integrations.delayed", { time: ago(app.delayed_since) })}
         </p>
       )}
-      <List empty="No account is connected">
+      <List empty={t("integrations.noAccount")}>
         {app.connections.map((connection) => (
           <ConnectionRow
             key={connection.id}

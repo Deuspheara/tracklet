@@ -1,4 +1,5 @@
 /** Taking back and doing again what the history holds. */
+
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { errorMessage } from "@/api/errors";
@@ -9,6 +10,7 @@ import { asFields } from "@/features/issues/patch";
 import { useWorkspace } from "@/features/workspace/context";
 import { staleReads } from "@/features/workspace/invalidation";
 import { invalidate } from "@/features/workspace/live";
+import { t } from "@/i18n";
 import { type Step, takeAgain, takeBack } from "./store";
 
 export function useUndo() {
@@ -42,11 +44,11 @@ export function useUndo() {
 
   const run = (step: Step | undefined, back: boolean) => {
     if (!step) {
-      toast(back ? "Nothing to undo" : "Nothing to redo");
+      toast(back ? t("chrome.undo.nothing") : t("chrome.undo.nothingRedo"));
       return;
     }
     apply(step, back).then(
-      () => toast(`${back ? "Undone" : "Redone"}: ${step.what}`),
+      () => toast(t(back ? "chrome.undo.undone" : "chrome.undo.redone", { what: step.what })),
       (error) => toast.error(errorMessage(error)),
     );
   };

@@ -1,4 +1,5 @@
 /** The person's chats, beside the one that is open. */
+
 import { Link } from "@tanstack/react-router";
 import { MessagesSquare, SquarePen } from "lucide-react";
 import {
@@ -8,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { type ChatSummary, isGoing } from "./api";
 
 const DAY = 86_400_000;
@@ -16,9 +18,9 @@ const DAY = 86_400_000;
 function grouped(chats: ChatSummary[], now: number) {
   const today = new Date(now).setHours(0, 0, 0, 0);
   const groups = [
-    { title: "Today", from: today },
-    { title: "Last 7 days", from: today - 6 * DAY },
-    { title: "Earlier", from: 0 },
+    { title: t("agent.today"), from: today },
+    { title: t("agent.lastWeek"), from: today - 6 * DAY },
+    { title: t("agent.earlier"), from: 0 },
   ];
   let until = Number.POSITIVE_INFINITY;
   return groups.flatMap(({ title, from }) => {
@@ -36,7 +38,7 @@ export function History({ chats, open }: { chats: ChatSummary[]; open?: string }
   const to = { to: "/$slug/agent", params: { slug } } as const;
   return (
     <nav
-      aria-label="Chats"
+      aria-label={t("agent.chats")}
       className="flex w-60 shrink-0 flex-col gap-3 overflow-y-auto border-r border-subtle p-2 max-lg:hidden"
     >
       <Link
@@ -47,7 +49,7 @@ export function History({ chats, open }: { chats: ChatSummary[]; open?: string }
         className={ROW}
       >
         <SquarePen size={15} aria-hidden />
-        New chat
+        {t("agent.newChat")}
       </Link>
       {grouped(chats, Date.now()).map((group) => (
         <div key={group.title} className="flex flex-col">
@@ -65,7 +67,9 @@ export function History({ chats, open }: { chats: ChatSummary[]; open?: string }
               {isGoing(chat.status) && (
                 <span
                   role="img"
-                  aria-label={chat.status === "waiting" ? "Waiting for you" : "Answering"}
+                  aria-label={
+                    chat.status === "waiting" ? t("agent.waitingForYou") : t("agent.answering")
+                  }
                   className={`size-2 shrink-0 rounded-full ${chat.status === "waiting" ? "bg-warn" : "animate-pulse bg-brand"}`}
                 />
               )}
@@ -84,7 +88,7 @@ export function HistoryMenu({ chats }: { chats: ChatSummary[] }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label="Chats"
+        aria-label={t("agent.chats")}
         className="flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg lg:hidden"
       >
         <MessagesSquare size={15} />

@@ -4,6 +4,7 @@
 //! Entry points: `Tracklet::issue_facts`.
 //! Depends on: `data::Lookup`, `sync_client` pool.
 use super::*;
+use crate::i18n;
 
 /// `SubRow` state.
 pub(crate) struct SubRow {
@@ -102,7 +103,11 @@ impl Tracklet {
                 format!(
                     "{}{}",
                     l.user_name(p.user_id),
-                    if p.typing { " (typing…)" } else { "" }
+                    if p.typing {
+                        i18n::t(i18n::MAC_ISSUES_TYPING)
+                    } else {
+                        ""
+                    }
                 )
             })
             .collect();

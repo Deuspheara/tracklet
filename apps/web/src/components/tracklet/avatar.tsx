@@ -3,6 +3,7 @@ import { CircleUserRound } from "lucide-react";
 import type { Person } from "@/api/generated";
 import { Companion } from "@/features/avatars/art";
 import { useOptionalWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { type AvatarChoice, avatarTones, defaultAvatar, isCharacter, isFace } from "@/lib/avatar";
 import { avatarColor } from "@/lib/colors";
 
@@ -41,7 +42,7 @@ export function Avatar({
   const isAgent = agent || !!person?.is_agent;
   const shown = choice ?? (person ? avatarOf(person) : undefined);
   const radius = isAgent ? size * 0.28 : "50%";
-  const label = isAgent ? `${name} (agent)` : name;
+  const label = isAgent ? t("chrome.agentName", { name }) : name;
   if (!shown) {
     // Someone the directory does not know (left, or a name only): their initial.
     return (
@@ -89,7 +90,7 @@ export function NoAvatar({ size = 18 }: { size?: number }) {
       size={size}
       strokeWidth={1.5}
       className="shrink-0 text-fg-quaternary"
-      aria-label="Unassigned"
+      aria-label={t("chrome.unassigned")}
       role="img"
     />
   );

@@ -1,0 +1,12 @@
+{
+  "workspace.name": "Name your workspace",
+  "workspace.slugRule": "The address takes 2 to 40 letters, digits and dashes",
+  "workspace.team": "Name your first team",
+  "workspace.createTitle": "Create a workspace",
+  "workspace.nameLabel": "Workspace name",
+  "workspace.addressLabel": "Workspace address",
+  "workspace.addressHint": "address",
+  "workspace.teamLabel": "First team",
+  "workspace.teamHint": "First team, such as Engineering",
+  "workspace.create": "Create workspace"
+}

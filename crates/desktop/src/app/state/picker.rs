@@ -127,6 +127,16 @@ impl RelKind {
             RelKind::DuplicatedBy => "Duplicated by",
         }
     }
+    /// The label as shown; `label` stays English for agent prompts.
+    pub fn shown_label(self) -> &'static str {
+        i18n::t(match self {
+            RelKind::Blocks => i18n::MAC_ISSUES_BLOCKS,
+            RelKind::BlockedBy => i18n::MAC_ISSUES_BLOCKED_BY,
+            RelKind::Related => i18n::MAC_ISSUES_RELATED_TO,
+            RelKind::Duplicate => i18n::MAC_ISSUES_DUPLICATE_OF,
+            RelKind::DuplicatedBy => i18n::MAC_ISSUES_DUPLICATED_BY,
+        })
+    }
     /// Lucide icon of the relation.
     pub fn icon(self) -> &'static str {
         match self {

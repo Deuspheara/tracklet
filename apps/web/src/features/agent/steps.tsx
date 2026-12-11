@@ -1,4 +1,5 @@
 /** The agent's reasoning and the steps it took: quiet lines that open on what is behind them. */
+
 import { cn } from "cn";
 import {
   ChevronRight,
@@ -19,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { ApprovalCard } from "@/features/settings/agents/approval-card";
 import { sentence } from "@/features/settings/agents/words";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { type ToolBlock, useUndo } from "./api";
 import { ResultCard } from "./cards";
 import { Markdown } from "./markdown";
@@ -79,7 +81,7 @@ export function Thinking({ text, live = false }: { text: string; live?: boolean 
   return (
     <Disclosure
       icon={<Sparkles size={14} aria-hidden className={live ? "animate-pulse" : ""} />}
-      label={live ? "Thinking…" : "Thought process"}
+      label={live ? t("agent.thinking") : t("agent.thought")}
       open={open}
       onToggle={() => setChosen(!open)}
     >
@@ -125,7 +127,7 @@ export function Step({ step, batch, going }: { step: ToolBlock; batch: number; g
         onToggle={() => setOpen(!open)}
       >
         <p className="whitespace-pre-wrap break-words py-0.5 text-xs text-fg-tertiary">
-          {details.join("\n") || "Nothing more to show."}
+          {details.join("\n") || t("agent.nothingMore")}
         </p>
       </Disclosure>
       {step.approval && (
@@ -142,7 +144,7 @@ export function Step({ step, batch, going }: { step: ToolBlock; batch: number; g
             disabled={undo.isPending}
             onClick={() => step.call && undo.mutate(step.call)}
           >
-            Undo
+            {t("common.undo")}
           </Button>
           {undo.error && (
             <p role="alert" className="text-xs text-danger">

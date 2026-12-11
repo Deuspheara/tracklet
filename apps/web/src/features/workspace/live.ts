@@ -15,7 +15,7 @@ import {
   type PresenceEvent,
   type ReadyEvent,
 } from "@/api/generated";
-import { hear } from "@/features/presence/store";
+import { hear, listening } from "@/features/presence/store";
 import { sessionQuery } from "@/features/session/session";
 import { type Change, changeOf, type Held, merge, plan, type ReadId } from "./invalidation";
 
@@ -203,6 +203,7 @@ export function useLiveUpdates(ws: string): boolean {
       if (replaced) forget(ws);
       reached(ready.cursor);
       watching(ws, true);
+      listening(ws, true);
       setOnline(true);
       // A resumed stream has said what was missed. Otherwise anything read before this point
       // may have missed a change.
@@ -231,6 +232,7 @@ export function useLiveUpdates(ws: string): boolean {
     });
     source.onerror = () => {
       watching(ws, false);
+      listening(ws, false);
       setOnline(false);
       // Refused rather than dropped, so the browser will not try again. Ask who is signed in:
       // if the session ended, the answer clears the screen.
@@ -242,6 +244,7 @@ export function useLiveUpdates(ws: string): boolean {
     return () => {
       clearTimeout(timer);
       watching(ws, false);
+      listening(ws, false);
       source.close();
     };
   }, [client, ws]);

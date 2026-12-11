@@ -122,12 +122,12 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/agent.rs` (277) - "Start an agent on this issue": which tool, in which folder, with what it is told.
 - `app/actions/comments.rs` (231) - Comments: submit the composer, reply threads, edit and delete own comments, fold threads.
 - `app/actions/copy.rs` (124) - Copy helpers for issues: identifier, URL, git branch name (configurable pattern), title.
-- `app/actions/create.rs` (225) - Create-issue modal: open, submit, picker results for the draft.
+- `app/actions/create.rs` (229) - Create-issue modal: open, submit, picker results for the draft.
 - `app/actions/cycle_extras.rs` (220) - More about cycles: starting one early, its description, the capacity expected from the last
 - `app/actions/cycles.rs` (14) - Cycles: manual "roll over" command (palette) on top of the automation job.
 - `app/actions/dashboards.rs` (141) - Dashboard mutations: make, rename, delete, and the charts of one.
 - `app/actions/data_sync.rs` (519) - Data sync: react to pool changes, rebuild the live query, flat list items and inbox.
-- `app/actions/detail.rs` (236) - Issue detail pane: open/close, title flush, sync from pool.
+- `app/actions/detail.rs` (237) - Issue detail pane: open/close, title flush, sync from pool.
 - `app/actions/document_comments.rs` (141) - Comments on a passage of the open document: quoting the selection, replying, resolving.
 - `app/actions/documents.rs` (446) - Documents: creating (blank or from a template), opening and keeping the open one in step,
 - `app/actions/drafts.rs` (198) - Saved drafts of new issues: closing the composer offers to keep what was written, the
@@ -180,7 +180,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/state/nav.rs` (504) - Navigation state: back/forward history, per-route memory, sidebar layout, workspace switcher.
 - `app/state/overlay.rs` (12) - Which overlay is open.
 - `app/state/palette.rs` (141) - Command palette data: `PaletteCmd`, `PaletteItem`.
-- `app/state/picker.rs` (330) - Picker popover state: `PickerKind`, `Opt`, `Picker`.
+- `app/state/picker.rs` (340) - Picker popover state: `PickerKind`, `Opt`, `Picker`.
 - `app/state/route_key.rs` (150) - Stable strings for views: what the per-route memory, the persisted last route and the pinned
 - `app/state/tabs.rs` (222) - The tabs of the window, each with its own back / forward history. The history of the tab
 - `app/state/toast_clock.rs` (134) - Toast ages, which stand still while the pointer is on a toast, and which toasts have been
@@ -264,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (938) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (1088) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -328,10 +328,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/board/slot.rs` (77) - Drag motion of the board: the dashed drop placeholder opening in a column, the gap closing where
 - `screens/board/state.rs` (36) - Board screen state: scroll positions of the column row and of each column, the keyboard cursor,
 - `screens/bulk_bar/mod.rs` (186) - Floating bulk action bar shown while issues are multi-selected: count, status / assignee /
-- `screens/create_issue/draft.rs` (60) - The composer's draft controls: "Save as draft", and the question asked on closing.
-- `screens/create_issue/empty_scene.rs` (105) - Empty Active-tab scene painted behind the create modal when the list is empty.
-- `screens/create_issue/mod.rs` (490) - Create-issue modal: title, description, sub-issues, property chips and footer. It doubles as
-- `screens/create_issue/template.rs` (171) - What templates add to the create modal: the template chip, the editor's scope chip and name
+- `screens/create_issue/draft.rs` (82) - The composer's draft controls: i18n::t(i18n::MAC_ISSUES_SAVE_AS_DRAFT), and the question asked on closing.
+- `screens/create_issue/empty_scene.rs` (106) - Empty Active-tab scene painted behind the create modal when the list is empty.
+- `screens/create_issue/mod.rs` (501) - Create-issue modal: title, description, sub-issues, property chips and footer. It doubles as
+- `screens/create_issue/template.rs` (174) - What templates add to the create modal: the template chip, the editor's scope chip and name
 - `screens/cycles/actions.rs` (220) - Cycle mutations: open dialog, save, rollover incomplete issues.
 - `screens/cycles/add_issues.rs` (208) - "Add issues to cycle" multi-picker: search the team's open issues, tick several, add them at once.
 - `screens/cycles/automation.rs` (217) - Cycle automation rules as pure planning code: create the next cycles and roll unfinished issues over.
@@ -422,18 +422,18 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/insights/parts/panel.rs` (182) - The panel's frame: header with the issue count and close button, tabs, selectors, and the
 - `screens/insights/parts/table.rs` (288) - The values of the breakdown as a table: one row per value, its segments when expanded.
 - `screens/insights/parts/trend.rs` (150) - The time series: created vs completed per day, week or month, as grouped columns and a
-- `screens/issue_detail/activity.rs` (509) - Activity feed: collects comments, history events, sub-issues and attachments, merges consecutive events and renders the feed.
-- `screens/issue_detail/comment_card.rs` (249) - One comment of the activity feed: author header with hover actions, rich body, reply thread controls.
-- `screens/issue_detail/composer.rs` (111) - Comment composer at the end of the issue's activity.
-- `screens/issue_detail/content.rs` (187) - Scrolling content column of the issue detail: title, description, attachments, sub-issues, activity.
-- `screens/issue_detail/description_history.rs` (304) - The history of an issue's description (TRK-209): one activity entry per kept version ("edited
-- `screens/issue_detail/git_links.rs` (532) - Code section of the issue detail: the branch each person or agent works on (TRK-208), with a
-- `screens/issue_detail/mod.rs` (152) - Issue detail pane: orchestrates the content column, composer and properties rail (its bar is
-- `screens/issue_detail/properties_panel.rs` (588) - Properties rail of the issue detail (status, priority, assignee, labels, project, cycle, due date).
-- `screens/issue_detail/relations.rs` (151) - Relations section of the issue detail: blocks / blocked by / related / duplicate rows with remove.
-- `screens/issue_detail/state.rs` (131) - Data gathered once per frame for the issue detail: facts about the issue plus activity, sub-issues and attachments.
-- `screens/issue_detail/sub_issues.rs` (242) - Sub-issues section of the issue detail: header with progress ring, draggable rows, inline composer.
-- `screens/issue_detail/top_bar.rs` (141) - What the location bar shows for an open issue: beside its identifier the blocked badge, the
+- `screens/issue_detail/activity.rs` (530) - Activity feed: collects comments, history events, sub-issues and attachments, merges consecutive events and renders the feed.
+- `screens/issue_detail/comment_card.rs` (268) - One comment of the activity feed: author header with hover actions, rich body, reply thread controls.
+- `screens/issue_detail/composer.rs` (122) - Comment composer at the end of the issue's activity.
+- `screens/issue_detail/content.rs` (194) - Scrolling content column of the issue detail: title, description, attachments, sub-issues, activity.
+- `screens/issue_detail/description_history.rs` (345) - The history of an issue's description (TRK-209): one activity entry per kept version ("edited
+- `screens/issue_detail/git_links.rs` (558) - Code section of the issue detail: the branch each person or agent works on (TRK-208), with a
+- `screens/issue_detail/mod.rs` (160) - Issue detail pane: orchestrates the content column, composer and properties rail (its bar is
+- `screens/issue_detail/properties_panel.rs` (597) - Properties rail of the issue detail (status, priority, assignee, labels, project, cycle, due date).
+- `screens/issue_detail/relations.rs` (152) - Relations section of the issue detail: blocks / blocked by / related / duplicate rows with remove.
+- `screens/issue_detail/state.rs` (136) - Data gathered once per frame for the issue detail: facts about the issue plus activity, sub-issues and attachments.
+- `screens/issue_detail/sub_issues.rs` (243) - Sub-issues section of the issue detail: header with progress ring, draggable rows, inline composer.
+- `screens/issue_detail/top_bar.rs` (156) - What the location bar shows for an open issue: beside its identifier the blocked badge, the
 - `screens/menus/actions.rs` (124) - Context menu actions: run a picked `CtxAct` on the target issues, clipboard copies, delete.
 - `screens/menus/confirm.rs` (125) - Delete confirmation dialog shown by the context menu.
 - `screens/menus/items.rs` (358) - Context menu content: which entries (and submenu pages) the menu shows for the target issues.
@@ -900,9 +900,9 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · ListLabels.kt` (75) - How the choices and kinds of lists, projects and notifications are called.
 - `core:presentation · commonMain · MarkupEditing.kt` (54) - What the editor does to the words being typed.
 - `core:presentation · commonMain · NewCycles.kt` (19) - Where a team's next cycle would start: after its last one, and not before today.
-- `core:presentation · commonMain · PageWords.kt` (100) - What an issue's page, its editors and a project's page offer and how they say it.
+- `core:presentation · commonMain · PageWords.kt` (101) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
-- `core:presentation · commonMain · SharedWords.kt` (279) - What the code both phone apps share says, in the device's language.
+- `core:presentation · commonMain · SharedWords.kt` (593) - What the code both phone apps share says, in the device's language.
 - `core:presentation · commonMain · Spoken.kt` (17) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
 - `core:presentation · commonMain · TextBlocks.kt` (88) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
@@ -1001,15 +1001,15 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:search · androidMain · SearchScreen.kt` (278) - Issues by their identifier or their words; projects, views and teams by their names.
 - `feature:search · commonMain · SearchModule.kt` (8)
 - `feature:search · commonMain · SearchViewModel.kt` (199) - How long typing must pause before the server is asked.
-- `feature:settings · androidMain · AvatarPage.kt` (132) - The page where a person chooses the character, the face and the colour they are drawn with.
-- `feature:settings · androidMain · DeletePage.kt` (198) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
-- `feature:settings · androidMain · Pages.kt` (310) - What each page of the settings lists.
-- `feature:settings · androidMain · Rows.kt` (190) - The kinds of line the settings are made of.
-- `feature:settings · androidMain · SettingsScreen.kt` (200) - Everything the settings can ask for.
-- `feature:settings · commonMain · CrashWords.kt` (8) - What the settings say about crash reports, the same on both phones (docs/sentry.md).
-- `feature:settings · commonMain · DeletionWords.kt` (66) - What the page that deletes the account says, the same on both phones.
+- `feature:settings · androidMain · AvatarPage.kt` (133) - The page where a person chooses the character, the face and the colour they are drawn with.
+- `feature:settings · androidMain · DeletePage.kt` (202) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
+- `feature:settings · androidMain · Pages.kt` (343) - What each page of the settings lists.
+- `feature:settings · androidMain · Rows.kt` (201) - The kinds of line the settings are made of.
+- `feature:settings · androidMain · SettingsScreen.kt` (210) - Everything the settings can ask for.
+- `feature:settings · commonMain · CrashWords.kt` (9) - What the settings say about crash reports, the same on both phones (docs/sentry.md).
+- `feature:settings · commonMain · DeletionWords.kt` (42) - What the page that deletes the account says, the same on both phones.
 - `feature:settings · commonMain · SettingsModule.kt` (8)
-- `feature:settings · commonMain · SettingsViewModel.kt` (374) - The pages of the settings.
+- `feature:settings · commonMain · SettingsViewModel.kt` (387) - The pages of the settings.
 - `iosApp/ShareExtension/ShareViewController.swift` (153) - The group the app and this extension both belong to.
 - `iosApp/Tracklet/KeychainVault.swift` (43) - The shared code's vault in the Keychain. Values stay on this device and are readable after its
 - `iosApp/Tracklet/Push.swift` (98) - iOS's part of push: the permission, the device's token, and what pressing a notification opens.
@@ -1032,7 +1032,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Generated/Palette.swift` (50) - The desktop theme's colour roles, each in the light or dark of where it is drawn.
 - `iosApp/Tracklet/Screens/Archive.swift` (102) - What a team deleted or archived, with a way to bring an issue back.
 - `iosApp/Tracklet/Screens/Browse.swift` (107) - One of the switcher's lists: favorites, projects, views or teams.
-- `iosApp/Tracklet/Screens/DeleteAccount.swift` (129) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
+- `iosApp/Tracklet/Screens/DeleteAccount.swift` (130) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
 - `iosApp/Tracklet/Screens/DescriptionEditor.swift` (124) - The editor of an issue's description, over its page.
 - `iosApp/Tracklet/Screens/Entry.swift` (117) - Everything before someone is signed in: the kept session being taken up, why it could not be,
 - `iosApp/Tracklet/Screens/Inbox.swift` (410) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.

@@ -326,7 +326,7 @@ impl Tracklet {
             PickerKind::RelationType => {
                 for (i, k) in RelKind::ALL.into_iter().enumerate() {
                     all.push(Opt {
-                        label: k.label().into(),
+                        label: k.shown_label().into(),
                         value: Value::Int(i as i64),
                         kind: -7,
                         color: None,
