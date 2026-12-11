@@ -109,14 +109,21 @@ private struct Said: View {
     let comment: Comment
     let directory: Directory
     let model: IssuePageViewModel
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         let author = directory.person(id: comment.authorId)
+        // The date goes under the name at the largest sizes, which would otherwise break it.
+        let signature = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(spacing: 8))
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 if let author { Avatar(person: author, size: 22) }
-                Text(author?.name ?? SharedWords.shared.noticeSomeone).font(.subheadline.weight(.medium))
-                Text(Times.shared.ago(at: comment.createdAt)).font(.caption).foregroundStyle(.secondary)
+                signature {
+                    Text(author?.name ?? SharedWords.shared.noticeSomeone).font(.subheadline.weight(.medium))
+                    Text(Times.shared.ago(at: comment.createdAt)).font(.caption).foregroundStyle(.secondary)
+                }
                 if comment.pending { WaitingMark() }
                 if !comment.pending {
                     Spacer()
