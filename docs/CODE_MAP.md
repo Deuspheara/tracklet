@@ -244,7 +244,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/capture/save.rs` (89) - Saving and validating captures: window-id screen capture fallback, rescale, blank detection.
 - `harness/capture/states.rs` (357) - Per-route capture states: inbox (`selected`, `read-all`, ...), my-issues tabs, filter/menu
 - `harness/capture/templates.rs` (103) - `--route templates [--state new|edit|create|pick|palette]`: the templates settings page, the
-- `harness/capture/window.rs` (179) - Offscreen window lifecycle for a capture: background-only app, window creation, settle, render,
+- `harness/capture/window.rs` (181) - Offscreen window lifecycle for a capture: background-only app, window creation, settle, render,
 - `harness/fixtures/board.rs` (122) - Scenes `board-ref`, `board-light-4col`: a board with four columns.
 - `harness/fixtures/builders.rs` (64) - Shared fixture building blocks: fixed clock, `Fixture` handle, id helper, `Ids` bundle, row setters.
 - `harness/fixtures/create.rs` (74) - Scenes `create-dark`, `create-ref`, `picker-status*`: the new-issue dialog and its pickers.
@@ -299,7 +299,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/agent/parts/turn.rs` (165) - One message of the person's and everything the agent did and said in answer: the bubble, the
 - `screens/archive/mod.rs` (299) - A team's archive: recently deleted issues (restorable for 30 days), archived issues,
 - `screens/auth/actions.rs` (463) - Auth form behaviour: construction, answers from `root`, navigation, submit, keys. The email
-- `screens/auth/capture_steps.rs` (160) - Capture-only entry points for the auth routes (no shell, no fixture workspace).
+- `screens/auth/capture_steps.rs` (158) - Capture-only entry points for the auth routes (no shell, no fixture workspace).
 - `screens/auth/code.rs` (91) - Auth/onboarding screen bodies: code.
 - `screens/auth/email.rs` (83) - Auth/onboarding screen bodies: email.
 - `screens/auth/landing.rs` (78) - Auth/onboarding screen bodies: landing.

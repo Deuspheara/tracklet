@@ -89,8 +89,6 @@ pub fn capture_step(route: &str) -> Option<Step> {
 #[cfg(not(target_family = "wasm"))]
 pub fn capture_run(cx: &mut App, args: crate::capture::Args, step: Step) {
     use gpui::{AppContext as _, Bounds, WindowBounds, WindowOptions, point, size};
-    // Captures are in English wherever they run, unless a language is asked for.
-    crate::i18n::choose(&Vec::from_iter(std::env::var("TRACKLET_LANG").ok()));
     ui::init(cx);
     crate::keymap::install(cx);
     let theme = if args.theme == "light" {
