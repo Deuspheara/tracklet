@@ -17,6 +17,7 @@ pub mod notify;
 mod requests;
 pub(crate) mod say;
 
+use crate::clock::now_secs;
 use crate::state::AppState;
 use axum::{
     Router,
@@ -76,12 +77,6 @@ fn refuse(status: StatusCode, why: &str) -> Response {
 /// `200` with nothing to say.
 pub(crate) fn fine() -> Response {
     StatusCode::OK.into_response()
-}
-
-fn now_secs() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as i64)
 }
 
 /// The request's bytes, once its content type, size, signature and freshness hold and it was
