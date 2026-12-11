@@ -15,6 +15,7 @@ import { Picker } from "@/features/issues/pickers/picker";
 import { AssigneePicker, PriorityPicker } from "@/features/issues/pickers/property-pickers";
 import { LabelsProperty } from "@/features/labels/labels-property";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { PRIORITIES } from "@/lib/priority";
 import { DependencyProperties } from "./dependency-properties";
 import { PROJECT_STATUS, PROJECT_STATUSES } from "./status";
@@ -40,8 +41,8 @@ export function ProjectProperties({
     <div className="flex flex-col px-5 pt-4 pb-8">
       <div className="flex flex-col gap-1">
         <Picker
-          label="Project status"
-          placeholder="Change status..."
+          label={t("projects.status")}
+          placeholder={t("projects.changeStatus")}
           options={PROJECT_STATUSES.map((id) => ({
             id,
             label: PROJECT_STATUS[id].label,
@@ -52,7 +53,10 @@ export function ProjectProperties({
             changes.change({ state: PROJECT_STATUS[id as Project["status"]].stored })
           }
           trigger={
-            <Value aria-label={`Status: ${status.label}`} icon={<StatusIcon kind={status.kind} />}>
+            <Value
+              aria-label={t("field.statusValue", { value: status.label })}
+              icon={<StatusIcon kind={status.kind} />}
+            >
               {status.label}
             </Value>
           }
@@ -62,11 +66,11 @@ export function ProjectProperties({
           onChange={changes.prioritize}
           trigger={
             <Value
-              aria-label={`Priority: ${PRIORITIES[project.priority]}`}
+              aria-label={t("field.priorityValue", { value: PRIORITIES[project.priority] ?? "" })}
               empty={project.priority === 0}
               icon={<PriorityIcon priority={project.priority} />}
             >
-              {project.priority === 0 ? "Set priority" : PRIORITIES[project.priority]}
+              {project.priority === 0 ? t("field.setPriority") : PRIORITIES[project.priority]}
             </Value>
           }
         />
@@ -75,40 +79,40 @@ export function ProjectProperties({
           onChange={(lead_id) => changes.change({ lead_id })}
           trigger={
             <Value
-              aria-label={`Lead: ${lead?.name ?? "none"}`}
+              aria-label={t("projects.leadValue", { name: lead?.name ?? t("common.none") })}
               empty={!lead}
               icon={lead ? <Avatar name={lead.name} size={18} /> : <NoAvatar size={16} />}
             >
-              {lead?.name ?? "Set lead"}
+              {lead?.name ?? t("projects.setLead")}
             </Value>
           }
         />
       </div>
       <LabelsProperty value={project.label_ids} onChange={changes.label} />
-      <Group title="Teams">
+      <Group title={t("projects.teams")}>
         <Picker
           multiple
-          label="Teams"
-          placeholder="Add teams..."
-          options={directory.teams.map((t) => ({ id: t.id, label: t.name }))}
+          label={t("projects.teams")}
+          placeholder={t("projects.addTeams")}
+          options={directory.teams.map((team) => ({ id: team.id, label: team.name }))}
           selected={project.team_ids}
           onSelect={changes.toggleTeam}
           trigger={
             <Value
-              aria-label={`Teams: ${names(teams) || "none"}`}
+              aria-label={t("projects.teamsValue", { names: names(teams) || t("common.none") })}
               empty={teams.length === 0}
               icon={<Users size={15} />}
             >
-              {names(teams) || "Add teams"}
+              {names(teams) || t("projects.addTeamsEmpty")}
             </Value>
           }
         />
       </Group>
-      <Group title="Members">
+      <Group title={t("projects.members")}>
         <Picker
           multiple
-          label="Members"
-          placeholder="Add members..."
+          label={t("projects.members")}
+          placeholder={t("projects.addMembers")}
           options={directory.users.map((u) => ({
             id: u.id,
             label: u.name,
@@ -118,17 +122,17 @@ export function ProjectProperties({
           onSelect={changes.toggleMember}
           trigger={
             <Value
-              aria-label={`Members: ${names(members) || "none"}`}
+              aria-label={t("projects.membersValue", { names: names(members) || t("common.none") })}
               empty={members.length === 0}
               icon={<Users size={15} />}
             >
-              {names(members) || "Add members"}
+              {names(members) || t("projects.addMembersEmpty")}
             </Value>
           }
         />
       </Group>
       {(["start_date", "target_date"] as const).map((field) => {
-        const title = field === "start_date" ? "Start date" : "Target date";
+        const title = field === "start_date" ? t("projects.startDate") : t("projects.targetDate");
         const day = field === "start_date" ? project.start_on : project.target_on;
         return (
           <Group key={field} title={title}>
@@ -141,18 +145,18 @@ export function ProjectProperties({
         );
       })}
       <DependencyProperties project={project} />
-      <Group title="Icon">
+      <Group title={t("projects.icon")}>
         <ProjectIconPicker project={project} onColor={(color) => changes.change({ color })} />
       </Group>
       <div className="mt-6">
         <ConfirmButton
-          title="Archive this project?"
-          description="Its issues stay. The desktop app's archive can restore it."
-          confirm="Archive"
+          title={t("projects.archiveTitle")}
+          description={t("projects.archiveNote")}
+          confirm={t("projects.archive")}
           onConfirm={() => void write(archive("project", project.id)).then(onArchived)}
           trigger={(open) => (
             <Button variant="outline" size="sm" onClick={open}>
-              <Archive /> Archive project
+              <Archive /> {t("projects.archiveProject")}
             </Button>
           )}
         />

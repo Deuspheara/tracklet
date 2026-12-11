@@ -1,4 +1,5 @@
 /** The project list's filters, grouping and order. */
+
 import { ListFilter, SlidersHorizontal, X } from "lucide-react";
 import { useRecords } from "@/api/records";
 import { Select } from "@/components/tracklet/form";
@@ -8,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { priorityOptions, toggled, workspaceLabelOptions } from "@/features/issues/pickers/options";
 import { type Option, Picker } from "@/features/issues/pickers/picker";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { type Arrangement, DEPENDENCIES, GROUPS, isFiltered, ORDERS } from "./arrange";
 import { PROJECT_STATUS, PROJECT_STATUSES } from "./status";
 
@@ -26,7 +28,7 @@ export function ArrangeBar({
   const filters: [Filtered, string, Option[]][] = [
     [
       "status",
-      "Status",
+      t("field.status"),
       PROJECT_STATUSES.map((id) => ({
         id,
         label: PROJECT_STATUS[id].label,
@@ -35,13 +37,13 @@ export function ArrangeBar({
     ],
     [
       "priority",
-      "Priority",
+      t("field.priority"),
       priorityOptions.map((o) => ({ ...o, icon: <PriorityIcon priority={Number(o.id)} /> })),
     ],
-    ["label", "Label", workspaceLabelOptions(directory)],
+    ["label", t("field.label"), workspaceLabelOptions(directory)],
     [
       "dependency",
-      "Dependency",
+      t("projects.dependency"),
       Object.entries(DEPENDENCIES).map(([id, label]) => ({ id, label })),
     ],
   ];
@@ -57,7 +59,7 @@ export function ArrangeBar({
             key={key}
             multiple
             label={title}
-            placeholder={`Filter by ${title.toLowerCase()}...`}
+            placeholder={t("projects.filterBy", { title: title.toLowerCase() })}
             options={options}
             selected={chosen}
             onSelect={(id) => {
@@ -81,19 +83,19 @@ export function ArrangeBar({
           className="flex h-7 items-center gap-1 rounded-md px-2 text-xs text-fg-tertiary hover:text-fg"
           onClick={() => onChange({ group: value.group, order: value.order })}
         >
-          <X size={12} aria-hidden /> Clear
+          <X size={12} aria-hidden /> {t("common.clear")}
         </button>
       )}
       <Popover>
         <PopoverTrigger className="ml-auto flex h-7 items-center gap-1.5 rounded-md border border-strong bg-control px-2.5 font-medium text-fg-secondary">
           <SlidersHorizontal size={14} />
-          Display
+          {t("projects.display")}
         </PopoverTrigger>
         <PopoverContent align="end" className="w-64 gap-2.5 p-3">
           <div className="flex items-center justify-between gap-3 text-fg-secondary">
-            Group by
+            {t("projects.groupBy")}
             <Select
-              aria-label="Group by"
+              aria-label={t("projects.groupBy")}
               className={select}
               value={value.group ?? "status"}
               onChange={(e) =>
@@ -111,13 +113,13 @@ export function ArrangeBar({
                   {label}
                 </option>
               ))}
-              <option value="none">No grouping</option>
+              <option value="none">{t("projects.noGrouping")}</option>
             </Select>
           </div>
           <div className="flex items-center justify-between gap-3 text-fg-secondary">
-            Order by
+            {t("projects.orderBy")}
             <Select
-              aria-label="Order by"
+              aria-label={t("projects.orderBy")}
               className={select}
               value={value.order ?? ""}
               onChange={(e) =>
@@ -127,7 +129,7 @@ export function ArrangeBar({
                 })
               }
             >
-              <option value="">Name</option>
+              <option value="">{t("common.name")}</option>
               {Object.entries(ORDERS).map(([id, label]) => (
                 <option key={id} value={id}>
                   {label}
