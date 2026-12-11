@@ -5,6 +5,7 @@
 //! Depends on: `app::actions::import`, `ui::nav_menu`.
 use super::*;
 use crate::data::{ImportField, Plan};
+use crate::i18n;
 use gpui::SharedString;
 use ui::{BtnKind, button, popover_shell};
 
@@ -18,7 +19,9 @@ impl Tracklet {
         let name = self
             .lookup
             .team(team)
-            .map_or("Team".to_string(), |t| t.name.clone());
+            .map_or(i18n::t(i18n::MAC_IMPORT_TEAM).to_string(), |t| {
+                t.name.clone()
+            });
         let menu = open.then(|| {
             let teams: Vec<(Uuid, String)> = self
                 .lookup
@@ -50,7 +53,7 @@ impl Tracklet {
             .child(
                 div()
                     .text_color(t.colors.text_tertiary)
-                    .child("Create the issues in"),
+                    .child(i18n::t(i18n::MAC_IMPORT_CREATE_THE_ISSUES_IN)),
             )
             .child(self.render_import_select(
                 "import-team",
@@ -120,7 +123,7 @@ impl Tracklet {
         let anchor = shared::popover::trigger(cx, trigger)?;
         let menu = ui::nav_menu(
             "import-menu",
-            "Import choices",
+            i18n::t(i18n::MAC_IMPORT_IMPORT_CHOICES),
             anchor,
             popover_shell(220., cx).gap(px(1.)),
         )
@@ -181,7 +184,8 @@ impl Tracklet {
                 let items = choices
                     .enumerate()
                     .map(|(n, choice)| {
-                        let label = choice.map_or("Don\u{2019}t import", ImportField::label);
+                        let label = choice
+                            .map_or(i18n::t(i18n::MAC_IMPORT_DONT_IMPORT), ImportField::label);
                         self.import_menu_item(
                             ("import-field", n),
                             label.into(),
@@ -193,7 +197,7 @@ impl Tracklet {
                     .collect();
                 menu = self.import_menu(&key, items, cx);
             }
-            let label = field.map_or("Don\u{2019}t import", ImportField::label);
+            let label = field.map_or(i18n::t(i18n::MAC_IMPORT_DONT_IMPORT), ImportField::label);
             let select = self.render_import_select(
                 key,
                 label.into(),
@@ -263,39 +267,51 @@ impl Tracklet {
         };
         let titled = m.columns.contains(&Some(ImportField::Title));
         let rows = m.table.rows.len();
-        let heading = format!(
-            "{} \u{b7} {rows} row{}",
-            m.file,
-            if rows == 1 { "" } else { "s" }
+        let heading = i18n::fill(
+            i18n::t(if rows == 1 {
+                i18n::MAC_IMPORT_HEADING_ONE_ROW
+            } else {
+                i18n::MAC_IMPORT_HEADING_ROWS
+            }),
+            "file",
+            &m.file,
         );
+        let heading = i18n::fill(&heading, "count", rows);
         let lossy = m.lossy;
         let plan = m.plan.clone();
         let ready = plan.as_ref().filter(|_| titled).map(|p| p.issues.len());
         let go = match ready {
-            Some(1) => "Import 1 issue".to_string(),
-            Some(n) => format!("Import {n} issues"),
-            None if titled => "Checking\u{2026}".to_string(),
-            None => "Import".to_string(),
+            Some(n) => i18n::fill(
+                i18n::t(if n == 1 {
+                    i18n::MAC_IMPORT_IMPORT_ONE
+                } else {
+                    i18n::MAC_IMPORT_IMPORT_MANY
+                }),
+                "count",
+                n,
+            ),
+            None if titled => i18n::t(i18n::MAC_IMPORT_CHECKING).to_string(),
+            None => i18n::t(i18n::MAC_IMPORT_IMPORT).to_string(),
         };
         let blocked = ready.is_none_or(|n| n == 0);
         let labels = ui::check_box("import-labels", create, cx)
             .when(ui::probes_enabled(), |d| {
                 d.child(ui::probe("import-labels".to_string()))
             })
-            .accessibility_label("Create missing labels")
+            .accessibility_label(i18n::t(i18n::MAC_IMPORT_CREATE_MISSING_LABELS))
             .on_change(ui::changed(cx, |this: &mut Self, _, _, cx| {
                 this.toggle_import_labels(cx)
             }));
         let summary = match &plan {
             _ if !titled => {
                 vec![note_line(
-                    "Choose the column that holds the title.".to_string(),
+                    i18n::t(i18n::MAC_IMPORT_CHOOSE_THE_COLUMN_THAT_HOLDS_THE).to_string(),
                     t.colors.warn,
                 )]
             }
             Some(p) => summary_lines(p, &t),
             None => vec![note_line(
-                "Checking the rows\u{2026}".into(),
+                i18n::t(i18n::MAC_IMPORT_CHECKING_ROWS).into(),
                 t.colors.text_tertiary,
             )],
         };
@@ -322,8 +338,7 @@ impl Tracklet {
             )
             .children(lossy.then(|| {
                 note_line(
-                    "Some characters could not be read: save the file as UTF-8 to keep them."
-                        .into(),
+                    i18n::t(i18n::MAC_IMPORT_SOME_CHARACTERS_COULD_NOT_BE_READ).into(),
                     t.colors.warn,
                 )
             }))
@@ -342,7 +357,7 @@ impl Tracklet {
                     .gap(px(8.))
                     .text_size(t.text.body)
                     .child(labels)
-                    .child("Create missing labels"),
+                    .child(i18n::t(i18n::MAC_IMPORT_CREATE_MISSING_LABELS)),
             )
             .child(
                 div()
@@ -360,7 +375,7 @@ impl Tracklet {
                     .child(
                         button(
                             "import-again",
-                            "Choose another file",
+                            i18n::t(i18n::MAC_IMPORT_CHOOSE_ANOTHER_FILE),
                             BtnKind::Ghost,
                             false,
                             cx,
@@ -398,37 +413,69 @@ pub(super) fn note_line(text: String, color: gpui::Hsla) -> AnyElement {
 
 /// What the dry run says: how much is created, then everything that is not as written.
 fn summary_lines(p: &Plan, t: &ui::Theme) -> Vec<AnyElement> {
-    let count = |n: usize, noun: &str| format!("{n} {noun}{}", if n == 1 { "" } else { "s" });
-    let mut head = format!("Will create {}", count(p.issues.len(), "issue"));
+    let n = p.issues.len();
+    let mut head = i18n::fill(
+        i18n::t(if n == 1 {
+            i18n::MAC_IMPORT_WILL_CREATE_ONE
+        } else {
+            i18n::MAC_IMPORT_WILL_CREATE_MANY
+        }),
+        "count",
+        n,
+    );
     if !p.new_labels.is_empty() {
-        let names: Vec<&str> = p.new_labels.iter().take(4).map(String::as_str).collect();
-        head.push_str(&format!(
-            " and {} ({}{})",
-            count(p.new_labels.len(), "label"),
-            names.join(", "),
-            if p.new_labels.len() > 4 {
-                ", \u{2026}"
-            } else {
-                ""
-            }
+        let mut names = p
+            .new_labels
+            .iter()
+            .take(4)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(", ");
+        if p.new_labels.len() > 4 {
+            names.push_str(", \u{2026}");
+        }
+        let n = p.new_labels.len();
+        head.push_str(&i18n::fill(
+            &i18n::fill(
+                i18n::t(if n == 1 {
+                    i18n::MAC_IMPORT_AND_ONE_LABEL
+                } else {
+                    i18n::MAC_IMPORT_AND_LABELS
+                }),
+                "count",
+                n,
+            ),
+            "names",
+            names,
         ));
     }
     let mut lines = vec![note_line(head, t.colors.text)];
     if !p.skipped.is_empty() {
-        let rows: Vec<String> = p.skipped.iter().take(6).map(|s| s.0.to_string()).collect();
-        lines.push(note_line(
-            format!(
-                "{} skipped (no title): row {}{}",
-                count(p.skipped.len(), "row"),
-                rows.join(", "),
-                if p.skipped.len() > 6 {
-                    ", \u{2026}"
+        let mut rows = p
+            .skipped
+            .iter()
+            .take(6)
+            .map(|s| s.0.to_string())
+            .collect::<Vec<_>>()
+            .join(", ");
+        if p.skipped.len() > 6 {
+            rows.push_str(", \u{2026}");
+        }
+        let n = p.skipped.len();
+        let text = i18n::fill(
+            &i18n::fill(
+                i18n::t(if n == 1 {
+                    i18n::MAC_IMPORT_ONE_SKIPPED
                 } else {
-                    ""
-                }
+                    i18n::MAC_IMPORT_MANY_SKIPPED
+                }),
+                "count",
+                n,
             ),
-            t.colors.warn,
-        ));
+            "rows",
+            rows,
+        );
+        lines.push(note_line(text, t.colors.warn));
     }
     lines.extend(
         p.notes

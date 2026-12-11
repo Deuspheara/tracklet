@@ -5,6 +5,7 @@
 //! Not allowed: rendering, writing issues.
 use crate::app::{ImportMapping, ImportStage, Tracklet};
 use crate::data::*;
+use crate::i18n;
 use gpui::Context;
 #[cfg(not(target_family = "wasm"))]
 use gpui::PathPromptOptions;
@@ -15,7 +16,30 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 fn too_big() -> String {
-    format!("The file is larger than {} MB", MAX_FILE_BYTES >> 20)
+    i18n::fill(
+        i18n::t(i18n::MAC_IMPORT_FILE_TOO_LARGE),
+        "size",
+        MAX_FILE_BYTES >> 20,
+    )
+}
+
+/// A [`CsvError`] in the reader's language.
+fn csv_message(e: CsvError) -> String {
+    match e {
+        CsvError::Empty => i18n::t(i18n::MAC_IMPORT_CSV_EMPTY).into(),
+        CsvError::Binary => i18n::t(i18n::MAC_IMPORT_CSV_BINARY).into(),
+        CsvError::TooManyRows => {
+            i18n::fill(i18n::t(i18n::MAC_IMPORT_CSV_TOO_MANY_ROWS), "max", MAX_ROWS)
+        }
+        CsvError::TooManyColumns => i18n::fill(
+            i18n::t(i18n::MAC_IMPORT_CSV_TOO_MANY_COLUMNS),
+            "max",
+            MAX_COLUMNS,
+        ),
+        CsvError::UnterminatedQuote(line) => {
+            i18n::fill(i18n::t(i18n::MAC_IMPORT_CSV_QUOTE), "line", line)
+        }
+    }
 }
 
 /// Parse the bytes of a reasonably sized file.
@@ -24,16 +48,16 @@ fn parse_table(bytes: &[u8]) -> Result<(Table, bool), String> {
         return Err(too_big());
     }
     let (text, lossy) = decode(bytes);
-    let table = parse(&text).map_err(|e| e.to_string())?;
+    let table = parse(&text).map_err(csv_message)?;
     Ok((table, lossy))
 }
 
 /// Read and parse `path`, refusing what is not a reasonably sized regular file.
 #[cfg(not(target_family = "wasm"))]
 fn read_table(path: &Path) -> Result<(Table, bool), String> {
-    let cannot = |e: std::io::Error| format!("Cannot read the file: {e}");
+    let cannot = |e: std::io::Error| i18n::fill(i18n::t(i18n::MAC_IMPORT_CANNOT_READ), "error", e);
     if !std::fs::metadata(path).map_err(cannot)?.is_file() {
-        return Err("That is not a file".into());
+        return Err(i18n::t(i18n::MAC_IMPORT_NOT_AFILE).into());
     }
     let mut bytes = vec![];
     std::fs::File::open(path)
@@ -81,7 +105,7 @@ impl Tracklet {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Import".into()),
+            prompt: Some(i18n::t(i18n::MAC_IMPORT_CHOOSE_BUTTON).into()),
         });
         cx.spawn(async move |this, cx| {
             let chosen = match asked.await {

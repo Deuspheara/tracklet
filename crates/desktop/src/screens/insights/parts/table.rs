@@ -6,6 +6,7 @@
 use super::look::Look;
 use super::*;
 use crate::data::insights::Measure;
+use crate::i18n;
 use gpui::{Div, Stateful};
 
 /// Row height (px).
@@ -148,14 +149,14 @@ impl Tracklet {
         let (measure, slice) = (d.config.measure, d.config.slice);
         let segment = d.config.effective_segment();
         let value_name = match measure {
-            Measure::Count => "Issues",
-            Measure::Estimate => "Points",
-            _ => "Median",
+            Measure::Count => i18n::t(i18n::MAC_INSIGHTS_ISSUES),
+            Measure::Estimate => i18n::t(i18n::MAC_INSIGHTS_POINTS),
+            _ => i18n::t(i18n::MAC_INSIGHTS_MEDIAN),
         };
         let share_name = if measure.is_duration() {
-            "Issues"
+            i18n::t(i18n::MAC_INSIGHTS_ISSUES)
         } else {
-            "Share"
+            i18n::t(i18n::MAC_INSIGHTS_SHARE)
         };
         head.push(table_head(
             if segment.is_some() { CARET_W + 8. } else { 0. },
@@ -231,7 +232,9 @@ impl Tracklet {
                                 this.set_insights_expanded((!open).then_some(key), cx);
                             }))
                     });
-                    let caret = caret.map(|c| ui::disclosure_semantics(c, "Segments", open));
+                    let caret = caret.map(|c| {
+                        ui::disclosure_semantics(c, i18n::t(i18n::MAC_INSIGHTS_SEGMENTS), open)
+                    });
                     let value = bucket
                         .value
                         .map_or("\u{2014}".into(), |v| measure.format(v));
@@ -279,9 +282,9 @@ impl Tracklet {
             );
         }
         let hint = if segment.is_some() {
-            "\u{2191}\u{2193} move \u{b7} \u{2192} segments \u{b7} \u{21b5} or click filters \u{b7} Esc closes"
+            i18n::t(i18n::MAC_INSIGHTS_HINT_SEGMENTS)
         } else {
-            "\u{2191}\u{2193} move \u{b7} \u{21b5} or click filters \u{b7} again to undo \u{b7} Esc closes"
+            i18n::t(i18n::MAC_INSIGHTS_HINT_UNDO)
         };
         self.table_frame(head, rows, hint, cx)
     }

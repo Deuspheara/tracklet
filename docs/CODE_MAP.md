@@ -134,8 +134,8 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/email_prefs.rs` (50) - Which notifications reach me by email (my synced `EmailPrefs` row; the server sends them).
 - `app/actions/export.rs` (184) - CSV export: what is listed, what is selected or a whole team, to a file the user names.
 - `app/actions/favorites.rs` (116) - Favourites: star/unstar the current issue, project, view or cycle, reorder, open from the sidebar.
-- `app/actions/import.rs` (460) - CSV import: map a file's columns, dry run, write the issues in batches, report them and
-- `app/actions/import_file.rs` (175) - CSV import, the file: choose it (the system's panel, or the browser's picker), read and parse
+- `app/actions/import.rs` (466) - CSV import: map a file's columns, dry run, write the issues in batches, report them and
+- `app/actions/import_file.rs` (199) - CSV import, the file: choose it (the system's panel, or the browser's picker), read and parse
 - `app/actions/inbox.rs` (36) - Inbox: mark notifications read.
 - `app/actions/initiative_plans.rs` (101) - Where an initiative sits, its priority and its labels: the plan row is written on first use,
 - `app/actions/initiatives.rs` (293) - Initiative mutations and the reads several screens share: create and edit, delete (archive)
@@ -216,15 +216,15 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/triage.rs` (33) - A team's triage queue as the app reads it (rules and waiting issues are in `Lookup`).
 - `data/view_kind.rs` (90) - The top-level `View` enum (which page is showing) and `SettingsPage`.
 - `data/view_scope.rs` (55) - Saved-view scope (personal / team / workspace) and the sidebar row shape.
-- `data/csv_import/mod.rs` (154) - Importing issues from a table: which column feeds which property, and the plan of what would
-- `data/csv_import/plan.rs` (371) - The dry run: from a table and a column mapping to the issues and labels an import would
+- `data/csv_import/mod.rs` (155) - Importing issues from a table: which column feeds which property, and the plan of what would
+- `data/csv_import/plan.rs` (403) - The dry run: from a table and a column mapping to the issues and labels an import would
 - `data/csv_import/plan_tests.rs` (136) - Dry-run tests: matching, skipping, opt-in labels, parents and hostile values.
 - `data/csv_import/values.rs` (155) - Reading date cells (text, priorities and estimates are `model::csv`).
 - `data/insights/aggregate.rs` (222) - The breakdown: issues grouped by one dimension, measured, optionally segmented by a second.
 - `data/insights/facts.rs` (117) - One compact record per issue of the analysed view, read from the object pool.
-- `data/insights/mod.rs` (205) - Insights data: what can be measured and sliced, as pure data over the issues of a view.
+- `data/insights/mod.rs` (210) - Insights data: what can be measured and sliced, as pure data over the issues of a view.
 - `data/insights/tests.rs` (294) - Unit tests of the insights data: grouping, ordering, medians, history dates and the series.
-- `data/insights/trend.rs` (156) - Created vs completed over time, in days, weeks or months depending on the span.
+- `data/insights/trend.rs` (157) - Created vs completed over time, in days, weeks or months depending on the span.
 - `harness/frames.rs` (50) - Frame-time ring buffer: the last `CAP` frame durations (ms), shown in the debug panel and
 - `harness/mod.rs` (16) - Dev/test harness: offscreen capture, clip recording, scroll bench, frame stats, fixtures.
 - `harness/bench/mod.rs` (237) - `--bench-scroll <out.json>`: auto-scrolls a 10k-issue list offscreen and records frame times
@@ -264,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2073) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2225) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -379,9 +379,9 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/help/sheet.rs` (396) - Help sheet rendering: keycaps, chord rows, help links and the overlay itself.
 - `screens/help/state.rs` (75) - Help sheet state: current page, query input and the `Shortcut` row type.
 - `screens/help/tests.rs` (46) - Unit tests for the shortcut generation.
-- `screens/import/mapping.rs` (439) - The mapping stage: which column feeds which property, the target team, the label option and
-- `screens/import/mod.rs` (215) - CSV import dialog: choose a file, map its columns, read the dry run, watch it being written
-- `screens/import/report.rs` (250) - The report stage: what was created, what was not, and Undo.
+- `screens/import/mapping.rs` (486) - The mapping stage: which column feeds which property, the target team, the label option and
+- `screens/import/mod.rs` (241) - CSV import dialog: choose a file, map its columns, read the dry run, watch it being written
+- `screens/import/report.rs` (314) - The report stage: what was created, what was not, and Undo.
 - `screens/inbox/actions.rs` (292) - Inbox mutations: select, move, archive, delete, snooze, mark read, undo.
 - `screens/inbox/document_preview.rs` (57) - The preview of a notification about a document: its text, and a way to open it.
 - `screens/inbox/filter.rs` (294) - Inbox filters as data: which notifications pass the type / project / priority / status type
@@ -411,17 +411,17 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/initiatives/parts/row.rs` (235) - One row of the initiatives list.
 - `screens/initiatives/parts/subs.rs` (119) - The sub-initiatives of an initiative page: heading with "Add sub-initiatives" and one row
 - `screens/initiatives/parts/updates.rs` (133) - Status updates of an initiative page: heading with "Post update", newest first, each with
-- `screens/insights/actions.rs` (373) - Insights mutations: open and close, choose what to analyse, keep the facts current, drive the
+- `screens/insights/actions.rs` (372) - Insights mutations: open and close, choose what to analyse, keep the facts current, drive the
 - `screens/insights/keys.rs` (81) - Keyboard of the insights panel: gpui actions (bound in `keymap.default.json` under the
 - `screens/insights/mod.rs` (64) - Insights: a side panel of charts over the issues the current list or board shows (filters
 - `screens/insights/state.rs` (213) - Insights panel state: what is open and chosen, the collected facts and what was derived
-- `screens/insights/parts/breakdown.rs` (313) - The breakdown: headline value, column chart (one column per value, stacked by segment) and
-- `screens/insights/parts/controls.rs` (196) - The tabs (Breakdown / Over time) and the three selectors with their menus.
+- `screens/insights/parts/breakdown.rs` (330) - The breakdown: headline value, column chart (one column per value, stacked by segment) and
+- `screens/insights/parts/controls.rs` (217) - The tabs (Breakdown / Over time) and the three selectors with their menus.
 - `screens/insights/parts/look.rs` (116) - How a value looks: its glyph and the colour of its segment.
 - `screens/insights/parts/mod.rs` (18) - Drawing of the insights panel: frame and header (`panel`), the selectors (`controls`), the
-- `screens/insights/parts/panel.rs` (182) - The panel's frame: header with the issue count and close button, tabs, selectors, and the
-- `screens/insights/parts/table.rs` (288) - The values of the breakdown as a table: one row per value, its segments when expanded.
-- `screens/insights/parts/trend.rs` (150) - The time series: created vs completed per day, week or month, as grouped columns and a
+- `screens/insights/parts/panel.rs` (189) - The panel's frame: header with the issue count and close button, tabs, selectors, and the
+- `screens/insights/parts/table.rs` (291) - The values of the breakdown as a table: one row per value, its segments when expanded.
+- `screens/insights/parts/trend.rs` (158) - The time series: created vs completed per day, week or month, as grouped columns and a
 - `screens/issue_detail/activity.rs` (530) - Activity feed: collects comments, history events, sub-issues and attachments, merges consecutive events and renders the feed.
 - `screens/issue_detail/comment_card.rs` (268) - One comment of the activity feed: author header with hover actions, rich body, reply thread controls.
 - `screens/issue_detail/composer.rs` (122) - Comment composer at the end of the issue's activity.
@@ -842,7 +842,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Failure.kt` (27) - Why a request did not succeed, in terms a screen can act on.
 - `core:model · commonMain · Import.kt` (37) - What a column of a CSV file can become in an issue.
 - `core:model · commonMain · Inbox.kt` (40) - Why someone was told.
-- `core:model · commonMain · Initiative.kt` (29) - How an initiative stands. The order is the server's numbering.
+- `core:model · commonMain · Initiative.kt` (23) - How an initiative stands. The order is the server's numbering.
 - `core:model · commonMain · Insights.kt` (52) - What the figures count of the issues.
 - `core:model · commonMain · Issue.kt` (132) - The order is the server's numbering.
 - `core:model · commonMain · IssueDetail.kt` (134) - Everything an issue's page shows.
@@ -893,7 +893,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · Estimates.kt` (14) - A team's estimate scale: which values are offered and how they read, as the other apps.
 - `core:presentation · commonMain · Failures.kt` (28) - A failure as a sentence for the person using the app.
 - `core:presentation · commonMain · FavoriteOrder.kt` (24) - The order a person puts their favorites in, kept on the device as the desktop keeps it.
-- `core:presentation · commonMain · InitiativeFigures.kt` (38) - The initiatives of one status.
+- `core:presentation · commonMain · InitiativeFigures.kt` (46) - The initiatives of one status.
 - `core:presentation · commonMain · InsightFigures.kt` (49) - A figure as the panel writes it: whole where it is whole, one decimal otherwise, with its unit.
 - `core:presentation · commonMain · IssueProperty.kt` (39) - A property of an issue that is chosen from a list.
 - `core:presentation · commonMain · IssueSections.kt` (161) - Issues under their headings, as every list of the apps shows them.
@@ -902,7 +902,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · NewCycles.kt` (19) - Where a team's next cycle would start: after its last one, and not before today.
 - `core:presentation · commonMain · PageWords.kt` (102) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
-- `core:presentation · commonMain · SharedWords.kt` (3708) - What the code both phone apps share says, in the device's language.
+- `core:presentation · commonMain · SharedWords.kt` (3968) - What the code both phone apps share says, in the device's language.
 - `core:presentation · commonMain · Spoken.kt` (17) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
 - `core:presentation · commonMain · TextBlocks.kt` (88) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
@@ -951,9 +951,9 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · ChartControls.kt` (106) - A laptop's chips under a chart's title, each opening the choices for it.
 - `feature:issues · androidMain · Dashboards.kt` (373) - Dashboards on a wide window: the list of them, and a page of charts for each.
 - `feature:issues · androidMain · DescriptionEditor.kt` (149) - The editor of an issue's description, over its page.
-- `feature:issues · androidMain · Documents.kt` (522) - Documents on a wide window: the list of them, and a page to read and to write.
-- `feature:issues · androidMain · Initiatives.kt` (582) - Initiatives on a wide window: the list by status, and a page with projects, sub-initiatives and updates.
-- `feature:issues · androidMain · NewInitiativeDialog.kt` (53)
+- `feature:issues · androidMain · Documents.kt` (584) - Documents on a wide window: the list of them, and a page to read and to write.
+- `feature:issues · androidMain · Initiatives.kt` (619) - Initiatives on a wide window: the list by status, and a page with projects, sub-initiatives and updates.
+- `feature:issues · androidMain · NewInitiativeDialog.kt` (61)
 - `feature:issues · androidMain · Board.kt` (623) - A wide window's way of seeing a list: its headings as the columns of a board, the cards in them.
 - `feature:issues · androidMain · BulkBar.kt` (73) - The bar over a list while issues are selected, as the desktop's floating bulk bar
 - `feature:issues · androidMain · GroupDrag.kt` (104) - Dragging a row of a list onto a group, with a mouse, on a wide window.
@@ -987,8 +987,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · commonMain · CyclesViewModel.kt` (188) - A cycle in the list, with the team it is of.
 - `feature:issues · commonMain · DashboardsViewModel.kt` (228) - What one tile of the open dashboard has got.
 - `feature:issues · commonMain · DescriptionViewModel.kt` (188) - Null while the text is being opened.
-- `feature:issues · commonMain · DocumentsViewModel.kt` (333) - A document being rewritten.
-- `feature:issues · commonMain · InitiativesViewModel.kt` (159) - Nothing has arrived yet.
+- `feature:issues · commonMain · DocumentsViewModel.kt` (334) - A document being rewritten.
+- `feature:issues · commonMain · InitiativesViewModel.kt` (162) - Nothing has arrived yet.
 - `feature:issues · commonMain · InsightsViewModel.kt` (91) - Which analysis shows.
 - `feature:issues · commonMain · IssueListViewModel.kt` (870) - What lies over the list.
 - `feature:issues · commonMain · ListSubject.kt` (56) - What a list of issues is of.
