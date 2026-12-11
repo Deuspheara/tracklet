@@ -8,16 +8,18 @@ enum Place: String, CaseIterable {
 
 /// What only the switcher leads to, shown under the switcher's own button.
 enum Behind: String {
-    case projects, views, teams, favorites
+    case projects, views, teams, favorites, triage, archive
 
     var title: String { rawValue.capitalized }
 
-    var section: BrowseSection {
+    /// The list it is, when it is one of the switcher's lists.
+    var section: BrowseSection? {
         switch self {
         case .projects: .projects
         case .views: .views
         case .teams: .teams
         case .favorites: .favorites
+        case .triage, .archive: nil
         }
     }
 }
@@ -25,7 +27,7 @@ enum Behind: String {
 /// A place of the iPad's sidebar, the desktop app's: the inbox, one's issues, search, the
 /// workspace's pages, each favorite and each team.
 enum Spot: Hashable, Codable {
-    case inbox, myIssues, search, projects, views
+    case inbox, myIssues, search, projects, views, triage, archive
     case team(String)
     case favorite(Page)
 }

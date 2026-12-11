@@ -139,6 +139,8 @@ struct WideShell: View {
         case .search: PlacePanes(spot: .search, empty: "Nothing chosen") { SearchScreen() }
         case .projects: PlacePanes(spot: .projects, empty: "No project chosen") { BrowseScreen(section: .projects) }
         case .views: PlacePanes(spot: .views, empty: "No issue chosen") { BrowseScreen(section: .views) }
+        case .triage: PlacePanes(spot: .triage, empty: "No issue chosen") { TriageScreen() }
+        case .archive: PlacePanes(spot: .archive, splits: false, empty: "") { ArchiveScreen() }
         case .favorite(let page): favorite(page).id(spot)
         case .team(let id):
             PlacePanes(spot: .team(id), empty: "No issue chosen") { IssueListScreen(subject: .team(id)).id(id) }
@@ -165,6 +167,12 @@ struct WideShell: View {
                 }
                 Tab("Views", systemImage: "square.stack.3d.up", value: Spot.views) {
                     PlacePanes(spot: .views, empty: "No issue chosen") { BrowseScreen(section: .views) }
+                }
+                Tab("Triage", systemImage: "tray.and.arrow.down", value: Spot.triage) {
+                    PlacePanes(spot: .triage, empty: "No issue chosen") { TriageScreen() }
+                }
+                Tab("Archive", systemImage: "archivebox", value: Spot.archive) {
+                    PlacePanes(spot: .archive, splits: false, empty: "") { ArchiveScreen() }
                 }
             }
             if !favorites.isEmpty {
