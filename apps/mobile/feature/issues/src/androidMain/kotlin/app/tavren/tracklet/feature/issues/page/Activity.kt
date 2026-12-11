@@ -169,15 +169,15 @@ private fun Said(comment: Comment, directory: Directory, actions: PageActions, m
                     compact = true
                 )
             }
-            val mine = comment.authorId == directory.myId && !comment.pending
-            if (mine && LocalLook.current == Look.Desktop) {
+            // One's own is changed or deleted, another's reported: both from the same place.
+            if (!comment.pending && LocalLook.current == Look.Desktop) {
                 DesktopButton(
                     { actions.open(Overlay.CommentActions(comment.id)) },
                     glyph = TrackletIcons.More,
                     name = "Comment actions",
                     compact = true
                 )
-            } else if (mine) {
+            } else if (!comment.pending) {
                 GlyphButton(
                     TrackletIcons.More,
                     "Comment actions",

@@ -73,6 +73,9 @@ internal data class AccountDto(val id: String, val name: String, val email: Stri
 internal data class WorkspaceDto(val id: String, val name: String, val slug: String)
 
 @Serializable
+internal data class BlockedDto(@SerialName("user_id") val userId: String, val name: String)
+
+@Serializable
 internal data class DirectoryAnswer(
     @SerialName("workspace_id") val workspaceId: String,
     val name: String,
@@ -104,7 +107,8 @@ internal data class DirectoryAnswer(
                 it.name,
                 it.color,
                 it.isAgent,
-                Companions.knownLook(it.avatar?.character, it.avatar?.face, it.id, it.isAgent)
+                Companions.knownLook(it.avatar?.character, it.avatar?.face, it.id, it.isAgent),
+                blocked = it.blocked
             )
         },
         labels = labels.map { Label(it.id, it.name, it.color, it.teamId) },
@@ -137,7 +141,9 @@ internal data class PersonDto(
     val color: String,
     @SerialName("is_agent") val isAgent: Boolean,
     /** Resolved by the server, which a server from before the avatars leaves out. */
-    val avatar: AvatarDto? = null
+    val avatar: AvatarDto? = null,
+    /** Whether the person signed in blocked them. */
+    val blocked: Boolean = false
 )
 
 @Serializable

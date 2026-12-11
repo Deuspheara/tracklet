@@ -31,4 +31,5 @@
     <string name="phone_stalled_logOut">Log out</string>
     <string name="phone_outdated_title">Update Tracklet</string>
     <string name="phone_outdated_detail">This version is too old for the server. Install the latest one to go on; nothing waiting to be sent is lost.</string>
+    <string name="phone_terms_accept">By signing in you accept the terms of use.</string>
 </resources>
