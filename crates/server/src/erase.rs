@@ -2,7 +2,8 @@
 //! workspace.
 //!
 //! What goes: the account, every session, API key and registered phone of it, sign-in mails and
-//! invitations to its address, its agent runs, and in each workspace the memberships, the rows only they could
+//! invitations to its address, its agent runs, its paid subscription (cancelled), and in each
+//! workspace the memberships, the rows only they could
 //! read (notifications, favorites, drafts, reminders, mail and document settings), their private
 //! views and their push choices, and the tokens they granted to connectors (given back at the
 //! provider, then erased). What stays: what they wrote where others read it, under the name
@@ -14,7 +15,7 @@
 //! goes first, with them (`Space::alone`, `erase_workspace`, TRK-195); `erase` itself refuses
 //! while one is left.
 //! Owns: `plan`, `erase`, `Plan`, `DELETED_NAME`, `Exclusive`. Depends on: the engine (rows),
-//! `auth`.
+//! `auth`, `billing_stripe`.
 use crate::state::AppState;
 use model::*;
 use protocol::{Op, ServerMsg};
@@ -48,6 +49,9 @@ impl Exclusive {
         }
     }
 }
+
+/// How long a deletion waits for the payment provider.
+const CANCEL_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// How someone erased is shown beside what they wrote.
 pub const DELETED_NAME: &str = "Deleted user";
@@ -259,6 +263,8 @@ pub async fn erase(st: &AppState, plan: &Plan) -> anyhow::Result<()> {
         .fetch_all(&st.pg)
         .await?;
     let mut tx = st.pg.begin().await?;
+    // First: it locks the account against news of a payment being applied meanwhile.
+    crate::billing_stripe::close_account(st, &mut tx, account).await?;
     sqlx::query!(
         "DELETE FROM inbound_reply_tokens WHERE user_id = $1",
         account
@@ -312,6 +318,12 @@ pub async fn erase(st: &AppState, plan: &Plan) -> anyhow::Result<()> {
         .execute(&mut *tx)
         .await?;
     tx.commit().await?;
+    // Their subscription stops now where the provider answers; the periodic pass tries again.
+    match tokio::time::timeout(CANCEL_WAIT, crate::billing_stripe::cancel_due(st)).await {
+        Ok(Err(e)) => tracing::warn!(error = %e, "cancelling subscriptions failed"),
+        Err(_) => tracing::warn!("cancelling subscriptions takes long: left to the next pass"),
+        Ok(Ok(())) => {}
+    }
     // Close what is open under them, on every replica.
     for space in &plan.spaces {
         for token in &tokens {
