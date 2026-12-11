@@ -30,6 +30,10 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # Only the system's HTTPS: nothing to declare when a build is uploaded.
         ITSAppUsesNonExemptEncryption: false
+        # A card dragged across the board (Screens/Board.swift).
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: app.tavren.tracklet.card
+            UTTypeConformsTo: [public.data]
         # Asked the first time a photo is taken to attach.
         NSCameraUsageDescription: Tracklet uses the camera to attach a photo to an issue.
         UILaunchScreen:
