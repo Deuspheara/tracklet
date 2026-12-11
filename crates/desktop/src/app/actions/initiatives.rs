@@ -12,6 +12,7 @@ use crate::data::{
     initiative_project_ids, initiative_row, initiative_rows, initiative_updates,
     initiatives_of_project,
 };
+use crate::i18n;
 use gpui::Context;
 use model::Entity as _;
 use model::*;
@@ -124,7 +125,7 @@ impl Tracklet {
                 fields: plan.to_fields(),
             });
         }
-        let message = format!("Created {}", row.name);
+        let message = i18n::fill(i18n::t(i18n::MAC_APP_CREATED), "name", &row.name);
         self.mutate_with_undo_toast(ops, message, cx);
         self.initiative(id).map(|_| id)
     }
@@ -183,7 +184,11 @@ impl Tracklet {
             model: ModelKind::Initiative,
             id,
         };
-        self.mutate_with_undo_toast(vec![op], format!("Deleted {}", row.name), cx);
+        self.mutate_with_undo_toast(
+            vec![op],
+            i18n::fill(i18n::t(i18n::MAC_APP_DELETED), "name", &row.name),
+            cx,
+        );
     }
 
     /// Bring a deleted initiative back.
@@ -193,8 +198,10 @@ impl Tracklet {
             id,
         };
         self.mutate(vec![op], cx);
-        self.toasts
-            .push(("Initiative restored".into(), Instant::now()));
+        self.toasts.push((
+            i18n::t(i18n::MAC_APP_INITIATIVE_RESTORED).into(),
+            Instant::now(),
+        ));
     }
 
     /// Whether `project` is in `initiative`.
@@ -251,9 +258,16 @@ impl Tracklet {
             .projects
             .iter()
             .find(|p| p.id == project)
-            .map_or_else(|| "Project".to_string(), |p| p.name.clone());
+            .map_or_else(
+                || i18n::t(i18n::MAC_APP_PROJECT).to_string(),
+                |p| p.name.clone(),
+            );
         if let Some(op) = self.membership_op(initiative, project, false) {
-            self.mutate_with_undo_toast(vec![op], format!("Removed {name}"), cx);
+            self.mutate_with_undo_toast(
+                vec![op],
+                i18n::fill(i18n::t(i18n::MAC_APP_REMOVED), "name", name),
+                cx,
+            );
         }
     }
 
@@ -279,7 +293,7 @@ impl Tracklet {
             id,
             fields: update.to_fields(),
         };
-        self.mutate_with_undo_toast(vec![op], "Update posted".into(), cx);
+        self.mutate_with_undo_toast(vec![op], i18n::t(i18n::MAC_APP_UPDATE_POSTED).into(), cx);
     }
 
     /// Delete one of my own updates, with an Undo toast.
@@ -288,6 +302,6 @@ impl Tracklet {
             model: ModelKind::InitiativeUpdate,
             id: update,
         };
-        self.mutate_with_undo_toast(vec![op], "Update deleted".into(), cx);
+        self.mutate_with_undo_toast(vec![op], i18n::t(i18n::MAC_APP_UPDATE_DELETED).into(), cx);
     }
 }

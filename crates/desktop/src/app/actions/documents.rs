@@ -132,12 +132,13 @@ impl Tracklet {
         let layout = rich.layout();
         let candidates = self.mention_candidates();
         let title = cx.new(|cx| {
-            let mut t = TextInput::new(cx, "Untitled", false).wrapping();
+            let mut t = TextInput::new(cx, i18n::t(i18n::MAC_APP_UNTITLED), false).wrapping();
             t.set_text(&title_text, cx);
             t
         });
         let body = cx.new(|cx| {
-            let mut t = TextInput::new_rich(cx, "Write, or type / for blocks and @ to mention…");
+            let mut t =
+                TextInput::new_rich(cx, i18n::t(i18n::MAC_APP_WRITE_OR_TYPE_FOR_BLOCKS_AND));
             t.set_rich_text(&layout.text, layout.runs, layout.blocks, cx);
             t.set_mention_candidates(candidates);
             t
@@ -266,7 +267,7 @@ impl Tracklet {
                 return;
             }
             RichEvent::PasteImage { .. } | RichEvent::DropFiles(_) | RichEvent::PickImage => {
-                let why = "Pictures go in issue descriptions and comments for now";
+                let why = i18n::t(i18n::MAC_APP_PICTURES_GO_IN_ISSUE_DESCRIPTIONS_AND);
                 self.toasts.push((why.into(), web_time::Instant::now()));
                 cx.notify();
                 return;
@@ -379,7 +380,7 @@ impl Tracklet {
                 model: ModelKind::Document,
                 id,
             }],
-            "Document archived".into(),
+            i18n::t(i18n::MAC_APP_DOCUMENT_ARCHIVED).into(),
             cx,
         );
         cx.notify();
@@ -442,8 +443,10 @@ impl Tracklet {
             }],
             cx,
         );
-        self.toasts
-            .push(("Version restored".into(), web_time::Instant::now()));
+        self.toasts.push((
+            i18n::t(i18n::MAC_APP_VERSION_RESTORED).into(),
+            web_time::Instant::now(),
+        ));
         cx.notify();
     }
 }

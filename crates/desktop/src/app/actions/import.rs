@@ -46,8 +46,10 @@ impl Tracklet {
     /// Show the import dialog: where it was left, or ready for a file.
     pub fn open_import(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(team) = self.current_team() else {
-            self.toasts
-                .push(("Create a team first".into(), Instant::now()));
+            self.toasts.push((
+                i18n::t(i18n::MAC_APP_CREATE_ATEAM_FIRST).into(),
+                Instant::now(),
+            ));
             cx.notify();
             return;
         };
@@ -356,11 +358,12 @@ impl Tracklet {
     fn finish_import(&mut self, report: ImportReport, cx: &mut Context<Self>) {
         let n = report.created.len();
         if self.overlay != Overlay::Import {
-            let plural = if n == 1 { "" } else { "s" };
-            self.toasts.push((
-                format!("Imported {n} issue{plural}: see Import in the command menu"),
-                Instant::now(),
-            ));
+            let said = match n {
+                1 => i18n::t(i18n::MAC_APP_IMPORTED_ONE),
+                _ => i18n::t(i18n::MAC_APP_IMPORTED_OTHER),
+            };
+            self.toasts
+                .push((i18n::fill(said, "count", n), Instant::now()));
         }
         if let Some(i) = &mut self.import {
             i.stage = ImportStage::Report(Box::new(report));

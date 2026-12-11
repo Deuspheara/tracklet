@@ -5,6 +5,7 @@
 //! Not allowed: rendering.
 use crate::app::Tracklet;
 use crate::data::{display_now_ms, today};
+use crate::i18n;
 use gpui::Context;
 use model::Entity as _;
 use model::*;
@@ -125,7 +126,7 @@ impl Tracklet {
             .iter()
             .find(|c| c.team == next.team && c.starts <= now && now <= c.ends);
         if running.is_some_and(|c| c.starts == now) {
-            let why = "The current cycle started today: it can be ended from tomorrow";
+            let why = i18n::t(i18n::MAC_APP_THE_CURRENT_CYCLE_STARTED_TODAY_IT);
             self.toasts.push((why.into(), Instant::now()));
             return cx.notify();
         }
@@ -191,7 +192,7 @@ impl Tracklet {
         };
         if ends >= today() {
             self.toasts.push((
-                "Only a finished cycle can be archived".into(),
+                i18n::t(i18n::MAC_APP_ONLY_AFINISHED_CYCLE_CAN_BE).into(),
                 Instant::now(),
             ));
             return cx.notify();
@@ -207,7 +208,11 @@ impl Tracklet {
             id: row.id,
             fields: row.to_fields(),
         };
-        self.mutate_with_undo_toast(vec![op], format!("Archived {name}"), cx);
+        self.mutate_with_undo_toast(
+            vec![op],
+            i18n::fill(i18n::t(i18n::MAC_APP_ARCHIVED), "name", name),
+            cx,
+        );
     }
 
     pub(crate) fn restore_cycle(&mut self, cycle: Uuid, cx: &mut Context<Self>) {
@@ -215,6 +220,6 @@ impl Tracklet {
             model: ModelKind::CycleArchive,
             id: cycle_archive_id(cycle),
         };
-        self.mutate_with_undo_toast(vec![op], "Cycle restored".into(), cx);
+        self.mutate_with_undo_toast(vec![op], i18n::t(i18n::MAC_APP_CYCLE_RESTORED).into(), cx);
     }
 }

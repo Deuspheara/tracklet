@@ -12,6 +12,7 @@
 //! Not allowed: rendering. Captures and tests never touch the user's file (`services::paths`).
 use crate::app::Tracklet;
 use crate::data::{choices_of, merge_overrides};
+use crate::i18n;
 use gpui::Context;
 use model::*;
 use protocol::Op;
@@ -175,18 +176,18 @@ impl Tracklet {
         self.mutate(ops, cx);
         let n = ids.len();
         self.toasts.push((
-            format!(
-                "{} {}",
-                if on {
-                    "Subscribed to"
+            i18n::fill(
+                i18n::t(if on {
+                    i18n::MAC_APP_SUBSCRIBED
                 } else {
-                    "Unsubscribed from"
-                },
+                    i18n::MAC_APP_UNSUBSCRIBED
+                }),
+                "what",
                 if n == 1 {
                     self.identifier_of(first)
                 } else {
-                    format!("{n} issues")
-                }
+                    i18n::fill(i18n::t(i18n::MAC_APP_COUNT_ISSUES), "count", n)
+                },
             ),
             Instant::now(),
         ));

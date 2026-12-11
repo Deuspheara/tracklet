@@ -5,6 +5,7 @@
 //! Not allowed: rendering.
 use crate::app::{Opt, Tracklet};
 use crate::data::{display_now_ms, fmt_day, reminder_choices, reminder_label};
+use crate::i18n;
 use gpui::{Context, Window};
 use model::Entity as _;
 use model::*;
@@ -48,8 +49,10 @@ impl Tracklet {
         };
         self.mutate(vec![op], cx);
         let day = fmt_day(at.div_euclid(DAY_MS));
-        self.toasts
-            .push((format!("Reminder set for {day}"), Instant::now()));
+        self.toasts.push((
+            i18n::fill(i18n::t(i18n::MAC_APP_REMINDER_SET), "day", day),
+            Instant::now(),
+        ));
         cx.notify();
     }
 
@@ -61,7 +64,7 @@ impl Tracklet {
         let model = ModelKind::Reminder;
         self.mutate_with_undo_toast(
             vec![Op::Delete { model, id }],
-            "Reminder removed".into(),
+            i18n::t(i18n::MAC_APP_REMINDER_REMOVED).into(),
             cx,
         );
         cx.notify();
@@ -83,7 +86,10 @@ impl Tracklet {
             .collect();
         if let Some(at) = targets.first().and_then(|i| self.reminder_of(*i)) {
             let day = fmt_day(at.div_euclid(DAY_MS));
-            all.push(opt(format!("Remove reminder ({day})"), Value::Null));
+            all.push(opt(
+                i18n::fill(i18n::t(i18n::MAC_APP_REMOVE_REMINDER), "day", day),
+                Value::Null,
+            ));
         }
         all
     }
