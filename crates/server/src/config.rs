@@ -123,7 +123,7 @@ impl InboundMailConfig {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Config {
     pub database_url: String,
     pub nats_url: Option<String>,
@@ -727,6 +727,17 @@ fn flag(v: Option<String>) -> bool {
     v.is_some_and(|v| v == "1" || v == "true")
 }
 
+/// Only what is safe to print: a configuration holds keys and passwords.
+impl std::fmt::Debug for Config {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Config")
+            .field("bind_addr", &self.bind_addr)
+            .field("public_url", &self.public_url)
+            .field("dev_auth", &self.dev_auth)
+            .finish_non_exhaustive()
+    }
+}
+
 impl Config {
     /// Secrets and endpoints come from the environment only.
     pub fn from_env() -> Config {
@@ -1005,6 +1016,15 @@ impl Config {
             .from
             .parse::<lettre::message::Mailbox>()
             .map_err(|e| format!("SMTP_FROM is not an address: {e}"))?;
+        // Cookies and mailed links are built from it: a server that forgot it would send the
+        // session cookie without `Secure`.
+        if !self.dev_auth && !self.public_url.starts_with("https://") {
+            return Err(format!(
+                "refusing to start: PUBLIC_URL={} must be this server's https address. Set \
+                 PUBLIC_URL, or DEV_AUTH=1 for a development server.",
+                self.public_url
+            ));
+        }
         Ok(())
     }
 }
@@ -1062,10 +1082,25 @@ mod tests {
 
     #[test]
     fn a_production_server_listens_everywhere_without_dev_auth() {
-        let c = config(&[]);
+        let c = config(&[("PUBLIC_URL", "https://tracklet.example")]);
         assert_eq!(c.bind_addr, "0.0.0.0:8080");
         assert!(!c.dev_auth);
         assert_eq!(c.validate(), Ok(()));
+    }
+
+    #[test]
+    fn a_production_server_needs_its_https_address() {
+        for url in [
+            None,
+            Some("http://tracklet.example"),
+            Some("tracklet.example"),
+        ] {
+            let vars: Vec<(&str, &str)> = url.map(|u| ("PUBLIC_URL", u)).into_iter().collect();
+            let err = config(&vars).validate().unwrap_err();
+            assert!(err.contains("PUBLIC_URL"), "{url:?}");
+        }
+        let dev = config(&[("DEV_AUTH", "1")]);
+        assert_eq!(dev.validate(), Ok(()), "a development server stays on http");
     }
 
     #[test]

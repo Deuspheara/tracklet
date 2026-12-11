@@ -243,6 +243,14 @@ impl AppState {
         }
         Ok(ctx)
     }
+
+    /// [`ctx_for`](Self::ctx_for) for reading: the token must also carry the read scope.
+    pub async fn ctx_for_read(&self, a: &Authed, ws: Uuid) -> ApiResult<AuthCtx> {
+        if !a.scopes.has(sync_server::Scope::Read) {
+            return Err(ApiError::forbidden("token lacks read scope"));
+        }
+        self.ctx_for(a, ws).await
+    }
 }
 
 impl FromRequestParts<AppState> for Authed {

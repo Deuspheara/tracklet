@@ -203,7 +203,7 @@ pub async fn manifest(
             "no snapshots for this schema: use the streaming bootstrap",
         ));
     }
-    let ctx = st.ctx_for(&a, q.workspace).await?;
+    let ctx = st.ctx_for_read(&a, q.workspace).await?;
     let p = st.engine.principal(&ctx).await?;
     let blobs = st
         .blobs
