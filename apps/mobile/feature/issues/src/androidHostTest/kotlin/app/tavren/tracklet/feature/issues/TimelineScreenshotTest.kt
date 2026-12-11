@@ -14,6 +14,7 @@ import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.presentation.TimelineZoom
 import app.tavren.tracklet.presentation.timelineRows
+import app.tavren.tracklet.testing.LargeText
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
@@ -76,6 +77,12 @@ class TimelineScreenshotTest : ScreenshotSuite() {
     @Test
     fun anUnscheduledProject() = screenshot("timeline-unscheduled-1000", width = 1000, height = 520) {
         Window(Look.Material, false, state.copy(selected = "d"))
+    }
+
+    /** Text twice as large: the choice of zoom takes its own line, and the screen still draws. */
+    @Test
+    fun largeText() = screenshot("timeline-large-840", width = 840, height = 520) {
+        LargeText { Window(Look.Material, false, state) }
     }
 
     @Test

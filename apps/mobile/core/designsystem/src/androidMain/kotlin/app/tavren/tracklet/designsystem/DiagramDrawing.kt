@@ -28,6 +28,7 @@ import app.tavren.tracklet.model.Diagram
 import app.tavren.tracklet.model.DiagramBox
 import app.tavren.tracklet.model.DiagramLine
 import app.tavren.tracklet.model.DiagramPoint
+import app.tavren.tracklet.presentation.SharedWords
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -44,7 +45,7 @@ internal fun DiagramDrawing(diagram: Diagram) {
     val measurer = rememberTextMeasurer()
     // The server sized the boxes for letters of this height, whatever the system's text size.
     val style = TextStyle(color = colors.text)
-    val said = "Diagram: " + diagram.boxes.joinToString { it.label }
+    val said = SharedWords.controlDiagram(diagram.boxes.joinToString { it.label })
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wide = (diagram.width + EDGE * 2).dp
         val shrink = if (wide > maxWidth) maxWidth / wide else 1f

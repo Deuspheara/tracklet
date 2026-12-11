@@ -5,6 +5,7 @@ import app.tavren.tracklet.model.Completed
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.Grouping
 import app.tavren.tracklet.model.Health
+import app.tavren.tracklet.model.ImportColumn
 import app.tavren.tracklet.model.InsightMeasure
 import app.tavren.tracklet.model.ListLayout
 import app.tavren.tracklet.model.MyIssuesFilter
@@ -12,6 +13,7 @@ import app.tavren.tracklet.model.NoticeKind
 import app.tavren.tracklet.model.Ordering
 import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.StateKind
+import app.tavren.tracklet.model.TileKind
 
 fun Completed.label(): String = when (this) {
     Completed.All -> SharedWords.chooseAll
@@ -118,4 +120,22 @@ fun Health.label(): String = when (this) {
     Health.OnTrack -> SharedWords.healthOnTrack
     Health.AtRisk -> SharedWords.healthAtRisk
     Health.OffTrack -> SharedWords.healthOffTrack
+}
+
+fun TileKind.label(): String = when (this) {
+    TileKind.Columns -> SharedWords.dashboardsKindColumns
+    TileKind.Trend -> SharedWords.dashboardsKindTrend
+    TileKind.Number -> SharedWords.dashboardsKindNumber
+}
+
+fun ImportColumn.label(): String = when (this) {
+    ImportColumn.Title -> SharedWords.chooseTitle
+    ImportColumn.Description -> SharedWords.importDescription
+    ImportColumn.Status -> SharedWords.propertyStatus
+    ImportColumn.Priority -> SharedWords.propertyPriority
+    ImportColumn.Estimate -> SharedWords.propertyEstimate
+    ImportColumn.Assignee -> SharedWords.propertyAssignee
+    ImportColumn.Labels -> SharedWords.propertyLabels
+    ImportColumn.Project -> SharedWords.propertyProject
+    ImportColumn.DueDate -> SharedWords.propertyDue
 }

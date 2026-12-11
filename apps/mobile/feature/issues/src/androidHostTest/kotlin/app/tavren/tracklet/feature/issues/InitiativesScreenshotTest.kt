@@ -16,6 +16,7 @@ import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.presentation.initiativeSections
 import app.tavren.tracklet.presentation.now
+import app.tavren.tracklet.testing.LargeText
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
@@ -132,5 +133,11 @@ class InitiativesScreenshotTest : ScreenshotSuite() {
         screenshot("initiatives-page-fr-1000", width = 1000, height = 820) {
             Window(Look.Desktop, true, listed.copy(open = "i1"))
         }
+    }
+
+    /** Text twice as large on a tablet held upright: names keep a readable line. */
+    @Test
+    fun largeText() = screenshot("initiatives-large-640", width = 640, height = 520) {
+        LargeText { Window(Look.Material, false, listed) }
     }
 }

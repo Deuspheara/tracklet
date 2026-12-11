@@ -34,8 +34,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.Avatar
@@ -204,7 +206,9 @@ private fun DocumentRow(state: DocumentsState, document: Document, onClick: () -
             Modifier.weight(1f),
             style = Tracklet.type.body,
             color = Tracklet.colors.text,
-            maxLines = 1
+            // At large text a title has little of the line left to itself: it takes more lines.
+            maxLines = if (LocalDensity.current.fontScale > 1.3f) 3 else 1,
+            overflow = TextOverflow.Ellipsis
         )
         if (document.template) {
             Text(

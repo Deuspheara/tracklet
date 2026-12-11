@@ -6,6 +6,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import app.tavren.tracklet.presentation.SharedWords
 
 private const val DAY_MILLIS = 86_400_000L
 
@@ -19,11 +20,11 @@ fun DateCard(day: Long, onPick: (Long) -> Unit, onClose: () -> Unit) {
     DatePickerDialog(
         onDismissRequest = onClose,
         confirmButton = {
-            WordButton("Set date", {
+            WordButton(SharedWords.viewSetDate, {
                 state.selectedDateMillis?.let { onPick(it / DAY_MILLIS) } ?: onClose()
             })
         },
-        dismissButton = { WordButton("Cancel", onClose, quiet = true) },
+        dismissButton = { WordButton(SharedWords.viewCancel, onClose, quiet = true) },
         colors = colors
     ) {
         DatePicker(state, colors = colors)

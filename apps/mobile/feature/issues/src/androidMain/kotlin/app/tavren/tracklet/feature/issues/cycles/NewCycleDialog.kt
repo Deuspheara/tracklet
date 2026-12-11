@@ -12,6 +12,7 @@ import app.tavren.tracklet.designsystem.FormDay
 import app.tavren.tracklet.designsystem.FormDialog
 import app.tavren.tracklet.designsystem.FormRow
 import app.tavren.tracklet.model.NewCycle
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.cycleEnd
 import app.tavren.tracklet.presentation.formatDay
 import app.tavren.tracklet.presentation.nextCycleNumber
@@ -30,8 +31,8 @@ internal fun NewCycleDialog(state: CyclesState, onCreate: (NewCycle) -> Unit, on
     val end = cycleEnd(start, weeks)
     val overlap = overlappedCycle(state.cycles, team, start, end)
     FormDialog(
-        "New cycle",
-        "Create cycle",
+        SharedWords.cyclesNew,
+        SharedWords.cyclesCreateCycle,
         onClose,
         {
             val number = nextCycleNumber(state.cycles, team)
@@ -40,20 +41,20 @@ internal fun NewCycleDialog(state: CyclesState, onCreate: (NewCycle) -> Unit, on
         },
         enabled = team.isNotEmpty() && overlap == null,
         error = overlap?.let {
-            "Overlaps ${it.title} (${formatDay(it.startsOn, state.today)} - ${formatDay(it.endsOn, state.today)})"
+            SharedWords.cyclesOverlaps(it.title, formatDay(it.startsOn, state.today), formatDay(it.endsOn, state.today))
         }
     ) {
-        DesktopField(name, { name = it }, "Name (optional)")
-        DesktopField(description, { description = it }, "Description (optional)")
+        DesktopField(name, { name = it }, SharedWords.cyclesName)
+        DesktopField(description, { description = it }, SharedWords.cyclesDescription)
         FormRow {
             if (state.teams.size > 1) {
-                FormChoice("Team", state.teams.toList(), team) {
+                FormChoice(SharedWords.cyclesTeam, state.teams.toList(), team) {
                     team = it
                     chosen = null
                 }
             }
-            FormDay("Starts", start, formatDay(start, state.today), state.today) { chosen = it }
-            FormChoice("Duration", (1..4).map { it to if (it == 1) "1 week" else "$it weeks" }, weeks) { weeks = it }
+            FormDay(SharedWords.cyclesStarts, start, formatDay(start, state.today), state.today) { chosen = it }
+            FormChoice(SharedWords.cyclesLength, (1..4).map { it to SharedWords.cyclesWeeks(it) }, weeks) { weeks = it }
         }
     }
 }
