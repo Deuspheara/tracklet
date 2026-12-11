@@ -129,7 +129,8 @@ internal data class IssueDetailAnswer(
     val branches: List<BranchDto> = emptyList(),
     // A server before TRK-209 sends none.
     @SerialName("description_versions") val descriptionVersions: List<DescriptionVersionDto> = emptyList(),
-    val deleted: Boolean = false
+    val deleted: Boolean = false,
+    val subscription: SubscriptionDto = SubscriptionDto()
 ) {
     fun toModel() = IssueDetail(
         issue = issue.toModel(),
@@ -151,9 +152,13 @@ internal data class IssueDetailAnswer(
             IssueBranch(it.id, it.branch, it.repo, it.chip, it.chipLabel, it.userId, it.updatedAt, it.linkUrl)
         },
         descriptionVersions = descriptionVersions.map { it.toModel() },
-        deleted = deleted
+        deleted = deleted,
+        subscribed = subscription.subscribed
     )
 }
+
+@Serializable
+internal data class SubscriptionDto(val subscribed: Boolean = false)
 
 @Serializable
 internal data class DescriptionDto(val lines: List<LineDto> = emptyList(), val version: String = "") {

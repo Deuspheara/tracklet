@@ -177,6 +177,7 @@ val keyboardCommands: Set<Command> = setOf(
     Command.PickLabel,
     Command.PickDue,
     Command.PickEstimate,
+    Command.ToggleSubscribe,
     Command.OpenIssueMenu,
     Command.InboxToggleUnread,
     Command.InboxSnooze,

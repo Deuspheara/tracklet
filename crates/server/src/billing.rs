@@ -1,24 +1,83 @@
-//! Who may spend this server's money: today, who may start agent runs, which call the model with
-//! the operator's API key. A provider writes one entitlement row per paying account and requests
-//! only read that row, so a real payment provider can replace the mock without touching what
-//! enforces it. With `BILLING` unset (a server for its own people) nothing is limited here.
+//! Who may spend this server's money: AI credit (agent runs call the model with the operator's
+//! API key) and storage for uploads. A provider writes one entitlement row per account with the
+//! plan, and credit it was paid for; requests only read and count. With `BILLING` unset (the
+//! default, and what a server for its own people wants) nothing is limited here.
 //!
-//! There is no payment provider yet: `BILLING=mock` counts the accounts named in
-//! `BILLING_MOCK_ACCOUNTS` as paying, and nobody else.
+//! Providers: `mock` counts the accounts named in `BILLING_MOCK_ACCOUNTS` as having the plan;
+//! `stripe` (`billing_stripe`) takes test keys only.
 //!
-//! Owns: `BillingConfig`, `reconcile`, `account_made`, `agent_runs`, `NOT_ENTITLED`. Table:
-//! `billing_entitlements`. Entry points: the server's start, `auth::account_for_email`,
-//! `ai::runs`.
-//! Not allowed: calling a payment provider from a request; logging an address.
+//! Owns: `BillingConfig`, `Quotas`, `reconcile`, `account_made`, `agent_runs`, `wallet`,
+//! `spend`, `storage`, `keep_file`, `forget_file`, `NOT_ENTITLED`, `STORAGE_FULL`. Tables:
+//! `billing_entitlements`, `ai_wallets`, `storage_files`. Entry points: the server's start,
+//! `auth::account_for_email`, `ai::runs`, `attachments`, `web::billing`.
+//! Not allowed: calling a payment provider (`billing_stripe` does); logging an address.
+use crate::billing_stripe::StripeConfig;
 use crate::state::AppState;
+use sqlx::{PgConnection, PgExecutor};
 use uuid::Uuid;
 
-/// What a person without the plan is told.
-pub const NOT_ENTITLED: &str = "your account has no plan that includes agent runs";
+/// What a person without AI credit is told. No price and no way to pay is named: the phone apps
+/// show this text, and their stores do not let it point to another payment.
+pub const NOT_ENTITLED: &str = "your account has no AI credits left";
+/// What a person whose storage is used up is told.
+pub const STORAGE_FULL: &str = "your storage is full";
+/// One credit: a US cent of model cost.
+pub const MICRO_PER_CREDIT: i64 = 10_000;
 /// The provider that takes the server's settings for a payment provider's word.
 const MOCK: &str = "mock";
 /// The plan the mock provider gives.
 const PLAN: &str = "agents";
+const MB: i64 = 1024 * 1024;
+
+/// What the plan and its absence give. Placeholders: the operator sets the real ones.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Quotas {
+    /// AI credits each month without and with the plan.
+    pub free_credits: i64,
+    pub plan_credits: i64,
+    /// AI credits in one bought pack.
+    pub pack_credits: i64,
+    /// Storage without and with the plan.
+    pub free_storage_mb: i64,
+    pub plan_storage_mb: i64,
+}
+
+impl Default for Quotas {
+    fn default() -> Self {
+        Quotas {
+            free_credits: 0,
+            plan_credits: 1_000,
+            pack_credits: 500,
+            free_storage_mb: 1_024,
+            plan_storage_mb: 20_480,
+        }
+    }
+}
+
+impl Quotas {
+    /// `BILLING_FREE_AI_CREDITS` and the others. An unreadable number is an error: a server told
+    /// to bound spending does not start with another bound than the one written.
+    pub fn from_vars(var: &impl Fn(&str) -> Option<String>) -> Result<Quotas, &'static str> {
+        let mut q = Quotas::default();
+        for (name, value) in [
+            ("BILLING_FREE_AI_CREDITS", &mut q.free_credits),
+            ("BILLING_PLAN_AI_CREDITS", &mut q.plan_credits),
+            ("BILLING_PACK_AI_CREDITS", &mut q.pack_credits),
+            ("BILLING_FREE_STORAGE_MB", &mut q.free_storage_mb),
+            ("BILLING_PLAN_STORAGE_MB", &mut q.plan_storage_mb),
+        ] {
+            if let Some(set) = var(name) {
+                *value = set
+                    .trim()
+                    .parse()
+                    .ok()
+                    .filter(|n| (0..=1_000_000_000).contains(n))
+                    .ok_or("a BILLING_ quota is not a number from 0 to 1000000000")?;
+            }
+        }
+        Ok(q)
+    }
+}
 
 /// `BILLING` and `BILLING_MOCK_ACCOUNTS`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -28,12 +87,34 @@ pub enum BillingConfig {
     Off,
     /// The accounts of these addresses (lower case) have the plan.
     Mock { accounts: Vec<String> },
+    /// Stripe, with test keys.
+    Stripe(StripeConfig),
     /// What was set cannot be understood: the server does not start (`Config::validate`), and
     /// nobody has the plan.
     Invalid(&'static str),
 }
 
 impl BillingConfig {
+    /// From every `BILLING` setting.
+    pub fn from_vars(var: &impl Fn(&str) -> Option<String>) -> BillingConfig {
+        let accounts = var("BILLING_MOCK_ACCOUNTS");
+        match var("BILLING").as_deref().map(str::trim) {
+            Some("stripe") if accounts.is_none() => StripeConfig::from_vars(var)
+                .map_or_else(BillingConfig::Invalid, BillingConfig::Stripe),
+            Some("stripe") => BillingConfig::Invalid("BILLING_MOCK_ACCOUNTS is for BILLING=mock"),
+            _ => BillingConfig::read(var("BILLING"), accounts),
+        }
+    }
+
+    /// Whose word counts, when anything is limited.
+    pub fn provider(&self) -> Option<&'static str> {
+        match self {
+            BillingConfig::Mock { .. } => Some(MOCK),
+            BillingConfig::Stripe(_) => Some(crate::billing_stripe::PROVIDER),
+            BillingConfig::Off | BillingConfig::Invalid(_) => None,
+        }
+    }
+
     /// From the two settings as written. A server told to bound spending must not start without
     /// the bound because of a typing mistake.
     pub fn read(provider: Option<String>, accounts: Option<String>) -> BillingConfig {
@@ -54,7 +135,7 @@ impl BillingConfig {
             None | Some("" | "off") => BillingConfig::Invalid(
                 "BILLING_MOCK_ACCOUNTS is set: set BILLING=mock too, or remove it",
             ),
-            Some(_) => BillingConfig::Invalid("BILLING can be `mock` or `off`"),
+            Some(_) => BillingConfig::Invalid("BILLING can be `mock`, `stripe` or `off`"),
         }
     }
 }
@@ -118,22 +199,196 @@ pub async fn account_made(st: &AppState, account: Uuid, email: &str) -> sqlx::Re
     Ok(())
 }
 
-/// Whether `account` may start agent runs.
+/// Whether `account` may start agent runs: it has AI credit left, or nothing is limited.
 pub async fn agent_runs(st: &AppState, account: Uuid) -> sqlx::Result<bool> {
-    match st.cfg.billing {
-        BillingConfig::Off => Ok(true),
-        BillingConfig::Invalid(_) => Ok(false),
-        BillingConfig::Mock { .. } => {
-            sqlx::query_scalar(
-                "SELECT EXISTS(SELECT 1 FROM billing_entitlements
-                     WHERE account_id = $1 AND provider = $2 AND agent_runs)",
-            )
-            .bind(account)
-            .bind(MOCK)
-            .fetch_one(&st.pg)
-            .await
+    Ok(match st.cfg.billing {
+        BillingConfig::Off => true,
+        BillingConfig::Invalid(_) => false,
+        BillingConfig::Mock { .. } | BillingConfig::Stripe(_) => {
+            wallet(st, account).await?.left_micro() > 0
         }
+    })
+}
+
+/// An account's AI credit this month.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Wallet {
+    pub plan: bool,
+    /// The monthly allowance, and how much of it is used.
+    pub monthly_micro: i64,
+    pub used_micro: i64,
+    pub bought_micro: i64,
+}
+
+impl Wallet {
+    /// What may still be spent.
+    pub fn left_micro(&self) -> i64 {
+        (self.monthly_micro - self.used_micro)
+            .max(0)
+            .saturating_add(self.bought_micro)
     }
+}
+
+/// Takes the caller's connection where it holds one: asking the pool for a second while a lock is
+/// held would stall everyone when the pool runs out.
+async fn has_plan<'c>(st: &AppState, db: impl PgExecutor<'c>, account: Uuid) -> sqlx::Result<bool> {
+    let Some(provider) = st.cfg.billing.provider() else {
+        return Ok(false);
+    };
+    sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM billing_entitlements
+             WHERE account_id = $1 AND provider = $2 AND agent_runs)",
+    )
+    .bind(account)
+    .bind(provider)
+    .fetch_one(db)
+    .await
+}
+
+fn monthly_micro(st: &AppState, plan: bool) -> i64 {
+    let q = st.cfg.quotas;
+    let credits = if plan { q.plan_credits } else { q.free_credits };
+    credits.saturating_mul(MICRO_PER_CREDIT)
+}
+
+pub async fn wallet(st: &AppState, account: Uuid) -> sqlx::Result<Wallet> {
+    let plan = has_plan(st, &st.pg, account).await?;
+    let (used_micro, bought_micro): (i64, i64) = sqlx::query_as(
+        "SELECT CASE WHEN period = date_trunc('month', now() AT TIME ZONE 'utc')::date
+                     THEN used_micro ELSE 0 END, bought_micro
+         FROM ai_wallets WHERE account_id = $1",
+    )
+    .bind(account)
+    .fetch_optional(&st.pg)
+    .await?
+    .unwrap_or_default();
+    Ok(Wallet {
+        plan,
+        monthly_micro: monthly_micro(st, plan),
+        used_micro,
+        bought_micro,
+    })
+}
+
+/// Count what a turn of `account`'s run cost: from the month's allowance first, the rest from
+/// bought credit. Part of the transaction that keeps the turn.
+pub async fn spend(
+    st: &AppState,
+    tx: &mut PgConnection,
+    account: Uuid,
+    micro: i64,
+) -> sqlx::Result<()> {
+    if st.cfg.billing.provider().is_none() {
+        return Ok(());
+    }
+    let monthly = monthly_micro(st, has_plan(st, &mut *tx, account).await?);
+    sqlx::query(
+        "INSERT INTO ai_wallets (account_id, period)
+         VALUES ($1, date_trunc('month', now() AT TIME ZONE 'utc')::date)
+         ON CONFLICT (account_id) DO NOTHING",
+    )
+    .bind(account)
+    .execute(&mut *tx)
+    .await?;
+    let (used, bought): (i64, i64) = sqlx::query_as(
+        "SELECT CASE WHEN period = date_trunc('month', now() AT TIME ZONE 'utc')::date
+                     THEN used_micro ELSE 0 END, bought_micro
+         FROM ai_wallets WHERE account_id = $1 FOR UPDATE",
+    )
+    .bind(account)
+    .fetch_one(&mut *tx)
+    .await?;
+    let allowed = micro.clamp(0, (monthly - used).max(0));
+    sqlx::query(
+        "UPDATE ai_wallets SET period = date_trunc('month', now() AT TIME ZONE 'utc')::date,
+             used_micro = $2, bought_micro = $3
+         WHERE account_id = $1",
+    )
+    .bind(account)
+    .bind(used.saturating_add(allowed))
+    .bind(bought.saturating_sub(micro.max(0) - allowed))
+    .execute(&mut *tx)
+    .await?;
+    Ok(())
+}
+
+async fn used_bytes<'c>(db: impl PgExecutor<'c>, account: Uuid) -> sqlx::Result<i64> {
+    sqlx::query_scalar(
+        "SELECT coalesce(sum(size), 0)::bigint FROM storage_files WHERE account_id = $1",
+    )
+    .bind(account)
+    .fetch_one(db)
+    .await
+}
+
+fn storage_limit(st: &AppState, plan: bool) -> Option<i64> {
+    st.cfg.billing.provider()?;
+    let q = st.cfg.quotas;
+    let mb = if plan {
+        q.plan_storage_mb
+    } else {
+        q.free_storage_mb
+    };
+    Some(mb.saturating_mul(MB))
+}
+
+/// What `account` has stored, and how much it may. `None`: no limit here.
+pub async fn storage(st: &AppState, account: Uuid) -> sqlx::Result<(i64, Option<i64>)> {
+    let used = used_bytes(&st.pg, account).await?;
+    let plan = has_plan(st, &st.pg, account).await?;
+    Ok((used, storage_limit(st, plan)))
+}
+
+/// Count a file `account` is about to store, unless it would not fit. `Some(true)`: counted now;
+/// `Some(false)`: the key was counted before; `None`: no room. Counted with billing off too, so
+/// that turning it on knows what is stored.
+pub async fn keep_file(
+    st: &AppState,
+    ws: Uuid,
+    account: Uuid,
+    key: &str,
+    size: i64,
+) -> sqlx::Result<Option<bool>> {
+    let mut tx = st.pg.begin().await?;
+    // Uploads of one account are counted one by one.
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended('storage ' || $1::text, 0))")
+        .bind(account)
+        .execute(&mut *tx)
+        .await?;
+    let known: bool =
+        sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM storage_files WHERE s3_key = $1)")
+            .bind(key)
+            .fetch_one(&mut *tx)
+            .await?;
+    if known {
+        return Ok(Some(false));
+    }
+    let used = used_bytes(&mut *tx, account).await?;
+    let limit = storage_limit(st, has_plan(st, &mut *tx, account).await?);
+    if limit.is_some_and(|limit| used.saturating_add(size) > limit) {
+        return Ok(None);
+    }
+    sqlx::query(
+        "INSERT INTO storage_files (s3_key, workspace_id, account_id, size)
+         VALUES ($1, $2, $3, $4) ON CONFLICT (s3_key) DO NOTHING",
+    )
+    .bind(key)
+    .bind(ws)
+    .bind(account)
+    .bind(size)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Some(true))
+}
+
+/// A counted file was not stored after all.
+pub async fn forget_file(st: &AppState, key: &str) -> sqlx::Result<()> {
+    sqlx::query("DELETE FROM storage_files WHERE s3_key = $1")
+        .bind(key)
+        .execute(&st.pg)
+        .await?;
+    Ok(())
 }
 
 #[cfg(test)]
