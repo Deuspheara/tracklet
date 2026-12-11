@@ -3,25 +3,29 @@
 //!
 //! Owns: `render_agent_start`. Probes: `agent-starter-<n>`.
 use super::super::*;
+use crate::i18n;
 use gpui::SharedString;
 
 /// The width of the column.
 const COLUMN: f32 = 720.;
 
 /// What to begin with: the label, and what it puts in the box.
-const STARTERS: [(&str, &str); 4] = [
+const STARTERS: [(i18n::Msg, i18n::Msg); 4] = [
     (
-        "What's next?",
-        "What should be done next? Look at what is open and urgent.",
+        i18n::MAC_AGENT_STARTER_NEXT,
+        i18n::MAC_AGENT_STARTER_NEXT_PROMPT,
     ),
     (
-        "Summarise a project",
-        "Summarise where each project stands.",
+        i18n::MAC_AGENT_STARTER_SUMMARISE,
+        i18n::MAC_AGENT_STARTER_SUMMARISE_PROMPT,
     ),
-    ("File an issue", "Create an issue: "),
     (
-        "Link a pull request",
-        "Link pull request owner/repository#1 to ENG-1",
+        i18n::MAC_AGENT_STARTER_FILE,
+        i18n::MAC_AGENT_STARTER_FILE_PROMPT,
+    ),
+    (
+        i18n::MAC_AGENT_STARTER_LINK,
+        i18n::MAC_AGENT_STARTER_LINK_PROMPT,
     ),
 ];
 
@@ -46,26 +50,26 @@ impl Tracklet {
                     .line_height(px(28.))
                     .font_weight(FontWeight(600.))
                     .text_color(t.colors.text)
-                    .child("What should the agent do?"),
+                    .child(i18n::t(i18n::MAC_AGENT_HEADING)),
             );
         column = match self.agent.unavailable().map(str::to_string) {
             Some(why) => column.child(
                 div()
                     .text_center()
                     .text_color(t.colors.text_tertiary)
-                    .child(format!("The agent is off: {why}.")),
+                    .child(i18n::fill(i18n::t(i18n::MAC_AGENT_OFF), "why", why)),
             ),
             None => {
                 let starters = STARTERS.iter().enumerate().map(|(i, (label, prompt))| {
                     button(
                         SharedString::from(format!("agent-starter-{i}")),
-                        *label,
+                        i18n::t(*label),
                         BtnKind::Secondary,
                         false,
                         cx,
                     )
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.start_agent_message(prompt, window, cx)
+                        this.start_agent_message(i18n::t(*prompt), window, cx)
                     }))
                     .into_any_element()
                 });
