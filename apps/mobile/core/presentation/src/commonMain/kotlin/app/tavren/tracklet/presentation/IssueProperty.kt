@@ -16,4 +16,10 @@ enum class IssueProperty(val title: String) {
     Due("Due date")
 }
 
-fun Priority.label(): String = if (this == Priority.None) "No priority" else name
+fun Priority.label(): String = when (this) {
+    Priority.None -> SharedWords.priorityNone
+    Priority.Urgent -> SharedWords.priorityUrgent
+    Priority.High -> SharedWords.priorityHigh
+    Priority.Medium -> SharedWords.priorityMedium
+    Priority.Low -> SharedWords.priorityLow
+}

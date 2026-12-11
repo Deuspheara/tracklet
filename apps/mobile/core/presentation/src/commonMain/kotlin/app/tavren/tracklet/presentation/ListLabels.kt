@@ -57,7 +57,13 @@ fun FavoriteKind.label(): String = when (this) {
     FavoriteKind.Issue -> SharedWords.foundIssue
 }
 
-fun ProjectStatus.label(): String = if (this == ProjectStatus.InProgress) "In Progress" else name
+fun ProjectStatus.label(): String = when (this) {
+    ProjectStatus.Backlog -> SharedWords.statusBacklog
+    ProjectStatus.Planned -> SharedWords.statusPlanned
+    ProjectStatus.InProgress -> SharedWords.statusInProgress
+    ProjectStatus.Completed -> SharedWords.statusCompleted
+    ProjectStatus.Canceled -> SharedWords.statusCanceled
+}
 
 /** The status glyph that stands for how far a project is. */
 fun ProjectStatus.glyph(): StateKind = when (this) {
@@ -69,7 +75,7 @@ fun ProjectStatus.glyph(): StateKind = when (this) {
 }
 
 fun Health.label(): String = when (this) {
-    Health.OnTrack -> "On track"
-    Health.AtRisk -> "At risk"
-    Health.OffTrack -> "Off track"
+    Health.OnTrack -> SharedWords.healthOnTrack
+    Health.AtRisk -> SharedWords.healthAtRisk
+    Health.OffTrack -> SharedWords.healthOffTrack
 }
