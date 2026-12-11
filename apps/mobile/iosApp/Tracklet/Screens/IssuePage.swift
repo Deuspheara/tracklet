@@ -80,6 +80,7 @@ struct IssuePageScreen: View {
         case .addRelation: model.open(overlay: OverlayRelationKinds.shared)
         case .addSubIssue: model.open(overlay: OverlaySubIssue(title: ""))
         case .duplicateIssue: model.duplicate()
+        case .toggleSubscribe: model.toggleSubscription()
         case .deleteIssue: model.delete()
         case .copyIssueId:
             UIPasteboard.general.string = page.issue.identifier
@@ -136,6 +137,10 @@ struct IssuePageScreen: View {
                     Button("Remind me", systemImage: "bell") { model.open(overlay: OverlayRemind.shared) }
                 }
                 Section {
+                    Button(
+                        page.subscribed ? "Unsubscribe" : "Subscribe",
+                        systemImage: page.subscribed ? "bell.slash" : "bell.badge"
+                    ) { model.toggleSubscription() }
                     Button(
                         state.favorite ? "Remove from favorites" : "Favorite",
                         systemImage: state.favorite ? "star.slash" : "star"

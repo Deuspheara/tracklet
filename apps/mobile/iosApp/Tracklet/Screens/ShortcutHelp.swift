@@ -64,9 +64,9 @@ struct HelpGroup {
         // leaves relations, sub-issues and subscribing to the issue's page.
         func answered(_ shortcut: Shortcut) -> Bool {
             let nowhere: [Shared.Command] = [
-                .toggleSidebar, .goForward, .copyGitBranch, .openIssueMenu, .toggleSubscribe,
+                .toggleSidebar, .goForward, .copyGitBranch, .openIssueMenu,
             ]
-            let notInLists: [Shared.Command] = [.addRelation, .addSubIssue]
+            let notInLists: [Shared.Command] = [.addRelation, .addSubIssue, .toggleSubscribe]
             if nowhere.contains(shortcut.command) { return false }
             return shortcut.scope == .issue || !notInLists.contains(shortcut.command)
         }

@@ -47,14 +47,22 @@ data class IssueFilter(
     val statuses: Set<StateKind> = emptySet(),
     val priorities: Set<Priority> = emptySet(),
     val labelIds: Set<String> = emptySet(),
-    val projectIds: Set<String> = emptySet()
+    val projectIds: Set<String> = emptySet(),
+    /** Members' ids, and [UNASSIGNED] for the issues nobody has. */
+    val assigneeIds: Set<String> = emptySet()
 ) {
     val isEmpty: Boolean
-        get() = statuses.isEmpty() && priorities.isEmpty() && labelIds.isEmpty() && projectIds.isEmpty()
+        get() = statuses.isEmpty() && priorities.isEmpty() && labelIds.isEmpty() && projectIds.isEmpty() &&
+            assigneeIds.isEmpty()
 
     /** How many of its parts narrow the list. */
     val parts: Int
-        get() = listOf(statuses, priorities, labelIds, projectIds).count { it.isNotEmpty() }
+        get() = listOf(statuses, priorities, labelIds, projectIds, assigneeIds).count { it.isNotEmpty() }
+
+    companion object {
+        /** The server's word for "no assignee". */
+        const val UNASSIGNED = "none"
+    }
 }
 
 /** A person's choice of how one list is shown, which the phone remembers. */

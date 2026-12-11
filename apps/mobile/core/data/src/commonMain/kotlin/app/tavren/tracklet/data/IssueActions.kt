@@ -29,6 +29,8 @@ interface IssueActions {
     suspend fun remind(issueId: String, at: Long)
     suspend fun forgetReminder(issueId: String, reminderId: String)
 
+    suspend fun subscribe(issueId: String, subscribed: Boolean)
+
     /** Your reminder of the issue, asked of the server. */
     suspend fun reminder(issueId: String): Reminder?
 
@@ -66,6 +68,9 @@ class DefaultIssueActions(
 
     override suspend fun forgetReminder(issueId: String, reminderId: String) =
         outbox.add(Change.ForgetReminder(issueId, reminderId))
+
+    override suspend fun subscribe(issueId: String, subscribed: Boolean) =
+        outbox.add(Change.Subscribe(issueId, subscribed))
 
     override suspend fun reminder(issueId: String): Reminder? {
         val place = places.require()
