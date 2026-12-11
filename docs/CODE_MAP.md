@@ -801,7 +801,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · Gallery.kt` (122) - Every component of the design system with sample content, for looking at them side by side and
 - `core:designsystem · androidMain · Glyphs.kt` (102) - A glyph drawn in a square view box of `size`; the generated icons are built with it.
 - `core:designsystem · androidMain · HoverRow.kt` (53) - A laptop's one-line list row, whose actions appear under the pointer.
-- `core:designsystem · androidMain · IssueRows.kt` (354) - Issues in a list, as every list of the app shows them.
+- `core:designsystem · androidMain · IssueRows.kt` (356) - Issues in a list, as every list of the app shows them.
 - `core:designsystem · androidMain · Keyboard.kt` (19) - What the system may offer to fill a field with.
 - `core:designsystem · androidMain · Keys.kt` (270) - A hardware keyboard's keys as the shared commands (`presentation.commands`): Control stands for
 - `core:designsystem · androidMain · LinkPreviews.kt` (170) - Compact cards under a text for its links to Figma, Loom, YouTube, Vimeo or Miro, as the web app
@@ -936,7 +936,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:browse · commonMain · BrowseViewModel.kt` (285) - The lists the switcher leads to.
 - `feature:browse · commonMain · ProjectArrangement.kt` (135) - The headings a table of projects can stand under.
 - `feature:compose · androidMain · Drafts.kt` (104) - The draft of a new issue, as a page of a wide window: take it up or throw it away.
-- `feature:compose · androidMain · NewIssueScreen.kt` (320) - The new issue sheet: close, team and send over a title and a description.
+- `feature:compose · androidMain · NewIssueScreen.kt` (333) - The new issue sheet: close, team and send over a title and a description.
 - `feature:compose · commonMain · ComposeModule.kt` (10)
 - `feature:compose · commonMain · DraftsViewModel.kt` (38) - The draft of a new issue left on the phone, if there is one with something in it.
 - `feature:compose · commonMain · KeptDrafts.kt` (57) - A file chosen for a new issue; what it holds is kept under `id`.
@@ -1008,7 +1008,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:settings · androidMain · AvatarPage.kt` (133) - The page where a person chooses the character, the face and the colour they are drawn with.
 - `feature:settings · androidMain · DeletePage.kt` (202) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
 - `feature:settings · androidMain · Pages.kt` (343) - What each page of the settings lists.
-- `feature:settings · androidMain · Rows.kt` (201) - The kinds of line the settings are made of.
+- `feature:settings · androidMain · Rows.kt` (204) - The kinds of line the settings are made of.
 - `feature:settings · androidMain · SettingsScreen.kt` (210) - Everything the settings can ask for.
 - `feature:settings · commonMain · CrashWords.kt` (9) - What the settings say about crash reports, the same on both phones (docs/sentry.md).
 - `feature:settings · commonMain · DeletionWords.kt` (42) - What the page that deletes the account says, the same on both phones.
@@ -1077,8 +1077,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/UITests/StoreShots.swift` (158) - The raw pictures of the App Store listing (`apps/mobile/store/listing.md`, "Screenshots"):
 - `shared · androidMain · Bar.kt` (119) - The phone's way between places: a floating bar at the foot of the screen.
 - `shared · androidMain · CommandPalette.kt` (568) - The command palette of a wide window (Ctrl+K), as the desktop app's
-- `shared · androidMain · Frame.kt` (356) - The frame of a wide window: a rail of places from 600 points, the desktop app's sidebar from
-- `shared · androidMain · MaterialFrame.kt` (343) - A tablet's frame in Material 3 Expressive, as the validated prototype draws it (TRK-228, style
+- `shared · androidMain · Frame.kt` (365) - The frame of a wide window: a rail of places from 600 points, the desktop app's sidebar from
+- `shared · androidMain · MaterialFrame.kt` (348) - A tablet's frame in Material 3 Expressive, as the validated prototype draws it (TRK-228, style
 - `shared · androidMain · Root.kt` (53) - Sign-in until someone is signed in, then the platform's shell around the tabs.
 - `shared · androidMain · Routes.kt` (174) - Where each tab is: its first screen and the pages open over it.
 - `shared · androidMain · Sidebar.kt` (489) - The desktop app's sidebar on a window 1200 points wide or more (`shell/sidebar.rs`): the
