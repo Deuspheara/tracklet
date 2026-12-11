@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -49,7 +50,7 @@ internal fun AvatarPage(state: SettingsState, actions: SettingsActions) {
             }
         }
         item(key = "characters") {
-            Choices("Character") {
+            Choices(stringResource(R.string.phone_settings_character)) {
                 Companions.characters.forEach { character ->
                     val look = AvatarLook(character, me.look.face)
                     Tile(character, me.look.character == character, onClick = { actions.avatar(look, null) }) {
@@ -59,7 +60,7 @@ internal fun AvatarPage(state: SettingsState, actions: SettingsActions) {
             }
         }
         item(key = "faces") {
-            Choices("Face") {
+            Choices(stringResource(R.string.phone_settings_face)) {
                 Companions.faces.forEach { face ->
                     val look = AvatarLook(me.look.character, face)
                     Tile(face, me.look.face == face, onClick = { actions.avatar(look, null) }) {
@@ -69,7 +70,7 @@ internal fun AvatarPage(state: SettingsState, actions: SettingsActions) {
             }
         }
         item(key = "colours") {
-            Choices("Colour") {
+            Choices(stringResource(R.string.phone_settings_colour)) {
                 Companions.swatches.forEach { swatch ->
                     val chosen = swatch.equals(me.color, ignoreCase = true)
                     Tile(swatch, chosen, round = true, onClick = { actions.avatar(me.look, swatch) }) {
@@ -80,7 +81,7 @@ internal fun AvatarPage(state: SettingsState, actions: SettingsActions) {
         }
         item(key = "default") {
             Box(Modifier.fillMaxWidth().padding(Space.screen), contentAlignment = Alignment.Center) {
-                WordButton("Use the default avatar", { actions.avatar(null, null) })
+                WordButton(stringResource(R.string.phone_settings_defaultAvatar), { actions.avatar(null, null) })
             }
         }
     }

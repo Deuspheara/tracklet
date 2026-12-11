@@ -54,5 +54,77 @@
   "phone.found.issue": "Ticket",
   "phone.found.project": "Projet",
   "phone.found.view": "Vue",
-  "phone.found.team": "Équipe"
+  "phone.found.team": "Équipe",
+  "phone.page.settings": "Réglages",
+  "phone.page.notifications": "Notifications",
+  "phone.page.avatar": "Votre avatar",
+  "phone.page.devices": "Appareils connectés",
+  "phone.page.blocked": "Personnes bloquées",
+  "phone.page.licences": "Licences",
+  "phone.page.licence": "Licence",
+  "phone.page.deleteAccount": "Supprimer le compte",
+  "phone.logOut.now": "Se déconnecter",
+  "phone.logOut.unsent": {
+    "one": "Se déconnecter et perdre {count} modification non envoyée",
+    "other": "Se déconnecter et perdre {count} modifications non envoyées"
+  },
+  "phone.crash.switch": "Envoyer les rapports de plantage",
+  "phone.crash.note": "Quand l’application plante, le détail de l’erreur est transmis aux créateurs de Tracklet via Sentry, sans les adresses e-mail, les liens, les clés ni les textes cités. Il n’est pas envoyé à votre serveur.",
+  "phone.slack.switch": "Notifications dans Slack",
+  "phone.slack.unlinked": "Associez votre compte Slack sur le web ou dans l’application de bureau pour y être prévenu aussi.",
+  "phone.slack.linkedAs": "Associé : {account}",
+  "phone.slack.linked": "Associé",
+  "phone.offered.comment": "Commentaires",
+  "phone.offered.document": "Documents",
+  "phone.when.assigned": "Un ticket vous est assigné.",
+  "phone.when.mentioned": "Quelqu’un vous mentionne avec @.",
+  "phone.when.status": "Un ticket que vous suivez change de statut.",
+  "phone.when.comment": "Quelqu’un commente un ticket que vous suivez.",
+  "phone.when.reminder": "Un rappel que vous avez demandé.",
+  "phone.when.reaction": "Quelqu’un réagit à ce que vous avez écrit.",
+  "phone.when.document": "Un document que vous suivez change.",
+  "phone.delete.intro": "La suppression de votre compte est définitive.",
+  "phone.delete.goes": "Ce qui est supprimé",
+  "phone.delete.stays": "Ce qui reste",
+  "phone.delete.handover": "À transmettre d’abord",
+  "phone.delete.lone": "Espaces de travail dont vous êtes le seul membre",
+  "phone.delete.confirm": "Confirmer",
+  "phone.delete.sendCode": "M’envoyer un code par e-mail",
+  "phone.delete.sendAgain": "Envoyer un autre code",
+  "phone.delete.codeLabel": "Code reçu par e-mail",
+  "phone.delete.delete": "Supprimer mon compte",
+  "phone.delete.members": "Ouvrir les membres dans le navigateur",
+  "phone.delete.support": "Contacter l’assistance",
+  "phone.delete.account": "Votre compte et son adresse, {email}",
+  "phone.delete.sessions": {
+    "one": "{count} navigateur ou application connecté, celui-ci compris",
+    "other": "{count} navigateurs et applications connectés, celui-ci compris"
+  },
+  "phone.delete.phones": {
+    "one": "{count} téléphone inscrit aux notifications",
+    "other": "{count} téléphones inscrits aux notifications"
+  },
+  "phone.delete.apiKeys": {
+    "one": "{count} clé d’API",
+    "other": "{count} clés d’API"
+  },
+  "phone.delete.apps": {
+    "one": "{count} application connectée",
+    "other": "{count} applications connectées"
+  },
+  "phone.delete.rows": "Vos notifications, favoris, brouillons et vues privées dans {workspace}",
+  "phone.delete.stayWords": "Les tickets, commentaires et documents que vous avez écrits restent dans leurs espaces de travail, affichés au nom de « {name} », sans votre adresse. Les noms saisis dans le texte restent tels quels.",
+  "phone.delete.onlyOwner": "Vous êtes le seul propriétaire de {workspace}, qui compte {members}. Nommez l’un d’eux propriétaire, puis revenez ici.",
+  "phone.delete.otherMembers": {
+    "one": "{count} autre membre",
+    "other": "{count} autres membres"
+  },
+  "phone.delete.everything": "Supprimer {workspace} et tout son contenu",
+  "phone.delete.unsupported": "L’application ne peut pas encore supprimer un espace de travail en même temps que votre compte ; votre compte est donc conservé pour l’instant. Demandez à l’assistance de le supprimer, ou invitez quelqu’un, nommez cette personne propriétaire, puis revenez.",
+  "phone.delete.loneNote": "Ils n’ont aucun autre membre : ils disparaissent avec votre compte, avec tous leurs tickets.",
+  "phone.delete.codeSent": "Nous avons envoyé un code à {email}. Il est valable 15 minutes.",
+  "phone.delete.needsOwner": "Rien n’a été supprimé : un espace de travail a encore besoin d’un autre propriétaire.",
+  "phone.delete.changed": "Rien n’a été supprimé : ce qui serait supprimé a changé. Vérifiez à nouveau.",
+  "phone.delete.refused": "Rien n’a été supprimé. {why}",
+  "phone.delete.inProgress": "Ce compte est déjà en cours de suppression."
 }

@@ -20,6 +20,7 @@ import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
 import kotlinx.datetime.TimeZone
+import org.robolectric.RuntimeEnvironment
 
 private const val NOW = 10_800_000L
 
@@ -62,10 +63,10 @@ class SettingsScreenshotTest : ScreenshotSuite() {
     fun crashReports() = capture("crash-reports", main.copy(crashReports = true))
 
     @Test
-    fun notifications() = capture("notifications", main.copy(page = SettingsPage.Notifications))
-
-    @Test
-    fun mailOff() = capture("mail-off", main.copy(page = SettingsPage.Notifications, mail = MailPrefs()))
+    fun notifications() {
+        capture("notifications", main.copy(page = SettingsPage.Notifications))
+        capture("mail-off", main.copy(page = SettingsPage.Notifications, mail = MailPrefs()))
+    }
 
     @Test
     fun pushOffered() = capture(
@@ -166,5 +167,13 @@ class SettingsScreenshotTest : ScreenshotSuite() {
                 }
             }
         }
+    }
+
+    @Test
+    fun french() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        capture("main-fr", main.copy(waiting = 3, crashReports = true))
+        capture("notifications-fr", main.copy(page = SettingsPage.Notifications))
+        capture("delete-fr", deleting(Deletion(deletable(team))))
     }
 }
