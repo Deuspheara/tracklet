@@ -1,0 +1,16 @@
+{
+  "mac.pages.today": "Today",
+  "mac.pages.yesterday": "Yesterday",
+  "mac.pages.noUpdatesYet": "No updates yet",
+  "mac.pages.statusUpdatesPostedOnProjectsAnd": "Status updates posted on projects and initiatives gather here.",
+  "mac.pages.itemName": "{author} on {name}",
+  "mac.pages.noDrafts": "No drafts",
+  "mac.pages.saveAnIssueYouAreWriting": "Save an issue you are writing as a draft to finish it later.",
+  "mac.pages.untitledDraft": "Untitled draft",
+  "mac.pages.deleteDraft": "Delete draft",
+  "mac.pages.undo": "Undo",
+  "mac.pages.allUpdates": "All updates",
+  "mac.pages.projects": "Projects",
+  "mac.pages.initiatives": "Initiatives",
+  "mac.pages.then": "then"
+}

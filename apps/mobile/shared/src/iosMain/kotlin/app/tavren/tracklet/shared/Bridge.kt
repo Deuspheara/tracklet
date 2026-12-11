@@ -25,7 +25,10 @@ import app.tavren.tracklet.feature.browse.BrowseViewModel
 import app.tavren.tracklet.feature.compose.NewIssueViewModel
 import app.tavren.tracklet.feature.inbox.InboxViewModel
 import app.tavren.tracklet.feature.issues.archive.ArchiveViewModel
+import app.tavren.tracklet.feature.issues.cycles.CycleCourseViewModel
+import app.tavren.tracklet.feature.issues.cycles.CyclesViewModel
 import app.tavren.tracklet.feature.issues.describe.DescriptionViewModel
+import app.tavren.tracklet.feature.issues.list.InsightsViewModel
 import app.tavren.tracklet.feature.issues.list.IssueListViewModel
 import app.tavren.tracklet.feature.issues.list.ListSubject
 import app.tavren.tracklet.feature.issues.page.IssuePageViewModel
@@ -39,6 +42,7 @@ import app.tavren.tracklet.model.AppInfo
 import app.tavren.tracklet.model.CrashReportsBuild
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Issue
+import app.tavren.tracklet.model.IssueQuery
 import app.tavren.tracklet.model.Milestone
 import app.tavren.tracklet.model.Vault
 import app.tavren.tracklet.presentation.IssueProperty
@@ -107,6 +111,14 @@ class ScreenModels : ViewModelStoreOwner {
     fun viewIssues(id: String): IssueListViewModel = issueList("view.$id", ListSubject.View(id))
 
     fun projectIssues(id: String): IssueListViewModel = issueList("project-issues.$id", ListSubject.Project(id))
+
+    fun cycleIssues(id: String): IssueListViewModel = issueList("cycle-issues.$id", ListSubject.Cycle(id))
+
+    fun cycles(): CyclesViewModel = held("cycles") { KoinPlatform.getKoin().get() }
+
+    fun cycleCourse(): CycleCourseViewModel = held("cycle-course") { KoinPlatform.getKoin().get() }
+
+    fun insights(): InsightsViewModel = held("insights") { KoinPlatform.getKoin().get() }
 
     fun project(id: String): ProjectViewModel = held("project.$id") { KoinPlatform.getKoin().get { parametersOf(id) } }
 
@@ -189,3 +201,6 @@ fun dataOf(bytes: ByteArray): NSData {
     if (bytes.isEmpty()) return NSData()
     return bytes.usePinned { NSData.dataWithBytes(it.addressOf(0), bytes.size.toULong()) }
 }
+
+/** What the figures of a cycle are asked of. */
+fun issuesOf(cycleId: String) = IssueQuery(cycle = cycleId)

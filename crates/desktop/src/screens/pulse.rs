@@ -4,6 +4,7 @@
 //! Depends on: `data::pulse`.
 use super::*;
 use crate::data::{PulseItem, PulseSource, health_from_i64, pulse_items};
+use crate::i18n;
 use crate::screens::dashboards::PulseTab;
 use crate::screens::empty_states::{Art, empty_block};
 
@@ -12,8 +13,8 @@ const DAY_MS: i64 = 86_400_000;
 /// The heading of a day.
 fn day_name(day: i64, today: i64) -> String {
     match today - day {
-        0 => "Today".into(),
-        1 => "Yesterday".into(),
+        0 => i18n::t(i18n::MAC_PAGES_TODAY).into(),
+        1 => i18n::t(i18n::MAC_PAGES_YESTERDAY).into(),
         _ => fmt_day(day),
     }
 }
@@ -53,8 +54,8 @@ impl Tracklet {
         let body = if items.is_empty() {
             empty_block(
                 Art::Target,
-                "No updates yet",
-                Some("Status updates posted on projects and initiatives gather here.".into()),
+                i18n::t(i18n::MAC_PAGES_NO_UPDATES_YET),
+                Some(i18n::t(i18n::MAC_PAGES_STATUS_UPDATES_POSTED_ON_PROJECTS_AND).into()),
                 vec![],
                 false,
                 cx,
@@ -124,7 +125,11 @@ impl Tracklet {
         };
         let card = div()
             .id(("pulse-item", i))
-            .pressable(format!("{author} on {}", item.name))
+            .pressable(i18n::fill(
+                &i18n::fill(i18n::t(i18n::MAC_PAGES_ITEM_NAME), "author", &author),
+                "name",
+                &item.name,
+            ))
             .relative()
             .when(ui::probes_enabled(), |d| {
                 d.child(ui::probe(format!("pulse-item-{i}")))

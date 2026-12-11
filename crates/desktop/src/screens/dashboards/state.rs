@@ -6,6 +6,7 @@
 //! Not allowed: rendering.
 use crate::app::Tracklet;
 use crate::data::insights::{Report, Trend};
+use crate::i18n;
 use crate::screens::insights::ColourSlots;
 use gpui::{AppContext as _, Context, Entity, Subscription};
 use std::collections::HashSet;
@@ -48,9 +49,9 @@ impl PulseTab {
 
     pub(crate) fn label(self) -> &'static str {
         match self {
-            PulseTab::All => "All updates",
-            PulseTab::Projects => "Projects",
-            PulseTab::Initiatives => "Initiatives",
+            PulseTab::All => i18n::t(i18n::MAC_PAGES_ALL_UPDATES),
+            PulseTab::Projects => i18n::t(i18n::MAC_PAGES_PROJECTS),
+            PulseTab::Initiatives => i18n::t(i18n::MAC_PAGES_INITIATIVES),
         }
     }
 
