@@ -139,7 +139,8 @@ private fun RailItem(tab: AppTab, selected: Boolean, count: Int, onClick: () -> 
 private fun Badge(count: Int, modifier: Modifier) {
     Box(
         modifier
-            .height(16.dp)
+            // At least: a fixed height cuts the number at large text.
+            .heightIn(min = 16.dp)
             .widthIn(min = 16.dp)
             .background(Tracklet.colors.danger, CircleShape)
             .padding(horizontal = 4.dp),
