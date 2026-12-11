@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.tavren.tracklet.data.Appearance
 import app.tavren.tracklet.data.CrashSwitch
 import app.tavren.tracklet.data.DirectoryRepository
+import app.tavren.tracklet.data.ModerationRepository
 import app.tavren.tracklet.data.PushRepository
 import app.tavren.tracklet.data.SessionRepository
 import app.tavren.tracklet.data.SessionState
@@ -12,6 +13,7 @@ import app.tavren.tracklet.data.SettingsRepository
 import app.tavren.tracklet.data.Sync
 import app.tavren.tracklet.model.AppInfo
 import app.tavren.tracklet.model.AvatarLook
+import app.tavren.tracklet.model.BlockedPerson
 import app.tavren.tracklet.model.DeletionAnswer
 import app.tavren.tracklet.model.DeletionPreview
 import app.tavren.tracklet.model.DeletionRefusal
@@ -39,6 +41,7 @@ enum class SettingsPage(val title: String) {
     Notifications("Notifications"),
     Avatar("Your avatar"),
     Devices("Signed-in devices"),
+    Blocked("Blocked people"),
     Licences("Licences"),
 
     /** One of them, whole; headed by its own name. */
@@ -79,6 +82,8 @@ data class SettingsState(
     val pushed: PushPrefs? = null,
     /** Null while they have not been received. */
     val devices: List<Device>? = null,
+    /** Null while they have not been received. */
+    val blocked: List<BlockedPerson>? = null,
     /** Changes not sent yet, which signing out loses. */
     val waiting: Int = 0,
     val failure: Failure? = null,
@@ -124,6 +129,7 @@ private data class Looking(
     val page: SettingsPage = SettingsPage.Main,
     val picker: SettingsPicker? = null,
     val devices: List<Device>? = null,
+    val blocked: List<BlockedPerson>? = null,
     val pushed: PushPrefs? = null,
     val failure: Failure? = null,
     val licences: ShippedLicences = ShippedLicences(),
@@ -132,7 +138,7 @@ private data class Looking(
 )
 
 // The settings' every action: they share its state, so they are one class.
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LongParameterList")
 class SettingsViewModel(
     private val session: SessionRepository,
     private val settings: SettingsRepository,
@@ -141,7 +147,8 @@ class SettingsViewModel(
     sync: Sync,
     private val app: AppInfo,
     private val crashes: CrashSwitch,
-    private val directory: DirectoryRepository
+    private val directory: DirectoryRepository,
+    private val moderation: ModerationRepository
 ) : ViewModel() {
     private val looking = MutableStateFlow(Looking())
 
@@ -167,6 +174,7 @@ class SettingsViewModel(
             theme = phone.theme,
             mail = phone.mail,
             devices = seen.devices,
+            blocked = seen.blocked,
             waiting = phone.waiting,
             failure = seen.failure,
             licences = seen.licences,
@@ -184,6 +192,7 @@ class SettingsViewModel(
     fun go(page: SettingsPage) {
         looking.update { it.copy(page = page, picker = null, failure = null) }
         if (page == SettingsPage.Devices) loadDevices()
+        if (page == SettingsPage.Blocked) loadBlocked()
         if (page == SettingsPage.DeleteAccount) {
             // Each visit starts again from what the server says now.
             looking.update { it.copy(deletion = Deletion()) }
@@ -267,6 +276,16 @@ class SettingsViewModel(
     fun signOutDevice(device: Device) = ask {
         settings.signOutDevice(device.id)
         looking.update { seen -> seen.copy(devices = seen.devices?.filterNot { it.id == device.id }) }
+    }
+
+    fun loadBlocked() = ask {
+        val blocked = moderation.blocked()
+        looking.update { it.copy(blocked = blocked) }
+    }
+
+    fun unblock(person: BlockedPerson) = ask {
+        moderation.setBlocked(person.id, false)
+        looking.update { seen -> seen.copy(blocked = seen.blocked?.filterNot { it.id == person.id }) }
     }
 
     fun signOut() {

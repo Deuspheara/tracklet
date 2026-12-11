@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by apps/web/scripts/i18n.ts from i18n/. Do not edit. -->
+<resources>
+    <string name="phone_search_title">Rechercher</string>
+    <string name="phone_search_newIssue">Nouveau ticket</string>
+    <string name="phone_search_type">Type</string>
+    <string name="phone_search_close">Fermer la recherche</string>
+    <string name="phone_search_offline">%1$s Affichage de ce qui est sur ce téléphone.</string>
+    <string name="phone_search_hint">Trouvez un ticket par son titre ou son identifiant</string>
+    <string name="phone_search_searching">Recherche…</string>
+    <string name="phone_search_searchingLabel">Recherche en cours</string>
+    <string name="phone_search_none">Aucun résultat</string>
+    <string name="phone_search_recent">Consultés récemment</string>
+    <string name="phone_search_field">Rechercher dans l’espace</string>
+</resources>

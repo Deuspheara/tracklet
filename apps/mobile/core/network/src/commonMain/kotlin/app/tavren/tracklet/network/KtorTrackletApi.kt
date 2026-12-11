@@ -5,6 +5,7 @@ import app.tavren.tracklet.model.AgentChats
 import app.tavren.tracklet.model.AgentStart
 import app.tavren.tracklet.model.AppInfo
 import app.tavren.tracklet.model.AvatarLook
+import app.tavren.tracklet.model.BlockedPerson
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.Dashboard
 import app.tavren.tracklet.model.DeletionAnswer
@@ -52,6 +53,7 @@ import app.tavren.tracklet.model.PushPlatform
 import app.tavren.tracklet.model.PushPrefs
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Reminder
+import app.tavren.tracklet.model.ReportReason
 import app.tavren.tracklet.model.RolledOver
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.Session
@@ -286,6 +288,38 @@ class KtorTrackletApi(
     override suspend fun directory(workspace: String): Directory = call {
         get(url("workspaces/$workspace/directory"))
     }.read<DirectoryAnswer>().toModel()
+
+    override suspend fun report(
+        workspace: String,
+        issueId: String,
+        commentId: String?,
+        reason: ReportReason,
+        note: String,
+        key: String
+    ) {
+        val body = buildJsonObject {
+            put("issue_id", issueId)
+            commentId?.let { put("comment_id", it) }
+            put("reason", reason.name.lowercase())
+            if (note.isNotBlank()) put("note", note.trim())
+        }
+        call { post(url("workspaces/$workspace/reports")) { write(key, body) } }
+    }
+
+    override suspend fun blocks(workspace: String): List<BlockedPerson> = call {
+        get(url("workspaces/$workspace/blocks"))
+    }.read<List<BlockedDto>>().map { BlockedPerson(it.userId, it.name) }
+
+    override suspend fun setBlocked(workspace: String, userId: String, blocked: Boolean, key: String) {
+        val address = "workspaces/$workspace/blocks/$userId"
+        call {
+            if (blocked) {
+                put(url(address)) { header(KEY_HEADER, key) }
+            } else {
+                delete(url(address)) { header(KEY_HEADER, key) }
+            }
+        }
+    }
 
     override suspend fun issues(workspace: String, query: IssueQuery, cursor: String?): IssuePage = call {
         get(url("workspaces/$workspace/issues")) {
@@ -1072,6 +1106,23 @@ class KtorTrackletApi(
 
     override suspend fun forgetReminder(workspace: String, reminderId: String, key: String) {
         records(workspace, key, rowWrite("delete", "reminder", reminderId))
+    }
+
+    override suspend fun setSubscription(
+        workspace: String,
+        userId: String,
+        issueId: String,
+        subscribed: Boolean,
+        at: Long,
+        key: String
+    ) {
+        val write = rowWrite("put", "issue_subscription") {
+            put("user_id", userId)
+            put("issue_id", issueId)
+            put("subscribed", subscribed)
+            put("updated_at", at)
+        }
+        records(workspace, key, write)
     }
 
     private suspend fun records(workspace: String, key: String, writes: JsonObject) {

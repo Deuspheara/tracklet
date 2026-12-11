@@ -33,6 +33,7 @@ import app.tavren.tracklet.model.Reaction
 import app.tavren.tracklet.model.Relation
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Reminder
+import app.tavren.tracklet.model.ReportReason
 import app.tavren.tracklet.model.paragraphs
 import app.tavren.tracklet.presentation.WallClock
 import app.tavren.tracklet.testing.LargeText
@@ -42,6 +43,11 @@ import kotlin.test.Test
 import kotlinx.datetime.TimeZone
 
 internal object NoActions : PageActions {
+    override fun writeReport(reason: ReportReason?, note: String) = Unit
+    override fun sendReport() = Unit
+    override fun block() = Unit
+    override fun askReport(commentId: String?, authorId: String) = Unit
+    override fun askBlock(userId: String) = Unit
     override fun refresh() = Unit
     override fun open(overlay: Overlay) = Unit
     override fun close() = Unit
@@ -67,6 +73,7 @@ internal object NoActions : PageActions {
     override fun openFile(attachmentId: String) = Unit
     override fun attach(filename: String, bytes: ByteArray) = Unit
     override fun announce(words: String) = Unit
+    override fun toggleSubscription() = Unit
     override fun toggleFavorite() = Unit
     override fun webAddress(): String? = null
 }

@@ -10,6 +10,7 @@ import app.tavren.tracklet.model.AgentChat
 import app.tavren.tracklet.model.AgentChats
 import app.tavren.tracklet.model.AgentStart
 import app.tavren.tracklet.model.AvatarLook
+import app.tavren.tracklet.model.BlockedPerson
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.Dashboard
 import app.tavren.tracklet.model.DeletionAnswer
@@ -58,6 +59,7 @@ import app.tavren.tracklet.model.PushPlatform
 import app.tavren.tracklet.model.PushPrefs
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Reminder
+import app.tavren.tracklet.model.ReportReason
 import app.tavren.tracklet.model.RolledOver
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.Session
@@ -275,6 +277,17 @@ internal class FakeApi : TrackletApi {
         key: String
     ) = error("not used")
     override suspend fun createCycle(workspace: String, id: String, cycle: NewCycle, key: String) = error("not used")
+    override suspend fun report(
+        workspace: String,
+        issueId: String,
+        commentId: String?,
+        reason: ReportReason,
+        note: String,
+        key: String
+    ) = error("not used")
+    override suspend fun blocks(workspace: String): List<BlockedPerson> = error("not used")
+    override suspend fun setBlocked(workspace: String, userId: String, blocked: Boolean, key: String) =
+        error("not used")
     var server = ""
     var failure: Failure? = null
     var directoryFailure: Failure? = null
@@ -400,7 +413,7 @@ internal class FakeApi : TrackletApi {
 
     override suspend fun issue(workspace: String, name: String): IssueDetail {
         answer("page $name")
-        return IssueDetail(listed.first { it.id == name })
+        return IssueDetail(listed.first { it.id == name }, subscribed = name in followed)
     }
 
     override suspend fun createIssue(workspace: String, issue: NewIssue, key: String): Issue {
@@ -513,6 +526,21 @@ internal class FakeApi : TrackletApi {
 
     override suspend fun forgetReminder(workspace: String, reminderId: String, key: String) {
         answer("forget $reminderId")
+    }
+
+    /** The issues you chose to follow. */
+    var followed = emptySet<String>()
+
+    override suspend fun setSubscription(
+        workspace: String,
+        userId: String,
+        issueId: String,
+        subscribed: Boolean,
+        at: Long,
+        key: String
+    ) {
+        answer("subscribe $issueId $subscribed")
+        followed = if (subscribed) followed + issueId else followed - issueId
     }
 
     override suspend fun attachmentLink(workspace: String, attachmentId: String): String {

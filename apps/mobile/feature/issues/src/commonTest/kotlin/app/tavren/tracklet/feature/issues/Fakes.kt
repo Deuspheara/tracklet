@@ -7,10 +7,12 @@ import app.tavren.tracklet.data.IssueActions
 import app.tavren.tracklet.data.IssueList
 import app.tavren.tracklet.data.IssueRepository
 import app.tavren.tracklet.data.Media
+import app.tavren.tracklet.data.ModerationRepository
 import app.tavren.tracklet.data.PendingSignIn
 import app.tavren.tracklet.data.SessionRepository
 import app.tavren.tracklet.data.SessionState
 import app.tavren.tracklet.model.Account
+import app.tavren.tracklet.model.BlockedPerson
 import app.tavren.tracklet.model.DescriptionVersionDetail
 import app.tavren.tracklet.model.Diagram
 import app.tavren.tracklet.model.Directory
@@ -32,6 +34,7 @@ import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Reminder
+import app.tavren.tracklet.model.ReportReason
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.SignInOptions
 import app.tavren.tracklet.model.StateKind
@@ -175,6 +178,24 @@ internal class FakeIssues : IssueRepository {
 }
 
 /** Projects, views and updates as they are put in, and what is kept at hand. */
+internal class FakeModeration : ModerationRepository {
+    val reports = mutableListOf<String>()
+    val blockedNow = mutableListOf<String>()
+    var failure: Failure? = null
+
+    override suspend fun report(issueId: String, commentId: String?, reason: ReportReason, note: String) {
+        failure?.let { throw TrackletException(it) }
+        reports += "$issueId $commentId $reason $note"
+    }
+
+    override suspend fun blocked(): List<BlockedPerson> = blockedNow.map { BlockedPerson(it, it) }
+
+    override suspend fun setBlocked(userId: String, blocked: Boolean) {
+        failure?.let { throw TrackletException(it) }
+        if (blocked) blockedNow += userId else blockedNow -= userId
+    }
+}
+
 internal class FakeBrowse : BrowseRepository {
     override suspend fun createProject(project: NewProject): String = error("not used")
     override val projects = MutableStateFlow<List<ProjectInfo>?>(null)
@@ -277,6 +298,7 @@ internal class FakeActions : IssueActions {
     override suspend fun unrelate(issueId: String, relationId: String) = say("unrelate $issueId $relationId")
     override suspend fun remind(issueId: String, at: Long) = say("remind $issueId $at")
     override suspend fun forgetReminder(issueId: String, reminderId: String) = say("forget $issueId $reminderId")
+    override suspend fun subscribe(issueId: String, subscribed: Boolean) = say("subscribe $issueId $subscribed")
     override suspend fun reminder(issueId: String): Reminder? {
         ask()
         return reminding

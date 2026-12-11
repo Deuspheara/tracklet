@@ -23,7 +23,7 @@ struct SettingsScreen: View {
                         Observed(model.state) { state in
                             destination(page, state, model)
                         }
-                        .navigationTitle(page == .licence ? state.licence?.name ?? page.title : page.title)
+                        .navigationTitle(heading(of: page, state))
                     }
             }
         }
@@ -45,6 +45,14 @@ struct SettingsScreen: View {
         )
     }
 
+    private func heading(of page: SettingsPage, _ state: SettingsState) -> String {
+        switch page {
+        case .blocked: String(localized: "phone.blocked.title")
+        case .licence: state.licence?.name ?? page.title
+        default: page.title
+        }
+    }
+
     @ViewBuilder
     private func destination(_ page: SettingsPage, _ state: SettingsState, _ model: SettingsViewModel) -> some View {
         switch page {
@@ -52,6 +60,7 @@ struct SettingsScreen: View {
         case .avatar: AvatarPage(state: state, model: model)
         case .notifications: NotificationsPage(state: state, model: model)
         case .devices: DevicesPage(state: state, model: model)
+        case .blocked: BlockedPage(state: state, model: model)
         case .licences: LicencesPage(state: state, model: model)
         case .licence: LicencePage(state: state)
         case .deleteAccount: DeleteAccountPage(state: state, model: model)
@@ -121,6 +130,11 @@ private struct MainPage: View {
                     model.go(page: .devices)
                 } label: {
                     deeper("Signed-in devices")
+                }
+                Button {
+                    model.go(page: .blocked)
+                } label: {
+                    deeper(String(localized: "phone.blocked.title"))
                 }
             }
             Section {
@@ -335,6 +349,33 @@ private struct DevicesPage: View {
     private func detail(of device: Device) -> String {
         if device.current { return "This phone" }
         return "Last used \(Times.shared.ago(at: device.usedAt?.int64Value ?? device.createdAt))"
+    }
+}
+
+private struct BlockedPage: View {
+    let state: SettingsState
+    let model: SettingsViewModel
+
+    var body: some View {
+        Form {
+            if let blocked = state.blocked {
+                if blocked.isEmpty {
+                    Text(String(localized: "phone.blocked.empty")).foregroundStyle(.secondary)
+                }
+                ForEach(blocked, id: \.id) { person in
+                    HStack {
+                        Text(person.name)
+                        Spacer()
+                        Button(String(localized: "phone.blocked.unblock")) { model.unblock(person: person) }
+                            .buttonStyle(.borderless)
+                    }
+                }
+                FailureLine(state: state)
+            } else {
+                Text(state.failure?.words ?? "Loading…").foregroundStyle(.secondary)
+                if state.failure != nil { Button("Try again") { model.loadBlocked() } }
+            }
+        }
     }
 }
 

@@ -21,7 +21,9 @@ data class IssueDetail(
     val branches: List<IssueBranch> = emptyList(),
     /** The kept versions of the description, newest first. */
     val descriptionVersions: List<DescriptionVersion> = emptyList(),
-    val deleted: Boolean = false
+    val deleted: Boolean = false,
+    /** Whether you are told of what happens to the issue. */
+    val subscribed: Boolean = false
 )
 
 /** `version` names the text an edit starts from. */

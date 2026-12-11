@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by apps/web/scripts/i18n.ts from i18n/. Do not edit. -->
+<resources>
+    <string name="phone_search_title">Search</string>
+    <string name="phone_search_newIssue">New issue</string>
+    <string name="phone_search_type">Type</string>
+    <string name="phone_search_close">Close search</string>
+    <string name="phone_search_offline">%1$s Showing what is on this phone.</string>
+    <string name="phone_search_hint">Find an issue by its title or identifier</string>
+    <string name="phone_search_searching">Searching…</string>
+    <string name="phone_search_searchingLabel">Searching</string>
+    <string name="phone_search_none">No results</string>
+    <string name="phone_search_recent">Recently viewed</string>
+    <string name="phone_search_field">Search workspace</string>
+</resources>

@@ -133,6 +133,7 @@ private struct EmailPage: View {
                 Button(String(localized: "phone.email.noCode")) { model.on(event: SignInEventSignInWithoutCode.shared) }
                     .disabled(!state.canContinue || state.busy)
             }
+            TermsLink(address: state.termsAddress)
         } footer: {
             serverChoice
         }
@@ -258,9 +259,24 @@ private struct ConfirmPage: View {
                 .foregroundStyle(.secondary)
             Problem(state: state)
         } footer: {
+            TermsLink(address: asked.termsAddress)
             MainButton(title: String(localized: "auth.signIn"), busy: state.busy) { model.on(event: SignInEventConfirmLink.shared) }
             Button(String(localized: "phone.confirm.cancel")) { model.on(event: SignInEventBack.shared) }
                 .disabled(state.busy)
+                .frame(minHeight: 44)
+        }
+    }
+}
+
+/// What signing in accepts, which opens where it can be read.
+private struct TermsLink: View {
+    let address: String
+
+    var body: some View {
+        if let url = URL(string: address) {
+            Link(String(localized: "phone.terms.accept"), destination: url)
+                .font(.footnote)
+                .tint(.secondary)
                 .frame(minHeight: 44)
         }
     }

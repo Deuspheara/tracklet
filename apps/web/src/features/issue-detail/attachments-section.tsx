@@ -1,4 +1,5 @@
 /** The files of an issue: open one, add some, take one away. */
+
 import { Paperclip, Trash2 } from "lucide-react";
 import type { IssueAttachment } from "@/api/generated";
 import { remove, useWrite } from "@/api/records";
@@ -6,12 +7,13 @@ import { ConfirmButton } from "@/components/tracklet/form";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { fileHref } from "@/features/files/links";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { Section } from "./section";
 
 const size = (bytes: number) =>
   bytes < 1024 * 1024
-    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
-    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+    ? t("file.kb", { size: Math.max(1, Math.round(bytes / 1024)) })
+    : t("file.mb", { size: (bytes / 1024 / 1024).toFixed(1) });
 
 export function AttachmentsSection({ files }: { files: IssueAttachment[] }) {
   const { id: ws } = useWorkspace();
@@ -19,7 +21,7 @@ export function AttachmentsSection({ files }: { files: IssueAttachment[] }) {
   // Without a file there is only the paperclip under the description.
   if (files.length === 0) return null;
   return (
-    <Section title="Attachments">
+    <Section title={t("file.attachments")}>
       {files.map((file) => (
         <div key={file.id} className="group flex items-center rounded-md hover:bg-row-hover">
           <a
@@ -33,13 +35,13 @@ export function AttachmentsSection({ files }: { files: IssueAttachment[] }) {
             <span className="ml-auto shrink-0 text-xs text-fg-tertiary">{size(file.size)}</span>
           </a>
           <ConfirmButton
-            title="Remove this file?"
-            description={`${file.filename} will no longer be attached to the issue.`}
-            confirm="Remove"
+            title={t("file.removeTitle")}
+            description={t("file.removeNote", { name: file.filename })}
+            confirm={t("common.remove")}
             onConfirm={() => send(remove("attachment", file.id))}
             trigger={(open) => (
               <div className="mr-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
-                <IconButton label={`Remove ${file.filename}`} onClick={open}>
+                <IconButton label={t("common.removeName", { name: file.filename })} onClick={open}>
                   <Trash2 size={14} />
                 </IconButton>
               </div>

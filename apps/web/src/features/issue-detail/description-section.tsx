@@ -8,6 +8,7 @@ import type { Save } from "@/features/editor/use-saved-text";
 import { LinkPreviews } from "@/features/link-previews/link-preview-card";
 import { useWorkspace } from "@/features/workspace/context";
 import { invalidate } from "@/features/workspace/live";
+import { t } from "@/i18n";
 
 export function DescriptionSection({
   issue,
@@ -38,13 +39,13 @@ export function DescriptionSection({
   };
 
   return (
-    <section aria-label="Description">
+    <section aria-label={t("issue.description")}>
       <SavedText
         text={description}
         save={save}
         what="description"
-        label="Description"
-        placeholder="Add description..."
+        label={t("issue.description")}
+        placeholder={t("issue.addDescription")}
         className="min-h-16"
         onFiles={onFiles}
       />

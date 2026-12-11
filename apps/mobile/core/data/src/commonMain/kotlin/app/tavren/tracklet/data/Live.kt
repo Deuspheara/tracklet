@@ -192,6 +192,8 @@ private val paging = setOf(
 )
 
 internal fun touched(changes: Changes): Touched {
+    // Blocking someone changes what every screen reads, whichever device did it.
+    if ("user_block" in changes.models) return Touched.EVERYTHING
     fun any(of: Set<String>) = changes.models.any { it in of }
     val names = buildList {
         if (any(naming)) add(Kept.DIRECTORY)

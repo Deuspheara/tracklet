@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
+import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.ContextMenu
 import app.tavren.tracklet.designsystem.Dot
 import app.tavren.tracklet.designsystem.LocalLook
@@ -176,6 +177,13 @@ internal fun FilterMenu(
                 Priorities(filter, onChange)
             }
         )
+        if (directory?.people?.isNotEmpty() == true) {
+            add(
+                FilterField("Assignee", filter.assigneeIds.size, TrackletIcons.Person) {
+                    Assignees(filter, directory, onChange)
+                }
+            )
+        }
         if (directory?.labels?.isNotEmpty() == true) {
             add(
                 FilterField("Labels", filter.labelIds.size, TrackletIcons.Label) {
@@ -245,6 +253,40 @@ private fun ColumnScope.Priorities(filter: IssueFilter, onChange: (IssueFilter) 
                 priority in filter.priorities,
                 { onChange(filter.copy(priorities = toggled(filter.priorities, priority))) },
                 { PriorityGlyph(priority) },
+                checkbox = true
+            )
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.Assignees(filter: IssueFilter, directory: Directory, onChange: (IssueFilter) -> Unit) {
+    var words by remember { mutableStateOf("") }
+    val style = popoverStyle(LocalLook.current)
+    val people = directory.people.sortedBy { it.name.lowercase() }.filter { it.name.contains(words.trim(), true) }
+    val nobody = "No assignee".contains(words.trim(), true)
+    fun toggle(id: String) = onChange(filter.copy(assigneeIds = toggled(filter.assigneeIds, id)))
+    PopoverSearch(PickerSearch(words, { words = it }, "Assignees…"), style)
+    PopoverList {
+        if (nobody) {
+            item(key = "assignee-none") {
+                val none = IssueFilter.UNASSIGNED
+                PickerRow(
+                    "No assignee",
+                    none in filter.assigneeIds,
+                    { toggle(none) },
+                    { Glyph(TrackletIcons.Person) },
+                    checkbox = true
+                )
+            }
+        }
+        items(people.size, key = { "assignee-${people[it].id}" }) { index ->
+            val person = people[index]
+            PickerRow(
+                person.name,
+                person.id in filter.assigneeIds,
+                { toggle(person.id) },
+                { Avatar(person, size = 18.dp) },
                 checkbox = true
             )
         }
@@ -323,6 +365,12 @@ internal fun FilterBar(
                     }
                 ) { onChange(filter.copy(priorities = emptySet())) }
             )
+        }
+        if (filter.assigneeIds.isNotEmpty()) {
+            val names = filter.assigneeIds.map { id ->
+                if (id == IssueFilter.UNASSIGNED) "No assignee" else directory?.person(id)?.name ?: "Someone"
+            }
+            add(Narrowing("Assignee", names.joinToString()) { onChange(filter.copy(assigneeIds = emptySet())) })
         }
         if (filter.labelIds.isNotEmpty()) {
             val names = filter.labelIds.map { id -> directory?.labels?.firstOrNull { it.id == id }?.name ?: "A label" }

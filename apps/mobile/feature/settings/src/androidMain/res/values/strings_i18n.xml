@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by apps/web/scripts/i18n.ts from i18n/. Do not edit. -->
+<resources>
+    <string name="phone_blocked_title">Blocked people</string>
+    <string name="phone_blocked_empty">You haven’t blocked anyone.</string>
+    <string name="phone_blocked_unblock">Unblock</string>
+</resources>

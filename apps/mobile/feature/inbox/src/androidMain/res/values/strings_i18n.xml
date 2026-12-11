@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by apps/web/scripts/i18n.ts from i18n/. Do not edit. -->
+<resources>
+    <string name="phone_inbox_title">Inbox</string>
+    <string name="phone_inbox_notification">Notification</string>
+    <string name="phone_inbox_markRead">Mark as read</string>
+    <string name="phone_inbox_markUnread">Mark as unread</string>
+    <string name="phone_inbox_unsnooze">Unsnooze</string>
+    <string name="phone_inbox_snooze">Snooze</string>
+    <string name="phone_inbox_snoozeAgain">Snooze again</string>
+    <string name="phone_inbox_snoozedUntil">snoozed until %1$s</string>
+    <string name="phone_inbox_delete">Delete notification</string>
+    <string name="phone_inbox_swipeDelete">Delete</string>
+    <string name="phone_inbox_filter">Filter</string>
+    <string name="phone_inbox_filterOn">Filter, on</string>
+    <string name="phone_inbox_clearFilters">Clear filters</string>
+    <string name="phone_inbox_showSnoozed">Show snoozed</string>
+    <string name="phone_inbox_showRead">Show read</string>
+    <string name="phone_inbox_unreadFirst">Show unread first</string>
+    <string name="phone_inbox_readAll">Mark all as read</string>
+    <string name="phone_inbox_refresh">Refresh</string>
+    <string name="phone_inbox_moreOptions">More options</string>
+    <string name="phone_inbox_newIssue">New issue</string>
+    <string name="phone_inbox_loading">Loading…</string>
+    <string name="phone_inbox_empty">No notifications</string>
+    <string name="phone_inbox_emptyUnread">No unread notifications</string>
+    <string name="phone_inbox_retry">Try again</string>
+    <string name="phone_inbox_unread">Unread</string>
+    <string name="phone_inbox_actions">Actions</string>
+    <string name="phone_inbox_pushTitle">Get a notification when something needs you</string>
+    <string name="phone_inbox_pushDetail">Assignments, mentions and replies, as they happen.</string>
+    <string name="phone_inbox_pushOffer">Get notified when someone mentions you or assigns you an issue.</string>
+    <string name="phone_inbox_pushTurnOnLong">Turn on notifications</string>
+    <string name="phone_inbox_pushTurnOn">Turn on</string>
+    <string name="phone_inbox_pushNotNow">Not now</string>
+</resources>

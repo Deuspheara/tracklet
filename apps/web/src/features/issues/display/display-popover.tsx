@@ -1,4 +1,5 @@
 /** "Display": grouping, ordering, which issues and which properties a list shows. */
+
 import { ArrowDownUp, SlidersHorizontal } from "lucide-react";
 import { useRef } from "react";
 import { put, useWrite } from "@/api/records";
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { ViewToggle } from "../view-toggle";
 import {
   COMPLETED,
@@ -26,10 +28,10 @@ export const TOOL =
   "flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg aria-expanded:bg-control-active aria-expanded:text-fg aria-pressed:bg-control-active aria-pressed:text-fg";
 
 const SWITCHES = [
-  ["show_sub_issues", "Show sub-issues"],
-  ["nested", "Nest sub-issues"],
-  ["show_empty_groups", "Show empty groups"],
-  ["completed_recency", "Order completed by recency"],
+  ["show_sub_issues", t("display.showSub")],
+  ["nested", t("display.nest")],
+  ["show_empty_groups", t("display.empty")],
+  ["completed_recency", t("display.recency")],
 ] as const;
 
 export function DisplayPopover({
@@ -79,7 +81,11 @@ export function DisplayPopover({
         onOpenChange(next);
       }}
     >
-      <PopoverTrigger aria-label="Display" title="Display options (V)" className={TOOL}>
+      <PopoverTrigger
+        aria-label={t("display.button")}
+        title={t("display.buttonHint")}
+        className={TOOL}
+      >
         <SlidersHorizontal size={15} />
       </PopoverTrigger>
       <PopoverContent
@@ -92,12 +98,14 @@ export function DisplayPopover({
         }}
       >
         <ViewToggle teamId={teamId} />
-        {choose("Grouping", "grouping", GROUPINGS, GROUPING_NAMES)}
-        {choose("Sub-grouping", "sub_grouping", GROUPINGS, GROUPING_NAMES)}
+        {choose(t("display.grouping"), "grouping", GROUPINGS, GROUPING_NAMES)}
+        {choose(t("display.subGrouping"), "sub_grouping", GROUPINGS, GROUPING_NAMES)}
         <div className="flex items-end gap-1">
-          <div className="flex-1">{choose("Ordering", "ordering", ORDERINGS, ORDERING_NAMES)}</div>
+          <div className="flex-1">
+            {choose(t("display.ordering"), "ordering", ORDERINGS, ORDERING_NAMES)}
+          </div>
           <IconButton
-            label="Reverse the order"
+            label={t("display.reverse")}
             aria-pressed={display.descending}
             className="aria-pressed:bg-control-active"
             onClick={() => change({ descending: !display.descending })}
@@ -105,7 +113,7 @@ export function DisplayPopover({
             <ArrowDownUp size={14} />
           </IconButton>
         </div>
-        {choose("Completed issues", "completed", COMPLETED, COMPLETED_NAMES)}
+        {choose(t("display.completed"), "completed", COMPLETED, COMPLETED_NAMES)}
         {SWITCHES.map(([field, label]) => (
           <div key={field} className="flex items-center justify-between">
             <span className="text-fg-secondary">{label}</span>
@@ -117,7 +125,7 @@ export function DisplayPopover({
           </div>
         ))}
         <fieldset className="flex flex-wrap gap-1 border-t border-subtle pt-2.5">
-          <legend className="sr-only">Properties shown</legend>
+          <legend className="sr-only">{t("display.shown")}</legend>
           {PROP_NAMES.map(([prop, label]) => (
             <button
               key={prop}
@@ -132,7 +140,7 @@ export function DisplayPopover({
         </fieldset>
         <div className="flex justify-between border-t border-subtle pt-2.5">
           <Button size="sm" variant="ghost" onClick={reset}>
-            Reset
+            {t("display.reset")}
           </Button>
           {teamId && directory.me.role >= 2 && (
             <Button
@@ -142,7 +150,7 @@ export function DisplayPopover({
                 send(put("team_display", { team_id: teamId, display: JSON.stringify(display) }))
               }
             >
-              Save as team default
+              {t("display.saveDefault")}
             </Button>
           )}
         </div>

@@ -30,6 +30,7 @@ import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.PushPlatform
 import app.tavren.tracklet.model.PushPrefs
 import app.tavren.tracklet.model.RelationKind
+import app.tavren.tracklet.model.ReportReason
 import app.tavren.tracklet.model.Span
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.model.TriageVerdict
@@ -313,6 +314,9 @@ private val calls = listOf(
     Call("accountDeletion", DeletionPreviewDto.serializer()) { accountDeletion() },
     Call("requestDeletionCode") { requestDeletionCode() },
     Call("deleteAccount") { deleteAccount("123456", listOf("w")) },
+    Call("report") { report("w", "i", "c", ReportReason.Other, "words", "k") },
+    Call("blocks", ListSerializer(BlockedDto.serializer())) { blocks("w") },
+    Call("setBlocked") { setBlocked("w", "u", true, "k") },
     Call("events") { events("w", after = 5).toList() },
     Call("directory", DirectoryAnswer.serializer()) { directory("w") },
     Call("issues", IssuePageAnswer.serializer()) {
@@ -402,6 +406,7 @@ private val calls = listOf(
     Call("reminder") { reminder("w", "i") },
     Call("setReminder") { setReminder("w", "u", "i", 5, "k") },
     Call("forgetReminder") { forgetReminder("w", "r", "k") },
+    Call("setSubscription") { setSubscription("w", "u", "i", true, 5, "k") },
     Call("restoreNotice") { restoreNotice("w", "u", "n", "k") },
     Call("attachmentLink") { attachmentLink("w", "a") },
     Call("attach") { attach("w", NewAttachment("a", "i", "a.png", "image/png", 1), byteArrayOf(1), "k") },
