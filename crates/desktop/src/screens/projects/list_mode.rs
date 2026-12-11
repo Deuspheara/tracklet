@@ -2,6 +2,7 @@
 //! Owns: `phdr_btn`, `project_glyph`, `render_projects_list`, `render_project_list_row`.
 //! Depends on: `state`, `rows`.
 use super::*;
+use crate::i18n;
 use ui::HoverRowExt as _;
 
 // Widths of the list's columns, shared by their names and the rows.
@@ -28,14 +29,14 @@ fn column_names(cx: &App) -> AnyElement {
         .gap(px(12.))
         .text_size(t.text.small)
         .text_color(t.colors.text_tertiary)
-        .child(name("Name", NAME_W))
-        .child(name("Health", HEALTH_W))
-        .child(name("Priority", PRIORITY_W))
-        .child(name("Lead", LEAD_W))
+        .child(name(i18n::t(i18n::MAC_PROJECTS_NAME), NAME_W))
+        .child(name(i18n::t(i18n::MAC_PROJECTS_HEALTH), HEALTH_W))
+        .child(name(i18n::t(i18n::MAC_PROJECTS_PRIORITY), PRIORITY_W))
+        .child(name(i18n::t(i18n::MAC_PROJECTS_LEAD_COLUMN), LEAD_W))
         .child(div().flex_1().min_w_0())
-        .child(name("Target", TARGET_W))
-        .child(name("Progress", PROGRESS_W))
-        .child(name("Status", STATUS_W))
+        .child(name(i18n::t(i18n::MAC_PROJECTS_TARGET_COLUMN), TARGET_W))
+        .child(name(i18n::t(i18n::MAC_PROJECTS_PROGRESS), PROGRESS_W))
+        .child(name(i18n::t(i18n::MAC_PROJECTS_STATUS), STATUS_W))
         .into_any_element()
 }
 
@@ -107,7 +108,10 @@ impl Tracklet {
             Heading::Priority(p) => (priority_icon(p, cx), priority_name(p).into()),
             Heading::Label(id) => match id.and_then(|id| self.lookup.labels.get(&id)) {
                 Some(l) => (label_dot(l.color), l.name.clone()),
-                None => (label_dot(t.colors.text_quaternary), "No label".into()),
+                None => (
+                    label_dot(t.colors.text_quaternary),
+                    i18n::t(i18n::MAC_PROJECTS_NO_LABEL).into(),
+                ),
             },
         }
     }
@@ -168,8 +172,8 @@ impl Tracklet {
             .map(|p| p.name.as_str())
             .collect();
         let about = match names.as_slice() {
-            [one] => format!("Blocked by {one}"),
-            many => format!("Blocked by {} projects", many.len()),
+            [one] => i18n::fill(i18n::t(i18n::MAC_PROJECTS_BLOCKED_BY_ONE), "name", one),
+            many => i18n::fill(i18n::t(i18n::MAC_PROJECTS_BLOCKED_BY_MANY), "n", many.len()),
         };
         Some(
             ui::observed(
@@ -177,7 +181,7 @@ impl Tracklet {
                     .id(("project-blocked", i))
                     .role(gpui::Role::Label)
                     .aria_label(if r.violated {
-                        format!("{about}, starts too early")
+                        i18n::fill(i18n::t(i18n::MAC_PROJECTS_STARTS_TOO_EARLY), "text", &about)
                     } else {
                         about.clone()
                     }),

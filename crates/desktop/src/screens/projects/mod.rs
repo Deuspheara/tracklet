@@ -19,6 +19,7 @@ mod timeline_drag;
 
 use super::settings::{COLOR_CHOICES, hex_string};
 use super::*;
+use crate::i18n;
 pub(crate) use arrange::Heading;
 pub use arrange::{DepFilter, ProjGroup, ProjOrder};
 pub(crate) use dates::{civil_from_days, iso_day, parse_day};
@@ -51,14 +52,14 @@ impl Tracklet {
         };
         let mut controls = vec![
             ui::bar_button("proj-filter", "list-filter", filtering, cx)
-                .tooltip_with_shortcut("Filter", None)
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_PROJECTS_FILTER), None)
                 .child(ui::trigger_bounds("proj-filter"))
                 .on_click(cx.listener(toggle(ProjMenu::Filter)))
                 .into_any_element(),
         ];
         if mode == ProjMode::Timeline {
             controls.push(
-                ui::bar_text_button("proj-today", "Today", None, cx)
+                ui::bar_text_button("proj-today", i18n::t(i18n::MAC_PROJECTS_TODAY), None, cx)
                     .child(ui::trigger_bounds("proj-today"))
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                         this.proj.pan = 0.;
@@ -80,7 +81,7 @@ impl Tracklet {
         }
         controls.push(
             ui::bar_button("proj-display", "sliders-horizontal", false, cx)
-                .tooltip_with_shortcut("Display", None)
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_PROJECTS_DISPLAY), None)
                 .child(ui::trigger_bounds("proj-display"))
                 .on_click(cx.listener(toggle(ProjMenu::Display)))
                 .into_any_element(),
@@ -112,18 +113,23 @@ impl Tracklet {
         vec![
             ui::bare_button("proj-link", "link", false, cx)
                 .tooltip_with_shortcut(
-                    "Copy link",
+                    i18n::t(i18n::MAC_PROJECTS_COPY_LINK),
                     crate::keymap::shortcut_for("tracklet::CopyLink"),
                 )
                 .child(ui::trigger_bounds("proj-link"))
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.copy_link(cx)))
                 .into_any_element(),
-            ui::bare_text_button("add-project", "Add project", Some("plus"), cx)
-                .child(ui::trigger_bounds("add-project"))
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.open_project_dialog(None, window, cx)
-                }))
-                .into_any_element(),
+            ui::bare_text_button(
+                "add-project",
+                i18n::t(i18n::MAC_PROJECTS_ADD_PROJECT),
+                Some("plus"),
+                cx,
+            )
+            .child(ui::trigger_bounds("add-project"))
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.open_project_dialog(None, window, cx)
+            }))
+            .into_any_element(),
         ]
     }
 }

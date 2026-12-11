@@ -2,6 +2,7 @@
 //! Owns: `open_project`, `open_project_dialog`, `close_project_dialog`, `submit_project_dialog`, `save_project`, `archive_project`.
 //! All writes go through `Tracklet::mutate`.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// The dialogs share the `name` and `summary` inputs, so each one says what they are for.
@@ -69,7 +70,11 @@ impl Tracklet {
         self.proj.error = None;
         self.proj.menu = None;
         self.proj.dlg = Some(Dlg::Project(id));
-        self.set_dialog_hints("Project name", "Add a short summary…", cx);
+        self.set_dialog_hints(
+            i18n::t(i18n::MAC_PROJECTS_PROJECT_NAME),
+            i18n::t(i18n::MAC_PROJECTS_ADD_ASHORT_SUMMARY),
+            cx,
+        );
         self.proj.name.update(cx, |i, cx| i.set_text(&name, cx));
         self.proj
             .summary
@@ -115,7 +120,7 @@ impl Tracklet {
     fn save_project(&mut self, id: Option<Uuid>, cx: &mut Context<Self>) {
         let name = self.proj.name.read(cx).text().trim().to_string();
         if name.is_empty() {
-            self.proj.error = Some("Name is required".into());
+            self.proj.error = Some(i18n::t(i18n::MAC_PROJECTS_NAME_IS_REQUIRED).into());
             cx.notify();
             return;
         }
@@ -130,14 +135,14 @@ impl Tracklet {
             parse(self.proj.start.read(cx).text()),
             parse(self.proj.target.read(cx).text()),
         ) else {
-            self.proj.error = Some("Dates use the form YYYY-MM-DD".into());
+            self.proj.error = Some(i18n::t(i18n::MAC_PROJECTS_DATES_FORM).into());
             cx.notify();
             return;
         };
         if let (Some(s), Some(t)) = (start, target)
             && t < s
         {
-            self.proj.error = Some("The target date is before the start date".into());
+            self.proj.error = Some(i18n::t(i18n::MAC_PROJECTS_TARGET_BEFORE_START).into());
             cx.notify();
             return;
         }
@@ -203,9 +208,9 @@ impl Tracklet {
         self.proj.dlg = None;
         self.toasts.push((
             if id.is_some() {
-                format!("Saved {name}")
+                i18n::fill(i18n::t(i18n::MAC_PROJECTS_SAVED_NAME), "name", &name)
             } else {
-                format!("Created {name}")
+                i18n::fill(i18n::t(i18n::MAC_PROJECTS_CREATED_NAME), "name", &name)
             },
             Instant::now(),
         ));
@@ -229,8 +234,10 @@ impl Tracklet {
             }],
             cx,
         );
-        self.toasts
-            .push(("Project archived".into(), Instant::now()));
+        self.toasts.push((
+            i18n::t(i18n::MAC_PROJECTS_PROJECT_ARCHIVED).into(),
+            Instant::now(),
+        ));
         self.set_view(View::Projects, window, cx);
     }
 }

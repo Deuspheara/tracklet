@@ -4,6 +4,7 @@
 //! Depends on: `state::PRow`.
 //! Not allowed: rendering.
 use super::*;
+use crate::i18n;
 
 /// What the list groups by.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -18,9 +19,9 @@ impl ProjGroup {
         [ProjGroup::Status, ProjGroup::Priority, ProjGroup::Label];
     pub(super) fn label(self) -> &'static str {
         match self {
-            ProjGroup::Status => "Status",
-            ProjGroup::Priority => "Priority",
-            ProjGroup::Label => "Label",
+            ProjGroup::Status => i18n::t(i18n::MAC_PROJECTS_STATUS),
+            ProjGroup::Priority => i18n::t(i18n::MAC_PROJECTS_PRIORITY),
+            ProjGroup::Label => i18n::t(i18n::MAC_PROJECTS_LABEL),
         }
     }
 }
@@ -38,9 +39,9 @@ impl ProjOrder {
         [ProjOrder::Name, ProjOrder::Priority, ProjOrder::Target];
     pub(super) fn label(self) -> &'static str {
         match self {
-            ProjOrder::Name => "Default order",
-            ProjOrder::Priority => "By priority",
-            ProjOrder::Target => "By target date",
+            ProjOrder::Name => i18n::t(i18n::MAC_PROJECTS_DEFAULT_ORDER),
+            ProjOrder::Priority => i18n::t(i18n::MAC_PROJECTS_BY_PRIORITY),
+            ProjOrder::Target => i18n::t(i18n::MAC_PROJECTS_BY_TARGET_DATE),
         }
     }
 }
@@ -58,9 +59,9 @@ impl DepFilter {
         [DepFilter::Blocked, DepFilter::Blocking, DepFilter::Violated];
     pub(super) fn label(self) -> &'static str {
         match self {
-            DepFilter::Blocked => "Blocked",
-            DepFilter::Blocking => "Blocking",
-            DepFilter::Violated => "Dependency broken",
+            DepFilter::Blocked => i18n::t(i18n::MAC_PROJECTS_BLOCKED),
+            DepFilter::Blocking => i18n::t(i18n::MAC_PROJECTS_BLOCKING),
+            DepFilter::Violated => i18n::t(i18n::MAC_PROJECTS_DEPENDENCY_BROKEN),
         }
     }
     fn matches(self, r: &PRow) -> bool {

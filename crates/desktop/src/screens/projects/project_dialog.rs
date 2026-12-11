@@ -2,6 +2,7 @@
 //! Owns: `render_project_dialog_overlay`, `render_project_dialog`, `dlg_*` helpers (also used by the cycle dialog).
 //! Depends on: `actions` for submit / close.
 use super::*;
+use crate::i18n;
 use crate::screens::shared::pick_tile::pick_tile;
 
 gpui::actions!(projects, [CloseProjectDialog]);
@@ -108,7 +109,7 @@ impl Tracklet {
     /// Close (x) button for dialogs.
     pub(crate) fn dlg_close_button(&self, cx: &mut Context<Self>) -> AnyElement {
         ui::icon_btn("proj-dlg-x", "x", cx)
-            .accessibility_label("Close")
+            .accessibility_label(i18n::t(i18n::MAC_PROJECTS_CLOSE))
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close_project_dialog(cx)))
             .into_any_element()
     }
@@ -130,9 +131,14 @@ impl Tracklet {
             .children(left)
             .child(div().flex_1())
             .child(
-                button("pdlg-cancel", "Cancel", BtnKind::Secondary, false, cx).on_click(
-                    cx.listener(|this, _: &ClickEvent, _, cx| this.close_project_dialog(cx)),
-                ),
+                button(
+                    "pdlg-cancel",
+                    i18n::t(i18n::MAC_PROJECTS_CANCEL),
+                    BtnKind::Secondary,
+                    false,
+                    cx,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close_project_dialog(cx))),
             )
             .child(button("pdlg-ok", primary, kind, disabled, cx).on_click(
                 cx.listener(|this, _: &ClickEvent, _, cx| this.submit_project_dialog(cx)),
@@ -162,12 +168,17 @@ impl Tracklet {
         let lead = self.proj.p_lead;
         let mut leads: Vec<AnyElement> = vec![];
         leads.push(
-            segment("lead-none", "No lead", lead.is_none(), cx)
-                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.proj.p_lead = None;
-                    cx.notify();
-                }))
-                .into_any_element(),
+            segment(
+                "lead-none",
+                i18n::t(i18n::MAC_PROJECTS_NO_LEAD),
+                lead.is_none(),
+                cx,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.proj.p_lead = None;
+                cx.notify();
+            }))
+            .into_any_element(),
         );
         for (i, u) in users.into_iter().take(4).enumerate() {
             let uid = u.id;
@@ -222,7 +233,11 @@ impl Tracklet {
                 let name: &'static str = name;
                 pick_tile(
                     ("psymbol", i),
-                    format!("Symbol {}", name.replace('-', " ")),
+                    i18n::fill(
+                        i18n::t(i18n::MAC_PROJECTS_SYMBOL_NAMED),
+                        "name",
+                        name.replace('-', " "),
+                    ),
                     sel,
                     40.,
                     ui::project_tile(name, hue, 28.),
@@ -237,9 +252,9 @@ impl Tracklet {
         dialog_card(
             560.,
             if id.is_some() {
-                "Edit project"
+                i18n::t(i18n::MAC_PROJECTS_EDIT_PROJECT)
             } else {
-                "New project"
+                i18n::t(i18n::MAC_PROJECTS_NEW_PROJECT)
             },
             self.dlg_close_button(cx),
             cx,
@@ -248,7 +263,7 @@ impl Tracklet {
             div()
                 .p(px(20.))
                 .pt(px(6.))
-                .child(self.dlg_label("Name", cx))
+                .child(self.dlg_label(i18n::t(i18n::MAC_PROJECTS_NAME), cx))
                 .child(text_field(
                     "proj-name",
                     self.proj.focused[0],
@@ -266,7 +281,7 @@ impl Tracklet {
                     None,
                     cx,
                 ))
-                .child(self.dlg_label("Summary", cx))
+                .child(self.dlg_label(i18n::t(i18n::MAC_PROJECTS_SUMMARY), cx))
                 .child(text_field(
                     "proj-summary",
                     self.proj.focused[1],
@@ -277,9 +292,9 @@ impl Tracklet {
                     None,
                     cx,
                 ))
-                .child(self.dlg_label("Status", cx))
+                .child(self.dlg_label(i18n::t(i18n::MAC_PROJECTS_STATUS), cx))
                 .child(states)
-                .child(self.dlg_label("Lead", cx))
+                .child(self.dlg_label(i18n::t(i18n::MAC_PROJECTS_LEAD), cx))
                 .child(segmented_bar("seg-project-lead", cx).children(leads))
                 .child(
                     div()
@@ -288,7 +303,7 @@ impl Tracklet {
                         .child(
                             div()
                                 .flex_1()
-                                .child(self.dlg_label("Start date", cx))
+                                .child(self.dlg_label(i18n::t(i18n::MAC_PROJECTS_START_DATE), cx))
                                 .child(text_field(
                                     "proj-start",
                                     self.proj.focused[2],
@@ -303,7 +318,7 @@ impl Tracklet {
                         .child(
                             div()
                                 .flex_1()
-                                .child(self.dlg_label("Target date", cx))
+                                .child(self.dlg_label(i18n::t(i18n::MAC_PROJECTS_TARGET_DATE), cx))
                                 .child(text_field(
                                     "proj-target",
                                     self.proj.focused[3],
@@ -316,25 +331,31 @@ impl Tracklet {
                                 )),
                         ),
                 )
-                .child(self.dlg_label("Colour", cx))
+                .child(self.dlg_label(i18n::t(i18n::MAC_PROJECTS_COLOUR), cx))
                 .child(colors)
-                .child(self.dlg_label("Symbol", cx))
+                .child(self.dlg_label(i18n::t(i18n::MAC_PROJECTS_SYMBOL), cx))
                 .child(symbols)
                 .children(err.map(|e| field_error(e, cx)))
                 .child(self.dlg_footer(
                     id.map(|pid| {
-                        button("pdlg-archive", "Archive", BtnKind::Ghost, false, cx)
-                            .text_color(t.colors.danger)
-                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                this.proj.dlg = None;
-                                this.archive_project(pid, window, cx)
-                            }))
-                            .into_any_element()
+                        button(
+                            "pdlg-archive",
+                            i18n::t(i18n::MAC_PROJECTS_ARCHIVE),
+                            BtnKind::Ghost,
+                            false,
+                            cx,
+                        )
+                        .text_color(t.colors.danger)
+                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                            this.proj.dlg = None;
+                            this.archive_project(pid, window, cx)
+                        }))
+                        .into_any_element()
                     }),
                     if id.is_some() {
-                        "Save"
+                        i18n::t(i18n::MAC_PROJECTS_SAVE)
                     } else {
-                        "Create project"
+                        i18n::t(i18n::MAC_PROJECTS_CREATE_PROJECT)
                     },
                     BtnKind::Primary,
                     empty,

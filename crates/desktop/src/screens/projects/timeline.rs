@@ -3,6 +3,7 @@
 //! Depends on: `state::Zoom`, `rows`, `timeline_deps`.
 use super::timeline_deps::{Bar, dependency_lines};
 use super::*;
+use crate::i18n;
 
 /// Width of the fixed property columns over the left of the timeline, in px.
 const LEFT_W: f32 = 330.;
@@ -15,10 +16,10 @@ impl Zoom {
     /// Display label.
     pub(super) fn label(self) -> &'static str {
         match self {
-            Zoom::Week => "Week",
-            Zoom::Month => "Month",
-            Zoom::Quarter => "Quarter",
-            Zoom::Year => "Year",
+            Zoom::Week => i18n::t(i18n::MAC_PROJECTS_WEEK),
+            Zoom::Month => i18n::t(i18n::MAC_PROJECTS_MONTH),
+            Zoom::Quarter => i18n::t(i18n::MAC_PROJECTS_QUARTER),
+            Zoom::Year => i18n::t(i18n::MAC_PROJECTS_YEAR),
         }
     }
     /// Keyboard hint.
