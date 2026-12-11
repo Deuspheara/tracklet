@@ -50,6 +50,12 @@ private struct TriageList: View {
 
     var body: some View {
         List {
+            // A refresh that failed leaves the issues that were there.
+            if let failure = state.failure, hasRows {
+                FailureRow(failure: failure) { model.refresh() }
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
             if let queue {
                 ForEach(queue.waiting) { issue in
                     line(issue)
@@ -72,11 +78,13 @@ private struct TriageList: View {
         .wideTitle(SharedWords.shared.navTriage, symbol: "tray.and.arrow.down", wide: wide)
     }
 
+    private var hasRows: Bool { !(queue?.waiting.isEmpty ?? true) }
+
     @ViewBuilder
     private var empty: some View {
         if state.loading {
             QuietScreen(title: SharedWords.shared.pageLoading)
-        } else if let failure = state.failure {
+        } else if let failure = state.failure, !hasRows {
             QuietScreen(title: failure.words) {
                 Button(SharedWords.shared.listRetry) { model.refresh() }
             }
