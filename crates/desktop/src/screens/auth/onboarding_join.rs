@@ -6,6 +6,7 @@
 //! Depends on: `widgets`, `state`.
 use super::state::*;
 use super::widgets::*;
+use crate::i18n;
 use gpui::{ClickEvent, Context, Div, ParentElement, Styled, Window, div, prelude::*, px};
 use ui::theme;
 
@@ -15,7 +16,7 @@ impl AuthView {
         let busy = self.busy;
         let rule = theme(cx).colors.border_subtle;
         let mut col = self.render_form_head(
-            "Join a workspace",
+            i18n::t(i18n::MAC_ONBOARDING_JOIN_AWORKSPACE),
             "Your account is not in a workspace yet. Paste the invitation link or code you received \
              by email; it must have been sent to the address you signed in with.",
             cx,
@@ -23,7 +24,7 @@ impl AuthView {
         if let Some(b) = self.render_banner(cx) {
             col = col.child(b);
         }
-        col.child(self.render_label("Invitation link or code", cx))
+        col.child(self.render_label(i18n::t(i18n::MAC_ONBOARDING_INVITATION_LINK_OR_CODE), cx))
             .child(self.render_field(
                 "join-code",
                 &self.join_code,
@@ -39,7 +40,7 @@ impl AuthView {
             .child(
                 action_button(
                     "join-accept",
-                    "Join workspace",
+                    i18n::t(i18n::MAC_ONBOARDING_JOIN_WORKSPACE),
                     Look::Accent,
                     busy,
                     FORM_W,
@@ -52,7 +53,7 @@ impl AuthView {
             .child(
                 action_button(
                     "join-create",
-                    "Create a new workspace",
+                    i18n::t(i18n::MAC_ONBOARDING_CREATE_ANEW_WORKSPACE),
                     Look::Neutral,
                     false,
                     FORM_W,
@@ -67,8 +68,12 @@ impl AuthView {
             )
             .child(div().h(px(20.)))
             .child(
-                text_link("join-signout", "Sign in with another account", cx)
-                    .on_click(cx.listener(|this, _: &ClickEvent, w, cx| this.sign_out(w, cx))),
+                text_link(
+                    "join-signout",
+                    i18n::t(i18n::MAC_ONBOARDING_SIGN_IN_WITH_ANOTHER_ACCOUNT),
+                    cx,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, w, cx| this.sign_out(w, cx))),
             )
     }
 }

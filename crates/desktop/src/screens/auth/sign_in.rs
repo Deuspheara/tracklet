@@ -145,6 +145,8 @@ impl AuthView {
             || lower.contains("too many")
             || lower.contains("rate limit")
             || lower.contains("reach")
+            || msg == t(i18n::MAC_ONBOARDING_TOO_MANY_ATTEMPTS)
+            || msg.starts_with(t(i18n::MAC_ONBOARDING_CANNOT_REACH).trim_end_matches("{error}"))
         {
             self.banner = Some(msg);
             self.error = None;
