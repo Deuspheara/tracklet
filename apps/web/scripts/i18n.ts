@@ -1,12 +1,15 @@
 /**
  * Writes the files the apps read from the translations in `i18n/` at the repository's root:
  * `src/i18n/messages.gen.ts` for the web app, `crates/desktop/src/i18n/messages_gen.rs` for the
- * Mac app and `crates/server/src/i18n/messages_gen.rs` for the server's mails. Files named
- * `mac-*.json` or `server-*.json` hold words only that one says. Fails when a language lacks a
+ * Mac app, `crates/server/src/i18n/messages_gen.rs` for the server's mails and the phone apps'
+ * files (i18n_phone.ts). Files named `mac-*.json`, `server-*.json` or `phone-*.json` hold words
+ * only that one says. Fails when a language lacks a
  * key or has other placeholders than English; `--check` also fails when a file is out of date.
  */
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { phoneOutputs } from "./i18n_phone";
 import { rustMessages } from "./i18n_rust";
 
 type Message = string | Record<string, string>;
@@ -50,6 +53,7 @@ const keysOf = (wanted: (name: string) => boolean) =>
       .flatMap((name) => Object.keys(JSON.parse(readFileSync(`${root}en/${name}`, "utf8")))),
   );
 const macOnly = keysOf((name) => name.startsWith("mac-"));
+const phoneOnly = keysOf((name) => name.startsWith("phone-"));
 // The shared files the Mac app reads too. The others stay out, so web work leaves its file alone.
 const macReads = keysOf((name) => name.startsWith("mac-") || name === "auth.json");
 const serverOnly = keysOf((name) => name.startsWith("server-"));
@@ -74,7 +78,7 @@ const blocks = languages.map((language, at) => {
   });
   const web = lines.filter((_, line) => {
     const key = [...english.keys()][line]!;
-    return !macOnly.has(key) && !serverOnly.has(key);
+    return !macOnly.has(key) && !serverOnly.has(key) && !phoneOnly.has(key);
   });
   return `  ${JSON.stringify(language)}: {\n${web.join("\n")}\n  },`;
 });
@@ -96,13 +100,22 @@ const outputs: [string, string][] = [
   [output, generated],
   [rustOutput, rustMessages(languages, only(macReads))],
   [serverOutput, rustMessages(languages, only(serverOnly))],
+  ...phoneOutputs(path("../../mobile/"), languages, tables, {
+    screens: keysOf((name) => name === "phone-auth.json"),
+    shared: keysOf((name) => name === "phone-shared.json"),
+  }),
 ];
 if (process.argv.includes("--check")) {
-  const stale = outputs.filter(([file, text]) => readFileSync(file, "utf8") !== text);
+  const stale = outputs.filter(
+    ([file, text]) => !existsSync(file) || readFileSync(file, "utf8") !== text,
+  );
   if (stale.length) {
     console.error(`${stale.map(([file]) => file).join(", ")} out of date: run \`bun run i18n\``);
     process.exit(1);
   }
 } else {
-  for (const [file, text] of outputs) writeFileSync(file, text);
+  for (const [file, text] of outputs) {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, text);
+  }
 }

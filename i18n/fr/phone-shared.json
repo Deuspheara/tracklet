@@ -1,0 +1,9 @@
+{
+  "phone.failure.unreachable": "Impossible de joindre le serveur.",
+  "phone.failure.signedOut": "Vous avez été déconnecté.",
+  "phone.failure.notFound": "Cet élément n’est plus disponible.",
+  "phone.failure.conflict": "Quelqu’un d’autre a modifié ce texte entre-temps.",
+  "phone.failure.outdated": "Mettez Tracklet à jour pour continuer.",
+  "phone.failure.unexpected": "Une erreur s’est produite.",
+  "phone.failure.otherServer": "Ce lien appartient à un autre serveur."
+}

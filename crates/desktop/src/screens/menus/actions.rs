@@ -4,6 +4,7 @@
 //! Entry points: `run_context_action` (from `activate_menu_entry`), `delete_confirmed_issues`.
 //! Depends on: `Tracklet::mutate` (state actions).
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Apply `a` to the targets of the open context menu, then close it.
@@ -86,7 +87,7 @@ impl Tracklet {
             CtxAct::Export => {
                 self.close_menu(window, cx);
                 let ids = self.in_list_order(targets);
-                self.export_issues(ids, "Selected issues", cx);
+                self.export_issues(ids, i18n::t(i18n::MAC_SHELL_SELECTED_ISSUES), cx);
                 return;
             }
             CtxAct::ToggleFavorite => {

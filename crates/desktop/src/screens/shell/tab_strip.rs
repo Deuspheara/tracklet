@@ -5,6 +5,7 @@
 //! then its title and the pin that lets go of it).
 //! Depends on: `app/actions/tabs.rs`.
 use super::*;
+use crate::i18n;
 use gpui::SharedString;
 
 /// Height of a tab and the widest it grows (px).
@@ -126,7 +127,11 @@ impl Tracklet {
                 self.tab_button(
                     format!("tab-pin-{i}"),
                     "pin",
-                    if pinned { "Unpin tab" } else { "Pin tab" },
+                    if pinned {
+                        i18n::t(i18n::MAC_SHELL_UNPIN_TAB)
+                    } else {
+                        i18n::t(i18n::MAC_SHELL_PIN_TAB)
+                    },
                     cx,
                 )
                 .when(!pinned, |d| {
@@ -138,13 +143,18 @@ impl Tracklet {
                 }))
             });
             let close = (!pinned && !alone).then(|| {
-                self.tab_button(format!("tab-close-{i}"), "x", "Close tab", cx)
-                    .opacity(if on { 1. } else { 0. })
-                    .group_hover(group.clone(), |s| s.opacity(1.))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        cx.stop_propagation();
-                        this.close_tab(Some(i), window, cx)
-                    }))
+                self.tab_button(
+                    format!("tab-close-{i}"),
+                    "x",
+                    i18n::t(i18n::MAC_SHELL_CLOSE_TAB),
+                    cx,
+                )
+                .opacity(if on { 1. } else { 0. })
+                .group_hover(group.clone(), |s| s.opacity(1.))
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    cx.stop_propagation();
+                    this.close_tab(Some(i), window, cx)
+                }))
             });
             let key = format!("tab-{i}");
             strip = strip.child(
@@ -184,7 +194,12 @@ impl Tracklet {
             );
         }
         let add = self
-            .tab_button("tab-new".to_string(), "plus", "New tab", cx)
+            .tab_button(
+                "tab-new".to_string(),
+                "plus",
+                i18n::t(i18n::MAC_SHELL_NEW_TAB),
+                cx,
+            )
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.new_tab(window, cx)));
         Some(strip.child(add).into_any_element())
     }

@@ -28,6 +28,7 @@ mod new_issue_links;
 mod open;
 mod order;
 mod palette;
+mod palette_places;
 mod picker;
 mod picker_anchor;
 mod picker_extra;

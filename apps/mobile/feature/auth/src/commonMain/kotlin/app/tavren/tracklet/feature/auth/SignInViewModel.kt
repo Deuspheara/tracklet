@@ -8,6 +8,7 @@ import app.tavren.tracklet.model.AppLink
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.SignInOptions
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.presentation.SharedWords
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -180,7 +181,7 @@ class SignInViewModel(private val session: SessionRepository, private val links:
         val server = waiting?.server ?: current.value.server
         val origin = link.origin
         if (origin != null && !sameOrigin(origin, server)) {
-            current.update { it.copy(failure = Failure.Refused("This link belongs to another server.")) }
+            current.update { it.copy(failure = Failure.Refused(SharedWords.failureOtherServer)) }
             return
         }
         val expected = waiting?.email ?: current.value.email.takeIf { current.value.step == SignInStep.Code }
