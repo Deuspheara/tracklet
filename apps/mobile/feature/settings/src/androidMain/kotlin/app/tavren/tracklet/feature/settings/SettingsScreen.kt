@@ -156,13 +156,12 @@ private fun Header(state: SettingsState, actions: SettingsActions) {
         contentAlignment = Alignment.CenterStart
     ) {
         if (page == SettingsPage.Main) {
-            CircleButton(TrackletIcons.Close, "Close", actions.close)
+            CircleButton(TrackletIcons.Close, stringResource(R.string.phone_settings_close), actions.close)
         } else {
-            CircleButton(TrackletIcons.Back, "Back", { actions.go(page.before) })
+            CircleButton(TrackletIcons.Back, stringResource(R.string.phone_settings_back), { actions.go(page.before) })
         }
         Text(
             when (page) {
-                SettingsPage.Blocked -> stringResource(R.string.phone_blocked_title)
                 SettingsPage.Licence -> state.licence?.name ?: page.title
                 else -> page.title
             },
@@ -180,11 +179,22 @@ private fun Header(state: SettingsState, actions: SettingsActions) {
 private val SettingsPage.before: SettingsPage
     get() = if (this == SettingsPage.Licence) SettingsPage.Licences else SettingsPage.Main
 
-internal fun ThemeChoice.label(): String = if (this == ThemeChoice.System) "Automatic" else name
+@Composable
+internal fun ThemeChoice.label(): String = stringResource(
+    when (this) {
+        ThemeChoice.System -> R.string.phone_settings_themeAuto
+        ThemeChoice.Light -> R.string.phone_settings_themeLight
+        ThemeChoice.Dark -> R.string.phone_settings_themeDark
+    }
+)
 
 @Composable
 private fun Picker(picker: SettingsPicker, state: SettingsState, actions: SettingsActions) {
-    val title = if (picker == SettingsPicker.Display) "Display" else "Workspace"
+    val title = if (picker == SettingsPicker.Display) {
+        stringResource(R.string.phone_settings_display)
+    } else {
+        stringResource(R.string.phone_settings_workspace)
+    }
     PickerCard(title, { actions.pick(null) }) {
         when (picker) {
             SettingsPicker.Display -> items(ThemeChoice.entries, key = { it.name }) { theme ->

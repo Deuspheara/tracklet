@@ -82,19 +82,20 @@ data class NoticeChoice(val kind: NoticeKind, val title: String, val detail: Str
 /** How the settings speak of Slack (ADR 0032). */
 object SlackWords {
     const val TITLE = "Slack"
-    const val SWITCH = "Notifications in Slack"
-    const val UNLINKED = "Link your Slack account on the web or in the desktop app to be told there too."
+    val toggle: String get() = SharedWords.slackSwitch
+    val unlinked: String get() = SharedWords.slackUnlinked
 
-    fun linked(account: String?): String = account?.let { "Linked as $it" } ?: "Linked"
+    fun linked(account: String?): String = account?.let { SharedWords.slackLinkedAs(it) } ?: SharedWords.slackLinked
 }
 
 /** The kinds the settings offer, by mail and on the phone. */
-val noticeChoices = listOf(
-    NoticeChoice(NoticeKind.Assigned, "Assignments", "An issue is assigned to you."),
-    NoticeChoice(NoticeKind.Mentioned, "Mentions", "Someone writes @you."),
-    NoticeChoice(NoticeKind.Status, "Status changes", "An issue you follow moves."),
-    NoticeChoice(NoticeKind.Comment, "Comments", "Someone comments on an issue you follow."),
-    NoticeChoice(NoticeKind.Reminder, "Reminders", "A reminder you asked for."),
-    NoticeChoice(NoticeKind.Reaction, "Reactions", "Someone reacts to what you wrote."),
-    NoticeChoice(NoticeKind.Document, "Documents", "A document you follow changes.")
-)
+val noticeChoices: List<NoticeChoice>
+    get() = listOf(
+        NoticeChoice(NoticeKind.Assigned, SharedWords.kindAssigned, SharedWords.whenAssigned),
+        NoticeChoice(NoticeKind.Mentioned, SharedWords.kindMentioned, SharedWords.whenMentioned),
+        NoticeChoice(NoticeKind.Status, SharedWords.kindStatus, SharedWords.whenStatus),
+        NoticeChoice(NoticeKind.Comment, SharedWords.offeredComment, SharedWords.whenComment),
+        NoticeChoice(NoticeKind.Reminder, SharedWords.kindReminder, SharedWords.whenReminder),
+        NoticeChoice(NoticeKind.Reaction, SharedWords.kindReaction, SharedWords.whenReaction),
+        NoticeChoice(NoticeKind.Document, SharedWords.offeredDocument, SharedWords.whenDocument)
+    )

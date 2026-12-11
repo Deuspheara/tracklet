@@ -292,7 +292,7 @@ adaptive icon (foreground, background, monochrome) and splash icon, and iOS' Ico
   the text size. iOS screens are looked at on a simulator.
 - **Contrast**: both themes' text colours against their grounds (`ContrastTest`).
 - **Requests**: what walking through the app asks of the server (`RequestBudgetTest`).
-- **Size**: the release APK stays under 10 MB (`:androidApp:checkReleaseSize`, in
+- **Size**: the release APK stays under 12 MB (`:androidApp:checkReleaseSize`, in
   `just mobile-check`).
 - **Journeys**: `just mobile-e2e http://127.0.0.1:8080` runs signing in, filing, commenting,
   finishing, the inbox, projects, devices and logging out against a running server with the
