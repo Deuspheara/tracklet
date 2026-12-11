@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,6 +51,7 @@ import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.MarkupEditor
 import app.tavren.tracklet.designsystem.Notice
+import app.tavren.tracklet.designsystem.OnBack
 import app.tavren.tracklet.designsystem.PageHeader
 import app.tavren.tracklet.designsystem.PrimaryButton
 import app.tavren.tracklet.designsystem.Refreshable
@@ -60,9 +63,11 @@ import app.tavren.tracklet.designsystem.ScreenHeader
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
+import app.tavren.tracklet.designsystem.bottomClearance
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.laptopRefresh
 import app.tavren.tracklet.designsystem.readingColumn
+import app.tavren.tracklet.feature.issues.Narrow
 import app.tavren.tracklet.model.Document
 import app.tavren.tracklet.model.DocumentVersion
 import app.tavren.tracklet.model.Person
@@ -112,6 +117,7 @@ fun DocumentsScreen(model: DocumentsViewModel = koinViewModel()) {
 internal fun DocumentsContent(state: DocumentsState, actions: DocumentsActions) {
     val document = state.opened
     Screen {
+        if (document != null) OnBack { actions.show(null) }
         Column(Modifier.fillMaxSize()) {
             if (document == null) DocumentList(state, actions) else DocumentPage(state, document, actions)
         }
@@ -156,7 +162,7 @@ private fun DocumentList(state: DocumentsState, actions: DocumentsActions) {
             // A laptop groups them by where they live.
             val table = LocalLook.current == Look.Desktop
             val groups = if (table) listed.groupBy { state.place(it) } else mapOf("" to listed)
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomClearance())) {
                 groups.forEach { (place, documents) ->
                     if (table) item(key = "place-$place") { ListBand(place, documents.size) }
                     items(documents, key = { it.id }) { document ->
@@ -192,24 +198,24 @@ private fun DocumentRow(state: DocumentsState, document: Document, onClick: () -
         }
         return
     }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = Space.screen, vertical = Space.md)
-            .semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(Space.md),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    val line = Modifier
+        .fillMaxWidth()
+        .clickable(onClick = onClick)
+        .padding(horizontal = Space.screen, vertical = Space.md)
+        .semantics(mergeDescendants = true) {}
+    // At large text a title has little of the line left to itself: it takes more lines.
+    val large = LocalDensity.current.fontScale > 1.3f
+    val title = @Composable { modifier: Modifier, lines: Int ->
         Text(
             document.title.ifEmpty { SharedWords.documentsUntitled },
-            Modifier.weight(1f),
+            modifier,
             style = Tracklet.type.body,
             color = Tracklet.colors.text,
-            // At large text a title has little of the line left to itself: it takes more lines.
-            maxLines = if (LocalDensity.current.fontScale > 1.3f) 3 else 1,
+            maxLines = lines,
             overflow = TextOverflow.Ellipsis
         )
+    }
+    val facts = @Composable {
         if (document.template) {
             Text(
                 SharedWords.documentsTemplate,
@@ -223,6 +229,24 @@ private fun DocumentRow(state: DocumentsState, document: Document, onClick: () -
             style = Tracklet.type.caption,
             color = Tracklet.colors.textTertiary
         )
+    }
+    // On a phone's width the place and the date would leave the title no room: they go under it.
+    Narrow { narrow ->
+        if (narrow) {
+            Column(line, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                title(Modifier, if (large) 3 else 2)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.md)) { facts() }
+            }
+        } else {
+            Row(
+                line,
+                horizontalArrangement = Arrangement.spacedBy(Space.md),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                title(Modifier.weight(1f), if (large) 3 else 1)
+                facts()
+            }
+        }
     }
 }
 
@@ -258,39 +282,48 @@ private fun ColumnScope.DocumentPage(state: DocumentsState, document: Document, 
     LaunchedEffect(document.id, state.panel) {
         if (desktop && state.panel == null) actions.panel(DocPanel.Comments)
     }
-    Row(Modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .verticalScroll(rememberScrollState())
-                .readingColumn()
-                .padding(horizontal = Space.screen)
-                .widthIn(max = MEASURE),
-            verticalArrangement = Arrangement.spacedBy(Space.md)
-        ) {
-            Text(state.place(document), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
-            val version = state.preview
-            when {
-                writing != null -> Editing(state, writing, actions)
+    val panel = state.panel ?: DocPanel.Comments.takeIf { desktop }
+    Narrow(Modifier.fillMaxSize()) { narrow ->
+        Row(Modifier.fillMaxSize()) {
+            // A phone has room for one: the page, or what is said about it. A version being read is the page.
+            val covered = narrow && panel != null && writing == null && state.preview == null
+            if (covered) OnBack { actions.panel(null) }
+            if (narrow && state.preview != null) OnBack { actions.preview(null) }
+            if (!covered) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .readingColumn()
+                        .padding(start = Space.screen, end = Space.screen, bottom = bottomClearance())
+                        .widthIn(max = MEASURE),
+                    verticalArrangement = Arrangement.spacedBy(Space.md)
+                ) {
+                    Text(state.place(document), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+                    val version = state.preview
+                    when {
+                        writing != null -> Editing(state, writing, actions)
 
-                version != null -> Previewing(state, version, actions)
+                        version != null -> Previewing(state, version, actions)
 
-                else -> {
-                    Text(
-                        document.title.ifEmpty { SharedWords.documentsUntitled },
-                        style = Tracklet.type.title,
-                        color = Tracklet.colors.text
-                    )
-                    RichText(document.text.lines, Modifier.fillMaxWidth())
+                        else -> {
+                            Text(
+                                document.title.ifEmpty { SharedWords.documentsUntitled },
+                                style = Tracklet.type.title,
+                                color = Tracklet.colors.text
+                            )
+                            RichText(document.text.lines, Modifier.fillMaxWidth())
+                        }
+                    }
                 }
             }
-        }
-        if (writing == null) {
-            when (state.panel ?: DocPanel.Comments.takeIf { desktop }) {
-                DocPanel.Comments -> CommentsPanel(state, document, actions)
-                DocPanel.Versions -> VersionsPanel(state, actions)
-                null -> Unit
+            if (writing == null && (!narrow || covered)) {
+                when (panel) {
+                    DocPanel.Comments -> CommentsPanel(state, document, actions, covered)
+                    DocPanel.Versions -> VersionsPanel(state, actions, covered)
+                    null -> Unit
+                }
             }
         }
     }
@@ -351,15 +384,20 @@ private fun Previewing(state: DocumentsState, version: DocumentVersion, actions:
 }
 
 @Composable
-private fun Rail(panel: DocPanel, actions: DocumentsActions, content: @Composable ColumnScope.() -> Unit) {
+private fun Rail(
+    panel: DocPanel,
+    actions: DocumentsActions,
+    whole: Boolean,
+    content: @Composable ColumnScope.() -> Unit
+) {
     val desktop = LocalLook.current == Look.Desktop
     Column(
         Modifier
-            .width(RAIL_WIDTH)
+            .then(if (whole) Modifier.fillMaxWidth() else Modifier.width(RAIL_WIDTH))
             .fillMaxHeight()
             .background(Tracklet.colors.card)
             .verticalScroll(rememberScrollState())
-            .padding(Space.lg),
+            .padding(start = Space.lg, top = Space.lg, end = Space.lg, bottom = bottomClearance()),
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         if (desktop) {
@@ -373,13 +411,15 @@ private fun Rail(panel: DocPanel, actions: DocumentsActions, content: @Composabl
                 if (it != panel) actions.panel(it)
             }
         }
+        // Alone on a phone, the panel needs its own way back to the page.
+        if (whole) WordButton(SharedWords.viewClose, { actions.panel(null) }, quiet = true)
         content()
     }
 }
 
 @Composable
-private fun VersionsPanel(state: DocumentsState, actions: DocumentsActions) {
-    Rail(DocPanel.Versions, actions) {
+private fun VersionsPanel(state: DocumentsState, actions: DocumentsActions, whole: Boolean) {
+    Rail(DocPanel.Versions, actions, whole) {
         if (LocalLook.current != Look.Desktop) {
             Text(
                 SharedWords.documentsVersions,
@@ -430,8 +470,8 @@ private fun VersionsPanel(state: DocumentsState, actions: DocumentsActions) {
 }
 
 @Composable
-private fun CommentsPanel(state: DocumentsState, document: Document, actions: DocumentsActions) {
-    Rail(DocPanel.Comments, actions) {
+private fun CommentsPanel(state: DocumentsState, document: Document, actions: DocumentsActions, whole: Boolean) {
+    Rail(DocPanel.Comments, actions, whole) {
         Row(horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             if (LocalLook.current == Look.Desktop) {
                 Box(Modifier.weight(1f))

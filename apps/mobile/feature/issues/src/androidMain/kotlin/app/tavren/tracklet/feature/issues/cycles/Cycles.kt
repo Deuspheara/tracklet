@@ -6,9 +6,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,8 +20,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,6 +59,7 @@ import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Meter
 import app.tavren.tracklet.designsystem.ModalCard
 import app.tavren.tracklet.designsystem.Notice
+import app.tavren.tracklet.designsystem.OnBack
 import app.tavren.tracklet.designsystem.PageHeader
 import app.tavren.tracklet.designsystem.Refreshable
 import app.tavren.tracklet.designsystem.Screen
@@ -64,8 +69,10 @@ import app.tavren.tracklet.designsystem.ScreenHeader
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
+import app.tavren.tracklet.designsystem.bottomClearance
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.readingColumn
+import app.tavren.tracklet.feature.issues.Narrow
 import app.tavren.tracklet.feature.issues.list.InsightsViewModel
 import app.tavren.tracklet.feature.issues.list.IssueListActions
 import app.tavren.tracklet.feature.issues.list.IssueListBody
@@ -150,16 +157,32 @@ internal fun CyclesContent(
 ) {
     val cycle = state.opened
     Screen {
+        if (cycle != null) OnBack { actions.show(null) }
         Column(Modifier.fillMaxSize()) {
             if (cycle == null) CycleList(state, actions) else CyclePage(state, cycle, actions, scope, issues)
         }
     }
     state.addable?.let { found ->
         ModalCard(SharedWords.cyclesAddIssues, { actions.adding(false) }, width = 520.dp, height = 480.dp) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = Space.lg, end = Space.sm, top = Space.sm),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    SharedWords.cyclesAddIssues,
+                    Modifier.weight(1f).semantics { heading() },
+                    style = Tracklet.type.bodyStrong,
+                    color = Tracklet.colors.text
+                )
+                WordButton(SharedWords.viewClose, { actions.adding(false) }, quiet = true)
+            }
             Addable(found, actions.add)
         }
     }
 }
+
+/** Under this, either way, the figures of a cycle would leave its issues nowhere to be. */
+private val LOW_SIDE = 600.dp
 
 @Composable
 private fun CycleList(state: CyclesState, actions: CyclesActions) {
@@ -187,7 +210,7 @@ private fun CycleList(state: CyclesState, actions: CyclesActions) {
 
         else -> Refreshable(false, actions.refresh, Modifier.fillMaxSize()) {
             val table = LocalLook.current == Look.Desktop
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomClearance())) {
                 state.sections.forEach { section ->
                     item(key = "head-${section.phase}") {
                         if (table) {
@@ -285,29 +308,32 @@ private fun CycleRowView(state: CyclesState, cycle: CycleSummary, onClick: () ->
         )
         Bar(cycle.percentDone() / 100f, Modifier.padding(start = Space.sm).size(width = 80.dp, height = 6.dp))
     }
-    // At large text the figures would leave the name no room: they go under it.
-    if (LocalDensity.current.fontScale > 1.3f) {
-        Column(line, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-            Text(cycle.title, style = Tracklet.type.body, color = Tracklet.colors.text)
-            FlowRow(
+    // On a phone's width, or at large text, the figures would leave the name no room: they go under it.
+    val large = LocalDensity.current.fontScale > 1.3f
+    Narrow { narrow ->
+        if (narrow || large) {
+            Column(line, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                Text(cycle.title, style = Tracklet.type.body, color = Tracklet.colors.text)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Space.md),
+                    itemVerticalAlignment = Alignment.CenterVertically
+                ) { facts() }
+            }
+        } else {
+            Row(
+                line,
                 horizontalArrangement = Arrangement.spacedBy(Space.md),
-                itemVerticalAlignment = Alignment.CenterVertically
-            ) { facts() }
-        }
-    } else {
-        Row(
-            line,
-            horizontalArrangement = Arrangement.spacedBy(Space.md),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                cycle.title,
-                Modifier.weight(1f),
-                style = Tracklet.type.body,
-                color = Tracklet.colors.text,
-                maxLines = 1
-            )
-            facts()
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    cycle.title,
+                    Modifier.weight(1f),
+                    style = Tracklet.type.body,
+                    color = Tracklet.colors.text,
+                    maxLines = 1
+                )
+                facts()
+            }
         }
     }
 }
@@ -351,27 +377,49 @@ private fun ColumnScope.CyclePage(
             menu = menu
         )
     }
-    Column(
-        Modifier.fillMaxWidth().readingColumn().padding(horizontal = Space.screen),
-        verticalArrangement = Arrangement.spacedBy(Space.md)
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
-            Chip(
-                SharedWords.cyclesDates,
-                null,
-                "${formatDay(cycle.startsOn, state.today)} → ${formatDay(cycle.endsOn, state.today)}",
-                leading = { Glyph(TrackletIcons.Calendar) }
-            )
-            Chip(SharedWords.cyclesWhen, null, cycle.timing(state.today))
-            state.teams[cycle.teamId]?.takeIf { state.teams.size > 1 }?.let { Chip(SharedWords.cyclesTeam, null, it) }
+    val figures = @Composable {
+        Column(
+            Modifier.fillMaxWidth().readingColumn().padding(horizontal = Space.screen),
+            verticalArrangement = Arrangement.spacedBy(Space.md)
+        ) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                verticalArrangement = Arrangement.spacedBy(Space.sm)
+            ) {
+                Chip(
+                    SharedWords.cyclesDates,
+                    null,
+                    "${formatDay(cycle.startsOn, state.today)} → ${formatDay(cycle.endsOn, state.today)}",
+                    leading = { Glyph(TrackletIcons.Calendar) }
+                )
+                Chip(SharedWords.cyclesWhen, null, cycle.timing(state.today))
+                state.teams[cycle.teamId]?.takeIf {
+                    state.teams.size > 1
+                }?.let { Chip(SharedWords.cyclesTeam, null, it) }
+            }
+            if (cycle.description.isNotBlank()) {
+                Text(cycle.description, style = Tracklet.type.secondary, color = Tracklet.colors.textSecondary)
+            }
+            Stats(cycle, state.today)
+            scope(cycle)
         }
-        if (cycle.description.isNotBlank()) {
-            Text(cycle.description, style = Tracklet.type.secondary, color = Tracklet.colors.textSecondary)
-        }
-        Stats(cycle, state.today)
-        scope(cycle)
     }
-    Box(Modifier.weight(1f).fillMaxWidth().readingColumn().padding(top = Space.sm)) { issues() }
+    val list = Modifier.fillMaxWidth().readingColumn().padding(top = Space.sm)
+    // On a phone, upright or on its side, the figures scroll away to leave the issues the whole height.
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        val whole = maxHeight
+        if (maxWidth < LOW_SIDE || whole < LOW_SIDE) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                figures()
+                Box(list.height(whole)) { issues() }
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                figures()
+                Box(list.weight(1f)) { issues() }
+            }
+        }
+    }
 }
 
 @Composable
@@ -395,12 +443,14 @@ private fun Stats(cycle: CycleSummary, today: Long) {
             }
         )
     )
-    // Four across leave large text too little room for a word, let alone its line.
-    val across = if (LocalDensity.current.fontScale > 1.3f) 2 else figures.size
-    Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
-        figures.chunked(across).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-                row.forEach { (name, value, note) -> Stat(name, value, note, Modifier.weight(1f)) }
+    // Four across leave a phone, or large text, too little room for a word, let alone its line.
+    val large = LocalDensity.current.fontScale > 1.3f
+    Narrow { narrow ->
+        Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+            figures.chunked(if (narrow || large) 2 else figures.size).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                    row.forEach { (name, value, note) -> Stat(name, value, note, Modifier.weight(1f)) }
+                }
             }
         }
     }
@@ -586,7 +636,7 @@ private fun Addable(found: List<Issue>, onAdd: (String) -> Unit) {
         Notice(SharedWords.cyclesAllPlanned, modifier = Modifier.fillMaxWidth())
         return
     }
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomClearance())) {
         items(found, key = { it.id }) { issue ->
             Row(
                 Modifier
@@ -602,7 +652,7 @@ private fun Addable(found: List<Issue>, onAdd: (String) -> Unit) {
                     Modifier.weight(1f),
                     style = Tracklet.type.secondary,
                     color = Tracklet.colors.text,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
