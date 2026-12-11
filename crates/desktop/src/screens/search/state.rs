@@ -3,6 +3,7 @@
 //! Owns: `SearchUi`, `SearchTab`, `Hit`.
 //! Not allowed: rendering.
 use super::*;
+use crate::i18n;
 use gpui::SharedString;
 use std::collections::HashMap;
 
@@ -27,10 +28,10 @@ impl SearchTab {
     /// Display label.
     pub fn label(self) -> &'static str {
         match self {
-            SearchTab::All => "All",
-            SearchTab::Issues => "Issues",
-            SearchTab::Projects => "Projects",
-            SearchTab::Documents => "Documents",
+            SearchTab::All => i18n::t(i18n::MAC_SEARCH_ALL),
+            SearchTab::Issues => i18n::t(i18n::MAC_SEARCH_ISSUES),
+            SearchTab::Projects => i18n::t(i18n::MAC_SEARCH_PROJECTS),
+            SearchTab::Documents => i18n::t(i18n::MAC_SEARCH_DOCUMENTS),
         }
     }
 }
@@ -66,7 +67,7 @@ pub struct SearchUi {
 impl SearchUi {
     /// Build the state and its text-input subscriptions.
     pub fn new(window: &mut Window, cx: &mut Context<Tracklet>) -> SearchUi {
-        let input = cx.new(|cx| TextInput::new(cx, "Search issues, projects, documents…", false));
+        let input = cx.new(|cx| TextInput::new(cx, i18n::t(i18n::MAC_SEARCH_SEARCH_HINT), false));
         let sub = cx.subscribe_in(
             &input,
             window,

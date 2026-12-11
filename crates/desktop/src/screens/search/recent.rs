@@ -2,6 +2,7 @@
 //! Owns: `render_search_recent`, `search_remember`, `load_recent`, `save_recent`.
 //! Depends on: `state::SearchUi`.
 use super::*;
+use crate::i18n;
 
 const MAX_RECENT: usize = 10;
 
@@ -24,11 +25,8 @@ impl Tracklet {
         if self.search.recent.is_empty() {
             return empty_block(
                 Art::Search,
-                "Search everything",
-                Some(
-                    "Find issues by title, identifier or description. Try status:todo or assignee:me."
-                        .into(),
-                ),
+                i18n::t(i18n::MAC_SEARCH_SEARCH_EVERYTHING),
+                Some(i18n::t(i18n::MAC_SEARCH_FIND_HINT).into()),
                 vec![],
                 false,
                 cx,
@@ -75,13 +73,13 @@ impl Tracklet {
                     .items_center()
                     .text_size(t.text.small)
                     .text_color(t.colors.text_tertiary)
-                    .child("Recent searches"),
+                    .child(i18n::t(i18n::MAC_SEARCH_RECENT_SEARCHES)),
             )
             .children(rows)
             .child(
                 div()
                     .id("search-clear-history")
-                    .pressable("Clear search history")
+                    .pressable(i18n::t(i18n::MAC_SEARCH_CLEAR_SEARCH_HISTORY))
                     .h(px(32.))
                     .px(px(24.))
                     .flex()
@@ -97,7 +95,7 @@ impl Tracklet {
                         cx.notify();
                     }))
                     .child(icon("x", 14., t.colors.text_tertiary))
-                    .child("Clear History"),
+                    .child(i18n::t(i18n::MAC_SEARCH_CLEAR_HISTORY)),
             )
             .into_any_element()
     }
