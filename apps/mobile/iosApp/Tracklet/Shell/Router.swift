@@ -10,7 +10,17 @@ enum Place: String, CaseIterable {
 enum Behind: String {
     case projects, views, teams, favorites, triage, archive, cycles
 
-    var title: String { rawValue.capitalized }
+    var title: String {
+        switch self {
+        case .projects: SharedWords.shared.navProjects
+        case .views: SharedWords.shared.navViews
+        case .teams: SharedWords.shared.navTeams
+        case .favorites: SharedWords.shared.navFavorites
+        case .triage: SharedWords.shared.navTriage
+        case .archive: SharedWords.shared.navArchive
+        case .cycles: SharedWords.shared.navCycles
+        }
+    }
 
     /// The list it is, when it is one of the switcher's lists.
     var section: BrowseSection? {

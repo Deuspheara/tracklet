@@ -51,7 +51,7 @@ struct GlassSidebar: View {
                 .labelStyle(.iconOnly)
                 .font(.system(size: 15))
                 .foregroundStyle(.secondary)
-                .frame(width: 36, height: 36)
+                .frame(width: 44, height: 44)
                 .contentShape(Circle())
                 .buttonStyle(.plain)
             if open { Spacer(minLength: 0) }
@@ -89,7 +89,7 @@ struct GlassSidebar: View {
                         Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
                     }
                 }
-                .frame(minWidth: 36, minHeight: 36)
+                .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
             }
             .accessibilityLabel(SharedWords.shared.navSwitchWorkspaceIn(name: name))
@@ -100,7 +100,7 @@ struct GlassSidebar: View {
                     .font(.system(size: 15))
                     .foregroundStyle(.secondary)
                     .frame(width: 32, height: 32)
-                    .contentShape(Circle())
+                    .widerTouch(6)
                     .buttonStyle(.plain)
                 Button(SharedWords.shared.navNewIssue, systemImage: "square.and.pencil") { router.compose() }
                     .labelStyle(.iconOnly)
@@ -108,7 +108,7 @@ struct GlassSidebar: View {
                     .foregroundStyle(.primary)
                     .frame(width: 32, height: 32)
                     .background(Palette.control, in: Circle())
-                    .contentShape(Circle())
+                    .widerTouch(6)
                     .buttonStyle(.plain)
             }
         }
@@ -216,7 +216,7 @@ struct GlassSidebar: View {
                 }
             }
             .padding(.horizontal, open ? 12 : 0)
-            .frame(maxWidth: open ? .infinity : 44, minHeight: open ? 36 : 44)
+            .frame(maxWidth: open ? .infinity : 44, minHeight: 44)
             .frame(width: open ? nil : 44)
             .background {
                 if on {

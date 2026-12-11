@@ -80,6 +80,7 @@ struct FormatBar: View {
                 text = changed.text
                 chosen = selection(at: Int(changed.caret), in: changed.text)
             }
+            .widerTouch(12)
         }
     }
 
