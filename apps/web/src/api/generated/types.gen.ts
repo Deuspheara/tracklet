@@ -106,6 +106,28 @@ export type Bar = {
     value: number;
 };
 
+export type BillingStatus = {
+    /**
+     * AI credits that may still be spent, and the monthly allowance.
+     */
+    credits_left: number;
+    /**
+     * Off: nothing is limited and nothing is sold, and the other fields say nothing.
+     */
+    enabled: boolean;
+    monthly_credits: number;
+    plan: boolean;
+    /**
+     * Whether this server can take a payment.
+     */
+    sells: boolean;
+    /**
+     * Absent: no limit.
+     */
+    storage_limit_bytes?: number | null;
+    storage_used_bytes: number;
+};
+
 export type Blocked = {
     blocked_at: number;
     name: string;
@@ -185,6 +207,10 @@ export type ChatPreference = {
      * `slack`.
      */
     provider: string;
+};
+
+export type Checkout = {
+    product: Product;
 };
 
 /**
@@ -1219,6 +1245,13 @@ export type Part = {
     value: number;
 };
 
+export type PaymentPage = {
+    /**
+     * Where to send the browser.
+     */
+    url: string;
+};
+
 export type Period = {
     completed: number;
     created: number;
@@ -1310,6 +1343,8 @@ export type Problem = {
      */
     row: number;
 };
+
+export type Product = 'plan' | 'credits';
 
 /**
  * How much of a set of issues is finished.
@@ -1923,6 +1958,66 @@ export type VerifyCodeResponses = {
 };
 
 export type VerifyCodeResponse = VerifyCodeResponses[keyof VerifyCodeResponses];
+
+export type BillingStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/web/billing';
+};
+
+export type BillingStatusErrors = {
+    401: ErrorBody;
+};
+
+export type BillingStatusError = BillingStatusErrors[keyof BillingStatusErrors];
+
+export type BillingStatusResponses = {
+    200: BillingStatus;
+};
+
+export type BillingStatusResponse = BillingStatusResponses[keyof BillingStatusResponses];
+
+export type BillingCheckoutData = {
+    body: Checkout;
+    path?: never;
+    query?: never;
+    url: '/api/web/billing/checkout';
+};
+
+export type BillingCheckoutErrors = {
+    404: ErrorBody;
+    409: ErrorBody;
+    502: ErrorBody;
+};
+
+export type BillingCheckoutError = BillingCheckoutErrors[keyof BillingCheckoutErrors];
+
+export type BillingCheckoutResponses = {
+    200: PaymentPage;
+};
+
+export type BillingCheckoutResponse = BillingCheckoutResponses[keyof BillingCheckoutResponses];
+
+export type BillingPortalData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/web/billing/portal';
+};
+
+export type BillingPortalErrors = {
+    404: ErrorBody;
+    502: ErrorBody;
+};
+
+export type BillingPortalError = BillingPortalErrors[keyof BillingPortalErrors];
+
+export type BillingPortalResponses = {
+    200: PaymentPage;
+};
+
+export type BillingPortalResponse = BillingPortalResponses[keyof BillingPortalResponses];
 
 export type ListConnectedAppsData = {
     body?: never;

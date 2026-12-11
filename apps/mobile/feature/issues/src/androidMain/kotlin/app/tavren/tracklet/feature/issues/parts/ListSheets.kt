@@ -2,13 +2,16 @@
 package app.tavren.tracklet.feature.issues.parts
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.Dot
 import app.tavren.tracklet.designsystem.PickerCard
 import app.tavren.tracklet.designsystem.PickerRow
@@ -17,6 +20,7 @@ import app.tavren.tracklet.designsystem.ProjectMark
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.StatusGlyph
 import app.tavren.tracklet.designsystem.Tracklet
+import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.Completed
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Grouping
@@ -100,8 +104,26 @@ internal fun FilterCard(
                 { PriorityGlyph(priority) }
             )
         }
+        assignees(filter, directory, onChange)
         labels(filter, directory, onChange)
         projects(filter, directory, onChange)
+    }
+}
+
+private fun LazyListScope.assignees(filter: IssueFilter, directory: Directory?, onChange: (IssueFilter) -> Unit) {
+    val people = directory?.people.orEmpty().sortedBy { it.name.lowercase() }
+    if (people.isEmpty()) return
+    fun toggle(id: String) = onChange(filter.copy(assigneeIds = toggled(filter.assigneeIds, id)))
+    part("Assignee")
+    item(key = "assignee-none") {
+        val none = IssueFilter.UNASSIGNED
+        PickerRow("No assignee", none in filter.assigneeIds, { toggle(none) }, {
+            Icon(TrackletIcons.Person, null, Modifier.size(18.dp), Tracklet.colors.textTertiary)
+        })
+    }
+    items(people.size, key = { "assignee-${people[it].id}" }) { index ->
+        val person = people[index]
+        PickerRow(person.name, person.id in filter.assigneeIds, { toggle(person.id) }, { Avatar(person, size = 18.dp) })
     }
 }
 

@@ -20,6 +20,7 @@
 mod account;
 mod activity;
 mod archive;
+mod billing;
 mod blocked;
 mod bridge;
 mod cache;
@@ -109,6 +110,7 @@ fn api() -> OpenApiRouter<AppState> {
     let features = OpenApiRouter::new()
         .merge(session::routes())
         .merge(account::routes())
+        .merge(billing::routes())
         .merge(errors::routes())
         .merge(shell::routes())
         .merge(devices::routes())

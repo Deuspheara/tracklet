@@ -159,6 +159,11 @@ sealed interface Change {
     @SerialName("forget-reminder")
     data class ForgetReminder(val issueId: String, val reminderId: String) : Change
 
+    /** Follow what happens to the issue, or stop. */
+    @Serializable
+    @SerialName("subscribe")
+    data class Subscribe(val issueId: String, val subscribed: Boolean) : Change
+
     @Serializable
     @SerialName("read-notice")
     data class ReadNotice(val noticeId: String, val read: Boolean) : NoticeChange

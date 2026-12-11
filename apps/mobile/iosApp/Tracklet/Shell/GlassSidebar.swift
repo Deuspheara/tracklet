@@ -125,6 +125,8 @@ struct GlassSidebar: View {
         heading("Workspace")
         place(.projects, "Projects", "cube")
         place(.views, "Views", "square.stack.3d.up")
+        place(.triage, "Triage", "tray.and.arrow.down")
+        place(.archive, "Archive", "archivebox")
         if !favorites.isEmpty {
             heading("Favorites")
             ForEach(favorites, id: \.self) { row in
