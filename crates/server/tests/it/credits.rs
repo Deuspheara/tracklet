@@ -3,14 +3,21 @@
 //! gives the plan and the credit.
 use crate::support;
 
-use axum::{Router, extract::State, routing::post};
+use axum::{
+    Json, Router,
+    extract::{Path, State},
+    http::StatusCode,
+    routing::{get, post},
+};
 use hmac::{Hmac, KeyInit, Mac};
 use reqwest::{Method, header};
 use serde_json::{Value as J, json};
 use server::billing::{self, BillingConfig, MICRO_PER_CREDIT};
-use server::billing_stripe::StripeConfig;
+use server::billing_stripe::{self, StripeConfig};
+use server::operator::erase_account;
 use sha2::Sha256;
 use sqlx::PgPool;
+use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::sync::{Arc, Mutex};
 use support::{Srv, replica};
 use uuid::Uuid;
@@ -284,4 +291,205 @@ async fn the_plan_follows_the_subscription_whatever_order_the_news_come_in(pool:
     // An older "active" does not bring it back.
     assert!(!tell("e4", "updated", 115, "sub_1", "active").await);
     assert!(tell("e5", "updated", 130, "sub_2", "active").await);
+}
+
+/// Stripe's subscriptions: those that run, and a switch that makes it fail.
+#[derive(Default)]
+struct Subscriptions {
+    running: Mutex<Vec<String>>,
+    down: AtomicBool,
+}
+
+impl Subscriptions {
+    fn running(&self) -> Vec<String> {
+        self.running.lock().unwrap().clone()
+    }
+
+    fn start(&self, id: &str) {
+        self.running.lock().unwrap().push(id.into());
+    }
+}
+
+async fn subscriptions() -> (String, Arc<Subscriptions>) {
+    let kept = Arc::new(Subscriptions::default());
+    async fn list(State(kept): State<Arc<Subscriptions>>) -> (StatusCode, Json<J>) {
+        if kept.down.load(SeqCst) {
+            return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({})));
+        }
+        let data: Vec<J> = kept
+            .running()
+            .iter()
+            .map(|id| json!({ "id": id }))
+            .collect();
+        (
+            StatusCode::OK,
+            Json(json!({ "data": data, "has_more": false })),
+        )
+    }
+    async fn one(
+        State(kept): State<Arc<Subscriptions>>,
+        method: axum::http::Method,
+        Path(id): Path<String>,
+    ) -> (StatusCode, Json<J>) {
+        if kept.down.load(SeqCst) {
+            return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({})));
+        }
+        let mut running = kept.running.lock().unwrap();
+        if method == Method::DELETE && running.contains(&id) {
+            running.retain(|r| *r != id);
+            return (StatusCode::OK, Json(json!({ "status": "canceled" })));
+        }
+        let gone = json!({ "error": { "code": "resource_missing" } });
+        (StatusCode::NOT_FOUND, Json(gone))
+    }
+    let app = Router::new()
+        .route("/v1/subscriptions", get(list))
+        .route("/v1/subscriptions/{id}", get(one).delete(one))
+        .with_state(kept.clone());
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+    (url, kept)
+}
+
+fn stripe(api_url: String) -> BillingConfig {
+    BillingConfig::Stripe(StripeConfig {
+        secret_key: "sk_test_x".into(),
+        webhook_secret: "whsec_x".into(),
+        price_plan: "price_plan".into(),
+        price_pack: "price_pack".into(),
+        api_url,
+    })
+}
+
+async fn queued(pool: &PgPool) -> Vec<String> {
+    sqlx::query_scalar("SELECT target FROM billing_cancellations ORDER BY target")
+        .fetch_all(pool)
+        .await
+        .unwrap()
+}
+
+/// The webhook cancels after it has answered.
+async fn all_cancelled(pool: &PgPool, kept: &Subscriptions) {
+    for _ in 0..100 {
+        if kept.running().is_empty() && queued(pool).await.is_empty() {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    panic!("still running: {:?}", kept.running());
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_deleted_account_is_charged_no_more_even_if_stripe_is_down(pool: PgPool) {
+    let (api_url, kept) = subscriptions().await;
+    let srv = replica(pool.clone(), |c| {
+        c.dev_auth = true;
+        c.billing = stripe(api_url);
+    })
+    .await;
+    let (account, _) = browser(&srv, "leaving@example.test").await;
+    // Two checkouts were both paid; only the later one is known by name.
+    kept.start("sub_1");
+    kept.start("sub_2");
+    let started = news(
+        "evt_1",
+        "customer.subscription.created",
+        now(),
+        subscription(account, "sub_1", "active"),
+    );
+    assert_eq!(event(&srv, "whsec_x", &started).await, 200);
+
+    kept.down.store(true, SeqCst);
+    erase_account(&srv.state, "leaving@example.test", true)
+        .await
+        .unwrap();
+    let left: i64 = sqlx::query_scalar("SELECT count(*) FROM accounts WHERE id = $1")
+        .bind(account)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(left, 0);
+    assert_eq!(queued(&pool).await, ["cus_1", "sub_1"]);
+    assert_eq!(kept.running(), ["sub_1", "sub_2"]);
+
+    kept.down.store(false, SeqCst);
+    billing_stripe::cancel_due(&srv.state).await.unwrap();
+    assert_eq!(kept.running(), Vec::<String>::new());
+    assert_eq!(queued(&pool).await, Vec::<String>::new());
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_payment_finished_after_the_deletion_is_cancelled(pool: PgPool) {
+    let (api_url, kept) = subscriptions().await;
+    let srv = replica(pool.clone(), |c| {
+        c.dev_auth = true;
+        c.billing = stripe(api_url);
+    })
+    .await;
+    let (account, _) = browser(&srv, "gone@example.test").await;
+    erase_account(&srv.state, "gone@example.test", true)
+        .await
+        .unwrap();
+    assert_eq!(queued(&pool).await, Vec::<String>::new());
+
+    // An account this server never had, say another server's: not ours to cancel.
+    kept.start("sub_9");
+    let theirs = news(
+        "evt_1",
+        "customer.subscription.created",
+        now(),
+        subscription(Uuid::new_v4(), "sub_9", "active"),
+    );
+    assert_eq!(event(&srv, "whsec_x", &theirs).await, 200);
+    assert_eq!(queued(&pool).await, Vec::<String>::new());
+    assert_eq!(kept.running(), ["sub_9"]);
+    kept.running.lock().unwrap().clear();
+
+    kept.start("sub_1");
+    let late = news(
+        "evt_2",
+        "customer.subscription.created",
+        now(),
+        subscription(account, "sub_1", "active"),
+    );
+    assert_eq!(event(&srv, "whsec_x", &late).await, 200);
+    all_cancelled(&pool, &kept).await;
+
+    kept.start("sub_3");
+    let session = json!({ "client_reference_id": account, "customer": "cus_2",
+                          "subscription": "sub_3", "mode": "subscription" });
+    let done = news("evt_3", "checkout.session.completed", now(), session);
+    assert_eq!(event(&srv, "whsec_x", &done).await, 200);
+    all_cancelled(&pool, &kept).await;
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn deleting_an_account_where_nothing_is_sold_queues_nothing(pool: PgPool) {
+    for (address, billing) in [
+        ("off@example.test", BillingConfig::Off),
+        (
+            "mock@example.test",
+            BillingConfig::Mock {
+                accounts: vec!["mock@example.test".into()],
+            },
+        ),
+    ] {
+        let srv = replica(pool.clone(), |c| {
+            c.dev_auth = true;
+            c.billing = billing;
+        })
+        .await;
+        browser(&srv, address).await;
+        erase_account(&srv.state, address, true).await.unwrap();
+    }
+    let kept: i64 = sqlx::query_scalar(
+        "SELECT (SELECT count(*) FROM billing_closed)
+              + (SELECT count(*) FROM billing_cancellations)
+              + (SELECT count(*) FROM billing_entitlements)",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(kept, 0);
 }

@@ -1,7 +1,7 @@
 //! The server's periodic jobs, each run by one replica at a time (`leader`): snapshots and
 //! compaction, pruning, automations and recurring issues (every 10 minutes), reminders and
 //! notification mails (every minute), phone pushes and Slack messages (10 s), outgoing webhooks
-//! (5 s), handing
+//! (5 s), cancelling deleted accounts' subscriptions (5 minutes), handing
 //! signals to Temporal (2 s) and telling the operator what stopped (every minute).
 //!
 //! Owns: the loops and their periods. Entry points: `spawn`, `every`, `Leader`.
@@ -10,6 +10,7 @@ mod leader;
 
 pub use leader::{Job, Leader};
 
+use crate::billing::BillingConfig;
 use crate::push::Senders;
 use crate::state::AppState;
 use std::sync::Arc;
@@ -71,6 +72,13 @@ pub fn spawn(st: &AppState, senders: Senders) {
         let s = st.clone();
         tokio::spawn(every(leader.clone(), Job::Chat, seconds(10), move || {
             chat(s.clone())
+        }));
+    }
+    // A subscription the provider did not cancel when its account was deleted is tried again.
+    if matches!(st.cfg.billing, BillingConfig::Stripe(_)) {
+        let s = st.clone();
+        tokio::spawn(every(leader.clone(), Job::Billing, minutes(5), move || {
+            billing(s.clone())
         }));
     }
     let (s, started) = (st.clone(), std::time::Instant::now());
@@ -144,6 +152,12 @@ async fn maintenance(st: AppState) {
         if let Err(e) = crate::snapshots::compact(&st, ws).await {
             tracing::warn!(?e, %ws, "snapshot/compaction failed");
         }
+    }
+}
+
+async fn billing(st: AppState) {
+    if let Err(e) = crate::billing_stripe::cancel_due(&st).await {
+        tracing::warn!(error = %e, "cancelling subscriptions failed");
     }
 }
 

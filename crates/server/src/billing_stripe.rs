@@ -4,8 +4,13 @@
 //! An event is applied once, in one transaction with its id, and events of live mode are refused.
 //! Events arrive in any order: subscription news older than what is kept is ignored.
 //!
-//! Owns: `StripeConfig`, `Purchase`, `checkout`, `portal`, `POST /api/billing/stripe/webhook`,
-//! tables `billing_customers`, `billing_events`. Writes: `billing_entitlements`, bought credit in
+//! A deleted account is charged no more: its subscriptions are queued in the transaction that
+//! deletes it and cancelled until the provider confirms, so a provider that is down neither
+//! blocks the deletion nor gets the cancellation lost.
+//!
+//! Owns: `StripeConfig`, `Purchase`, `checkout`, `portal`, `close_account`, `cancel_due`,
+//! `POST /api/billing/stripe/webhook`, tables `billing_customers`, `billing_events`,
+//! `billing_closed`, `billing_cancellations`. Writes: `billing_entitlements`, bought credit in
 //! `ai_wallets`. Depends on: `billing`.
 //! Not allowed: a live key; sending Stripe a person's address or name; logging an event's body.
 use crate::billing::{BillingConfig, MICRO_PER_CREDIT};
@@ -14,7 +19,7 @@ use axum::{
     Router,
     body::Bytes,
     extract::State,
-    http::{HeaderMap, StatusCode, header},
+    http::{HeaderMap, Method, StatusCode, header},
     routing::post,
 };
 use hmac::{Hmac, KeyInit, Mac};
@@ -29,6 +34,8 @@ const API: &str = "https://api.stripe.com";
 /// How far from now an event may be signed.
 const WINDOW_SECS: i64 = 300;
 const TIMEOUT: Duration = Duration::from_secs(15);
+/// How many queued cancellations one pass takes.
+const PASS: i64 = 20;
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct StripeConfig {
@@ -96,12 +103,45 @@ fn config(st: &AppState) -> ApiResult<&StripeConfig> {
     }
 }
 
+/// Ask Stripe, with a form when something is posted: the status and what it answered.
+async fn call(
+    st: &AppState,
+    stripe: &StripeConfig,
+    method: Method,
+    path: &str,
+    form: Option<&[(&str, &str)]>,
+) -> Result<(StatusCode, J), String> {
+    let mut request = st
+        .http
+        .request(method, format!("{}{path}", stripe.api_url))
+        .bearer_auth(&stripe.secret_key)
+        .timeout(TIMEOUT);
+    if let Some(form) = form {
+        let body = url::form_urlencoded::Serializer::new(String::new())
+            .extend_pairs(form)
+            .finish();
+        request = request
+            .header(
+                header::CONTENT_TYPE.as_str(),
+                "application/x-www-form-urlencoded",
+            )
+            .body(body);
+    }
+    let answer = request
+        .send()
+        .await
+        .map_err(|e| e.without_url().to_string())?;
+    let status = answer.status();
+    let answer = answer
+        .json()
+        .await
+        .map_err(|e| e.without_url().to_string())?;
+    Ok((status, answer))
+}
+
 /// Post a form to Stripe and give the `url` of what it made.
 async fn page(st: &AppState, path: &str, form: &[(&str, &str)]) -> ApiResult<String> {
     let stripe = config(st)?;
-    let body = url::form_urlencoded::Serializer::new(String::new())
-        .extend_pairs(form)
-        .finish();
     let failed = |why: String| {
         tracing::warn!(why, path, "the payment provider did not answer as asked");
         ApiError(
@@ -109,24 +149,9 @@ async fn page(st: &AppState, path: &str, form: &[(&str, &str)]) -> ApiResult<Str
             "the payment provider could not be reached".into(),
         )
     };
-    let answer = st
-        .http
-        .post(format!("{}{path}", stripe.api_url))
-        .bearer_auth(&stripe.secret_key)
-        .header(
-            header::CONTENT_TYPE.as_str(),
-            "application/x-www-form-urlencoded",
-        )
-        .body(body)
-        .timeout(TIMEOUT)
-        .send()
+    let (status, answer) = call(st, stripe, Method::POST, path, Some(form))
         .await
-        .map_err(|e| failed(e.without_url().to_string()))?;
-    let status = answer.status();
-    let answer: J = answer
-        .json()
-        .await
-        .map_err(|e| failed(e.without_url().to_string()))?;
+        .map_err(failed)?;
     match answer["url"].as_str() {
         Some(url) if status.is_success() => Ok(url.to_string()),
         _ => Err(failed(format!("status {}", status.as_u16()))),
@@ -194,6 +219,136 @@ pub async fn portal(st: &AppState, account: Uuid) -> ApiResult<String> {
         ("return_url", back.as_str()),
     ];
     page(st, "/v1/billing_portal/sessions", &form).await
+}
+
+/// Whether `id` is a reference of the kind `prefix` names, safe to put in a path.
+fn reference(id: &str, prefix: &str) -> bool {
+    id.starts_with(prefix) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+async fn queue(tx: &mut PgConnection, target: Option<&str>) -> sqlx::Result<()> {
+    let Some(target) = target.filter(|t| reference(t, "sub_") || reference(t, "cus_")) else {
+        return Ok(());
+    };
+    sqlx::query("INSERT INTO billing_cancellations (target) VALUES ($1) ON CONFLICT DO NOTHING")
+        .bind(target)
+        .execute(tx)
+        .await?;
+    Ok(())
+}
+
+/// The first step of the transaction that deletes `account`: note what the provider must stop
+/// charging. A server that does not sell and never did writes nothing here.
+pub async fn close_account(
+    st: &AppState,
+    tx: &mut PgConnection,
+    account: Uuid,
+) -> sqlx::Result<()> {
+    // News of a payment that is being applied is waited for, and later news waits for this.
+    sqlx::query("SELECT id FROM accounts WHERE id = $1 FOR UPDATE")
+        .bind(account)
+        .execute(&mut *tx)
+        .await?;
+    let known: Option<(Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT customer_id, subscription_id FROM billing_customers WHERE account_id = $1",
+    )
+    .bind(account)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let selling = matches!(st.cfg.billing, BillingConfig::Stripe(_));
+    if known.is_none() && !selling {
+        return Ok(());
+    }
+    sqlx::query("INSERT INTO billing_closed (account_id) VALUES ($1) ON CONFLICT DO NOTHING")
+        .bind(account)
+        .execute(&mut *tx)
+        .await?;
+    let Some((customer, subscription)) = known else {
+        return Ok(());
+    };
+    if !selling {
+        tracing::warn!(
+            "a deleted account has paid here: its subscription is cancelled once BILLING=stripe \
+             is set again; cancel it at Stripe until then"
+        );
+    }
+    queue(tx, customer.as_deref()).await?;
+    queue(tx, subscription.as_deref()).await
+}
+
+/// Cancel what is queued. What the provider did not confirm stays for the next pass.
+pub async fn cancel_due(st: &AppState) -> sqlx::Result<()> {
+    let BillingConfig::Stripe(stripe) = &st.cfg.billing else {
+        return Ok(());
+    };
+    let due: Vec<String> = sqlx::query_scalar(
+        "SELECT target FROM billing_cancellations
+         ORDER BY tried_at NULLS FIRST, created_at LIMIT $1",
+    )
+    .bind(PASS)
+    .fetch_all(&st.pg)
+    .await?;
+    for target in due {
+        let done = if reference(&target, "cus_") {
+            cancel_all(st, stripe, &target).await
+        } else {
+            cancel(st, stripe, &target).await
+        };
+        let sql = match done {
+            Ok(()) => "DELETE FROM billing_cancellations WHERE target = $1",
+            Err(why) => {
+                tracing::warn!(why, target, "a subscription is not cancelled yet");
+                "UPDATE billing_cancellations SET tried_at = now() WHERE target = $1"
+            }
+        };
+        sqlx::query(sql).bind(&target).execute(&st.pg).await?;
+    }
+    Ok(())
+}
+
+/// Stripe knows nothing by this reference: there is nothing left to cancel with this key.
+fn missing(target: &str, answer: &J) -> bool {
+    let missing = answer["error"]["code"] == "resource_missing";
+    if missing {
+        tracing::warn!(target, "the payment provider does not know what to cancel");
+    }
+    missing
+}
+
+/// Cancel one subscription now, without a refund for the rest of its period.
+async fn cancel(st: &AppState, stripe: &StripeConfig, id: &str) -> Result<(), String> {
+    let path = format!("/v1/subscriptions/{id}");
+    let (status, answer) = call(st, stripe, Method::DELETE, &path, None).await?;
+    if status.is_success() || missing(id, &answer) {
+        return Ok(());
+    }
+    // Refused: it may have ended already.
+    let (_, now) = call(st, stripe, Method::GET, &path, None).await?;
+    match now["status"].as_str() {
+        Some("canceled" | "incomplete_expired") => Ok(()),
+        _ => Err(format!("status {}", status.as_u16())),
+    }
+}
+
+/// Cancel every subscription of a customer: two checkouts may both have been paid.
+async fn cancel_all(st: &AppState, stripe: &StripeConfig, customer: &str) -> Result<(), String> {
+    let path = format!("/v1/subscriptions?customer={customer}&limit=100");
+    let (status, answer) = call(st, stripe, Method::GET, &path, None).await?;
+    if missing(customer, &answer) {
+        return Ok(());
+    }
+    let Some(found) = answer["data"].as_array().filter(|_| status.is_success()) else {
+        return Err(format!("status {}", status.as_u16()));
+    };
+    for id in found.iter().filter_map(|s| s["id"].as_str()) {
+        if reference(id, "sub_") {
+            cancel(st, stripe, id).await?;
+        }
+    }
+    match answer["has_more"].as_bool() {
+        Some(true) => Err("more subscriptions are left".into()),
+        _ => Ok(()),
+    }
 }
 
 pub fn routes() -> Router<AppState> {
@@ -283,23 +438,50 @@ async fn receive(
         }
     }
     tx.commit().await?;
+    // News of a deleted account's payment queues a cancellation: do not wait for the next pass.
+    if new {
+        tokio::spawn(async move {
+            if let Err(e) = cancel_due(&st).await {
+                tracing::warn!(error = %e, "cancelling subscriptions failed");
+            }
+        });
+    }
     Ok(StatusCode::OK)
 }
 
-/// The account `id` names, if there is such a person.
-async fn account(tx: &mut PgConnection, id: &J) -> sqlx::Result<Option<Uuid>> {
-    let Some(id) = id.as_str().and_then(|id| Uuid::parse_str(id).ok()) else {
+fn uuid(id: &J) -> Option<Uuid> {
+    id.as_str().and_then(|id| Uuid::parse_str(id).ok())
+}
+
+/// The account `id`, if there is such a person, kept from being deleted until the news is
+/// applied. Locked before any of its billing rows, as its deletion does.
+async fn account(tx: &mut PgConnection, id: Option<Uuid>) -> sqlx::Result<Option<Uuid>> {
+    let Some(id) = id else {
         return Ok(None);
     };
-    sqlx::query_scalar("SELECT id FROM accounts WHERE id = $1")
+    sqlx::query_scalar("SELECT id FROM accounts WHERE id = $1 FOR KEY SHARE")
         .bind(id)
         .fetch_optional(tx)
         .await
 }
 
+/// Whether the account `id` was deleted here. Another server sharing the Stripe account has
+/// accounts unknown here: their subscriptions are not ours to cancel.
+async fn closed(tx: &mut PgConnection, id: Option<Uuid>) -> sqlx::Result<bool> {
+    sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM billing_closed WHERE account_id = $1)")
+        .bind(id)
+        .fetch_one(tx)
+        .await
+}
+
 /// A finished checkout: remember the customer, and add the credit of a paid pack.
 async fn paid(tx: &mut PgConnection, session: &J) -> sqlx::Result<()> {
-    let Some(account) = account(tx, &session["client_reference_id"]).await? else {
+    let named = uuid(&session["client_reference_id"]);
+    let Some(account) = account(tx, named).await? else {
+        if closed(tx, named).await? {
+            queue(tx, session["customer"].as_str()).await?;
+            queue(tx, session["subscription"].as_str()).await?;
+        }
         return Ok(());
     };
     sqlx::query(
@@ -337,15 +519,26 @@ async fn paid(tx: &mut PgConnection, session: &J) -> sqlx::Result<()> {
 /// News of a subscription: whether the account has the plan.
 async fn subscription(tx: &mut PgConnection, kind: &str, at: i64, sub: &J) -> sqlx::Result<()> {
     let customer = sub["customer"].as_str();
-    let mut known = account(tx, &sub["metadata"]["account_id"]).await?;
+    let named = uuid(&sub["metadata"]["account_id"]);
+    let mut known = account(tx, named).await?;
     if known.is_none() {
-        known =
+        let owner =
             sqlx::query_scalar("SELECT account_id FROM billing_customers WHERE customer_id = $1")
                 .bind(customer)
                 .fetch_optional(&mut *tx)
                 .await?;
+        known = account(tx, owner).await?;
     }
     let (Some(account), Some(id)) = (known, sub["id"].as_str()) else {
+        let over = kind == "customer.subscription.deleted"
+            || matches!(
+                sub["status"].as_str(),
+                Some("canceled" | "incomplete_expired")
+            );
+        if !over && closed(tx, named).await? {
+            queue(tx, customer).await?;
+            queue(tx, sub["id"].as_str()).await?;
+        }
         return Ok(());
     };
     sqlx::query("INSERT INTO billing_customers (account_id) VALUES ($1) ON CONFLICT DO NOTHING")
