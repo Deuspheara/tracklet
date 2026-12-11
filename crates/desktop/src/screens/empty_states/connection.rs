@@ -4,6 +4,7 @@
 //! Entry points: `ConnState::from_status`, `Tracklet::render_conn_pill`, `Tracklet::render_offline_banner`.
 //! Depends on: `sync_client::runtime::Status`.
 use super::*;
+use crate::i18n;
 
 /// What the sidebar footer and the offline banner show. Derived from the sync status only.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -38,12 +39,16 @@ impl ConnState {
 
     pub(crate) fn label(self) -> String {
         match self {
-            ConnState::Synced => "Synced".into(),
-            ConnState::Syncing { pending: 0 } => "Syncing".into(),
-            ConnState::Syncing { pending } => format!("Syncing {pending}"),
-            ConnState::Reconnecting { .. } => "Reconnecting".into(),
-            ConnState::Offline { pending: 0 } => "Offline".into(),
-            ConnState::Offline { pending } => format!("Offline · {pending}"),
+            ConnState::Synced => i18n::t(i18n::MAC_EMPTY_SYNCED).into(),
+            ConnState::Syncing { pending: 0 } => i18n::t(i18n::MAC_EMPTY_SYNCING).into(),
+            ConnState::Syncing { pending } => {
+                i18n::fill(i18n::t(i18n::MAC_EMPTY_SYNCING_N), "n", pending)
+            }
+            ConnState::Reconnecting { .. } => i18n::t(i18n::MAC_EMPTY_RECONNECTING).into(),
+            ConnState::Offline { pending: 0 } => i18n::t(i18n::MAC_EMPTY_OFFLINE).into(),
+            ConnState::Offline { pending } => {
+                i18n::fill(i18n::t(i18n::MAC_EMPTY_OFFLINE_N), "n", pending)
+            }
         }
     }
 
@@ -51,21 +56,25 @@ impl ConnState {
     pub(crate) fn detail(self) -> String {
         let n = |p: usize| match p {
             0 => String::new(),
-            1 => " 1 change will sync when you are back online.".into(),
-            p => format!(" {p} changes will sync when you are back online."),
+            1 => format!(" {}", i18n::t(i18n::MAC_EMPTY_ONE_WAITING)),
+            p => format!(
+                " {}",
+                i18n::fill(i18n::t(i18n::MAC_EMPTY_N_WAITING), "n", p)
+            ),
         };
         match self {
-            ConnState::Synced => "All changes are saved and synced.".into(),
-            ConnState::Syncing { pending } => format!("Sending {pending} changes to the server."),
+            ConnState::Synced => i18n::t(i18n::MAC_EMPTY_ALL_SAVED).into(),
+            ConnState::Syncing { pending } => {
+                i18n::fill(i18n::t(i18n::MAC_EMPTY_SENDING), "n", pending)
+            }
             ConnState::Reconnecting { pending } => {
-                format!(
-                    "Trying to reconnect. Your changes are saved on this device.{}",
-                    n(pending)
-                )
+                format!("{}{}", i18n::t(i18n::MAC_EMPTY_TRYING), n(pending))
             }
             ConnState::Offline { pending } => {
                 format!(
-                    "You are offline. Showing data from this device.{}",
+                    "{} {}{}",
+                    i18n::t(i18n::MAC_EMPTY_OFFLINE_PREFIX),
+                    i18n::t(i18n::MAC_EMPTY_SHOWING_DATA),
                     n(pending)
                 )
             }
@@ -125,8 +134,8 @@ impl Tracklet {
         }
         let t = theme(cx);
         let (ic, title) = match st {
-            ConnState::Reconnecting { .. } => ("refresh-cw", "Reconnecting"),
-            _ => ("wifi-off", "You are offline"),
+            ConnState::Reconnecting { .. } => ("refresh-cw", i18n::t(i18n::MAC_EMPTY_RECONNECTING)),
+            _ => ("wifi-off", i18n::t(i18n::MAC_EMPTY_YOU_ARE_OFFLINE)),
         };
         Some(
             div()
@@ -170,15 +179,19 @@ impl Tracklet {
                                 .text_ellipsis()
                                 .text_color(t.colors.text_tertiary)
                                 // The title beside it already says "offline".
-                                .child(st.detail().replacen("You are offline. ", "", 1)),
+                                .child(st.detail().replacen(
+                                    &format!("{} ", i18n::t(i18n::MAC_EMPTY_OFFLINE_PREFIX)),
+                                    "",
+                                    1,
+                                )),
                         )
                         .child(
-                            secondary("offline-retry", "Retry", cx)
+                            secondary("offline-retry", i18n::t(i18n::MAC_EMPTY_RETRY), cx)
                                 .h(px(24.))
                                 .flex_none()
                                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                                     this.toasts.push((
-                                        "Retrying connection".into(),
+                                        i18n::t(i18n::MAC_EMPTY_RETRYING_CONNECTION).into(),
                                         web_time::Instant::now(),
                                     ));
                                     cx.notify();

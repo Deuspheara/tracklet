@@ -6,6 +6,7 @@
 //! Depends on: `app/actions/initiatives.rs`, `actions`.
 use super::super::*;
 use crate::data::{INITIATIVE_STATUSES, initiative_status};
+use crate::i18n;
 use gpui::{App, SharedString};
 
 pub(super) type Run = Box<dyn Fn(&mut Tracklet, &mut Window, &mut Context<Tracklet>)>;
@@ -61,16 +62,18 @@ impl Tracklet {
             _ => 200.,
         };
         let name = match menu {
-            InitMenu::Status(_) => "Initiative status",
-            InitMenu::Owner(_) | InitMenu::FormOwner => "Initiative owner",
-            InitMenu::Projects(_) => "Initiative projects",
-            InitMenu::Priority(_) => "Initiative priority",
-            InitMenu::Labels(_) => "Initiative labels",
-            InitMenu::Parent(_) => "Parent initiative",
-            InitMenu::Subs(_) => "Sub-initiatives",
-            InitMenu::Display => "Initiative display",
-            InitMenu::Filter => "Initiative filter",
-            _ => "Initiative actions",
+            InitMenu::Status(_) => i18n::t(i18n::MAC_INITIATIVES_INITIATIVE_STATUS),
+            InitMenu::Owner(_) | InitMenu::FormOwner => {
+                i18n::t(i18n::MAC_INITIATIVES_INITIATIVE_OWNER)
+            }
+            InitMenu::Projects(_) => i18n::t(i18n::MAC_INITIATIVES_INITIATIVE_PROJECTS),
+            InitMenu::Priority(_) => i18n::t(i18n::MAC_INITIATIVES_INITIATIVE_PRIORITY),
+            InitMenu::Labels(_) => i18n::t(i18n::MAC_INITIATIVES_INITIATIVE_LABELS),
+            InitMenu::Parent(_) => i18n::t(i18n::MAC_INITIATIVES_PARENT_INITIATIVE),
+            InitMenu::Subs(_) => i18n::t(i18n::MAC_INITIATIVES_SUB_INITIATIVES),
+            InitMenu::Display => i18n::t(i18n::MAC_INITIATIVES_INITIATIVE_DISPLAY),
+            InitMenu::Filter => i18n::t(i18n::MAC_INITIATIVES_INITIATIVE_FILTER),
+            _ => i18n::t(i18n::MAC_INITIATIVES_INITIATIVE_ACTIONS),
         };
         let mut pop = ui::nav_menu("initiative-menu", name, target, popover_shell(width, cx));
         match menu {
@@ -104,8 +107,9 @@ impl Tracklet {
                 let l = self.lookup.clone();
                 let mut users: Vec<&UserInfo> = l.users.values().filter(|u| !u.is_agent).collect();
                 users.sort_by(|a, b| (&a.name, a.id).cmp(&(&b.name, b.id)));
-                let owners = std::iter::once((None, "No owner".to_string()))
-                    .chain(users.into_iter().map(|u| (Some(u.id), u.name.clone())));
+                let owners =
+                    std::iter::once((None, i18n::t(i18n::MAC_INITIATIVES_NO_OWNER).to_string()))
+                        .chain(users.into_iter().map(|u| (Some(u.id), u.name.clone())));
                 for (i, (owner, name)) in owners.enumerate() {
                     let on = current == owner;
                     let t = theme(cx);
@@ -145,7 +149,7 @@ impl Tracklet {
                             .items_center()
                             .text_size(t.text.small)
                             .text_color(t.colors.text_tertiary)
-                            .child("No projects yet"),
+                            .child(i18n::t(i18n::MAC_INITIATIVES_NO_PROJECTS_YET)),
                     );
                 }
                 for (i, p) in l.projects.iter().enumerate() {
@@ -181,7 +185,7 @@ impl Tracklet {
                 // Created from here, the project joins this initiative.
                 pop = pop.item(self.initiative_menu_row(
                     "init-new-project",
-                    "New project…",
+                    i18n::t(i18n::MAC_INITIATIVES_NEW_PROJECT),
                     "plus",
                     false,
                     Box::new(|this, window, cx| this.open_project_dialog(None, window, cx)),
@@ -233,7 +237,7 @@ impl Tracklet {
         if from_list {
             out.push(self.initiative_menu_row(
                 "init-open",
-                "Open initiative",
+                i18n::t(i18n::MAC_INITIATIVES_OPEN_INITIATIVE),
                 "target",
                 false,
                 Box::new(move |this, window, cx| this.open_initiative(id, window, cx)),
@@ -242,7 +246,7 @@ impl Tracklet {
         }
         out.push(self.initiative_menu_row(
             "init-edit",
-            "Edit initiative…",
+            i18n::t(i18n::MAC_INITIATIVES_EDIT_INITIATIVE2),
             "pencil",
             false,
             Box::new(move |this, window, cx| this.open_initiative_dialog(Some(id), window, cx)),
@@ -250,7 +254,7 @@ impl Tracklet {
         ));
         out.push(self.initiative_menu_row(
             "init-copy-link",
-            "Copy link",
+            i18n::t(i18n::MAC_INITIATIVES_COPY_LINK),
             "link",
             false,
             Box::new(move |this, _, cx| this.copy_initiative_link(id, cx)),
@@ -259,7 +263,7 @@ impl Tracklet {
         if self.initiative(id).is_some_and(|i| !i.deleted) {
             out.push(self.initiative_menu_row(
                 "init-delete",
-                "Delete",
+                i18n::t(i18n::MAC_INITIATIVES_DELETE),
                 "trash-2",
                 true,
                 Box::new(move |this, window, cx| this.delete_initiative_and_leave(id, window, cx)),

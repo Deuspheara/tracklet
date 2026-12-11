@@ -8,6 +8,7 @@
 use super::state::{InitDlg, InitMenu};
 use super::*;
 use crate::app::{InitiativeCmd, InitiativeDraft};
+use crate::i18n;
 use crate::screens::projects::{Dlg, PdMenu, iso_day, parse_day};
 use crate::screens::settings::{COLOR_CHOICES, hex_string};
 use model::Fields;
@@ -228,13 +229,13 @@ impl Tracklet {
             cx.notify();
         };
         if name.is_empty() {
-            return fail(self, "Name is required", cx);
+            return fail(self, i18n::t(i18n::MAC_INITIATIVES_NAME_IS_REQUIRED), cx);
         }
         let target = match target.as_str() {
             "" => None,
             s => match parse_day(s) {
                 Some(d) => Some(d),
-                None => return fail(self, "Dates use the form YYYY-MM-DD", cx),
+                None => return fail(self, i18n::t(i18n::MAC_INITIATIVES_DATES_FORM), cx),
             },
         };
         let draft = InitiativeDraft {
