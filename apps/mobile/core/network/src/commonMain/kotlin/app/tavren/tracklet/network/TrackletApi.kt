@@ -5,6 +5,7 @@ import app.tavren.tracklet.model.AgentChats
 import app.tavren.tracklet.model.AgentStart
 import app.tavren.tracklet.model.AvatarLook
 import app.tavren.tracklet.model.BlockedPerson
+import app.tavren.tracklet.model.CycleEdit
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.Dashboard
 import app.tavren.tracklet.model.DeletionAnswer
@@ -313,6 +314,9 @@ interface MakeApi {
     suspend fun createInitiative(workspace: String, id: String, initiative: NewInitiative, at: Long, key: String)
 
     suspend fun createCycle(workspace: String, id: String, cycle: NewCycle, key: String)
+
+    /** Change a cycle's name and days, and what is written about it, together. */
+    suspend fun updateCycle(workspace: String, cycleId: String, edit: CycleEdit, key: String)
 }
 
 /** Projects, saved views and what is said about them. */

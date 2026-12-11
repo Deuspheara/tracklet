@@ -7,6 +7,7 @@ import app.tavren.tracklet.data.Announcements
 import app.tavren.tracklet.data.CyclesRepository
 import app.tavren.tracklet.data.DirectoryRepository
 import app.tavren.tracklet.data.IssueRepository
+import app.tavren.tracklet.model.CycleEdit
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
@@ -17,6 +18,7 @@ import app.tavren.tracklet.model.NewCycle
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.presentation.CycleSection
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.WallClock
 import app.tavren.tracklet.presentation.cycleSections
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -46,6 +48,10 @@ data class CyclesState(
     val failure: Failure? = null,
     /** A change to a cycle is being made. */
     val busy: Boolean = false,
+    /** How many cycles have been made or changed here: a form closes when this moves. */
+    val saved: Int = 0,
+    /** The server did not take what the form sent. */
+    val refused: Boolean = false,
     /** The cycle whose page is open. */
     val open: String? = null,
     /** The issues of the open cycle's team that could join it, while they are being chosen. */
@@ -65,6 +71,8 @@ private data class Loaded(
     val failure: Failure? = null
 )
 
+private data class Work(val busy: Boolean = false, val saved: Int = 0, val refused: Boolean = false)
+
 /** The cycles of the teams the person is in: their list, a page for each, and what is done to them. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CyclesViewModel(
@@ -76,7 +84,7 @@ class CyclesViewModel(
 ) : ViewModel() {
     private val names = directory.directory
     private val loaded = MutableStateFlow(Loaded())
-    private val busy = MutableStateFlow(false)
+    private val work = MutableStateFlow(Work())
     private val open = MutableStateFlow<String?>(null)
     private val adding = MutableStateFlow(false)
 
@@ -99,7 +107,7 @@ class CyclesViewModel(
         }
     }
 
-    val state = combine(loaded, mine, names, busy, open) { all, teams, found, working, id ->
+    val state = combine(loaded, mine, names, work, open) { all, teams, found, working, id ->
         val today = clock.today()
         CyclesState(
             sections = cycleSections(all.cycles, today),
@@ -107,7 +115,9 @@ class CyclesViewModel(
             today = today,
             loading = all.loading,
             failure = all.failure,
-            busy = working,
+            busy = working.busy,
+            saved = working.saved,
+            refused = working.refused,
             open = id,
             directory = found
         )
@@ -117,6 +127,8 @@ class CyclesViewModel(
 
     init {
         refresh()
+        // A change made from another screen, such as the page beside the list on a tablet.
+        viewModelScope.launch { cycles.changes.collect { refresh() } }
     }
 
     /** Ask for the cycles again. */
@@ -152,33 +164,61 @@ class CyclesViewModel(
         }
     }
 
+    /** A form for a cycle is shown anew: what was refused before is forgotten. */
+    fun forming() = work.update { it.copy(refused = false) }
+
     /** Make a cycle; its number follows the team's last. */
-    fun create(cycle: NewCycle) = change("Cycle created", "The cycle was not created") { cycles.create(cycle) }
+    fun create(cycle: NewCycle) = change(
+        SharedWords.cyclesCreated,
+        SharedWords.cyclesNotCreated,
+        form = true
+    ) { cycles.create(cycle.copy(name = named(cycle.name, cycle.number))) }
+
+    /** Change a cycle's name, days and description. */
+    fun edit(cycleId: String, edit: CycleEdit) = change(
+        SharedWords.cyclesSaved,
+        SharedWords.cyclesNotSaved,
+        form = true
+    ) {
+        val number = loaded.value.cycles.firstOrNull { it.id == cycleId }?.number
+        cycles.update(cycleId, if (number == null) edit else edit.copy(name = named(edit.name, number)))
+    }
 
     /** Start an upcoming cycle today. */
-    fun start(cycleId: String) = change("Cycle started", "The cycle was not started") {
+    fun start(cycleId: String) = change(SharedWords.cyclesStartedNow, SharedWords.cyclesNotStarted) {
         cycles.start(cycleId, clock.today())
     }
 
     /** Move what is left of a cycle into the next. */
-    fun rollOver(cycleId: String) = change(null, "Nothing was rolled over") {
+    fun rollOver(cycleId: String) = change(null, SharedWords.cyclesNotRolled) {
         val moved = cycles.rollOver(cycleId)
-        announcements.say(Announcement("${moved.moved} issues moved to ${moved.name}"))
+        announcements.say(Announcement(SharedWords.cyclesMovedTo(SharedWords.cyclesMoved(moved.moved), moved.name)))
     }
 
-    private fun change(done: String?, failed: String, request: suspend () -> Unit) {
-        if (busy.value) return
-        busy.value = true
+    /** The server takes no cycle without a name: one left blank goes by its number, as on the web. */
+    private fun named(name: String, number: Int) = name.trim().ifEmpty { "Cycle $number" }
+
+    /** `form` says the change comes from a form, which waits to hear how it went. */
+    private fun change(done: String?, failed: String, form: Boolean = false, request: suspend () -> Unit) {
+        if (work.value.busy) return
+        work.update { it.copy(busy = true, refused = false) }
         viewModelScope.launch {
-            val said = try {
+            val taken = try {
                 request()
-                done
+                true
             } catch (_: TrackletException) {
-                failed
+                false
             }
-            busy.value = false
-            said?.let { announcements.say(Announcement(it)) }
-            refresh()
+            work.update {
+                it.copy(
+                    busy = false,
+                    saved = if (form && taken) it.saved + 1 else it.saved,
+                    refused = form && !taken
+                )
+            }
+            (if (taken) done else failed)?.let { announcements.say(Announcement(it)) }
+            // What was taken is heard of through `changes`; what was refused may have changed elsewhere.
+            if (!taken) refresh()
         }
     }
 

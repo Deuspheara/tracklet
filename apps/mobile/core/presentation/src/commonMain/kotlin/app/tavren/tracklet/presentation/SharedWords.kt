@@ -3965,4 +3965,138 @@ object SharedWords {
         "The document was not archived",
         "Le document n’a pas été archivé"
     )
+
+    val cyclesNew: String get() = spoken(
+        "New cycle",
+        "Nouveau cycle"
+    )
+
+    val cyclesEdit: String get() = spoken(
+        "Edit cycle",
+        "Modifier le cycle"
+    )
+
+    val cyclesCreate: String get() = spoken(
+        "Create",
+        "Créer"
+    )
+
+    val cyclesSave: String get() = spoken(
+        "Save",
+        "Enregistrer"
+    )
+
+    val cyclesCancel: String get() = spoken(
+        "Cancel",
+        "Annuler"
+    )
+
+    val cyclesName: String get() = spoken(
+        "Name (optional)",
+        "Nom (facultatif)"
+    )
+
+    val cyclesDescription: String get() = spoken(
+        "Description (optional)",
+        "Description (facultative)"
+    )
+
+    val cyclesTeam: String get() = spoken(
+        "Team",
+        "Équipe"
+    )
+
+    val cyclesStarts: String get() = spoken(
+        "Starts",
+        "Début"
+    )
+
+    val cyclesLength: String get() = spoken(
+        "Duration",
+        "Durée"
+    )
+
+    fun cyclesWeeks(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count week",
+            "$count semaine"
+        ),
+        other = listOf(
+            "$count weeks",
+            "$count semaines"
+        )
+    )
+
+    fun cyclesEnds(day: Any): String = spoken(
+        "Ends $day",
+        "Fin : $day"
+    )
+
+    fun cyclesOverlaps(name: Any, from: Any, to: Any): String = spoken(
+        "Overlaps $name ($from – $to)",
+        "Chevauche $name ($from – $to)"
+    )
+
+    val cyclesStartNow: String get() = spoken(
+        "Start now",
+        "Démarrer maintenant"
+    )
+
+    val cyclesRollOver: String get() = spoken(
+        "Roll over unfinished issues",
+        "Reporter les tickets non terminés"
+    )
+
+    val cyclesCreated: String get() = spoken(
+        "Cycle created",
+        "Cycle créé"
+    )
+
+    val cyclesNotCreated: String get() = spoken(
+        "The cycle was not created",
+        "Le cycle n’a pas été créé"
+    )
+
+    val cyclesSaved: String get() = spoken(
+        "Cycle saved",
+        "Cycle enregistré"
+    )
+
+    val cyclesNotSaved: String get() = spoken(
+        "The cycle was not saved",
+        "Le cycle n’a pas été enregistré"
+    )
+
+    val cyclesStartedNow: String get() = spoken(
+        "Cycle started",
+        "Cycle démarré"
+    )
+
+    val cyclesNotStarted: String get() = spoken(
+        "The cycle was not started",
+        "Le cycle n’a pas été démarré"
+    )
+
+    val cyclesNotRolled: String get() = spoken(
+        "Nothing was rolled over",
+        "Rien n’a été reporté"
+    )
+
+    fun cyclesMoved(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count issue moved",
+            "$count ticket reporté"
+        ),
+        other = listOf(
+            "$count issues moved",
+            "$count tickets reportés"
+        )
+    )
+
+    fun cyclesMovedTo(moved: Any, name: Any): String = spoken(
+        "$moved to $name",
+        "$moved vers $name"
+    )
 }
