@@ -1,0 +1,23 @@
+{
+  "billing.description": "Your plan and what your account uses. It applies to all your workspaces.",
+  "billing.plan": "Plan",
+  "billing.plan.active": "You have the plan",
+  "billing.plan.free": "Free",
+  "billing.usage": "Usage",
+  "billing.credits": "AI credits",
+  "billing.credits.left": {"one": "{count} credit left", "other": "{count} credits left"},
+  "billing.credits.monthly": {"one": "{count} credit included each month", "other": "{count} credits included each month"},
+  "billing.storage": "File storage",
+  "billing.storage.of": "{used} of {limit}",
+  "billing.storage.used": "{used} used",
+  "billing.subscribe": "Get the plan",
+  "billing.buyCredits": "Buy credits",
+  "billing.manage": "Manage payments",
+  "billing.error.havePlan": "You already have the plan.",
+  "billing.error.nothingBought": "You have not bought anything yet.",
+  "billing.error.notSold": "Nothing is sold on this server.",
+  "billing.error.provider": "The payment page could not be reached. Try again in a moment.",
+  "billing.error.load": "Billing could not be loaded.",
+  "billing.storageFull": "{name} was not attached: your storage is full.",
+  "legal.terms": "Terms of use"
+}
