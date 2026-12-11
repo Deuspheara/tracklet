@@ -21,6 +21,7 @@ import {
   Users,
   Webhook,
 } from "lucide-react";
+import { useBillingStatus } from "@/features/settings/billing/account";
 import { BILLING_PREVIEW } from "@/features/settings/billing/preview";
 import { SidebarLink } from "@/features/shell/sidebar-link";
 import { useWorkspace } from "@/features/workspace/context";
@@ -71,8 +72,10 @@ const BILLING = {
 export function SettingsNav() {
   const { slug, directory } = useWorkspace();
   const admin = directory.me.role >= ADMIN;
+  // Billing is the account's own, whatever the role; the preview is of the workspace's.
+  const billed = useBillingStatus().data?.enabled && !BILLING_PREVIEW;
   const groups = [
-    { title: null, pages: PERSONAL },
+    { title: null, pages: billed ? [...PERSONAL, BILLING] : PERSONAL },
     { title: t("settings.issues"), pages: ISSUES },
     {
       title: t("settings.administration"),

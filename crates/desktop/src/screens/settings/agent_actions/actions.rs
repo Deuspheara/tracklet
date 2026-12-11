@@ -7,6 +7,7 @@
 //! Entry points: `settings_load_remote` (page entry) and the page's controls.
 //! Depends on: `services::api_ai`.
 use super::super::*;
+use crate::i18n;
 use crate::screens::shared::agent_words as words;
 use crate::services::api_ai::RulesChange;
 use std::future::Future;
@@ -164,13 +165,17 @@ impl Tracklet {
     ) {
         let fut = self.agents_api().ai_decide(approval, approve, batch);
         self.agent_request(approval, fut, cx, |changed| {
-            changed.then_some("It changed since it was shown: look again.")
+            changed.then_some(i18n::t(
+                i18n::MAC_INTEGRATIONS_IT_CHANGED_SINCE_IT_WAS_SHOWN,
+            ))
         });
     }
 
     pub(crate) fn undo_agent_call(&mut self, call: Uuid, cx: &mut Context<Self>) {
         let fut = self.agents_api().ai_undo(call);
-        self.agent_request(call, fut, cx, |()| Some("Undone"));
+        self.agent_request(call, fut, cx, |()| {
+            Some(i18n::t(i18n::MAC_INTEGRATIONS_UNDONE))
+        });
     }
 
     pub(crate) fn cancel_agent_run(&mut self, run: Uuid, cx: &mut Context<Self>) {
@@ -238,7 +243,11 @@ impl Tracklet {
             let res = fut.await;
             let _ = this.update(cx, |t, cx| {
                 if let Err(e) = res {
-                    t.settings_toast(format!("Not saved: {e}"));
+                    t.settings_toast(i18n::fill(
+                        i18n::t(i18n::MAC_INTEGRATIONS_NOT_SAVED),
+                        "error",
+                        e,
+                    ));
                 }
                 // The server's rules are the truth.
                 t.refresh_agent_actions_if_shown(cx);

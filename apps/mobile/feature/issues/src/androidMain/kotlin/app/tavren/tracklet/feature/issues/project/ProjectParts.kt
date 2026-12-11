@@ -2,6 +2,7 @@
 package app.tavren.tracklet.feature.issues.project
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,6 +16,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -22,9 +27,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.Chip
+import app.tavren.tracklet.designsystem.DateCard
 import app.tavren.tracklet.designsystem.Dot
 import app.tavren.tracklet.designsystem.LocalWallClock
 import app.tavren.tracklet.designsystem.Notice
+import app.tavren.tracklet.designsystem.PickerCard
+import app.tavren.tracklet.designsystem.PickerRow
 import app.tavren.tracklet.designsystem.PriorityGlyph
 import app.tavren.tracklet.designsystem.Refreshable
 import app.tavren.tracklet.designsystem.Space
@@ -44,11 +52,11 @@ import app.tavren.tracklet.presentation.formatDay
 import app.tavren.tracklet.presentation.glyph
 import app.tavren.tracklet.presentation.label
 import app.tavren.tracklet.presentation.message
-import app.tavren.tracklet.presentation.projectDates
 
 /** How a project stands: what it is for and its properties. */
 @Composable
-internal fun Overview(state: ProjectState, onRefresh: () -> Unit) {
+internal fun Overview(state: ProjectState, actions: ProjectActions) {
+    val onRefresh = actions.refresh
     Refreshable(state.refreshing, onRefresh, Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomClearance())) {
             val project = state.project
@@ -66,7 +74,7 @@ internal fun Overview(state: ProjectState, onRefresh: () -> Unit) {
                     modifier = Modifier.padding(horizontal = Space.screen, vertical = Space.sm)
                 )
             }
-            item(key = "properties") { Properties(project, state.directory) }
+            item(key = "properties") { Properties(project, state, actions) }
             if (project.issues > 0) item(key = "progress") { Progress(project) }
             failure(state, onRefresh)
         }
@@ -75,10 +83,18 @@ internal fun Overview(state: ProjectState, onRefresh: () -> Unit) {
 
 /** What was written about a project, the newest first. */
 @Composable
-internal fun Updates(state: ProjectState, onRefresh: () -> Unit) {
+internal fun Updates(state: ProjectState, actions: ProjectActions) {
+    val onRefresh = actions.refresh
     Refreshable(state.refreshing, onRefresh, Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomClearance())) {
             val updates = state.updates
+            if (state.project != null) {
+                item(key = "write") {
+                    Box(Modifier.padding(horizontal = Space.md, vertical = Space.xs)) {
+                        WordButton("Write an update", { actions.writing(true) })
+                    }
+                }
+            }
             if (updates.isNullOrEmpty()) {
                 item(key = "empty") { Waiting(state, "No updates yet".takeIf { updates != null }, onRefresh) }
                 return@LazyColumn
@@ -124,7 +140,8 @@ private fun Health.color(): Color = when (this) {
 }
 
 @Composable
-private fun Properties(project: ProjectInfo, directory: Directory?) {
+private fun Properties(project: ProjectInfo, state: ProjectState, actions: ProjectActions) {
+    val directory = state.directory
     Column(Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.sm)) {
         Text(
             "Properties",
@@ -136,8 +153,7 @@ private fun Properties(project: ProjectInfo, directory: Directory?) {
             horizontalArrangement = Arrangement.spacedBy(Space.sm),
             verticalArrangement = Arrangement.spacedBy(Space.sm)
         ) {
-            val status = project.status.label()
-            Chip("Status: $status", null, status) { StatusGlyph(project.status.glyph(), status) }
+            StatusChip(project, state.saving, actions.status)
             project.health?.let { health ->
                 Chip("Health: ${health.label()}", null, health.label()) { Dot(health.color()) }
             }
@@ -146,10 +162,9 @@ private fun Properties(project: ProjectInfo, directory: Directory?) {
                     PriorityGlyph(project.priority)
                 }
             }
-            directory?.person(project.leadId)?.let { lead ->
-                Chip("Lead: ${lead.name}", null, lead.name) { Avatar(lead, size = Space.xl) }
-            }
-            projectDates(project, LocalWallClock.current.today())?.let { Chip("Dates: $it", null, it) }
+            LeadChip(project, directory, state.saving, actions.lead)
+            DayChip("Start", project.startOn, state.saving, actions.start)
+            DayChip("Target", project.targetOn, state.saving, actions.target)
             project.teamIds.mapNotNull { directory?.team(it) }.forEach { team ->
                 Chip("Team: ${team.name}", null, team.key)
             }
@@ -157,6 +172,88 @@ private fun Properties(project: ProjectInfo, directory: Directory?) {
                 Chip("Label: ${label.name}", null, label.name) { Dot(label.color) }
             }
         }
+    }
+}
+
+/** How far the project is, changed by pressing it. */
+@Composable
+private fun StatusChip(project: ProjectInfo, saving: Boolean, onPick: (ProjectStatus) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val status = project.status.label()
+    Chip("Status: $status", { open = true }.takeUnless { saving }, status) {
+        StatusGlyph(project.status.glyph(), status)
+    }
+    if (open) {
+        PickerCard("Status", { open = false }) {
+            items(ProjectStatus.entries) { choice ->
+                PickerRow(choice.label(), choice == project.status, {
+                    open = false
+                    if (choice != project.status) onPick(choice)
+                })
+            }
+        }
+    }
+}
+
+@Composable
+private fun LeadChip(project: ProjectInfo, directory: Directory?, saving: Boolean, onPick: (String?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val lead = directory?.person(project.leadId)
+    Chip(
+        "Lead: ${lead?.name ?: "None"}",
+        { open = true }.takeUnless { saving },
+        lead?.name ?: "No lead",
+        quiet = lead == null,
+        leading = lead?.let { person -> { Avatar(person, size = Space.xl) } }
+    )
+    if (open) {
+        val choices = listOf<Pair<String?, String>>(null to "No lead") +
+            directory?.people.orEmpty().map { it.id to it.name }
+        PickerCard("Lead", { open = false }) {
+            items(choices) { (id, name) ->
+                PickerRow(name, id == project.leadId, {
+                    open = false
+                    if (id != project.leadId) onPick(id)
+                })
+            }
+        }
+    }
+}
+
+/** The start or target day: picked on a calendar, or cleared. */
+@Composable
+private fun DayChip(name: String, day: Long?, saving: Boolean, onPick: (Long?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    var calendar by remember { mutableStateOf(false) }
+    val today = LocalWallClock.current.today()
+    val shown = day?.let { formatDay(it, today) }
+    Chip(
+        "$name date: ${shown ?: "None"}",
+        { if (day == null) calendar = true else open = true }.takeUnless { saving },
+        shown?.let { "$name $it" } ?: "Add ${name.lowercase()} date",
+        quiet = day == null
+    )
+    if (open) {
+        PickerCard("$name date", { open = false }) {
+            item {
+                PickerRow("Pick another day", false, {
+                    open = false
+                    calendar = true
+                })
+            }
+            item {
+                PickerRow("Remove date", false, {
+                    open = false
+                    onPick(null)
+                })
+            }
+        }
+    }
+    if (calendar) {
+        DateCard(day ?: today, {
+            calendar = false
+            if (it != day) onPick(it)
+        }) { calendar = false }
     }
 }
 

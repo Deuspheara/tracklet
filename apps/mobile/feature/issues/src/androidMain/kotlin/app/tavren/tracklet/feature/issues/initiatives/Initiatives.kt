@@ -527,7 +527,12 @@ private fun Ring(percent: Int?) {
 }
 
 @Composable
-private fun UpdateForm(onPost: (Health, String) -> Unit) {
+internal fun UpdateForm(
+    onPost: (Health, String) -> Unit,
+    posting: Boolean = false,
+    /** Why the last try was not posted. */
+    failed: String? = null
+) {
     var health by remember { mutableStateOf(Health.OnTrack) }
     var body by remember { mutableStateOf("") }
     Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
@@ -558,6 +563,7 @@ private fun UpdateForm(onPost: (Health, String) -> Unit) {
                 )
             }
         }
-        PrimaryButton("Post update", { onPost(health, body) }, enabled = body.isNotBlank())
+        failed?.let { Text(it, style = Tracklet.type.secondary, color = Tracklet.colors.danger) }
+        PrimaryButton("Post update", { onPost(health, body) }, enabled = body.isNotBlank() && !posting)
     }
 }

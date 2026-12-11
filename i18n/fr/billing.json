@@ -1,0 +1,23 @@
+{
+  "billing.description": "Votre formule et ce que votre compte utilise. Elle vaut pour tous vos espaces de travail.",
+  "billing.plan": "Formule",
+  "billing.plan.active": "Vous avez l’abonnement",
+  "billing.plan.free": "Gratuite",
+  "billing.usage": "Utilisation",
+  "billing.credits": "Crédits IA",
+  "billing.credits.left": {"one": "{count} crédit restant", "other": "{count} crédits restants"},
+  "billing.credits.monthly": {"one": "{count} crédit inclus chaque mois", "other": "{count} crédits inclus chaque mois"},
+  "billing.storage": "Stockage de fichiers",
+  "billing.storage.of": "{used} sur {limit}",
+  "billing.storage.used": "{used} utilisés",
+  "billing.subscribe": "Prendre l’abonnement",
+  "billing.buyCredits": "Acheter des crédits",
+  "billing.manage": "Gérer les paiements",
+  "billing.error.havePlan": "Vous avez déjà l’abonnement.",
+  "billing.error.nothingBought": "Vous n’avez encore rien acheté.",
+  "billing.error.notSold": "Rien n’est vendu sur ce serveur.",
+  "billing.error.provider": "La page de paiement est injoignable. Réessayez dans un instant.",
+  "billing.error.load": "Impossible de charger la facturation.",
+  "billing.storageFull": "{name} n’a pas été joint : votre espace de stockage est plein.",
+  "legal.terms": "Conditions d’utilisation"
+}

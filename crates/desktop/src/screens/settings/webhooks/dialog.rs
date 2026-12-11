@@ -4,6 +4,7 @@
 //! Entry points: called by the settings dialog dispatch.
 use super::super::*;
 use super::probed;
+use crate::i18n;
 use crate::services::api_webhooks::{WEBHOOK_EVENTS, WebhookSecret};
 
 impl Tracklet {
@@ -54,8 +55,14 @@ impl Tracklet {
             })
             .collect();
         let (title, primary) = match id {
-            Some(_) => ("Edit webhook", "Save"),
-            None => ("New webhook", "Add webhook"),
+            Some(_) => (
+                i18n::t(i18n::MAC_INTEGRATIONS_EDIT_WEBHOOK),
+                i18n::t(i18n::MAC_INTEGRATIONS_SAVE),
+            ),
+            None => (
+                i18n::t(i18n::MAC_INTEGRATIONS_NEW_WEBHOOK),
+                i18n::t(i18n::MAC_INTEGRATIONS_ADD_WEBHOOK),
+            ),
         };
         let close = self.render_dialog_close_button(cx);
         dialog_card(520., title, close, cx)
@@ -63,7 +70,7 @@ impl Tracklet {
                 div()
                     .p(px(20.))
                     .pt(px(8.))
-                    .child(label_text("Address", cx))
+                    .child(label_text(i18n::t(i18n::MAC_INTEGRATIONS_ADDRESS), cx))
                     .child(text_field(
                         "hook-field-url",
                         focused,
@@ -74,7 +81,11 @@ impl Tracklet {
                         None,
                         cx,
                     ))
-                    .child(div().mt(px(16.)).child(label_text("Send", cx)))
+                    .child(
+                        div()
+                            .mt(px(16.))
+                            .child(label_text(i18n::t(i18n::MAC_INTEGRATIONS_SEND), cx)),
+                    )
                     .child(div().flex().gap(px(16.)).children(boxes))
                     .children(error.map(|e| field_error(e, cx)))
                     .child(self.render_dialog_footer(None, primary, BtnKind::Primary, false, cx)),
@@ -88,64 +99,76 @@ impl Tracklet {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let t = theme(cx);
-        let done = button("hook-secret-done", "Done", BtnKind::Primary, false, cx)
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close_settings_dialog(cx)));
+        let done = button(
+            "hook-secret-done",
+            i18n::t(i18n::MAC_INTEGRATIONS_DONE),
+            BtnKind::Primary,
+            false,
+            cx,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.close_settings_dialog(cx)));
         let copied = secret.0.clone();
-        let copy = button("hook-secret-copy", "Copy", BtnKind::Secondary, false, cx).on_click(
-            cx.listener(move |this, _: &ClickEvent, _, cx| {
-                cx.write_to_clipboard(gpui::ClipboardItem::new_string(copied.clone()));
-                this.settings_toast("Secret copied");
-                cx.notify();
-            }),
-        );
+        let copy = button(
+            "hook-secret-copy",
+            i18n::t(i18n::MAC_INTEGRATIONS_COPY),
+            BtnKind::Secondary,
+            false,
+            cx,
+        )
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            cx.write_to_clipboard(gpui::ClipboardItem::new_string(copied.clone()));
+            this.settings_toast(i18n::t(i18n::MAC_INTEGRATIONS_SECRET_COPIED));
+            cx.notify();
+        }));
         let close = self.render_dialog_close_button(cx);
-        dialog_card(520., "Signing secret", close, cx)
-            .child(
-                div()
-                    .p(px(20.))
-                    .child(
-                        div()
-                            .text_size(t.text.body)
-                            .line_height(px(20.))
-                            .text_color(t.colors.text_secondary)
-                            .child(
-                                "Each request carries a Tracklet-Signature header: sha256= and \
-                                 the HMAC of the body with this secret. This is the only time \
-                                 it is shown.",
-                            ),
-                    )
-                    .child(
-                        div()
-                            .mt(px(12.))
-                            .flex()
-                            .items_start()
-                            .gap(px(8.))
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .px(px(8.))
-                                    .py(px(5.))
-                                    .rounded(t.radii.md)
-                                    .border_1()
-                                    .border_color(t.colors.border_strong)
-                                    .bg(t.colors.input)
-                                    .font_family(ui::FONT_MONO)
-                                    .text_size(t.text.small)
-                                    .line_height(px(18.))
-                                    .text_color(t.colors.text)
-                                    .child(secret.0),
-                            )
-                            .child(probed(copy, "hook-secret-copy")),
-                    )
-                    .child(
-                        div()
-                            .mt(px(16.))
-                            .flex()
-                            .justify_end()
-                            .child(probed(done, "hook-secret-done")),
-                    ),
-            )
-            .into_any_element()
+        dialog_card(
+            520.,
+            i18n::t(i18n::MAC_INTEGRATIONS_SIGNING_SECRET),
+            close,
+            cx,
+        )
+        .child(
+            div()
+                .p(px(20.))
+                .child(
+                    div()
+                        .text_size(t.text.body)
+                        .line_height(px(20.))
+                        .text_color(t.colors.text_secondary)
+                        .child(i18n::t(i18n::MAC_INTEGRATIONS_SIGNATURE_HEADER)),
+                )
+                .child(
+                    div()
+                        .mt(px(12.))
+                        .flex()
+                        .items_start()
+                        .gap(px(8.))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .px(px(8.))
+                                .py(px(5.))
+                                .rounded(t.radii.md)
+                                .border_1()
+                                .border_color(t.colors.border_strong)
+                                .bg(t.colors.input)
+                                .font_family(ui::FONT_MONO)
+                                .text_size(t.text.small)
+                                .line_height(px(18.))
+                                .text_color(t.colors.text)
+                                .child(secret.0),
+                        )
+                        .child(probed(copy, "hook-secret-copy")),
+                )
+                .child(
+                    div()
+                        .mt(px(16.))
+                        .flex()
+                        .justify_end()
+                        .child(probed(done, "hook-secret-done")),
+                ),
+        )
+        .into_any_element()
     }
 }

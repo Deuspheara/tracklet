@@ -7,6 +7,7 @@
 use super::super::*;
 use super::probed;
 use crate::data::ago;
+use crate::i18n;
 use crate::services::api_github::GithubStatus;
 use gpui::Div;
 
@@ -98,12 +99,18 @@ fn status_line(icon_name: &'static str, tone: gpui::Hsla, text: String, cx: &App
 impl Tracklet {
     /// The server lacks the key secrets are made from.
     pub(super) fn render_github_unconfigured(&self, cx: &mut Context<Self>) -> Div {
-        let again = button("gh-again", "Check again", BtnKind::Secondary, false, cx)
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.load_github(cx)));
+        let again = button(
+            "gh-again",
+            i18n::t(i18n::MAC_INTEGRATIONS_CHECK_AGAIN),
+            BtnKind::Secondary,
+            false,
+            cx,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.load_github(cx)));
         div()
             .child(section_head(
-                "Server setup needed",
-                Some("The server has no key to make webhook secrets with."),
+                i18n::t(i18n::MAC_INTEGRATIONS_SERVER_SETUP_NEEDED),
+                Some(i18n::t(i18n::MAC_INTEGRATIONS_THE_SERVER_HAS_NO_KEY_TO)),
                 cx,
             ))
             .child(card(
@@ -113,13 +120,12 @@ impl Tracklet {
                         .flex()
                         .flex_col()
                         .gap(px(8.))
+                        .child(note(i18n::t(i18n::MAC_INTEGRATIONS_ADD_SECRET_KEY), cx))
+                        .child(code("SECRET_KEY=<output of: openssl rand -hex 32>", cx))
                         .child(note(
-                            "Whoever runs the server adds this setting, with at least 32 \
-                             random characters, and restarts it:",
+                            i18n::t(i18n::MAC_INTEGRATIONS_THE_STEPS_ARE_IN_DEPLOY_README),
                             cx,
                         ))
-                        .child(code("SECRET_KEY=<output of: openssl rand -hex 32>", cx))
-                        .child(note("The steps are in deploy/README.md, under GitHub.", cx))
                         .into_any_element(),
                 ],
                 cx,
@@ -130,9 +136,9 @@ impl Tracklet {
     pub(super) fn render_github_connect(&self, cx: &mut Context<Self>) -> Div {
         let busy = self.settings.busy;
         let label = if busy {
-            "Connecting\u{2026}"
+            i18n::t(i18n::MAC_INTEGRATIONS_CONNECTING)
         } else {
-            "Connect GitHub"
+            i18n::t(i18n::MAC_INTEGRATIONS_CONNECT_GITHUB)
         };
         let connect = button("gh-connect", label, BtnKind::Primary, busy, cx).on_click(
             cx.listener(|this, _: &ClickEvent, _, cx| this.create_github_secret(false, cx)),
@@ -140,11 +146,8 @@ impl Tracklet {
         div().mt(px(24.)).child(card(
             vec![
                 setting_row(
-                    "Connect a repository",
-                    Some(
-                        "Creates a webhook address and a secret for this workspace. Tracklet \
-                         only receives: it gets no access to your GitHub account.",
-                    ),
+                    i18n::t(i18n::MAC_INTEGRATIONS_CONNECT_AREPOSITORY),
+                    Some(i18n::t(i18n::MAC_INTEGRATIONS_CREATES_WEBHOOK)),
                     probed(connect, "gh-connect").into_any_element(),
                     cx,
                 )
@@ -158,13 +161,18 @@ impl Tracklet {
         let t = theme(cx);
         let url = s.webhook_url.clone().unwrap_or_default();
         let copied = url.clone();
-        let copy = button("gh-copy-url", "Copy", BtnKind::Secondary, false, cx).on_click(
-            cx.listener(move |this, _: &ClickEvent, _, cx| {
-                cx.write_to_clipboard(gpui::ClipboardItem::new_string(copied.clone()));
-                this.settings_toast("Webhook URL copied");
-                cx.notify();
-            }),
-        );
+        let copy = button(
+            "gh-copy-url",
+            i18n::t(i18n::MAC_INTEGRATIONS_COPY),
+            BtnKind::Secondary,
+            false,
+            cx,
+        )
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            cx.write_to_clipboard(gpui::ClipboardItem::new_string(copied.clone()));
+            this.settings_toast(i18n::t(i18n::MAC_INTEGRATIONS_WEBHOOK_URL_COPIED));
+            cx.notify();
+        }));
         let address = div()
             .flex()
             .items_start()
@@ -174,50 +182,52 @@ impl Tracklet {
         let steps = vec![
             step(
                 1,
-                "In GitHub, open the repository (or organization), then Settings, Webhooks, \
-                 Add webhook.",
+                i18n::t(i18n::MAC_INTEGRATIONS_STEP_OPEN_REPOSITORY),
                 None,
                 cx,
             ),
-            step(2, "Payload URL", Some(address.into_any_element()), cx),
+            step(
+                2,
+                i18n::t(i18n::MAC_INTEGRATIONS_PAYLOAD_URL),
+                Some(address.into_any_element()),
+                cx,
+            ),
             step(
                 3,
-                "Content type",
+                i18n::t(i18n::MAC_INTEGRATIONS_CONTENT_TYPE),
                 Some(code("application/json", cx).into_any_element()),
                 cx,
             ),
             step(
                 4,
-                "Secret: paste the one shown when you connected. Lost it? Make a new one below.",
+                i18n::t(i18n::MAC_INTEGRATIONS_SECRET_PASTE_THE_ONE_SHOWN_WHEN),
                 None,
                 cx,
             ),
-            step(
-                5,
-                "Choose \u{201c}Let me select individual events\u{201d} and tick Pull requests \
-                 and Pushes only. Keep SSL verification on, then Add webhook.",
-                None,
-                cx,
-            ),
+            step(5, i18n::t(i18n::MAC_INTEGRATIONS_STEP_EVENTS), None, cx),
         ];
         let mut lines = div().flex().flex_col().gap(px(6.));
         lines = lines.child(match &s.last_delivery {
             Some((at, what)) => {
                 let when = match ago(*at).as_str() {
-                    "now" => "just now".to_string(),
-                    a => format!("{a} ago"),
+                    "now" => i18n::t(i18n::MAC_INTEGRATIONS_JUST_NOW).to_string(),
+                    a => i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_AGO), "time", a),
                 };
                 status_line(
                     "circle-check",
                     t.colors.ok,
-                    format!("Last delivery {when}: {what}"),
+                    i18n::fill(
+                        &i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_LAST_DELIVERY), "when", when),
+                        "what",
+                        what,
+                    ),
                     cx,
                 )
             }
             None => status_line(
                 "circle-dashed",
                 t.colors.text_tertiary,
-                "No delivery yet. GitHub sends a ping as soon as the webhook is added.".into(),
+                i18n::t(i18n::MAC_INTEGRATIONS_NO_DELIVERY_YET_GITHUB_SENDS_A).into(),
                 cx,
             ),
         });
@@ -228,9 +238,7 @@ impl Tracklet {
             lines = lines.child(status_line(
                 "triangle-alert",
                 t.colors.danger,
-                "A delivery was refused because its signature did not match. Check the secret \
-                 in GitHub."
-                    .into(),
+                i18n::t(i18n::MAC_INTEGRATIONS_SIGNATURE_MISMATCH).into(),
                 cx,
             ));
         }
@@ -238,17 +246,24 @@ impl Tracklet {
             lines = lines.child(status_line(
                 "triangle-alert",
                 t.colors.warn,
-                "GitHub cannot reach this address. Whoever runs the server sets \
-                 WEBHOOK_PUBLIC_URL to a public HTTPS address of its webhook listener: see \
-                 deploy/README.md, under GitHub."
-                    .into(),
+                i18n::t(i18n::MAC_INTEGRATIONS_UNREACHABLE_ADDRESS).into(),
                 cx,
             ));
         }
-        let again = button("gh-again", "Check again", BtnKind::Ghost, false, cx)
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.load_github(cx)));
+        let again = button(
+            "gh-again",
+            i18n::t(i18n::MAC_INTEGRATIONS_CHECK_AGAIN),
+            BtnKind::Ghost,
+            false,
+            cx,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.load_github(cx)));
         div()
-            .child(section_head("Set up the webhook", None, cx))
+            .child(section_head(
+                i18n::t(i18n::MAC_INTEGRATIONS_SET_UP_THE_WEBHOOK),
+                None,
+                cx,
+            ))
             .child(card(steps, cx))
             .child(
                 div()
@@ -274,31 +289,34 @@ impl Tracklet {
         };
         div()
             .child(section_head(
-                "Naming issues",
-                Some("Use the issue ID in any of these places."),
+                i18n::t(i18n::MAC_INTEGRATIONS_NAMING_ISSUES),
+                Some(i18n::t(i18n::MAC_INTEGRATIONS_USE_THE_ISSUE_ID_IN_ANY)),
                 cx,
             ))
             .child(card(
                 vec![
                     row(
-                        "Branch name or pull request title",
-                        format!(
-                            "ada/{}-12-fix-login, or \u{201c}{key}-12: fix login\u{201d}",
-                            key.to_lowercase()
+                        i18n::t(i18n::MAC_INTEGRATIONS_BRANCH_NAME_OR_PULL_REQUEST_TITLE),
+                        i18n::fill(
+                            &i18n::fill(
+                                i18n::t(i18n::MAC_INTEGRATIONS_BRANCH_EXAMPLE),
+                                "lower",
+                                key.to_lowercase(),
+                            ),
+                            "key",
+                            &key,
                         ),
                         cx,
                     ),
                     row(
-                        "Description or commit message",
-                        format!(
-                            "\u{201c}Fixes {key}-12\u{201d} completes it on merge; \
-                             \u{201c}Part of {key}-12\u{201d} only links it"
-                        ),
+                        i18n::t(i18n::MAC_INTEGRATIONS_DESCRIPTION_OR_COMMIT_MESSAGE),
+                        i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_FIXES_PART_OF), "key", &key),
                         cx,
                     ),
                     row(
-                        "Pull requests from forks",
-                        "Linked, but they move nothing until they are merged".to_string(),
+                        i18n::t(i18n::MAC_INTEGRATIONS_PULL_REQUESTS_FROM_FORKS),
+                        i18n::t(i18n::MAC_INTEGRATIONS_LINKED_BUT_THEY_MOVE_NOTHING_UNTIL)
+                            .to_string(),
                         cx,
                     ),
                 ],
@@ -309,7 +327,7 @@ impl Tracklet {
     pub(super) fn render_github_danger(&self, cx: &mut Context<Self>) -> Div {
         let rotate = button(
             "gh-rotate",
-            "New secret\u{2026}",
+            i18n::t(i18n::MAC_INTEGRATIONS_NEW_SECRET),
             BtnKind::Secondary,
             false,
             cx,
@@ -319,7 +337,7 @@ impl Tracklet {
         }));
         let off = button(
             "gh-disconnect",
-            "Disconnect\u{2026}",
+            i18n::t(i18n::MAC_INTEGRATIONS_DISCONNECT2),
             BtnKind::Danger,
             false,
             cx,
@@ -328,19 +346,25 @@ impl Tracklet {
             this.open_remote_confirm(Confirm::DisconnectGithub, cx)
         }));
         div()
-            .child(section_head("Connection", None, cx))
+            .child(section_head(
+                i18n::t(i18n::MAC_INTEGRATIONS_CONNECTION),
+                None,
+                cx,
+            ))
             .child(card(
                 vec![
                     setting_row(
-                        "Webhook secret",
-                        Some("Replace it if it may have leaked, or if you lost it"),
+                        i18n::t(i18n::MAC_INTEGRATIONS_WEBHOOK_SECRET),
+                        Some(i18n::t(i18n::MAC_INTEGRATIONS_REPLACE_IT_IF_IT_MAY_HAVE)),
                         probed(rotate, "gh-rotate").into_any_element(),
                         cx,
                     )
                     .into_any_element(),
                     setting_row(
-                        "Disconnect GitHub",
-                        Some("Deliveries are refused. Links already on issues stay"),
+                        i18n::t(i18n::MAC_INTEGRATIONS_DISCONNECT_GITHUB),
+                        Some(i18n::t(
+                            i18n::MAC_INTEGRATIONS_DELIVERIES_ARE_REFUSED_LINKS_ALREADY_ON,
+                        )),
                         probed(off, "gh-disconnect").into_any_element(),
                         cx,
                     )
