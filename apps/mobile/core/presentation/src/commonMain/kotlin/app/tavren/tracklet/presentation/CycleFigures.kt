@@ -6,7 +6,18 @@ import app.tavren.tracklet.model.ProgressDay
 import app.tavren.tracklet.model.TrendUnit
 
 /** Where a cycle stands in time. */
-enum class CyclePhase(val title: String) { Current("Current"), Upcoming("Upcoming"), Past("Past") }
+enum class CyclePhase {
+    Current,
+    Upcoming,
+    Past;
+
+    val title: String
+        get() = when (this) {
+            Current -> SharedWords.cyclesCurrent
+            Upcoming -> SharedWords.cyclesUpcoming
+            Past -> SharedWords.cyclesPast
+        }
+}
 
 fun CycleSummary.phase(today: Long): CyclePhase = when {
     today < startsOn -> CyclePhase.Upcoming
@@ -28,9 +39,9 @@ fun cycleSections(cycles: List<CycleSummary>, today: Long): List<CycleSection> {
 
 /** "Day 8 of 14" while it runs, "Starts in 3 days" before, "Ended" after. */
 fun CycleSummary.timing(today: Long): String = when (phase(today)) {
-    CyclePhase.Current -> "Day ${today - startsOn + 1} of ${endsOn - startsOn + 1}"
-    CyclePhase.Upcoming -> (startsOn - today).let { "Starts in $it ${if (it == 1L) "day" else "days"}" }
-    CyclePhase.Past -> "Ended"
+    CyclePhase.Current -> SharedWords.cyclesDay(day = today - startsOn + 1, length = endsOn - startsOn + 1)
+    CyclePhase.Upcoming -> SharedWords.cyclesStartsIn((startsOn - today).toInt())
+    CyclePhase.Past -> SharedWords.cyclesEnded
 }
 
 /** The days left in a running cycle, today included; none otherwise. */
