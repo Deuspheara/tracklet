@@ -1,0 +1,19 @@
+{
+  "priority.none": "Aucune priorité",
+  "priority.urgent": "Urgente",
+  "priority.high": "Élevée",
+  "priority.medium": "Moyenne",
+  "priority.low": "Basse",
+  "common.cancel": "Annuler",
+  "common.clear": "Effacer",
+  "common.delete": "Supprimer",
+  "common.deleteName": "Supprimer {name}",
+  "common.name": "Nom",
+  "common.none": "aucun",
+  "field.status": "Statut",
+  "field.priority": "Priorité",
+  "field.label": "Étiquette",
+  "field.priorityValue": "Priorité : {value}",
+  "field.statusValue": "Statut : {value}",
+  "field.setPriority": "Définir la priorité"
+}
