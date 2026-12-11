@@ -17,8 +17,7 @@ impl AuthView {
         let rule = theme(cx).colors.border_subtle;
         let mut col = self.render_form_head(
             i18n::t(i18n::MAC_ONBOARDING_JOIN_AWORKSPACE),
-            "Your account is not in a workspace yet. Paste the invitation link or code you received \
-             by email; it must have been sent to the address you signed in with.",
+            i18n::t(i18n::MAC_MENU_NOT_IN_WORKSPACE),
             cx,
         );
         if let Some(b) = self.render_banner(cx) {

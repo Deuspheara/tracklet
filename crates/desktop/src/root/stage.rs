@@ -3,6 +3,7 @@
 //! Owns: `Stage` and `impl Render for Root`. Not allowed: network calls (see `session`).
 use super::Root;
 use crate::app::Tracklet;
+use crate::i18n;
 use gpui::{
     AnyElement, Context, Entity, FontWeight, InteractiveElement, IntoElement, ParentElement,
     Render, Styled, Window, div, px,
@@ -118,7 +119,7 @@ impl Root {
                                 .border_b_1()
                                 .border_color(t.colors.border)
                                 .text_size(t.text.small)
-                                .child("Connecting…"),
+                                .child(i18n::t(i18n::MAC_MENU_CONNECTING)),
                         )
                         .child(ui::skeleton_rows(10, cx))
                         .into_any_element()

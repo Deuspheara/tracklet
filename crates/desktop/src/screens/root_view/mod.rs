@@ -12,6 +12,7 @@ mod overlays_layer;
 mod page_motion;
 
 use super::*;
+use crate::i18n;
 use crate::screens::projects::DetailTab;
 
 use overlays_layer::attach_layers;
@@ -168,7 +169,7 @@ impl Render for Tracklet {
                     .id("list-area")
                     // Holds the keyboard: the row under its cursor is announced from here.
                     .role(gpui::Role::Group)
-                    .aria_label("Page")
+                    .aria_label(i18n::t(i18n::MAC_MENU_PAGE))
                     .key_context(list_ctx)
                     .track_focus(&self.focus)
                     .size_full()

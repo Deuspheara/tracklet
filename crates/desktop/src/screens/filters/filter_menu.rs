@@ -69,7 +69,12 @@ impl Tracklet {
                 0,
                 Entry::header(i18n::t(i18n::MAC_LISTS_ADDING_TO_AFILTER_GROUP)),
             );
-        } else if q.is_empty() || "add filter group".contains(&q) {
+        } else if q.is_empty()
+            || "add filter group".contains(&q)
+            || i18n::t(i18n::MAC_LISTS_ADD_FILTER_GROUP)
+                .to_lowercase()
+                .contains(&q)
+        {
             let path = vec![self.filter.groups.len()];
             v.push(
                 Entry::new(
