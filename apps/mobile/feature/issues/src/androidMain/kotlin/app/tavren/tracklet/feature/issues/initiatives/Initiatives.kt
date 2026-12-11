@@ -77,6 +77,7 @@ import app.tavren.tracklet.model.InitiativeStatus
 import app.tavren.tracklet.model.NewInitiative
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectUpdate
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.ago
 import app.tavren.tracklet.presentation.formatDay
 import app.tavren.tracklet.presentation.initiativeProgress
@@ -122,7 +123,9 @@ internal fun InitiativesContent(state: InitiativesState, actions: InitiativesAct
         }
     }
     if (state.writing) {
-        ModalCard("Write an update", { actions.writing(false) }, width = 520.dp, height = 380.dp) {
+        ModalCard(stringResource(R.string.phone_project_writeUpdate), {
+            actions.writing(false)
+        }, width = 520.dp, height = 380.dp) {
             UpdateForm(actions.post)
         }
     }
@@ -131,11 +134,13 @@ internal fun InitiativesContent(state: InitiativesState, actions: InitiativesAct
 @Composable
 private fun InitiativeList(state: InitiativesState, actions: InitiativesActions) {
     var making by rememberSaveable { mutableStateOf(false) }
-    ScreenHeader("Initiatives", TrackletIcons.Estimate) {
+    ScreenHeader(SharedWords.navInitiatives, TrackletIcons.Estimate) {
         if (LocalLook.current == Look.Desktop) {
             ScreenActions(
-                primary = ScreenAction("New initiative", { making = true }, TrackletIcons.Plus, short = "New"),
-                menu = listOf(ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle))
+                primary = ScreenAction(SharedWords.initiativesNew, {
+                    making = true
+                }, TrackletIcons.Plus, short = SharedWords.browseNew),
+                menu = listOf(ScreenAction(SharedWords.listRefresh, actions.refresh, TrackletIcons.Cycle))
             )
         } else {
             LaptopRefresh(actions.refresh)
@@ -144,26 +149,32 @@ private fun InitiativeList(state: InitiativesState, actions: InitiativesActions)
     if (making) NewInitiativeDialog(state.directory, state.today, actions.create) { making = false }
     val failure = state.failure
     when {
-        state.sections.isEmpty() && state.loading -> Notice("Loading initiatives…", loading = true)
+        state.sections.isEmpty() && state.loading -> Notice(SharedWords.initiativesLoading, loading = true)
 
         state.sections.isEmpty() && failure != null -> Notice(failure.message()) {
-            WordButton("Try again", actions.refresh)
+            WordButton(SharedWords.listRetry, actions.refresh)
         }
 
-        state.sections.isEmpty() -> Notice("No initiatives yet")
+        state.sections.isEmpty() -> Notice(SharedWords.initiativesEmpty)
 
         else -> Refreshable(false, actions.refresh, Modifier.fillMaxSize()) {
             val table = LocalLook.current == Look.Desktop
             LazyColumn(Modifier.fillMaxSize()) {
                 if (table) {
                     item(key = "heads") {
-                        ListHead("Name", "Health" to 96.dp, "Lead" to 28.dp, "Target" to 96.dp, "Progress" to 128.dp)
+                        ListHead(
+                            SharedWords.browseName,
+                            SharedWords.browseHealth to 96.dp,
+                            SharedWords.browseLeadShort to 36.dp,
+                            SharedWords.browseTarget to 96.dp,
+                            SharedWords.browseProgress to 128.dp
+                        )
                     }
                 }
                 state.sections.forEach { section ->
                     item(key = "head-${section.status}") {
                         if (table) {
-                            ListBand(section.status.label, section.initiatives.size)
+                            ListBand(section.status.label(), section.initiatives.size)
                         } else {
                             Row(
                                 Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.sm),
@@ -171,7 +182,7 @@ private fun InitiativeList(state: InitiativesState, actions: InitiativesActions)
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    section.status.label,
+                                    section.status.label(),
                                     Modifier.semantics { heading() },
                                     style = Tracklet.type.secondary,
                                     color = Tracklet.colors.textSecondary
@@ -200,7 +211,12 @@ private fun InitiativeRow(state: InitiativesState, initiative: Initiative, onCli
         ListLine(onClick) {
             Icon(TrackletIcons.Estimate, null, Modifier.size(16.dp), tint = Tracklet.colors.accent)
             Text(
-                listOfNotNull(initiative.name, state.parent(initiative)?.let { "under ${it.name}" })
+                listOfNotNull(
+                    initiative.name,
+                    state.parent(initiative)?.let {
+                        SharedWords.initiativesUnderRow(it.name)
+                    }
+                )
                     .joinToString(" · "),
                 Modifier.weight(1f),
                 style = Tracklet.type.body,
@@ -209,7 +225,7 @@ private fun InitiativeRow(state: InitiativesState, initiative: Initiative, onCli
                 overflow = TextOverflow.Ellipsis
             )
             HealthMark(initiative.health, Modifier.width(96.dp))
-            Box(Modifier.width(28.dp)) {
+            Box(Modifier.width(36.dp)) {
                 state.directory?.person(initiative.ownerId)?.let { Avatar(it, size = 20.dp) }
             }
             Text(
@@ -249,7 +265,7 @@ private fun InitiativeRow(state: InitiativesState, initiative: Initiative, onCli
             )
             state.parent(initiative)?.let {
                 Text(
-                    "Under ${it.name}",
+                    SharedWords.initiativesUnder(it.name),
                     style = Tracklet.type.caption,
                     color = Tracklet.colors.textTertiary,
                     maxLines = 1
@@ -303,24 +319,33 @@ private fun ProgressBar(percent: Int?, modifier: Modifier) {
 
 @Composable
 private fun InitiativePage(state: InitiativesState, initiative: Initiative, actions: InitiativesActions) {
+    val writeUpdate = stringResource(R.string.phone_project_writeUpdate)
     val menu = buildList {
-        add(ScreenAction("Write an update", { actions.writing(true) }, TrackletIcons.Comment))
+        add(ScreenAction(writeUpdate, { actions.writing(true) }, TrackletIcons.Comment))
         InitiativeStatus.entries.forEachIndexed { index, status ->
             add(
                 ScreenAction(
-                    "Mark ${status.label.lowercase()}",
+                    SharedWords.initiativesMark(status.label().lowercase()),
                     { actions.status(status) },
                     checked = (initiative.status == status).takeIf { it },
                     startsGroup = index == 0
                 )
             )
         }
-        add(ScreenAction("Archive", actions.archive, TrackletIcons.Archive, startsGroup = true, destructive = true))
-        add(ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle))
+        add(
+            ScreenAction(
+                SharedWords.rowArchive,
+                actions.archive,
+                TrackletIcons.Archive,
+                startsGroup = true,
+                destructive = true
+            )
+        )
+        add(ScreenAction(SharedWords.listRefresh, actions.refresh, TrackletIcons.Cycle))
     }
     PageHeader(initiative.name, { actions.show(null) }, TrackletIcons.Estimate) {
         ScreenActions(
-            primary = ScreenAction("Write an update", { actions.writing(true) }, TrackletIcons.Comment),
+            primary = ScreenAction(writeUpdate, { actions.writing(true) }, TrackletIcons.Comment),
             menu = menu
         )
     }
@@ -348,17 +373,23 @@ private fun InitiativePage(state: InitiativesState, initiative: Initiative, acti
                                 horizontalArrangement = Arrangement.spacedBy(Space.sm),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Chip("Status", null, initiative.status.label)
-                                initiative.health?.let { Chip("Health", null, it.label()) }
-                                state.directory?.person(initiative.ownerId)?.let { Chip("Owner", null, it.name) }
+                                Chip(SharedWords.propertyStatus, null, initiative.status.label())
+                                initiative.health?.let { Chip(SharedWords.browseHealth, null, it.label()) }
+                                state.directory?.person(initiative.ownerId)?.let {
+                                    Chip(SharedWords.initiativesOwner, null, it.name)
+                                }
                                 initiative.targetOn?.let {
-                                    Chip("Target", null, "Target ${formatDay(it, state.today)}")
+                                    Chip(
+                                        SharedWords.browseTarget,
+                                        null,
+                                        SharedWords.datesTarget(formatDay(it, state.today))
+                                    )
                                 }
                             }
                         }
                         state.parent(initiative)?.let {
                             Text(
-                                "Under ${it.name}",
+                                SharedWords.initiativesUnder(it.name),
                                 Modifier.clickable { actions.show(it.id) },
                                 style = Tracklet.type.secondary,
                                 color = Tracklet.colors.textLink
@@ -372,13 +403,13 @@ private fun InitiativePage(state: InitiativesState, initiative: Initiative, acti
             if (words.isNotBlank()) {
                 item { Text(words, style = Tracklet.type.body, color = Tracklet.colors.text) }
             }
-            item { SectionHead("Projects", initiative.projectIds.size) }
+            item { SectionHead(SharedWords.navProjects, initiative.projectIds.size) }
             val projects = initiative.projectIds.mapNotNull { state.projects[it] }
-            if (projects.isEmpty()) item { Empty("No projects yet") }
+            if (projects.isEmpty()) item { Empty(SharedWords.initiativesNoProjects) }
             items(projects, key = { "project-${it.id}" }) { ProjectLine(state, it) }
             val children = state.children(initiative)
             if (children.isNotEmpty()) {
-                item { SectionHead("Sub-initiatives", children.size) }
+                item { SectionHead(SharedWords.initiativesSub, children.size) }
                 items(children, key = { "sub-${it.id}" }) { child ->
                     Row(
                         Modifier.fillMaxWidth().clickable { actions.show(child.id) }.padding(vertical = Space.sm),
@@ -399,11 +430,11 @@ private fun InitiativePage(state: InitiativesState, initiative: Initiative, acti
             }
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { SectionHead("Updates", initiative.updates.size) }
-                    WordButton("Write an update", { actions.writing(true) })
+                    Box(Modifier.weight(1f)) { SectionHead(SharedWords.initiativesUpdates, initiative.updates.size) }
+                    WordButton(stringResource(R.string.phone_project_writeUpdate), { actions.writing(true) })
                 }
             }
-            if (initiative.updates.isEmpty()) item { Empty("No updates yet") }
+            if (initiative.updates.isEmpty()) item { Empty(stringResource(R.string.phone_project_noUpdates)) }
             items(initiative.updates, key = { "update-${it.id}" }) { UpdateCard(state, it) }
         }
         if (desktop) Properties(state, initiative)
@@ -422,15 +453,21 @@ private fun Properties(state: InitiativesState, initiative: Initiative) {
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         Text(
-            "Properties",
+            SharedWords.pageProperties,
             Modifier.semantics { heading() },
             style = Tracklet.type.caption,
             color = Tracklet.colors.textTertiary
         )
-        Property("Status", initiative.status.label)
-        Property("Health", initiative.health?.label() ?: "No update")
-        Property("Owner", state.directory?.person(initiative.ownerId)?.name ?: "No owner")
-        Property("Target", initiative.targetOn?.let { formatDay(it, state.today) } ?: "Not set")
+        Property(SharedWords.propertyStatus, initiative.status.label())
+        Property(SharedWords.browseHealth, initiative.health?.label() ?: SharedWords.browseNoUpdate)
+        Property(
+            SharedWords.initiativesOwner,
+            state.directory?.person(initiative.ownerId)?.name ?: SharedWords.initiativesNoOwner
+        )
+        Property(
+            SharedWords.browseTarget,
+            initiative.targetOn?.let { formatDay(it, state.today) } ?: SharedWords.initiativesNotSet
+        )
     }
 }
 
@@ -440,7 +477,7 @@ private fun Property(name: String, value: String) {
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(Space.md)
     ) {
-        Text(name, Modifier.width(64.dp), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+        Text(name, Modifier.width(80.dp), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
         Text(value, style = Tracklet.type.secondary, color = Tracklet.colors.text)
     }
 }
@@ -514,7 +551,7 @@ private fun Ring(percent: Int?) {
     val track = Tracklet.colors.borderStrong
     val arc = Tracklet.colors.accent
     Box(
-        Modifier.size(56.dp).semantics { contentDescription = "${percent ?: 0} percent done" },
+        Modifier.size(56.dp).semantics { contentDescription = SharedWords.initiativesDone(percent ?: 0) },
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.fillMaxSize()) {

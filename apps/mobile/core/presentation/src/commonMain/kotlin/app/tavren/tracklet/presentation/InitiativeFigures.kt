@@ -16,6 +16,14 @@ private val SHOWN = listOf(
     InitiativeStatus.Canceled
 )
 
+fun InitiativeStatus.label(): String = when (this) {
+    InitiativeStatus.Planned -> SharedWords.initiativesPlanned
+    InitiativeStatus.Active -> SharedWords.initiativesActive
+    InitiativeStatus.Completed -> SharedWords.initiativesCompleted
+    InitiativeStatus.Proposed -> SharedWords.initiativesProposed
+    InitiativeStatus.Canceled -> SharedWords.initiativesCanceled
+}
+
 fun initiativeSections(initiatives: List<Initiative>): List<InitiativeSection> = SHOWN.mapNotNull { status ->
     initiatives.filter { it.status == status }
         .sortedBy { it.name.lowercase() }

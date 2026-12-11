@@ -3705,4 +3705,264 @@ object SharedWords {
         "No issues in this cycle yet",
         "Aucun ticket dans ce cycle pour l’instant"
     )
+
+    val initiativesNew: String get() = spoken(
+        "New initiative",
+        "Nouvelle initiative"
+    )
+
+    val initiativesCreate: String get() = spoken(
+        "Create initiative",
+        "Créer l’initiative"
+    )
+
+    val initiativesLoading: String get() = spoken(
+        "Loading initiatives…",
+        "Chargement des initiatives…"
+    )
+
+    val initiativesEmpty: String get() = spoken(
+        "No initiatives yet",
+        "Aucune initiative pour l’instant"
+    )
+
+    fun initiativesUnderRow(name: Any): String = spoken(
+        "under $name",
+        "fait partie de $name"
+    )
+
+    fun initiativesUnder(name: Any): String = spoken(
+        "Under $name",
+        "Fait partie de $name"
+    )
+
+    fun initiativesMark(status: Any): String = spoken(
+        "Mark $status",
+        "Marquer comme $status"
+    )
+
+    val initiativesSub: String get() = spoken(
+        "Sub-initiatives",
+        "Sous-initiatives"
+    )
+
+    val initiativesUpdates: String get() = spoken(
+        "Updates",
+        "Points d’étape"
+    )
+
+    val initiativesNoProjects: String get() = spoken(
+        "No projects yet",
+        "Aucun projet pour l’instant"
+    )
+
+    val initiativesOwner: String get() = spoken(
+        "Owner",
+        "Responsable"
+    )
+
+    val initiativesNoOwner: String get() = spoken(
+        "No owner",
+        "Aucun responsable"
+    )
+
+    val initiativesNotSet: String get() = spoken(
+        "Not set",
+        "Non définie"
+    )
+
+    fun initiativesDone(percent: Any): String = spoken(
+        "$percent percent done",
+        "Terminé à $percent %"
+    )
+
+    val initiativesCreated: String get() = spoken(
+        "Initiative created",
+        "Initiative créée"
+    )
+
+    val initiativesNotCreated: String get() = spoken(
+        "The initiative was not created",
+        "L’initiative n’a pas été créée"
+    )
+
+    val initiativesUpdateNotPosted: String get() = spoken(
+        "The update was not posted",
+        "Le point d’étape n’a pas été publié"
+    )
+
+    val initiativesArchived: String get() = spoken(
+        "Initiative archived",
+        "Initiative archivée"
+    )
+
+    val initiativesNotArchived: String get() = spoken(
+        "The initiative was not archived",
+        "L’initiative n’a pas été archivée"
+    )
+
+    val initiativesPlanned: String get() = spoken(
+        "Planned",
+        "Planifiée"
+    )
+
+    val initiativesActive: String get() = spoken(
+        "Active",
+        "Active"
+    )
+
+    val initiativesCompleted: String get() = spoken(
+        "Completed",
+        "Terminée"
+    )
+
+    val initiativesProposed: String get() = spoken(
+        "Proposed",
+        "Proposée"
+    )
+
+    val initiativesCanceled: String get() = spoken(
+        "Canceled",
+        "Annulée"
+    )
+
+    val documentsNew: String get() = spoken(
+        "New document",
+        "Nouveau document"
+    )
+
+    val documentsLoading: String get() = spoken(
+        "Loading documents…",
+        "Chargement des documents…"
+    )
+
+    val documentsEmpty: String get() = spoken(
+        "No documents yet",
+        "Aucun document pour l’instant"
+    )
+
+    val documentsEmptyDetail: String get() = spoken(
+        "Write specs, notes and plans.",
+        "Rédigez des spécifications, des notes et des plans."
+    )
+
+    val documentsUntitled: String get() = spoken(
+        "Untitled",
+        "Sans titre"
+    )
+
+    val documentsTemplate: String get() = spoken(
+        "Template",
+        "Modèle"
+    )
+
+    val documentsEdit: String get() = spoken(
+        "Edit",
+        "Modifier"
+    )
+
+    val documentsComments: String get() = spoken(
+        "Comments",
+        "Commentaires"
+    )
+
+    val documentsVersions: String get() = spoken(
+        "Versions",
+        "Versions"
+    )
+
+    fun documentsNotSaved(why: Any): String = spoken(
+        "Not saved. $why",
+        "Non enregistré. $why"
+    )
+
+    val documentsConflict: String get() = spoken(
+        "Someone changed this text while you wrote. Saving replaces their change.",
+        "Quelqu’un a modifié ce texte pendant que vous écriviez. L’enregistrement remplacera sa modification."
+    )
+
+    val documentsWrite: String get() = spoken(
+        "Write…",
+        "Écrivez…"
+    )
+
+    fun documentsVersionBy(author: Any, date: Any): String = spoken(
+        "Version by $author, $date",
+        "Version de $author, $date"
+    )
+
+    val documentsBackToNow: String get() = spoken(
+        "Back to now",
+        "Version actuelle"
+    )
+
+    val documentsNoVersions: String get() = spoken(
+        "No versions yet",
+        "Aucune version pour l’instant"
+    )
+
+    val documentsNoComments: String get() = spoken(
+        "No comments yet",
+        "Aucun commentaire pour l’instant"
+    )
+
+    val documentsChoosePassage: String get() = spoken(
+        "Choose the passage",
+        "Choisissez le passage"
+    )
+
+    val documentsCommentPlaceholder: String get() = spoken(
+        "Comment",
+        "Commentaire"
+    )
+
+    val documentsSend: String get() = spoken(
+        "Send",
+        "Envoyer"
+    )
+
+    val documentsReopen: String get() = spoken(
+        "Reopen",
+        "Rouvrir"
+    )
+
+    val documentsResolve: String get() = spoken(
+        "Resolve",
+        "Résoudre"
+    )
+
+    val documentsResolved: String get() = spoken(
+        "Resolved",
+        "Résolu"
+    )
+
+    val documentsListNotLoaded: String get() = spoken(
+        "The list was not loaded",
+        "La liste n’a pas été chargée"
+    )
+
+    val documentsCommentNotSent: String get() = spoken(
+        "The comment was not sent",
+        "Le commentaire n’a pas été envoyé"
+    )
+
+    val documentsThreadNotChanged: String get() = spoken(
+        "The thread was not changed",
+        "La discussion n’a pas été modifiée"
+    )
+
+    val documentsVersionNotRestored: String get() = spoken(
+        "The version was not restored",
+        "La version n’a pas été restaurée"
+    )
+
+    val documentsNotMade: String get() = spoken(
+        "The document was not made",
+        "Le document n’a pas été créé"
+    )
+
+    val documentsNotArchived: String get() = spoken(
+        "The document was not archived",
+        "Le document n’a pas été archivé"
+    )
 }
