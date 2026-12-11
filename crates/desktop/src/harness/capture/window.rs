@@ -40,6 +40,8 @@ fn go_background() {}
 /// Run one capture (or clip) to completion and exit the app.
 pub fn run(cx: &mut App, args: Args) {
     go_background();
+    // Captures are in English wherever they run, unless a language is asked for.
+    crate::i18n::choose(&Vec::from_iter(std::env::var("TRACKLET_LANG").ok()));
     if let Some(step) = crate::root::auth::capture_step(&args.route) {
         return crate::root::auth::capture_run(cx, args, step);
     }
