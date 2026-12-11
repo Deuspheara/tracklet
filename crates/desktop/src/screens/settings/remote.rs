@@ -5,6 +5,7 @@
 //! Entry points: `settings_load_remote` (page entry), `run_remote_confirm` (confirm dialog).
 //! Depends on: `services::api_admin`, `shared::remote`.
 use super::*;
+use crate::i18n;
 use crate::services::api_admin::{ApiTokenInfo, PendingInvite};
 
 impl Tracklet {
@@ -113,24 +114,24 @@ impl Tracklet {
                 match &c {
                     Confirm::RevokeInvite { id, .. } => {
                         self.settings.invites.remove(|i| i.id == *id);
-                        self.settings_toast("Invitation revoked");
+                        self.settings_toast(i18n::t(i18n::MAC_INTEGRATIONS_INVITATION_REVOKED));
                     }
                     Confirm::InviteLink { .. } => {
                         if let Some(link) = link {
                             cx.write_to_clipboard(gpui::ClipboardItem::new_string(link));
-                            self.settings_toast(
-                                "New invite link copied. The earlier code no longer works.",
-                            );
+                            self.settings_toast(i18n::t(
+                                i18n::MAC_INTEGRATIONS_NEW_INVITE_LINK_COPIED_THE_EARLIER,
+                            ));
                         }
                         self.load_invitations(cx);
                     }
                     Confirm::RevokeToken { id, .. } => {
                         self.settings.tokens.remove(|t| t.id == *id);
-                        self.settings_toast("Token revoked");
+                        self.settings_toast(i18n::t(i18n::MAC_INTEGRATIONS_TOKEN_REVOKED));
                     }
                     Confirm::DisconnectApp { id, .. } => {
                         self.settings.connected_apps.remove(|a| a.id == *id);
-                        self.settings_toast("App disconnected");
+                        self.settings_toast(i18n::t(i18n::MAC_INTEGRATIONS_APP_DISCONNECTED));
                     }
                     _ => {}
                 }
@@ -166,15 +167,30 @@ impl Tracklet {
                         div()
                             .min_w_0()
                             .text_color(t.colors.danger)
-                            .child(format!("Could not load {what}: {e}")),
+                            .child(i18n::fill(
+                                &i18n::fill(
+                                    i18n::t(i18n::MAC_INTEGRATIONS_COULD_NOT_LOAD),
+                                    "what",
+                                    what,
+                                ),
+                                "error",
+                                e,
+                            )),
                     )
                     .child(
-                        button("remote-retry", "Retry", BtnKind::Secondary, false, cx).on_click(
-                            cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        button(
+                            "remote-retry",
+                            i18n::t(i18n::MAC_INTEGRATIONS_RETRY),
+                            BtnKind::Secondary,
+                            false,
+                            cx,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| {
                                 this.settings_load_remote(page, cx);
                                 cx.notify();
-                            }),
-                        ),
+                            },
+                        )),
                     )
                     .into_any_element(),
             );

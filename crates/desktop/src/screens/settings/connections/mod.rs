@@ -7,6 +7,7 @@
 //! Entry points: `render_connections_page` (from `settings/mod.rs`).
 //! Depends on: `widgets`, `services::api_connectors`.
 use super::*;
+use crate::i18n;
 use crate::services::api_connectors::{ConnectorStatus, ConnectorSummary};
 
 mod account;
@@ -26,15 +27,23 @@ fn probed<E: ParentElement + FluentBuilder>(el: E, key: impl Into<String>) -> E 
 /// What a connector's line says of the workspace's connections.
 pub(crate) fn standing_line(c: &ConnectorSummary) -> String {
     if c.revoked > 0 {
-        format!("{} lost access", c.revoked)
+        i18n::fill(
+            i18n::t(i18n::MAC_INTEGRATIONS_LOST_ACCESS),
+            "count",
+            c.revoked,
+        )
     } else if c.connections == 1 {
-        "Connected".into()
+        i18n::t(i18n::MAC_INTEGRATIONS_CONNECTED).into()
     } else if c.connections > 1 {
-        format!("{} connected", c.connections)
+        i18n::fill(
+            i18n::t(i18n::MAC_INTEGRATIONS_COUNT_CONNECTED),
+            "count",
+            c.connections,
+        )
     } else if c.configured {
-        "Not connected".into()
+        i18n::t(i18n::MAC_INTEGRATIONS_NOT_CONNECTED).into()
     } else {
-        "Not set up on this server".into()
+        i18n::t(i18n::MAC_INTEGRATIONS_NOT_SET_UP_ON_THIS_SERVER).into()
     }
 }
 
@@ -44,8 +53,8 @@ impl Tracklet {
             let body = div().mt(px(24.)).child(card(
                 vec![
                     setting_row(
-                        "Managed by admins",
-                        Some("Ask an owner or admin of the workspace to connect products."),
+                        i18n::t(i18n::MAC_INTEGRATIONS_MANAGED_BY_ADMINS),
+                        Some(i18n::t(i18n::MAC_INTEGRATIONS_ASK_AN_OWNER_OR_ADMIN_OF)),
                         div().into_any_element(),
                         cx,
                     )
@@ -53,7 +62,12 @@ impl Tracklet {
                 ],
                 cx,
             ));
-            return self.render_settings_frame("Connections", true, body.into_any_element(), cx);
+            return self.render_settings_frame(
+                i18n::t(i18n::MAC_INTEGRATIONS_CONNECTIONS),
+                true,
+                body.into_any_element(),
+                cx,
+            );
         }
         match self.settings.connections.open.clone() {
             Some(_) => self.render_connector_screen(cx),
@@ -70,7 +84,9 @@ impl Tracklet {
             .text_size(t.text.body)
             .line_height(px(20.))
             .text_color(t.colors.text_meta)
-            .child("Products this workspace reads from and writes to. Each has its own settings.");
+            .child(i18n::t(
+                i18n::MAC_INTEGRATIONS_PRODUCTS_THIS_WORKSPACE_READS_FROM_AND,
+            ));
         let rows: Vec<AnyElement> = list
             .items
             .iter()
@@ -79,7 +95,7 @@ impl Tracklet {
                 let key = format!("connector-{id}");
                 let open = button(
                     SharedString::from(key.clone()),
-                    "Open",
+                    i18n::t(i18n::MAC_INTEGRATIONS_OPEN),
                     BtnKind::Secondary,
                     false,
                     cx,
@@ -116,12 +132,17 @@ impl Tracklet {
             .child(intro)
             .children(self.render_remote_status(
                 &list,
-                "the connections",
+                i18n::t(i18n::MAC_INTEGRATIONS_THE_CONNECTIONS),
                 SettingsPage::Connections,
                 cx,
             ))
             .children((!rows.is_empty()).then(|| card(rows, cx)));
-        self.render_settings_frame("Connections", true, body.into_any_element(), cx)
+        self.render_settings_frame(
+            i18n::t(i18n::MAC_INTEGRATIONS_CONNECTIONS),
+            true,
+            body.into_any_element(),
+            cx,
+        )
     }
 
     fn render_connector_screen(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -136,10 +157,10 @@ impl Tracklet {
                     .opened()
                     .map(|c| c.info.name.clone())
             })
-            .unwrap_or_else(|| "Connection".into());
+            .unwrap_or_else(|| i18n::t(i18n::MAC_INTEGRATIONS_CONNECTION).into());
         let back = button(
             "connections-back",
-            "All connections",
+            i18n::t(i18n::MAC_INTEGRATIONS_ALL_CONNECTIONS),
             BtnKind::Ghost,
             false,
             cx,
@@ -155,7 +176,7 @@ impl Tracklet {
         let remote = self.settings.connections.status.clone();
         body = body.children(self.render_remote_status(
             &remote,
-            "this connection",
+            i18n::t(i18n::MAC_INTEGRATIONS_THIS_CONNECTION),
             SettingsPage::Connections,
             cx,
         ));
@@ -189,17 +210,36 @@ impl Tracklet {
             let needs = if s.info.settings.is_empty() {
                 String::new()
             } else {
-                format!(" (it needs {})", s.info.settings.join(", "))
+                format!(
+                    " {}",
+                    i18n::fill(
+                        i18n::t(i18n::MAC_INTEGRATIONS_IT_NEEDS),
+                        "settings",
+                        s.info.settings.join(", "),
+                    )
+                )
             };
             body = body.child(note(
-                format!("This server is not set up for {}{needs}.", s.info.name),
+                i18n::fill(
+                    &i18n::fill(
+                        i18n::t(i18n::MAC_INTEGRATIONS_NOT_SET_UP_FOR),
+                        "name",
+                        &s.info.name,
+                    ),
+                    "needs",
+                    &needs,
+                ),
                 t.colors.text_meta,
             ));
         }
         if s.info.page.as_deref() == Some("github") {
             let more = button(
                 "connector-own-page",
-                format!("More {} settings", s.info.name),
+                i18n::fill(
+                    i18n::t(i18n::MAC_INTEGRATIONS_MORE_SETTINGS),
+                    "name",
+                    &s.info.name,
+                ),
                 BtnKind::Secondary,
                 false,
                 cx,
@@ -216,7 +256,7 @@ impl Tracklet {
         }
         if !s.background && s.info.can("sync") && !s.connections.is_empty() {
             body = body.child(note(
-                "This server runs no background work, so connections do not sync.".into(),
+                i18n::t(i18n::MAC_INTEGRATIONS_THIS_SERVER_RUNS_NO_BACKGROUND_WORK).into(),
                 t.colors.danger,
             ));
         }

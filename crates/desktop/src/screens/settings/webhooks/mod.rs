@@ -6,6 +6,7 @@
 //! Entry points: `render_webhooks_page` (from `settings/mod.rs`).
 //! Depends on: `widgets`, `services::api_webhooks`.
 use super::*;
+use crate::i18n;
 use crate::services::api_webhooks::{WEBHOOK_EVENTS, Webhook, WebhookList};
 
 mod actions;
@@ -31,38 +32,58 @@ fn describe(h: &Webhook, now_ms: i64) -> (String, bool) {
     let mut parts = vec![hears.join(", ")];
     let mut trouble = false;
     if !h.creator_is_admin {
-        parts.push("Paused: whoever added it no longer administers the workspace".into());
+        parts.push(i18n::t(i18n::MAC_INTEGRATIONS_PAUSED_WHOEVER_ADDED_IT_NO_LONGER).into());
         trouble = true;
     } else if !h.enabled {
-        parts.push("Off".into());
+        parts.push(i18n::t(i18n::MAC_INTEGRATIONS_OFF).into());
     } else if let Some(a) = &h.latest {
         let ago = ago((now_ms - a.at).max(0));
         if a.ok {
-            parts.push(format!("Delivered {ago}"));
+            parts.push(i18n::fill(
+                i18n::t(i18n::MAC_INTEGRATIONS_DELIVERED),
+                "time",
+                &ago,
+            ));
         } else {
-            parts.push(format!("Last try {ago}: {}", a.outcome));
+            parts.push(i18n::fill(
+                &i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_LAST_TRY), "time", &ago),
+                "outcome",
+                &a.outcome,
+            ));
             trouble = true;
         }
     } else {
-        parts.push("Nothing sent yet".into());
+        parts.push(i18n::t(i18n::MAC_INTEGRATIONS_NOTHING_SENT_YET).into());
     }
     if h.waiting > 0 {
-        parts.push(format!("{} waiting", h.waiting));
+        parts.push(i18n::fill(
+            i18n::t(i18n::MAC_INTEGRATIONS_WAITING),
+            "count",
+            h.waiting,
+        ));
     }
     if h.failed > 0 {
-        parts.push(format!("{} given up", h.failed));
+        parts.push(i18n::fill(
+            i18n::t(i18n::MAC_INTEGRATIONS_GIVEN_UP),
+            "count",
+            h.failed,
+        ));
     }
     (parts.join(" · "), trouble)
 }
 
-/// "just now", "5m ago".
+/// i18n::t(i18n::MAC_INTEGRATIONS_JUST_NOW), "5m ago".
 fn ago(ms: i64) -> String {
     let minutes = ms / 60_000;
     match minutes {
-        0 => "just now".into(),
-        1..60 => format!("{minutes}m ago"),
-        60..1440 => format!("{}h ago", minutes / 60),
-        _ => format!("{}d ago", minutes / 1440),
+        0 => i18n::t(i18n::MAC_INTEGRATIONS_JUST_NOW).into(),
+        1..60 => i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_MINUTES_AGO), "n", minutes),
+        60..1440 => i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_HOURS_AGO), "n", minutes / 60),
+        _ => i18n::fill(
+            i18n::t(i18n::MAC_INTEGRATIONS_DAYS_AGO),
+            "n",
+            minutes / 1440,
+        ),
     }
 }
 
@@ -75,19 +96,20 @@ impl Tracklet {
             .text_size(t.text.body)
             .line_height(px(20.))
             .text_color(t.colors.text_meta)
-            .child(
-                "Have the server post a signed JSON event to your own service when issues, \
-                 comments or projects change. What is not accepted is tried again for about \
-                 15 hours.",
-            );
+            .child(i18n::t(i18n::MAC_INTEGRATIONS_WEBHOOKS_INTRO));
         let mut body = div().child(intro);
         let current = self.settings.webhooks.current().cloned();
         let list = self.settings.webhooks.list.clone();
-        let status = self.render_remote_status(&list, "the webhooks", SettingsPage::Webhooks, cx);
+        let status = self.render_remote_status(
+            &list,
+            i18n::t(i18n::MAC_INTEGRATIONS_THE_WEBHOOKS),
+            SettingsPage::Webhooks,
+            cx,
+        );
         if !admin {
             body = body.child(self.webhooks_notice(
-                "Managed by admins",
-                "Ask an owner or admin of the workspace to add a webhook.",
+                i18n::t(i18n::MAC_INTEGRATIONS_MANAGED_BY_ADMINS),
+                i18n::t(i18n::MAC_INTEGRATIONS_ASK_AN_OWNER_OR_ADMIN_OF3),
                 cx,
             ));
         } else {
@@ -96,16 +118,20 @@ impl Tracklet {
                 None => {}
                 Some(l) if !l.configured => {
                     body = body.child(self.webhooks_notice(
-                        "The server cannot sign deliveries yet",
-                        "Set SECRET_KEY (at least 32 random characters) on the server and \
-                         restart it.",
+                        i18n::t(i18n::MAC_INTEGRATIONS_THE_SERVER_CANNOT_SIGN_DELIVERIES_YET),
+                        i18n::t(i18n::MAC_INTEGRATIONS_SET_SECRET_KEY),
                         cx,
                     ));
                 }
                 Some(l) => body = body.child(self.render_webhook_list(&l, cx)),
             }
         }
-        self.render_settings_frame("Webhooks", true, body.into_any_element(), cx)
+        self.render_settings_frame(
+            i18n::t(i18n::MAC_INTEGRATIONS_WEBHOOKS),
+            true,
+            body.into_any_element(),
+            cx,
+        )
     }
 
     fn webhooks_notice(&self, title: &str, text: &str, cx: &mut Context<Self>) -> gpui::Div {
@@ -116,10 +142,16 @@ impl Tracklet {
     }
 
     fn render_webhook_list(&mut self, list: &WebhookList, cx: &mut Context<Self>) -> gpui::Div {
-        let add =
-            button("hook-add", "Add webhook", BtnKind::Primary, false, cx).on_click(cx.listener(
-                |this, _: &ClickEvent, window, cx| this.open_webhook_dialog(None, window, cx),
-            ));
+        let add = button(
+            "hook-add",
+            i18n::t(i18n::MAC_INTEGRATIONS_ADD_WEBHOOK2),
+            BtnKind::Primary,
+            false,
+            cx,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+            this.open_webhook_dialog(None, window, cx)
+        }));
         let rows: Vec<AnyElement> = list
             .hooks
             .iter()
@@ -144,8 +176,8 @@ impl Tracklet {
             )
             .child(if rows.is_empty() {
                 self.webhooks_notice(
-                    "No webhooks yet",
-                    "An address added here hears of changes made from then on.",
+                    i18n::t(i18n::MAC_INTEGRATIONS_NO_WEBHOOKS_YET),
+                    i18n::t(i18n::MAC_INTEGRATIONS_AN_ADDRESS_ADDED_HERE_HEARS_OF),
                     cx,
                 )
                 .mt(px(0.))
@@ -161,7 +193,11 @@ impl Tracklet {
         let (id, on) = (h.id, h.enabled);
         let (text, trouble) = describe(h, display_now_ms());
         let switch = toggle(eid("hook-on", id), on, false, cx)
-            .accessibility_label(format!("Send to {}", h.url))
+            .accessibility_label(i18n::fill(
+                i18n::t(i18n::MAC_INTEGRATIONS_SEND_TO),
+                "url",
+                &h.url,
+            ))
             .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
                 this.set_webhook_enabled(id, !on, cx)
             }));
@@ -169,7 +205,7 @@ impl Tracklet {
         let open = self.settings.menu.as_ref() == Some(&menu);
         let key = format!("hook-more-{i}");
         let more = ui::icon_btn(SharedString::from(key.clone()), "ellipsis", cx)
-            .accessibility_label("Webhook actions")
+            .accessibility_label(i18n::t(i18n::MAC_INTEGRATIONS_WEBHOOK_ACTIONS))
             .child(ui::trigger_bounds(key.clone()))
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.settings.menu = (!open).then(|| menu.clone());
@@ -223,7 +259,7 @@ impl Tracklet {
         let id = h.id;
         let mut items = vec![settings_menu_item(
             "hook-edit",
-            "Edit…",
+            i18n::t(i18n::MAC_INTEGRATIONS_EDIT),
             false,
             None,
             cx,
@@ -232,7 +268,7 @@ impl Tracklet {
         if h.enabled {
             items.push(settings_menu_item(
                 "hook-test",
-                "Send a test",
+                i18n::t(i18n::MAC_INTEGRATIONS_SEND_ATEST),
                 false,
                 None,
                 cx,
@@ -241,7 +277,7 @@ impl Tracklet {
         }
         items.push(settings_menu_item(
             "hook-rotate",
-            "New secret…",
+            i18n::t(i18n::MAC_INTEGRATIONS_NEW_SECRET),
             false,
             None,
             cx,
@@ -249,14 +285,14 @@ impl Tracklet {
         ));
         items.push(settings_menu_item(
             "hook-delete",
-            "Delete…",
+            i18n::t(i18n::MAC_INTEGRATIONS_DELETE),
             true,
             None,
             cx,
             move |this, _, cx| this.open_remote_confirm(Confirm::DeleteWebhook(id), cx),
         ));
         settings_menu(
-            "Webhook actions",
+            i18n::t(i18n::MAC_INTEGRATIONS_WEBHOOK_ACTIONS),
             &format!("hook-more-{i}"),
             180.,
             true,

@@ -6,6 +6,7 @@
 //! Entry points: the Notifications page (`settings_load_remote`).
 //! Depends on: `services::api_slack`.
 use super::*;
+use crate::i18n;
 use crate::services::api_slack::SlackMine;
 
 impl Tracklet {
@@ -82,26 +83,39 @@ impl Tracklet {
         let mine = self.settings.slack.clone().filter(|m| m.available)?;
         let mut rows = vec![];
         if mine.linked {
-            let unlink = button("slack-unlink", "Unlink", BtnKind::Secondary, false, cx)
-                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.unlink_slack(cx)));
+            let unlink = button(
+                "slack-unlink",
+                i18n::t(i18n::MAC_INTEGRATIONS_UNLINK),
+                BtnKind::Secondary,
+                false,
+                cx,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.unlink_slack(cx)));
             let name = mine
                 .account
                 .clone()
-                .unwrap_or_else(|| "Slack account".into());
+                .unwrap_or_else(|| i18n::t(i18n::MAC_INTEGRATIONS_SLACK_ACCOUNT).into());
             rows.push(
-                setting_row(&name, Some("Linked"), unlink.into_any_element(), cx)
-                    .into_any_element(),
+                setting_row(
+                    &name,
+                    Some(i18n::t(i18n::MAC_INTEGRATIONS_LINKED)),
+                    unlink.into_any_element(),
+                    cx,
+                )
+                .into_any_element(),
             );
             let on = mine.on();
             let switch = toggle("switch:slack", on, false, cx)
-                .accessibility_label("Notifications in Slack")
+                .accessibility_label(i18n::t(i18n::MAC_INTEGRATIONS_NOTIFICATIONS_IN_SLACK))
                 .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
                     this.send_to_slack(!on, cx)
                 }));
             rows.push(
                 setting_row(
-                    "Notifications in Slack",
-                    Some("What reaches your inbox is also sent to you in Slack. Choose kinds on the web."),
+                    i18n::t(i18n::MAC_INTEGRATIONS_NOTIFICATIONS_IN_SLACK),
+                    Some(i18n::t(
+                        i18n::MAC_INTEGRATIONS_WHAT_REACHES_YOUR_INBOX_IS_ALSO,
+                    )),
                     switch.into_any_element(),
                     cx,
                 )
@@ -110,17 +124,20 @@ impl Tracklet {
         } else {
             let link = button(
                 "slack-link",
-                "Link Slack account",
+                i18n::t(i18n::MAC_INTEGRATIONS_LINK_SLACK_ACCOUNT),
                 BtnKind::Primary,
                 false,
                 cx,
             )
-            .tooltip_with_shortcut("Opens Slack's sign-in in your browser", None)
+            .tooltip_with_shortcut(
+                i18n::t(i18n::MAC_INTEGRATIONS_OPENS_SLACK_SSIGN_IN_IN),
+                None,
+            )
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.link_slack(cx)));
             rows.push(
                 setting_row(
-                    "Slack account",
-                    Some("Not linked. Link it to be told of your notifications in Slack, and to use /tracklet."),
+                    i18n::t(i18n::MAC_INTEGRATIONS_SLACK_ACCOUNT),
+                    Some(i18n::t(i18n::MAC_INTEGRATIONS_NOT_LINKED_LINK_IT_TO_BE)),
                     link.into_any_element(),
                     cx,
                 )
@@ -129,7 +146,7 @@ impl Tracklet {
         }
         Some(
             div()
-                .child(section_head("Slack", None, cx).mt(px(45.)))
+                .child(section_head(i18n::t(i18n::MAC_INTEGRATIONS_SLACK), None, cx).mt(px(45.)))
                 .child(card(rows, cx))
                 .into_any_element(),
         )
