@@ -35,7 +35,7 @@ val issuesModule = module {
     viewModel { ArchiveViewModel(get(), get(), get()) }
     viewModel { DashboardsViewModel(get(), get(), get(), get(), get()) }
     viewModel { TimelineViewModel(get(), get(), get(), get()) }
-    viewModel { (id: String) -> ProjectViewModel(id, get(), get()) }
+    viewModel { (id: String) -> ProjectViewModel(id, get(), get(), get()) }
     factory { PageSources(get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { (name: String) -> DescriptionViewModel(name, get(), get(), get()) }
     // The page is told which issue it shows.
