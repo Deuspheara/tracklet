@@ -32,6 +32,9 @@ Anthropic, which runs the model.</li>";
 const PAYING: &str = "<li>If you pay for the plan or for credits, you do so on pages of \
 Stripe, which takes your payment details; this server never sees them. It keeps Stripe\u{2019}s \
 reference to you, what you pay for and what you have left.</li>";
+/// Added to the deletion page where something is sold.
+const PLAN_CANCELLED: &str = "<li>A paid plan: it is cancelled, without a refund for the rest of \
+the period. Stripe keeps its own records of past payments.</li>";
 const STYLE: &str = "body{font:16px/1.6 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;\
 margin:0;padding:32px 20px 64px;background:#fff;color:#1c1d21}main{max-width:640px;margin:0 auto}\
 h1{font-size:26px;line-height:1.25}h2{font-size:18px;margin-top:32px}\
@@ -232,6 +235,11 @@ fn deletion(cfg: &Config, operator: &Operator) -> String {
     let contact = contact(operator);
     let deleted = crate::erase::DELETED_NAME;
     let backups = backups(cfg);
+    let plan = if matches!(cfg.billing, crate::billing::BillingConfig::Stripe(_)) {
+        PLAN_CANCELLED
+    } else {
+        ""
+    };
     format!(
         "<p>To delete your Tracklet account on {host}, open Settings in the phone app or in the \
 browser, choose \"Delete account\" and type the code mailed to your address. You can also write to \
@@ -242,7 +250,7 @@ browser, choose \"Delete account\" and type the code mailed to your address. You
 <li>Your memberships, notifications, favorites, drafts, reminders, settings and private views.</li>\
 <li>The list of people you blocked, and the reports you sent. Reports about what you wrote are \
 kept for up to 12 months.</li>\
-</ul>\
+{plan}</ul>\
 <h2>What stays</h2><p>Issues, comments, documents and files you added where others read them stay \
 in the workspace, shown as written by \"{deleted}\". Ask if something among them should go too. If \
 you are the only owner of a workspace that has other members, make one of them owner first. If \

@@ -260,8 +260,14 @@ change, `./ctl.sh upgrade`). A setting that cannot be read stops the server.
 `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PLAN` (a monthly price) and `STRIPE_PRICE_CREDITS` (a
 one-time price), turn on the billing portal in Stripe, and point a webhook at
 `<PUBLIC_URL>/api/billing/stripe/webhook` with the events `checkout.session.completed` and
-`customer.subscription.created`, `.updated` and `.deleted`. Before this could take real money:
-live mode, taxes and refunds, and cancelling the subscription when an account is deleted.
+`customer.subscription.created`, `.updated` and `.deleted`. A restricted key (`rk_test_…`) also
+needs to read and cancel subscriptions. Before this could take real money: live mode, taxes and
+refunds.
+
+Deleting an account cancels its subscription at once, with no refund for the rest of the period.
+While Stripe cannot be reached the account is deleted all the same and the cancellation is tried
+again every 5 minutes. Keep `BILLING=stripe` while anyone subscribes: with it off, the
+cancellation waits until it is set again.
 
 The phone apps sell nothing and must not point to a way to pay (Apple and Google rules).
 
