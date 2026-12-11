@@ -3,19 +3,36 @@
 //! Owns: `render_search_filter_button`. State: `SearchUi::filter_menu`.
 //! Entry points: called from `render_search_filter_bar`.
 use super::*;
+use crate::i18n;
 
 /// Bounds key of the button the menu hangs from.
 const BUTTON: &str = "search-filter-btn";
 
 /// `(operator, label, icon)` of every entry.
-const OPERATORS: [(&str, &str, &str); 7] = [
-    ("assignee:me", "Assigned to me", "circle-user-round"),
-    ("assignee:none", "Unassigned", "circle-user-round"),
-    ("status:started", "In progress", "status-progress"),
-    ("status:unstarted", "To do", "circle-dot"),
-    ("status:done", "Done", "circle-check"),
-    ("priority:urgent", "Urgent priority", "priority-medium"),
-    ("priority:high", "High priority", "priority-medium"),
+const OPERATORS: [(&str, i18n::Msg, &str); 7] = [
+    (
+        "assignee:me",
+        i18n::MAC_SEARCH_ASSIGNED_ME,
+        "circle-user-round",
+    ),
+    (
+        "assignee:none",
+        i18n::MAC_SEARCH_UNASSIGNED,
+        "circle-user-round",
+    ),
+    (
+        "status:started",
+        i18n::MAC_SEARCH_IN_PROGRESS,
+        "status-progress",
+    ),
+    ("status:unstarted", i18n::MAC_SEARCH_TODO, "circle-dot"),
+    ("status:done", i18n::MAC_SEARCH_DONE, "circle-check"),
+    (
+        "priority:urgent",
+        i18n::MAC_SEARCH_URGENT,
+        "priority-medium",
+    ),
+    ("priority:high", i18n::MAC_SEARCH_HIGH, "priority-medium"),
 ];
 
 /// `query` with `op` added, replacing another value of the same operator; without it when it was
@@ -40,7 +57,7 @@ impl Tracklet {
     /// The button, and its menu while open.
     pub(super) fn render_search_filter_button(&self, cx: &mut Context<Self>) -> AnyElement {
         let button = ui::bar_button(BUTTON, "list-filter", self.search.filter_menu, cx)
-            .tooltip_with_shortcut("Search filters", None)
+            .tooltip_with_shortcut(i18n::t(i18n::MAC_SEARCH_SEARCH_FILTERS), None)
             .child(ui::trigger_bounds(BUTTON))
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                 this.search.filter_menu = !this.search.filter_menu;
@@ -64,6 +81,7 @@ impl Tracklet {
             .into_iter()
             .map(|(op, label, glyph)| {
                 let on = query.split_whitespace().any(|w| w.eq_ignore_ascii_case(op));
+                let label = i18n::t(label);
                 let row = ui::menu_row(op, false, cx)
                     .child(icon(glyph, 14., t.colors.text_tertiary))
                     .child(div().flex_1().child(label))
@@ -82,7 +100,7 @@ impl Tracklet {
         Some(
             ui::nav_menu(
                 "search-filter-menu",
-                "Search filters",
+                i18n::t(i18n::MAC_SEARCH_SEARCH_FILTERS),
                 anchor,
                 popover_shell(220., cx),
             )
