@@ -292,6 +292,8 @@ private struct KeysAnswered: ViewModifier {
         // (A list behind an issue thus answers what the issue does not, `Keyboard.run`.)
         return content
             .onAppear { keyboard.appeared(.init(id: id, scopes: scopes)) }
+            // A list turned into a board answers other keys.
+            .onChange(of: scopes) { keyboard.appeared(.init(id: id, scopes: scopes)) }
             .onDisappear { keyboard.gone(id) }
     }
 }
