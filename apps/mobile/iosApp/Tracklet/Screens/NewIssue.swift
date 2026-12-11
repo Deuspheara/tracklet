@@ -14,10 +14,10 @@ struct NewIssueScreen: View {
                 Draft(state: state, model: model)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
-                            Button("Cancel", systemImage: "xmark") { dismiss() }.tint(.primary)
+                            Button(SharedWords.shared.viewCancel, systemImage: "xmark") { dismiss() }.tint(.primary)
                         }
                         ToolbarItem(placement: .principal) {
-                            Menu(state.team?.name ?? "No team") {
+                            Menu(state.team?.name ?? SharedWords.shared.composeNoTeam) {
                                 ForEach(state.teams) { team in
                                     Button(team.name) { model.on(event: NewIssueEventTeamChosen(team: team)) }
                                 }
@@ -26,7 +26,7 @@ struct NewIssueScreen: View {
                             .tint(.primary)
                         }
                         ToolbarItem(placement: .confirmationAction) {
-                            Button("Create issue", systemImage: "arrow.up") {
+                            Button(SharedWords.shared.composeCreate, systemImage: "arrow.up") {
                                 model.on(event: NewIssueEventCreate.shared)
                             }
                             .disabled(!state.canCreate)
@@ -57,12 +57,12 @@ private struct Draft: View {
                 if let failure = state.failure {
                     Text(failure.words).font(.subheadline).foregroundStyle(Palette.danger)
                 }
-                TextField("Issue title", text: $title, axis: .vertical)
+                TextField(SharedWords.shared.pageTitle, text: $title, axis: .vertical)
                     .font(.title2.weight(.semibold))
                     .remeasuredWithTextSize()
                     .focused($typingTitle)
                     .typed($title, kept: state.title) { model.on(event: NewIssueEventTitleChanged(value: $0)) }
-                TextField("Description…", text: $description, selection: $chosen, axis: .vertical)
+                TextField(SharedWords.shared.composeDescription, text: $description, selection: $chosen, axis: .vertical)
                     .lineLimit(3...)
                     .remeasuredWithTextSize()
                     .typed($description, kept: state.description_) {
@@ -78,7 +78,7 @@ private struct Draft: View {
                     HStack {
                         SwiftUI.Label(file.name, systemImage: "paperclip").font(.subheadline).lineLimit(1)
                         Spacer()
-                        Button("Remove \(file.name)", systemImage: "xmark") {
+                        Button(SharedWords.shared.composeRemoveFile(name: file.name), systemImage: "xmark") {
                             model.on(event: NewIssueEventFileRemoved(id: file.id))
                         }
                         .labelStyle(.iconOnly)
@@ -86,11 +86,11 @@ private struct Draft: View {
                     }
                     .frame(minHeight: 36)
                 }
-                Button("Add sub-issue", systemImage: "plus") { model.on(event: NewIssueEventSubIssueAdded.shared) }
+                Button(SharedWords.shared.composeAddSubIssue, systemImage: "plus") { model.on(event: NewIssueEventSubIssueAdded.shared) }
                     .tint(.secondary)
                     .frame(minHeight: 36)
                 if state.written {
-                    Button("Discard draft", role: .destructive) {
+                    Button(SharedWords.shared.composeDiscardDraft, role: .destructive) {
                         model.on(event: NewIssueEventDiscard.shared)
                     }
                     .frame(minHeight: 36)
@@ -131,26 +131,26 @@ private struct Draft: View {
             let issue = state.issue
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    Chip(name: "Attach file", label: "Attach", quiet: true) {
+                    Chip(name: SharedWords.shared.pageAttach, label: SharedWords.shared.composeAttachShort, quiet: true) {
                         model.on(event: NewIssueEventAttaching(choosing: true))
                     } leading: {
                         mark("paperclip")
                     }
                     let status = directory.state(id: issue.stateId)
-                    Chip(name: "Status: \(status?.name ?? "")", label: status?.name ?? "Status", action: pick(.status)) {
+                    Chip(name: SharedWords.shared.pageField(property: SharedWords.shared.propertyStatus, value: status?.name ?? ""), label: status?.name ?? SharedWords.shared.propertyStatus, action: pick(.status)) {
                         StatusGlyph(kind: status?.kind ?? .backlog)
                     }
                     let unset = issue.priority == .none
                     Chip(
-                        name: "Priority: \(issue.priority.label())",
-                        label: unset ? "Priority" : issue.priority.name,
+                        name: SharedWords.shared.propertyPriorityIs(priority: issue.priority.label()),
+                        label: unset ? SharedWords.shared.propertyPriority : issue.priority.label(),
                         quiet: unset,
                         action: pick(.priority)
                     ) { PriorityGlyph(priority: issue.priority) }
                     let assignee = directory.person(id: issue.assigneeId)
                     Chip(
-                        name: "Assignee: \(assignee?.name ?? "none")",
-                        label: assignee?.name.split(separator: " ").first.map(String.init) ?? "Assignee",
+                        name: SharedWords.shared.pageField(property: SharedWords.shared.propertyAssignee, value: assignee?.name ?? SharedWords.shared.pageNone),
+                        label: assignee?.name.split(separator: " ").first.map(String.init) ?? SharedWords.shared.propertyAssignee,
                         quiet: assignee == nil,
                         action: pick(.assignee)
                     ) {
@@ -162,9 +162,12 @@ private struct Draft: View {
                     }
                     let labels = issue.labelIds.compactMap { directory.label(id: $0) }
                     Chip(
-                        name: "Labels: \(labels.isEmpty ? "none" : labels.map(\.name).joined(separator: ", "))",
-                        label: labels.isEmpty ? "Labels"
-                            : labels.count == 1 ? labels[0].name : "\(labels.count) labels",
+                        name: SharedWords.shared.pageField(
+                            property: SharedWords.shared.propertyLabels,
+                            value: labels.isEmpty ? SharedWords.shared.pageNone : labels.map(\.name).joined(separator: ", ")
+                        ),
+                        label: labels.isEmpty ? SharedWords.shared.propertyLabels
+                            : labels.count == 1 ? labels[0].name : SharedWords.shared.pageLabelCount(count: Int32(labels.count)),
                         quiet: labels.isEmpty,
                         action: pick(.labels)
                     ) {
@@ -176,8 +179,8 @@ private struct Draft: View {
                     }
                     let project = directory.project(id: issue.projectId)
                     Chip(
-                        name: "Project: \(project?.name ?? "none")",
-                        label: project?.name ?? "Project",
+                        name: SharedWords.shared.pageField(property: SharedWords.shared.propertyProject, value: project?.name ?? SharedWords.shared.pageNone),
+                        label: project?.name ?? SharedWords.shared.propertyProject,
                         quiet: project == nil,
                         action: pick(.project)
                     ) {
@@ -189,8 +192,8 @@ private struct Draft: View {
                     }
                     let due = issue.dueOn.map { Times.shared.day(day: $0.int64Value) }
                     Chip(
-                        name: "Due date: \(due ?? "none")",
-                        label: due ?? "Due date",
+                        name: SharedWords.shared.pageField(property: SharedWords.shared.propertyDue, value: due ?? SharedWords.shared.pageNone),
+                        label: due ?? SharedWords.shared.propertyDue,
                         quiet: due == nil,
                         action: pick(.due)
                     ) { mark("calendar") }
@@ -219,11 +222,11 @@ private struct SubIssueField: View {
 
     var body: some View {
         HStack {
-            TextField("Sub-issue title", text: $words)
+            TextField(SharedWords.shared.composeSubIssueTitle, text: $words)
                 .typed($words, kept: kept) {
                     model.on(event: NewIssueEventSubIssueChanged(index: Int32(index), title: $0))
                 }
-            Button("Remove sub-issue \(index + 1)", systemImage: "xmark") {
+            Button(SharedWords.shared.composeRemoveSubIssue(number: Int32(index + 1)), systemImage: "xmark") {
                 model.on(event: NewIssueEventSubIssueRemoved(index: Int32(index)))
             }
             .labelStyle(.iconOnly)

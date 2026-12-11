@@ -1,6 +1,7 @@
 package app.tavren.tracklet.feature.compose
 
 import app.tavren.tracklet.designsystem.TrackletTheme
+import app.tavren.tracklet.model.ATTACHMENT_REFUSED_KIND
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Issue
@@ -12,6 +13,7 @@ import app.tavren.tracklet.testing.LargeText
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
+import org.robolectric.RuntimeEnvironment
 
 class NewIssueScreenshotTest : ScreenshotSuite() {
     private val team =
@@ -51,6 +53,13 @@ class NewIssueScreenshotTest : ScreenshotSuite() {
         LargeText {
             TrackletTheme(dark = false) { NewIssueContent(written, {}, {}, underStatusBar = true) }
         }
+    }
+
+    // TRK-291: the sheet and a refusal as a French phone shows them.
+    @Test
+    fun french() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        capture("fr", written.copy(failure = Failure.Refused(ATTACHMENT_REFUSED_KIND)))
     }
 
     // TRK-257: the Drafts page of a wide window.

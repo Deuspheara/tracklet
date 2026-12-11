@@ -13,7 +13,7 @@ struct BrowseScreen: View {
 
     var body: some View {
         let model = owner.models.browse(section: section)
-        let name = section.name.capitalized
+        let name = section.title
         Observed(model.state) { state in
             List {
                 ForEach(state.groups, id: \.name) { group in
@@ -32,8 +32,8 @@ struct BrowseScreen: View {
             .canvasList()
             .overlay {
                 if state.groups.isEmpty {
-                    QuietScreen(title: emptyWords(state, name)) {
-                        if state.failure != nil { Button("Try again") { model.refresh() } }
+                    QuietScreen(title: emptyWords(state)) {
+                        if state.failure != nil { Button(SharedWords.shared.listRetry) { model.refresh() } }
                     }
                     .allowsHitTesting(state.failure != nil)
                 }
@@ -42,8 +42,8 @@ struct BrowseScreen: View {
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     if !wide { ComposeButton() }
-                    Menu("More options", systemImage: "ellipsis") {
-                        Button("Refresh", systemImage: "arrow.clockwise") { model.refresh() }
+                    Menu(SharedWords.shared.listMoreOptions, systemImage: "ellipsis") {
+                        Button(SharedWords.shared.listRefresh, systemImage: "arrow.clockwise") { model.refresh() }
                     }
                 }
             }
@@ -53,10 +53,10 @@ struct BrowseScreen: View {
         .askingAgain { model.shown() }
     }
 
-    private func emptyWords(_ state: BrowseState, _ name: String) -> String {
-        if state.loading { return "Loading…" }
+    private func emptyWords(_ state: BrowseState) -> String {
+        if state.loading { return SharedWords.shared.pageLoading }
         if let failure = state.failure { return failure.words }
-        return section == .favorites ? "Your favorites will appear here." : "No \(name.lowercased())"
+        return section == .favorites ? SharedWords.shared.browseFavoritesHere : section.emptyWords
     }
 
     private func line(_ row: BrowseRow) -> some View {

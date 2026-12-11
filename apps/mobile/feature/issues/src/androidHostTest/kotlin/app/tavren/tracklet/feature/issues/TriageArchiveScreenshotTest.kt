@@ -27,6 +27,7 @@ import app.tavren.tracklet.model.WaitingIssue
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
+import org.robolectric.RuntimeEnvironment
 
 /** TRK-257: the triage and archive pages, wide windows. */
 class TriageArchiveScreenshotTest : ScreenshotSuite() {
@@ -107,6 +108,27 @@ class TriageArchiveScreenshotTest : ScreenshotSuite() {
                 ArchiveActions(),
                 now = 100_000
             )
+        }
+    }
+
+    // TRK-291: both pages as a French phone shows them.
+    @Test
+    fun triageFrench() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        screenshot("triage-fr", height = 640) {
+            Window(Look.Material, false) {
+                TriageContent(TriageState(teams, "t1", queue, loading = false), TriageActions())
+            }
+        }
+    }
+
+    @Test
+    fun archiveFrench() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        screenshot("archive-fr", height = 640) {
+            Window(Look.Material, false) {
+                ArchiveContent(ArchiveState(teams, "t1", archive, loading = false), ArchiveActions(), now = 100_000)
+            }
         }
     }
 

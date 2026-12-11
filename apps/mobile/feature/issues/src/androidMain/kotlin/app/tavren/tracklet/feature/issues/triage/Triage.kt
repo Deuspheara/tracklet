@@ -34,8 +34,11 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.TriageVerdict
 import app.tavren.tracklet.model.WaitingIssue
+import app.tavren.tracklet.presentation.SharedWords
+import app.tavren.tracklet.presentation.label
 import app.tavren.tracklet.presentation.message
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -58,7 +61,7 @@ fun TriageScreen(model: TriageViewModel = koinViewModel()) {
 internal fun TriageContent(state: TriageState, actions: TriageActions) {
     Screen {
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader("Triage", TrackletIcons.Inbox) {
+            ScreenHeader(SharedWords.navTriage, TrackletIcons.Inbox) {
                 if (state.teams.size > 1) {
                     CapsuleChoice(state.teams.map { it.id to it.name }, state.team.orEmpty(), actions.choose)
                 }
@@ -67,15 +70,15 @@ internal fun TriageContent(state: TriageState, actions: TriageActions) {
             val failure = state.failure
             val queue = state.queue
             when {
-                state.loading -> Notice("Loading…", loading = true)
+                state.loading -> Notice(SharedWords.pageLoading, loading = true)
 
-                failure != null -> Notice(failure.message()) { WordButton("Try again", actions.refresh) }
+                failure != null -> Notice(failure.message()) { WordButton(SharedWords.listRetry, actions.refresh) }
 
-                state.team == null -> Notice("You are in no team")
+                state.team == null -> Notice(SharedWords.triageNoTeam)
 
                 queue == null || !queue.enabled -> Notice(
-                    "Triage is off for this team",
-                    "A team's admin can turn it on in its settings."
+                    SharedWords.triageOff,
+                    SharedWords.triageOffDetail
                 )
 
                 else -> Refreshable(state.loading, actions.refresh) {
@@ -89,8 +92,8 @@ internal fun TriageContent(state: TriageState, actions: TriageActions) {
 @Composable
 private fun Queue(state: TriageState, waiting: List<WaitingIssue>, snoozed: Int, actions: TriageActions) {
     if (waiting.isEmpty()) {
-        Notice("Nothing is waiting", if (snoozed > 0) "$snoozed put off" else null) {
-            if (snoozed > 0) WordButton("Show those put off", { actions.showSnoozed(true) })
+        Notice(SharedWords.triageEmpty, if (snoozed > 0) SharedWords.triageSnoozedCount(snoozed) else null) {
+            if (snoozed > 0) WordButton(SharedWords.triageShow, { actions.showSnoozed(true) })
         }
         return
     }
@@ -102,7 +105,7 @@ private fun Queue(state: TriageState, waiting: List<WaitingIssue>, snoozed: Int,
         if (snoozed > 0) {
             item {
                 WordButton(
-                    if (state.snoozedToo) "Hide those put off" else "Show $snoozed put off",
+                    if (state.snoozedToo) SharedWords.triageHide else SharedWords.triageShowCount(snoozed),
                     { actions.showSnoozed(!state.snoozedToo) }
                 )
             }
@@ -110,10 +113,16 @@ private fun Queue(state: TriageState, waiting: List<WaitingIssue>, snoozed: Int,
     }
 }
 
-private val PRIORITIES = listOf("No priority", "Urgent", "High", "Medium", "Low")
-
 /** The days a snooze may last, with the words for them. */
-private val SNOOZES = listOf(1L to "Tomorrow", 3L to "3 days", 7L to "A week", 30L to "A month")
+private val snoozes: List<Pair<Long, String>>
+    get() = listOf(
+        1L to SharedWords.triageTomorrow,
+        3L to SharedWords.triageThreeDays,
+        7L to SharedWords.triageWeek,
+        30L to SharedWords.triageMonth
+    )
+
+private fun priorityWords(level: Int) = Priority.entries.getOrElse(level) { Priority.None }.label()
 
 @Composable
 private fun Waiting(issue: WaitingIssue, busy: Boolean, decide: (TriageVerdict) -> Unit) {
@@ -121,16 +130,16 @@ private fun Waiting(issue: WaitingIssue, busy: Boolean, decide: (TriageVerdict) 
     if (LocalLook.current == Look.Desktop) {
         HoverRow(actions = {
             if (snoozing) {
-                SNOOZES.forEach { (days, label) ->
+                snoozes.forEach { (days, label) ->
                     DesktopButton({
                         snoozing = false
                         decide(TriageVerdict.Snooze(days))
                     }, label = label)
                 }
             } else {
-                DesktopButton({ if (!busy) decide(TriageVerdict.Accept) }, label = "Accept")
-                DesktopButton({ if (!busy) decide(TriageVerdict.Decline) }, label = "Decline")
-                DesktopButton({ if (!busy) snoozing = true }, label = "Snooze")
+                DesktopButton({ if (!busy) decide(TriageVerdict.Accept) }, label = SharedWords.triageAccept)
+                DesktopButton({ if (!busy) decide(TriageVerdict.Decline) }, label = SharedWords.triageDecline)
+                DesktopButton({ if (!busy) snoozing = true }, label = SharedWords.triageSnooze)
             }
         }) {
             Text(issue.identifier, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
@@ -141,9 +150,9 @@ private fun Waiting(issue: WaitingIssue, busy: Boolean, decide: (TriageVerdict) 
                 color = Tracklet.colors.text,
                 maxLines = 1
             )
-            val priority = PRIORITIES.getOrElse(issue.priority) { PRIORITIES[0] }
+            val priority = priorityWords(issue.priority)
             Text(
-                if (issue.snoozedUntil != null) "Put off · $priority" else priority,
+                if (issue.snoozedUntil != null) SharedWords.triagePutOffWith(priority) else priority,
                 style = Tracklet.type.caption,
                 color = Tracklet.colors.textSecondary
             )
@@ -167,22 +176,22 @@ private fun Waiting(issue: WaitingIssue, busy: Boolean, decide: (TriageVerdict) 
                 maxLines = 2
             )
             Text(
-                PRIORITIES.getOrElse(issue.priority) { PRIORITIES[0] },
+                priorityWords(issue.priority),
                 style = Tracklet.type.caption,
                 color = Tracklet.colors.textSecondary
             )
         }
         if (issue.snoozedUntil != null) {
-            Text("Put off", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+            Text(SharedWords.triagePutOff, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            WordButton("Accept", { decide(TriageVerdict.Accept) }, enabled = !busy)
-            WordButton("Decline", { decide(TriageVerdict.Decline) }, enabled = !busy)
-            WordButton("Snooze", { snoozing = !snoozing }, enabled = !busy, quiet = true)
+            WordButton(SharedWords.triageAccept, { decide(TriageVerdict.Accept) }, enabled = !busy)
+            WordButton(SharedWords.triageDecline, { decide(TriageVerdict.Decline) }, enabled = !busy)
+            WordButton(SharedWords.triageSnooze, { snoozing = !snoozing }, enabled = !busy, quiet = true)
         }
         if (snoozing) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                SNOOZES.forEach { (days, label) ->
+                snoozes.forEach { (days, label) ->
                     WordButton(label, {
                         snoozing = false
                         decide(TriageVerdict.Snooze(days))

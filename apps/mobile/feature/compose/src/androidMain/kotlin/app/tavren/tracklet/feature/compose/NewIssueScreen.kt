@@ -63,6 +63,7 @@ import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.presentation.IssueProperty
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.formatDay
 import app.tavren.tracklet.presentation.label
 import app.tavren.tracklet.presentation.message
@@ -126,11 +127,11 @@ private fun Sheet(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            CircleButton(TrackletIcons.Close, "Cancel", onClose)
+            CircleButton(TrackletIcons.Close, SharedWords.viewCancel, onClose)
             TeamChoice(state, on)
             CircleButton(
                 TrackletIcons.Send,
-                "Create issue",
+                SharedWords.composeCreate,
                 { on(NewIssueEvent.Create) },
                 enabled = state.canCreate
             )
@@ -155,7 +156,7 @@ private fun Sheet(
                 PlainField(
                     state.title,
                     { on(NewIssueEvent.TitleChanged(it)) },
-                    "Issue title",
+                    SharedWords.pageTitle,
                     style = Tracklet.type.title,
                     keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth().focusRequester(title)
@@ -163,13 +164,13 @@ private fun Sheet(
                 MarkupEditor(
                     state.description,
                     { on(NewIssueEvent.DescriptionChanged(it)) },
-                    "Description…",
+                    SharedWords.composeDescription,
                     state.directory?.people.orEmpty(),
                     { on(NewIssueEvent.Mentioned(it)) }
                 )
                 SubIssueFields(state.subIssues, on)
                 state.files.forEach { file ->
-                    Removable("Remove ${file.name}", { on(NewIssueEvent.FileRemoved(file.id)) }) {
+                    Removable(SharedWords.composeRemoveFile(file.name), { on(NewIssueEvent.FileRemoved(file.id)) }) {
                         Text(
                             file.name,
                             style = Tracklet.type.secondary,
@@ -180,7 +181,7 @@ private fun Sheet(
                     }
                 }
                 if (state.written) {
-                    WordButton("Discard draft", { on(NewIssueEvent.Discard) }, quiet = true)
+                    WordButton(SharedWords.composeDiscardDraft, { on(NewIssueEvent.Discard) }, quiet = true)
                 }
             }
             PropertyRow(state, on)
@@ -201,51 +202,63 @@ private fun PropertyRow(state: NewIssueState, on: (NewIssueEvent) -> Unit) {
             .padding(horizontal = Space.lg, vertical = Space.sm),
         horizontalArrangement = Arrangement.spacedBy(Space.sm)
     ) {
-        Chip("Attach file", { on(NewIssueEvent.Attaching(true)) }, "Attach", quiet = true) {
+        Chip(SharedWords.pageAttach, {
+            on(NewIssueEvent.Attaching(true))
+        }, SharedWords.composeAttachShort, quiet = true) {
             Mark(TrackletIcons.Paperclip)
         }
         val status = directory.state(issue.stateId)
-        Chip("Status: ${status?.name.orEmpty()}", pick(IssueProperty.Status), status?.name ?: "Status") {
+        Chip(
+            SharedWords.pageField(SharedWords.propertyStatus, status?.name.orEmpty()),
+            pick(IssueProperty.Status),
+            status?.name ?: SharedWords.propertyStatus
+        ) {
             StatusGlyph(status?.kind ?: StateKind.Backlog, "")
         }
         val unset = issue.priority == Priority.None
         Chip(
-            "Priority: ${issue.priority.label()}",
+            SharedWords.propertyPriorityIs(issue.priority.label()),
             pick(IssueProperty.Priority),
-            if (unset) "Priority" else issue.priority.name,
+            if (unset) SharedWords.propertyPriority else issue.priority.label(),
             quiet = unset
         ) { PriorityGlyph(issue.priority) }
         val assignee = directory.person(issue.assigneeId)
         Chip(
-            "Assignee: ${assignee?.name ?: "none"}",
+            SharedWords.pageField(SharedWords.propertyAssignee, assignee?.name ?: SharedWords.pageNone),
             pick(IssueProperty.Assignee),
-            assignee?.name?.substringBefore(' ') ?: "Assignee",
+            assignee?.name?.substringBefore(' ') ?: SharedWords.propertyAssignee,
             quiet = assignee == null
         ) {
             if (assignee != null) Avatar(assignee, size = 20.dp) else Mark(TrackletIcons.Person)
         }
         val labels = issue.labelIds.mapNotNull(directory::label)
         Chip(
-            "Labels: ${labels.joinToString { it.name }.ifEmpty { "none" }}",
+            SharedWords.pageField(
+                SharedWords.propertyLabels,
+                labels.joinToString {
+                    it.name
+                }.ifEmpty { SharedWords.pageNone }
+            ),
             pick(IssueProperty.Labels),
-            labels.singleOrNull()?.name ?: if (labels.isEmpty()) "Labels" else "${labels.size} labels",
+            labels.singleOrNull()?.name
+                ?: if (labels.isEmpty()) SharedWords.propertyLabels else SharedWords.pageLabelCount(labels.size),
             quiet = labels.isEmpty()
         ) {
             labels.firstOrNull()?.let { Dot(it.color) } ?: Mark(TrackletIcons.Label)
         }
         val project = directory.project(issue.projectId)
         Chip(
-            "Project: ${project?.name ?: "none"}",
+            SharedWords.pageField(SharedWords.propertyProject, project?.name ?: SharedWords.pageNone),
             pick(IssueProperty.Project),
-            project?.name ?: "Project",
+            project?.name ?: SharedWords.propertyProject,
             quiet = project == null
         ) { Mark(TrackletIcons.Projects) }
         val due = issue.dueOn
         val today = LocalWallClock.current.today()
         Chip(
-            "Due date: ${due?.let { formatDay(it, today) } ?: "none"}",
+            SharedWords.pageField(SharedWords.propertyDue, due?.let { formatDay(it, today) } ?: SharedWords.pageNone),
             pick(IssueProperty.Due),
-            due?.let { formatDay(it, today) } ?: "Due date",
+            due?.let { formatDay(it, today) } ?: SharedWords.propertyDue,
             quiet = due == null
         ) { Mark(TrackletIcons.Calendar) }
     }
@@ -254,18 +267,18 @@ private fun PropertyRow(state: NewIssueState, on: (NewIssueEvent) -> Unit) {
 @Composable
 private fun SubIssueFields(titles: List<String>, on: (NewIssueEvent) -> Unit) {
     titles.forEachIndexed { index, title ->
-        Removable("Remove sub-issue ${index + 1}", { on(NewIssueEvent.SubIssueRemoved(index)) }) {
+        Removable(SharedWords.composeRemoveSubIssue(index + 1), { on(NewIssueEvent.SubIssueRemoved(index)) }) {
             PlainField(
                 title,
                 { on(NewIssueEvent.SubIssueChanged(index, it)) },
-                "Sub-issue title",
+                SharedWords.composeSubIssueTitle,
                 style = Tracklet.type.body,
                 keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth()
             )
         }
     }
-    WordButton("Add sub-issue", { on(NewIssueEvent.SubIssueAdded) }, quiet = true)
+    WordButton(SharedWords.composeAddSubIssue, { on(NewIssueEvent.SubIssueAdded) }, quiet = true)
 }
 
 /** A part of the draft with the button that takes it out. */
@@ -293,7 +306,11 @@ private fun TeamChoice(state: NewIssueState, on: (NewIssueEvent) -> Unit) {
             modifier = Modifier.heightIn(min = Space.touch),
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = Tracklet.colors.controlActive)
         ) {
-            Text(state.team?.name ?: "No team", style = Tracklet.type.secondary, color = Tracklet.colors.text)
+            Text(
+                state.team?.name ?: SharedWords.composeNoTeam,
+                style = Tracklet.type.secondary,
+                color = Tracklet.colors.text
+            )
         }
         val teams = state.teams.map { team ->
             ScreenAction(team.name, { on(NewIssueEvent.TeamChosen(team)) }, checked = team.id == state.team?.id)

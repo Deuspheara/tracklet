@@ -20,6 +20,7 @@ import app.tavren.tracklet.testing.LargeText
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
+import org.robolectric.RuntimeEnvironment
 
 class BrowseScreenshotTest : ScreenshotSuite() {
     private fun row(kind: FavoriteKind, name: String, detail: String = "", color: String = "") =
@@ -123,6 +124,19 @@ class BrowseScreenshotTest : ScreenshotSuite() {
         "unreachable",
         BrowseState(BrowseSection.Teams, loading = false, failure = Failure.Unreachable)
     )
+
+    // TRK-291: a laptop's table of projects in French.
+    @Test
+    fun french() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        screenshot("browse-projects-fr", width = 1000, height = 420) {
+            TrackletTheme(dark = false) {
+                CompositionLocalProvider(LocalLook provides Look.Desktop) {
+                    BrowseContent(listed.copy(arranged = listed.groups), {}, {}, {}, onNew = {})
+                }
+            }
+        }
+    }
 
     /** Text twice as large: nothing may be lost or pushed out of reach. */
     @Test

@@ -14,26 +14,26 @@ struct ArchiveScreen: View {
         Observed(model.state) { state in
             List {
                 if let archive = state.archive {
-                    issues("Archived issues", archive.issues) { model.unarchive(issueId: $0) }
-                    issues("Deleted issues", archive.deleted, note: "Kept \(archive.keptDays) days") {
+                    issues(SharedWords.shared.archiveIssues, archive.issues) { model.unarchive(issueId: $0) }
+                    issues(SharedWords.shared.archiveDeleted, archive.deleted, note: SharedWords.shared.archiveKept(count: archive.keptDays)) {
                         model.restore(issueId: $0)
                     }
-                    away("Archived projects", archive.projects)
-                    away("Archived cycles", archive.cycles)
+                    away(SharedWords.shared.archiveProjects, archive.projects)
+                    away(SharedWords.shared.archiveCycles, archive.cycles)
                 }
             }
             .canvasList()
             .overlay {
                 if state.loading {
-                    QuietScreen(title: "Loading…")
+                    QuietScreen(title: SharedWords.shared.pageLoading)
                 } else if let failure = state.failure {
                     QuietScreen(title: failure.words) {
-                        Button("Try again") { model.refresh() }
+                        Button(SharedWords.shared.listRetry) { model.refresh() }
                     }
                 } else if state.team == nil {
-                    QuietScreen(title: "You are in no team")
+                    QuietScreen(title: SharedWords.shared.triageNoTeam)
                 } else if state.archive?.isEmpty ?? true {
-                    QuietScreen(title: "Nothing was put away")
+                    QuietScreen(title: SharedWords.shared.archiveEmpty)
                 }
             }
             .refreshable { model.refresh() }
@@ -41,14 +41,14 @@ struct ArchiveScreen: View {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     if !wide { ComposeButton() }
                     TeamMenu(teams: state.teams, chosen: state.team) { model.choose(team: $0) }
-                    Menu("More options", systemImage: "ellipsis") {
-                        Button("Refresh", systemImage: "arrow.clockwise") { model.refresh() }
+                    Menu(SharedWords.shared.listMoreOptions, systemImage: "ellipsis") {
+                        Button(SharedWords.shared.listRefresh, systemImage: "arrow.clockwise") { model.refresh() }
                     }
                 }
             }
-            .wideTitle("Archive", symbol: "archivebox", wide: wide)
+            .wideTitle(SharedWords.shared.navArchive, symbol: "archivebox", wide: wide)
         }
-        .navigationTitle("Archive")
+        .navigationTitle(SharedWords.shared.navArchive)
         .askingAgain { model.refresh() }
     }
 
@@ -64,10 +64,10 @@ struct ArchiveScreen: View {
                 ForEach(rows) { issue in
                     HStack(spacing: 12) {
                         words(issue.title, "\(issue.identifier) · \(Times.shared.ago(at: issue.at))")
-                        Button("Restore") { restore(issue.id) }
+                        Button(SharedWords.shared.pageRestore) { restore(issue.id) }
                             .buttonStyle(.borderless)
                             .frame(minHeight: 44)
-                            .accessibilityLabel("Restore \(issue.identifier)")
+                            .accessibilityLabel(SharedWords.shared.archiveRestoreOne(id: issue.identifier))
                     }
                     .listRowBackground(Color.clear)
                 }

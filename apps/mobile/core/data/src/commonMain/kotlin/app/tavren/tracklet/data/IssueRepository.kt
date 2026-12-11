@@ -2,6 +2,9 @@ package app.tavren.tracklet.data
 
 import app.tavren.tracklet.database.Kept
 import app.tavren.tracklet.model.ATTACHMENT_BYTES_MAX
+import app.tavren.tracklet.model.ATTACHMENT_REFUSED_EMPTY
+import app.tavren.tracklet.model.ATTACHMENT_REFUSED_KIND
+import app.tavren.tracklet.model.ATTACHMENT_REFUSED_SIZE
 import app.tavren.tracklet.model.Change
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Issue
@@ -193,9 +196,9 @@ class DefaultIssueRepository(
 
     @OptIn(ExperimentalUuidApi::class)
     override suspend fun attach(issueId: String, filename: String, bytes: ByteArray) {
-        val type = contentTypeFor(filename) ?: refuse("This kind of file cannot be attached.")
-        if (bytes.isEmpty()) refuse("Empty files cannot be attached.")
-        if (bytes.size > ATTACHMENT_BYTES_MAX) refuse("Attachments are limited to 25 MB.")
+        val type = contentTypeFor(filename) ?: refuse(ATTACHMENT_REFUSED_KIND)
+        if (bytes.isEmpty()) refuse(ATTACHMENT_REFUSED_EMPTY)
+        if (bytes.size > ATTACHMENT_BYTES_MAX) refuse(ATTACHMENT_REFUSED_SIZE)
         val id = Uuid.random().toString()
         // Kept before the change that sends it, so that the change always finds it.
         places.require().store.keepFile(id, bytes)

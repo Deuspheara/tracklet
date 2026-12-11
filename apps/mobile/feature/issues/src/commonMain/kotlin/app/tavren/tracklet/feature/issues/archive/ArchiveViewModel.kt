@@ -10,6 +10,7 @@ import app.tavren.tracklet.feature.issues.triage.TeamChoice
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.TeamArchive
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.presentation.SharedWords
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -65,10 +66,10 @@ class ArchiveViewModel(
     }
 
     /** Bring an archived issue back. */
-    fun unarchive(issueId: String) = bringBack("Issue restored") { archive.unarchive(issueId) }
+    fun unarchive(issueId: String) = bringBack(SharedWords.archiveRestored) { archive.unarchive(issueId) }
 
     /** Bring a deleted issue back. */
-    fun restore(issueId: String) = bringBack("Issue restored") { archive.restore(issueId) }
+    fun restore(issueId: String) = bringBack(SharedWords.archiveRestored) { archive.restore(issueId) }
 
     private fun bringBack(said: String, change: suspend () -> Unit) {
         viewModelScope.launch {
@@ -76,7 +77,7 @@ class ArchiveViewModel(
                 change()
                 announcements.say(Announcement(said))
             } catch (failed: TrackletException) {
-                val why = (failed.failure as? Failure.Refused)?.reason ?: "It was not restored"
+                val why = (failed.failure as? Failure.Refused)?.reason ?: SharedWords.archiveNotRestored
                 announcements.say(Announcement(why))
             }
             load()
