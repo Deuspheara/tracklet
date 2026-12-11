@@ -36,7 +36,7 @@ struct Chip<Leading: View>: View {
         .padding(.horizontal, 12)
         .frame(minHeight: 36)
         .background(Palette.controlActive, in: Capsule())
-        .contentShape(Capsule())
+        .widerTouch(4)
     }
 }
 

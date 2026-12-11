@@ -93,7 +93,8 @@ private struct Thread: View {
                 Button(SharedWords.shared.pageReply) { model.reply(to: thread.comment) }
                     .font(.subheadline)
                     .tint(.secondary)
-                    .frame(minHeight: 32)
+                    .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
             }
         }
         .padding(14)
@@ -124,7 +125,7 @@ private struct Said: View {
                     } label: {
                         Image(systemName: "ellipsis")
                             .foregroundStyle(.secondary)
-                            .frame(width: 36, height: 28)
+                            .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
                     .accessibilityLabel(SharedWords.shared.pageCommentActions)
@@ -185,6 +186,8 @@ struct Reactions: View {
                         in: Capsule()
                     )
                     .overlay(Capsule().stroke(reaction.mine ? Palette.accent : Palette.borderSubtle))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(reaction.emoji) \(reaction.count)")
@@ -195,7 +198,8 @@ struct Reactions: View {
                     .foregroundStyle(.secondary)
                     .frame(width: 32, height: 32)
                     .overlay(Circle().stroke(Palette.borderSubtle))
-                    .contentShape(Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(SharedWords.shared.pageAddReaction)
@@ -267,10 +271,14 @@ struct CommentBar: View {
         HStack {
             Text(words).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
             Spacer()
-            Button(stop, systemImage: "xmark", action: action).labelStyle(.iconOnly).tint(.secondary)
+            Button(action: action) {
+                Image(systemName: "xmark").frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .tint(.secondary)
+            .accessibilityLabel(stop)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(.leading, 14)
+        .padding(.trailing, 2)
         .glassPanel(cornerRadius: 18)
     }
 }

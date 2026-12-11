@@ -88,6 +88,8 @@ fun ScreenHeader(title: String, glyph: ImageVector? = null, actions: @Composable
             title,
             style = Tracklet.type.title,
             color = Tracklet.colors.text,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).semantics { heading() }
         )
         actions()
