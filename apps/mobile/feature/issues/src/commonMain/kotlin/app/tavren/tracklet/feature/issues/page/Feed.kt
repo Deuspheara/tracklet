@@ -4,6 +4,7 @@ import app.tavren.tracklet.model.Activity
 import app.tavren.tracklet.model.Comment
 import app.tavren.tracklet.model.DescriptionVersion
 import app.tavren.tracklet.model.IssueDetail
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.formatDay
 import app.tavren.tracklet.presentation.today
 
@@ -45,18 +46,21 @@ fun feedOf(page: IssueDetail): List<FeedItem> {
 }
 
 /** What a version of the description did, to be read after the name of who wrote it. */
-fun edited(version: DescriptionVersion): String = "edited the description · +${version.added} −${version.removed}"
+fun edited(version: DescriptionVersion): String = SharedWords.feedEdited(version.added, version.removed)
 
 /** What a recorded change did, to be read after the name of who did it. */
 fun describe(change: Activity, today: Long = today()): String {
     val (field, from, to) = Triple(change.field, change.from, change.to)
     val what = when (field) {
-        "state_id" -> "status"
-        "project_id" -> "project"
-        "cycle_id" -> "cycle"
-        "parent_id" -> "parent"
-        "due_date" -> "due date"
-        "delegate_agent_id" -> "delegate"
+        "state_id" -> SharedWords.whatStatus
+        "project_id" -> SharedWords.whatProject
+        "cycle_id" -> SharedWords.whatCycle
+        "parent_id" -> SharedWords.whatParent
+        "due_date" -> SharedWords.whatDueDate
+        "delegate_agent_id" -> SharedWords.whatDelegate
+        "priority" -> SharedWords.whatPriority
+        "estimate" -> SharedWords.whatEstimate
+        "milestone_id" -> SharedWords.whatMilestone
         else -> field.replace('_', ' ')
     }
     fun said(value: String) = if (field ==
@@ -67,22 +71,22 @@ fun describe(change: Activity, today: Long = today()): String {
         value
     }
     return when {
-        field == "state_id" -> "moved from ${from ?: "none"} to ${to ?: "none"}"
+        field == "state_id" -> SharedWords.feedMoved(from ?: SharedWords.pageNone, to ?: SharedWords.pageNone)
 
         field == "assignee_id" -> when (to) {
-            null -> "removed the assignee"
-            change.actorName -> "self-assigned the issue"
-            else -> "assigned the issue to $to"
+            null -> SharedWords.feedRemovedAssignee
+            change.actorName -> SharedWords.feedSelfAssigned
+            else -> SharedWords.feedAssigned(to)
         }
 
-        field == "title" -> "renamed the issue to “$to”"
+        field == "title" -> SharedWords.feedRenamed(to.orEmpty())
 
-        field == "label_ids" -> if (to.isNullOrEmpty()) "removed the labels" else "set the labels to $to"
+        field == "label_ids" -> if (to.isNullOrEmpty()) SharedWords.feedRemovedLabels else SharedWords.feedLabels(to)
 
-        to == null -> "removed the $what"
+        to == null -> SharedWords.feedRemoved(what)
 
-        from != null -> "changed $what from ${said(from)} to ${said(to)}"
+        from != null -> SharedWords.feedChanged(what, said(from), said(to))
 
-        else -> "set $what to ${said(to)}"
+        else -> SharedWords.feedSet(what, said(to))
     }
 }

@@ -8,17 +8,17 @@ struct VersionSheet: View {
     let onClose: () -> Void
 
     var body: some View {
-        SheetFrame(title: look?.detail.map { "Version \($0.version.number)" } ?? "Description", onClose: onClose) {
+        SheetFrame(title: look?.detail.map { SharedWords.shared.versionNumber(number: $0.version.number) } ?? SharedWords.shared.versionTitle, onClose: onClose) {
             List {
                 if let detail = look?.detail {
                     Section {
                         ForEach(Array(detail.hunks.enumerated()), id: \.offset) { _, hunk in
-                            Text("Line \(hunk.newStart)").font(.caption).foregroundStyle(.secondary)
+                            Text(SharedWords.shared.versionLine(number: hunk.newStart)).font(.caption).foregroundStyle(.secondary)
                             ForEach(Array(hunk.lines.enumerated()), id: \.offset) { _, line in
                                 Changed(line: line)
                             }
                         }
-                        if detail.hunks.isEmpty { Text("Nothing changed.").foregroundStyle(.secondary) }
+                        if detail.hunks.isEmpty { Text(SharedWords.shared.versionNothing).foregroundStyle(.secondary) }
                     } header: {
                         Text(
                             "\(detail.version.authorName), \(Times.shared.ago(at: detail.version.updatedAt)) · "
@@ -26,7 +26,7 @@ struct VersionSheet: View {
                         )
                     }
                 } else if look?.failed == true {
-                    Text("This version could not be loaded. Try again later.").foregroundStyle(.secondary)
+                    Text(SharedWords.shared.versionFailed).foregroundStyle(.secondary)
                 } else {
                     ProgressView()
                 }
@@ -41,9 +41,9 @@ private struct Changed: View {
 
     var body: some View {
         let (sign, tone, said): (String, Color, String) = switch line.change {
-        case .added: ("+", Palette.ok, "Added")
-        case .removed: ("−", Palette.danger, "Removed")
-        default: (" ", .clear, "Unchanged")
+        case .added: ("+", Palette.ok, SharedWords.shared.versionAdded)
+        case .removed: ("−", Palette.danger, SharedWords.shared.versionRemoved)
+        default: (" ", .clear, SharedWords.shared.versionUnchanged)
         }
         Text("\(sign) \(line.text)")
             .font(.footnote.monospaced())

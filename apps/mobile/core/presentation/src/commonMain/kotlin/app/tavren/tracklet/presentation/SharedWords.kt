@@ -2362,4 +2362,651 @@ object SharedWords {
         "Back to the board",
         "Revenir au tableau"
     )
+
+    val pageLoading: String get() = spoken(
+        "Loading…",
+        "Chargement…"
+    )
+
+    val pageUnavailable: String get() = spoken(
+        "This issue is not available",
+        "Ce ticket n’est pas disponible"
+    )
+
+    val pageLinkCopied: String get() = spoken(
+        "Link copied",
+        "Lien copié"
+    )
+
+    val pageCopyLink: String get() = spoken(
+        "Copy link",
+        "Copier le lien"
+    )
+
+    val pageFavorite: String get() = spoken(
+        "Favorite",
+        "Ajouter aux favoris"
+    )
+
+    val pageMoreOptions: String get() = spoken(
+        "More options",
+        "Plus d’options"
+    )
+
+    val pageEditDescription: String get() = spoken(
+        "Edit description",
+        "Modifier la description"
+    )
+
+    val pageAttach: String get() = spoken(
+        "Attach file",
+        "Joindre un fichier"
+    )
+
+    val pageAddRelation: String get() = spoken(
+        "Add relation",
+        "Ajouter une relation"
+    )
+
+    val pageRefresh: String get() = spoken(
+        "Refresh",
+        "Actualiser"
+    )
+
+    val pageDelete: String get() = spoken(
+        "Delete",
+        "Supprimer"
+    )
+
+    val pageProperties: String get() = spoken(
+        "Properties",
+        "Propriétés"
+    )
+
+    val pageActivity: String get() = spoken(
+        "Activity",
+        "Activité"
+    )
+
+    val pageDeleted: String get() = spoken(
+        "This issue was deleted",
+        "Ce ticket a été supprimé"
+    )
+
+    val pageRestore: String get() = spoken(
+        "Restore",
+        "Restaurer"
+    )
+
+    val pageAddDescription: String get() = spoken(
+        "Add description…",
+        "Ajouter une description…"
+    )
+
+    val pageNewNotSent: String get() = spoken(
+        "New issue · not sent",
+        "Nouveau ticket · non envoyé"
+    )
+
+    val pageSubIssueOf: String get() = spoken(
+        "Sub-issue of",
+        "Sous-ticket de"
+    )
+
+    val pageEditTitle: String get() = spoken(
+        "Edit title",
+        "Modifier le titre"
+    )
+
+    val pageTitle: String get() = spoken(
+        "Issue title",
+        "Titre du ticket"
+    )
+
+    val pageAssign: String get() = spoken(
+        "Assign",
+        "Assigner"
+    )
+
+    val pageNone: String get() = spoken(
+        "none",
+        "aucun"
+    )
+
+    val pageAddProperty: String get() = spoken(
+        "Add property",
+        "Ajouter une propriété"
+    )
+
+    val pageReaction: String get() = spoken(
+        "Reaction",
+        "Réaction"
+    )
+
+    val pageNewSubIssue: String get() = spoken(
+        "New sub-issue",
+        "Nouveau sous-ticket"
+    )
+
+    val pageTitleField: String get() = spoken(
+        "Title",
+        "Titre"
+    )
+
+    val pageCreateSubIssue: String get() = spoken(
+        "Create sub-issue",
+        "Créer le sous-ticket"
+    )
+
+    val pageSearchIssues: String get() = spoken(
+        "Search issues…",
+        "Rechercher des tickets…"
+    )
+
+    val pageRemoveRelation: String get() = spoken(
+        "Remove relation",
+        "Retirer la relation"
+    )
+
+    val pageYourComment: String get() = spoken(
+        "Your comment",
+        "Votre commentaire"
+    )
+
+    val pageEditComment: String get() = spoken(
+        "Edit comment",
+        "Modifier le commentaire"
+    )
+
+    val pageDeleteComment: String get() = spoken(
+        "Delete comment",
+        "Supprimer le commentaire"
+    )
+
+    val pageDeleteCommentAsk: String get() = spoken(
+        "Delete this comment?",
+        "Supprimer ce commentaire ?"
+    )
+
+    val pageCannotUndo: String get() = spoken(
+        "This cannot be undone.",
+        "Cette action est irréversible."
+    )
+
+    val pageDeleteForGood: String get() = spoken(
+        "Delete for good",
+        "Supprimer définitivement"
+    )
+
+    val pageKeepIt: String get() = spoken(
+        "Keep it",
+        "Le garder"
+    )
+
+    val pageRemoveReminder: String get() = spoken(
+        "Remove reminder",
+        "Supprimer le rappel"
+    )
+
+    val pageActions: String get() = spoken(
+        "Actions",
+        "Actions"
+    )
+
+    val pageSubIssues: String get() = spoken(
+        "Sub-issues",
+        "Sous-tickets"
+    )
+
+    val pageRelations: String get() = spoken(
+        "Relations",
+        "Relations"
+    )
+
+    val pageFiles: String get() = spoken(
+        "Files and links",
+        "Fichiers et liens"
+    )
+
+    val pageBranches: String get() = spoken(
+        "Branches",
+        "Branches"
+    )
+
+    val pageShowChange: String get() = spoken(
+        "Show the change",
+        "Voir la modification"
+    )
+
+    val pageShowsChange: String get() = spoken(
+        "Shows the change",
+        "Affiche la modification"
+    )
+
+    val pageReply: String get() = spoken(
+        "Reply",
+        "Répondre"
+    )
+
+    val pageComment: String get() = spoken(
+        "Comment",
+        "Commenter"
+    )
+
+    val pageAddReaction: String get() = spoken(
+        "Add reaction",
+        "Ajouter une réaction"
+    )
+
+    val pageCommentActions: String get() = spoken(
+        "Comment actions",
+        "Actions sur le commentaire"
+    )
+
+    val pageEditingComment: String get() = spoken(
+        "Editing your comment",
+        "Modification de votre commentaire"
+    )
+
+    val pageStopEditing: String get() = spoken(
+        "Stop editing",
+        "Arrêter la modification"
+    )
+
+    val pageStopReplying: String get() = spoken(
+        "Stop replying",
+        "Annuler la réponse"
+    )
+
+    val pageLeaveComment: String get() = spoken(
+        "Leave a comment…",
+        "Écrire un commentaire…"
+    )
+
+    val pageSendComment: String get() = spoken(
+        "Send comment",
+        "Envoyer le commentaire"
+    )
+
+    val pageAComment: String get() = spoken(
+        "a comment",
+        "un commentaire"
+    )
+
+    val pageReminderRemoved: String get() = spoken(
+        "Reminder removed",
+        "Rappel supprimé"
+    )
+
+    val pageNoFileOffline: String get() = spoken(
+        "The file cannot be had without a connection",
+        "Le fichier n’est pas disponible hors connexion"
+    )
+
+    val versionTitle: String get() = spoken(
+        "Description",
+        "Description"
+    )
+
+    val versionNothing: String get() = spoken(
+        "Nothing changed.",
+        "Aucun changement."
+    )
+
+    val versionFailed: String get() = spoken(
+        "This version could not be loaded. Try again later.",
+        "Impossible de charger cette version. Réessayez plus tard."
+    )
+
+    val versionLoading: String get() = spoken(
+        "Loading…",
+        "Chargement…"
+    )
+
+    val versionAdded: String get() = spoken(
+        "Added",
+        "Ajouté"
+    )
+
+    val versionRemoved: String get() = spoken(
+        "Removed",
+        "Supprimé"
+    )
+
+    val versionUnchanged: String get() = spoken(
+        "Unchanged",
+        "Inchangé"
+    )
+
+    val describeClose: String get() = spoken(
+        "Close",
+        "Fermer"
+    )
+
+    val describeSaving: String get() = spoken(
+        "Saving…",
+        "Enregistrement…"
+    )
+
+    val describeSave: String get() = spoken(
+        "Save",
+        "Enregistrer"
+    )
+
+    val describeKept: String get() = spoken(
+        "What you had written is still here.",
+        "Votre texte est toujours là."
+    )
+
+    val describeDiscard: String get() = spoken(
+        "Discard",
+        "Abandonner"
+    )
+
+    val describeOpening: String get() = spoken(
+        "Opening",
+        "Ouverture"
+    )
+
+    val describeConflict: String get() = spoken(
+        "Someone else changed this description while you were writing.",
+        "Quelqu’un d’autre a modifié cette description pendant que vous écriviez."
+    )
+
+    val describeKeepMine: String get() = spoken(
+        "Keep mine",
+        "Garder la mienne"
+    )
+
+    val describeTakeTheirs: String get() = spoken(
+        "Take theirs",
+        "Prendre l’autre version"
+    )
+
+    val describeHideTheirs: String get() = spoken(
+        "Hide theirs",
+        "Masquer l’autre version"
+    )
+
+    val describeSeeTheirs: String get() = spoken(
+        "See theirs",
+        "Voir l’autre version"
+    )
+
+    val relationBlocks: String get() = spoken(
+        "Blocks",
+        "Bloque"
+    )
+
+    val relationBlockedBy: String get() = spoken(
+        "Blocked by",
+        "Bloqué par"
+    )
+
+    val relationRelated: String get() = spoken(
+        "Related",
+        "Lié"
+    )
+
+    val relationDuplicateOf: String get() = spoken(
+        "Duplicate of",
+        "Doublon de"
+    )
+
+    val relationDuplicatedBy: String get() = spoken(
+        "Duplicated by",
+        "A pour doublon"
+    )
+
+    val emojiThumbsUp: String get() = spoken(
+        "Thumbs up",
+        "Pouce levé"
+    )
+
+    val emojiThumbsDown: String get() = spoken(
+        "Thumbs down",
+        "Pouce baissé"
+    )
+
+    val emojiHeart: String get() = spoken(
+        "Heart",
+        "Cœur"
+    )
+
+    val emojiCelebrate: String get() = spoken(
+        "Celebrate",
+        "Fête"
+    )
+
+    val emojiSmile: String get() = spoken(
+        "Smile",
+        "Sourire"
+    )
+
+    val emojiEyes: String get() = spoken(
+        "Eyes",
+        "Yeux"
+    )
+
+    val emojiRocket: String get() = spoken(
+        "Rocket",
+        "Fusée"
+    )
+
+    val emojiDone: String get() = spoken(
+        "Done",
+        "Fait"
+    )
+
+    val blockHeading: String get() = spoken(
+        "Heading",
+        "Titre"
+    )
+
+    val blockBullet: String get() = spoken(
+        "Bulleted list",
+        "Liste à puces"
+    )
+
+    val blockNumbered: String get() = spoken(
+        "Numbered list",
+        "Liste numérotée"
+    )
+
+    val blockTodo: String get() = spoken(
+        "Checklist",
+        "Liste à cocher"
+    )
+
+    val blockQuote: String get() = spoken(
+        "Quote",
+        "Citation"
+    )
+
+    val blockCode: String get() = spoken(
+        "Code",
+        "Code"
+    )
+
+    val whatStatus: String get() = spoken(
+        "status",
+        "le statut"
+    )
+
+    val whatProject: String get() = spoken(
+        "project",
+        "le projet"
+    )
+
+    val whatCycle: String get() = spoken(
+        "cycle",
+        "le cycle"
+    )
+
+    val whatParent: String get() = spoken(
+        "parent",
+        "le ticket parent"
+    )
+
+    val whatDueDate: String get() = spoken(
+        "due date",
+        "l’échéance"
+    )
+
+    val whatDelegate: String get() = spoken(
+        "delegate",
+        "le délégué"
+    )
+
+    val whatPriority: String get() = spoken(
+        "priority",
+        "la priorité"
+    )
+
+    val whatEstimate: String get() = spoken(
+        "estimate",
+        "l’estimation"
+    )
+
+    val whatMilestone: String get() = spoken(
+        "milestone",
+        "le jalon"
+    )
+
+    val feedRemovedAssignee: String get() = spoken(
+        "removed the assignee",
+        "a retiré l’assignation"
+    )
+
+    val feedSelfAssigned: String get() = spoken(
+        "self-assigned the issue",
+        "s’est assigné le ticket"
+    )
+
+    val feedRemovedLabels: String get() = spoken(
+        "removed the labels",
+        "a retiré les étiquettes"
+    )
+
+    fun pageSomeoneCreated(name: Any): String = spoken(
+        "$name created the issue",
+        "$name a créé le ticket"
+    )
+
+    fun pageReplyingTo(name: Any): String = spoken(
+        "Replying to $name",
+        "Réponse à $name"
+    )
+
+    fun pageField(property: Any, value: Any): String = spoken(
+        "$property: $value",
+        "$property : $value"
+    )
+
+    fun pageReminderSet(at: Any): String = spoken(
+        "Reminder set: $at",
+        "Rappel défini : $at"
+    )
+
+    fun pageChildNotSent(title: Any): String = spoken(
+        "$title · not sent",
+        "$title · non envoyé"
+    )
+
+    fun versionNumber(number: Any): String = spoken(
+        "Version $number",
+        "Version $number"
+    )
+
+    fun versionLine(number: Any): String = spoken(
+        "Line $number",
+        "Ligne $number"
+    )
+
+    fun describeNotSaved(why: Any): String = spoken(
+        "Not saved. $why Your text is kept.",
+        "Non enregistré. $why Votre texte est conservé."
+    )
+
+    fun fileBytes(size: Any): String = spoken(
+        "$size B",
+        "$size o"
+    )
+
+    fun fileKilobytes(size: Any): String = spoken(
+        "$size KB",
+        "$size Ko"
+    )
+
+    fun fileMegabytes(size: Any): String = spoken(
+        "$size MB",
+        "$size Mo"
+    )
+
+    fun datesStarts(date: Any): String = spoken(
+        "Starts $date",
+        "Début : $date"
+    )
+
+    fun datesTarget(date: Any): String = spoken(
+        "Target $date",
+        "Échéance : $date"
+    )
+
+    fun feedEdited(added: Any, removed: Any): String = spoken(
+        "edited the description · +$added −$removed",
+        "a modifié la description · +$added −$removed"
+    )
+
+    fun feedMoved(from: Any, to: Any): String = spoken(
+        "moved from $from to $to",
+        "a déplacé de $from vers $to"
+    )
+
+    fun feedAssigned(to: Any): String = spoken(
+        "assigned the issue to $to",
+        "a assigné le ticket à $to"
+    )
+
+    fun feedRenamed(to: Any): String = spoken(
+        "renamed the issue to “$to”",
+        "a renommé le ticket en « $to »"
+    )
+
+    fun feedLabels(to: Any): String = spoken(
+        "set the labels to $to",
+        "a défini les étiquettes : $to"
+    )
+
+    fun feedRemoved(what: Any): String = spoken(
+        "removed the $what",
+        "a retiré $what"
+    )
+
+    fun feedChanged(what: Any, from: Any, to: Any): String = spoken(
+        "changed $what from $from to $to",
+        "a changé $what de $from à $to"
+    )
+
+    fun feedSet(what: Any, to: Any): String = spoken(
+        "set $what to $to",
+        "a défini $what : $to"
+    )
+
+    fun pageLabelCount(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count label",
+            "$count étiquette"
+        ),
+        other = listOf(
+            "$count labels",
+            "$count étiquettes"
+        )
+    )
+
+    fun pageIdCopied(id: Any): String = spoken(
+        "$id copied",
+        "$id copié"
+    )
 }
