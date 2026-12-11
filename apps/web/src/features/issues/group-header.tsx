@@ -1,7 +1,8 @@
 import { ChevronDown, Plus } from "lucide-react";
 import type { IssueGroup } from "@/api/generated";
 import { IconButton } from "@/components/tracklet/icon-button";
-import { HeadingIcon } from "./heading";
+import { t } from "@/i18n";
+import { groupName, HeadingIcon } from "./heading";
 
 /** The heading of a group: folds it, and files an issue straight into it. */
 export function GroupHeader({
@@ -36,11 +37,11 @@ export function GroupHeader({
         <span className="ml-2 flex" aria-hidden>
           <HeadingIcon group={group} />
         </span>
-        <span className="ml-2.5 truncate font-medium text-fg">{group.name}</span>
+        <span className="ml-2.5 truncate font-medium text-fg">{groupName(group)}</span>
         <span className="ml-2 text-fg-tertiary">{group.count}</span>
       </button>
       {onCreate && (
-        <IconButton label={`New issue in ${group.name}`} onClick={onCreate}>
+        <IconButton label={t("group.newIn", { group: groupName(group) })} onClick={onCreate}>
           <Plus size={14} />
         </IconButton>
       )}

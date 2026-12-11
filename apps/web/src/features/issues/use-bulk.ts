@@ -1,4 +1,5 @@
 /** Changes to one or many issues at once, from the bulk bar and the right-click menu. */
+
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { errorMessage } from "@/api/errors";
@@ -9,6 +10,7 @@ import { record } from "@/features/undo/store";
 import { useUndo } from "@/features/undo/use-undo";
 import { useWorkspace } from "@/features/workspace/context";
 import { invalidate } from "@/features/workspace/live";
+import { t } from "@/i18n";
 import { useUpdateIssue } from "./mutations";
 import { asFields, inverse } from "./patch";
 
@@ -27,7 +29,7 @@ export function useIssueChanges() {
     const writes = changes.map(({ issue, patch }) => update("issue", issue.id, asFields(patch)));
     record(ws, {
       kind: "patch",
-      what: `${changes.length} issues`,
+      what: t("cmd.issueCount", { count: changes.length }),
       changes: changes.map(({ issue, patch }) => ({
         id: issue.id,
         before: inverse(issue, patch),
@@ -53,9 +55,13 @@ export function useIssueChanges() {
     } finally {
       void refresh();
     }
-    const what = (issues.length === 1 && issues[0]?.identifier) || `${issues.length} issues`;
+    const what =
+      (issues.length === 1 && issues[0]?.identifier) ||
+      t("cmd.issueCount", { count: issues.length });
     const step = record(ws, { kind: "trash", what, ids: issues.map((i) => i.id) });
-    toast(`${what} deleted`, { action: { label: "Undo", onClick: () => revert(step) } });
+    toast(t("toast.deleted", { what }), {
+      action: { label: t("common.undo"), onClick: () => revert(step) },
+    });
   };
 
   return { change, changeEach, trash };

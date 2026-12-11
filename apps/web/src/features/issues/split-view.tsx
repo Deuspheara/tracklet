@@ -4,12 +4,14 @@
  * (`?issue=ENG-12`), so back, reload and sharing keep it. Phones and desktops get the page as it
  * was.
  */
+
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useMemo } from "react";
 import { EmptyState } from "@/components/tracklet/empty-state";
 import { IssuePage } from "@/features/issue-detail/issue-page";
 import { SPLIT_QUERY } from "@/features/shell/form";
 import { useForm, useMedia } from "@/features/shell/use-form";
+import { t } from "@/i18n";
 import { type IssueOpener, IssueOpenerContext } from "./issue-opener";
 
 export function SplitView({ children }: { children: ReactNode }) {
@@ -53,13 +55,11 @@ function TabletSplit({ children }: { children: ReactNode }) {
         >
           {children}
         </div>
-        <section aria-label="Open issue" className="flex min-w-0 flex-1 flex-col">
+        <section aria-label={t("list.openPane")} className="flex min-w-0 flex-1 flex-col">
           {issue ? (
             <IssuePage key={issue} identifier={issue} pane={{}} />
           ) : (
-            <EmptyState title="No issue open">
-              Pick an issue in the list to read it here.
-            </EmptyState>
+            <EmptyState title={t("list.noneOpen")}>{t("list.pick")}</EmptyState>
           )}
         </section>
       </div>

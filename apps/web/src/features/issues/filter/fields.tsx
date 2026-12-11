@@ -26,30 +26,31 @@ import { Dot } from "@/components/tracklet/pill";
 import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { StatusIcon } from "@/components/tracklet/status-icon";
 import { ProjectIcon } from "@/features/avatars/icons";
+import { t } from "@/i18n";
 import { PRIORITIES } from "@/lib/priority";
 import type { FieldKey, Op, Value } from "./model";
 
 export const FIELDS: Record<FieldKey, { label: string; icon: LucideIcon }> = {
-  status: { label: "Status", icon: Target },
-  assignee: { label: "Assignee", icon: CircleUserRound },
-  creator: { label: "Creator", icon: CircleUserRound },
-  priority: { label: "Priority", icon: SignalHigh },
-  label: { label: "Labels", icon: Tag },
-  project: { label: "Project", icon: Box },
-  cycle: { label: "Cycle", icon: RefreshCw },
-  due: { label: "Due date", icon: CalendarDays },
-  time_in_status: { label: "Time in status", icon: Clock },
-  triage: { label: "Triage", icon: Inbox },
-  estimate: { label: "Estimate", icon: Target },
-  milestone: { label: "Milestone", icon: Diamond },
-  delegate: { label: "Delegate", icon: Bot },
-  subscriber: { label: "Subscriber", icon: Bell },
-  relation: { label: "Relations", icon: Link2 },
-  links: { label: "Links", icon: Paperclip },
-  created: { label: "Created date", icon: CalendarDays },
-  completed: { label: "Completed date", icon: CalendarDays },
-  title: { label: "Content", icon: FileText },
-  team: { label: "Team", icon: Users },
+  status: { label: t("field.status"), icon: Target },
+  assignee: { label: t("issue.assignee"), icon: CircleUserRound },
+  creator: { label: t("filter.creator"), icon: CircleUserRound },
+  priority: { label: t("field.priority"), icon: SignalHigh },
+  label: { label: t("issue.labels"), icon: Tag },
+  project: { label: t("projects.project"), icon: Box },
+  cycle: { label: t("issue.cycle"), icon: RefreshCw },
+  due: { label: t("issue.dueDate"), icon: CalendarDays },
+  time_in_status: { label: t("filter.timeInStatus"), icon: Clock },
+  triage: { label: t("filter.triage"), icon: Inbox },
+  estimate: { label: t("issue.estimate"), icon: Target },
+  milestone: { label: t("issue.milestone"), icon: Diamond },
+  delegate: { label: t("issue.delegate"), icon: Bot },
+  subscriber: { label: t("filter.subscriber"), icon: Bell },
+  relation: { label: t("issue.relations"), icon: Link2 },
+  links: { label: t("filter.links"), icon: Paperclip },
+  created: { label: t("filter.createdDate"), icon: CalendarDays },
+  completed: { label: t("filter.completedDate"), icon: CalendarDays },
+  title: { label: t("filter.content"), icon: FileText },
+  team: { label: t("projects.team"), icon: Users },
 };
 
 /** In the order the menu lists them; a team is only ever set by clicking a chart. */
@@ -61,13 +62,13 @@ export const opsOf = (field: FieldKey): Op[] =>
 /** The operator as a chip words it; plural when there are several values. */
 export function opLabel(field: FieldKey, op: Op, many: boolean): string {
   const is = op === "is";
-  if (field === "created" || field === "completed") return is ? "after" : "before";
-  if (field === "time_in_status") return is ? "is over" : "is under";
-  if (field === "title") return is ? "contains" : "does not contain";
-  if (op === "is") return many ? "is any of" : "is";
-  if (op === "is_not") return many ? "is none of" : "is not";
-  if (op === "any") return many ? "include any of" : "include";
-  return op === "all" ? "include all of" : "do not include";
+  if (field === "created" || field === "completed") return is ? t("op.after") : t("op.before");
+  if (field === "time_in_status") return is ? t("op.isOver") : t("op.isUnder");
+  if (field === "title") return is ? t("op.contains") : t("op.notContains");
+  if (op === "is") return many ? t("op.anyOf") : t("op.is");
+  if (op === "is_not") return many ? t("op.noneOf") : t("op.isNot");
+  if (op === "any") return many ? t("op.includeAny") : t("op.include");
+  return op === "all" ? t("op.includeAll") : t("op.notInclude");
 }
 
 export interface Choice {
@@ -85,23 +86,29 @@ export interface Source {
 }
 
 const words = (pairs: [string, string][]): Choice[] =>
-  pairs.map(([t, label]) => ({ value: { t }, label }));
+  pairs.map(([id, label]) => ({ value: { t: id }, label }));
 
 const DATES = words([
-  ["1d", "1 day ago"],
-  ["1w", "1 week ago"],
-  ["1m", "1 month ago"],
-  ["3m", "3 months ago"],
-  ["1y", "1 year ago"],
+  ["1d", t("ago.day")],
+  ["1w", t("ago.week")],
+  ["1m", t("ago.month")],
+  ["3m", t("ago.quarter")],
+  ["1y", t("ago.year")],
 ]);
 
-const STATUS_KINDS = ["Backlog", "Todo", "In Progress", "Done", "Canceled"];
+const STATUS_KINDS = [
+  t("status.backlog"),
+  t("kind.todo"),
+  t("kind.inProgress"),
+  t("kind.done"),
+  t("status.canceled"),
+];
 
 const none = (label: string): Choice => ({ value: "none", label });
 
 export function choicesOf(field: FieldKey, { directory, teamId, milestones }: Source): Choice[] {
   const people: Choice[] = [
-    { value: "me", label: "Me" },
+    { value: "me", label: t("filter.me") },
     ...directory.users
       .filter((u) => u.id !== directory.me.user_id)
       .map((u) => ({
@@ -120,9 +127,9 @@ export function choicesOf(field: FieldKey, { directory, teamId, milestones }: So
         icon: <StatusIcon kind={kind} />,
       }));
     case "assignee":
-      return [none("No assignee"), ...people];
+      return [none(t("pick.noAssignee")), ...people];
     case "delegate":
-      return [none("Not delegated"), ...people];
+      return [none(t("filter.notDelegated")), ...people];
     case "creator":
     case "subscriber":
       return people;
@@ -134,7 +141,7 @@ export function choicesOf(field: FieldKey, { directory, teamId, milestones }: So
       }));
     case "label":
       return [
-        none("No label"),
+        none(t("filter.noLabel")),
         ...ofTeam(directory.labels).map((l) => ({
           value: l.id,
           label: l.name,
@@ -143,7 +150,7 @@ export function choicesOf(field: FieldKey, { directory, teamId, milestones }: So
       ];
     case "project":
       return [
-        none("No project"),
+        none(t("pick.noProject")),
         ...directory.projects.map((p) => ({
           value: p.id,
           label: p.name,
@@ -152,47 +159,50 @@ export function choicesOf(field: FieldKey, { directory, teamId, milestones }: So
       ];
     case "cycle":
       return [
-        none("No cycle"),
+        none(t("pick.noCycle")),
         ...ofTeam(directory.cycles).map((c) => ({
           value: c.id,
-          label: c.name || `Cycle ${c.number}`,
+          label: c.name || t("issue.cycleNumber", { number: c.number }),
         })),
       ];
     case "team":
-      return directory.teams.map((t) => ({ value: t.id, label: t.name }));
+      return directory.teams.map((team) => ({ value: team.id, label: team.name }));
     case "milestone":
-      return [none("No milestone"), ...milestones.map((m) => ({ value: m.id, label: m.name }))];
+      return [
+        none(t("issue.noMilestone")),
+        ...milestones.map((m) => ({ value: m.id, label: m.name })),
+      ];
     case "estimate":
       return [
-        none("No estimate"),
+        none(t("pick.noEstimate")),
         ...[1, 2, 3, 4, 5, 8, 13].map((n) => ({ value: n, label: String(n) })),
       ];
     case "time_in_status":
-      return [1, 3, 7, 14, 30].map((n) => ({ value: n, label: n === 1 ? "1 day" : `${n} days` }));
+      return [1, 3, 7, 14, 30].map((n) => ({ value: n, label: t("filter.days", { count: n }) }));
     case "due":
       return words([
-        ["overdue", "Overdue"],
-        ["today", "Today"],
-        ["week", "Next 7 days"],
-        ["none", "No due date"],
+        ["overdue", t("filter.overdue")],
+        ["today", t("due.today")],
+        ["week", t("filter.next7")],
+        ["none", t("pick.noDueDate")],
       ]);
     case "triage":
-      return words([["triage", "In triage"]]);
+      return words([["triage", t("filter.inTriage")]]);
     case "relation":
       return words([
-        ["blocked", "Blocked"],
-        ["blocking", "Blocking"],
-        ["related", "Has related issues"],
-        ["duplicate", "Duplicate"],
-        ["parent", "Has sub-issues"],
-        ["sub", "Is a sub-issue"],
-        ["none", "No relations"],
+        ["blocked", t("filter.blocked")],
+        ["blocking", t("filter.blocking")],
+        ["related", t("filter.hasRelated")],
+        ["duplicate", t("filter.duplicate")],
+        ["parent", t("filter.hasSub")],
+        ["sub", t("filter.isSub")],
+        ["none", t("filter.noRelations")],
       ]);
     case "links":
       return words([
-        ["pull_request", "Pull request"],
-        ["file", "File"],
-        ["none", "No links"],
+        ["pull_request", t("filter.pullRequest")],
+        ["file", t("filter.file")],
+        ["none", t("filter.noLinks")],
       ]);
     case "created":
     case "completed":
@@ -207,5 +217,9 @@ export function valueLabel(value: Value, choices: Choice[]): string {
   const found = choices.find((c) => JSON.stringify(c.value) === JSON.stringify(value));
   if (found) return found.label;
   if (typeof value === "object") return value.t;
-  return typeof value === "number" ? String(value) : value === "me" ? "Me" : "Unknown";
+  return typeof value === "number"
+    ? String(value)
+    : value === "me"
+      ? t("filter.me")
+      : t("filter.unknown");
 }
