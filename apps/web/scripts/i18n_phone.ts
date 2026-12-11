@@ -148,6 +148,8 @@ package app.tavren.tracklet.presentation
 internal val LANGUAGES = listOf(${languages.map(kotlin).join(", ")})
 
 /** What the code both phone apps share says, in the device's language. */
+// One entry a message: the table grows with the app.
+@Suppress("TooManyFunctions", "LargeClass", "MaxLineLength")
 object SharedWords {
 ${words.join("\n\n")}
 }

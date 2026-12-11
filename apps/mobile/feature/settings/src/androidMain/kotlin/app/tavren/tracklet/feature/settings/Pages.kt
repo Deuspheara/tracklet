@@ -26,6 +26,7 @@ import app.tavren.tracklet.designsystem.bottomClearance
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.PushStatus
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.SlackWords
 import app.tavren.tracklet.presentation.ago
 import app.tavren.tracklet.presentation.message
@@ -50,15 +51,18 @@ private fun LazyListScope.failure(state: SettingsState) {
     }
 }
 
+@Composable
+private fun Note(words: String) {
+    Text(
+        words,
+        style = Tracklet.type.caption,
+        color = Tracklet.colors.textTertiary,
+        modifier = Modifier.padding(horizontal = Space.screen, vertical = Space.sm)
+    )
+}
+
 private fun LazyListScope.note(key: String, words: String) {
-    item(key = key) {
-        Text(
-            words,
-            style = Tracklet.type.caption,
-            color = Tracklet.colors.textTertiary,
-            modifier = Modifier.padding(horizontal = Space.screen, vertical = Space.sm)
-        )
-    }
+    item(key = key) { Note(words) }
 }
 
 /** What is awaited from the server. */
@@ -79,7 +83,7 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
         item(key = "workspace") {
             val several = signed.workspaces.size > 1
             ValueRow(
-                "Workspace",
+                stringResource(R.string.phone_settings_workspace),
                 signed.workspace?.name.orEmpty(),
                 Trail.Choice.takeIf { several },
                 onClick = { actions.pick(SettingsPicker.Workspace) }.takeIf { several }
@@ -88,17 +92,23 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
         divider("workspace")
         item(key = "notifications") {
             val mailed = when (state.mail?.enabled) {
-                true -> "Email on"
-                false -> "Email off"
+                true -> stringResource(R.string.phone_settings_emailOn)
+                false -> stringResource(R.string.phone_settings_emailOff)
                 null -> ""
             }
-            ValueRow("Notifications", mailed, Trail.Deeper) { actions.go(SettingsPage.Notifications) }
+            ValueRow(stringResource(R.string.phone_settings_notifications), mailed, Trail.Deeper) {
+                actions.go(SettingsPage.Notifications)
+            }
         }
         item(key = "display") {
-            ValueRow("Display", state.theme.label(), Trail.Choice) { actions.pick(SettingsPicker.Display) }
+            ValueRow(stringResource(R.string.phone_settings_display), state.theme.label(), Trail.Choice) {
+                actions.pick(SettingsPicker.Display)
+            }
         }
         item(key = "devices") {
-            ValueRow("Signed-in devices", "", Trail.Deeper) { actions.go(SettingsPage.Devices) }
+            ValueRow(stringResource(R.string.phone_settings_devices), "", Trail.Deeper) {
+                actions.go(SettingsPage.Devices)
+            }
         }
         item(key = "blocked") {
             ValueRow(stringResource(R.string.phone_blocked_title), "", Trail.Deeper) {
@@ -107,31 +117,45 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
         }
         divider("devices")
         signed.webAddress?.let { address ->
-            item(key = "web") { ValueRow("Open in the browser", "", Trail.Away) { actions.browse(address) } }
+            item(key = "web") {
+                ValueRow(stringResource(R.string.phone_settings_openBrowser), "", Trail.Away) {
+                    actions.browse(address)
+                }
+            }
         }
         item(key = "support") {
-            ValueRow("Help and support", "", Trail.Away) { actions.browse(signed.supportAddress) }
+            ValueRow(stringResource(R.string.phone_settings_help), "", Trail.Away) {
+                actions.browse(signed.supportAddress)
+            }
         }
         item(key = "privacy") {
-            ValueRow("Privacy policy", "", Trail.Away) { actions.browse(signed.privacyAddress) }
+            ValueRow(stringResource(R.string.phone_settings_privacy), "", Trail.Away) {
+                actions.browse(signed.privacyAddress)
+            }
         }
-        item(key = "licences") { ValueRow("Licences", "", Trail.Deeper) { actions.go(SettingsPage.Licences) } }
+        item(key = "licences") {
+            ValueRow(stringResource(R.string.phone_settings_licences), "", Trail.Deeper) {
+                actions.go(SettingsPage.Licences)
+            }
+        }
         divider("licences")
         state.crashReports?.let { on ->
-            item(key = "crash-reports") { SwitchRow(CrashWords.SWITCH, "", on, onChange = actions.crashReports) }
-            note("crash-reports-note", CrashWords.NOTE)
+            item(key = "crash-reports") { SwitchRow(CrashWords.toggle, "", on, onChange = actions.crashReports) }
+            note("crash-reports-note", CrashWords.note)
             divider("crash-reports")
         }
         item(key = "sign-out") {
-            val label = when (state.waiting) {
-                0 -> "Log out"
-                1 -> "Log out and lose 1 unsent change"
-                else -> "Log out and lose ${state.waiting} unsent changes"
+            val label = if (state.waiting == 0) {
+                SharedWords.logOutNow
+            } else {
+                SharedWords.logOutUnsent(state.waiting)
             }
             DangerRow(label, TrackletIcons.LogOut, actions.signOut)
         }
         item(key = "delete-account") {
-            ValueRow("Delete account", "", Trail.Deeper) { actions.go(SettingsPage.DeleteAccount) }
+            ValueRow(stringResource(R.string.phone_settings_deleteAccount), "", Trail.Deeper) {
+                actions.go(SettingsPage.DeleteAccount)
+            }
         }
         failure(state)
         item(key = "version") {
@@ -149,13 +173,18 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
 /** What this phone is told at once, on a server that pushes. */
 private fun LazyListScope.phone(state: SettingsState, actions: SettingsActions) {
     if (state.push == PushStatus.Unavailable) return
-    note("phone", "On this phone")
+    item(key = "phone") { Note(stringResource(R.string.phone_settings_onPhone)) }
     when (state.push) {
         PushStatus.Unasked -> item(key = "push-off") {
-            ValueRow("Push notifications", "Turn on", Trail.Deeper, actions.turnOnPush)
+            ValueRow(
+                stringResource(R.string.phone_settings_push),
+                stringResource(R.string.phone_settings_turnOn),
+                Trail.Deeper,
+                actions.turnOnPush
+            )
         }
 
-        PushStatus.Denied -> note("denied", "Notifications are turned off in the phone's settings.")
+        PushStatus.Denied -> item(key = "denied") { Note(stringResource(R.string.phone_settings_pushDenied)) }
 
         else -> {
             val pushed = state.pushed
@@ -180,12 +209,12 @@ private fun LazyListScope.slack(state: SettingsState, actions: SettingsActions) 
     note("slack", SlackWords.TITLE)
     if (slack.linked) {
         item(key = "slack-on") {
-            SwitchRow(SlackWords.SWITCH, SlackWords.linked(slack.account), slack.on) {
+            SwitchRow(SlackWords.toggle, SlackWords.linked(slack.account), slack.on) {
                 actions.pushed(pushed.copy(slack = slack.switched()))
             }
         }
     } else {
-        note("slack-unlinked", SlackWords.UNLINKED)
+        note("slack-unlinked", SlackWords.unlinked)
     }
     divider("slack")
 }
@@ -202,23 +231,25 @@ internal fun NotificationsPage(state: SettingsState, actions: SettingsActions) {
             if (failure == null) waiting("loading") else note("loading", failure.message())
             return@Page
         }
-        if (state.push != PushStatus.Unavailable) note("by-mail", "By email")
-        note("intro", "Everything arrives in your inbox. Choose what is also mailed to you.")
+        if (state.push != PushStatus.Unavailable) {
+            item(key = "by-mail") { Note(stringResource(R.string.phone_settings_byEmail)) }
+        }
+        item(key = "intro") { Note(stringResource(R.string.phone_settings_mailIntro)) }
         item(key = "enabled") {
-            SwitchRow("Email notifications", state.signed.email, mail.enabled) {
+            SwitchRow(stringResource(R.string.phone_settings_mail), state.signed.email, mail.enabled) {
                 actions.mail(mail.copy(enabled = it))
             }
         }
         item(key = "digest") {
             SwitchRow(
-                "Gather into digests",
-                "Fewer mails, sent after a while; the less urgent wait longer.",
+                stringResource(R.string.phone_settings_digest),
+                stringResource(R.string.phone_settings_digestDetail),
                 mail.digest,
                 enabled = mail.enabled
             ) { actions.mail(mail.copy(digest = it)) }
         }
         divider("digest")
-        note("kinds", "What to mail")
+        item(key = "kinds") { Note(stringResource(R.string.phone_settings_kinds)) }
         items(noticeChoices, key = { it.kind.name }) { (kind, title, detail) ->
             SwitchRow(title, detail, mail.mails(kind), enabled = mail.enabled) { actions.mail(mail.toggled(kind)) }
         }
@@ -235,7 +266,9 @@ internal fun DevicesPage(state: SettingsState, actions: SettingsActions) {
             val failure = state.failure
             if (failure == null) waiting("loading") else note("loading", failure.message())
             if (state.failure != null) {
-                item(key = "again") { WordButton("Try again", actions.loadDevices) }
+                item(key = "again") {
+                    WordButton(stringResource(R.string.phone_settings_tryAgain), actions.loadDevices)
+                }
             }
             return@Page
         }
@@ -254,7 +287,9 @@ internal fun BlockedPage(state: SettingsState, actions: SettingsActions) {
             val failure = state.failure
             if (failure == null) waiting("loading") else note("loading", failure.message())
             if (state.failure != null) {
-                item(key = "again") { WordButton("Try again", actions.loadBlocked) }
+                item(key = "again") {
+                    WordButton(stringResource(R.string.phone_settings_tryAgain), actions.loadBlocked)
+                }
             }
             return@Page
         }
@@ -263,8 +298,6 @@ internal fun BlockedPage(state: SettingsState, actions: SettingsActions) {
         failure(state)
     }
 }
-
-internal fun Device.title(): String = name.ifEmpty { "Browser or desktop" }
 
 /** The list a build writes among the app's assets (`apps/mobile/licences/README.md`). */
 private const val LICENCES = "licences.json"

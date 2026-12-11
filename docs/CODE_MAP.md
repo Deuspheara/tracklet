@@ -900,9 +900,9 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · ListLabels.kt` (75) - How the choices and kinds of lists, projects and notifications are called.
 - `core:presentation · commonMain · MarkupEditing.kt` (54) - What the editor does to the words being typed.
 - `core:presentation · commonMain · NewCycles.kt` (19) - Where a team's next cycle would start: after its last one, and not before today.
-- `core:presentation · commonMain · PageWords.kt` (100) - What an issue's page, its editors and a project's page offer and how they say it.
+- `core:presentation · commonMain · PageWords.kt` (101) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
-- `core:presentation · commonMain · SharedWords.kt` (279) - What the code both phone apps share says, in the device's language.
+- `core:presentation · commonMain · SharedWords.kt` (593) - What the code both phone apps share says, in the device's language.
 - `core:presentation · commonMain · Spoken.kt` (17) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
 - `core:presentation · commonMain · TextBlocks.kt` (88) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
@@ -1001,15 +1001,15 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:search · androidMain · SearchScreen.kt` (278) - Issues by their identifier or their words; projects, views and teams by their names.
 - `feature:search · commonMain · SearchModule.kt` (8)
 - `feature:search · commonMain · SearchViewModel.kt` (199) - How long typing must pause before the server is asked.
-- `feature:settings · androidMain · AvatarPage.kt` (132) - The page where a person chooses the character, the face and the colour they are drawn with.
-- `feature:settings · androidMain · DeletePage.kt` (198) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
-- `feature:settings · androidMain · Pages.kt` (310) - What each page of the settings lists.
-- `feature:settings · androidMain · Rows.kt` (190) - The kinds of line the settings are made of.
-- `feature:settings · androidMain · SettingsScreen.kt` (200) - Everything the settings can ask for.
-- `feature:settings · commonMain · CrashWords.kt` (8) - What the settings say about crash reports, the same on both phones (docs/sentry.md).
-- `feature:settings · commonMain · DeletionWords.kt` (66) - What the page that deletes the account says, the same on both phones.
+- `feature:settings · androidMain · AvatarPage.kt` (133) - The page where a person chooses the character, the face and the colour they are drawn with.
+- `feature:settings · androidMain · DeletePage.kt` (202) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
+- `feature:settings · androidMain · Pages.kt` (343) - What each page of the settings lists.
+- `feature:settings · androidMain · Rows.kt` (201) - The kinds of line the settings are made of.
+- `feature:settings · androidMain · SettingsScreen.kt` (210) - Everything the settings can ask for.
+- `feature:settings · commonMain · CrashWords.kt` (9) - What the settings say about crash reports, the same on both phones (docs/sentry.md).
+- `feature:settings · commonMain · DeletionWords.kt` (42) - What the page that deletes the account says, the same on both phones.
 - `feature:settings · commonMain · SettingsModule.kt` (8)
-- `feature:settings · commonMain · SettingsViewModel.kt` (374) - The pages of the settings.
+- `feature:settings · commonMain · SettingsViewModel.kt` (387) - The pages of the settings.
 - `iosApp/ShareExtension/ShareViewController.swift` (153) - The group the app and this extension both belong to.
 - `iosApp/Tracklet/KeychainVault.swift` (43) - The shared code's vault in the Keychain. Values stay on this device and are readable after its
 - `iosApp/Tracklet/Push.swift` (98) - iOS's part of push: the permission, the device's token, and what pressing a notification opens.
@@ -1032,7 +1032,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Generated/Palette.swift` (50) - The desktop theme's colour roles, each in the light or dark of where it is drawn.
 - `iosApp/Tracklet/Screens/Archive.swift` (102) - What a team deleted or archived, with a way to bring an issue back.
 - `iosApp/Tracklet/Screens/Browse.swift` (107) - One of the switcher's lists: favorites, projects, views or teams.
-- `iosApp/Tracklet/Screens/DeleteAccount.swift` (129) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
+- `iosApp/Tracklet/Screens/DeleteAccount.swift` (130) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
 - `iosApp/Tracklet/Screens/DescriptionEditor.swift` (124) - The editor of an issue's description, over its page.
 - `iosApp/Tracklet/Screens/Entry.swift` (117) - Everything before someone is signed in: the kept session being taken up, why it could not be,
 - `iosApp/Tracklet/Screens/Inbox.swift` (410) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.

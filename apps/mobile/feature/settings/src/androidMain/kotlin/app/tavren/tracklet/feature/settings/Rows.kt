@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -160,16 +161,26 @@ internal fun DeviceRow(device: Device, now: Long, onSignOut: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(device.title(), style = Tracklet.type.body, color = Tracklet.colors.text)
+            Text(
+                device.name.ifEmpty {
+                    stringResource(R.string.phone_settings_browserDevice)
+                },
+                style = Tracklet.type.body,
+                color = Tracklet.colors.text
+            )
             val used = device.usedAt ?: device.createdAt
             Text(
-                if (device.current) "This phone" else "Last used ${ago(used, now)}",
+                if (device.current) {
+                    stringResource(R.string.phone_settings_thisPhone)
+                } else {
+                    stringResource(R.string.phone_settings_lastUsed, ago(used, now))
+                },
                 style = Tracklet.type.caption,
                 color = Tracklet.colors.textTertiary
             )
         }
         // Signing this phone out is "Log out".
-        if (!device.current) WordButton("Sign out", onSignOut)
+        if (!device.current) WordButton(stringResource(R.string.phone_settings_signOut), onSignOut)
     }
 }
 

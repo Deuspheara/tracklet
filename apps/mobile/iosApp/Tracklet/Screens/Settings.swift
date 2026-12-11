@@ -15,7 +15,7 @@ struct SettingsScreen: View {
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
-                            Button("Close", systemImage: "xmark") { dismiss() }.tint(.primary)
+                            Button(String(localized: "phone.settings.close"), systemImage: "xmark") { dismiss() }.tint(.primary)
                         }
                     }
                     .navigationDestination(for: SettingsPage.self) { page in
@@ -47,7 +47,6 @@ struct SettingsScreen: View {
 
     private func heading(of page: SettingsPage, _ state: SettingsState) -> String {
         switch page {
-        case .blocked: String(localized: "phone.blocked.title")
         case .licence: state.licence?.name ?? page.title
         default: page.title
         }
@@ -108,28 +107,28 @@ private struct MainPage: View {
                     }
                 }
                 if signed.workspaces.count > 1 {
-                    Picker("Workspace", selection: workspace) {
+                    Picker(String(localized: "phone.settings.workspace"), selection: workspace) {
                         ForEach(signed.workspaces) { Text($0.name).tag($0.id) }
                     }
                 } else {
-                    LabeledContent("Workspace", value: signed.workspace?.name ?? "")
+                    LabeledContent(String(localized: "phone.settings.workspace"), value: signed.workspace?.name ?? "")
                 }
             }
             Section {
                 Button {
                     model.go(page: .notifications)
                 } label: {
-                    deeper("Notifications", value: mailed)
+                    deeper(String(localized: "phone.settings.notifications"), value: mailed)
                 }
-                Picker("Display", selection: theme) {
-                    Text("Automatic").tag(ThemeChoice.system)
-                    Text("Light").tag(ThemeChoice.light)
-                    Text("Dark").tag(ThemeChoice.dark)
+                Picker(String(localized: "phone.settings.display"), selection: theme) {
+                    Text(String(localized: "phone.settings.themeAuto")).tag(ThemeChoice.system)
+                    Text(String(localized: "phone.settings.themeLight")).tag(ThemeChoice.light)
+                    Text(String(localized: "phone.settings.themeDark")).tag(ThemeChoice.dark)
                 }
                 Button {
                     model.go(page: .devices)
                 } label: {
-                    deeper("Signed-in devices")
+                    deeper(String(localized: "phone.settings.devices"))
                 }
                 Button {
                     model.go(page: .blocked)
@@ -139,25 +138,25 @@ private struct MainPage: View {
             }
             Section {
                 if let address = signed.webAddress, let url = URL(string: address) {
-                    Link("Open in the browser", destination: url).tint(.primary)
+                    Link(String(localized: "phone.settings.openBrowser"), destination: url).tint(.primary)
                 }
                 if let url = URL(string: signed.supportAddress) {
-                    Link("Help and support", destination: url).tint(.primary)
+                    Link(String(localized: "phone.settings.help"), destination: url).tint(.primary)
                 }
                 if let url = URL(string: signed.privacyAddress) {
-                    Link("Privacy policy", destination: url).tint(.primary)
+                    Link(String(localized: "phone.settings.privacy"), destination: url).tint(.primary)
                 }
                 Button {
                     model.go(page: .licences)
                 } label: {
-                    deeper("Licences")
+                    deeper(String(localized: "phone.settings.licences"))
                 }
             }
             if let on = state.crashReports?.boolValue {
                 Section {
-                    Toggle(CrashWords.shared.SWITCH, isOn: Binding(get: { on }, set: { model.crashReports(on: $0) }))
+                    Toggle(CrashWords.shared.toggle, isOn: Binding(get: { on }, set: { model.crashReports(on: $0) }))
                 } footer: {
-                    Text(CrashWords.shared.NOTE)
+                    Text(CrashWords.shared.note)
                 }
             }
             Section {
@@ -167,7 +166,7 @@ private struct MainPage: View {
                 Button {
                     model.go(page: .deleteAccount)
                 } label: {
-                    deeper("Delete account")
+                    deeper(String(localized: "phone.settings.deleteAccount"))
                 }
                 FailureLine(state: state)
             } footer: {
@@ -183,15 +182,15 @@ private struct MainPage: View {
 
     private var mailed: String {
         guard let mail = state.mail else { return "" }
-        return mail.enabled ? "Email on" : "Email off"
+        return mail.enabled
+            ? String(localized: "phone.settings.emailOn")
+            : String(localized: "phone.settings.emailOff")
     }
 
     private var logOut: String {
-        switch state.waiting {
-        case 0: "Log out"
-        case 1: "Log out and lose 1 unsent change"
-        default: "Log out and lose \(state.waiting) unsent changes"
-        }
+        state.waiting == 0
+            ? SharedWords.shared.logOutNow
+            : SharedWords.shared.logOutUnsent(count: state.waiting)
     }
 
     private var workspace: Binding<String> {
@@ -232,20 +231,20 @@ private struct NotificationsPage: View {
             if let mail = state.mail {
                 Section {
                     Toggle(isOn: Binding(get: { mail.enabled }, set: { _ in model.mail(prefs: toggled(mail, enabled: true)) })) {
-                        Text("Email notifications")
+                        Text(String(localized: "phone.settings.mail"))
                         Text(state.signed.email)
                     }
                     Toggle(isOn: Binding(get: { mail.digest }, set: { _ in model.mail(prefs: toggled(mail, digest: true)) })) {
-                        Text("Gather into digests")
-                        Text("Fewer mails, sent after a while; the less urgent wait longer.")
+                        Text(String(localized: "phone.settings.digest"))
+                        Text(String(localized: "phone.settings.digestDetail"))
                     }
                     .disabled(!mail.enabled)
                 } header: {
-                    if state.push != .unavailable { Text("By email") }
+                    if state.push != .unavailable { Text(String(localized: "phone.settings.byEmail")) }
                 } footer: {
-                    Text("Everything arrives in your inbox. Choose what is also mailed to you.")
+                    Text(String(localized: "phone.settings.mailIntro"))
                 }
-                Section("What to mail") {
+                Section(String(localized: "phone.settings.kinds")) {
                     ForEach(PageWordsKt.noticeChoices, id: \.kind) { choice in
                         Toggle(isOn: Binding(
                             get: { mail.mails(kind: choice.kind) },
@@ -259,7 +258,7 @@ private struct NotificationsPage: View {
                 }
                 FailureLine(state: state)
             } else {
-                Text(state.failure?.words ?? "Loading…").foregroundStyle(.secondary)
+                Text(state.failure?.words ?? String(localized: "phone.settings.loading")).foregroundStyle(.secondary)
             }
         }
     }
@@ -283,12 +282,12 @@ private struct NotificationsPage: View {
                         set: { _ in model.pushed(prefs: pushed.doCopy(kinds: pushed.kinds, slack: slack.switched())) }
                     )) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(SlackWords.shared.SWITCH)
+                            Text(SlackWords.shared.toggle)
                             Text(SlackWords.shared.linked(account: slack.account)).font(.footnote).foregroundStyle(.secondary)
                         }
                     }
                 } else {
-                    Text(SlackWords.shared.UNLINKED).foregroundStyle(.secondary)
+                    Text(SlackWords.shared.unlinked).foregroundStyle(.secondary)
                 }
             }
         }
@@ -298,11 +297,11 @@ private struct NotificationsPage: View {
     @ViewBuilder
     private var phone: some View {
         if state.push != .unavailable {
-            Section("On this phone") {
+            Section(String(localized: "phone.settings.onPhone")) {
                 if state.push == .unasked {
-                    Button("Turn on push notifications") { model.turnOnPush() }
+                    Button(String(localized: "phone.settings.turnOnPush")) { model.turnOnPush() }
                 } else if state.push == .denied {
-                    Text("Notifications are turned off in the phone's settings.").foregroundStyle(.secondary)
+                    Text(String(localized: "phone.settings.pushDenied")).foregroundStyle(.secondary)
                 } else if let pushed = state.pushed {
                     ForEach(PageWordsKt.noticeChoices, id: \.kind) { choice in
                         Toggle(choice.title, isOn: Binding(
@@ -311,7 +310,7 @@ private struct NotificationsPage: View {
                         ))
                     }
                 } else {
-                    Text("Loading…").foregroundStyle(.secondary)
+                    Text(String(localized: "phone.settings.loading")).foregroundStyle(.secondary)
                 }
             }
         }
@@ -328,27 +327,28 @@ private struct DevicesPage: View {
                 ForEach(devices) { device in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(device.name.isEmpty ? "Browser or desktop" : device.name)
+                            Text(device.name.isEmpty ? String(localized: "phone.settings.browserDevice") : device.name)
                             Text(detail(of: device)).font(.footnote).foregroundStyle(.secondary)
                         }
                         Spacer()
                         if !device.current {
-                            Button("Sign out", role: .destructive) { model.signOutDevice(device: device) }
+                            Button(String(localized: "phone.settings.signOut"), role: .destructive) { model.signOutDevice(device: device) }
                                 .buttonStyle(.borderless)
                         }
                     }
                 }
                 FailureLine(state: state)
             } else {
-                Text(state.failure?.words ?? "Loading…").foregroundStyle(.secondary)
-                if state.failure != nil { Button("Try again") { model.loadDevices() } }
+                Text(state.failure?.words ?? String(localized: "phone.settings.loading")).foregroundStyle(.secondary)
+                if state.failure != nil { Button(String(localized: "phone.settings.tryAgain")) { model.loadDevices() } }
             }
         }
     }
 
     private func detail(of device: Device) -> String {
-        if device.current { return "This phone" }
-        return "Last used \(Times.shared.ago(at: device.usedAt?.int64Value ?? device.createdAt))"
+        if device.current { return String(localized: "phone.settings.thisPhone") }
+        let used = Times.shared.ago(at: device.usedAt?.int64Value ?? device.createdAt)
+        return String(format: String(localized: "phone.settings.lastUsed"), used)
     }
 }
 
@@ -372,8 +372,8 @@ private struct BlockedPage: View {
                 }
                 FailureLine(state: state)
             } else {
-                Text(state.failure?.words ?? "Loading…").foregroundStyle(.secondary)
-                if state.failure != nil { Button("Try again") { model.loadBlocked() } }
+                Text(state.failure?.words ?? String(localized: "phone.settings.loading")).foregroundStyle(.secondary)
+                if state.failure != nil { Button(String(localized: "phone.settings.tryAgain")) { model.loadBlocked() } }
             }
         }
     }
@@ -464,7 +464,7 @@ private struct AvatarPage: View {
                     )
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel(me.name)
-                    Text("Character").font(.footnote).foregroundStyle(.secondary)
+                    Text(String(localized: "phone.settings.character")).font(.footnote).foregroundStyle(.secondary)
                     LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(Companions.shared.characters, id: \.self) { character in
                             let look = AvatarLook(character: character, face: me.look.face)
@@ -475,7 +475,7 @@ private struct AvatarPage: View {
                             }
                         }
                     }
-                    Text("Face").font(.footnote).foregroundStyle(.secondary)
+                    Text(String(localized: "phone.settings.face")).font(.footnote).foregroundStyle(.secondary)
                     LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(Companions.shared.faces, id: \.self) { face in
                             let look = AvatarLook(character: me.look.character, face: face)
@@ -486,7 +486,7 @@ private struct AvatarPage: View {
                             }
                         }
                     }
-                    Text("Colour").font(.footnote).foregroundStyle(.secondary)
+                    Text(String(localized: "phone.settings.colour")).font(.footnote).foregroundStyle(.secondary)
                     LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(Companions.shared.swatches, id: \.self) { swatch in
                             choice(swatch, chosen: swatch.lowercased() == me.color.lowercased(), round: true) {
@@ -496,7 +496,7 @@ private struct AvatarPage: View {
                             }
                         }
                     }
-                    Button("Use the default avatar") { model.avatar(look: nil, color: nil) }
+                    Button(String(localized: "phone.settings.defaultAvatar")) { model.avatar(look: nil, color: nil) }
                         .frame(maxWidth: .infinity)
                     FailureLine(state: state)
                 }

@@ -87,6 +87,10 @@ android {
         }
     }
 
+    // The app speaks English and French. Libraries bring some eighty languages with them, which
+    // would add weight and show a few foreign words on an English screen.
+    androidResources { localeFilters += listOf("en", "fr") }
+
     buildTypes {
         debug {
             // The development server on the machine that runs the emulator.

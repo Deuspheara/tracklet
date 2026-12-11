@@ -4,6 +4,8 @@ package app.tavren.tracklet.presentation
 internal val LANGUAGES = listOf("en", "fr")
 
 /** What the code both phone apps share says, in the device's language. */
+// One entry a message: the table grows with the app.
+@Suppress("TooManyFunctions", "LargeClass", "MaxLineLength")
 object SharedWords {
     val failureUnreachable: String get() = spoken(
         "Cannot reach the server.",
@@ -275,5 +277,317 @@ object SharedWords {
     val foundTeam: String get() = spoken(
         "Team",
         "Équipe"
+    )
+
+    val pageSettings: String get() = spoken(
+        "Settings",
+        "Réglages"
+    )
+
+    val pageNotifications: String get() = spoken(
+        "Notifications",
+        "Notifications"
+    )
+
+    val pageAvatar: String get() = spoken(
+        "Your avatar",
+        "Votre avatar"
+    )
+
+    val pageDevices: String get() = spoken(
+        "Signed-in devices",
+        "Appareils connectés"
+    )
+
+    val pageBlocked: String get() = spoken(
+        "Blocked people",
+        "Personnes bloquées"
+    )
+
+    val pageLicences: String get() = spoken(
+        "Licences",
+        "Licences"
+    )
+
+    val pageLicence: String get() = spoken(
+        "Licence",
+        "Licence"
+    )
+
+    val pageDeleteAccount: String get() = spoken(
+        "Delete account",
+        "Supprimer le compte"
+    )
+
+    val logOutNow: String get() = spoken(
+        "Log out",
+        "Se déconnecter"
+    )
+
+    fun logOutUnsent(count: Int): String = counted(
+        count,
+        one = listOf(
+            "Log out and lose $count unsent change",
+            "Se déconnecter et perdre $count modification non envoyée"
+        ),
+        other = listOf(
+            "Log out and lose $count unsent changes",
+            "Se déconnecter et perdre $count modifications non envoyées"
+        )
+    )
+
+    val crashSwitch: String get() = spoken(
+        "Send crash reports",
+        "Envoyer les rapports de plantage"
+    )
+
+    val crashNote: String get() = spoken(
+        "When the app crashes, what went wrong goes to Tracklet's makers through Sentry, with email addresses, links, keys and quoted text taken out. It does not go to your server.",
+        "Quand l’application plante, le détail de l’erreur est transmis aux créateurs de Tracklet via Sentry, sans les adresses e-mail, les liens, les clés ni les textes cités. Il n’est pas envoyé à votre serveur."
+    )
+
+    val slackSwitch: String get() = spoken(
+        "Notifications in Slack",
+        "Notifications dans Slack"
+    )
+
+    val slackUnlinked: String get() = spoken(
+        "Link your Slack account on the web or in the desktop app to be told there too.",
+        "Associez votre compte Slack sur le web ou dans l’application de bureau pour y être prévenu aussi."
+    )
+
+    fun slackLinkedAs(account: Any): String = spoken(
+        "Linked as $account",
+        "Associé : $account"
+    )
+
+    val slackLinked: String get() = spoken(
+        "Linked",
+        "Associé"
+    )
+
+    val offeredComment: String get() = spoken(
+        "Comments",
+        "Commentaires"
+    )
+
+    val offeredDocument: String get() = spoken(
+        "Documents",
+        "Documents"
+    )
+
+    val whenAssigned: String get() = spoken(
+        "An issue is assigned to you.",
+        "Un ticket vous est assigné."
+    )
+
+    val whenMentioned: String get() = spoken(
+        "Someone writes @you.",
+        "Quelqu’un vous mentionne avec @."
+    )
+
+    val whenStatus: String get() = spoken(
+        "An issue you follow moves.",
+        "Un ticket que vous suivez change de statut."
+    )
+
+    val whenComment: String get() = spoken(
+        "Someone comments on an issue you follow.",
+        "Quelqu’un commente un ticket que vous suivez."
+    )
+
+    val whenReminder: String get() = spoken(
+        "A reminder you asked for.",
+        "Un rappel que vous avez demandé."
+    )
+
+    val whenReaction: String get() = spoken(
+        "Someone reacts to what you wrote.",
+        "Quelqu’un réagit à ce que vous avez écrit."
+    )
+
+    val whenDocument: String get() = spoken(
+        "A document you follow changes.",
+        "Un document que vous suivez change."
+    )
+
+    val deleteIntro: String get() = spoken(
+        "Deleting your account cannot be undone.",
+        "La suppression de votre compte est définitive."
+    )
+
+    val deleteGoes: String get() = spoken(
+        "What goes",
+        "Ce qui est supprimé"
+    )
+
+    val deleteStays: String get() = spoken(
+        "What stays",
+        "Ce qui reste"
+    )
+
+    val deleteHandover: String get() = spoken(
+        "Hand these over first",
+        "À transmettre d’abord"
+    )
+
+    val deleteLone: String get() = spoken(
+        "Workspaces only you are in",
+        "Espaces de travail dont vous êtes le seul membre"
+    )
+
+    val deleteConfirm: String get() = spoken(
+        "Confirm",
+        "Confirmer"
+    )
+
+    val deleteSendCode: String get() = spoken(
+        "Email me a code",
+        "M’envoyer un code par e-mail"
+    )
+
+    val deleteSendAgain: String get() = spoken(
+        "Send another code",
+        "Envoyer un autre code"
+    )
+
+    val deleteCodeLabel: String get() = spoken(
+        "Code from the email",
+        "Code reçu par e-mail"
+    )
+
+    val deleteDelete: String get() = spoken(
+        "Delete my account",
+        "Supprimer mon compte"
+    )
+
+    val deleteMembers: String get() = spoken(
+        "Open members in the browser",
+        "Ouvrir les membres dans le navigateur"
+    )
+
+    val deleteSupport: String get() = spoken(
+        "Ask support",
+        "Contacter l’assistance"
+    )
+
+    fun deleteAccount(email: Any): String = spoken(
+        "Your account and its address, $email",
+        "Votre compte et son adresse, $email"
+    )
+
+    fun deleteSessions(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count signed-in browser or app, this one included",
+            "$count navigateur ou application connecté, celui-ci compris"
+        ),
+        other = listOf(
+            "$count signed-in browsers and apps, this one included",
+            "$count navigateurs et applications connectés, celui-ci compris"
+        )
+    )
+
+    fun deletePhones(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count phone registered for notifications",
+            "$count téléphone inscrit aux notifications"
+        ),
+        other = listOf(
+            "$count phones registered for notifications",
+            "$count téléphones inscrits aux notifications"
+        )
+    )
+
+    fun deleteApiKeys(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count API key",
+            "$count clé d’API"
+        ),
+        other = listOf(
+            "$count API keys",
+            "$count clés d’API"
+        )
+    )
+
+    fun deleteApps(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count connected app",
+            "$count application connectée"
+        ),
+        other = listOf(
+            "$count connected apps",
+            "$count applications connectées"
+        )
+    )
+
+    fun deleteRows(workspace: Any): String = spoken(
+        "Your notifications, favorites, drafts and private views in $workspace",
+        "Vos notifications, favoris, brouillons et vues privées dans $workspace"
+    )
+
+    fun deleteStayWords(name: Any): String = spoken(
+        "Issues, comments and documents you wrote stay in their workspaces, shown as “$name”, without your address. Names typed inside text stay as written.",
+        "Les tickets, commentaires et documents que vous avez écrits restent dans leurs espaces de travail, affichés au nom de « $name », sans votre adresse. Les noms saisis dans le texte restent tels quels."
+    )
+
+    fun deleteOnlyOwner(workspace: Any, members: Any): String = spoken(
+        "You are the only owner of $workspace, which has $members. Make one of them owner, then come back here.",
+        "Vous êtes le seul propriétaire de $workspace, qui compte $members. Nommez l’un d’eux propriétaire, puis revenez ici."
+    )
+
+    fun deleteOtherMembers(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count other member",
+            "$count autre membre"
+        ),
+        other = listOf(
+            "$count other members",
+            "$count autres membres"
+        )
+    )
+
+    fun deleteEverything(workspace: Any): String = spoken(
+        "Delete $workspace and everything in it",
+        "Supprimer $workspace et tout son contenu"
+    )
+
+    val deleteUnsupported: String get() = spoken(
+        "The app cannot delete a workspace together with your account yet, so your account stays for now. Ask support to delete it, or invite someone, make them owner, and come back.",
+        "L’application ne peut pas encore supprimer un espace de travail en même temps que votre compte ; votre compte est donc conservé pour l’instant. Demandez à l’assistance de le supprimer, ou invitez quelqu’un, nommez cette personne propriétaire, puis revenez."
+    )
+
+    val deleteLoneNote: String get() = spoken(
+        "These have no other members: they go with your account, with all their issues.",
+        "Ils n’ont aucun autre membre : ils disparaissent avec votre compte, avec tous leurs tickets."
+    )
+
+    fun deleteCodeSent(email: Any): String = spoken(
+        "We emailed a code to $email. It works for 15 minutes.",
+        "Nous avons envoyé un code à $email. Il est valable 15 minutes."
+    )
+
+    val deleteNeedsOwner: String get() = spoken(
+        "Nothing was deleted: a workspace still needs another owner.",
+        "Rien n’a été supprimé : un espace de travail a encore besoin d’un autre propriétaire."
+    )
+
+    val deleteChanged: String get() = spoken(
+        "Nothing was deleted: what would go has changed. Check it again.",
+        "Rien n’a été supprimé : ce qui serait supprimé a changé. Vérifiez à nouveau."
+    )
+
+    fun deleteRefused(why: Any): String = spoken(
+        "Nothing was deleted. $why",
+        "Rien n’a été supprimé. $why"
+    )
+
+    val deleteInProgress: String get() = spoken(
+        "This account is already being deleted.",
+        "Ce compte est déjà en cours de suppression."
     )
 }
