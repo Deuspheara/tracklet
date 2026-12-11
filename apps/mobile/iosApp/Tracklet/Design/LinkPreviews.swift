@@ -73,7 +73,7 @@ struct LinkPreviewCard: View {
                 Spacer(minLength: 0)
             }
             .padding(.trailing, 12)
-            .frame(maxWidth: 480, minHeight: 56, maxHeight: 56, alignment: .leading)
+            .frame(maxWidth: 480, minHeight: 56, alignment: .leading)
             .background(Palette.raised)
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.borderSubtle, lineWidth: 1))

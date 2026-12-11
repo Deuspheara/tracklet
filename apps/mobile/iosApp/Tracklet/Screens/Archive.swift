@@ -13,6 +13,12 @@ struct ArchiveScreen: View {
         let model = owner.models.archive()
         Observed(model.state) { state in
             List {
+                // A refresh that failed leaves what was there.
+                if let failure = state.failure, !(state.archive?.isEmpty ?? true) {
+                    FailureRow(failure: failure) { model.refresh() }
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
                 if let archive = state.archive {
                     issues(SharedWords.shared.archiveIssues, archive.issues) { model.unarchive(issueId: $0) }
                     issues(SharedWords.shared.archiveDeleted, archive.deleted, note: SharedWords.shared.archiveKept(count: archive.keptDays)) {
@@ -26,7 +32,7 @@ struct ArchiveScreen: View {
             .overlay {
                 if state.loading {
                     QuietScreen(title: SharedWords.shared.pageLoading)
-                } else if let failure = state.failure {
+                } else if let failure = state.failure, state.archive?.isEmpty ?? true {
                     QuietScreen(title: failure.words) {
                         Button(SharedWords.shared.listRetry) { model.refresh() }
                     }

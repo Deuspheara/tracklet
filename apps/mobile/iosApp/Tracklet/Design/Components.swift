@@ -55,6 +55,21 @@ struct FailureRow: View {
     }
 }
 
+/// A button for what cannot be taken back: it asks once more, with the same words.
+struct AskedButton<Content: View>: View {
+    let words: String
+    let action: () -> Void
+    @ViewBuilder var label: Content
+    @State private var asking = false
+
+    var body: some View {
+        Button(role: .destructive) { asking = true } label: { label }
+            .confirmationDialog(words, isPresented: $asking) {
+                Button(words, role: .destructive, action: action)
+            }
+    }
+}
+
 extension View {
     /// A control drawn smaller than 44 points takes touches around it too: `extra` on each side.
     func widerTouch(_ extra: CGFloat) -> some View {

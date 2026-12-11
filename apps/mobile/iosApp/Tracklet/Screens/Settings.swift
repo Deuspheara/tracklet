@@ -171,8 +171,17 @@ private struct MainPage: View {
                 }
             }
             Section {
-                Button(logOut, systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                    model.signOut()
+                // Changes not yet sent are lost with the session, so that is asked twice.
+                if state.waiting == 0 {
+                    Button(logOut, systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                        model.signOut()
+                    }
+                } else {
+                    AskedButton(words: logOut) {
+                        model.signOut()
+                    } label: {
+                        SwiftUI.Label(logOut, systemImage: "rectangle.portrait.and.arrow.right")
+                    }
                 }
                 Button {
                     model.go(page: .deleteAccount)
@@ -272,6 +281,7 @@ private struct NotificationsPage: View {
                 FailureLine(state: state)
             } else {
                 Text(state.failure?.words ?? String(localized: "phone.settings.loading")).foregroundStyle(.secondary)
+                if state.failure != nil { Button(String(localized: "phone.settings.tryAgain")) { model.go(page: .notifications) } }
             }
         }
     }
@@ -345,7 +355,11 @@ private struct DevicesPage: View {
                         }
                         Spacer()
                         if !device.current {
-                            Button(String(localized: "phone.settings.signOut"), role: .destructive) { model.signOutDevice(device: device) }
+                            AskedButton(words: String(localized: "phone.settings.signOut")) {
+                                model.signOutDevice(device: device)
+                            } label: {
+                                Text(String(localized: "phone.settings.signOut"))
+                            }
                                 .buttonStyle(.borderless)
                         }
                     }

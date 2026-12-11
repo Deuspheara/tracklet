@@ -92,8 +92,10 @@ private struct Draft: View {
                     .tint(.secondary)
                     .frame(minHeight: 44)
                 if state.written {
-                    Button(SharedWords.shared.composeDiscardDraft, role: .destructive) {
+                    AskedButton(words: SharedWords.shared.composeDiscardDraft) {
                         model.on(event: NewIssueEventDiscard.shared)
+                    } label: {
+                        Text(SharedWords.shared.composeDiscardDraft)
                     }
                     .frame(minHeight: 44)
                 }
