@@ -36,6 +36,11 @@ test("two people see each other on an issue", async ({ page, browser }) => {
   await expect(here).toHaveCount(0);
 
   // Whoever comes back hears of those there at once, not at their next heartbeat.
+  // Also when the page's event stream is slow to start: the answers must not be sent before it.
+  await other.route("**/events", async (route) => {
+    await new Promise((done) => setTimeout(done, 1000));
+    await route.continue();
+  });
   await other.goto(`/demo/issue/${one.identifier}`);
   await expect(here).toContainText(name);
   await expect(other.getByRole("list", { name: "Also here" })).toBeVisible({ timeout: 5000 });

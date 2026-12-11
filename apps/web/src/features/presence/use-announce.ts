@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { announcePresence } from "@/api/generated";
 import { useWorkspace } from "@/features/workspace/context";
-import { onArrival } from "./store";
+import { onArrival, onListening } from "./store";
 
 /** Well within the time an announcement stands (`TTL_MS`). */
 const BEAT_MS = 20_000;
@@ -33,13 +33,16 @@ export function useAnnounce(issueId: string) {
     const visible = () => document.visibilityState === "visible";
     const beat = () => visible() && say(issueId);
     const seen = () => say(visible() ? issueId : null);
-    beat();
+    // Those already here answer the first announcement at once, so it waits until the answers
+    // can be heard: on a page just loaded the stream is still starting.
+    const unopened = onListening(ws, beat);
     const timer = setInterval(beat, BEAT_MS);
     document.addEventListener("visibilitychange", seen);
     // Who has just arrived would not hear of this viewer before the next beat.
     const unheard = onArrival((there, issue) => there === ws && issue === issueId && beat());
     return () => {
       unheard();
+      unopened();
       clearInterval(timer);
       clearTimeout(pause.current);
       pause.current = undefined;
