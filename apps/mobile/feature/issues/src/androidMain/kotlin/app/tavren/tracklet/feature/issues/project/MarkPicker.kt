@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -30,12 +31,13 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.colorOf
+import app.tavren.tracklet.feature.issues.R
 import app.tavren.tracklet.model.Companions
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MarkPicker(state: ProjectState, actions: ProjectActions) {
-    PickerCard("Icon and colour", { actions.choosing(false) }) {
+    PickerCard(stringResource(R.string.phone_project_mark), { actions.choosing(false) }) {
         item(key = "mark") {
             Box(Modifier.fillMaxWidth().padding(Space.md), contentAlignment = Alignment.Center) {
                 ProjectMark(state.icon, state.color, size = 56.dp, name = state.name)
@@ -64,7 +66,7 @@ internal fun MarkPicker(state: ProjectState, actions: ProjectActions) {
         }
         item(key = "default") {
             Box(Modifier.fillMaxWidth().padding(Space.md), contentAlignment = Alignment.Center) {
-                WordButton("Use the default icon", { actions.icon(null) })
+                WordButton(stringResource(R.string.phone_project_defaultIcon), { actions.icon(null) })
             }
         }
     }

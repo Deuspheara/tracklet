@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -20,6 +21,7 @@ import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.colorOf
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.rememberCopy
+import app.tavren.tracklet.feature.issues.R
 import app.tavren.tracklet.feature.issues.initiatives.UpdateForm
 import app.tavren.tracklet.feature.issues.list.IssueListActions
 import app.tavren.tracklet.feature.issues.list.IssueListBody
@@ -68,6 +70,7 @@ fun ProjectScreen(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val copy = rememberCopy()
+    val linkCopied = stringResource(R.string.phone_project_linkCopied)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.shown() }
     // The issues are asked for when their tab is first shown.
     val issues = if (state.tab == ProjectTab.Issues) {
@@ -94,7 +97,7 @@ fun ProjectScreen(
             copyLink = {
                 model.webAddress()?.let {
                     copy(it)
-                    model.announce("Link copied")
+                    model.announce(linkCopied)
                 }
             },
             compose = routes.compose,
@@ -124,11 +127,15 @@ internal fun ProjectContent(state: ProjectState, issues: ProjectIssues?, back: (
                 mark = { ProjectMark(state.icon.ifEmpty { Companions.icon(state.id) }, state.color, size = it) }
             ) {
                 ScreenActions(
-                    primary = ScreenAction("New issue", actions.compose, TrackletIcons.Compose),
+                    primary = ScreenAction(
+                        stringResource(R.string.phone_project_newIssue),
+                        actions.compose,
+                        TrackletIcons.Compose
+                    ),
                     menu = menu(state, issues, actions)
                 )
             }
-            CapsuleChoice(ProjectTab.entries.map { it to it.name }, selected = state.tab, onSelect = actions.show)
+            CapsuleChoice(ProjectTab.entries.map { it to it.label() }, selected = state.tab, onSelect = actions.show)
             when (state.tab) {
                 ProjectTab.Overview -> Overview(state, actions)
                 ProjectTab.Updates -> Updates(state, actions)
@@ -138,37 +145,59 @@ internal fun ProjectContent(state: ProjectState, issues: ProjectIssues?, back: (
         issues?.let { IssueListOverlay(it.state, it.actions) }
         if (state.choosing) MarkPicker(state, actions)
         if (state.writing) {
-            ModalCard("Write an update", { actions.writing(false) }, width = 520.dp, height = 380.dp) {
+            ModalCard(stringResource(R.string.phone_project_writeUpdate), {
+                actions.writing(false)
+            }, width = 520.dp, height = 380.dp) {
                 UpdateForm(actions.post, posting = state.saving, failed = state.postFailure?.message())
             }
         }
     }
 }
 
+@Composable
 private fun menu(state: ProjectState, issues: ProjectIssues?, actions: ProjectActions): List<ScreenAction> {
     val list = issues?.actions
     return listOfNotNull(
-        list?.let { ScreenAction("Display options", { it.show(ListOverlay.Display) }, TrackletIcons.List) },
-        list?.let { ScreenAction("Filter", { it.show(ListOverlay.Filter) }, TrackletIcons.Filter) },
+        list?.let {
+            ScreenAction(stringResource(R.string.phone_project_display), {
+                it.show(ListOverlay.Display)
+            }, TrackletIcons.List)
+        },
+        list?.let {
+            ScreenAction(stringResource(R.string.phone_project_filter), {
+                it.show(ListOverlay.Filter)
+            }, TrackletIcons.Filter)
+        },
         ScreenAction(
-            "Write an update",
+            stringResource(R.string.phone_project_writeUpdate),
             { actions.writing(true) },
             TrackletIcons.Comment,
             startsGroup = true
         ).takeIf { state.project != null },
         ScreenAction(
-            if (state.pinned) "Unpin from tab bar" else "Pin project to tab bar",
+            stringResource(if (state.pinned) R.string.phone_project_unpin else R.string.phone_project_pin),
             actions.pin,
             TrackletIcons.Pin,
             startsGroup = true
         ),
         ScreenAction(
-            if (state.favorite) "Remove from favorites" else "Favorite project",
+            stringResource(if (state.favorite) R.string.phone_project_unfavorite else R.string.phone_project_favorite),
             actions.favorite,
             TrackletIcons.Star
         ),
-        ScreenAction("Change icon and colour", { actions.choosing(true) }, TrackletIcons.Projects),
-        ScreenAction("Copy link", actions.copyLink, TrackletIcons.Link),
-        ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle)
+        ScreenAction(stringResource(R.string.phone_project_changeMark), {
+            actions.choosing(true)
+        }, TrackletIcons.Projects),
+        ScreenAction(stringResource(R.string.phone_project_copyLink), actions.copyLink, TrackletIcons.Link),
+        ScreenAction(stringResource(R.string.phone_project_refresh), actions.refresh, TrackletIcons.Cycle)
     )
 }
+
+@Composable
+private fun ProjectTab.label(): String = stringResource(
+    when (this) {
+        ProjectTab.Overview -> R.string.phone_project_overview
+        ProjectTab.Updates -> R.string.phone_project_updates
+        ProjectTab.Issues -> R.string.phone_project_issues
+    }
+)
