@@ -39,6 +39,7 @@ import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.floating
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.Directory
+import app.tavren.tracklet.presentation.SharedWords
 
 /** The comment bar: a floating field, with the send button once there is something to send. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -51,12 +52,12 @@ internal fun CommentBar(doing: Doing, directory: Directory, actions: PageActions
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Editing your comment",
+                    SharedWords.pageEditingComment,
                     style = Tracklet.type.caption,
                     color = Tracklet.colors.textTertiary,
                     modifier = Modifier.weight(1f)
                 )
-                GlyphButton(TrackletIcons.Close, "Stop editing", { actions.rewriteComment(null) })
+                GlyphButton(TrackletIcons.Close, SharedWords.pageStopEditing, { actions.rewriteComment(null) })
             }
         }
         doing.replyTo?.let { answered ->
@@ -65,14 +66,14 @@ internal fun CommentBar(doing: Doing, directory: Directory, actions: PageActions
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Replying to ${directory.person(answered.authorId)?.name ?: "a comment"}",
+                    SharedWords.pageReplyingTo(directory.person(answered.authorId)?.name ?: SharedWords.pageAComment),
                     style = Tracklet.type.caption,
                     color = Tracklet.colors.textTertiary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                GlyphButton(TrackletIcons.Close, "Stop replying", { actions.reply(null) })
+                GlyphButton(TrackletIcons.Close, SharedWords.pageStopReplying, { actions.reply(null) })
             }
         }
         if (LocalLook.current == Look.Desktop) {
@@ -86,7 +87,7 @@ internal fun CommentBar(doing: Doing, directory: Directory, actions: PageActions
             MarkupEditor(
                 doing.comment,
                 actions::writeComment,
-                if (doing.replyTo == null) "Comment" else "Reply",
+                if (doing.replyTo == null) SharedWords.pageComment else SharedWords.pageReply,
                 directory.people,
                 actions::mention,
                 modifier = Modifier.weight(1f),
@@ -105,7 +106,7 @@ internal fun CommentBar(doing: Doing, directory: Directory, actions: PageActions
                 FilledIconButton(
                     onClick = actions::send,
                     shapes = IconButtonDefaults.shapes(),
-                    modifier = Modifier.size(56.dp).semantics { contentDescription = "Send comment" }
+                    modifier = Modifier.size(56.dp).semantics { contentDescription = SharedWords.pageSendComment }
                 ) {
                     Icon(TrackletIcons.Send, contentDescription = null, modifier = Modifier.size(24.dp))
                 }
@@ -130,7 +131,7 @@ private fun BoxedComment(doing: Doing, directory: Directory, actions: PageAction
         MarkupEditor(
             doing.comment,
             actions::writeComment,
-            if (doing.replyTo == null) "Leave a comment…" else "Reply",
+            if (doing.replyTo == null) SharedWords.pageLeaveComment else SharedWords.pageReply,
             directory.people,
             actions::mention,
             modifier = Modifier.weight(1f),
@@ -138,11 +139,11 @@ private fun BoxedComment(doing: Doing, directory: Directory, actions: PageAction
             formatting = false,
             choicesAbove = true
         )
-        DesktopButton({ actions.open(Overlay.Attach) }, glyph = TrackletIcons.Paperclip, name = "Attach file")
+        DesktopButton({ actions.open(Overlay.Attach) }, glyph = TrackletIcons.Paperclip, name = SharedWords.pageAttach)
         DesktopButton(
             { if (doing.comment.isNotBlank()) actions.send() },
             glyph = TrackletIcons.Send,
-            name = "Send comment"
+            name = SharedWords.pageSendComment
         )
     }
 }

@@ -41,6 +41,7 @@ import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
 import kotlinx.datetime.TimeZone
+import org.robolectric.RuntimeEnvironment
 
 internal object NoActions : PageActions {
     override fun writeReport(reason: ReportReason?, note: String) = Unit
@@ -133,6 +134,12 @@ class IssuePageScreenshotTest : ScreenshotSuite() {
 
     @Test
     fun whole() = capture("page", shown, height = 1200)
+
+    @Test
+    fun french() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        capture("page-fr", shown, height = 1200)
+    }
 
     @Test
     fun wholeDark() = capture("page-dark", shown, dark = true, height = 1200)

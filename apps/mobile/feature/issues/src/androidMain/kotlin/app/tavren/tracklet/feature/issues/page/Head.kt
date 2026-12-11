@@ -52,6 +52,7 @@ import app.tavren.tracklet.model.Milestone
 import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.presentation.IssueProperty
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.estimateLabel
 import app.tavren.tracklet.presentation.formatDay
 import app.tavren.tracklet.presentation.label
@@ -67,7 +68,7 @@ internal fun Head(page: IssueDetail, doing: Doing, onOpen: (String) -> Unit, act
         // A laptop's breadcrumb has the identifier.
         if (LocalLook.current != Look.Desktop || page.issue.identifier.isEmpty()) {
             Text(
-                page.issue.identifier.ifEmpty { "New issue · not sent" },
+                page.issue.identifier.ifEmpty { SharedWords.pageNewNotSent },
                 style = Tracklet.type.caption,
                 color = Tracklet.colors.textTertiary
             )
@@ -79,7 +80,7 @@ internal fun Head(page: IssueDetail, doing: Doing, onOpen: (String) -> Unit, act
                 horizontalArrangement = Arrangement.spacedBy(Space.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Sub-issue of", style = Tracklet.type.secondary, color = Tracklet.colors.textTertiary)
+                Text(SharedWords.pageSubIssueOf, style = Tracklet.type.secondary, color = Tracklet.colors.textTertiary)
                 Text(
                     "${parent.identifier}: ${parent.title}",
                     style = Tracklet.type.secondary,
@@ -106,7 +107,7 @@ private fun Title(issue: Issue, draft: String?, actions: PageActions) {
             color = Tracklet.colors.text,
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClickLabel = "Edit title") { actions.editTitle(issue.title) }
+                .clickable(onClickLabel = SharedWords.pageEditTitle) { actions.editTitle(issue.title) }
                 .semantics { heading() }
         )
         return
@@ -119,7 +120,7 @@ private fun Title(issue: Issue, draft: String?, actions: PageActions) {
     PlainField(
         draft,
         actions::editTitle,
-        "Issue title",
+        SharedWords.pageTitle,
         style = style,
         keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
         actions = KeyboardActions { focusManager.clearFocus() },
@@ -146,72 +147,111 @@ internal fun Properties(issue: Issue, directory: Directory, milestones: List<Mil
         maxItemsInEachRow = if (rows) 1 else Int.MAX_VALUE
     ) {
         val state = directory.state(issue.stateId)
-        Chip("Status: ${state?.name.orEmpty()}", pick(IssueProperty.Status), state?.name ?: "Status") {
+        Chip(
+            SharedWords.pageField(IssueProperty.Status.title, state?.name.orEmpty()),
+            pick(IssueProperty.Status),
+            state?.name ?: IssueProperty.Status.title
+        ) {
             StatusGlyph(state?.kind ?: StateKind.Backlog, "")
         }
         Chip(
-            "Priority: ${issue.priority.label()}",
+            SharedWords.propertyPriorityIs(issue.priority.label()),
             pick(IssueProperty.Priority),
             label = if (issue.priority == Priority.None) null else issue.priority.name
         ) { PriorityGlyph(issue.priority) }
         val assignee = directory.person(issue.assigneeId)
         Chip(
-            "Assignee: ${assignee?.name ?: "none"}",
+            SharedWords.pageField(IssueProperty.Assignee.title, assignee?.name ?: SharedWords.pageNone),
             pick(IssueProperty.Assignee),
-            label = assignee?.name?.substringBefore(' ') ?: "Assign",
+            label = assignee?.name?.substringBefore(' ') ?: SharedWords.pageAssign,
             quiet = assignee == null
         ) {
             if (assignee != null) Avatar(assignee, size = 20.dp) else Mark(TrackletIcons.Person)
         }
         directory.person(issue.delegateId)?.let { agent ->
-            Chip("Agent: ${agent.name}", pick(IssueProperty.Agent), agent.name) { Avatar(agent, size = 20.dp) }
+            Chip(SharedWords.pageField(IssueProperty.Agent.title, agent.name), pick(IssueProperty.Agent), agent.name) {
+                Avatar(agent, size = 20.dp)
+            }
         }
         val estimate: @Composable () -> Unit = {
             issue.estimate?.let { points ->
                 val words = estimateLabel(points, directory.team(issue.teamId)?.estimateScale ?: 0)
-                Chip("Estimate: $words", pick(IssueProperty.Estimate), words) { Mark(TrackletIcons.Estimate) }
+                Chip(SharedWords.pageField(IssueProperty.Estimate.title, words), pick(IssueProperty.Estimate), words) {
+                    Mark(TrackletIcons.Estimate)
+                }
             }
         }
         // A laptop's rail has the estimate with the first properties, then a heading for each other.
         if (rows) estimate()
         val labels = issue.labelIds.mapNotNull(directory::label)
         if (labels.isNotEmpty()) {
-            if (rows) RailHeading("Labels")
-            val words = labels.singleOrNull()?.name ?: "${labels.size} labels"
-            Chip("Labels: ${labels.joinToString { it.name }}", pick(IssueProperty.Labels), words) {
+            if (rows) RailHeading(IssueProperty.Labels.title)
+            val words = labels.singleOrNull()?.name ?: SharedWords.pageLabelCount(labels.size)
+            Chip(
+                SharedWords.pageField(
+                    IssueProperty.Labels.title,
+                    labels.joinToString {
+                        it.name
+                    }
+                ),
+                pick(IssueProperty.Labels),
+                words
+            ) {
                 Dot(labels.first().color)
             }
         }
         if (rows) {
             directory.cycle(issue.cycleId)?.let { cycle ->
-                RailHeading("Cycle")
-                Chip("Cycle: ${cycle.title}", pick(IssueProperty.Cycle), cycle.title) { Mark(TrackletIcons.Cycle) }
+                RailHeading(IssueProperty.Cycle.title)
+                Chip(
+                    SharedWords.pageField(IssueProperty.Cycle.title, cycle.title),
+                    pick(IssueProperty.Cycle),
+                    cycle.title
+                ) {
+                    Mark(TrackletIcons.Cycle)
+                }
             }
         }
         directory.project(issue.projectId)?.let { project ->
-            if (rows) RailHeading("Project")
-            Chip("Project: ${project.name}", pick(IssueProperty.Project), project.name) {
+            if (rows) RailHeading(IssueProperty.Project.title)
+            Chip(
+                SharedWords.pageField(IssueProperty.Project.title, project.name),
+                pick(IssueProperty.Project),
+                project.name
+            ) {
                 ProjectMark(project.icon, project.color, size = 18.dp)
             }
         }
         milestones.firstOrNull { it.id == issue.milestoneId }?.let { milestone ->
-            Chip("Milestone: ${milestone.name}", pick(IssueProperty.Milestone), milestone.name) {
+            Chip(
+                SharedWords.pageField(IssueProperty.Milestone.title, milestone.name),
+                pick(IssueProperty.Milestone),
+                milestone.name
+            ) {
                 Mark(TrackletIcons.Estimate)
             }
         }
         if (!rows) {
             directory.cycle(issue.cycleId)?.let { cycle ->
-                Chip("Cycle: ${cycle.title}", pick(IssueProperty.Cycle), cycle.title) { Mark(TrackletIcons.Cycle) }
+                Chip(
+                    SharedWords.pageField(IssueProperty.Cycle.title, cycle.title),
+                    pick(IssueProperty.Cycle),
+                    cycle.title
+                ) {
+                    Mark(TrackletIcons.Cycle)
+                }
             }
             estimate()
         }
         issue.dueOn?.let { day ->
-            if (rows) RailHeading("Due date")
+            if (rows) RailHeading(IssueProperty.Due.title)
             val words = formatDay(day, LocalWallClock.current.today())
-            Chip("Due date: $words", pick(IssueProperty.Due), words) { Mark(TrackletIcons.Calendar) }
+            Chip(SharedWords.pageField(IssueProperty.Due.title, words), pick(IssueProperty.Due), words) {
+                Mark(TrackletIcons.Calendar)
+            }
         }
         if (unset(issue).isNotEmpty()) {
-            Chip("Add property", { open(Overlay.AddProperty) }) { Mark(TrackletIcons.Plus) }
+            Chip(SharedWords.pageAddProperty, { open(Overlay.AddProperty) }) { Mark(TrackletIcons.Plus) }
         }
     }
 }

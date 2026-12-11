@@ -11,23 +11,24 @@ import app.tavren.tracklet.model.RelationKind
 data class Emoji(val sign: String, val name: String)
 
 /** The emoji offered, as on the web. */
-val offeredEmoji = listOf(
-    Emoji("👍", "Thumbs up"),
-    Emoji("👎", "Thumbs down"),
-    Emoji("❤️", "Heart"),
-    Emoji("🎉", "Celebrate"),
-    Emoji("😄", "Smile"),
-    Emoji("👀", "Eyes"),
-    Emoji("🚀", "Rocket"),
-    Emoji("✅", "Done")
-)
+val offeredEmoji: List<Emoji>
+    get() = listOf(
+        Emoji("👍", SharedWords.emojiThumbsUp),
+        Emoji("👎", SharedWords.emojiThumbsDown),
+        Emoji("❤️", SharedWords.emojiHeart),
+        Emoji("🎉", SharedWords.emojiCelebrate),
+        Emoji("😄", SharedWords.emojiSmile),
+        Emoji("👀", SharedWords.emojiEyes),
+        Emoji("🚀", SharedWords.emojiRocket),
+        Emoji("✅", SharedWords.emojiDone)
+    )
 
 fun RelationKind.title(): String = when (this) {
-    RelationKind.Blocks -> "Blocks"
-    RelationKind.BlockedBy -> "Blocked by"
-    RelationKind.Related -> "Related"
-    RelationKind.DuplicateOf -> "Duplicate of"
-    RelationKind.DuplicatedBy -> "Duplicated by"
+    RelationKind.Blocks -> SharedWords.relationBlocks
+    RelationKind.BlockedBy -> SharedWords.relationBlockedBy
+    RelationKind.Related -> SharedWords.relationRelated
+    RelationKind.DuplicateOf -> SharedWords.relationDuplicateOf
+    RelationKind.DuplicatedBy -> SharedWords.relationDuplicatedBy
 }
 
 /** The relations that can be made here: "duplicated by" is said from the other issue. */
@@ -49,19 +50,19 @@ private const val KILO = 1024L
 
 /** A file's size, roughly. */
 fun fileSize(bytes: Long): String = when {
-    bytes < KILO -> "$bytes B"
-    bytes < KILO * KILO -> "${bytes / KILO} KB"
-    else -> "${bytes / (KILO * KILO)} MB"
+    bytes < KILO -> SharedWords.fileBytes(bytes)
+    bytes < KILO * KILO -> SharedWords.fileKilobytes(bytes / KILO)
+    else -> SharedWords.fileMegabytes(bytes / (KILO * KILO))
 }
 
 /** What a button of the editor's bar makes of a line. */
 fun LineKind.said(): String = when (this) {
-    LineKind.Heading2 -> "Heading"
-    LineKind.Bullet -> "Bulleted list"
-    LineKind.Numbered -> "Numbered list"
-    LineKind.Todo -> "Checklist"
-    LineKind.Quote -> "Quote"
-    else -> "Code"
+    LineKind.Heading2 -> SharedWords.blockHeading
+    LineKind.Bullet -> SharedWords.blockBullet
+    LineKind.Numbered -> SharedWords.blockNumbered
+    LineKind.Todo -> SharedWords.blockTodo
+    LineKind.Quote -> SharedWords.blockQuote
+    else -> SharedWords.blockCode
 }
 
 /** "Feb 1 → Apr 6", or whichever end is set. */
@@ -70,8 +71,8 @@ fun projectDates(project: ProjectInfo, today: Long = today()): String? {
     val target = project.targetOn?.let { formatDay(it, today) }
     return when {
         start != null && target != null -> "$start → $target"
-        start != null -> "Starts $start"
-        target != null -> "Target $target"
+        start != null -> SharedWords.datesStarts(start)
+        target != null -> SharedWords.datesTarget(target)
         else -> null
     }
 }

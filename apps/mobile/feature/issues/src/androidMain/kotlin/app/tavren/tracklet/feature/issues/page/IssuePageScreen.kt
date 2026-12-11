@@ -66,6 +66,7 @@ import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Issue
 import app.tavren.tracklet.model.IssueDetail
 import app.tavren.tracklet.presentation.IssueProperty
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.generated.LayoutTokens
 import app.tavren.tracklet.presentation.message
@@ -114,13 +115,13 @@ internal fun IssuePageContent(state: IssuePageState, routes: IssuePageRoutes, ac
                 val failure = state.failure
                 Notice(
                     when {
-                        state.loading -> "Loading…"
-                        else -> "This issue is not available"
+                        state.loading -> SharedWords.pageLoading
+                        else -> SharedWords.pageUnavailable
                     },
                     detail = failure?.message(),
                     loading = state.loading
                 ) {
-                    if (!state.loading) WordButton("Try again", actions::refresh)
+                    if (!state.loading) WordButton(SharedWords.listRetry, actions::refresh)
                 }
                 return@Screen
             }
@@ -157,18 +158,18 @@ private fun Breadcrumb(state: IssuePageState, routes: IssuePageRoutes, actions: 
     val words = listOfNotNull(team, issue?.identifier?.ifEmpty { null }, issue?.title).joinToString("  ›  ")
     val entries = menu(state.page, state.directory, state.favorite, actions)
     DesktopHeader(words, routes.back, glyph = null) {
-        entries.firstOrNull { it.label == "Copy link" }?.let {
+        entries.firstOrNull { it.label == SharedWords.pageCopyLink }?.let {
             DesktopButton(it.run, glyph = TrackletIcons.Link, name = it.label)
             DesktopButton(
                 actions::toggleFavorite,
                 glyph = TrackletIcons.Star,
-                name = if (state.favorite) "Remove from favorites" else "Favorite",
+                name = if (state.favorite) SharedWords.rowUnfavorite else SharedWords.pageFavorite,
                 chosen = state.favorite
             )
         }
         var open by remember { mutableStateOf(false) }
         Box {
-            DesktopButton({ open = true }, glyph = TrackletIcons.More, name = "More options")
+            DesktopButton({ open = true }, glyph = TrackletIcons.More, name = SharedWords.pageMoreOptions)
             ActionMenu(entries, open) { open = false }
         }
     }
@@ -182,9 +183,9 @@ private fun Header(state: IssuePageState, routes: IssuePageRoutes, actions: Page
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        CircleButton(TrackletIcons.Back, "Back", routes.back)
+        CircleButton(TrackletIcons.Back, SharedWords.navBack, routes.back)
         ScreenActions(
-            primary = ScreenAction("New issue", routes.compose, TrackletIcons.Compose),
+            primary = ScreenAction(SharedWords.navNewIssue, routes.compose, TrackletIcons.Compose),
             menu = menu(state.page, state.directory, state.favorite, actions)
         )
     }
@@ -199,34 +200,34 @@ private fun menu(
     actions: PageActions
 ): List<ScreenAction> {
     val copy = rememberCopy()
-    val refresh = ScreenAction("Refresh", actions::refresh, TrackletIcons.Cycle, startsGroup = true)
+    val refresh = ScreenAction(SharedWords.pageRefresh, actions::refresh, TrackletIcons.Cycle, startsGroup = true)
     val issue = page?.issue?.takeIf { it.identifier.isNotEmpty() && !page.deleted } ?: return listOf(refresh)
-    val keep = if (favorite) "Remove from favorites" else "Favorite"
-    val follow = if (page.subscribed) "Unsubscribe" else "Subscribe"
+    val keep = if (favorite) SharedWords.rowUnfavorite else SharedWords.pageFavorite
+    val follow = if (page.subscribed) SharedWords.rowUnsubscribe else SharedWords.rowSubscribe
     val copyLink = {
         actions.webAddress()?.let {
             copy(it)
-            actions.announce("Link copied")
+            actions.announce(SharedWords.pageLinkCopied)
         }
         Unit
     }
     val copyId = {
         copy(issue.identifier)
-        actions.announce("${issue.identifier} copied")
+        actions.announce(SharedWords.pageIdCopied(issue.identifier))
     }
     return listOf(
-        ScreenAction("Edit description", { actions.open(Overlay.Describe) }, TrackletIcons.Compose),
-        ScreenAction("Attach file", { actions.open(Overlay.Attach) }, TrackletIcons.Paperclip),
-        ScreenAction("Add sub-issue", { actions.open(Overlay.SubIssue()) }, TrackletIcons.SubIssue),
-        ScreenAction("Add relation", { actions.open(Overlay.RelationKinds) }, TrackletIcons.Link),
-        ScreenAction("Remind me", { actions.open(Overlay.Remind) }, TrackletIcons.Bell),
+        ScreenAction(SharedWords.pageEditDescription, { actions.open(Overlay.Describe) }, TrackletIcons.Compose),
+        ScreenAction(SharedWords.pageAttach, { actions.open(Overlay.Attach) }, TrackletIcons.Paperclip),
+        ScreenAction(SharedWords.rowAddSubIssue, { actions.open(Overlay.SubIssue()) }, TrackletIcons.SubIssue),
+        ScreenAction(SharedWords.pageAddRelation, { actions.open(Overlay.RelationKinds) }, TrackletIcons.Link),
+        ScreenAction(SharedWords.rowRemind, { actions.open(Overlay.Remind) }, TrackletIcons.Bell),
         ScreenAction(follow, actions::toggleSubscription, TrackletIcons.Inbox, startsGroup = true),
         ScreenAction(keep, actions::toggleFavorite, TrackletIcons.Star),
-        ScreenAction("Copy link", copyLink, TrackletIcons.Link),
-        ScreenAction("Copy ID", copyId, TrackletIcons.Label),
-        ScreenAction("Duplicate", actions::duplicate, TrackletIcons.Plus, startsGroup = true),
-        ScreenAction("Archive", actions::archive, TrackletIcons.Archive),
-        ScreenAction("Delete", actions::delete, TrackletIcons.Trash, destructive = true)
+        ScreenAction(SharedWords.pageCopyLink, copyLink, TrackletIcons.Link),
+        ScreenAction(SharedWords.rowCopyId, copyId, TrackletIcons.Label),
+        ScreenAction(SharedWords.rowDuplicate, actions::duplicate, TrackletIcons.Plus, startsGroup = true),
+        ScreenAction(SharedWords.rowArchive, actions::archive, TrackletIcons.Archive),
+        ScreenAction(SharedWords.pageDelete, actions::delete, TrackletIcons.Trash, destructive = true)
     ) + moderation(issue, directory, actions) + refresh
 }
 
@@ -287,7 +288,7 @@ private fun Body(
         VerticalDivider(color = Tracklet.colors.borderSubtle)
         Column(Modifier.width(LayoutTokens.RAIL_WIDTH.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
             Text(
-                "Properties",
+                SharedWords.pageProperties,
                 style = Tracklet.type.secondary,
                 color = Tracklet.colors.textTertiary,
                 modifier = Modifier.padding(start = Space.screen, top = Space.md).semantics { heading() }
@@ -318,7 +319,7 @@ private fun LazyListScope.sections(
         }
     } else if (page.issue.identifier.isNotEmpty() && !page.deleted) {
         item(key = "description") {
-            WordButton("Add description…", { actions.open(Overlay.Describe) }, quiet = true)
+            WordButton(SharedWords.pageAddDescription, { actions.open(Overlay.Describe) }, quiet = true)
         }
     }
     item(key = "reactions") {
@@ -353,7 +354,7 @@ private fun LazyListScope.sections(
     item(key = "activity") {
         HorizontalDivider(Modifier.padding(top = Space.md), color = Tracklet.colors.borderSubtle)
         Text(
-            "Activity",
+            SharedWords.pageActivity,
             style = Tracklet.type.bodyStrong,
             color = Tracklet.colors.text,
             modifier = Modifier.padding(Space.screen).semantics { heading() }
@@ -382,8 +383,8 @@ private fun Deleted(onRestore: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("This issue was deleted", style = Tracklet.type.secondary, color = Tracklet.colors.danger)
-        WordButton("Restore", onRestore)
+        Text(SharedWords.pageDeleted, style = Tracklet.type.secondary, color = Tracklet.colors.danger)
+        WordButton(SharedWords.pageRestore, onRestore)
     }
 }
 

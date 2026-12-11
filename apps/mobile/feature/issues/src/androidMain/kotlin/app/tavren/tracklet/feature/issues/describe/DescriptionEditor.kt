@@ -37,6 +37,7 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.backShrinks
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.message
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -65,15 +66,15 @@ internal fun DescriptionContent(state: DescriptionState, actions: DescriptionAct
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                WordButton("Close", actions::close, quiet = true)
+                WordButton(SharedWords.describeClose, actions::close, quiet = true)
                 Text(
-                    "Description",
+                    SharedWords.versionTitle,
                     style = Tracklet.type.bodyStrong,
                     color = Tracklet.colors.text,
                     modifier = Modifier.semantics { heading() }
                 )
                 WordButton(
-                    if (state.saving) "Saving…" else "Save",
+                    if (state.saving) SharedWords.describeSaving else SharedWords.describeSave,
                     actions::save,
                     // A conflict is settled by its own choices.
                     enabled = state.text != null && !state.saving && state.theirs == null
@@ -81,11 +82,11 @@ internal fun DescriptionContent(state: DescriptionState, actions: DescriptionAct
             }
             state.theirs?.let { Conflict(it, actions) }
             if (state.restored && state.theirs == null) {
-                Banner("What you had written is still here.") { WordButton("Discard", actions::discard) }
+                Banner(SharedWords.describeKept) { WordButton(SharedWords.describeDiscard, actions::discard) }
             }
             state.failure?.let {
                 Text(
-                    "Not saved. ${it.message()} Your text is kept.",
+                    SharedWords.describeNotSaved(it.message()),
                     style = Tracklet.type.secondary,
                     color = Tracklet.colors.danger,
                     modifier = Modifier.padding(horizontal = Space.screen, vertical = Space.xs)
@@ -93,13 +94,15 @@ internal fun DescriptionContent(state: DescriptionState, actions: DescriptionAct
             }
             val text = state.text
             if (text == null) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ScreenLoading("Opening") }
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    ScreenLoading(SharedWords.describeOpening)
+                }
                 return@Column
             }
             MarkupEditor(
                 text,
                 actions::type,
-                "Add description…",
+                SharedWords.pageAddDescription,
                 state.people,
                 actions::mention,
                 modifier = Modifier.weight(1f).padding(horizontal = Space.screen),
@@ -127,10 +130,12 @@ private fun Banner(words: String, actions: @Composable () -> Unit) {
 @Composable
 private fun Conflict(theirs: app.tavren.tracklet.model.Description, actions: DescriptionActions) {
     var shown by remember { mutableStateOf(false) }
-    Banner("Someone else changed this description while you were writing.") {
-        WordButton("Keep mine", actions::replaceTheirs)
-        WordButton("Take theirs", actions::takeTheirs)
-        WordButton(if (shown) "Hide theirs" else "See theirs", { shown = !shown }, quiet = true)
+    Banner(SharedWords.describeConflict) {
+        WordButton(SharedWords.describeKeepMine, actions::replaceTheirs)
+        WordButton(SharedWords.describeTakeTheirs, actions::takeTheirs)
+        WordButton(if (shown) SharedWords.describeHideTheirs else SharedWords.describeSeeTheirs, {
+            shown = !shown
+        }, quiet = true)
     }
     if (shown) {
         Column(

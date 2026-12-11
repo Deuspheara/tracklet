@@ -900,9 +900,9 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · ListLabels.kt` (121) - How the choices and kinds of lists, projects and notifications are called.
 - `core:presentation · commonMain · MarkupEditing.kt` (54) - What the editor does to the words being typed.
 - `core:presentation · commonMain · NewCycles.kt` (19) - Where a team's next cycle would start: after its last one, and not before today.
-- `core:presentation · commonMain · PageWords.kt` (101) - What an issue's page, its editors and a project's page offer and how they say it.
+- `core:presentation · commonMain · PageWords.kt` (102) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
-- `core:presentation · commonMain · SharedWords.kt` (2365) - What the code both phone apps share says, in the device's language.
+- `core:presentation · commonMain · SharedWords.kt` (3012) - What the code both phone apps share says, in the device's language.
 - `core:presentation · commonMain · Spoken.kt` (17) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
 - `core:presentation · commonMain · TextBlocks.kt` (88) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
@@ -950,7 +950,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · NewCycleDialog.kt` (59) - A new cycle of one of the person's teams, starting after its last.
 - `feature:issues · androidMain · ChartControls.kt` (106) - A laptop's chips under a chart's title, each opening the choices for it.
 - `feature:issues · androidMain · Dashboards.kt` (373) - Dashboards on a wide window: the list of them, and a page of charts for each.
-- `feature:issues · androidMain · DescriptionEditor.kt` (144) - The editor of an issue's description, over its page.
+- `feature:issues · androidMain · DescriptionEditor.kt` (149) - The editor of an issue's description, over its page.
 - `feature:issues · androidMain · Documents.kt` (522) - Documents on a wide window: the list of them, and a page to read and to write.
 - `feature:issues · androidMain · Initiatives.kt` (582) - Initiatives on a wide window: the list by status, and a page with projects, sub-initiatives and updates.
 - `feature:issues · androidMain · NewInitiativeDialog.kt` (53)
@@ -962,14 +962,14 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · ListScreen.kt` (100) - Where a page over a list leads. `back` is null where it is the first screen.
 - `feature:issues · androidMain · MyIssuesScreen.kt` (88) - Where a laptop's bell leads; null where there is none.
 - `feature:issues · androidMain · Peek.kt` (61) - The quick look at an issue that Space gives on a wide window: the facts, and Enter to open it.
-- `feature:issues · androidMain · Activity.kt` (274) - A recorded change, on the line that joins the changes.
-- `feature:issues · androidMain · CommentBar.kt` (148) - The comment bar: a floating field, with the send button once there is something to send.
-- `feature:issues · androidMain · Head.kt` (238) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
-- `feature:issues · androidMain · IssuePageScreen.kt` (414) - What the page can lead to.
-- `feature:issues · androidMain · Moderation.kt` (150) - What can be done with a comment someone else wrote.
-- `feature:issues · androidMain · Overlays.kt` (159) - The card over the page, when one is open.
-- `feature:issues · androidMain · Sections.kt` (213) - A quiet card of related things under a heading.
-- `feature:issues · androidMain · Versions.kt` (77) - What one version of the description changed, line by line, as the server drew it.
+- `feature:issues · androidMain · Activity.kt` (279) - A recorded change, on the line that joins the changes.
+- `feature:issues · androidMain · CommentBar.kt` (149) - The comment bar: a floating field, with the send button once there is something to send.
+- `feature:issues · androidMain · Head.kt` (278) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
+- `feature:issues · androidMain · IssuePageScreen.kt` (415) - What the page can lead to.
+- `feature:issues · androidMain · Moderation.kt` (151) - What can be done with a comment someone else wrote.
+- `feature:issues · androidMain · Overlays.kt` (166) - The card over the page, when one is open.
+- `feature:issues · androidMain · Sections.kt` (214) - A quiet card of related things under a heading.
+- `feature:issues · androidMain · Versions.kt` (84) - What one version of the description changed, line by line, as the server drew it.
 - `feature:issues · androidMain · ListPopovers.kt` (430) - What narrows and lays out a list, on a wide window: popovers under its buttons and a bar of chips.
 - `feature:issues · androidMain · ListSheets.kt` (170) - The cards over a list: how it is laid out, what narrows it, and what to do to one issue.
 - `feature:issues · androidMain · RowMenu.kt` (142) - The menu of a row on a wide window: the desktop's, where the person pressed.
@@ -992,8 +992,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · commonMain · InsightsViewModel.kt` (91) - Which analysis shows.
 - `feature:issues · commonMain · IssueListViewModel.kt` (870) - What lies over the list.
 - `feature:issues · commonMain · ListSubject.kt` (56) - What a list of issues is of.
-- `feature:issues · commonMain · Feed.kt` (88) - One entry of an issue's activity.
-- `feature:issues · commonMain · IssuePageViewModel.kt` (603) - What lies over the page.
+- `feature:issues · commonMain · Feed.kt` (92) - One entry of an issue's activity.
+- `feature:issues · commonMain · IssuePageViewModel.kt` (608) - What lies over the page.
 - `feature:issues · commonMain · PageSources.kt` (22) - What an issue's page is made from.
 - `feature:issues · commonMain · ProjectViewModel.kt` (240) - `#rrggbb`, or empty.
 - `feature:issues · commonMain · TimelineViewModel.kt` (113) - The day it is, counted since 1970-01-01.
