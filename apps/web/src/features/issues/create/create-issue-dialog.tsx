@@ -1,8 +1,10 @@
 /** The new-issue dialog, opened from anywhere in the shell. Its form loads when first used. */
+
 import { lazy, Suspense } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { IssueDraft } from "@/features/shell/shell-state";
+import { t } from "@/i18n";
 
 const NewIssueFields = lazy(() =>
   import("./new-issue-fields").then((m) => ({ default: m.NewIssueFields })),
@@ -26,7 +28,7 @@ export function CreateIssueDialog({
           <Suspense
             fallback={
               <div className="p-5">
-                <DialogTitle className="sr-only">New issue</DialogTitle>
+                <DialogTitle className="sr-only">{t("new.title")}</DialogTitle>
                 <Skeleton className="h-40 w-full" />
               </div>
             }
