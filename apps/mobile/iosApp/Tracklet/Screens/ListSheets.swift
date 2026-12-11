@@ -59,7 +59,7 @@ struct SheetFrame<Content: View>: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Close", systemImage: "xmark", action: onClose).tint(.primary)
+                        Button(SharedWords.shared.viewClose, systemImage: "xmark", action: onClose).tint(.primary)
                     }
                 }
         }
@@ -73,18 +73,18 @@ private struct DisplaySheet: View {
     let onClose: () -> Void
 
     var body: some View {
-        SheetFrame(title: "Display options", onClose: onClose) {
+        SheetFrame(title: SharedWords.shared.listDisplayOptions, onClose: onClose) {
             Form {
-                Picker("Grouping", selection: grouping) {
+                Picker(SharedWords.shared.viewGrouping, selection: grouping) {
                     ForEach(Grouping.allCases, id: \.self) { Text($0.label()).tag($0) }
                 }
-                Picker("Ordering", selection: ordering) {
+                Picker(SharedWords.shared.viewOrdering, selection: ordering) {
                     ForEach(Ordering.allCases, id: \.self) { Text($0.label()).tag($0) }
                 }
-                Picker("Completed issues", selection: completed) {
+                Picker(SharedWords.shared.viewCompletedIssues, selection: completed) {
                     ForEach(Completed.allCases, id: \.self) { Text($0.label()).tag($0) }
                 }
-                Toggle("Show sub-issues", isOn: subIssues)
+                Toggle(SharedWords.shared.viewShowSub, isOn: subIssues)
             }
         }
     }
@@ -129,12 +129,12 @@ private struct FilterSheet: View {
     let onClose: () -> Void
 
     var body: some View {
-        SheetFrame(title: "Filter", onClose: onClose) {
+        SheetFrame(title: SharedWords.shared.listFilter, onClose: onClose) {
             List {
                 if !filter.isEmpty {
-                    Button("Clear filters") { onChange(.none) }
+                    Button(SharedWords.shared.viewClearFilters) { onChange(.none) }
                 }
-                Section("Status") {
+                Section(SharedWords.shared.propertyStatus) {
                     ForEach(StateKind.allCases, id: \.self) { kind in
                         ChoiceRow(title: kind.label(), selected: filter.statuses.contains(kind)) {
                             change(statuses: filter.statuses.symmetricDifference([kind]))
@@ -143,7 +143,7 @@ private struct FilterSheet: View {
                         }
                     }
                 }
-                Section("Priority") {
+                Section(SharedWords.shared.propertyPriority) {
                     ForEach(Priority.allCases, id: \.self) { priority in
                         ChoiceRow(
                             title: priority.label(),
@@ -156,8 +156,8 @@ private struct FilterSheet: View {
                     }
                 }
                 if !people.isEmpty {
-                    Section("Assignee") {
-                        ChoiceRow(title: "No assignee", selected: filter.assigneeIds.contains(unassigned)) {
+                    Section(SharedWords.shared.propertyAssignee) {
+                        ChoiceRow(title: SharedWords.shared.propertyNoAssignee, selected: filter.assigneeIds.contains(unassigned)) {
                             change(assigneeIds: filter.assigneeIds.symmetricDifference([unassigned]))
                         } leading: {
                             Image(systemName: "person.crop.circle.dashed").foregroundStyle(.secondary)
@@ -172,7 +172,7 @@ private struct FilterSheet: View {
                     }
                 }
                 if !labels.isEmpty {
-                    Section("Labels") {
+                    Section(SharedWords.shared.propertyLabels) {
                         ForEach(labels) { label in
                             ChoiceRow(title: label.name, selected: filter.labelIds.contains(label.id)) {
                                 change(labelIds: filter.labelIds.symmetricDifference([label.id]))
@@ -183,7 +183,7 @@ private struct FilterSheet: View {
                     }
                 }
                 if let projects = directory?.projects, !projects.isEmpty {
-                    Section("Projects") {
+                    Section(SharedWords.shared.navProjects) {
                         ForEach(projects) { project in
                             ChoiceRow(title: project.name, selected: filter.projectIds.contains(project.id)) {
                                 change(projectIds: filter.projectIds.symmetricDifference([project.id]))
@@ -307,10 +307,10 @@ struct DayPicker: View {
 
     var body: some View {
         ScrollView {
-            DatePicker("Date", selection: $date, displayedComponents: .date)
+            DatePicker(SharedWords.shared.viewDate, selection: $date, displayedComponents: .date)
                 .datePickerStyle(.graphical)
                 .padding(.horizontal)
-            MainButton(title: "Set date") { onChoose(Days.of(date)) }
+            MainButton(title: SharedWords.shared.viewSetDate) { onChoose(Days.of(date)) }
                 .padding()
         }
     }

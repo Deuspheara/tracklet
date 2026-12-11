@@ -6,6 +6,7 @@ import app.tavren.tracklet.model.MyIssuesFilter
 import app.tavren.tracklet.model.SavedFilter
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.served
+import app.tavren.tracklet.presentation.SharedWords
 
 /** What a list of issues is of. */
 sealed interface ListSubject {
@@ -42,7 +43,7 @@ internal data class ListSource(
 
 internal fun mine(which: MyIssuesFilter, me: String) = ListSource(
     name = "my-issues.${which.name}",
-    title = "My issues",
+    title = SharedWords.navMyIssues,
     asks = IssueQuery.mine(which, me),
     mine = which
 )

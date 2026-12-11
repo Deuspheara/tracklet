@@ -11,4 +11,4 @@ fun estimateChoices(scale: Int): List<Int> =
 
 /** "5 points", "1 point" or "M". */
 fun estimateLabel(value: Int, scale: Int): String = (if (scale == TSHIRT) sizes.getOrNull(value - 1) else null)
-    ?: if (value == 1) "1 point" else "$value points"
+    ?: SharedWords.propertyPoints(value)

@@ -21,6 +21,7 @@ import app.tavren.tracklet.testing.LargeText
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
+import org.robolectric.RuntimeEnvironment
 
 class MyIssuesScreenshotTest : ScreenshotSuite() {
     private val grace = Person("g", "Grace Okafor", "#c97c3d", isAgent = false)
@@ -129,6 +130,12 @@ class MyIssuesScreenshotTest : ScreenshotSuite() {
         TrackletTheme(dark = false) {
             MyIssuesContent(listed.copy(selection = ListSelection(setOf("198", "231"))), IssueListActions())
         }
+    }
+
+    @Test
+    fun french() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        capture("fr", listed.copy(choice = ListChoice(filter = IssueFilter(priorities = setOf(Priority.Urgent)))))
     }
 
     /** Text twice as large: nothing may be lost or pushed out of reach. */

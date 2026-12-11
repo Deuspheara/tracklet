@@ -46,6 +46,7 @@ import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.presentation.IssueRowState
 import app.tavren.tracklet.presentation.IssueSection
 import app.tavren.tracklet.presentation.SECTION_KEY_PREFIX
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.formatDay
 import app.tavren.tracklet.presentation.today
 
@@ -129,7 +130,7 @@ fun SectionHeader(
             modifier = Modifier.semantics { heading() }
         )
         if (onAdd != null) {
-            GlyphButton(TrackletIcons.Plus, "New issue in $name", onAdd, tint = Tracklet.colors.textTertiary)
+            GlyphButton(TrackletIcons.Plus, SharedWords.listNewIn(name), onAdd, tint = Tracklet.colors.textTertiary)
         }
     }
 }
@@ -154,7 +155,7 @@ private fun SectionBand(name: String, onAdd: (() -> Unit)?, targeted: Boolean, s
         )
         if (count != null) Text("$count", style = Tracklet.type.caption, color = colors.textTertiary)
         Spacer(Modifier.weight(1f))
-        if (onAdd != null) DesktopButton(onAdd, glyph = TrackletIcons.Plus, name = "New issue in $name")
+        if (onAdd != null) DesktopButton(onAdd, glyph = TrackletIcons.Plus, name = SharedWords.listNewIn(name))
     }
 }
 
@@ -188,7 +189,7 @@ fun IssueRow(
                 indication = markedIndication(),
                 onClick = onClick,
                 onLongClick = onActions,
-                onLongClickLabel = onActions?.let { "Issue actions" }
+                onLongClickLabel = onActions?.let { SharedWords.rowActions }
             )
             .heightIn(min = Space.touch)
             .padding(horizontal = Space.screen, vertical = Space.md),
@@ -252,7 +253,7 @@ private fun DenseIssueRow(
                 indication = markedIndication(),
                 onClick = onClick,
                 onLongClick = onActions,
-                onLongClickLabel = onActions?.let { "Issue actions" }
+                onLongClickLabel = onActions?.let { SharedWords.rowActions }
             )
             .heightIn(min = height)
             .padding(horizontal = 14.dp),
@@ -349,5 +350,5 @@ val DenseInset = 6.dp
 /** Says that something is still to be sent. */
 @Composable
 fun WaitingMark() {
-    Text("Not sent", style = Tracklet.type.caption, color = Tracklet.colors.textQuaternary)
+    Text(SharedWords.listNotSent, style = Tracklet.type.caption, color = Tracklet.colors.textQuaternary)
 }

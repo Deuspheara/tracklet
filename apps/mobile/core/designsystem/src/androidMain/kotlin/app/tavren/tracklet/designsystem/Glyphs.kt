@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.StateKind
+import app.tavren.tracklet.presentation.SharedWords
+import app.tavren.tracklet.presentation.label
 
 /** A glyph drawn in a square view box of `size`; the generated icons are built with it. */
 internal fun icon(
@@ -81,7 +83,13 @@ fun PriorityGlyph(priority: Priority, modifier: Modifier = Modifier, size: Dp = 
     }
     Icon(
         image,
-        contentDescription = if (priority == Priority.None) "No priority" else "${priority.name} priority",
+        contentDescription = if (priority ==
+            Priority.None
+        ) {
+            SharedWords.priorityNone
+        } else {
+            SharedWords.propertyPriorityIs(priority.label())
+        },
         tint = if (priority == Priority.Urgent) colors.urgent else colors.textTertiary,
         modifier = modifier.size(size)
     )

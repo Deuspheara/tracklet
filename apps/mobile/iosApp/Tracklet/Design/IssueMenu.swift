@@ -26,7 +26,7 @@ struct IssueMenu: View {
     @ViewBuilder
     private func line(_ entry: MenuItemEntry) -> some View {
         if entry.action == .theCopy {
-            Menu("Copy", systemImage: "doc.on.doc") {
+            Menu(SharedWords.shared.rowCopy, systemImage: "doc.on.doc") {
                 ForEach(IssueListViewModelKt.listCopyEntries(), id: \.action) { button($0) }
             }
         } else {

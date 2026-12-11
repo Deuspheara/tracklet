@@ -121,13 +121,31 @@ fun issueSections(
 /** The name of the heading an issue belongs under. */
 private fun heading(issue: Issue, grouping: Grouping, directory: Directory?): String = when (grouping) {
     Grouping.Status -> directory?.state(issue.stateId)?.name
+
     Grouping.Priority -> issue.priority.label()
-    Grouping.Project -> if (issue.projectId == null) "No project" else directory?.project(issue.projectId)?.name
-    Grouping.Assignee -> if (issue.assigneeId == null) "No assignee" else directory?.person(issue.assigneeId)?.name
-    Grouping.Cycle -> if (issue.cycleId == null) "No cycle" else directory?.cycle(issue.cycleId)?.title
+
+    Grouping.Project -> if (issue.projectId ==
+        null
+    ) {
+        SharedWords.propertyNoProject
+    } else {
+        directory?.project(issue.projectId)?.name
+    }
+
+    Grouping.Assignee -> if (issue.assigneeId ==
+        null
+    ) {
+        SharedWords.propertyNoAssignee
+    } else {
+        directory?.person(issue.assigneeId)?.name
+    }
+
+    Grouping.Cycle -> if (issue.cycleId == null) SharedWords.propertyNoCycle else directory?.cycle(issue.cycleId)?.title
+
     Grouping.Team -> directory?.team(issue.teamId)?.name
+
     Grouping.None -> null
-} ?: "Issues"
+} ?: SharedWords.listIssues
 
 /** Prefix of the key of a section's heading among a list's items. */
 const val SECTION_KEY_PREFIX = "section-"

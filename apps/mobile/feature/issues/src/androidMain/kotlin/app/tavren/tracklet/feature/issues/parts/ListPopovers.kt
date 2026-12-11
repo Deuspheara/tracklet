@@ -39,6 +39,8 @@ import app.tavren.tracklet.model.ListView
 import app.tavren.tracklet.model.Ordering
 import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.StateKind
+import app.tavren.tracklet.presentation.SharedWords
+import app.tavren.tracklet.presentation.choice
 import app.tavren.tracklet.presentation.label
 import app.tavren.tracklet.presentation.makesLanes
 
@@ -67,12 +69,17 @@ private fun keeping(keeping: ViewKeeping, onKeep: () -> Unit): List<MenuPart> = 
 
     ViewKeeping.Save -> listOf(
         MenuPart.Separator,
-        MenuPart.Line("Save as view…", onKeep, {
+        MenuPart.Line(SharedWords.viewSaveAs, onKeep, {
             Glyph(TrackletIcons.Views)
         })
     )
 
-    ViewKeeping.Edit -> listOf(MenuPart.Separator, MenuPart.Line("Edit view…", onKeep, { Glyph(TrackletIcons.Views) }))
+    ViewKeeping.Edit -> listOf(
+        MenuPart.Separator,
+        MenuPart.Line(SharedWords.viewEditDots, onKeep, {
+            Glyph(TrackletIcons.Views)
+        })
+    )
 }
 
 @Composable
@@ -93,15 +100,15 @@ internal fun DisplayMenu(
     val parts = buildList {
         add(
             MenuPart.Line(
-                "Layout",
+                SharedWords.viewLayout,
                 leading = { Glyph(TrackletIcons.Projects) },
-                detail = view.layout.name,
-                sub = choices(ListLayout.entries, view.layout, { it.name }) { onChange(view.copy(layout = it)) }
+                detail = view.layout.label(),
+                sub = choices(ListLayout.entries, view.layout, { it.label() }) { onChange(view.copy(layout = it)) }
             )
         )
         add(
             MenuPart.Line(
-                "Group by",
+                SharedWords.viewGroupBy,
                 leading = { Glyph(TrackletIcons.Views) },
                 detail = view.grouping.label(),
                 sub = choices(Grouping.entries, view.grouping, { it.label() }) { onChange(view.copy(grouping = it)) }
@@ -111,10 +118,10 @@ internal fun DisplayMenu(
             val lanes = listOf(Grouping.None) + Grouping.entries.filter { it.makesLanes }
             add(
                 MenuPart.Line(
-                    "Lanes",
+                    SharedWords.viewLanes,
                     leading = { Glyph(TrackletIcons.Views) },
-                    detail = if (view.lanes == Grouping.None) "None" else view.lanes.name,
-                    sub = choices(lanes, view.lanes, { if (it == Grouping.None) "None" else it.name }) {
+                    detail = view.lanes.choice(),
+                    sub = choices(lanes, view.lanes, { it.choice() }) {
                         onChange(view.copy(lanes = it))
                     }
                 )
@@ -122,7 +129,7 @@ internal fun DisplayMenu(
         }
         add(
             MenuPart.Line(
-                "Order by",
+                SharedWords.viewOrderBy,
                 leading = { Glyph(TrackletIcons.Filter) },
                 detail = view.ordering.label(),
                 sub = choices(Ordering.entries, view.ordering, { it.label() }) { onChange(view.copy(ordering = it)) }
@@ -130,7 +137,7 @@ internal fun DisplayMenu(
         )
         add(
             MenuPart.Line(
-                "Completed issues",
+                SharedWords.viewCompletedIssues,
                 leading = { Glyph(TrackletIcons.Check) },
                 detail = view.completed.label(),
                 sub = choices(Completed.entries, view.completed, { it.label() }) { onChange(view.copy(completed = it)) }
@@ -138,7 +145,7 @@ internal fun DisplayMenu(
         )
         add(
             MenuPart.Line(
-                "Show sub-issues",
+                SharedWords.viewShowSub,
                 { onChange(view.copy(subIssues = !view.subIssues)) },
                 checkbox = view.subIssues
             )
@@ -147,7 +154,7 @@ internal fun DisplayMenu(
             add(MenuPart.Separator)
             add(
                 MenuPart.Line(
-                    "Reset display",
+                    SharedWords.viewReset,
                     { onChange(ListView(layout = view.layout)) },
                     { Glyph(TrackletIcons.Close) }
                 )
@@ -155,7 +162,7 @@ internal fun DisplayMenu(
         }
         addAll(keeping(keeping) { onKeep() })
     }
-    ContextMenu("Display options", parts, onClose, showing)
+    ContextMenu(SharedWords.listDisplayOptions, parts, onClose, showing)
 }
 
 /** What narrows the list: the fields to filter by, each with its values in a card at its side. */
@@ -171,36 +178,40 @@ internal fun FilterMenu(
 ) {
     var words by remember { mutableStateOf("") }
     val fields = buildList {
-        add(FilterField("Status", filter.statuses.size, TrackletIcons.StatusProgress) { Statuses(filter, onChange) })
         add(
-            FilterField("Priority", filter.priorities.size, TrackletIcons.PriorityHigh) {
+            FilterField(SharedWords.propertyStatus, filter.statuses.size, TrackletIcons.StatusProgress) {
+                Statuses(filter, onChange)
+            }
+        )
+        add(
+            FilterField(SharedWords.propertyPriority, filter.priorities.size, TrackletIcons.PriorityHigh) {
                 Priorities(filter, onChange)
             }
         )
         if (directory?.people?.isNotEmpty() == true) {
             add(
-                FilterField("Assignee", filter.assigneeIds.size, TrackletIcons.Person) {
+                FilterField(SharedWords.propertyAssignee, filter.assigneeIds.size, TrackletIcons.Person) {
                     Assignees(filter, directory, onChange)
                 }
             )
         }
         if (directory?.labels?.isNotEmpty() == true) {
             add(
-                FilterField("Labels", filter.labelIds.size, TrackletIcons.Label) {
+                FilterField(SharedWords.propertyLabels, filter.labelIds.size, TrackletIcons.Label) {
                     Labels(filter, directory, onChange)
                 }
             )
         }
         if (directory?.projects?.isNotEmpty() == true) {
             add(
-                FilterField("Project", filter.projectIds.size, TrackletIcons.Projects) {
+                FilterField(SharedWords.propertyProject, filter.projectIds.size, TrackletIcons.Projects) {
                     Projects(filter, directory, onChange)
                 }
             )
         }
     }.filter { it.name.contains(words.trim(), ignoreCase = true) }
     val parts = buildList {
-        add(MenuPart.Heading("Filters"))
+        add(MenuPart.Heading(SharedWords.viewFilters))
         fields.forEach { field ->
             add(
                 MenuPart.Line(
@@ -213,11 +224,23 @@ internal fun FilterMenu(
         }
         if (!filter.isEmpty) {
             add(MenuPart.Separator)
-            add(MenuPart.Line("Clear filters", { onChange(IssueFilter()) }, { Glyph(TrackletIcons.Close) }))
+            add(
+                MenuPart.Line(SharedWords.viewClearFilters, {
+                    onChange(IssueFilter())
+                }, { Glyph(TrackletIcons.Close) })
+            )
         }
         addAll(keeping(keeping) { onKeep() })
     }
-    ContextMenu("Filter", parts, onClose, showing, PickerSearch(words, { words = it }, "Filter by…"))
+    ContextMenu(
+        SharedWords.listFilter,
+        parts,
+        onClose,
+        showing,
+        PickerSearch(words, {
+            words = it
+        }, SharedWords.viewFilterBy)
+    )
 }
 
 private class FilterField(
@@ -264,15 +287,15 @@ private fun ColumnScope.Assignees(filter: IssueFilter, directory: Directory, onC
     var words by remember { mutableStateOf("") }
     val style = popoverStyle(LocalLook.current)
     val people = directory.people.sortedBy { it.name.lowercase() }.filter { it.name.contains(words.trim(), true) }
-    val nobody = "No assignee".contains(words.trim(), true)
+    val nobody = SharedWords.propertyNoAssignee.contains(words.trim(), true)
     fun toggle(id: String) = onChange(filter.copy(assigneeIds = toggled(filter.assigneeIds, id)))
-    PopoverSearch(PickerSearch(words, { words = it }, "Assignees…"), style)
+    PopoverSearch(PickerSearch(words, { words = it }, SharedWords.viewAssignees), style)
     PopoverList {
         if (nobody) {
             item(key = "assignee-none") {
                 val none = IssueFilter.UNASSIGNED
                 PickerRow(
-                    "No assignee",
+                    SharedWords.propertyNoAssignee,
                     none in filter.assigneeIds,
                     { toggle(none) },
                     { Glyph(TrackletIcons.Person) },
@@ -298,7 +321,7 @@ private fun ColumnScope.Labels(filter: IssueFilter, directory: Directory, onChan
     var words by remember { mutableStateOf("") }
     val style = popoverStyle(LocalLook.current)
     val labels = directory.labels.sortedBy { it.name.lowercase() }.filter { it.name.contains(words.trim(), true) }
-    PopoverSearch(PickerSearch(words, { words = it }, "Labels…"), style)
+    PopoverSearch(PickerSearch(words, { words = it }, SharedWords.viewLabelsSearch), style)
     PopoverList {
         items(labels.size, key = { "label-${labels[it].id}" }) { index ->
             val label = labels[index]
@@ -318,7 +341,7 @@ private fun ColumnScope.Projects(filter: IssueFilter, directory: Directory, onCh
     var words by remember { mutableStateOf("") }
     val style = popoverStyle(LocalLook.current)
     val projects = directory.projects.filter { it.name.contains(words.trim(), true) }
-    PopoverSearch(PickerSearch(words, { words = it }, "Projects…"), style)
+    PopoverSearch(PickerSearch(words, { words = it }, SharedWords.viewProjectsSearch), style)
     PopoverList {
         items(projects.size, key = { "project-${projects[it].id}" }) { index ->
             val project = projects[index]
@@ -349,7 +372,7 @@ internal fun FilterBar(
         if (filter.statuses.isNotEmpty()) {
             add(
                 Narrowing(
-                    "Status",
+                    SharedWords.propertyStatus,
                     filter.statuses.sorted().joinToString {
                         it.label()
                     }
@@ -359,7 +382,7 @@ internal fun FilterBar(
         if (filter.priorities.isNotEmpty()) {
             add(
                 Narrowing(
-                    "Priority",
+                    SharedWords.propertyPriority,
                     filter.priorities.sorted().joinToString {
                         it.label()
                     }
@@ -368,20 +391,39 @@ internal fun FilterBar(
         }
         if (filter.assigneeIds.isNotEmpty()) {
             val names = filter.assigneeIds.map { id ->
-                if (id == IssueFilter.UNASSIGNED) "No assignee" else directory?.person(id)?.name ?: "Someone"
+                if (id ==
+                    IssueFilter.UNASSIGNED
+                ) {
+                    SharedWords.propertyNoAssignee
+                } else {
+                    directory?.person(id)?.name
+                        ?: SharedWords.noticeSomeone
+                }
             }
-            add(Narrowing("Assignee", names.joinToString()) { onChange(filter.copy(assigneeIds = emptySet())) })
+            add(
+                Narrowing(SharedWords.propertyAssignee, names.joinToString()) {
+                    onChange(filter.copy(assigneeIds = emptySet()))
+                }
+            )
         }
         if (filter.labelIds.isNotEmpty()) {
             val names = filter.labelIds.map { id -> directory?.labels?.firstOrNull { it.id == id }?.name ?: "A label" }
-            add(Narrowing("Labels", names.joinToString()) { onChange(filter.copy(labelIds = emptySet())) })
+            add(
+                Narrowing(SharedWords.propertyLabels, names.joinToString()) {
+                    onChange(filter.copy(labelIds = emptySet()))
+                }
+            )
         }
         if (filter.projectIds.isNotEmpty()) {
             val names = filter.projectIds.map { id ->
                 directory?.projects?.firstOrNull { it.id == id }?.name
                     ?: "A project"
             }
-            add(Narrowing("Project", names.joinToString()) { onChange(filter.copy(projectIds = emptySet())) })
+            add(
+                Narrowing(SharedWords.propertyProject, names.joinToString()) {
+                    onChange(filter.copy(projectIds = emptySet()))
+                }
+            )
         }
     }
     NarrowingBar(chips, onOpen) { onChange(IssueFilter()) }

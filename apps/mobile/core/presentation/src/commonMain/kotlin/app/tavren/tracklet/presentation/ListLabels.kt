@@ -5,28 +5,68 @@ import app.tavren.tracklet.model.Completed
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.Grouping
 import app.tavren.tracklet.model.Health
+import app.tavren.tracklet.model.InsightMeasure
+import app.tavren.tracklet.model.ListLayout
+import app.tavren.tracklet.model.MyIssuesFilter
 import app.tavren.tracklet.model.NoticeKind
 import app.tavren.tracklet.model.Ordering
 import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.StateKind
 
 fun Completed.label(): String = when (this) {
-    Completed.All -> "All"
-    Completed.Week -> "Past week"
-    Completed.Month -> "Past month"
-    Completed.None -> "None"
+    Completed.All -> SharedWords.chooseAll
+    Completed.Week -> SharedWords.choosePastWeek
+    Completed.Month -> SharedWords.choosePastMonth
+    Completed.None -> SharedWords.chooseNone
 }
 
 fun Ordering.label(): String = when (this) {
-    Ordering.Updated -> "Last updated"
-    Ordering.Created -> "Newest"
-    Ordering.Due -> "Due date"
-    else -> name
+    Ordering.Priority -> SharedWords.propertyPriority
+    Ordering.Updated -> SharedWords.chooseLastUpdated
+    Ordering.Created -> SharedWords.chooseNewest
+    Ordering.Due -> SharedWords.propertyDue
+    Ordering.Title -> SharedWords.chooseTitle
+    Ordering.Manual -> SharedWords.chooseManual
 }
 
-fun Grouping.label(): String = if (this == Grouping.None) "No grouping" else name
+fun Grouping.label(): String = when (this) {
+    Grouping.Status -> SharedWords.propertyStatus
+    Grouping.Priority -> SharedWords.propertyPriority
+    Grouping.Project -> SharedWords.propertyProject
+    Grouping.Assignee -> SharedWords.propertyAssignee
+    Grouping.Cycle -> SharedWords.propertyCycle
+    Grouping.Team -> SharedWords.chooseTeam
+    Grouping.None -> SharedWords.chooseNoGrouping
+}
 
-fun StateKind.label(): String = if (this == StateKind.Started) "In progress" else name
+/** What a split or lanes can be, where [Grouping.None] is a choice among them. */
+fun Grouping?.choice(): String = if (this == null || this == Grouping.None) SharedWords.chooseNone else label()
+
+fun StateKind.label(): String = when (this) {
+    StateKind.Backlog -> SharedWords.statusBacklog
+    StateKind.Todo -> SharedWords.chooseTodo
+    StateKind.Started -> SharedWords.chooseInProgress
+    StateKind.Done -> SharedWords.chooseDone
+    StateKind.Canceled -> SharedWords.statusCanceled
+}
+
+fun ListLayout.label(): String = when (this) {
+    ListLayout.List -> SharedWords.chooseList
+    ListLayout.Board -> SharedWords.chooseBoard
+}
+
+fun MyIssuesFilter.label(): String = when (this) {
+    MyIssuesFilter.Assigned -> SharedWords.chooseAssigned
+    MyIssuesFilter.Created -> SharedWords.chooseCreated
+    MyIssuesFilter.Subscribed -> SharedWords.chooseSubscribed
+}
+
+fun InsightMeasure.title(): String = when (this) {
+    InsightMeasure.Count -> SharedWords.insightsIssueCount
+    InsightMeasure.Estimate -> SharedWords.insightsEstimate
+    InsightMeasure.LeadTime -> SharedWords.insightsLeadTime
+    InsightMeasure.CycleTime -> SharedWords.insightsCycleTime
+}
 
 /** The properties a list changes without opening the issue. */
 val quickProperties = listOf(

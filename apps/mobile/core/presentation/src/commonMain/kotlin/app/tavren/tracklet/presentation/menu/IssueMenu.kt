@@ -6,6 +6,7 @@
  */
 package app.tavren.tracklet.presentation.menu
 
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.commands.KeyBinding
 import app.tavren.tracklet.presentation.commands.Scope
@@ -88,59 +89,66 @@ fun issueMenu(facts: MenuFacts): List<MenuItem> = buildList {
         destructive: Boolean = false
     ) = add(MenuItem.Entry(action, title, command?.let { Shortcuts.keysFor(it, scope) }, page, separator, destructive))
 
-    if (facts.count > 1) add(MenuItem.Header("${facts.count} issues selected"))
-    entry(IssueAction.Status, "Status", Command.PickStatus, page = true)
-    entry(IssueAction.Assign, "Assign", Command.PickAssignee, page = true)
+    if (facts.count > 1) add(MenuItem.Header(SharedWords.saidSelectedHeader(facts.count)))
+    entry(IssueAction.Status, SharedWords.rowStatus, Command.PickStatus, page = true)
+    entry(IssueAction.Assign, SharedWords.rowAssign, Command.PickAssignee, page = true)
     // The desktop shows "I" here, which no key is bound to; this shows none.
-    if (!facts.onIssuePage) entry(IssueAction.AssignToMe, "Assign to me")
-    entry(IssueAction.Priority, "Priority", Command.PickPriority, page = true)
-    entry(IssueAction.Labels, "Labels", Command.PickLabel, page = true)
-    entry(IssueAction.DueDate, "Set due date", Command.PickDue)
-    entry(IssueAction.Recurring, "Make recurring")
-    entry(IssueAction.Remind, "Remind me")
-    entry(IssueAction.Estimate, "Set estimate", Command.PickEstimate)
-    entry(IssueAction.Project, "Add to project", page = true)
-    entry(IssueAction.Cycle, "Cycle", page = true)
-    if (one && facts.hasParent) entry(IssueAction.RemoveParent, "Remove parent")
+    if (!facts.onIssuePage) entry(IssueAction.AssignToMe, SharedWords.rowAssignToMe)
+    entry(IssueAction.Priority, SharedWords.rowPriority, Command.PickPriority, page = true)
+    entry(IssueAction.Labels, SharedWords.rowLabels, Command.PickLabel, page = true)
+    entry(IssueAction.DueDate, SharedWords.rowDue, Command.PickDue)
+    entry(IssueAction.Recurring, SharedWords.rowRecurring)
+    entry(IssueAction.Remind, SharedWords.rowRemind)
+    entry(IssueAction.Estimate, SharedWords.rowEstimate, Command.PickEstimate)
+    entry(IssueAction.Project, SharedWords.rowProject, page = true)
+    entry(IssueAction.Cycle, SharedWords.rowCycle, page = true)
+    if (one && facts.hasParent) entry(IssueAction.RemoveParent, SharedWords.rowRemoveParent)
     // The issue's page has these in itself, so only a list's menu spends lines on them.
     if (one && !facts.onIssuePage) {
-        entry(IssueAction.AddSubIssue, "Add sub-issue", Command.AddSubIssue)
-        entry(IssueAction.AddRelation, "Add relation…", Command.AddRelation)
+        entry(IssueAction.AddSubIssue, SharedWords.rowAddSubIssue, Command.AddSubIssue)
+        entry(IssueAction.AddRelation, SharedWords.rowAddRelation, Command.AddRelation)
     }
     if (facts.subscribed) {
-        entry(IssueAction.Unsubscribe, "Unsubscribe", Command.ToggleSubscribe, separator = true)
+        entry(IssueAction.Unsubscribe, SharedWords.rowUnsubscribe, Command.ToggleSubscribe, separator = true)
     } else {
-        entry(IssueAction.Subscribe, "Subscribe", Command.ToggleSubscribe, separator = true)
+        entry(IssueAction.Subscribe, SharedWords.rowSubscribe, Command.ToggleSubscribe, separator = true)
     }
     if (one) {
-        entry(IssueAction.Duplicate, "Duplicate", Command.DuplicateIssue)
+        entry(IssueAction.Duplicate, SharedWords.rowDuplicate, Command.DuplicateIssue)
         if (facts.favorite) {
-            entry(IssueAction.RemoveFavorite, "Remove from favorites")
+            entry(IssueAction.RemoveFavorite, SharedWords.rowUnfavorite)
         } else {
-            entry(IssueAction.AddFavorite, "Add to favorites")
+            entry(IssueAction.AddFavorite, SharedWords.rowFavorite)
         }
-        entry(IssueAction.MoveToTeam, "Move to team…")
-        entry(IssueAction.Copy, "Copy", page = true)
-        if (!facts.onIssuePage) entry(IssueAction.Open, "Open issue", Command.OpenIssue)
+        entry(IssueAction.MoveToTeam, SharedWords.rowMoveToTeam)
+        entry(IssueAction.Copy, SharedWords.rowCopy, page = true)
+        if (!facts.onIssuePage) entry(IssueAction.Open, SharedWords.rowOpen, Command.OpenIssue)
     }
     if (facts.allArchived) {
-        entry(IssueAction.Unarchive, "Unarchive", separator = true)
+        entry(IssueAction.Unarchive, SharedWords.rowUnarchive, separator = true)
     } else {
         // `e` archives from a list; on the issue's page it is the estimate's key.
-        entry(IssueAction.Archive, "Archive", Command.Archive.takeIf { !facts.onIssuePage }, separator = true)
+        entry(
+            IssueAction.Archive,
+            SharedWords.rowArchive,
+            Command.Archive.takeIf {
+                !facts.onIssuePage
+            },
+            separator = true
+        )
     }
-    entry(IssueAction.Export, "Export as CSV…")
-    entry(IssueAction.Delete, "Delete…", Command.DeleteIssue, destructive = true)
+    entry(IssueAction.Export, SharedWords.rowExport)
+    entry(IssueAction.Delete, SharedWords.rowDelete, Command.DeleteIssue, destructive = true)
 }
 
 /** The Copy page. */
 fun copyMenu(): List<MenuItem.Entry> = listOf(
-    MenuItem.Entry(IssueAction.CopyId, "Copy ID", Shortcuts.keysFor(Command.CopyIssueId, Scope.Rows)),
-    MenuItem.Entry(IssueAction.CopyUrl, "Copy URL", Shortcuts.keysFor(Command.CopyLink, Scope.Global)),
+    MenuItem.Entry(IssueAction.CopyId, SharedWords.rowCopyId, Shortcuts.keysFor(Command.CopyIssueId, Scope.Rows)),
+    MenuItem.Entry(IssueAction.CopyUrl, SharedWords.rowCopyUrl, Shortcuts.keysFor(Command.CopyLink, Scope.Global)),
     MenuItem.Entry(
         IssueAction.CopyBranch,
-        "Copy git branch name",
+        SharedWords.rowCopyBranch,
         Shortcuts.keysFor(Command.CopyGitBranch, Scope.Global)
     ),
-    MenuItem.Entry(IssueAction.CopyTitle, "Copy title", null)
+    MenuItem.Entry(IssueAction.CopyTitle, SharedWords.rowCopyTitle, null)
 )
