@@ -34,7 +34,14 @@ struct CycleForm: View {
         }
         .onAppear { model.forming() }
         // Words typed are not lost to a swipe.
-        .interactiveDismissDisabled(name != (editing?.name ?? "") || about != (editing?.description_ ?? ""))
+        .interactiveDismissDisabled(changed)
+    }
+
+    private var changed: Bool {
+        name != (editing?.name ?? "") || about != (editing?.description_ ?? "")
+            || picked != editing?.startsOn
+            || weeks != (editing.map { NewCyclesKt.cycleWeeks(cycle: $0) } ?? 2)
+            || (editing == nil && !team.isEmpty)
     }
 
     private func form(_ state: CyclesState) -> some View {
