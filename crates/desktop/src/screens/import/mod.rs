@@ -131,7 +131,7 @@ impl Tracklet {
     fn render_import_pick(&mut self, error: Option<String>, cx: &mut Context<Self>) -> Div {
         let t = theme(cx);
         let team = self.render_import_team(cx);
-        let muted = |text: &'static str| {
+        let muted = |text: String| {
             div()
                 .text_size(t.text.body)
                 .line_height(px(20.))
@@ -143,12 +143,12 @@ impl Tracklet {
             .flex()
             .flex_col()
             .gap(px(12.))
-            .child(muted(
-                "Columns named as in Linear\u{2019}s export (Title, Description, Status, \
-                 Priority, Estimate, Assignee, Labels, Project, Due Date, Created, ID, Parent \
-                 issue) are matched for you, and you can change them before anything is created.",
-            ))
-            .child(muted(i18n::t(i18n::MAC_IMPORT_CSV_LIMITS)))
+            .child(muted(i18n::fill(
+                i18n::t(i18n::MAC_MENU_IMPORT_COLUMNS),
+                "service",
+                "Linear",
+            )))
+            .child(muted(i18n::t(i18n::MAC_IMPORT_CSV_LIMITS).into()))
             .child(team)
             .children(error.map(|e| ui::field_error(e, cx)))
             .child(

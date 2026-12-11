@@ -1,0 +1,17 @@
+{
+  "mac.menu.newIssue": "Nouveau ticket",
+  "mac.menu.checkForUpdates": "Rechercher les mises à jour…",
+  "mac.menu.quitTracklet": "Quitter Tracklet",
+  "mac.menu.connecting": "Connexion…",
+  "mac.menu.thatNotificationBelongsToAWorkspace": "Cette notification vient d’un espace de travail que vous ne pouvez pas ouvrir",
+  "mac.menu.theServerDidNotAnswerAs": "le serveur n’a pas répondu comme prévu",
+  "mac.menu.asTheyCome": "Au fil de l’eau",
+  "mac.menu.digest": "Récapitulatif",
+  "mac.menu.clearSearch": "Effacer la recherche",
+  "mac.menu.page": "Page",
+  "mac.menu.notInWorkspace": "Votre compte ne fait encore partie d’aucun espace de travail. Collez le lien ou le code d’invitation reçu par e-mail ; il doit avoir été envoyé à l’adresse avec laquelle vous vous êtes connecté.",
+  "mac.menu.crashReports": "Quand Tracklet plante, envoyer un rapport technique à ses développeurs : l’endroit du code où il s’est arrêté et la version de macOS. Le texte que vous avez saisi est masqué, et rien sur vous ni sur votre espace de travail n’est envoyé.",
+  "mac.menu.templatesIntro": "Créez des tickets à partir d’un titre, d’une description et de propriétés enregistrés : choisissez un modèle dans la fenêtre de nouveau ticket (⇧⌘T) ou appuyez sur ⌥C.",
+  "mac.menu.viewsEmpty": "Une vue est un filtre enregistré que vous pouvez retrouver : créez-en une ici, ou filtrez une liste et enregistrez-la.",
+  "mac.menu.importColumns": "Les colonnes nommées comme dans l’export de {service} (Title, Description, Status, Priority, Estimate, Assignee, Labels, Project, Due Date, Created, ID, Parent issue) sont associées automatiquement, et vous pouvez les modifier avant toute création."
+}

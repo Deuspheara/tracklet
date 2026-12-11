@@ -4,6 +4,7 @@
 //! Owns: `init_telemetry`, `open_main_window`, `listen_notification_clicks`,
 //! `forward_open_requests`. Entry points: called from `main`.
 //! Not allowed: app logic (see `root`).
+use crate::i18n;
 use crate::root;
 use crate::services::bundle;
 use crate::services::global_hotkey;
@@ -53,17 +54,25 @@ fn restored_bounds(cx: &App) -> Option<Bounds<gpui::Pixels>> {
 fn install_app_menu(cx: &mut App, opener: Opener) {
     cx.on_action(|_: &crate::app::Quit, cx| cx.quit());
     cx.on_action(move |_: &crate::app::NewIssueAnywhere, _| opener.compose());
-    let new_issue = || MenuItem::action("New Issue", crate::app::NewIssueAnywhere);
+    let new_issue = || {
+        MenuItem::action(
+            i18n::t(i18n::MAC_MENU_NEW_ISSUE),
+            crate::app::NewIssueAnywhere,
+        )
+    };
     let mut items = vec![new_issue(), MenuItem::separator()];
     if updater::available() {
         cx.on_action(|_: &crate::app::CheckForUpdates, _| updater::check_now());
         items.push(MenuItem::action(
-            "Check for Updates…",
+            i18n::t(i18n::MAC_MENU_CHECK_FOR_UPDATES),
             crate::app::CheckForUpdates,
         ));
         items.push(MenuItem::separator());
     }
-    items.push(MenuItem::action("Quit Tracklet", crate::app::Quit));
+    items.push(MenuItem::action(
+        i18n::t(i18n::MAC_MENU_QUIT_TRACKLET),
+        crate::app::Quit,
+    ));
     cx.set_menus(vec![Menu::new("Tracklet").items(items)]);
     cx.set_dock_menu(vec![new_issue()]);
 }

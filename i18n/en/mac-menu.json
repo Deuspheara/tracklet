@@ -1,0 +1,17 @@
+{
+  "mac.menu.newIssue": "New Issue",
+  "mac.menu.checkForUpdates": "Check for Updates…",
+  "mac.menu.quitTracklet": "Quit Tracklet",
+  "mac.menu.connecting": "Connecting…",
+  "mac.menu.thatNotificationBelongsToAWorkspace": "That notification belongs to a workspace you cannot open",
+  "mac.menu.theServerDidNotAnswerAs": "the server did not answer as expected",
+  "mac.menu.asTheyCome": "As they come",
+  "mac.menu.digest": "Digest",
+  "mac.menu.clearSearch": "Clear search",
+  "mac.menu.page": "Page",
+  "mac.menu.notInWorkspace": "Your account is not in a workspace yet. Paste the invitation link or code you received by email; it must have been sent to the address you signed in with.",
+  "mac.menu.crashReports": "When Tracklet crashes, send a technical report to its developers: where in the code it stopped and on which macOS. Text you typed is masked, and nothing about you or your workspace is sent.",
+  "mac.menu.templatesIntro": "Start issues from a saved title, description and properties: pick a template in the new issue dialog (⇧⌘T) or press ⌥C.",
+  "mac.menu.viewsEmpty": "A view is a saved filter you can come back to: create one here, or filter a list and save it.",
+  "mac.menu.importColumns": "Columns named as in {service}’s export (Title, Description, Status, Priority, Estimate, Assignee, Labels, Project, Due Date, Created, ID, Parent issue) are matched for you, and you can change them before anything is created."
+}

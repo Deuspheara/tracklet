@@ -26,10 +26,7 @@ impl Tracklet {
                     .flex_1()
                     .text_size(t.text.body)
                     .text_color(t.colors.text_meta)
-                    .child(
-                        "Start issues from a saved title, description and properties: \
-                         pick a template in the new issue dialog (⇧⌘T) or press ⌥C.",
-                    ),
+                    .child(i18n::t(i18n::MAC_MENU_TEMPLATES_INTRO)),
             )
             .child(
                 button(

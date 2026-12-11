@@ -112,7 +112,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `motion/tween.rs` (282) - Value tween element: eases a number toward a changing target and hands it to a builder.
 
 ## crates/desktop/src
-- `boot.rs` (184) - Process start-up helpers: tracing/OTLP export, the main window, the app menu and the wiring of
+- `boot.rs` (193) - Process start-up helpers: tracing/OTLP export, the main window, the app menu and the wiring of
 - `cli.rs` (231) - Command line of the `tracklet` binary: what a list of arguments asks for, decided before
 - `keymap.rs` (192) - Key bindings live in a JSON file the user can override:
 - `main.rs` (130) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
@@ -264,18 +264,18 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2654) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2669) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
 - `platform/web.rs` (537) - The browser side of `platform`: files in `localStorage`, requests on the page's event loop,
-- `root/external.rs` (287) - Links and notification clicks at the window root: kept while signing in or connecting, then
+- `root/external.rs` (288) - Links and notification clicks at the window root: kept while signing in or connecting, then
 - `root/mod.rs` (396) - Root view: owns the sign-in/connecting/ready stage machine and the auth network calls.
-- `root/offline.rs` (58) - Starting without the server: what the server answers at startup, and the saved session's local
+- `root/offline.rs` (59) - Starting without the server: what the server answers at startup, and the saved session's local
 - `root/onboarding.rs` (83) - Workspace onboarding of a signed-in account: accepting an invitation, creating another
 - `root/session.rs` (376) - The saved session's profile, local data paths, the connect flow and the cold-start UI snapshot.
 - `root/sign_out.rs` (297) - Ending the session: connections closed, the server told, the saved session forgotten and the
-- `root/stage.rs` (136) - The root stage machine and its render: cached-snapshot first paint, connecting, login, ready.
+- `root/stage.rs` (137) - The root stage machine and its render: cached-snapshot first paint, connecting, login, ready.
 - `root/tests.rs` (363) - The window root against a stand-in HTTP server: request and verify a code, an emailed link
 - `screens/debug_panel.rs` (77) - Debug overlay: frame time, pool counts and sync state (toggled with the debug action).
 - `screens/drafts.rs` (94) - The Drafts page: saved drafts of new issues, to take up or throw away.
@@ -306,7 +306,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/auth/link.rs` (94) - Auth/onboarding screen bodies: the confirmation of an emailed sign-in link. It names the
 - `screens/auth/mod.rs` (134) - Sign-in and first-run onboarding screens (landing, email, code, link, join, welcome, workspace, team, invite, tutorial).
 - `screens/auth/onboarding_invite.rs` (60) - Auth/onboarding screen bodies: onboarding invite.
-- `screens/auth/onboarding_join.rs` (79) - Auth/onboarding screen bodies: join a workspace with an invitation, for a signed-in account
+- `screens/auth/onboarding_join.rs` (78) - Auth/onboarding screen bodies: join a workspace with an invitation, for a signed-in account
 - `screens/auth/onboarding_team.rs` (67) - Auth/onboarding screen bodies: onboarding team.
 - `screens/auth/onboarding_workspace.rs` (72) - Auth/onboarding screen bodies: onboarding workspace.
 - `screens/auth/sign_in.rs` (211) - Email sign-in behaviour: the code screen (submit, resend countdown), emailed links (offer,
@@ -363,7 +363,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/filters/display_popover.rs` (503) - The display options popover: List or Board across the top, then grouping (on a board its
 - `screens/filters/entry.rs` (146) - Menu rows: `Entry` (+ builder), `Lead`, `Hint`, `Act`, row metrics.
 - `screens/filters/filter_bar.rs` (248) - The filter bar under the view bar, there only while something filters the list, and the
-- `screens/filters/filter_menu.rs` (314) - Filter menu logic: entries per level, submenu opening, activation and hover.
+- `screens/filters/filter_menu.rs` (319) - Filter menu logic: entries per level, submenu opening, activation and hover.
 - `screens/filters/groups.rs` (192) - Filter groups in the filter bar: each is a bordered run of chips matching "any of" or "all of",
 - `screens/filters/keymap_bindings.rs` (196) - Keyboard and action wiring of the filter/display menus.
 - `screens/filters/layout.rs` (277) - Placement of open menus: overlay layers, anchors, root/submenu panels.
@@ -480,7 +480,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/projects/timeline_drag.rs` (166) - Timeline bar dragging: move a project's dates or resize either end, snapped to days or weeks.
 - `screens/root_view/action_wiring.rs` (331) - Keyboard action wiring of the root view: every `.on_action` listener, grouped by area.
 - `screens/root_view/invite_prompt.rs` (143) - Confirmation shown for an invitation link before anything is accepted (links are untrusted).
-- `screens/root_view/mod.rs` (206) - Root view of the app window: layout (sidebar + main pane), action wiring and overlay layers.
+- `screens/root_view/mod.rs` (207) - Root view of the app window: layout (sidebar + main pane), action wiring and overlay layers.
 - `screens/root_view/overlays_layer.rs` (92) - Overlay layers of the root view: settings/project dialogs, palette/create/picker, debug panel, toasts, menus.
 - `screens/root_view/page_motion.rs` (244) - Page transitions: how the main pane arrives when what it shows changes (destination, back /
 - `screens/search/filter_menu.rs` (133) - The "Filter" button of the search page: a menu that adds a query operator (`assignee:me`,
@@ -498,17 +498,17 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/capture.rs` (256) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
 - `screens/settings/connected_apps.rs` (285) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
 - `screens/settings/dialogs.rs` (330) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
-- `screens/settings/email.rs` (131) - The email part of the Notifications page: on or off, as they come or gathered, and which
+- `screens/settings/email.rs` (134) - The email part of the Notifications page: on or off, as they come or gathered, and which
 - `screens/settings/mod.rs` (125) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks) and the dialogs they share.
 - `screens/settings/nav.rs` (147) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
 - `screens/settings/notifications.rs` (185) - Notifications settings page: the desktop channel, email, and which kinds raise an alert.
-- `screens/settings/preferences.rs` (226) - Preferences settings page (appearance, behaviour toggles).
+- `screens/settings/preferences.rs` (224) - Preferences settings page (appearance, behaviour toggles).
 - `screens/settings/prefs.rs` (187) - Local per-user preferences persisted to a JSON file (theme, notification toggles, sidebar).
 - `screens/settings/profile.rs` (160) - Profile settings page (name, avatar, account deletion).
 - `screens/settings/remote.rs` (211) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
 - `screens/settings/slack.rs` (154) - The Slack part of the Notifications page (ADR 0032): link your own Slack account in the
 - `screens/settings/state.rs` (369) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
-- `screens/settings/templates.rs` (240) - Issue templates page: the workspace's templates and each team's, to write, use, duplicate
+- `screens/settings/templates.rs` (237) - Issue templates page: the workspace's templates and each team's, to write, use, duplicate
 - `screens/settings/tokens.rs` (519) - API tokens settings page with the create-token and secret dialogs. An agent token's row names
 - `screens/settings/widgets.rs` (155) - Shared form helpers for settings pages.
 - `screens/settings/workspace.rs` (186) - Workspace settings page (name, URL, danger zone).
@@ -613,7 +613,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/team_list/select.rs` (135) - Multi-selection of issues: checkbox and modifier clicks, ranges from an anchor, Shift-arrows and
 - `screens/team_list/state.rs` (63) - List interaction state: collapsed groups, the keyboard cursor on a group header, the selection
 - `screens/triage/mod.rs` (155) - The triage page's action bar (above the ordinary issue list, which shows the queue) and the
-- `screens/views/mod.rs` (129) - Views page: the saved views of the workspace, a team and mine, to open, create, edit,
+- `screens/views/mod.rs` (125) - Views page: the saved views of the workspace, a team and mine, to open, create, edit,
 - `screens/views/rows.rs` (198) - Rows of the views page: scope groups, and one row per view with its filters, layout, star and
 - `services/agent.rs` (255) - Starting a coding agent on an issue: the prompt it receives, the script that starts it in a
 - `services/api_admin.rs` (202) - Account administration endpoints (`crates/server/src/admin.rs`): pending invitations and API /

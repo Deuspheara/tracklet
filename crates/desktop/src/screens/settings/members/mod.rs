@@ -165,7 +165,7 @@ impl Tracklet {
         let clear = (!q_empty).then(|| {
             div()
                 .id("member-q-clear")
-                .pressable("Clear search")
+                .pressable(i18n::t(i18n::MAC_MENU_CLEAR_SEARCH))
                 .size(px(16.))
                 .flex_none()
                 .flex()
