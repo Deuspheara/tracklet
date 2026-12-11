@@ -4,14 +4,15 @@
 //! Owns: `render_team_automations`, `set_team_automation`, `team_automation`.
 //! Entry points: the team detail page.
 use super::*;
+use crate::i18n;
 
 /// The periods offered, in days (0 = never).
-const PERIODS: [(i64, &str); 5] = [
-    (0, "Off"),
-    (30, "1 month"),
-    (90, "3 months"),
-    (180, "6 months"),
-    (365, "1 year"),
+const PERIODS: [(i64, i18n::Msg); 5] = [
+    (0, i18n::MAC_SETTINGS_PERIOD_OFF),
+    (30, i18n::MAC_SETTINGS_PERIOD_ONE_MONTH),
+    (90, i18n::MAC_SETTINGS_PERIOD_THREE_MONTHS),
+    (180, i18n::MAC_SETTINGS_PERIOD_SIX_MONTHS),
+    (365, i18n::MAC_SETTINGS_PERIOD_ONE_YEAR),
 ];
 
 /// One of the two rules of a team.
@@ -75,7 +76,7 @@ impl Tracklet {
             }
         };
         self.mutate(vec![op], cx);
-        self.settings_toast("Automation saved");
+        self.settings_toast(i18n::t(i18n::MAC_SETTINGS_AUTOMATION_SAVED));
     }
 
     pub(crate) fn render_team_automations(
@@ -87,13 +88,13 @@ impl Tracklet {
         let rows = [
             (
                 Automation::Close,
-                "Close stale issues",
-                "Open issues nobody changed move to Canceled",
+                i18n::t(i18n::MAC_SETTINGS_CLOSE_STALE_ISSUES),
+                i18n::t(i18n::MAC_SETTINGS_OPEN_ISSUES_NOBODY_CHANGED_MOVE_TO),
             ),
             (
                 Automation::Archive,
-                "Archive closed issues",
-                "Done and canceled issues leave lists after a quiet period",
+                i18n::t(i18n::MAC_SETTINGS_ARCHIVE_CLOSED_ISSUES),
+                i18n::t(i18n::MAC_SETTINGS_DONE_AND_CANCELED_ISSUES_LEAVE_LISTS),
             ),
         ];
         let rows = rows
@@ -104,12 +105,12 @@ impl Tracklet {
                 let desc = if admin {
                     what.to_string()
                 } else {
-                    format!("{what}. Only admins can change this.")
+                    i18n::fill(i18n::t(i18n::MAC_SETTINGS_ADMINS_ONLY), "what", what)
                 };
                 let id = ["seg-auto-close", "seg-auto-archive"][n];
                 let mut bar = segmented_bar(id, cx);
                 for (i, (days, name)) in PERIODS.into_iter().enumerate() {
-                    let seg = segment((id, i), name, current == days, cx);
+                    let seg = segment((id, i), i18n::t(name), current == days, cx);
                     let seg = if admin {
                         seg.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                             this.set_team_automation(team, rule, days, cx)
@@ -124,8 +125,8 @@ impl Tracklet {
             .collect();
         div()
             .child(section_head(
-                "Automations",
-                Some("Issues in a running cycle or an unfinished project are left alone."),
+                i18n::t(i18n::MAC_SETTINGS_AUTOMATIONS),
+                Some(i18n::t(i18n::MAC_SETTINGS_ISSUES_IN_ARUNNING_CYCLE_OR)),
                 cx,
             ))
             .child(card(rows, cx))

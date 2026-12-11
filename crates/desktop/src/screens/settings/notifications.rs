@@ -4,6 +4,7 @@
 //! Entry points: `notifications_page`.
 //! Depends on: `widgets`, `prefs`.
 use super::*;
+use crate::i18n;
 use ui::HoverRowExt as _;
 
 impl Tracklet {
@@ -72,9 +73,9 @@ impl Tracklet {
                                         t.colors.text_quaternary
                                     }))
                                     .child(if on {
-                                        "Enabled for all notifications"
+                                        i18n::t(i18n::MAC_SETTINGS_ENABLED_FOR_ALL_NOTIFICATIONS)
                                     } else {
-                                        "Disabled"
+                                        i18n::t(i18n::MAC_SETTINGS_DISABLED)
                                     }),
                             ),
                     )
@@ -114,36 +115,71 @@ impl Tracklet {
             };
         let body = div()
             .child(section_head(
-                "Notification channels",
-                Some("Choose how to be notified for workspace activity. Notifications will always go to your Tracklet inbox."),
+                i18n::t(i18n::MAC_SETTINGS_NOTIFICATION_CHANNELS),
+                Some(i18n::t(i18n::MAC_SETTINGS_CHOOSE_HOW_TO_BE_NOTIFIED_FOR)),
                 cx,
             ))
             .child(card(
-                vec![
-                    channel("desktop", "Desktop", "presentation", cx),
-                ],
+                vec![channel(
+                    "desktop",
+                    i18n::t(i18n::MAC_SETTINGS_DESKTOP),
+                    "presentation",
+                    cx,
+                )],
                 cx,
             ))
             .child(self.render_email_notifications(cx))
             .children(self.render_slack_notifications(cx))
             .child(
                 section_head(
-                    "Alerts",
-                    Some("Which notifications also raise an alert while you work. All of them reach your inbox."),
+                    i18n::t(i18n::MAC_SETTINGS_ALERTS),
+                    Some(i18n::t(
+                        i18n::MAC_SETTINGS_WHICH_NOTIFICATIONS_ALSO_RAISE_AN_ALERT,
+                    )),
                     cx,
                 )
                 .mt(px(45.)),
             )
             .child(card(
                 vec![
-                    sw("notify_assigned", "Assignments", "An issue is assigned to you", cx),
-                    sw("notify_mention", "Mentions", "Someone mentions you", cx),
-                    sw("notify_status", "Status changes", "Your issue moves to another status", cx),
-                    sw("notify_comment", "Comments", "A comment is added to your issue", cx),
-                    sw("notify_reaction", "Reactions", "Someone reacts to your issue or comment", cx),
+                    sw(
+                        "notify_assigned",
+                        i18n::t(i18n::MAC_SETTINGS_ASSIGNMENTS),
+                        i18n::t(i18n::MAC_SETTINGS_AN_ISSUE_IS_ASSIGNED_TO_YOU),
+                        cx,
+                    ),
+                    sw(
+                        "notify_mention",
+                        i18n::t(i18n::MAC_SETTINGS_MENTIONS),
+                        i18n::t(i18n::MAC_SETTINGS_SOMEONE_MENTIONS_YOU),
+                        cx,
+                    ),
+                    sw(
+                        "notify_status",
+                        i18n::t(i18n::MAC_SETTINGS_STATUS_CHANGES),
+                        i18n::t(i18n::MAC_SETTINGS_YOUR_ISSUE_MOVES_TO_ANOTHER_STATUS),
+                        cx,
+                    ),
+                    sw(
+                        "notify_comment",
+                        i18n::t(i18n::MAC_SETTINGS_COMMENTS),
+                        i18n::t(i18n::MAC_SETTINGS_A_COMMENT_IS_ADDED_TO_YOUR),
+                        cx,
+                    ),
+                    sw(
+                        "notify_reaction",
+                        i18n::t(i18n::MAC_SETTINGS_REACTIONS),
+                        i18n::t(i18n::MAC_SETTINGS_SOMEONE_REACTS_TO_YOUR_ISSUE_OR),
+                        cx,
+                    ),
                 ],
                 cx,
             ));
-        self.render_settings_frame("Notifications", true, body.into_any_element(), cx)
+        self.render_settings_frame(
+            i18n::t(i18n::MAC_SETTINGS_NOTIFICATIONS),
+            true,
+            body.into_any_element(),
+            cx,
+        )
     }
 }

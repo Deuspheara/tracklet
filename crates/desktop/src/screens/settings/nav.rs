@@ -4,6 +4,7 @@
 //! Entry points: `settings_nav` (called from the root render).
 //! Depends on: `widgets`.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Settings nav.
@@ -26,7 +27,7 @@ impl Tracklet {
         col = col.child(
             div()
                 .id("settings-back")
-                .pressable("Back to app")
+                .pressable(i18n::t(i18n::MAC_SETTINGS_BACK_TO_APP))
                 .h(px(metrics::SIDEBAR_ITEM_H))
                 .mx(px(14.))
                 .mb(px(12.))
@@ -50,7 +51,7 @@ impl Tracklet {
                     d.child(ui::probe("settings-back".to_string()))
                 })
                 .child(icon("chevron-left", metrics::NAV_ICON, t.colors.nav_text))
-                .child("Back to app"),
+                .child(i18n::t(i18n::MAC_SETTINGS_BACK_TO_APP)),
         );
         let groups: [(Option<&str>, &[SettingsPage]); 3] = [
             (
@@ -65,11 +66,11 @@ impl Tracklet {
                 ],
             ),
             (
-                Some("Issues"),
+                Some(i18n::t(i18n::MAC_SETTINGS_ISSUES)),
                 &[SettingsPage::Labels, SettingsPage::Templates],
             ),
             (
-                Some("Administration"),
+                Some(i18n::t(i18n::MAC_SETTINGS_ADMINISTRATION)),
                 &[
                     SettingsPage::Workspace,
                     SettingsPage::Teams,

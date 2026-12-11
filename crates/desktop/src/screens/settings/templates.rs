@@ -6,6 +6,7 @@
 //! Depends on: `widgets`, `data::template_summary`.
 use super::*;
 use crate::data::template_summary;
+use crate::i18n;
 use model::IssueTemplate;
 use ui::FocusExt as _;
 use ui::HoverRowExt as _;
@@ -31,13 +32,19 @@ impl Tracklet {
                     ),
             )
             .child(
-                button("template-new", "New template", BtnKind::Primary, false, cx)
-                    .when(ui::probes_enabled(), |d| {
-                        d.child(ui::probe("template-new".to_string()))
-                    })
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.open_template_editor(None, None, window, cx)
-                    })),
+                button(
+                    "template-new",
+                    i18n::t(i18n::MAC_SETTINGS_NEW_TEMPLATE),
+                    BtnKind::Primary,
+                    false,
+                    cx,
+                )
+                .when(ui::probes_enabled(), |d| {
+                    d.child(ui::probe("template-new".to_string()))
+                })
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.open_template_editor(None, None, window, cx)
+                })),
             );
         let mut body = div().child(toolbar);
         if all.is_empty() {
@@ -46,7 +53,7 @@ impl Tracklet {
                     .mt(px(48.))
                     .text_size(t.text.body)
                     .text_color(t.colors.text_tertiary)
-                    .child("No templates yet. A bug report or a release checklist is a good first one."),
+                    .child(i18n::t(i18n::MAC_SETTINGS_NO_TEMPLATES_YET_ABUG_REPORT)),
             );
         }
         let teams = self
@@ -54,9 +61,10 @@ impl Tracklet {
             .teams
             .iter()
             .map(|t| (Some(t.id), t.name.clone()));
-        let scopes: Vec<(Option<Uuid>, String)> = std::iter::once((None, "Workspace".to_string()))
-            .chain(teams)
-            .collect();
+        let scopes: Vec<(Option<Uuid>, String)> =
+            std::iter::once((None, i18n::t(i18n::MAC_SETTINGS_WORKSPACE).to_string()))
+                .chain(teams)
+                .collect();
         let mut at = 0;
         for (scope, name) in scopes {
             let rows: Vec<AnyElement> = all
@@ -74,7 +82,12 @@ impl Tracklet {
                 .child(section_head(&name, None, cx))
                 .child(card(rows, cx));
         }
-        self.render_settings_frame("Templates", true, body.into_any_element(), cx)
+        self.render_settings_frame(
+            i18n::t(i18n::MAC_SETTINGS_TEMPLATES),
+            true,
+            body.into_any_element(),
+            cx,
+        )
     }
 
     /// One template: click or Enter edits it, the buttons use it or open its menu.
@@ -94,7 +107,7 @@ impl Tracklet {
             let items = vec![
                 settings_menu_item(
                     "template-edit",
-                    "Edit template",
+                    i18n::t(i18n::MAC_SETTINGS_EDIT_TEMPLATE),
                     false,
                     None,
                     cx,
@@ -102,7 +115,7 @@ impl Tracklet {
                 ),
                 settings_menu_item(
                     "template-duplicate",
-                    "Duplicate",
+                    i18n::t(i18n::MAC_SETTINGS_DUPLICATE),
                     false,
                     None,
                     cx,
@@ -112,7 +125,7 @@ impl Tracklet {
                 ),
                 settings_menu_item(
                     "template-delete",
-                    "Delete template",
+                    i18n::t(i18n::MAC_SETTINGS_DELETE_TEMPLATE),
                     true,
                     None,
                     cx,
@@ -123,11 +136,18 @@ impl Tracklet {
                     },
                 ),
             ];
-            settings_menu("Template actions", &anchor, 200., true, items, cx)
+            settings_menu(
+                i18n::t(i18n::MAC_SETTINGS_TEMPLATE_ACTIONS),
+                &anchor,
+                200.,
+                true,
+                items,
+                cx,
+            )
         });
         let more = div()
             .id(eid("template-more", id))
-            .pressable("Template actions")
+            .pressable(i18n::t(i18n::MAC_SETTINGS_TEMPLATE_ACTIONS))
             .size(px(24.))
             .flex()
             .items_center()
@@ -147,17 +167,27 @@ impl Tracklet {
                 d.child(ui::probe(format!("template-more-{at}")))
             })
             .child(icon("ellipsis", 16., t.colors.text_secondary));
-        let create = button(eid("template-use", id), "Use", BtnKind::Ghost, false, cx)
-            .when(ui::probes_enabled(), |d| {
-                d.child(ui::probe(format!("template-use-{at}")))
-            })
-            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                cx.stop_propagation();
-                this.open_create_from_template(id, window, cx)
-            }));
+        let create = button(
+            eid("template-use", id),
+            i18n::t(i18n::MAC_SETTINGS_USE),
+            BtnKind::Ghost,
+            false,
+            cx,
+        )
+        .when(ui::probes_enabled(), |d| {
+            d.child(ui::probe(format!("template-use-{at}")))
+        })
+        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+            cx.stop_propagation();
+            this.open_create_from_template(id, window, cx)
+        }));
         div()
             .id(eid("template-row", id))
-            .pressable(format!("Template {}", template.name))
+            .pressable(i18n::fill(
+                i18n::t(i18n::MAC_SETTINGS_TEMPLATE_NAMED),
+                "name",
+                &template.name,
+            ))
             .min_h(px(56.))
             .px(px(12.))
             .py(px(8.))

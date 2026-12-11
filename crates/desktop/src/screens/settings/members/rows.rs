@@ -4,6 +4,7 @@
 //! Entry points: used by `members_page`.
 //! Depends on: `members` (parent).
 use super::*;
+use crate::i18n;
 use crate::services::api_admin::PendingInvite;
 
 impl Tracklet {
@@ -22,9 +23,9 @@ impl Tracklet {
         let can_edit = am_admin && m.role < ROLE_OWNER;
         let my_role = self.settings_my_role();
         let status = if m.agent {
-            "Agent".to_string()
+            i18n::t(i18n::MAC_SETTINGS_AGENT).to_string()
         } else {
-            role_name(m.role).to_string()
+            role_label(m.role).to_string()
         };
         let name_cell = div()
             .flex_1()
@@ -69,7 +70,11 @@ impl Tracklet {
                             let membership = m.membership;
                             v.push(settings_menu_item(
                                 ("member-role", r as usize),
-                                format!("Make {}", role_name(r).to_lowercase()),
+                                i18n::fill(
+                                    i18n::t(i18n::MAC_SETTINGS_MAKE_ROLE),
+                                    "role",
+                                    role_label(r).to_lowercase(),
+                                ),
                                 false,
                                 Some(m.role == r),
                                 cx,
@@ -80,7 +85,7 @@ impl Tracklet {
                     if uid != self.me {
                         v.push(settings_menu_item(
                             "member-remove",
-                            "Remove from workspace",
+                            i18n::t(i18n::MAC_SETTINGS_REMOVE_FROM_WORKSPACE),
                             true,
                             None,
                             cx,
@@ -101,7 +106,7 @@ impl Tracklet {
                     .child(
                         div()
                             .id(eid("member-more", uid))
-                            .pressable("Member actions")
+                            .pressable(i18n::t(i18n::MAC_SETTINGS_MEMBER_ACTIONS))
                             .size(px(24.))
                             .flex()
                             .items_center()
@@ -128,7 +133,7 @@ impl Tracklet {
                     .children(
                         open.then(|| {
                             settings_menu(
-                                "Member actions",
+                                i18n::t(i18n::MAC_SETTINGS_MEMBER_ACTIONS),
                                 &format!("member-more-{uid}"),
                                 200.,
                                 true,
@@ -184,7 +189,10 @@ impl Tracklet {
                         m.online
                             .then(|| div().size(px(6.)).rounded_full().bg(t.colors.ok)),
                     )
-                    .children(m.online.then(|| "Online".to_string())),
+                    .children(
+                        m.online
+                            .then(|| i18n::t(i18n::MAC_SETTINGS_ONLINE).to_string()),
+                    ),
             )
             .children(more)
             .into_any_element()
@@ -201,9 +209,17 @@ impl Tracklet {
         let email = inv.email.clone();
         let initials: String = email.chars().take(2).collect::<String>().to_uppercase();
         let group: SharedString = format!("irow-{i}").into();
-        let expires = format!("Expires {}", fmt_day(inv.expires_at / 86_400_000));
+        let expires = i18n::fill(
+            i18n::t(i18n::MAC_SETTINGS_EXPIRES),
+            "date",
+            fmt_day(inv.expires_at / 86_400_000),
+        );
         let detail = match &inv.invited_by {
-            Some(by) => format!("{expires} \u{00b7} invited by {by}"),
+            Some(by) => i18n::fill(
+                &i18n::fill(i18n::t(i18n::MAC_SETTINGS_INVITED_BY), "expires", &expires),
+                "name",
+                by,
+            ),
             None => expires,
         };
         let action = |id: &'static str,
@@ -245,11 +261,17 @@ impl Tracklet {
             .flex()
             .justify_end()
             .gap(px(4.))
-            .child(action("invite-link", "copy", "Copy invite link", link, cx))
+            .child(action(
+                "invite-link",
+                "copy",
+                i18n::t(i18n::MAC_SETTINGS_COPY_INVITE_LINK),
+                link,
+                cx,
+            ))
             .child(action(
                 "invite-revoke",
                 "x",
-                "Revoke invitation",
+                i18n::t(i18n::MAC_SETTINGS_REVOKE_INVITATION),
                 revoke,
                 cx,
             ));
@@ -324,11 +346,11 @@ impl Tracklet {
                     .gap(px(4.))
                     .text_size(t.text.small)
                     .text_color(t.colors.text_secondary)
-                    .child(role_name(inv.role))
+                    .child(role_label(inv.role))
                     .child(
                         div()
                             .text_color(t.colors.text_quaternary)
-                            .child("(Invited)"),
+                            .child(i18n::t(i18n::MAC_SETTINGS_INVITED)),
                     ),
             )
             .child(
