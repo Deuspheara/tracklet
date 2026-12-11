@@ -154,8 +154,6 @@ final class Router {
     var configuring = false
     /// The iPad's command palette (⌘K), over every pane.
     var paletteShown = false
-    /// The iPad's sidebar opened or folded to its rail by hand; nil leaves it to the window's width.
-    var sidebarOpen: Bool?
 
     init(visit: String, wide: Bool = false) {
         self.visit = visit
