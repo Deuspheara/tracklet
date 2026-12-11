@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -55,11 +56,19 @@ internal fun WelcomePage(state: SignInState, on: (SignInEvent) -> Unit) {
         DotGrid()
         Page(
             centred = true,
-            footer = { SecondaryButton("Get started", { on(SignInEvent.Continue) }, busy = state.busy) }
+            footer = {
+                SecondaryButton(stringResource(R.string.phone_welcome_start), {
+                    on(SignInEvent.Continue)
+                }, busy = state.busy)
+            }
         ) {
             AppMark(128.dp, raised = true)
             Spacer(Modifier.height(Space.xxl))
-            Text("Welcome to", style = Tracklet.type.body, color = Tracklet.colors.textTertiary)
+            Text(
+                stringResource(R.string.phone_welcome_greeting),
+                style = Tracklet.type.body,
+                color = Tracklet.colors.textTertiary
+            )
             Title("Tracklet", Tracklet.type.largeTitle.copy(fontSize = 34.sp, lineHeight = 40.sp))
             state.notice?.let { Notice(it) }
             // A link that opened the app and could not be used says so here.
@@ -78,13 +87,13 @@ internal fun EmailPage(state: SignInState, on: (SignInEvent) -> Unit) {
     ) {
         AppMark(64.dp, raised = true)
         Spacer(Modifier.height(Space.md))
-        Title("What’s your email address?")
-        Detail("We’ll mail you a code to sign in with.")
+        Title(stringResource(R.string.auth_email_title))
+        Detail(stringResource(R.string.phone_email_detail))
         Spacer(Modifier.height(Space.sm))
         FormField(
             state.email,
             { on(SignInEvent.EmailChanged(it)) },
-            "Email address",
+            stringResource(R.string.auth_email_label),
             keyboard = KeyboardOptions(
                 capitalization = KeyboardCapitalization.None,
                 autoCorrectEnabled = false,
@@ -97,14 +106,14 @@ internal fun EmailPage(state: SignInState, on: (SignInEvent) -> Unit) {
         )
         Problem(state)
         PrimaryButton(
-            "Continue with email",
+            stringResource(R.string.auth_email_submit),
             { on(SignInEvent.Continue) },
             enabled = state.canContinue,
             busy = state.busy
         )
         if (state.devSignIn) {
             WordButton(
-                "Sign in without a code",
+                stringResource(R.string.phone_email_noCode),
                 { on(SignInEvent.SignInWithoutCode) },
                 enabled = state.canContinue && !state.busy
             )
@@ -118,14 +127,17 @@ internal fun CodePage(state: SignInState, on: (SignInEvent) -> Unit, onOpenMail:
     LaunchedEffect(Unit) { focus.requestFocus() }
     Page(
         onBack = { on(SignInEvent.Back) },
-        footer = { if (onOpenMail != null) SecondaryButton("Open mail app", onOpenMail) }
+        footer = {
+            if (onOpenMail != null) SecondaryButton(stringResource(R.string.phone_code_openMail), onOpenMail)
+        }
     ) {
         AppMark(64.dp, raised = true)
         Spacer(Modifier.height(Space.md))
-        Title("Check your email")
+        Title(stringResource(R.string.auth_code_title))
+        val sentTo = stringResource(R.string.phone_code_sentTo)
         Text(
             buildAnnotatedString {
-                append("Enter the code we sent to\n")
+                append("$sentTo\n")
                 withStyle(SpanStyle(color = Tracklet.colors.text, fontWeight = FontWeight.SemiBold)) {
                     append(state.email)
                 }
@@ -141,13 +153,14 @@ internal fun CodePage(state: SignInState, on: (SignInEvent) -> Unit, onOpenMail:
                 { on(SignInEvent.CodeChanged(it)) },
                 focus,
                 refused = state.failure != null && state.code.isEmpty(),
-                length = CODE_DIGITS
+                length = CODE_DIGITS,
+                name = stringResource(R.string.phone_code_fieldName)
             )
         } else {
             FormField(
                 state.code,
                 { on(SignInEvent.CodeChanged(it)) },
-                "Login code",
+                stringResource(R.string.phone_code_label),
                 keyboard = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go),
                 actions = KeyboardActions { on(SignInEvent.Continue) },
                 autofill = Autofill.EmailCode,
@@ -156,7 +169,12 @@ internal fun CodePage(state: SignInState, on: (SignInEvent) -> Unit, onOpenMail:
         }
         Problem(state)
         if (!state.digitCodes) {
-            PrimaryButton("Log in", { on(SignInEvent.Continue) }, enabled = state.canContinue, busy = state.busy)
+            PrimaryButton(
+                stringResource(R.string.phone_code_submit),
+                { on(SignInEvent.Continue) },
+                enabled = state.canContinue,
+                busy = state.busy
+            )
         }
         Row(
             Modifier.heightIn(min = Space.touch),
@@ -165,13 +183,19 @@ internal fun CodePage(state: SignInState, on: (SignInEvent) -> Unit, onOpenMail:
         ) {
             when {
                 state.busy && state.digitCodes -> {
-                    Loading("Signing in", size = 24.dp)
-                    Detail("Signing in…")
+                    Loading(stringResource(R.string.phone_code_signingIn), size = 24.dp)
+                    Detail(stringResource(R.string.phone_code_signingInNow))
                 }
 
-                state.resendIn > 0 -> Detail("Resend code in 0:${state.resendIn.toString().padStart(2, '0')}")
+                state.resendIn > 0 -> Detail(
+                    stringResource(R.string.phone_code_resendIn, state.resendIn.toString().padStart(2, '0'))
+                )
 
-                else -> WordButton("Resend code", { on(SignInEvent.Resend) }, enabled = !state.busy)
+                else -> WordButton(
+                    stringResource(R.string.phone_code_resend),
+                    { on(SignInEvent.Resend) },
+                    enabled = !state.busy
+                )
             }
         }
     }
@@ -182,15 +206,15 @@ internal fun ConfirmPage(asked: LinkConfirmation, state: SignInState, on: (SignI
     Page(
         centred = true,
         footer = {
-            PrimaryButton("Sign in", { on(SignInEvent.ConfirmLink) }, busy = state.busy)
-            WordButton("Cancel", { on(SignInEvent.Back) }, enabled = !state.busy)
+            PrimaryButton(stringResource(R.string.auth_signIn), { on(SignInEvent.ConfirmLink) }, busy = state.busy)
+            WordButton(stringResource(R.string.phone_confirm_cancel), { on(SignInEvent.Back) }, enabled = !state.busy)
         }
     ) {
         AppMark(96.dp, raised = true)
         Spacer(Modifier.height(Space.lg))
-        Title("Sign in as")
+        Title(stringResource(R.string.phone_confirm_title))
         Text(asked.email, style = Tracklet.type.bodyStrong, color = Tracklet.colors.text, textAlign = TextAlign.Center)
-        Detail("You opened a sign-in link that was not asked for here. Continue only if this address is yours.")
+        Detail(stringResource(R.string.phone_confirm_warning))
         Problem(state)
     }
 }
@@ -202,12 +226,12 @@ private fun ServerChoice(state: SignInState, on: (SignInEvent) -> Unit) {
         FormField(
             state.server,
             { on(SignInEvent.ServerChanged(it)) },
-            "Server address",
+            stringResource(R.string.phone_server_label),
             keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri)
         )
     } else {
         WordButton(
-            "Server: ${state.server.substringAfter("://")}",
+            stringResource(R.string.phone_server_chosen, state.server.substringAfter("://")),
             { on(SignInEvent.ChangeServer) },
             quiet = true
         )
