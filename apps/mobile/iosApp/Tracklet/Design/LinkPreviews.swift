@@ -81,7 +81,7 @@ struct LinkPreviewCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Opens the link")
+        .accessibilityHint(SharedWords.shared.controlOpenLink)
         .task(id: preview.id) { await load() }
     }
 

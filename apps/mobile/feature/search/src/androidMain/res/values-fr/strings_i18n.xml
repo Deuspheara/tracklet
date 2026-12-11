@@ -12,4 +12,5 @@
     <string name="phone_search_none">Aucun résultat</string>
     <string name="phone_search_recent">Consultés récemment</string>
     <string name="phone_search_field">Rechercher dans l’espace</string>
+    <string name="phone_search_keysOr"> ou </string>
 </resources>

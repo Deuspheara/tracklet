@@ -9,5 +9,6 @@
   "phone.search.searchingLabel": "Recherche en cours",
   "phone.search.none": "Aucun résultat",
   "phone.search.recent": "Consultés récemment",
-  "phone.search.field": "Rechercher dans l’espace"
+  "phone.search.field": "Rechercher dans l’espace",
+  "phone.search.keysOr": " ou "
 }

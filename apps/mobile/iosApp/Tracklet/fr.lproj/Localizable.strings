@@ -144,6 +144,7 @@
 "phone.search.none" = "Aucun résultat";
 "phone.search.recent" = "Consultés récemment";
 "phone.search.field" = "Rechercher dans l’espace";
+"phone.search.keysOr" = " ou ";
 "phone.blocked.title" = "Personnes bloquées";
 "phone.blocked.empty" = "Vous n’avez bloqué personne.";
 "phone.blocked.unblock" = "Débloquer";
