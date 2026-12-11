@@ -8,6 +8,7 @@
 //! Entry points: called from the root view for every screen.
 //! Depends on: `shared::titles` (breadcrumbs), `app/actions/{navigation,favorites}`.
 use super::*;
+use crate::i18n;
 use crate::screens::shared::titles::{Crumb, CrumbGo};
 
 /// The widest a crumb on the way to an issue gets.
@@ -140,10 +141,22 @@ impl Tracklet {
     fn render_sibling_buttons(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let kind = self.switch_target().filter(|_| self.detail.is_none())?;
         let (prev, next) = match kind {
-            GoKind::Project => ("Previous project", "Next project"),
-            GoKind::Cycle => ("Previous cycle", "Next cycle"),
-            GoKind::View => ("Previous view", "Next view"),
-            GoKind::Initiative => ("Previous initiative", "Next initiative"),
+            GoKind::Project => (
+                i18n::t(i18n::MAC_SHELL_PREVIOUS_PROJECT),
+                i18n::t(i18n::MAC_SHELL_NEXT_PROJECT),
+            ),
+            GoKind::Cycle => (
+                i18n::t(i18n::MAC_SHELL_PREVIOUS_CYCLE),
+                i18n::t(i18n::MAC_SHELL_NEXT_CYCLE),
+            ),
+            GoKind::View => (
+                i18n::t(i18n::MAC_SHELL_PREVIOUS_VIEW),
+                i18n::t(i18n::MAC_SHELL_NEXT_VIEW),
+            ),
+            GoKind::Initiative => (
+                i18n::t(i18n::MAC_SHELL_PREVIOUS_INITIATIVE),
+                i18n::t(i18n::MAC_SHELL_NEXT_INITIATIVE),
+            ),
         };
         let more = self.switch_siblings(kind).len() > 1;
         let mut row = div().flex().flex_none().items_center().ml(px(4.));
@@ -243,7 +256,7 @@ impl Tracklet {
             bar = bar.child(
                 div()
                     .id("favorite-toggle")
-                    .pressable_toggled("Favorite", on)
+                    .pressable_toggled(i18n::t(i18n::MAC_SHELL_FAVORITE), on)
                     .size(px(24.))
                     .flex_none()
                     .flex()
@@ -254,9 +267,9 @@ impl Tracklet {
                     .hover_bg(t.colors.row_hover, px(12.))
                     .tooltip_with_shortcut(
                         if on {
-                            "Remove from favorites"
+                            i18n::t(i18n::MAC_SHELL_REMOVE_FROM_FAVORITES)
                         } else {
-                            "Add to favorites"
+                            i18n::t(i18n::MAC_SHELL_ADD_TO_FAVORITES)
                         },
                         None,
                     )

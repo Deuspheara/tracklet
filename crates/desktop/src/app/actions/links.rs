@@ -8,6 +8,7 @@
 //! Not allowed: rendering.
 use crate::app::{Destination, PaletteCmd, RevealSource, Tracklet};
 use crate::data::{Lookup, View};
+use crate::i18n;
 use crate::services::deep_link::{self, DeepLink, ListPage};
 use gpui::{ClipboardItem, Context, Window};
 use model::ModelKind;
@@ -29,7 +30,7 @@ impl Tracklet {
 
     /// An emailed sign-in link while signed in: nothing changes (it could be someone else's).
     pub(in crate::app) fn refuse_sign_in_link(&mut self, cx: &mut Context<Self>) {
-        self.toast_now("You are already signed in. Log out first to use a sign-in link.");
+        self.toast_now(i18n::t(i18n::MAC_SHELL_YOU_ARE_ALREADY_SIGNED_IN_LOG));
         cx.notify();
     }
 
@@ -42,7 +43,7 @@ impl Tracklet {
         cx: &mut Context<Self>,
     ) -> bool {
         let Some(link) = deep_link::parse(url) else {
-            self.toast_now("That is not a Tracklet link");
+            self.toast_now(i18n::t(i18n::MAC_SHELL_THAT_IS_NOT_ATRACKLET_LINK));
             cx.notify();
             return false;
         };
@@ -64,7 +65,7 @@ impl Tracklet {
                 true
             }
             None => {
-                self.toast_now("Could not find what that link points to");
+                self.toast_now(i18n::t(i18n::MAC_SHELL_COULD_NOT_FIND_WHAT_THAT_LINK));
                 cx.notify();
                 false
             }
@@ -162,18 +163,22 @@ impl Tracklet {
     /// invited address), then switch to that workspace.
     pub fn accept_invitation(&mut self, code: String, cx: &mut Context<Self>) {
         let fut = crate::api_client::ApiClient::from_sync(&self.sync).accept_invitation(code);
-        self.toast_now("Accepting the invitation\u{2026}");
+        self.toast_now(i18n::t(i18n::MAC_SHELL_ACCEPTING_THE_INVITATION));
         cx.notify();
         cx.spawn(async move |this, cx| {
             let res = fut.await;
             let _ = this.update(cx, |t, cx| {
                 match res {
                     Ok(ws) => {
-                        t.toast_now("Invitation accepted");
+                        t.toast_now(i18n::t(i18n::MAC_SHELL_INVITATION_ACCEPTED));
                         t.refresh_workspaces(cx);
                         t.switch_workspace(ws, cx);
                     }
-                    Err(e) => t.toast_now(format!("Could not accept the invitation: {e}")),
+                    Err(e) => t.toast_now(i18n::fill(
+                        i18n::t(i18n::MAC_SHELL_INVITE_FAILED),
+                        "error",
+                        e,
+                    )),
                 }
                 cx.notify();
             });
@@ -189,7 +194,7 @@ impl Tracklet {
                 self.open_deep_link(&crate::platform::incoming_link(&t), window, cx);
             }
             None => {
-                self.toast_now("The clipboard has no link");
+                self.toast_now(i18n::t(i18n::MAC_SHELL_THE_CLIPBOARD_HAS_NO_LINK));
                 cx.notify();
             }
         }
@@ -235,9 +240,9 @@ impl Tracklet {
         match self.link_for_current() {
             Some(l) => {
                 cx.write_to_clipboard(ClipboardItem::new_string(l));
-                self.toast_now("Link copied to clipboard");
+                self.toast_now(i18n::t(i18n::MAC_SHELL_LINK_COPIED_TO_CLIPBOARD));
             }
-            None => self.toast_now("Nothing to link to here"),
+            None => self.toast_now(i18n::t(i18n::MAC_SHELL_NOTHING_TO_LINK_TO_HERE)),
         }
         cx.notify();
     }
@@ -248,7 +253,7 @@ impl Tracklet {
             id.to_string(),
         )));
         cx.write_to_clipboard(ClipboardItem::new_string(link));
-        self.toast_now("Link copied to clipboard");
+        self.toast_now(i18n::t(i18n::MAC_SHELL_LINK_COPIED_TO_CLIPBOARD));
         cx.notify();
     }
 
@@ -265,7 +270,7 @@ impl Tracklet {
             comment,
         ));
         cx.write_to_clipboard(ClipboardItem::new_string(link));
-        self.toast_now("Comment link copied to clipboard");
+        self.toast_now(i18n::t(i18n::MAC_SHELL_COMMENT_LINK_COPIED_TO_CLIPBOARD));
         cx.notify();
     }
 
@@ -274,7 +279,7 @@ impl Tracklet {
         match self.context_issue() {
             Some(id) => self.copy_issue_field(id, crate::app::CopyField::Branch, cx),
             None => {
-                self.toast_now("Open or focus an issue first");
+                self.toast_now(i18n::t(i18n::MAC_SHELL_OPEN_OR_FOCUS_AN_ISSUE_FIRST));
                 cx.notify();
             }
         }

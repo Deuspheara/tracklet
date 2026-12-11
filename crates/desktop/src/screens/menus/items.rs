@@ -4,6 +4,7 @@
 //! Entry points: `context_menu_entries` (called by `filters::menu_entries`, also used by the bulk bar).
 //! Depends on: `filters::{Entry, Act, Lead}`, `CtxAct`, `Fact`.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Entries of one menu level for `targets`; check marks reflect the facts of all targets.
@@ -20,35 +21,42 @@ impl Tracklet {
         if level == 0 {
             let mut v = vec![];
             if n > 1 {
-                v.push(Entry::header(format!("{n} issues selected")));
+                v.push(Entry::header(i18n::fill(
+                    i18n::t(i18n::MAC_SHELL_ISSUES_SELECTED),
+                    "count",
+                    n,
+                )));
             }
             v.push(
-                Entry::new("Status", Act::Open(Sub::Status))
+                Entry::new(i18n::t(i18n::MAC_SHELL_STATUS), Act::Open(Sub::Status))
                     .lead(Lead::Icon("status-progress"))
                     .key("S")
                     .caret(),
             );
             v.push(
-                Entry::new("Assign", Act::Open(Sub::Assign))
+                Entry::new(i18n::t(i18n::MAC_SHELL_ASSIGN), Act::Open(Sub::Assign))
                     .lead(Lead::Icon("circle-user-round"))
                     .key("A")
                     .caret(),
             );
             if self.detail.is_none() {
                 v.push(
-                    Entry::new("Assign to me", Act::Ctx(CtxAct::AssignMe))
-                        .lead(Lead::Icon("user-plus"))
-                        .key("I"),
+                    Entry::new(
+                        i18n::t(i18n::MAC_SHELL_ASSIGN_TO_ME),
+                        Act::Ctx(CtxAct::AssignMe),
+                    )
+                    .lead(Lead::Icon("user-plus"))
+                    .key("I"),
                 );
             }
             v.push(
-                Entry::new("Priority", Act::Open(Sub::Priority))
+                Entry::new(i18n::t(i18n::MAC_SHELL_PRIORITY), Act::Open(Sub::Priority))
                     .lead(Lead::Icon("priority-high"))
                     .key("P")
                     .caret(),
             );
             v.push(
-                Entry::new("Labels", Act::Open(Sub::Labels))
+                Entry::new(i18n::t(i18n::MAC_SHELL_LABELS), Act::Open(Sub::Labels))
                     .lead(Lead::Icon("tag"))
                     .key("L")
                     .caret(),
@@ -61,49 +69,78 @@ impl Tracklet {
                 if key.is_empty() { e } else { e.key(key) }
             };
             let in_detail = self.detail.is_some();
-            v.push(pick("Set due date", PickerKind::Due, "calendar", "D"));
-            v.push(pick("Make recurring", PickerKind::Recurrence, "repeat", ""));
-            v.push(pick("Remind me", PickerKind::Reminder, "clock", ""));
             v.push(pick(
-                "Set estimate",
+                i18n::t(i18n::MAC_SHELL_SET_DUE_DATE),
+                PickerKind::Due,
+                "calendar",
+                "D",
+            ));
+            v.push(pick(
+                i18n::t(i18n::MAC_SHELL_MAKE_RECURRING),
+                PickerKind::Recurrence,
+                "repeat",
+                "",
+            ));
+            v.push(pick(
+                i18n::t(i18n::MAC_SHELL_REMIND_ME),
+                PickerKind::Reminder,
+                "clock",
+                "",
+            ));
+            v.push(pick(
+                i18n::t(i18n::MAC_SHELL_SET_ESTIMATE),
                 PickerKind::Estimate,
                 "target",
                 if in_detail { "E" } else { "⇧E" },
             ));
             v.push(
-                Entry::new("Add to project", Act::Open(Sub::Project))
-                    .lead(Lead::Icon("box"))
-                    .caret(),
+                Entry::new(
+                    i18n::t(i18n::MAC_SHELL_ADD_TO_PROJECT),
+                    Act::Open(Sub::Project),
+                )
+                .lead(Lead::Icon("box"))
+                .caret(),
             );
             v.push(
-                Entry::new("Cycle", Act::Open(Sub::Cycle))
+                Entry::new(i18n::t(i18n::MAC_SHELL_CYCLE), Act::Open(Sub::Cycle))
                     .lead(Lead::Icon("refresh-cw"))
                     .caret(),
             );
             if n == 1 {
                 if any_parent {
                     v.push(
-                        Entry::new("Remove parent", Act::Ctx(CtxAct::SetParent(None)))
-                            .lead(Lead::Icon("x")),
+                        Entry::new(
+                            i18n::t(i18n::MAC_SHELL_REMOVE_PARENT),
+                            Act::Ctx(CtxAct::SetParent(None)),
+                        )
+                        .lead(Lead::Icon("x")),
                     );
                 }
                 // Reachable from the detail pane itself (⇧C, R), so only list menus spend rows on them.
                 if !in_detail {
                     v.push(
-                        Entry::new("Add sub-issue", Act::Ctx(CtxAct::AddSubIssue))
-                            .lead(Lead::Icon("plus"))
-                            .key("⇧C"),
+                        Entry::new(
+                            i18n::t(i18n::MAC_SHELL_ADD_SUB_ISSUE),
+                            Act::Ctx(CtxAct::AddSubIssue),
+                        )
+                        .lead(Lead::Icon("plus"))
+                        .key("⇧C"),
                     );
-                    v.push(pick("Add relation…", PickerKind::RelationType, "link", "R"));
+                    v.push(pick(
+                        i18n::t(i18n::MAC_SHELL_ADD_RELATION),
+                        PickerKind::RelationType,
+                        "link",
+                        "R",
+                    ));
                 }
             }
             let subscribed = targets.first().is_some_and(|t| self.is_subscribed(*t));
             v.push(
                 Entry::new(
                     if subscribed {
-                        "Unsubscribe"
+                        i18n::t(i18n::MAC_SHELL_UNSUBSCRIBE)
                     } else {
-                        "Subscribe"
+                        i18n::t(i18n::MAC_SHELL_SUBSCRIBE)
                     },
                     Act::Ctx(CtxAct::ToggleSubscribe),
                 )
@@ -113,9 +150,12 @@ impl Tracklet {
             );
             if n == 1 {
                 v.push(
-                    Entry::new("Duplicate", Act::Ctx(CtxAct::Duplicate))
-                        .lead(Lead::Icon("copy"))
-                        .key("⌘⇧D"),
+                    Entry::new(
+                        i18n::t(i18n::MAC_SHELL_DUPLICATE),
+                        Act::Ctx(CtxAct::Duplicate),
+                    )
+                    .lead(Lead::Icon("copy"))
+                    .key("⌘⇧D"),
                 );
                 let starred = targets
                     .first()
@@ -123,41 +163,54 @@ impl Tracklet {
                 v.push(
                     Entry::new(
                         if starred {
-                            "Remove from favorites"
+                            i18n::t(i18n::MAC_SHELL_REMOVE_FROM_FAVORITES)
                         } else {
-                            "Add to favorites"
+                            i18n::t(i18n::MAC_SHELL_ADD_TO_FAVORITES)
                         },
                         Act::Ctx(CtxAct::ToggleFavorite),
                     )
                     .lead(Lead::Icon("star")),
                 );
-                v.push(pick("Move to team…", PickerKind::Team, "layers", ""));
+                v.push(pick(
+                    i18n::t(i18n::MAC_SHELL_MOVE_TO_TEAM),
+                    PickerKind::Team,
+                    "layers",
+                    "",
+                ));
                 v.push(
-                    Entry::new("Copy", Act::Open(Sub::Copy))
+                    Entry::new(i18n::t(i18n::MAC_SHELL_COPY), Act::Open(Sub::Copy))
                         .lead(Lead::Icon("link"))
                         .caret(),
                 );
                 if !in_detail {
                     v.push(
-                        Entry::new("Open issue", Act::Ctx(CtxAct::Open))
+                        Entry::new(i18n::t(i18n::MAC_SHELL_OPEN_ISSUE), Act::Ctx(CtxAct::Open))
                             .lead(Lead::Icon("corner-down-right"))
                             .key("↵"),
                     );
                 }
             }
             let a = if all_archived {
-                Entry::new("Unarchive", Act::Ctx(CtxAct::Unarchive))
-                    .lead(Lead::Icon("archive-restore"))
+                Entry::new(
+                    i18n::t(i18n::MAC_SHELL_UNARCHIVE),
+                    Act::Ctx(CtxAct::Unarchive),
+                )
+                .lead(Lead::Icon("archive-restore"))
             } else {
-                Entry::new("Archive", Act::Ctx(CtxAct::Archive)).lead(Lead::Icon("archive"))
+                Entry::new(i18n::t(i18n::MAC_SHELL_ARCHIVE), Act::Ctx(CtxAct::Archive))
+                    .lead(Lead::Icon("archive"))
             };
             let a = if in_detail { a } else { a.key("E") };
             v.push(a.sep());
             v.push(
-                Entry::new("Export as CSV…", Act::Ctx(CtxAct::Export)).lead(Lead::Icon("arrow-up")),
+                Entry::new(
+                    i18n::t(i18n::MAC_SHELL_EXPORT_AS_CSV),
+                    Act::Ctx(CtxAct::Export),
+                )
+                .lead(Lead::Icon("arrow-up")),
             );
             v.push(
-                Entry::new("Delete…", Act::Ctx(CtxAct::Delete))
+                Entry::new(i18n::t(i18n::MAC_SHELL_DELETE2), Act::Ctx(CtxAct::Delete))
                     .lead(Lead::Icon("trash-2"))
                     .key("⌘⌫")
                     .danger(),
@@ -192,15 +245,21 @@ impl Tracklet {
                 .collect(),
             Some(Sub::Assign) => {
                 let mut v = vec![
-                    Entry::new("No assignee", Act::Ctx(CtxAct::Assign(None)))
-                        .lead(Lead::Icon("circle-user-round"))
-                        .key("0")
-                        .mark(all(&|f| f.assignee.is_none())),
+                    Entry::new(
+                        i18n::t(i18n::MAC_SHELL_NO_ASSIGNEE),
+                        Act::Ctx(CtxAct::Assign(None)),
+                    )
+                    .lead(Lead::Icon("circle-user-round"))
+                    .key("0")
+                    .mark(all(&|f| f.assignee.is_none())),
                 ];
                 v.push(
-                    Entry::new("Me", Act::Ctx(CtxAct::Assign(Some(l.me))))
-                        .lead(Lead::Avatar(l.user_name(l.me), false))
-                        .mark(all(&|f| f.assignee == Some(l.me))),
+                    Entry::new(
+                        i18n::t(i18n::MAC_SHELL_ME),
+                        Act::Ctx(CtxAct::Assign(Some(l.me))),
+                    )
+                    .lead(Lead::Avatar(l.user_name(l.me), false))
+                    .mark(all(&|f| f.assignee == Some(l.me))),
                 );
                 let mut us: Vec<_> = l.users.values().filter(|u| u.id != l.me).collect();
                 us.sort_by(|a, b| {
@@ -234,9 +293,12 @@ impl Tracklet {
             }
             Some(Sub::Project) => {
                 let mut v = vec![
-                    Entry::new("No project", Act::Ctx(CtxAct::Project(None)))
-                        .lead(Lead::Icon("box"))
-                        .mark(all(&|f| f.project.is_none())),
+                    Entry::new(
+                        i18n::t(i18n::MAC_SHELL_NO_PROJECT),
+                        Act::Ctx(CtxAct::Project(None)),
+                    )
+                    .lead(Lead::Icon("box"))
+                    .mark(all(&|f| f.project.is_none())),
                 ];
                 v.extend(l.projects.iter().map(|p| {
                     Entry::new(p.name.clone(), Act::Ctx(CtxAct::Project(Some(p.id))))
@@ -247,9 +309,12 @@ impl Tracklet {
             }
             Some(Sub::Cycle) => {
                 let mut v = vec![
-                    Entry::new("No cycle", Act::Ctx(CtxAct::Cycle(None)))
-                        .lead(Lead::Icon("refresh-cw"))
-                        .mark(all(&|f| f.cycle.is_none())),
+                    Entry::new(
+                        i18n::t(i18n::MAC_SHELL_NO_CYCLE),
+                        Act::Ctx(CtxAct::Cycle(None)),
+                    )
+                    .lead(Lead::Icon("refresh-cw"))
+                    .mark(all(&|f| f.cycle.is_none())),
                 ];
                 v.extend(
                     l.listed_cycles()
@@ -264,16 +329,23 @@ impl Tracklet {
                 v
             }
             Some(Sub::Copy) => vec![
-                Entry::new("Copy ID", Act::Ctx(CtxAct::CopyId))
+                Entry::new(i18n::t(i18n::MAC_SHELL_COPY_ID), Act::Ctx(CtxAct::CopyId))
                     .lead(Lead::Icon("hash"))
                     .key("⌘⇧C"),
-                Entry::new("Copy URL", Act::Ctx(CtxAct::CopyUrl))
+                Entry::new(i18n::t(i18n::MAC_SHELL_COPY_URL), Act::Ctx(CtxAct::CopyUrl))
                     .lead(Lead::Icon("link"))
                     .key("⌘⌥L"),
-                Entry::new("Copy git branch name", Act::Ctx(CtxAct::CopyBranch))
-                    .lead(Lead::Icon("git-branch"))
-                    .key("⇧⌘."),
-                Entry::new("Copy title", Act::Ctx(CtxAct::CopyTitle)).lead(Lead::Icon("file-text")),
+                Entry::new(
+                    i18n::t(i18n::MAC_SHELL_COPY_GIT_BRANCH_NAME),
+                    Act::Ctx(CtxAct::CopyBranch),
+                )
+                .lead(Lead::Icon("git-branch"))
+                .key("⇧⌘."),
+                Entry::new(
+                    i18n::t(i18n::MAC_SHELL_COPY_TITLE),
+                    Act::Ctx(CtxAct::CopyTitle),
+                )
+                .lead(Lead::Icon("file-text")),
             ],
             _ => vec![],
         };

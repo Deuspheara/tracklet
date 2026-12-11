@@ -3,6 +3,7 @@
 use crate::app::{NavCmd, Overlay, PaletteCmd, Route, Tracklet, route_key};
 use crate::data::View;
 use crate::data::*;
+use crate::i18n;
 use crate::services::window_state::RouteMemory;
 use gpui::{Context, Window};
 use model::*;
@@ -250,56 +251,76 @@ impl Tracklet {
     pub(crate) fn nav_palette_items(&self, act: &mut impl FnMut(&str, &str, PaletteCmd)) {
         let mut nav = |label: &str, hint: &str, c: NavCmd| act(label, hint, PaletteCmd::Nav(c));
         if self.nav.history.can_back() {
-            nav("Go back", "⌘[", NavCmd::Back);
+            nav(i18n::t(i18n::MAC_SHELL_GO_BACK), "⌘[", NavCmd::Back);
         }
         if self.nav.history.can_forward() {
-            nav("Go forward", "⌘]", NavCmd::Forward);
+            nav(i18n::t(i18n::MAC_SHELL_GO_FORWARD), "⌘]", NavCmd::Forward);
         }
-        nav("Toggle sidebar", "[", NavCmd::ToggleSidebar);
-        nav("New tab", "⌘T", NavCmd::NewTab);
+        nav(
+            i18n::t(i18n::MAC_SHELL_TOGGLE_SIDEBAR),
+            "[",
+            NavCmd::ToggleSidebar,
+        );
+        nav(i18n::t(i18n::MAC_SHELL_NEW_TAB), "⌘T", NavCmd::NewTab);
         if self.nav.tabs.list().len() > 1 {
-            nav("Close tab", "⌘W", NavCmd::CloseTab);
-            nav("Next tab", "⌃Tab", NavCmd::NextTab);
+            nav(i18n::t(i18n::MAC_SHELL_CLOSE_TAB), "⌘W", NavCmd::CloseTab);
+            nav(i18n::t(i18n::MAC_SHELL_NEXT_TAB), "⌃Tab", NavCmd::NextTab);
         }
-        nav("Pin or unpin this tab", "", NavCmd::PinTab);
+        nav(
+            i18n::t(i18n::MAC_SHELL_PIN_OR_UNPIN_THIS_TAB),
+            "",
+            NavCmd::PinTab,
+        );
         if self.offers_board() {
             nav(
-                "Switch between list and board",
+                i18n::t(i18n::MAC_SHELL_SWITCH_BETWEEN_LIST_AND_BOARD),
                 "⇧V",
                 NavCmd::ToggleListBoard,
             );
         }
         nav(
-            "Open link from clipboard",
+            i18n::t(i18n::MAC_SHELL_OPEN_LINK_FROM_CLIPBOARD),
             "",
             NavCmd::OpenLinkFromClipboard,
         );
-        nav("Copy link", "⌥⌘L", NavCmd::CopyLink);
-        nav("Copy git branch name", "⇧⌘.", NavCmd::CopyGitBranch);
+        nav(i18n::t(i18n::MAC_SHELL_COPY_LINK), "⌥⌘L", NavCmd::CopyLink);
+        nav(
+            i18n::t(i18n::MAC_SHELL_COPY_GIT_BRANCH_NAME),
+            "⇧⌘.",
+            NavCmd::CopyGitBranch,
+        );
         if let Some((k, id)) = self.favorite_target() {
             let on = self.nav.favorites.contains(k, id);
             nav(
                 if on {
-                    "Remove from favorites"
+                    i18n::t(i18n::MAC_SHELL_REMOVE_FROM_FAVORITES)
                 } else {
-                    "Add to favorites"
+                    i18n::t(i18n::MAC_SHELL_ADD_TO_FAVORITES)
                 },
                 "",
                 NavCmd::ToggleFavorite,
             );
         }
-        nav("Switch workspace…", "⌥⌘W", NavCmd::OpenWorkspaceSwitcher);
+        nav(
+            i18n::t(i18n::MAC_SHELL_SWITCH_WORKSPACE2),
+            "⌥⌘W",
+            NavCmd::OpenWorkspaceSwitcher,
+        );
         for w in &self.nav.workspaces {
             if w.id != self.workspace_id() {
                 nav(
-                    &format!("Switch to {}", w.name),
+                    &i18n::fill(i18n::t(i18n::MAC_SHELL_SWITCH_TO), "name", &w.name),
                     "",
                     NavCmd::SwitchWorkspace(w.id),
                 );
             }
         }
-        nav("Create workspace…", "", NavCmd::NewWorkspace);
-        nav("Log out", "", NavCmd::SignOut);
+        nav(
+            i18n::t(i18n::MAC_SHELL_CREATE_WORKSPACE),
+            "",
+            NavCmd::NewWorkspace,
+        );
+        nav(i18n::t(i18n::MAC_SHELL_LOG_OUT), "", NavCmd::SignOut);
     }
     /// Run a navigation / shell palette command.
     pub fn run_nav_cmd(&mut self, c: NavCmd, window: &mut Window, cx: &mut Context<Self>) {
