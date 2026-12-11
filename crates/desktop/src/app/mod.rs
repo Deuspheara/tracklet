@@ -6,6 +6,7 @@ mod actions;
 mod actions_defs;
 mod state;
 
+use crate::i18n;
 pub use actions::{Placement, TriageAction, TriageDraft};
 pub use actions_defs::*;
 pub use state::*;
@@ -127,7 +128,8 @@ impl Tracklet {
         cx: &mut Context<Self>,
     ) -> Self {
         let lookup = Arc::new(sync.read(Lookup::build));
-        let palette = cx.new(|cx| TextInput::new(cx, "Type a command or search…", false));
+        let palette =
+            cx.new(|cx| TextInput::new(cx, i18n::t(i18n::MAC_SHELL_TYPE_COMMAND_OR_SEARCH), false));
         let sub = cx.subscribe_in(
             &palette,
             window,

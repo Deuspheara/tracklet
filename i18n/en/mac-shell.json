@@ -240,5 +240,19 @@
   "mac.shell.urgent": "Urgent",
   "mac.shell.high": "High",
   "mac.shell.medium": "Medium",
-  "mac.shell.low": "Low"
+  "mac.shell.low": "Low",
+  "mac.shell.typeCommandOrSearch": "Type a command or search…",
+  "mac.shell.setPriorityTo": "Set priority to…",
+  "mac.shell.changeOrAddLabels": "Change or add labels…",
+  "mac.shell.typeADateFriNextMonth": "Type a date: fri, next month, 12 dec…",
+  "mac.shell.moveToTeam2": "Move to team…",
+  "mac.shell.useTemplate": "Use template…",
+  "mac.shell.templateOf": "Template of…",
+  "mac.shell.blocksWhichIssue": "Blocks which issue…",
+  "mac.shell.blockedByWhichIssue": "Blocked by which issue…",
+  "mac.shell.relatedToWhichIssue": "Related to which issue…",
+  "mac.shell.duplicateOfWhichIssue": "Duplicate of which issue…",
+  "mac.shell.goTo": "Go to…",
+  "mac.shell.startWhichAgent": "Start which agent…",
+  "mac.shell.repeat": "Repeat…"
 }

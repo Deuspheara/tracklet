@@ -1,5 +1,6 @@
 //! Picker popover state: `PickerKind`, `Opt`, `Picker`.
 //! Owns: plain data types (no rendering).
+use crate::i18n;
 use gpui::{Entity, Subscription};
 use model::Value;
 use ui::TextInput;
@@ -64,6 +65,41 @@ pub enum RelKind {
     Duplicate,
     /// Reverse display of `Duplicate`; never picked, only shown.
     DuplicatedBy,
+}
+
+impl PickerKind {
+    /// What the picker's search field asks for.
+    pub fn placeholder(&self) -> &'static str {
+        match self {
+            PickerKind::Status => i18n::t(i18n::MAC_SHELL_CHANGE_STATUS),
+            PickerKind::Priority => i18n::t(i18n::MAC_SHELL_SET_PRIORITY_TO),
+            PickerKind::Assignee => i18n::t(i18n::MAC_SHELL_ASSIGN_TO),
+            PickerKind::Delegate => i18n::t(i18n::MAC_SHELL_DELEGATE_TO_AGENT),
+            PickerKind::Label => i18n::t(i18n::MAC_SHELL_CHANGE_OR_ADD_LABELS),
+            PickerKind::Project => i18n::t(i18n::MAC_SHELL_SET_PROJECT),
+            PickerKind::Cycle => i18n::t(i18n::MAC_SHELL_SET_CYCLE),
+            PickerKind::Milestone => i18n::t(i18n::MAC_SHELL_SET_MILESTONE),
+            PickerKind::Due => i18n::t(i18n::MAC_SHELL_TYPE_ADATE_FRI_NEXT_MONTH),
+            PickerKind::Team => i18n::t(i18n::MAC_SHELL_MOVE_TO_TEAM2),
+            PickerKind::Template => i18n::t(i18n::MAC_SHELL_USE_TEMPLATE),
+            PickerKind::TemplateScope => i18n::t(i18n::MAC_SHELL_TEMPLATE_OF),
+            PickerKind::Estimate => i18n::t(i18n::MAC_SHELL_SET_ESTIMATE2),
+            PickerKind::Parent => i18n::t(i18n::MAC_SHELL_SET_PARENT_ISSUE),
+            PickerKind::RelationType => i18n::t(i18n::MAC_SHELL_ADD_RELATION),
+            PickerKind::Relation(RelKind::Blocks) => i18n::t(i18n::MAC_SHELL_BLOCKS_WHICH_ISSUE),
+            PickerKind::Relation(RelKind::BlockedBy) => {
+                i18n::t(i18n::MAC_SHELL_BLOCKED_BY_WHICH_ISSUE)
+            }
+            PickerKind::Relation(RelKind::Related) => {
+                i18n::t(i18n::MAC_SHELL_RELATED_TO_WHICH_ISSUE)
+            }
+            PickerKind::Relation(_) => i18n::t(i18n::MAC_SHELL_DUPLICATE_OF_WHICH_ISSUE),
+            PickerKind::GoTo(_) => i18n::t(i18n::MAC_SHELL_GO_TO),
+            PickerKind::Agent => i18n::t(i18n::MAC_SHELL_START_WHICH_AGENT),
+            PickerKind::Recurrence => i18n::t(i18n::MAC_SHELL_REPEAT),
+            PickerKind::Reminder => i18n::t(i18n::MAC_SHELL_REMIND_ME2),
+        }
+    }
 }
 
 impl RelKind {
