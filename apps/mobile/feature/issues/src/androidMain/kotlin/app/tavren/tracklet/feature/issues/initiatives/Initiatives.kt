@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -221,7 +223,7 @@ private fun InitiativeRow(state: InitiativesState, initiative: Initiative, onCli
                 Modifier.weight(1f),
                 style = Tracklet.type.body,
                 color = Tracklet.colors.text,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             HealthMark(initiative.health, Modifier.width(96.dp))
@@ -242,6 +244,43 @@ private fun InitiativeRow(state: InitiativesState, initiative: Initiative, onCli
                 style = Tracklet.type.caption,
                 color = Tracklet.colors.textSecondary
             )
+        }
+        return
+    }
+    // At large text the health and the date would leave the name no room: they go under it.
+    if (LocalDensity.current.fontScale > 1.3f) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = Space.screen, vertical = Space.md)
+                .semantics(mergeDescendants = true) {},
+            verticalArrangement = Arrangement.spacedBy(Space.xs)
+        ) {
+            Text(initiative.name, style = Tracklet.type.body, color = Tracklet.colors.text)
+            state.parent(initiative)?.let {
+                Text(
+                    SharedWords.initiativesUnder(it.name),
+                    style = Tracklet.type.caption,
+                    color = Tracklet.colors.textTertiary
+                )
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Space.md),
+                itemVerticalAlignment = Alignment.CenterVertically
+            ) {
+                // Nothing written yet takes no room, so the date starts at the left edge.
+                initiative.health?.let { HealthMark(it) }
+                state.directory?.person(initiative.ownerId)?.let { Avatar(it, size = 20.dp) }
+                initiative.targetOn?.let {
+                    Text(
+                        formatDay(it, state.today),
+                        style = Tracklet.type.caption,
+                        color = Tracklet.colors.textSecondary
+                    )
+                }
+                ProgressBar(progress, Modifier.size(width = 80.dp, height = 6.dp))
+            }
         }
         return
     }

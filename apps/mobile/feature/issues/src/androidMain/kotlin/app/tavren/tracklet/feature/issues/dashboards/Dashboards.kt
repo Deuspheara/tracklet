@@ -65,7 +65,10 @@ import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.TileEdit
 import app.tavren.tracklet.model.TileKind
 import app.tavren.tracklet.model.TileScope
+import app.tavren.tracklet.presentation.SharedWords
+import app.tavren.tracklet.presentation.label
 import app.tavren.tracklet.presentation.message
+import app.tavren.tracklet.presentation.title
 import org.koin.compose.viewmodel.koinViewModel
 
 /** What the dashboards' screens ask of their model. */
@@ -108,13 +111,13 @@ internal fun DashboardsContent(state: DashboardsState, actions: DashboardsAction
     state.naming?.let { asking ->
         val renaming = asking == Naming.Rename
         ModalCard(
-            if (renaming) "Rename dashboard" else "New dashboard",
+            if (renaming) SharedWords.dashboardsRename else SharedWords.dashboardsNew,
             { actions.naming(null) },
             width = 440.dp
         ) {
             NameForm(
                 initial = if (renaming) dashboard?.name.orEmpty() else "",
-                action = if (renaming) "Rename" else "Make dashboard",
+                action = if (renaming) SharedWords.dashboardsRenameAction else SharedWords.dashboardsMake,
                 onDone = if (renaming) actions.rename else actions.create
             )
         }
@@ -123,9 +126,9 @@ internal fun DashboardsContent(state: DashboardsState, actions: DashboardsAction
 
 @Composable
 private fun DashboardList(state: DashboardsState, actions: DashboardsActions) {
-    ScreenHeader("Dashboards", TrackletIcons.Board) {
+    ScreenHeader(SharedWords.navDashboards, TrackletIcons.Board) {
         ScreenActions(
-            primary = ScreenAction("New dashboard", {
+            primary = ScreenAction(SharedWords.dashboardsNew, {
                 actions.naming(Naming.New)
             }, TrackletIcons.Plus),
             menu = laptopRefresh(actions.refresh)
@@ -133,20 +136,20 @@ private fun DashboardList(state: DashboardsState, actions: DashboardsActions) {
     }
     val failure = state.failure
     when {
-        state.dashboards.isEmpty() && state.loading -> Notice("Loading dashboards…", loading = true)
+        state.dashboards.isEmpty() && state.loading -> Notice(SharedWords.dashboardsLoading, loading = true)
 
         state.dashboards.isEmpty() && failure != null -> Notice(failure.message()) {
-            WordButton("Try again", actions.refresh)
+            WordButton(SharedWords.listRetry, actions.refresh)
         }
 
-        state.dashboards.isEmpty() -> Notice("No dashboards yet") {
-            WordButton("New dashboard", { actions.naming(Naming.New) })
+        state.dashboards.isEmpty() -> Notice(SharedWords.dashboardsNone) {
+            WordButton(SharedWords.dashboardsNew, { actions.naming(Naming.New) })
         }
 
         else -> Refreshable(false, actions.refresh, Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize()) {
                 items(state.dashboards, key = { it.id }) { dashboard ->
-                    val charts = if (dashboard.tiles.size == 1) "1 chart" else "${dashboard.tiles.size} charts"
+                    val charts = SharedWords.dashboardsCharts(dashboard.tiles.size)
                     if (LocalLook.current == Look.Desktop) {
                         ListLine({ actions.show(dashboard.id) }) {
                             Icon(TrackletIcons.Board, null, Modifier.size(16.dp), tint = Tracklet.colors.textSecondary)
@@ -197,18 +200,18 @@ private fun DashboardList(state: DashboardsState, actions: DashboardsActions) {
 @Composable
 private fun ColumnScope.DashboardPage(state: DashboardsState, dashboard: Dashboard, actions: DashboardsActions) {
     val menu = listOf(
-        ScreenAction("Rename", { actions.naming(Naming.Rename) }, TrackletIcons.Compose),
-        ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle),
-        ScreenAction("Delete dashboard", actions.delete, TrackletIcons.Trash)
+        ScreenAction(SharedWords.dashboardsRenameAction, { actions.naming(Naming.Rename) }, TrackletIcons.Compose),
+        ScreenAction(SharedWords.pageRefresh, actions.refresh, TrackletIcons.Cycle),
+        ScreenAction(SharedWords.dashboardsDelete, actions.delete, TrackletIcons.Trash)
     )
     val desktop = LocalLook.current == Look.Desktop
-    val crumbs = if (desktop) "Dashboards › ${dashboard.name}" else dashboard.name
+    val crumbs = if (desktop) "${SharedWords.navDashboards} › ${dashboard.name}" else dashboard.name
     PageHeader(crumbs, { actions.show(null) }, TrackletIcons.Board) {
-        val add = ScreenAction("Add chart", { actions.edit(TileEdit.Add) }, TrackletIcons.Plus)
+        val add = ScreenAction(SharedWords.dashboardsAddChart, { actions.edit(TileEdit.Add) }, TrackletIcons.Plus)
         ScreenActions(primary = if (desktop) add else menu.first(), menu = menu)
     }
     if (dashboard.tiles.isEmpty()) {
-        Notice("This dashboard has no charts")
+        Notice(SharedWords.dashboardsNoCharts)
         return
     }
     Column(
@@ -247,7 +250,7 @@ private fun ColumnScope.DashboardPage(state: DashboardsState, dashboard: Dashboa
         }
         if (undrawn.isNotEmpty()) {
             Text(
-                "Charts the apps cannot draw yet: ${undrawn.size}",
+                SharedWords.dashboardsCannotDrawYet(undrawn.size),
                 style = Tracklet.type.caption,
                 color = Tracklet.colors.textTertiary
             )
@@ -257,19 +260,19 @@ private fun ColumnScope.DashboardPage(state: DashboardsState, dashboard: Dashboa
 
 /** What a tile is of, in words. */
 internal fun DashTile.title(): String {
-    val by = slice?.let { " by ${it.name.lowercase()}" }.orEmpty()
+    val of = measure.title()
     return when (kind) {
-        TileKind.Trend -> "${measure.label} over time"
-        TileKind.Number -> measure.label
-        TileKind.Columns -> measure.label + by
+        TileKind.Trend -> SharedWords.dashboardsOverTime(of)
+        TileKind.Number -> of
+        TileKind.Columns -> slice?.let { SharedWords.dashboardsTitleBy(of, it.label().lowercase()) } ?: of
     }
 }
 
 internal fun DashTile.scopeWords(directory: Directory?): String = when (val of = scope) {
-    TileScope.All -> "All issues"
-    is TileScope.Team -> directory?.team(of.id)?.name ?: "A team"
-    is TileScope.Project -> directory?.project(of.id)?.name ?: "A project"
-    is TileScope.View -> "A view"
+    TileScope.All -> SharedWords.dashboardsAllIssues
+    is TileScope.Team -> directory?.team(of.id)?.name ?: SharedWords.dashboardsATeam
+    is TileScope.Project -> directory?.project(of.id)?.name ?: SharedWords.dashboardsAProject
+    is TileScope.View -> SharedWords.dashboardsAView
 }
 
 @Composable
@@ -300,10 +303,14 @@ private fun TileCard(
             Text(tile.scopeWords(directory), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
         }
         when (figures) {
-            TileFigures.Loading -> Text("Loading…", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+            TileFigures.Loading -> Text(
+                SharedWords.pageLoading,
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textTertiary
+            )
 
             TileFigures.Unreadable -> Text(
-                "The apps cannot draw this chart yet",
+                SharedWords.dashboardsCannotDrawChart,
                 style = Tracklet.type.caption,
                 color = Tracklet.colors.textTertiary
             )
@@ -343,7 +350,7 @@ private fun NameForm(initial: String, action: String, onDone: (String) -> Unit) 
     var name by remember { mutableStateOf(initial) }
     Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
         if (LocalLook.current == Look.Desktop) {
-            DesktopField(name, { name = it }, "Name")
+            DesktopField(name, { name = it }, SharedWords.browseName)
         } else {
             Box(
                 Modifier
@@ -361,7 +368,11 @@ private fun NameForm(initial: String, action: String, onDone: (String) -> Unit) 
                     cursorBrush = SolidColor(Tracklet.colors.accent),
                     decorationBox = { field ->
                         if (name.isEmpty()) {
-                            Text("Name", style = Tracklet.type.body, color = Tracklet.colors.textTertiary)
+                            Text(
+                                SharedWords.browseName,
+                                style = Tracklet.type.body,
+                                color = Tracklet.colors.textTertiary
+                            )
                         }
                         field()
                     }

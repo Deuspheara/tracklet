@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.presentation.SharedWords
 
 private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
@@ -135,7 +136,7 @@ private fun SheetCard(title: String, onClose: () -> Unit, search: PickerSearch?,
                         color = Tracklet.colors.text,
                         modifier = Modifier.semantics { heading() }
                     )
-                    GlyphButton(TrackletIcons.Close, "Close", onClose)
+                    GlyphButton(TrackletIcons.Close, SharedWords.viewClose, onClose)
                 }
                 if (search != null) {
                     Row(

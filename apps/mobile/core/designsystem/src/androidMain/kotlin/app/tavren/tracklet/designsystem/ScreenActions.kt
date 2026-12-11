@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.presentation.SharedWords
 
 /** Something a screen can do from its top right corner. The main one has a glyph. */
 class ScreenAction(
@@ -173,8 +174,8 @@ fun ScreenActions(primary: ScreenAction, menu: List<ScreenAction> = emptyList())
                     checked = open,
                     onCheckedChange = { open = it },
                     modifier = Modifier.semantics {
-                        contentDescription = "More options"
-                        stateDescription = if (open) "Open" else "Closed"
+                        contentDescription = SharedWords.pageMoreOptions
+                        stateDescription = if (open) SharedWords.controlOpened else SharedWords.controlClosed
                     },
                     colors = colors
                 ) {
@@ -238,8 +239,8 @@ private fun SmallActions(primary: ScreenAction, glyph: ImageVector, menu: List<S
                             .height(height)
                             .pointerHoverIcon(PointerIcon.Hand)
                             .semantics {
-                                contentDescription = "More options"
-                                stateDescription = if (open) "Open" else "Closed"
+                                contentDescription = SharedWords.pageMoreOptions
+                                stateDescription = if (open) SharedWords.controlOpened else SharedWords.controlClosed
                             },
                         shapes = SplitButtonDefaults.trailingButtonShapesFor(height),
                         contentPadding = SplitButtonDefaults.trailingButtonContentPaddingFor(height),
@@ -272,12 +273,12 @@ private fun PlainActions(primary: ScreenAction, glyph: ImageVector, menu: List<S
                 IconButton(
                     onClick = { open = true },
                     modifier = Modifier.size(MaterialIconButton).semantics {
-                        stateDescription = if (open) "Open" else "Closed"
+                        stateDescription = if (open) SharedWords.controlOpened else SharedWords.controlClosed
                     }
                 ) {
                     Icon(
                         TrackletIcons.More,
-                        contentDescription = "More options",
+                        contentDescription = SharedWords.pageMoreOptions,
                         tint = ink,
                         modifier = Modifier.size(20.dp)
                     )

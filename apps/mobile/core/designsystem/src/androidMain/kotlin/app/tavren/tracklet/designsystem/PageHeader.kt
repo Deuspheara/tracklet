@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.presentation.SharedWords
 
 /**
  * The head of a page of a team, a project or a view: the way back, if there is one, and the
@@ -43,7 +44,7 @@ fun PageHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (onBack != null) {
-                CircleButton(TrackletIcons.Back, "Back", onBack)
+                CircleButton(TrackletIcons.Back, SharedWords.navBack, onBack)
             } else {
                 Spacer(Modifier.size(Space.touch))
             }

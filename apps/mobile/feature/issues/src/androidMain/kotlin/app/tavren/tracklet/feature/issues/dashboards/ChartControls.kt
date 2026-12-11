@@ -19,16 +19,19 @@ import app.tavren.tracklet.model.InsightMeasure
 import app.tavren.tracklet.model.TileEdit
 import app.tavren.tracklet.model.TileKind
 import app.tavren.tracklet.model.TileScope
+import app.tavren.tracklet.presentation.SharedWords
+import app.tavren.tracklet.presentation.label
+import app.tavren.tracklet.presentation.title
 
 private val slices = Grouping.entries - Grouping.None
 
 private fun InsightMeasure.choice() = when (this) {
-    InsightMeasure.Count -> "Issue count"
-    InsightMeasure.Estimate -> "Estimate points"
-    else -> label
+    InsightMeasure.Count -> SharedWords.dashboardsIssueCount
+    InsightMeasure.Estimate -> SharedWords.dashboardsEstimatePoints
+    else -> title()
 }
 
-private fun Grouping.words() = name.lowercase()
+private fun Grouping.words() = label().lowercase()
 
 /** A laptop's chips under a chart's title, each opening the choices for it. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -36,28 +39,31 @@ private fun Grouping.words() = name.lowercase()
 internal fun ChartSettings(tile: DashTile, state: DashboardsState, onEdit: (TileEdit) -> Unit) {
     val at = tile.at
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        Chip("Kind", tile.kind.label, TileKind.entries.map { it to it.label }, tile.kind) {
+        Chip(SharedWords.dashboardsKind, tile.kind.label(), TileKind.entries.map { it to it.label() }, tile.kind) {
             onEdit(TileEdit.Kind(at, it))
         }
         val directory = state.directory
-        val scopes = listOf<Pair<TileScope, String>>(TileScope.All to "All issues") +
+        val scopes = listOf<Pair<TileScope, String>>(TileScope.All to SharedWords.dashboardsAllIssues) +
             directory?.teams.orEmpty().map { TileScope.Team(it.id) to it.name } +
             directory?.projects.orEmpty().map { TileScope.Project(it.id) to it.name } +
             state.views.map { TileScope.View(it.id) to it.name }
         val scope = scopes.firstOrNull { it.first == tile.scope }?.second ?: tile.scopeWords(directory)
-        Chip("Scope", scope, scopes, tile.scope) { onEdit(TileEdit.Scope(at, it)) }
+        Chip(SharedWords.dashboardsChipScope, scope, scopes, tile.scope) { onEdit(TileEdit.Scope(at, it)) }
         if (tile.kind != TileKind.Trend) {
             val measures = InsightMeasure.entries.map { it to it.choice() }
-            Chip("Measure", tile.measure.choice(), measures, tile.measure) { onEdit(TileEdit.Measure(at, it)) }
+            Chip(SharedWords.insightsMeasure, tile.measure.choice(), measures, tile.measure) {
+                onEdit(TileEdit.Measure(at, it))
+            }
         }
         if (tile.kind == TileKind.Columns) {
-            val by = tile.slice?.let { "By ${it.words()}" } ?: "By label"
-            Chip("Group by", by, slices.map { it to "By ${it.words()}" }, tile.slice) {
+            val by = tile.slice?.let { SharedWords.dashboardsBy(it.words()) } ?: SharedWords.dashboardsByLabel
+            Chip(SharedWords.viewGroupBy, by, slices.map { it to SharedWords.dashboardsBy(it.words()) }, tile.slice) {
                 onEdit(TileEdit.Slice(at, it))
             }
-            val splits = listOf(Grouping.None to "No split") + slices.map { it to "Split: ${it.words()}" }
+            val splits = listOf(Grouping.None to SharedWords.dashboardsNoSplit) +
+                slices.map { it to SharedWords.dashboardsSplitBy(it.words()) }
             val split = tile.segment ?: Grouping.None
-            Chip("Split", splits.first { it.first == split }.second, splits, split) {
+            Chip(SharedWords.dashboardsSplit, splits.first { it.first == split }.second, splits, split) {
                 onEdit(TileEdit.Segment(at, it))
             }
         }
@@ -85,15 +91,17 @@ private fun <T> Chip(title: String, words: String, choices: List<Pair<T, String>
 @Composable
 internal fun ChartMenu(at: Int, onEdit: (TileEdit) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    DesktopButton({ open = true }, glyph = TrackletIcons.More, name = "Chart actions", compact = true)
+    DesktopButton({
+        open = true
+    }, glyph = TrackletIcons.More, name = SharedWords.dashboardsChartActions, compact = true)
     if (open) {
         val actions = listOf(
-            "Duplicate" to TileEdit.Duplicate(at),
-            "Move earlier" to TileEdit.Move(at, -1),
-            "Move later" to TileEdit.Move(at, 1),
-            "Remove chart" to TileEdit.Remove(at)
+            SharedWords.rowDuplicate to TileEdit.Duplicate(at),
+            SharedWords.dashboardsMoveEarlier to TileEdit.Move(at, -1),
+            SharedWords.dashboardsMoveLater to TileEdit.Move(at, 1),
+            SharedWords.dashboardsRemoveChart to TileEdit.Remove(at)
         )
-        PickerCard("Chart actions", { open = false }) {
+        PickerCard(SharedWords.dashboardsChartActions, { open = false }) {
             items(actions.size) { index ->
                 val (label, edit) = actions[index]
                 PickerRow(label, false, {

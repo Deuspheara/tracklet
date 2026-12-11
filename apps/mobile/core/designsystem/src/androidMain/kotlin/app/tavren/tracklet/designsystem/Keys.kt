@@ -41,6 +41,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.commands.Chord
 import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.commands.KeyOutcome
@@ -204,8 +205,8 @@ fun shortcutGroups(): List<KeyboardShortcutGroup> {
         return KeyboardShortcutGroup(title, items)
     }
     return listOf(
-        group("Lists", listOf(Scope.List, Scope.Rows, Scope.ListRows, Scope.AllRows, Scope.App)),
-        group("Inbox", listOf(Scope.Inbox))
+        group(SharedWords.groupLists, listOf(Scope.List, Scope.Rows, Scope.ListRows, Scope.AllRows, Scope.App)),
+        group(SharedWords.navInbox, listOf(Scope.Inbox))
     ).filter { it.items.isNotEmpty() }
 }
 

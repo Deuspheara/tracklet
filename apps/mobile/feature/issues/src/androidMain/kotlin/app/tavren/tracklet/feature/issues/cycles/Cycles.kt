@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -79,6 +81,7 @@ import app.tavren.tracklet.model.NewCycle
 import app.tavren.tracklet.model.TrendUnit
 import app.tavren.tracklet.presentation.CyclePhase
 import app.tavren.tracklet.presentation.ScopeSeries
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.daysLeft
 import app.tavren.tracklet.presentation.formatDay
 import app.tavren.tracklet.presentation.message
@@ -152,7 +155,7 @@ internal fun CyclesContent(
         }
     }
     state.addable?.let { found ->
-        ModalCard("Add issues", { actions.adding(false) }, width = 520.dp, height = 480.dp) {
+        ModalCard(SharedWords.cyclesAddIssues, { actions.adding(false) }, width = 520.dp, height = 480.dp) {
             Addable(found, actions.add)
         }
     }
@@ -161,11 +164,11 @@ internal fun CyclesContent(
 @Composable
 private fun CycleList(state: CyclesState, actions: CyclesActions) {
     var making by rememberSaveable { mutableStateOf(false) }
-    ScreenHeader("Cycles", TrackletIcons.Cycle) {
+    ScreenHeader(SharedWords.navCycles, TrackletIcons.Cycle) {
         if (LocalLook.current == Look.Desktop && state.teams.isNotEmpty() && !state.loading) {
             ScreenActions(
-                primary = ScreenAction("New cycle", { making = true }, TrackletIcons.Plus),
-                menu = listOf(ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle))
+                primary = ScreenAction(SharedWords.cyclesNew, { making = true }, TrackletIcons.Plus),
+                menu = listOf(ScreenAction(SharedWords.cyclesRefresh, actions.refresh, TrackletIcons.Cycle))
             )
         } else {
             LaptopRefresh(actions.refresh)
@@ -174,13 +177,13 @@ private fun CycleList(state: CyclesState, actions: CyclesActions) {
     if (making) NewCycleDialog(state, actions.create) { making = false }
     val failure = state.failure
     when {
-        state.sections.isEmpty() && state.loading -> Notice("Loading cycles…", loading = true)
+        state.sections.isEmpty() && state.loading -> Notice(SharedWords.cyclesLoading, loading = true)
 
         state.sections.isEmpty() && failure != null -> Notice(failure.message()) {
-            WordButton("Try again", actions.refresh)
+            WordButton(SharedWords.cyclesRetry, actions.refresh)
         }
 
-        state.sections.isEmpty() -> Notice("No cycles yet")
+        state.sections.isEmpty() -> Notice(SharedWords.cyclesNone)
 
         else -> Refreshable(false, actions.refresh, Modifier.fillMaxSize()) {
             val table = LocalLook.current == Look.Desktop
@@ -222,9 +225,16 @@ private fun CycleList(state: CyclesState, actions: CyclesActions) {
 private fun CycleRowView(state: CyclesState, cycle: CycleSummary, onClick: () -> Unit) {
     val phase = cycle.phase(state.today)
     val counts = when (phase) {
-        CyclePhase.Current -> "${cycle.progress.total} issues · ${cycle.progress.done} done"
-        CyclePhase.Past -> "${cycle.progress.done} of ${cycle.progress.total} done"
-        CyclePhase.Upcoming -> if (cycle.progress.total == 0) "Empty" else "${cycle.progress.total} issues"
+        CyclePhase.Current ->
+            "${SharedWords.cyclesIssues(cycle.progress.total)} · ${SharedWords.cyclesDoneCount(cycle.progress.done)}"
+
+        CyclePhase.Past -> SharedWords.cyclesDoneOf(cycle.progress.done, cycle.progress.total)
+
+        CyclePhase.Upcoming -> if (cycle.progress.total == 0) {
+            SharedWords.cyclesEmpty
+        } else {
+            SharedWords.cyclesIssues(cycle.progress.total)
+        }
     }
     val team = state.teams[cycle.teamId].orEmpty()
     if (LocalLook.current == Look.Desktop) {
@@ -256,24 +266,17 @@ private fun CycleRowView(state: CyclesState, cycle: CycleSummary, onClick: () ->
         }
         return
     }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = Space.screen, vertical = Space.md)
-            .semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(Space.md),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(cycle.title, Modifier.weight(1f), style = Tracklet.type.body, color = Tracklet.colors.text, maxLines = 1)
+    val dates = "${formatDay(cycle.startsOn, state.today)} → ${formatDay(cycle.endsOn, state.today)}"
+    val line = Modifier
+        .fillMaxWidth()
+        .clickable(onClick = onClick)
+        .padding(horizontal = Space.screen, vertical = Space.md)
+        .semantics(mergeDescendants = true) {}
+    val facts = @Composable {
         if (state.teams.size > 1) {
             Text(team, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary, maxLines = 1)
         }
-        Text(
-            "${formatDay(cycle.startsOn, state.today)} → ${formatDay(cycle.endsOn, state.today)}",
-            style = Tracklet.type.caption,
-            color = Tracklet.colors.textSecondary
-        )
+        Text(dates, style = Tracklet.type.caption, color = Tracklet.colors.textSecondary)
         Text(
             counts,
             Modifier.padding(start = Space.sm),
@@ -281,6 +284,31 @@ private fun CycleRowView(state: CyclesState, cycle: CycleSummary, onClick: () ->
             color = Tracklet.colors.textSecondary
         )
         Bar(cycle.percentDone() / 100f, Modifier.padding(start = Space.sm).size(width = 80.dp, height = 6.dp))
+    }
+    // At large text the figures would leave the name no room: they go under it.
+    if (LocalDensity.current.fontScale > 1.3f) {
+        Column(line, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            Text(cycle.title, style = Tracklet.type.body, color = Tracklet.colors.text)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Space.md),
+                itemVerticalAlignment = Alignment.CenterVertically
+            ) { facts() }
+        }
+    } else {
+        Row(
+            line,
+            horizontalArrangement = Arrangement.spacedBy(Space.md),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                cycle.title,
+                Modifier.weight(1f),
+                style = Tracklet.type.body,
+                color = Tracklet.colors.text,
+                maxLines = 1
+            )
+            facts()
+        }
     }
 }
 
@@ -306,17 +334,22 @@ private fun ColumnScope.CyclePage(
 ) {
     val phase = cycle.phase(state.today)
     val menu = listOfNotNull(
-        ScreenAction("Add issues", { actions.adding(true) }, TrackletIcons.Plus),
-        ScreenAction("Start now", { actions.start(cycle.id) }, TrackletIcons.Clock).takeIf {
+        ScreenAction(SharedWords.cyclesAddIssues, { actions.adding(true) }, TrackletIcons.Plus),
+        ScreenAction(SharedWords.cyclesStartNow, { actions.start(cycle.id) }, TrackletIcons.Clock).takeIf {
             phase == CyclePhase.Upcoming && !state.busy
         },
-        ScreenAction("Roll over unfinished issues", { actions.rollOver(cycle.id) }, TrackletIcons.Cycle).takeIf {
+        ScreenAction(SharedWords.cyclesRollOver, { actions.rollOver(cycle.id) }, TrackletIcons.Cycle).takeIf {
             phase != CyclePhase.Upcoming && cycle.progress.done < cycle.progress.total && !state.busy
         },
-        ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle)
+        ScreenAction(SharedWords.cyclesRefresh, actions.refresh, TrackletIcons.Cycle)
     )
     PageHeader(cycle.title, { actions.show(null) }, TrackletIcons.Cycle) {
-        ScreenActions(primary = ScreenAction("Add issues", { actions.adding(true) }, TrackletIcons.Plus), menu = menu)
+        ScreenActions(
+            primary = ScreenAction(SharedWords.cyclesAddIssues, {
+                actions.adding(true)
+            }, TrackletIcons.Plus),
+            menu = menu
+        )
     }
     Column(
         Modifier.fillMaxWidth().readingColumn().padding(horizontal = Space.screen),
@@ -324,13 +357,13 @@ private fun ColumnScope.CyclePage(
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
             Chip(
-                "Dates",
+                SharedWords.cyclesDates,
                 null,
                 "${formatDay(cycle.startsOn, state.today)} → ${formatDay(cycle.endsOn, state.today)}",
                 leading = { Glyph(TrackletIcons.Calendar) }
             )
-            Chip("When", null, cycle.timing(state.today))
-            state.teams[cycle.teamId]?.takeIf { state.teams.size > 1 }?.let { Chip("Team", null, it) }
+            Chip(SharedWords.cyclesWhen, null, cycle.timing(state.today))
+            state.teams[cycle.teamId]?.takeIf { state.teams.size > 1 }?.let { Chip(SharedWords.cyclesTeam, null, it) }
         }
         if (cycle.description.isNotBlank()) {
             Text(cycle.description, style = Tracklet.type.secondary, color = Tracklet.colors.textSecondary)
@@ -344,31 +377,36 @@ private fun ColumnScope.CyclePage(
 @Composable
 private fun Stats(cycle: CycleSummary, today: Long) {
     val left = cycle.daysLeft(today)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-        Stat("Scope", "${cycle.progress.total}", "${cycle.points.total} points", Modifier.weight(1f))
-        Stat(
-            "Started",
+    val figures = listOf(
+        Triple(SharedWords.cyclesScope, "${cycle.progress.total}", SharedWords.cyclesPoints(cycle.points.total)),
+        Triple(
+            SharedWords.cyclesStarted,
             "${cycle.started}",
-            "${percentOf(cycle.started, cycle.progress.total)} of scope",
-            Modifier.weight(1f)
-        )
-        Stat("Done", "${cycle.progress.done}", "${cycle.percentDone()}% of scope", Modifier.weight(1f))
-        Stat(
-            "Remaining",
+            SharedWords.cyclesOfScope(percentOf(cycle.started, cycle.progress.total))
+        ),
+        Triple(SharedWords.cyclesDone, "${cycle.progress.done}", SharedWords.cyclesOfScope(cycle.percentDone())),
+        Triple(
+            SharedWords.cyclesRemaining,
             "${cycle.progress.total - cycle.progress.done}",
-            if (left >
-                0
-            ) {
-                "$left ${if (left == 1L) "day" else "days"} left"
+            if (left > 0) {
+                SharedWords.cyclesDaysLeft(left.toInt())
             } else {
-                "${cycle.points.total - cycle.points.done} points"
-            },
-            Modifier.weight(1f)
+                SharedWords.cyclesPoints(cycle.points.total - cycle.points.done)
+            }
         )
+    )
+    // Four across leave large text too little room for a word, let alone its line.
+    val across = if (LocalDensity.current.fontScale > 1.3f) 2 else figures.size
+    Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        figures.chunked(across).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                row.forEach { (name, value, note) -> Stat(name, value, note, Modifier.weight(1f)) }
+            }
+        }
     }
 }
 
-private fun percentOf(part: Int, whole: Int) = if (whole == 0) "0%" else "${part * 100 / whole}%"
+private fun percentOf(part: Int, whole: Int) = if (whole == 0) 0 else part * 100 / whole
 
 @Composable
 private fun Stat(name: String, value: String, note: String, modifier: Modifier) {
@@ -382,7 +420,7 @@ private fun Stat(name: String, value: String, note: String, modifier: Modifier) 
     ) {
         Text(name, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
         Text(value, style = Tracklet.type.title, color = Tracklet.colors.text)
-        Text(note, style = Tracklet.type.caption, color = Tracklet.colors.textSecondary, maxLines = 1)
+        Text(note, style = Tracklet.type.caption, color = Tracklet.colors.textSecondary)
     }
 }
 
@@ -421,10 +459,10 @@ internal fun ScopeChart(cycle: CycleSummary, series: ScopeSeries?, today: Long, 
             .padding(Space.md),
         verticalArrangement = Arrangement.spacedBy(Space.sm)
     ) {
-        Text("Scope", style = Tracklet.type.bodyStrong, color = Tracklet.colors.text)
+        Text(SharedWords.cyclesScope, style = Tracklet.type.bodyStrong, color = Tracklet.colors.text)
         if (series == null) {
             Box(Modifier.fillMaxWidth().height(CHART_HEIGHT), contentAlignment = Alignment.Center) {
-                Loading("Loading the chart")
+                Loading(SharedWords.cyclesChartLoading)
             }
         } else {
             val most = (series.scope.maxOrNull() ?: 1).coerceAtLeast(1)
@@ -442,7 +480,7 @@ internal fun ScopeChart(cycle: CycleSummary, series: ScopeSeries?, today: Long, 
                     Modifier
                         .weight(1f)
                         .height(CHART_HEIGHT)
-                        .semantics { contentDescription = "Scope and finished issues of ${cycle.title}, day by day" }
+                        .semantics { contentDescription = SharedWords.cyclesChart(cycle.title) }
                 ) {
                     val days = series.scope.size
                     val step = size.width / (days - 1).coerceAtLeast(1)
@@ -507,14 +545,14 @@ internal fun ScopeChart(cycle: CycleSummary, series: ScopeSeries?, today: Long, 
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
-                Key("Scope", scopeColour)
-                if (desktop && series.started.isNotEmpty()) Key("Started", startedColour)
-                Key("Done", doneColour)
+                Key(SharedWords.cyclesScope, scopeColour)
+                if (desktop && series.started.isNotEmpty()) Key(SharedWords.cyclesStarted, startedColour)
+                Key(SharedWords.cyclesDone, doneColour)
                 if (desktop) {
-                    Key("Ideal pace", markColour)
+                    Key(SharedWords.cyclesIdeal, markColour)
                     if (series.today != null) {
                         Text(
-                            "Today ${formatDay(today, today)}",
+                            SharedWords.cyclesToday(formatDay(today, today)),
                             style = Tracklet.type.caption,
                             color = Tracklet.colors.textSecondary
                         )
@@ -522,7 +560,7 @@ internal fun ScopeChart(cycle: CycleSummary, series: ScopeSeries?, today: Long, 
                 }
                 if (unit != TrendUnit.Day) {
                     Text(
-                        "by ${unit.name.lowercase()}",
+                        if (unit == TrendUnit.Week) SharedWords.cyclesByWeek else SharedWords.cyclesByMonth,
                         style = Tracklet.type.caption,
                         color = Tracklet.colors.textTertiary
                     )
@@ -545,7 +583,7 @@ private fun Key(name: String, colour: Color) {
 @Composable
 private fun Addable(found: List<Issue>, onAdd: (String) -> Unit) {
     if (found.isEmpty()) {
-        Notice("Every issue of the team is in a cycle already", modifier = Modifier.fillMaxWidth())
+        Notice(SharedWords.cyclesAllPlanned, modifier = Modifier.fillMaxWidth())
         return
     }
     LazyColumn(Modifier.fillMaxSize()) {
