@@ -1,6 +1,7 @@
 //! Emoji lookup over the catalog and the sections the picker shows for a query.
 //! Owns: `Section`, `sections`, `emoji_name`. Not allowed: drawing.
 use super::data::CATALOG;
+use crate::i18n;
 use gpui::SharedString;
 
 /// Offered under "Frequently used" until the viewer has reactions of their own.
@@ -55,17 +56,17 @@ pub(super) fn sections(query: &str, recent: &[SharedString]) -> Vec<Section> {
     if terms.is_empty() {
         let first = if recent.is_empty() {
             Section {
-                title: "Frequently used",
+                title: i18n::t(i18n::MAC_UI_FREQUENTLY_USED),
                 emoji: FREQUENT.iter().map(|e| SharedString::from(*e)).collect(),
             }
         } else {
             Section {
-                title: "Recent",
+                title: i18n::t(i18n::MAC_UI_RECENT),
                 emoji: recent.to_vec(),
             }
         };
         let rest = CATALOG.iter().map(|(title, list)| Section {
-            title,
+            title: i18n::t(*title),
             emoji: list.iter().map(|(e, _)| SharedString::from(*e)).collect(),
         });
         return std::iter::once(first).chain(rest).collect();
@@ -85,7 +86,7 @@ pub(super) fn sections(query: &str, recent: &[SharedString]) -> Vec<Section> {
         return vec![];
     }
     vec![Section {
-        title: "Results",
+        title: i18n::t(i18n::MAC_UI_RESULTS),
         emoji: hits.into_iter().map(|(_, e)| e.into()).collect(),
     }]
 }

@@ -56,5 +56,17 @@
   "mac.data.useTheButtonOrPutThis": "Utilisez le bouton, ou mettez ceci dans ~/.cursor/mcp.json :",
   "mac.data.keepTheOtherServersInThat": "Gardez les autres serveurs de ce fichier : ajoutez seulement l’entrée tracklet.",
   "mac.data.useTheButtonOrRunThis": "Utilisez le bouton, ou lancez ceci dans un terminal :",
-  "mac.data.anyToolThatSpeaksMcpOver": "Tout outil qui parle MCP en HTTP demande une adresse et un en-tête :"
+  "mac.data.anyToolThatSpeaksMcpOver": "Tout outil qui parle MCP en HTTP demande une adresse et un en-tête :",
+  "mac.data.january": "Janvier",
+  "mac.data.february": "Février",
+  "mac.data.march": "Mars",
+  "mac.data.april": "Avril",
+  "mac.data.mayLong": "Mai",
+  "mac.data.june": "Juin",
+  "mac.data.july": "Juillet",
+  "mac.data.august": "Août",
+  "mac.data.september": "Septembre",
+  "mac.data.october": "Octobre",
+  "mac.data.november": "Novembre",
+  "mac.data.december": "Décembre"
 }

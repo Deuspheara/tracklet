@@ -3,6 +3,7 @@
 //! States: rest, hover (border), uploading (progress), error.
 //! Entry points: `attach_card`, `attachment_card`, `fmt_size`, `file_icon`.
 use super::icon::icon;
+use crate::i18n;
 use crate::theme::*;
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Div, FontWeight, SharedString, Stateful, div, px};
@@ -119,11 +120,19 @@ pub fn attach_card(
 pub fn fmt_size(bytes: i64) -> String {
     let b = bytes.max(0) as f64;
     if b < 1024. {
-        format!("{} B", bytes.max(0))
+        i18n::fill(i18n::t(i18n::MAC_UI_BYTES), "n", bytes.max(0))
     } else if b < 1024. * 1024. {
-        format!("{:.2} KB", b / 1024.)
+        i18n::fill(
+            i18n::t(i18n::MAC_UI_KILOBYTES),
+            "n",
+            format!("{:.2}", b / 1024.),
+        )
     } else {
-        format!("{:.2} MB", b / (1024. * 1024.))
+        i18n::fill(
+            i18n::t(i18n::MAC_UI_MEGABYTES),
+            "n",
+            format!("{:.2}", b / (1024. * 1024.)),
+        )
     }
 }
 

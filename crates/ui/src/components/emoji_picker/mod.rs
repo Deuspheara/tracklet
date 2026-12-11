@@ -18,6 +18,7 @@ pub use search::emoji_name;
 
 use super::list_semantics::{list_box, list_option};
 use super::scrollbar::ScrollbarExt as _;
+use crate::i18n;
 use crate::input::{self, TextInput, TextInputEvent};
 use crate::theme::theme;
 use gpui::prelude::*;
@@ -74,7 +75,7 @@ impl EmojiPicker {
         cx: &mut Context<Self>,
     ) -> Self {
         crate::forget_choice("emoji");
-        let input = cx.new(|cx| TextInput::new(cx, "Search emoji…", false));
+        let input = cx.new(|cx| TextInput::new(cx, i18n::t(i18n::MAC_UI_SEARCH_EMOJI), false));
         let typed = cx.subscribe(&input, |this, _, ev: &TextInputEvent, cx| match ev {
             TextInputEvent::Changed { .. } => this.refilter(cx),
             TextInputEvent::Submit => this.pick(this.sel, cx),
@@ -314,10 +315,10 @@ impl Render for EmojiPicker {
                             .justify_center()
                             .text_size(t.text.small)
                             .text_color(c.text_tertiary)
-                            .child("No emoji found")
+                            .child(i18n::t(i18n::MAC_UI_NO_EMOJI))
                     })
                     .children(list),
-                "Emoji",
+                i18n::t(i18n::MAC_UI_EMOJI),
             )
             .with_scrollbar_for(&self.scroll),
         )

@@ -4,6 +4,7 @@
 //! app (`model::richtext::RichDoc`); this module only renders and turns keystrokes into events.
 use super::*;
 use crate::components::popover_shell;
+use crate::i18n;
 use crate::theme::{Theme, avatar_color};
 use gpui::{AnyElement, Font, FontStyle, FontWeight, Hsla, StrikethroughStyle};
 use model::richtext::{Attrs, Block, Mark, Mention, MentionKind, Run};
@@ -119,99 +120,139 @@ enum SlashAction {
     Width(u8),
 }
 
-const SLASH: &[(&str, &str, &str, SlashAction)] = &[
-    ("Heading 1", "#", "h1 title", SlashAction::Block(Block::H1)),
+const SLASH: &[(i18n::Msg, &str, &str, SlashAction)] = &[
     (
-        "Heading 2",
+        i18n::MAC_UI_HEADING1,
+        "#",
+        "h1 title",
+        SlashAction::Block(Block::H1),
+    ),
+    (
+        i18n::MAC_UI_HEADING2,
         "##",
         "h2 subtitle",
         SlashAction::Block(Block::H2),
     ),
     (
-        "Heading 3",
+        i18n::MAC_UI_HEADING3,
         "###",
         "h3 section",
         SlashAction::Block(Block::H3),
     ),
     (
-        "Bulleted list",
+        i18n::MAC_UI_BULLETED_LIST,
         "-",
         "bullet ul",
         SlashAction::Block(Block::Bullet),
     ),
     (
-        "Numbered list",
+        i18n::MAC_UI_NUMBERED_LIST,
         "1.",
         "number ol",
         SlashAction::Block(Block::Numbered),
     ),
     (
-        "To-do list",
+        i18n::MAC_UI_TODO_LIST,
         "[]",
         "todo check task",
         SlashAction::Block(Block::Todo),
     ),
-    ("Quote", ">", "blockquote", SlashAction::Block(Block::Quote)),
     (
-        "Code block",
+        i18n::MAC_UI_QUOTE,
+        ">",
+        "blockquote",
+        SlashAction::Block(Block::Quote),
+    ),
+    (
+        i18n::MAC_UI_CODE_BLOCK,
         "```",
         "code pre",
         SlashAction::Block(Block::Code),
     ),
     (
-        "Divider",
+        i18n::MAC_UI_DIVIDER,
         "---",
         "rule line hr",
         SlashAction::Block(Block::Divider),
     ),
-    ("Image", "![]", "picture file photo", SlashAction::PickImage),
-    ("Table", "| |", "grid columns rows", SlashAction::NewTable),
     (
-        "Collapsible section",
+        i18n::MAC_UI_IMAGE,
+        "![]",
+        "picture file photo",
+        SlashAction::PickImage,
+    ),
+    (
+        i18n::MAC_UI_TABLE,
+        "| |",
+        "grid columns rows",
+        SlashAction::NewTable,
+    ),
+    (
+        i18n::MAC_UI_COLLAPSIBLE,
         ">>>",
         "toggle details fold",
         SlashAction::Block(Block::Toggle),
     ),
     (
-        "Diagram",
+        i18n::MAC_UI_DIAGRAM,
         "mermaid",
         "flowchart chart graph",
         SlashAction::Block(Block::Diagram),
     ),
     (
-        "Insert row below",
+        i18n::MAC_UI_ROW_BELOW,
         "",
         "table row add",
         SlashAction::Table(TableOp::RowBelow),
     ),
     (
-        "Delete row",
+        i18n::MAC_UI_DELETE_ROW,
         "",
         "table row remove",
         SlashAction::Table(TableOp::DeleteRow),
     ),
     (
-        "Insert column left",
+        i18n::MAC_UI_COLUMN_LEFT,
         "",
         "table column add",
         SlashAction::Table(TableOp::ColumnLeft),
     ),
     (
-        "Insert column right",
+        i18n::MAC_UI_COLUMN_RIGHT,
         "",
         "table column add",
         SlashAction::Table(TableOp::ColumnRight),
     ),
     (
-        "Delete column",
+        i18n::MAC_UI_DELETE_COLUMN,
         "",
         "table column remove",
         SlashAction::Table(TableOp::DeleteColumn),
     ),
-    ("Image width 25%", "", "size small", SlashAction::Width(25)),
-    ("Image width 50%", "", "size medium", SlashAction::Width(50)),
-    ("Image width 75%", "", "size large", SlashAction::Width(75)),
-    ("Image width 100%", "", "size full", SlashAction::Width(100)),
+    (
+        i18n::MAC_UI_IMAGE_WIDTH25,
+        "",
+        "size small",
+        SlashAction::Width(25),
+    ),
+    (
+        i18n::MAC_UI_IMAGE_WIDTH50,
+        "",
+        "size medium",
+        SlashAction::Width(50),
+    ),
+    (
+        i18n::MAC_UI_IMAGE_WIDTH75,
+        "",
+        "size large",
+        SlashAction::Width(75),
+    ),
+    (
+        i18n::MAC_UI_IMAGE_WIDTH100,
+        "",
+        "size full",
+        SlashAction::Width(100),
+    ),
 ];
 
 pub(super) struct MenuItem {
