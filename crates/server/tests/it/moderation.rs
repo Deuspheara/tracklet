@@ -223,6 +223,54 @@ async fn a_block_hides_and_silences_for_the_blocker_alone(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn moving_another_persons_issue_keeps_its_maker_and_text(pool: PgPool) {
+    let (srv, mail) = server(pool, |_| {}).await;
+    let (ada, alan, ws, team) = pair(&srv, &mail).await;
+    let design = json!({"name": "Design", "key": "des"});
+    let design = text(&ada.ok(Method::POST, "/teams", Some(design)).await["id"]);
+    let new = |title: &str, said: &str| json!({"team_id": team, "title": title, "description": lines(said)});
+    // Each of Alan's issues is moved by Ada: first as anyone would, then with Alan blocked.
+    for (title, said, blocked) in [
+        ("Zebra title", "Zebra words", false),
+        ("Walrus title", "Walrus words", true),
+    ] {
+        let made = alan
+            .ok(Method::POST, "/issues", Some(new(title, said)))
+            .await;
+        if blocked {
+            let block = format!("/blocks/{}", alan.id);
+            assert_eq!(ada.status(Method::PUT, &block, None).await, 204);
+        }
+        let at = format!("/issues/{}/move", text(&made["id"]));
+        let moved = ada
+            .ok(Method::POST, &at, Some(json!({"team_id": design})))
+            .await;
+        assert_eq!(moved["team_id"], json!(design));
+        // What Ada is answered still hides what she chose not to see.
+        let shown = if blocked {
+            "Issue from someone you blocked"
+        } else {
+            title
+        };
+        assert_eq!(moved["title"], shown);
+
+        let (_, rows) = srv.state.store.everything(ws).await.unwrap();
+        let issues: Vec<_> = rows
+            .iter()
+            .filter(|r| r.model == ModelKind::Issue)
+            .collect();
+        assert!(!issues.iter().any(|r| json!(r.id) == made["id"]));
+        let kept = issues.iter().find(|r| json!(r.id) == moved["id"]).unwrap();
+        assert_eq!(kept.str("title"), title);
+        assert_eq!(kept.id_field("creator_id"), Some(alan.id));
+        let Some(Value::Bytes(body)) = kept.get("description") else {
+            panic!("no description: {kept:?}");
+        };
+        assert_eq!(richtext::to_plain(body).trim(), said);
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn a_report_is_kept_and_mailed_to_the_operator(pool: PgPool) {
     let (srv, mail) = server(pool, |c| {
         c.support_email = Some("help@example.test".into());

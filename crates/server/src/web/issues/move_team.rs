@@ -37,7 +37,12 @@ pub async fn move_issue(
     Path(p): Path<IssuePath>,
     Json(b): Json<MoveIssue>,
 ) -> ApiResult<Json<IssueSummary>> {
-    let original = present::find(&ws, &p.issue)?.clone();
+    // Copied as it is kept: the row of someone the caller blocked would copy the placeholder.
+    let found = present::find(&ws, &p.issue)?.id;
+    let original = ws
+        .stored(ModelKind::Issue, found)
+        .ok_or_else(|| ApiError::not_found("issue not found"))?
+        .clone();
     ws.row(ModelKind::Team, b.team_id)
         .ok_or_else(|| ApiError::not_found("team not found"))?;
     if original.id_field("team_id") == Some(b.team_id) {
@@ -75,6 +80,8 @@ fn move_ops(ws: &Workspace, original: &Row, team: Uuid, id: Uuid) -> ApiResult<V
     for (name, value) in [
         ("id", Value::Id(id)),
         ("team_id", Value::Id(team)),
+        // Only the caller may make an issue; the engine gives the copy back its maker.
+        ("creator_id", Value::Id(ws.user_id())),
         // Assigned by the engine.
         ("number", Value::Int(0)),
         (
