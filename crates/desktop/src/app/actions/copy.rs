@@ -6,6 +6,7 @@
 //! else `{user}/{key}-{slug}`. Placeholders: `{user}` `{key}` (e.g. `eng-12`) `{team}` `{number}` `{slug}`.
 //! Not allowed: rendering.
 use crate::app::{CopyField, Tracklet};
+use crate::i18n;
 use gpui::{ClipboardItem, Context};
 use model::*;
 use uuid::Uuid;
@@ -66,9 +67,9 @@ impl Tracklet {
                 .unwrap_or_default()
         });
         let (label, text) = match what {
-            CopyField::Id => ("Issue ID", ident),
+            CopyField::Id => (i18n::t(i18n::MAC_APP_ID_COPIED), ident),
             CopyField::Url => (
-                "Issue URL",
+                i18n::t(i18n::MAC_APP_URL_COPIED),
                 if crate::platform::WEB {
                     crate::platform::share_link(format!("tracklet://issue/{ident}"))
                 } else {
@@ -82,15 +83,14 @@ impl Tracklet {
                 let user = self.lookup.user_name(self.me);
                 let first = user.split(' ').next().unwrap_or("me");
                 (
-                    "Git branch name",
+                    i18n::t(i18n::MAC_APP_BRANCH_COPIED),
                     branch_name(&branch_pattern(), first, &ident, &title),
                 )
             }
-            CopyField::Title => ("Title", title),
+            CopyField::Title => (i18n::t(i18n::MAC_APP_TITLE_COPIED), title),
         };
         cx.write_to_clipboard(ClipboardItem::new_string(text));
-        self.toasts
-            .push((format!("{label} copied to clipboard"), Instant::now()));
+        self.toasts.push((label.to_string(), Instant::now()));
         cx.notify();
     }
 }

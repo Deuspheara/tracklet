@@ -7,6 +7,7 @@
 //! Not allowed: rendering.
 use crate::app::{Route, Tabs, Tracklet, parse_route_key, route_key};
 use crate::data::View;
+use crate::i18n;
 use crate::services::window_state::SavedTab;
 use gpui::{Context, Window};
 use web_time::Instant;
@@ -34,7 +35,7 @@ impl Tracklet {
         if self.nav.tabs.open(&mut self.nav.history, start.clone()) {
             self.apply_route(start, window, cx);
         } else {
-            let why = "Close a tab before opening another";
+            let why = i18n::t(i18n::MAC_APP_CLOSE_ATAB_BEFORE_OPENING_ANOTHER);
             self.toasts.push((why.into(), Instant::now()));
             cx.notify();
         }

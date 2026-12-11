@@ -7,6 +7,7 @@
 //! Not allowed: rendering.
 use crate::app::{RelKind, Tracklet};
 use crate::data::{is_trashed, live_issue};
+use crate::i18n;
 use gpui::Context;
 use model::Entity as _;
 use model::*;
@@ -105,8 +106,10 @@ impl Tracklet {
         let mut rows = self.relation_rows(issue);
         rows.extend(self.relation_rows(other));
         let Some((a, b, k)) = plan_relation(&rows, issue, other, kind) else {
-            self.toasts
-                .push(("Those issues are already related".into(), Instant::now()));
+            self.toasts.push((
+                i18n::t(i18n::MAC_APP_THOSE_ISSUES_ARE_ALREADY_RELATED).into(),
+                Instant::now(),
+            ));
             cx.notify();
             return None;
         };

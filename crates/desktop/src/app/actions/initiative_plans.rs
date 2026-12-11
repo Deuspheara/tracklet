@@ -6,6 +6,7 @@
 //! Not allowed: rendering.
 use crate::app::Tracklet;
 use crate::data::initiative_can_nest;
+use crate::i18n;
 use gpui::Context;
 use model::Entity as _;
 use model::*;
@@ -29,8 +30,10 @@ impl Tracklet {
             return;
         }
         if parent.is_some_and(|p| !initiative_can_nest(&rows, id, p)) {
-            let why = format!(
-                "Initiatives cannot loop, and nest at most {MAX_INITIATIVE_DEPTH} levels deep"
+            let why = i18n::fill(
+                i18n::t(i18n::MAC_APP_INITIATIVE_NEST),
+                "max",
+                MAX_INITIATIVE_DEPTH,
             );
             self.toasts.push((why, Instant::now()));
             cx.notify();

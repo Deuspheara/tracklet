@@ -3,6 +3,7 @@
 //! start_comment_edit, save_comment_edit, delete_comment, toggle_thread.
 use crate::app::Tracklet;
 use crate::data::{merge_text, splice_between};
+use crate::i18n;
 use gpui::{AppContext as _, Context, Window};
 use model::Entity as _;
 use model::richtext::{self, RichDoc};
@@ -109,7 +110,7 @@ impl Tracklet {
             return;
         }
         let input = cx.new(|cx| {
-            let mut t = TextInput::new(cx, "Edit comment", true);
+            let mut t = TextInput::new(cx, i18n::t(i18n::MAC_APP_EDIT_COMMENT), true);
             t.set_text(&text, cx);
             t
         });
@@ -213,7 +214,7 @@ impl Tracklet {
             model: ModelKind::Comment,
             id,
         });
-        self.mutate_with_undo_toast(ops, "Comment deleted".into(), cx);
+        self.mutate_with_undo_toast(ops, i18n::t(i18n::MAC_APP_COMMENT_DELETED).into(), cx);
     }
 }
 

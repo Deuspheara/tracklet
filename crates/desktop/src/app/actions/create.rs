@@ -17,8 +17,10 @@ impl Tracklet {
         cx: &mut Context<Self>,
     ) {
         let Some(team) = self.current_team() else {
-            self.toasts
-                .push(("Create a team first".into(), Instant::now()));
+            self.toasts.push((
+                i18n::t(i18n::MAC_APP_CREATE_ATEAM_FIRST).into(),
+                Instant::now(),
+            ));
             return;
         };
         // Tab walks the modal's fields (the modal's focus trap).
@@ -27,8 +29,9 @@ impl Tracklet {
         let desc = cx.new(|cx| {
             TextInput::new(cx, i18n::t(i18n::MAC_ISSUES_ADD_DESCRIPTION), true).tab_stop()
         });
-        let sub_issues =
-            cx.new(|cx| TextInput::new(cx, "Sub-issues, one per line", true).tab_stop());
+        let sub_issues = cx.new(|cx| {
+            TextInput::new(cx, i18n::t(i18n::MAC_APP_SUB_ISSUES_ONE_PER_LINE), true).tab_stop()
+        });
         let mut subs = vec![];
         subs.push(cx.subscribe_in(
             &title,
@@ -109,8 +112,10 @@ impl Tracklet {
             return self.save_template(window, cx);
         }
         if title.trim().is_empty() {
-            self.toasts
-                .push(("Give the issue a title".into(), Instant::now()));
+            self.toasts.push((
+                i18n::t(i18n::MAC_APP_GIVE_THE_ISSUE_ATITLE).into(),
+                Instant::now(),
+            ));
             cx.notify();
             return;
         }
@@ -141,7 +146,8 @@ impl Tracklet {
                 }
                 self.apply_template(Some(template), cx);
             }
-            self.toasts.push(("Issue created".into(), Instant::now()));
+            self.toasts
+                .push((i18n::t(i18n::MAC_APP_ISSUE_CREATED).into(), Instant::now()));
             cx.notify();
             return;
         }

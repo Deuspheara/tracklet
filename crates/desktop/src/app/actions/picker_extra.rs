@@ -7,6 +7,7 @@
 use crate::app::date_parse::{add_months, parse_date};
 use crate::app::{EstimateScale, Opt, PickerKind, RelKind, Tracklet, focus_input};
 use crate::data::*;
+use crate::i18n;
 use gpui::{Context, Window};
 use model::*;
 use sync_client::LocalStore;
@@ -91,7 +92,7 @@ impl Tracklet {
         let mut out = vec![];
         if with_none && q.is_empty() {
             out.push(Opt {
-                label: "No parent".into(),
+                label: i18n::t(i18n::MAC_APP_NO_PARENT).into(),
                 value: Value::Null,
                 kind: -1,
                 color: None,
