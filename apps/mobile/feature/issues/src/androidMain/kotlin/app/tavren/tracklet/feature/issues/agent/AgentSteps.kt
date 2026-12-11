@@ -28,6 +28,7 @@ import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.AgentApproval
 import app.tavren.tracklet.model.AgentBlock
 import app.tavren.tracklet.model.AgentResult
+import app.tavren.tracklet.presentation.SharedWords
 
 /** `create_issue` as words. */
 internal fun String.words() = replace('_', ' ')
@@ -37,19 +38,28 @@ internal const val MOST_BATCH = 10
 
 /** Why a person is asked, in words. */
 internal fun AgentApproval.reason(): String = when (why) {
-    "external" -> "It leaves Tracklet"
-    "destructive" -> "It removes or closes things"
-    "every_write" -> "Every change needs approval here"
-    "limit" -> "It passes a write limit"
-    "changed" -> "What it touches changed since it was asked"
-    else -> "It needs approval"
+    "external" -> SharedWords.agentWhyExternal
+    "destructive" -> SharedWords.agentWhyDestructive
+    "every_write" -> SharedWords.agentWhyEveryWrite
+    "limit" -> SharedWords.agentWhyLimit
+    "changed" -> SharedWords.agentWhyChanged
+    else -> SharedWords.agentWhyOther
 }
 
 /** The status of a call, in a word. */
 internal fun statusWord(status: String): String = when (status) {
-    "proposed" -> "Being checked"
-    "waiting" -> "Waiting for approval"
-    "allowed" -> "Being done"
+    "proposed" -> SharedWords.agentStatusProposed
+    "waiting" -> SharedWords.agentStatusWaiting
+    "allowed" -> SharedWords.agentStatusAllowed
+    "done" -> SharedWords.agentStatusDone
+    "refused" -> SharedWords.agentStatusRefused
+    "rejected" -> SharedWords.agentStatusRejected
+    "expired" -> SharedWords.agentStatusExpired
+    "failed" -> SharedWords.agentStatusFailed
+    "queued" -> SharedWords.agentStatusQueued
+    "running" -> SharedWords.agentStatusRunning
+    "cancelled" -> SharedWords.agentStatusCancelled
+    "undone" -> SharedWords.agentStatusUndone
     else -> status.replaceFirstChar { it.uppercase() }
 }
 
@@ -84,11 +94,15 @@ internal fun Step(step: AgentBlock.Tool, batch: Int, actions: AgentActions) {
                 style = Tracklet.type.caption,
                 color = if (step.problem != null) Tracklet.colors.danger else Tracklet.colors.textSecondary
             )
-            if (desktop && call != null) DesktopButton({ actions.undo(call) }, label = "Undo", compact = true)
+            if (desktop &&
+                call != null
+            ) {
+                DesktopButton({ actions.undo(call) }, label = SharedWords.noticeUndo, compact = true)
+            }
         }
         step.approval?.let { Approval(it, batch, actions) }
         step.result?.let { Result(it) }
-        if (!desktop && call != null) WordButton("Undo", { actions.undo(call) })
+        if (!desktop && call != null) WordButton(SharedWords.noticeUndo, { actions.undo(call) })
     }
 }
 
@@ -105,7 +119,7 @@ private fun Approval(approval: AgentApproval, batch: Int, actions: AgentActions)
         verticalArrangement = Arrangement.spacedBy(Space.xs)
     ) {
         Text(approval.summary, style = Tracklet.type.body, color = Tracklet.colors.text)
-        val forSomeone = approval.requestedName?.let { " · for $it" }.orEmpty()
+        val forSomeone = approval.requestedName?.let { " · ${SharedWords.agentForPerson(it)}" }.orEmpty()
         Text(
             approval.reason() + forSomeone,
             style = Tracklet.type.caption,
@@ -113,11 +127,15 @@ private fun Approval(approval: AgentApproval, batch: Int, actions: AgentActions)
         )
         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             // Nobody approves what they cannot read; refusing it is allowed.
-            if (!approval.hidden) Choice("Approve", chosen = true) { actions.decide(approval.id, true, null) }
-            if (!approval.hidden && more > 0 && approval.canBatch) {
-                Choice("Approve, and $more more like it") { actions.decide(approval.id, true, more) }
+            if (!approval.hidden) {
+                Choice(SharedWords.agentApprove, chosen = true) {
+                    actions.decide(approval.id, true, null)
+                }
             }
-            Choice("Reject", quiet = true) { actions.decide(approval.id, false, null) }
+            if (!approval.hidden && more > 0 && approval.canBatch) {
+                Choice(SharedWords.agentApproveMore(more)) { actions.decide(approval.id, true, more) }
+            }
+            Choice(SharedWords.agentReject, quiet = true) { actions.decide(approval.id, false, null) }
         }
     }
 }
@@ -150,7 +168,7 @@ private fun Result(result: AgentResult) {
     ) {
         when (result) {
             is AgentResult.Issues -> {
-                if (result.issues.isEmpty()) Line("No issue matches", Tracklet.colors.textTertiary)
+                if (result.issues.isEmpty()) Line(SharedWords.agentNoIssue, Tracklet.colors.textTertiary)
                 result.issues.take(FIRST).forEach { issue ->
                     val facts = listOfNotNull(issue.state, issue.assignee, issue.project).joinToString(" · ")
                     Line("${issue.identifier}  ${issue.title}", Tracklet.colors.text)
@@ -158,20 +176,30 @@ private fun Result(result: AgentResult) {
                 }
                 if (result.total > FIRST) {
                     val shown = minOf(FIRST, result.issues.size)
-                    Line("$shown of ${result.total}", Tracklet.colors.textTertiary, small = true)
+                    Line(SharedWords.agentShownOf(shown, result.total), Tracklet.colors.textTertiary, small = true)
                 }
             }
 
             is AgentResult.Projects -> result.projects.forEach { project ->
-                val progress = if (project.issues != null) "${project.done ?: 0} of ${project.issues}" else null
+                val progress = project.issues?.let { SharedWords.agentProjectProgress(project.done ?: 0, it) }
                 Line(project.name, Tracklet.colors.text)
-                val facts = listOfNotNull(project.status, progress).joinToString(" · ")
+                val facts = listOfNotNull(project.status?.let(::projectStatusWord), progress).joinToString(" · ")
                 if (facts.isNotEmpty()) Line(facts, Tracklet.colors.textTertiary, small = true)
             }
 
             is AgentResult.Names -> Line(result.names.take(NAMES).joinToString(", "), Tracklet.colors.text)
         }
     }
+}
+
+/** A project's status as the server names it, in words. */
+private fun projectStatusWord(status: String): String = when (status) {
+    "backlog" -> SharedWords.statusBacklog
+    "planned" -> SharedWords.statusPlanned
+    "in_progress", "started" -> SharedWords.statusInProgress
+    "completed" -> SharedWords.statusCompleted
+    "canceled" -> SharedWords.statusCanceled
+    else -> status
 }
 
 @Composable

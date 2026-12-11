@@ -330,10 +330,10 @@ private fun Head(
         if (desktop) {
             // Folding is in the menu.
             DesktopButton(add, glyph = TrackletIcons.Plus, name = SharedWords.listNewIn(column.name))
-            DesktopButton(menu, glyph = TrackletIcons.More, name = "${column.name} options")
+            DesktopButton(menu, glyph = TrackletIcons.More, name = SharedWords.boardColumnOptions(column.name))
         } else {
             GlyphButton(TrackletIcons.ChevronDown, SharedWords.boardFold(column.name), fold)
-            GlyphButton(TrackletIcons.More, "${column.name} options", menu)
+            GlyphButton(TrackletIcons.More, SharedWords.boardColumnOptions(column.name), menu)
         }
     }
 }

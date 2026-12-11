@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.presentation.SharedWords
 
 /** The height of a bar the platform shell floats over screens; zero where the system insets it. */
 val LocalFloatingBarHeight = compositionLocalOf { 0.dp }
@@ -150,7 +151,7 @@ fun DesktopHeader(
     actions: @Composable () -> Unit
 ) {
     DesktopBar {
-        if (onBack != null) DesktopButton(onBack, glyph = TrackletIcons.Back, name = "Back")
+        if (onBack != null) DesktopButton(onBack, glyph = TrackletIcons.Back, name = SharedWords.navBack)
         if (mark != null) {
             mark(16.dp)
         } else if (glyph != null) {

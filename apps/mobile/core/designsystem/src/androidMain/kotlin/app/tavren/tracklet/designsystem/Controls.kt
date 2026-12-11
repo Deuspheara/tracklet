@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import app.tavren.tracklet.presentation.SharedWords
 
 /** The screen's main action. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -49,11 +50,19 @@ fun PrimaryButton(
             .fillMaxWidth()
             .heightIn(min = ButtonDefaults.MediumContainerHeight)
             // The indicator takes the label's place: the button keeps saying what it is doing.
-            .then(if (busy) Modifier.semantics { contentDescription = "$label, working" } else Modifier),
+            .then(
+                if (busy) {
+                    Modifier.semantics {
+                        contentDescription = SharedWords.controlWorkingLabel(label)
+                    }
+                } else {
+                    Modifier
+                }
+            ),
         colors = colors
     ) {
         if (busy) {
-            Loading("Working", color = Tracklet.colors.textTertiary)
+            Loading(SharedWords.controlWorking, color = Tracklet.colors.textTertiary)
         } else {
             Text(label, style = Tracklet.type.bodyStrong)
         }

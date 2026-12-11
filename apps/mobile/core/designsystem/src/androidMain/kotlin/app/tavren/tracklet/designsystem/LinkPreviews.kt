@@ -50,6 +50,7 @@ import app.tavren.tracklet.model.Line
 import app.tavren.tracklet.model.LinkPreview
 import app.tavren.tracklet.model.PreviewKind
 import app.tavren.tracklet.model.previewLinks
+import app.tavren.tracklet.presentation.SharedWords
 
 private val CardHeight = 56.dp
 private val CardShape = RoundedCornerShape(8.dp)
@@ -83,7 +84,7 @@ fun LinkPreviewCard(link: String, preview: LinkPreview) {
             .clip(CardShape)
             .border(1.dp, colors.borderSubtle, CardShape)
             .background(colors.raised)
-            .clickable(role = Role.Button, onClickLabel = "Open link") { browser.openUri(link) }
+            .clickable(role = Role.Button, onClickLabel = SharedWords.controlOpenLink) { browser.openUri(link) }
             .padding(end = Space.md),
         horizontalArrangement = Arrangement.spacedBy(Space.md),
         verticalAlignment = Alignment.CenterVertically

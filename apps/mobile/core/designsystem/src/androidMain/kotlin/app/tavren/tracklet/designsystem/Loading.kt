@@ -26,12 +26,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.presentation.SharedWords
 
 /** The indicator on its own, small enough for a button or a field. `name` is read aloud. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun Loading(
-    name: String = "Loading",
+    name: String = SharedWords.controlLoading,
     modifier: Modifier = Modifier,
     size: Dp = 28.dp,
     color: Color = Tracklet.colors.accent
@@ -47,7 +48,7 @@ fun Loading(
 /** The indicator on its own ground, for a screen that has nothing else to show yet. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ScreenLoading(name: String = "Loading", modifier: Modifier = Modifier) {
+fun ScreenLoading(name: String = SharedWords.controlLoading, modifier: Modifier = Modifier) {
     val sized = modifier.size(64.dp).semantics { contentDescription = name }
     val shape = Tracklet.colors.accent
     val ground = MaterialTheme.colorScheme.primaryContainer
@@ -93,7 +94,7 @@ fun Refreshable(
 
 @Composable
 private fun RefreshBar(modifier: Modifier) {
-    val bar = modifier.fillMaxWidth().semantics { contentDescription = "Refreshing" }
+    val bar = modifier.fillMaxWidth().semantics { contentDescription = SharedWords.controlRefreshing }
     if (LocalInspectionMode.current) {
         LinearProgressIndicator({ 0f }, bar, color = Tracklet.colors.accent)
     } else {
@@ -104,7 +105,7 @@ private fun RefreshBar(modifier: Modifier) {
 /** A page's own way to ask again where nothing is pulled, as its menu entry; none elsewhere. */
 @Composable
 fun laptopRefresh(onRefresh: () -> Unit): List<ScreenAction> = if (LocalLook.current == Look.Desktop) {
-    listOf(ScreenAction("Refresh", onRefresh, TrackletIcons.Cycle))
+    listOf(ScreenAction(SharedWords.pageRefresh, onRefresh, TrackletIcons.Cycle))
 } else {
     emptyList()
 }

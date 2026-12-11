@@ -5,11 +5,19 @@ import kotlin.math.roundToLong
 import kotlinx.datetime.LocalDate
 
 /** How much of the calendar the timeline shows: `pxPerDay` is in dp. */
-enum class TimelineZoom(val label: String, val pxPerDay: Float, val tickDays: Int) {
-    Week("Week", 36f, 1),
-    Month("Month", 15f, 7),
-    Quarter("Quarter", 6f, 7),
-    Year("Year", 2.5f, 14);
+enum class TimelineZoom(val pxPerDay: Float, val tickDays: Int) {
+    Week(36f, 1),
+    Month(15f, 7),
+    Quarter(6f, 7),
+    Year(2.5f, 14);
+
+    val label: String
+        get() = when (this) {
+            Week -> SharedWords.timelineWeek
+            Month -> SharedWords.timelineMonth
+            Quarter -> SharedWords.timelineQuarter
+            Year -> SharedWords.timelineYear
+        }
 
     /** Quarter and year snap a bar to whole weeks, closer zooms to whole days. */
     val snapsToWeeks: Boolean get() = this == Quarter || this == Year
@@ -54,15 +62,16 @@ fun timelineRows(projects: List<ProjectInfo>): TimelineRows {
 /** The first day of a month, with its name; `year` is set on January. */
 data class MonthMark(val day: Long, val name: String, val year: Int?)
 
-private val MONTHS = listOf("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
-
 /** The firsts of the months that fall in `days`. */
-fun monthMarks(days: LongRange): List<MonthMark> = days.mapNotNull { day ->
-    val date = LocalDate.fromEpochDays(day)
-    if (date.day != 1) {
-        null
-    } else {
-        MonthMark(day, MONTHS[date.month.ordinal], date.year.takeIf { date.month.ordinal == 0 })
+fun monthMarks(days: LongRange): List<MonthMark> {
+    val names = SharedWords.timeMonths.split(",").map { it.uppercase() }
+    return days.mapNotNull { day ->
+        val date = LocalDate.fromEpochDays(day)
+        if (date.day != 1) {
+            null
+        } else {
+            MonthMark(day, names[date.month.ordinal], date.year.takeIf { date.month.ordinal == 0 })
+        }
     }
 }
 
@@ -70,9 +79,8 @@ fun monthMarks(days: LongRange): List<MonthMark> = days.mapNotNull { day ->
 fun ProjectInfo.duration(): String {
     val days = (targetOn ?: return "") - (startOn ?: return "") + 1
     return when {
-        days >= 14 && days % 7 == 0L -> "${days / 7} weeks"
-        days >= 60 -> "${days / 30} months"
-        days == 1L -> "1 day"
-        else -> "$days days"
+        days >= 14 && days % 7 == 0L -> SharedWords.cyclesWeeks((days / 7).toInt())
+        days >= 60 -> SharedWords.timelineMonths((days / 30).toInt())
+        else -> SharedWords.timelineDays(days.toInt())
     }
 }

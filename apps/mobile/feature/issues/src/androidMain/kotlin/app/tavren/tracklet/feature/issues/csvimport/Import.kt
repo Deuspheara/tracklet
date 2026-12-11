@@ -39,6 +39,8 @@ import app.tavren.tracklet.designsystem.readingColumn
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.ImportColumn
 import app.tavren.tracklet.model.ImportReport
+import app.tavren.tracklet.presentation.SharedWords
+import app.tavren.tracklet.presentation.label
 import app.tavren.tracklet.presentation.message
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -65,19 +67,28 @@ fun ImportScreen(model: ImportViewModel = koinViewModel()) {
 internal fun ImportContent(state: ImportState, actions: ImportActions) {
     Screen {
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader("Import issues", TrackletIcons.Import) {
+            ScreenHeader(SharedWords.navImport, TrackletIcons.Import) {
                 if (state.teams.size > 1 && state.stage != ImportStage.Done) {
                     CapsuleChoice(state.teams.map { it.id to it.name }, state.team.orEmpty(), actions.chooseTeam)
                 }
             }
             val report = state.report
             when {
-                state.team == null -> Notice("You are in no team")
+                state.team == null -> Notice(SharedWords.triageNoTeam)
+
                 state.stage == ImportStage.Pick -> Pick(state.failure, actions)
-                state.stage == ImportStage.Reading -> Notice("Reading ${state.file.orEmpty()}…", loading = true)
-                state.stage == ImportStage.Running -> Notice("Importing…", loading = true)
-                report == null -> Notice("Nothing was read")
+
+                state.stage == ImportStage.Reading -> Notice(
+                    SharedWords.importReading(state.file.orEmpty()),
+                    loading = true
+                )
+
+                state.stage == ImportStage.Running -> Notice(SharedWords.importRunning, loading = true)
+
+                report == null -> Notice(SharedWords.importNothing)
+
                 state.stage == ImportStage.Done -> Done(report, state.undone, actions)
+
                 else -> Mapping(state, report, actions)
             }
         }
@@ -87,14 +98,19 @@ internal fun ImportContent(state: ImportState, actions: ImportActions) {
 @Composable
 private fun Pick(failure: Failure?, actions: ImportActions) {
     Notice(
-        "Import issues from a CSV file",
-        failure?.message() ?: "Each row of the file becomes an issue in the team you choose.",
+        SharedWords.importFromCsv,
+        failure?.message() ?: SharedWords.importFromCsvHint,
         glyph = null
     ) {
         if (LocalLook.current == Look.Desktop) {
-            DesktopButton(actions.pickFile, label = "Choose a file", glyph = TrackletIcons.Import, chosen = true)
+            DesktopButton(
+                actions.pickFile,
+                label = SharedWords.importChooseFile,
+                glyph = TrackletIcons.Import,
+                chosen = true
+            )
         } else {
-            PrimaryButton("Choose a file", actions.pickFile)
+            PrimaryButton(SharedWords.importChooseFile, actions.pickFile)
         }
     }
 }
@@ -110,11 +126,11 @@ private fun Mapping(state: ImportState, report: ImportReport, actions: ImportAct
         verticalArrangement = Arrangement.spacedBy(Space.sm)
     ) {
         Text(
-            "${state.file.orEmpty()}: ${report.rows} rows, ${report.ready} ready",
+            SharedWords.importSummary(state.file.orEmpty(), report.rows, report.ready),
             style = Tracklet.type.body,
             color = Tracklet.colors.text
         )
-        Heading("Columns")
+        Heading(SharedWords.importColumns)
         report.headers.forEachIndexed { index, header ->
             Row(
                 Modifier.fillMaxWidth(),
@@ -126,37 +142,33 @@ private fun Mapping(state: ImportState, report: ImportReport, actions: ImportAct
             }
         }
         if (ImportColumn.Title !in state.columns) {
-            Text("Choose which column is the title.", style = Tracklet.type.caption, color = Tracklet.colors.warn)
+            Text(SharedWords.importChooseTitleColumn, style = Tracklet.type.caption, color = Tracklet.colors.warn)
         }
         if (report.newLabels.isNotEmpty()) {
             Text(
-                "New labels: " + report.newLabels.joinToString(", "),
+                SharedWords.importNewLabels(report.newLabels.joinToString(", ")),
                 style = Tracklet.type.caption,
                 color = Tracklet.colors.textSecondary
             )
         }
         if (report.preview.isNotEmpty()) {
-            Heading("First rows")
+            Heading(SharedWords.importFirstRows)
             report.preview.take(PREVIEWED).forEach {
                 Text(it, style = Tracklet.type.secondary, color = Tracklet.colors.textSecondary, maxLines = 1)
             }
         }
         if (report.problems.isNotEmpty()) {
-            Heading(
-                if (report.problems.size ==
-                    1
-                ) {
-                    "1 row has a problem"
-                } else {
-                    "${report.problems.size} rows have a problem"
-                }
-            )
+            Heading(SharedWords.importRowsWithProblem(report.problems.size))
             report.problems.take(PROBLEMS).forEach {
-                Text("Row ${it.row}: ${it.message}", style = Tracklet.type.caption, color = Tracklet.colors.danger)
+                Text(
+                    SharedWords.importRowProblem(it.row, it.message),
+                    style = Tracklet.type.caption,
+                    color = Tracklet.colors.danger
+                )
             }
         }
         state.failure?.let { Text(it.message(), style = Tracklet.type.caption, color = Tracklet.colors.danger) }
-        PrimaryButton("Import ${report.ready} issues", actions.run, enabled = state.canRun)
+        PrimaryButton(SharedWords.importRun(report.ready), actions.run, enabled = state.canRun)
     }
 }
 
@@ -164,10 +176,10 @@ private fun Mapping(state: ImportState, report: ImportReport, actions: ImportAct
 private fun ColumnChoice(chosen: ImportColumn?, onChoose: (ImportColumn?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        WordButton(chosen?.label ?: "Skip", { open = true }, quiet = chosen == null)
+        WordButton(chosen?.label() ?: SharedWords.importSkip, { open = true }, quiet = chosen == null)
         DropdownMenu(open, { open = false }) {
             DropdownMenuItem(
-                text = { Text("Skip") },
+                text = { Text(SharedWords.importSkip) },
                 onClick = {
                     open = false
                     onChoose(null)
@@ -175,7 +187,7 @@ private fun ColumnChoice(chosen: ImportColumn?, onChoose: (ImportColumn?) -> Uni
             )
             ImportColumn.entries.forEach { column ->
                 DropdownMenuItem(
-                    text = { Text(column.label) },
+                    text = { Text(column.label()) },
                     onClick = {
                         open = false
                         onChoose(column)
@@ -194,20 +206,20 @@ private fun Done(report: ImportReport, undone: Boolean, actions: ImportActions) 
     ) {
         val made = report.created.size
         Text(
-            if (undone) "$made issues were deleted again" else "$made issues were imported",
+            if (undone) SharedWords.importDeletedAgain(made) else SharedWords.importImported(made),
             style = Tracklet.type.body,
             color = Tracklet.colors.text
         )
         if (report.problems.isNotEmpty()) {
             Text(
-                if (report.problems.size == 1) "1 row was left out" else "${report.problems.size} rows were left out",
+                SharedWords.importLeftOut(report.problems.size),
                 style = Tracklet.type.secondary,
                 color = Tracklet.colors.textSecondary
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-            if (!undone && made > 0) WordButton("Undo", actions.undo)
-            WordButton("Import another file", actions.again, quiet = true)
+            if (!undone && made > 0) WordButton(SharedWords.noticeUndo, actions.undo)
+            WordButton(SharedWords.importAgain, actions.again, quiet = true)
         }
     }
 }

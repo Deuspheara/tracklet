@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.tavren.tracklet.presentation.SharedWords
 
 /**
  * A laptop's dialog for making something: a title, the fields, why it cannot be made yet, and the
@@ -76,7 +77,7 @@ fun FormDialog(
             horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            DialogButton("Cancel", onClose)
+            DialogButton(SharedWords.viewCancel, onClose)
             // Material's usual height, level with Cancel; the page-wide PrimaryButton is taller.
             Button(onSubmit, ButtonDefaults.shapes(), enabled = enabled, colors = colors) {
                 Text(action, style = Tracklet.type.bodyStrong)
@@ -96,8 +97,8 @@ fun FormRow(content: @Composable () -> Unit) {
 @Composable
 fun <T> FormChoice(name: String, choices: List<Pair<T, String>>, chosen: T, onPick: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    val words = choices.firstOrNull { it.first == chosen }?.second ?: "None"
-    DesktopButton({ open = true }, label = "$name: $words", outlined = true)
+    val words = choices.firstOrNull { it.first == chosen }?.second ?: SharedWords.chooseNone
+    DesktopButton({ open = true }, label = SharedWords.controlField(name, words), outlined = true)
     if (open) {
         PickerCard(name, { open = false }) {
             items(choices.size) { index ->
@@ -115,7 +116,9 @@ fun <T> FormChoice(name: String, choices: List<Pair<T, String>>, chosen: T, onPi
 @Composable
 fun FormDay(name: String, day: Long?, shown: String?, today: Long, onPick: (Long) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    DesktopButton({ open = true }, label = "$name: ${shown ?: "None"}", outlined = true)
+    DesktopButton({
+        open = true
+    }, label = SharedWords.controlField(name, shown ?: SharedWords.chooseNone), outlined = true)
     if (open) {
         DateCard(day ?: today, {
             open = false
@@ -137,7 +140,7 @@ fun FormColors(choices: List<String>, chosen: String, onPick: (String) -> Unit) 
                     .clip(CircleShape)
                     .clickable(role = Role.RadioButton) { onPick(hex) }
                     .semantics {
-                        contentDescription = "Colour ${index + 1}"
+                        contentDescription = SharedWords.controlColour(index + 1)
                         selected = on
                     },
                 contentAlignment = Alignment.Center

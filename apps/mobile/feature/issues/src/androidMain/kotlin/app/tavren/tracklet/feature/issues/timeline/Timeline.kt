@@ -78,6 +78,7 @@ import app.tavren.tracklet.model.Health
 import app.tavren.tracklet.model.Milestone
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.presentation.DragMode
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.TimelineZoom
 import app.tavren.tracklet.presentation.draggedDates
 import app.tavren.tracklet.presentation.duration
@@ -129,7 +130,7 @@ private sealed interface Line {
 }
 
 private fun TimelineState.lines(): List<Line> = rows.dated.map { Line.Dated(it) } +
-    listOfNotNull(Line.Heading("No dates").takeIf { rows.undated.isNotEmpty() }) +
+    listOfNotNull(Line.Heading(SharedWords.timelineNoDates).takeIf { rows.undated.isNotEmpty() }) +
     rows.undated.map { Line.Unscheduled(it) }
 
 @Composable
@@ -137,15 +138,20 @@ internal fun TimelineContent(state: TimelineState, actions: TimelineActions, bar
     Screen {
         Row(Modifier.fillMaxSize()) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                ScreenHeader("Timeline", TrackletIcons.Calendar) {
+                ScreenHeader(SharedWords.navTimeline, TrackletIcons.Calendar) {
                     CapsuleChoice(TimelineZoom.entries.map { it to it.label }, state.zoom, actions.zoom)
                 }
                 bar()
                 val failure = state.failure
                 when {
-                    state.loading -> Notice("Loading projects…", loading = true)
-                    failure != null -> Notice(failure.message()) { WordButton("Try again", actions.refresh) }
-                    state.rows.dated.isEmpty() && state.rows.undated.isEmpty() -> Notice("No projects yet")
+                    state.loading -> Notice(SharedWords.timelineLoading, loading = true)
+
+                    failure != null -> Notice(failure.message()) { WordButton(SharedWords.listRetry, actions.refresh) }
+
+                    state.rows.dated.isEmpty() && state.rows.undated.isEmpty() -> Notice(
+                        SharedWords.initiativesNoProjects
+                    )
+
                     else -> Calendar(state, actions)
                 }
             }
@@ -273,7 +279,7 @@ private fun Axis(span: LongRange, zoom: TimelineZoom, today: Long) {
         }
         if (desktop) {
             Text(
-                "Today",
+                SharedWords.timelineToday,
                 Modifier
                     .offset(x = per * (today - span.first).toFloat())
                     .align(Alignment.BottomStart)
@@ -294,7 +300,7 @@ private fun Lane(line: Line, span: LongRange, state: TimelineState, actions: Tim
             is Line.Dated -> Bar(line.project, span, state, actions, scrolled)
 
             is Line.Unscheduled -> Text(
-                "Not scheduled",
+                SharedWords.timelineNotScheduled,
                 Modifier.align(Alignment.CenterStart).padding(start = Space.screen),
                 style = Tracklet.type.caption,
                 color = Tracklet.colors.textTertiary
@@ -338,7 +344,7 @@ private fun Marker(milestone: Milestone, day: Long, span: LongRange, state: Time
                     .padding(2.dp)
                     .background(if (milestone.completed) ink else paper)
                     .border(1.5.dp, ink)
-                    .semantics { contentDescription = "Milestone $words" }
+                    .semantics { contentDescription = SharedWords.timelineMilestone(words) }
             )
         }
     }
@@ -419,7 +425,11 @@ private fun Bar(
             .pointerInput(project.id) { detectTapGestures(onTap = { actions.select(project.id) }) }
             .then(drag(DragMode.Move))
             .semantics {
-                contentDescription = "${project.name}, ${formatDay(from, state.today)} to ${formatDay(to, state.today)}"
+                contentDescription = SharedWords.timelineRange(
+                    project.name,
+                    formatDay(from, state.today),
+                    formatDay(to, state.today)
+                )
             }
     ) {
         val percent = if (project.issues > 0) "${project.done * 100 / project.issues}%" else null
@@ -485,35 +495,50 @@ private fun Rail(project: ProjectInfo, state: TimelineState, actions: TimelineAc
                 style = Tracklet.type.bodyStrong,
                 color = Tracklet.colors.text
             )
-            WordButton("Close", { actions.select(null) }, quiet = true)
+            WordButton(SharedWords.viewClose, { actions.select(null) }, quiet = true)
         }
         if (project.summary.isNotBlank()) {
             Text(project.summary, style = Tracklet.type.secondary, color = Tracklet.colors.textSecondary)
         }
-        Fact("Status", project.status.label())
-        Fact("Health", project.health?.label() ?: "No update")
-        Fact("Lead", leadName(project, state.directory))
-        Fact("Start", project.startOn?.let { formatDay(it, state.today) } ?: "Not set")
-        Fact("Target", project.targetOn?.let { formatDay(it, state.today) } ?: "Not set")
-        project.duration().takeIf { it.isNotEmpty() }?.let { Fact("Length", it) }
-        Fact("Issues", if (project.issues == 0) "None" else "${project.done} of ${project.issues} done")
+        Fact(SharedWords.propertyStatus, project.status.label())
+        Fact(SharedWords.browseHealth, project.health?.label() ?: SharedWords.browseNoUpdate)
+        Fact(SharedWords.browseLead, leadName(project, state.directory))
+        Fact(
+            SharedWords.browseStart,
+            project.startOn?.let { formatDay(it, state.today) } ?: SharedWords.initiativesNotSet
+        )
+        Fact(
+            SharedWords.browseTarget,
+            project.targetOn?.let { formatDay(it, state.today) } ?: SharedWords.initiativesNotSet
+        )
+        project.duration().takeIf { it.isNotEmpty() }?.let { Fact(SharedWords.timelineLength, it) }
+        Fact(
+            SharedWords.navIssues,
+            if (project.issues == 0) {
+                SharedWords.timelineNoIssues
+            } else {
+                SharedWords.timelineIssuesDone(project.done, project.issues)
+            }
+        )
         if (project.issues > 0) Progress(project.done * 1f / project.issues)
         if (project.startOn == null || project.targetOn == null) {
-            PrimaryButton("Schedule from today", {
+            PrimaryButton(SharedWords.timelineSchedule, {
                 actions.setDates(project.id, state.today, state.today + SCHEDULED_DAYS - 1)
             })
         }
-        WordButton("Open project", { actions.open(Favorite(FavoriteKind.Project, project.id, project.name)) })
+        WordButton(SharedWords.timelineOpenProject, {
+            actions.open(Favorite(FavoriteKind.Project, project.id, project.name))
+        })
     }
 }
 
-private fun leadName(project: ProjectInfo, directory: Directory?): String =
-    directory?.person(project.leadId)?.name ?: if (project.leadId == null) "No lead" else "Someone"
+private fun leadName(project: ProjectInfo, directory: Directory?): String = directory?.person(project.leadId)?.name
+    ?: if (project.leadId == null) SharedWords.timelineNoLead else SharedWords.noticeSomeone
 
 @Composable
 private fun Fact(name: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-        Text(name, Modifier.width(72.dp), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+        Text(name, Modifier.width(88.dp), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
         Text(value, style = Tracklet.type.secondary, color = Tracklet.colors.text)
     }
 }

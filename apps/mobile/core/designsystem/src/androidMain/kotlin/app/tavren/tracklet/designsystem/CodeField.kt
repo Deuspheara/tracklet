@@ -32,6 +32,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.tavren.tracklet.presentation.SharedWords
 
 /**
  * A mailed code of [length] digits, one box each. One real field lies under the boxes, so that
@@ -46,7 +47,7 @@ fun CodeField(
     refused: Boolean = false,
     enabled: Boolean = true,
     length: Int = 6,
-    name: String = "Sign-in code"
+    name: String = SharedWords.controlSignInCode
 ) {
     val colors = Tracklet.colors
     val interaction = remember { MutableInteractionSource() }

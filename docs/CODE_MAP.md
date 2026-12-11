@@ -783,44 +783,44 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · Attaching.kt` (49) - Where a file to attach comes from: the camera, the photos or the files, each by the system's own
 - `core:designsystem · androidMain · Chip.kt` (173) - A property of an issue: what stands for it, and its value as words. `quiet` for one that is not
 - `core:designsystem · androidMain · Clock.kt` (7) - The time screens read.
-- `core:designsystem · androidMain · CodeField.kt` (112) - A mailed code of [length] digits, one box each. One real field lies under the boxes, so that
+- `core:designsystem · androidMain · CodeField.kt` (113) - A mailed code of [length] digits, one box each. One real field lies under the boxes, so that
 - `core:designsystem · androidMain · CompanionArt.kt` (145) - One stroke or fill of a face; [white] draws it in white, the rest in the ink colour.
 - `core:designsystem · androidMain · Companions.kt` (164) - A person's avatar: their character and face on their colour. A circle for people, a rounded square
 - `core:designsystem · androidMain · ContextMenu.kt` (413) - A menu of a wide window, as the web app and the desktop open one: where the person pressed, its
-- `core:designsystem · androidMain · Controls.kt` (169) - The screen's main action.
+- `core:designsystem · androidMain · Controls.kt` (178) - The screen's main action.
 - `core:designsystem · androidMain · Copy.kt` (20) - Puts text on the system's clipboard.
 - `core:designsystem · androidMain · Covers.kt` (48) - What lies over a whole screen. The platform shell takes its bar out of the way of it, as the
-- `core:designsystem · androidMain · DateCard.kt` (31) - A calendar over the screen. `day` and what is picked are days since 1970-01-01.
+- `core:designsystem · androidMain · DateCard.kt` (32) - A calendar over the screen. `day` and what is picked are days since 1970-01-01.
 - `core:designsystem · androidMain · DesktopField.kt` (35) - A laptop's field for a short form.
 - `core:designsystem · androidMain · DesktopKit.kt` (202) - The controls of a laptop's pages ([Look.Desktop]), in the measures of the large-screen design
-- `core:designsystem · androidMain · DiagramDrawing.kt` (126) - Room around the drawing for the strokes at its edge, in its own units.
-- `core:designsystem · androidMain · Dialog.kt` (241) - What a wide window draws in the middle: a dialog over a scrim, as the web and the desktop do,
-- `core:designsystem · androidMain · FilterBar.kt` (86) - One filter in force: what it is of, what it is set to, and how to take it off.
+- `core:designsystem · androidMain · DiagramDrawing.kt` (127) - Room around the drawing for the strokes at its edge, in its own units.
+- `core:designsystem · androidMain · Dialog.kt` (242) - What a wide window draws in the middle: a dialog over a scrim, as the web and the desktop do,
+- `core:designsystem · androidMain · FilterBar.kt` (87) - One filter in force: what it is of, what it is set to, and how to take it off.
 - `core:designsystem · androidMain · Floating.kt` (217) - The buttons screens share, in Material's expressive shapes, and the look of the one piece that
-- `core:designsystem · androidMain · Form.kt` (155) - A laptop's dialog for making something: a title, the fields, why it cannot be made yet, and the
+- `core:designsystem · androidMain · Form.kt` (158) - A laptop's dialog for making something: a title, the fields, why it cannot be made yet, and the
 - `core:designsystem · androidMain · Gallery.kt` (122) - Every component of the design system with sample content, for looking at them side by side and
 - `core:designsystem · androidMain · Glyphs.kt` (102) - A glyph drawn in a square view box of `size`; the generated icons are built with it.
 - `core:designsystem · androidMain · HoverRow.kt` (53) - A laptop's one-line list row, whose actions appear under the pointer.
 - `core:designsystem · androidMain · IssueRows.kt` (354) - Issues in a list, as every list of the app shows them.
 - `core:designsystem · androidMain · Keyboard.kt` (19) - What the system may offer to fill a field with.
-- `core:designsystem · androidMain · Keys.kt` (270) - A hardware keyboard's keys as the shared commands (`presentation.commands`): Control stands for
-- `core:designsystem · androidMain · LinkPreviews.kt` (170) - Compact cards under a text for its links to Figma, Loom, YouTube, Vimeo or Miro, as the web app
+- `core:designsystem · androidMain · Keys.kt` (271) - A hardware keyboard's keys as the shared commands (`presentation.commands`): Control stands for
+- `core:designsystem · androidMain · LinkPreviews.kt` (171) - Compact cards under a text for its links to Figma, Loom, YouTube, Vimeo or Miro, as the web app
 - `core:designsystem · androidMain · ListKit.kt` (94) - A laptop's tables: a head naming the columns, bands over groups and one-line rows.
-- `core:designsystem · androidMain · Loading.kt` (116) - Something is on its way: Material's expressive indicator, whose shape turns into others. A
+- `core:designsystem · androidMain · Loading.kt` (117) - Something is on its way: Material's expressive indicator, whose shape turns into others. A
 - `core:designsystem · androidMain · Look.kt` (55) - Whose look the controls round the pages take.
 - `core:designsystem · androidMain · MarkupEditing.kt` (22) - What the editor does to the words being typed, in a Compose field.
 - `core:designsystem · androidMain · MarkupEditor.kt` (120) - How many people are formatKinds for a name being typed.
 - `core:designsystem · androidMain · OnBack.kt` (55) - The system's way back (the gesture, or Android's button), and what moves with it.
-- `core:designsystem · androidMain · PageHeader.kt` (72) - The head of a page of a team, a project or a view: the way back, if there is one, and the
-- `core:designsystem · androidMain · Picker.kt` (279) - A choice floating over the screen: a card of options, drawn solid.
+- `core:designsystem · androidMain · PageHeader.kt` (73) - The head of a page of a team, a project or a view: the way back, if there is one, and the
+- `core:designsystem · androidMain · Picker.kt` (280) - A choice floating over the screen: a card of options, drawn solid.
 - `core:designsystem · androidMain · Pointer.kt` (157) - A mouse or a trackpad over the rows of a list, as on the desktop (`crates/ui/src/modality.rs`):
 - `core:designsystem · androidMain · Popover.kt` (317) - The choices of a wide window: a card that opens where the person acted, as a menu does on the
 - `core:designsystem · androidMain · Press.kt` (68) - What a press looks like: Material's ripple. On a laptop whatever can be pressed is also filled
 - `core:designsystem · androidMain · PropertyPicker.kt` (164) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
 - `core:designsystem · androidMain · Reorder.kt` (74) - Rows of a column that are pulled up or down to where they are let go.
-- `core:designsystem · androidMain · RichText.kt` (320) - Descriptions and comments, line by line, as the other Tracklet apps write them.
-- `core:designsystem · androidMain · Screen.kt` (169) - The height of a bar the platform shell floats over screens; zero where the system insets it.
-- `core:designsystem · androidMain · ScreenActions.kt` (291) - Something a screen can do from its top right corner. The main one has a glyph.
+- `core:designsystem · androidMain · RichText.kt` (326) - Descriptions and comments, line by line, as the other Tracklet apps write them.
+- `core:designsystem · androidMain · Screen.kt` (170) - The height of a bar the platform shell floats over screens; zero where the system insets it.
+- `core:designsystem · androidMain · ScreenActions.kt` (292) - Something a screen can do from its top right corner. The main one has a glyph.
 - `core:designsystem · androidMain · ShortcutsSheet.kt` (76) - The keys of the app in a card of a wide window, read from the registry the keys themselves are bound from.
 - `core:designsystem · androidMain · Table.kt` (65) - A grid as wide as its words ask, scrolled sideways when the screen is narrower. `cell` draws
 - `core:designsystem · androidMain · TextMedia.kt` (13)
@@ -847,7 +847,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Import.kt` (37) - What a column of a CSV file can become in an issue.
 - `core:model · commonMain · Inbox.kt` (40) - Why someone was told.
 - `core:model · commonMain · Initiative.kt` (23) - How an initiative stands. The order is the server's numbering.
-- `core:model · commonMain · Insights.kt` (52) - What the figures count of the issues.
+- `core:model · commonMain · Insights.kt` (51) - What the figures count of the issues.
 - `core:model · commonMain · Issue.kt` (132) - The order is the server's numbering.
 - `core:model · commonMain · IssueDetail.kt` (134) - Everything an issue's page shows.
 - `core:model · commonMain · Licences.kt` (25) - Something the app ships with: a library, or what comes inside one.
@@ -901,16 +901,16 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · InsightFigures.kt` (49) - A figure as the panel writes it: whole where it is whole, one decimal otherwise, with its unit.
 - `core:presentation · commonMain · IssueProperty.kt` (39) - A property of an issue that is chosen from a list.
 - `core:presentation · commonMain · IssueSections.kt` (161) - Issues under their headings, as every list of the apps shows them.
-- `core:presentation · commonMain · ListLabels.kt` (121) - How the choices and kinds of lists, projects and notifications are called.
+- `core:presentation · commonMain · ListLabels.kt` (141) - How the choices and kinds of lists, projects and notifications are called.
 - `core:presentation · commonMain · MarkupEditing.kt` (54) - What the editor does to the words being typed.
 - `core:presentation · commonMain · NewCycles.kt` (32) - Where a team's next cycle would start: after its last one, and not before today.
 - `core:presentation · commonMain · PageWords.kt` (102) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
-- `core:presentation · commonMain · SharedWords.kt` (4102) - What the code both phone apps share says, in the device's language.
+- `core:presentation · commonMain · SharedWords.kt` (4920) - What the code both phone apps share says, in the device's language.
 - `core:presentation · commonMain · Spoken.kt` (17) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
 - `core:presentation · commonMain · TextBlocks.kt` (88) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
-- `core:presentation · commonMain · TimelineFigures.kt` (78) - How much of the calendar the timeline shows: `pxPerDay` is in dp.
+- `core:presentation · commonMain · TimelineFigures.kt` (86) - How much of the calendar the timeline shows: `pxPerDay` is in dp.
 - `core:presentation · commonMain · KeySequencer.kt` (56) - Keys as they are pressed, turned into commands, sequences such as `g i` included.
 - `core:presentation · commonMain · Keys.kt` (94) - Keys as the desktop app's keymap writes them (`crates/desktop/keymap.default.json`): `cmd-k`,
 - `core:presentation · commonMain · Shortcuts.kt` (243) - The commands both apps can run from the keyboard, with the desktop app's keys. The registry is a
@@ -946,14 +946,14 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:inbox · androidMain · NoticeLine.kt` (248) - The mark of an unread one.
 - `feature:inbox · commonMain · InboxModule.kt` (8)
 - `feature:inbox · commonMain · InboxViewModel.kt` (244) - One notification, with who it came from.
-- `feature:issues · androidMain · Agent.kt` (273) - The Agent on a wide window: the chats on the left, the conversation beside them.
-- `feature:issues · androidMain · AgentSteps.kt` (189) - The steps the agent took: a line each, with what it found, what it waits to do, and undo.
+- `feature:issues · androidMain · Agent.kt` (286) - The Agent on a wide window: the chats on the left, the conversation beside them.
+- `feature:issues · androidMain · AgentSteps.kt` (217) - The steps the agent took: a line each, with what it found, what it waits to do, and undo.
 - `feature:issues · androidMain · Archive.kt` (159) - What a team deleted or archived, on a wide window, with a way to bring an issue back.
-- `feature:issues · androidMain · Import.kt` (226) - Importing issues from a CSV file on a wide window: the file, its columns, the dry run, the report.
-- `feature:issues · androidMain · Cycles.kt` (573) - Cycles on a wide window: the list of them, and a page with the scope chart, stats and issues.
-- `feature:issues · androidMain · NewCycleDialog.kt` (59) - A new cycle of one of the person's teams, starting after its last.
-- `feature:issues · androidMain · ChartControls.kt` (106) - A laptop's chips under a chart's title, each opening the choices for it.
-- `feature:issues · androidMain · Dashboards.kt` (373) - Dashboards on a wide window: the list of them, and a page of charts for each.
+- `feature:issues · androidMain · Import.kt` (238) - Importing issues from a CSV file on a wide window: the file, its columns, the dry run, the report.
+- `feature:issues · androidMain · Cycles.kt` (594) - Cycles on a wide window: the list of them, and a page with the scope chart, stats and issues.
+- `feature:issues · androidMain · NewCycleDialog.kt` (60) - A new cycle of one of the person's teams, starting after its last.
+- `feature:issues · androidMain · ChartControls.kt` (114) - A laptop's chips under a chart's title, each opening the choices for it.
+- `feature:issues · androidMain · Dashboards.kt` (384) - Dashboards on a wide window: the list of them, and a page of charts for each.
 - `feature:issues · androidMain · DescriptionEditor.kt` (149) - The editor of an issue's description, over its page.
 - `feature:issues · androidMain · Documents.kt` (584) - Documents on a wide window: the list of them, and a page to read and to write.
 - `feature:issues · androidMain · Initiatives.kt` (619) - Initiatives on a wide window: the list by status, and a page with projects, sub-initiatives and updates.
@@ -981,15 +981,15 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · MarkPicker.kt` (107) - The choice of a project's icon and colour.
 - `feature:issues · androidMain · ProjectParts.kt` (345) - A project's overview and what was written about it.
 - `feature:issues · androidMain · ProjectScreen.kt` (203) - What the project's page can ask for.
-- `feature:issues · androidMain · Timeline.kt` (532) - The projects timeline on a wide window: bars on a calendar, and a rail with the chosen project.
+- `feature:issues · androidMain · Timeline.kt` (557) - The projects timeline on a wide window: bars on a calendar, and a rail with the chosen project.
 - `feature:issues · androidMain · Triage.kt` (203) - The issues waiting in a team's triage queue, on a wide window: accept, decline or put off each.
 - `feature:issues · commonMain · IssuesModule.kt` (43)
 - `feature:issues · commonMain · AgentViewModel.kt` (158) - Why the agent cannot be asked, in the server's words; null when it can.
 - `feature:issues · commonMain · ArchiveViewModel.kt` (98) - Nothing has arrived yet.
-- `feature:issues · commonMain · ImportViewModel.kt` (153) - Where an import stands.
+- `feature:issues · commonMain · ImportViewModel.kt` (156) - Where an import stands.
 - `feature:issues · commonMain · CycleCourseViewModel.kt` (30) - The days of the cycle being looked at; empty until they arrive, and when they cannot be read.
 - `feature:issues · commonMain · CyclesViewModel.kt` (228) - A cycle in the list, with the team it is of.
-- `feature:issues · commonMain · DashboardsViewModel.kt` (228) - What one tile of the open dashboard has got.
+- `feature:issues · commonMain · DashboardsViewModel.kt` (229) - What one tile of the open dashboard has got.
 - `feature:issues · commonMain · DescriptionViewModel.kt` (188) - Null while the text is being opened.
 - `feature:issues · commonMain · DocumentsViewModel.kt` (334) - A document being rewritten.
 - `feature:issues · commonMain · InitiativesViewModel.kt` (162) - Nothing has arrived yet.
@@ -1000,7 +1000,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · commonMain · IssuePageViewModel.kt` (608) - What lies over the page.
 - `feature:issues · commonMain · PageSources.kt` (22) - What an issue's page is made from.
 - `feature:issues · commonMain · ProjectViewModel.kt` (240) - `#rrggbb`, or empty.
-- `feature:issues · commonMain · TimelineViewModel.kt` (113) - The day it is, counted since 1970-01-01.
+- `feature:issues · commonMain · TimelineViewModel.kt` (114) - The day it is, counted since 1970-01-01.
 - `feature:issues · commonMain · TriageViewModel.kt` (119) - A team of the person's: its id and name.
 - `feature:search · androidMain · SearchScreen.kt` (278) - Issues by their identifier or their words; projects, views and teams by their names.
 - `feature:search · commonMain · SearchModule.kt` (8)

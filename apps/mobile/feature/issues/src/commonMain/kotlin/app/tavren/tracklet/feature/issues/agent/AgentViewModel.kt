@@ -9,6 +9,7 @@ import app.tavren.tracklet.model.AgentChatSummary
 import app.tavren.tracklet.model.AgentTurn
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.presentation.SharedWords
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -94,7 +95,7 @@ class AgentViewModel(private val agent: AgentRepository, private val announcemen
             try {
                 agent.stop(run)
             } catch (_: TrackletException) {
-                announcements.say(Announcement("The answer was not stopped"))
+                announcements.say(Announcement(SharedWords.agentNotStopped))
             }
         }
     }
@@ -104,7 +105,7 @@ class AgentViewModel(private val agent: AgentRepository, private val announcemen
         viewModelScope.launch {
             try {
                 if (agent.decide(approvalId, approve, batch)) {
-                    announcements.say(Announcement("It changed since it was shown: look again."))
+                    announcements.say(Announcement(SharedWords.agentChanged))
                 }
                 shown.value.open?.let { reload(it) }
             } catch (failed: TrackletException) {
@@ -125,8 +126,7 @@ class AgentViewModel(private val agent: AgentRepository, private val announcemen
         }
     }
 
-    private fun refusal(failure: Failure) =
-        if (failure is Failure.Refused) failure.reason else "The question was not sent"
+    private fun refusal(failure: Failure) = if (failure is Failure.Refused) failure.reason else SharedWords.agentNotSent
 
     /** Ask for the chat `id` again, and keep on while its last answer is being written. */
     private suspend fun reload(id: String) {

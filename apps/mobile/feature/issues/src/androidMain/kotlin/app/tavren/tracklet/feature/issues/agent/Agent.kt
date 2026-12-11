@@ -50,6 +50,7 @@ import app.tavren.tracklet.designsystem.readingColumn
 import app.tavren.tracklet.model.AgentBlock
 import app.tavren.tracklet.model.AgentChatSummary
 import app.tavren.tracklet.model.AgentTurn
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.message
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -80,15 +81,19 @@ internal fun AgentContent(state: AgentState, actions: AgentActions) {
         Row(Modifier.fillMaxSize()) {
             Chats(state, actions)
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                ScreenHeader("Agent", TrackletIcons.Agent) {
-                    ScreenActions(primary = ScreenAction("New chat", { actions.open(null) }, TrackletIcons.Plus))
+                ScreenHeader(SharedWords.navAgent, TrackletIcons.Agent) {
+                    ScreenActions(
+                        primary = ScreenAction(SharedWords.agentNewChat, {
+                            actions.open(null)
+                        }, TrackletIcons.Plus)
+                    )
                 }
                 val failure = state.failure
                 when {
-                    state.loading -> Notice("Loading…", loading = true)
+                    state.loading -> Notice(SharedWords.pageLoading, loading = true)
 
                     failure != null && state.chats.isEmpty() -> Notice(failure.message()) {
-                        WordButton("Try again", actions.refresh)
+                        WordButton(SharedWords.listRetry, actions.refresh)
                     }
 
                     else -> Conversation(state, actions)
@@ -102,14 +107,14 @@ internal fun AgentContent(state: AgentState, actions: AgentActions) {
 private fun Chats(state: AgentState, actions: AgentActions) {
     Column(Modifier.width(CHATS_WIDTH).fillMaxHeight().background(Tracklet.colors.card)) {
         Text(
-            "Chats",
+            SharedWords.agentChats,
             Modifier.padding(Space.lg).semantics { heading() },
             style = Tracklet.type.bodyStrong,
             color = Tracklet.colors.text
         )
         if (state.chats.isEmpty()) {
             Text(
-                "No chats yet",
+                SharedWords.agentNoChats,
                 Modifier.padding(horizontal = Space.lg),
                 style = Tracklet.type.caption,
                 color = Tracklet.colors.textTertiary
@@ -134,7 +139,7 @@ private fun ChatRow(chat: AgentChatSummary, chosen: Boolean, onClick: () -> Unit
             .semantics(mergeDescendants = true) {}
     ) {
         Text(chat.title, style = Tracklet.type.secondary, color = Tracklet.colors.text, maxLines = 2)
-        if (chat.going) Text("Working…", style = Tracklet.type.caption, color = Tracklet.colors.accent)
+        if (chat.going) Text(SharedWords.agentWorking, style = Tracklet.type.caption, color = Tracklet.colors.accent)
     }
 }
 
@@ -147,8 +152,8 @@ private fun Conversation(state: AgentState, actions: AgentActions) {
         // A laptop's new chat says what to do in the middle of the page.
         if (state.turns.isEmpty() && LocalLook.current == Look.Desktop) {
             Notice(
-                "Ask the agent",
-                "It can look something up, or change issues and projects for you.",
+                SharedWords.agentAsk,
+                SharedWords.agentAskHint,
                 Modifier.weight(1f).fillMaxWidth(),
                 glyph = TrackletIcons.Agent
             )
@@ -164,7 +169,7 @@ private fun Conversation(state: AgentState, actions: AgentActions) {
             ) {
                 if (state.turns.isEmpty()) {
                     Text(
-                        "Ask the agent to look something up, or to change issues and projects for you.",
+                        SharedWords.agentAskLine,
                         style = Tracklet.type.secondary,
                         color = Tracklet.colors.textSecondary
                     )
@@ -200,10 +205,14 @@ private fun Turn(turn: AgentTurn, batch: Int, actions: AgentActions) {
         )
         (turn.blocks + turn.live).forEach { block -> Block(block, batch, actions) }
         if (turn.going && turn.live.isEmpty()) {
-            Text("Working…", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+            Text(SharedWords.agentWorking, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
         }
         turn.problem?.let { Text(it, style = Tracklet.type.caption, color = Tracklet.colors.danger) }
-        if (turn.stoppedBy != null) Text("Stopped", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+        if (turn.stoppedBy !=
+            null
+        ) {
+            Text(SharedWords.agentStopped, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+        }
     }
 }
 
@@ -220,7 +229,7 @@ private fun Block(block: AgentBlock, batch: Int, actions: AgentActions) {
         )
 
         is AgentBlock.Calling -> Text(
-            "Using ${block.name.words()}…",
+            SharedWords.agentUsing(block.name.words()),
             style = Tracklet.type.caption,
             color = Tracklet.colors.textTertiary
         )
@@ -252,16 +261,20 @@ private fun Composer(state: AgentState, actions: AgentActions) {
                 cursorBrush = SolidColor(Tracklet.colors.accent),
                 decorationBox = { field ->
                     if (draft.isEmpty()) {
-                        Text("Ask the agent…", style = Tracklet.type.body, color = Tracklet.colors.textTertiary)
+                        Text(
+                            SharedWords.agentPlaceholder,
+                            style = Tracklet.type.body,
+                            color = Tracklet.colors.textTertiary
+                        )
                     }
                     field()
                 }
             )
         }
         if (state.going) {
-            WordButton("Stop", actions.stop)
+            WordButton(SharedWords.agentStop, actions.stop)
         } else {
-            WordButton("Send", {
+            WordButton(SharedWords.agentSend, {
                 actions.send(draft)
                 draft = ""
             }, enabled = draft.isNotBlank() && !state.sending)
