@@ -5,6 +5,7 @@
 //! `Tracklet::post_banner`.
 //! Not allowed: policy decisions (see `decide`).
 use super::decide::*;
+use crate::i18n;
 /// Delivery of native banners. Replaced by a recorder in tests.
 pub trait Sink {
     fn post(&self, b: &Banner);
@@ -102,18 +103,25 @@ impl Tracklet {
                         .lookup
                         .user_name(n.id_field("actor_id").unwrap_or_default());
                     let kind = n.int("kind");
-                    let title = issue.map_or("An issue".to_string(), |r| {
-                        format!("{} {}", self.lookup.identifier(r), r.str("title"))
-                    });
+                    let title = issue
+                        .map_or(i18n::t(i18n::MAC_SERVICES_AN_ISSUE).to_string(), |r| {
+                            format!("{} {}", self.lookup.identifier(r), r.str("title"))
+                        });
                     let body = match kind {
-                        KIND_ASSIGNED => format!("{actor} assigned you"),
-                        KIND_MENTION => format!("{actor} mentioned you"),
-                        KIND_STATUS => format!("Status changed by {actor}"),
-                        KIND_REACTION => crate::data::reaction_news(&c.pool, me, n)
-                            .map_or(format!("{actor} reacted"), |news| {
-                                news.headline(|u| self.lookup.user_name(u))
-                            }),
-                        _ => format!("{actor} commented"),
+                        KIND_ASSIGNED => {
+                            i18n::fill(i18n::t(i18n::MAC_LISTS_ASSIGNED_YOU), "actor", &actor)
+                        }
+                        KIND_MENTION => {
+                            i18n::fill(i18n::t(i18n::MAC_LISTS_MENTIONED_YOU), "actor", &actor)
+                        }
+                        KIND_STATUS => {
+                            i18n::fill(i18n::t(i18n::MAC_LISTS_STATUS_CHANGED_BY), "actor", &actor)
+                        }
+                        KIND_REACTION => crate::data::reaction_news(&c.pool, me, n).map_or(
+                            i18n::fill(i18n::t(i18n::MAC_SERVICES_REACTED), "actor", &actor),
+                            |news| news.headline(|u| self.lookup.user_name(u)),
+                        ),
+                        _ => i18n::fill(i18n::t(i18n::MAC_LISTS_COMMENTED), "actor", &actor),
                     };
                     Some(Arrival {
                         id: ch.id,

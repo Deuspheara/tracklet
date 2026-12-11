@@ -5,6 +5,7 @@
 //! Owns: `SlackMine` and the matching `ApiClient` methods.
 //! Not allowed: rendering. Linking happens in the browser, which Slack sends back to.
 use crate::api_client::ApiClient;
+use crate::i18n;
 use reqwest::Method;
 use serde_json::{Value, json};
 use std::future::Future;
@@ -48,7 +49,7 @@ impl ApiClient {
         let path = self.slack_path("");
         async move {
             let j = me.call(Method::GET, path, None).await?;
-            parse(&j).ok_or_else(|| "unexpected answer from the server".into())
+            parse(&j).ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 
@@ -59,7 +60,7 @@ impl ApiClient {
         async move {
             let body = json!({ "kinds": if on { -1 } else { 0 } });
             let j = me.call(Method::PUT, path, Some(body)).await?;
-            parse(&j).ok_or_else(|| "unexpected answer from the server".into())
+            parse(&j).ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 
@@ -73,7 +74,7 @@ impl ApiClient {
                 .as_str()
                 .filter(|u| u.starts_with("https://") || u.starts_with("http://"))
                 .map(Into::into)
-                .ok_or_else(|| "unexpected answer from the server".into())
+                .ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 
