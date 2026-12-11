@@ -6,6 +6,7 @@ import { shortcut } from "@/features/commands/keymap";
 import { useScreenCommands } from "@/features/commands/store";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { FilteredIssueList } from "./filtered-list";
 import type { IssueFilters } from "./queries";
 import { type Tab, TabBar } from "./tab-bar";
@@ -13,19 +14,39 @@ import { type Tab, TabBar } from "./tab-bar";
 type MyTab = "assigned" | "created" | "subscribed" | "activity";
 
 const TABS = [
-  { tab: "assigned", label: "Assigned", icon: <UserRound size={13} /> },
-  { tab: "created", label: "Created", icon: <PenLine size={13} /> },
-  { tab: "subscribed", label: "Subscribed", icon: <Bell size={13} /> },
-  { tab: "activity", label: "Activity", icon: <History size={13} /> },
+  {
+    tab: "assigned",
+    label: t("my.assigned"),
+    icon: <UserRound size={13} />,
+    show: t("my.showAssigned"),
+  },
+  {
+    tab: "created",
+    label: t("my.created"),
+    icon: <PenLine size={13} />,
+    show: t("my.showCreated"),
+  },
+  {
+    tab: "subscribed",
+    label: t("my.subscribed"),
+    icon: <Bell size={13} />,
+    show: t("my.showSubscribed"),
+  },
+  {
+    tab: "activity",
+    label: t("my.activity"),
+    icon: <History size={13} />,
+    show: t("my.showActivity"),
+  },
 ] as const;
 
 const LISTS: Record<
   Exclude<MyTab, "activity">,
   { base: (me: string) => IssueFilters; empty: string }
 > = {
-  assigned: { base: (me) => ({ assignee: me }), empty: "Nothing is assigned to you" },
-  created: { base: (me) => ({ creator: me }), empty: "You have not created any issue" },
-  subscribed: { base: () => ({ subscribed: true }), empty: "You follow no issue" },
+  assigned: { base: (me) => ({ assignee: me }), empty: t("my.noAssigned") },
+  created: { base: (me) => ({ creator: me }), empty: t("my.noCreated") },
+  subscribed: { base: () => ({ subscribed: true }), empty: t("my.noSubscribed") },
 };
 
 function Page({ tab }: { tab: MyTab }) {
@@ -33,24 +54,24 @@ function Page({ tab }: { tab: MyTab }) {
   const navigate = useNavigate();
   // 1 to 4 choose a tab, as on the desktop.
   useScreenCommands(
-    TABS.map((t, i) => ({
-      id: `tab-${t.tab}`,
-      label: `Show ${t.label.toLowerCase()} issues`,
+    TABS.map((item, i) => ({
+      id: `tab-${item.tab}`,
+      label: item.show,
       bind: shortcut("myIssues", `tracklet::MyTab${(i + 1) as 1 | 2 | 3 | 4}`).bind,
       hidden: true,
       run: () =>
-        void navigate({ to: "/$slug/my-issues", params: { slug }, search: { tab: t.tab } }),
+        void navigate({ to: "/$slug/my-issues", params: { slug }, search: { tab: item.tab } }),
     })),
   );
-  const tabs: Tab[] = TABS.map((t) => ({
-    label: t.label,
-    icon: t.icon,
-    selected: t.tab === tab,
-    link: { to: "/$slug/my-issues", params: { slug }, search: { tab: t.tab } },
+  const tabs: Tab[] = TABS.map((item) => ({
+    label: item.label,
+    icon: item.icon,
+    selected: item.tab === tab,
+    link: { to: "/$slug/my-issues", params: { slug }, search: { tab: item.tab } },
   }));
   return (
     <>
-      <PageHeader crumbs={["My issues"]} />
+      <PageHeader crumbs={[t("my.title")]} />
       {tab === "activity" ? (
         <>
           <TabBar tabs={tabs} />

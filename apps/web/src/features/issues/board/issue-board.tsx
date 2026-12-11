@@ -16,10 +16,11 @@ import { PeekPanel } from "@/features/peek/peek-panel";
 import { useShell } from "@/features/shell/shell-state";
 import { useWorkspace } from "@/features/workspace/context";
 import { invalidate } from "@/features/workspace/live";
+import { t } from "@/i18n";
 import { type Display, type Grouping, partsOf } from "../display/model";
 import { draftFor } from "../draft-for";
 import { canMove, moveTo } from "../groups";
-import { HeadingIcon } from "../heading";
+import { groupName, HeadingIcon } from "../heading";
 import { useUpdateIssue } from "../mutations";
 import { type IssueFilters, useIssueList } from "../queries";
 import { type ListKeys, useListKeys } from "../use-list-keys";
@@ -73,7 +74,7 @@ export function IssueBoard({
 
   if (list.isPending) {
     return (
-      <div role="status" aria-label="Loading the board" className="flex gap-3 p-3">
+      <div role="status" aria-label={t("board.loading")} className="flex gap-3 p-3">
         {[1, 2, 3, 4].map((n) => (
           <Skeleton key={n} className="h-64 w-(--size-board-col)" />
         ))}
@@ -81,9 +82,7 @@ export function IssueBoard({
     );
   }
   if (list.error && issues.length === 0) {
-    return (
-      <EmptyState title="The board could not be loaded">{errorMessage(list.error)}</EmptyState>
-    );
+    return <EmptyState title={t("board.failed")}>{errorMessage(list.error)}</EmptyState>;
   }
   const team = teamId ? lookups.teams.get(teamId) : undefined;
   const headings =
@@ -195,7 +194,7 @@ export function IssueBoard({
       )}
       {list.total > issues.length && !hasMore && (
         <p className="border-t border-subtle px-4 py-2 text-xs text-fg-tertiary">
-          Showing {issues.length} of {list.total} issues. The list shows them all.
+          {t("board.showing", { shown: issues.length, total: list.total })}
         </p>
       )}
     </div>
@@ -235,7 +234,7 @@ function BoardLane({
 }) {
   return (
     <section
-      aria-label={lane.group?.name}
+      aria-label={lane.group && groupName(lane.group)}
       className={`flex flex-col ${fill ? "min-h-0 flex-1" : "shrink-0"}`}
     >
       {lane.group && (
@@ -243,7 +242,7 @@ function BoardLane({
           <span className="flex" aria-hidden>
             <HeadingIcon group={lane.group} />
           </span>
-          <h2 className="font-medium text-fg">{lane.group.name}</h2>
+          <h2 className="font-medium text-fg">{groupName(lane.group)}</h2>
         </header>
       )}
       <div className={`flex gap-2 p-1.5 ${fill ? "min-h-0 flex-1" : "max-h-[60vh]"}`}>
@@ -285,7 +284,7 @@ function BoardColumn({
   const states = teamId ? (lookups.teams.get(teamId)?.states ?? []) : [];
   return (
     <section
-      aria-label={group.name}
+      aria-label={groupName(group)}
       onDragOver={(e) => {
         if (!canMove(grouping) || !e.dataTransfer.types.includes(CARD_TYPE)) return;
         e.preventDefault();
@@ -311,10 +310,10 @@ function BoardColumn({
         <span className="flex" aria-hidden>
           <HeadingIcon group={group} />
         </span>
-        <h2 className="truncate font-medium text-fg">{group.name}</h2>
+        <h2 className="truncate font-medium text-fg">{groupName(group)}</h2>
         <span className="text-fg-tertiary">{column.issues.length}</span>
         <IconButton
-          label={`New issue in ${group.name}`}
+          label={t("group.newIn", { group: groupName(group) })}
           className="ml-auto"
           onClick={() => createIssue({ teamId, ...draftFor(grouping, group, states) })}
         >

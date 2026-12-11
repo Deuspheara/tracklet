@@ -1,5 +1,7 @@
 /** "Filter": choose a field, then its values; or open a group of conditions. */
+
 import { type ReactElement, useState } from "react";
+import { t } from "@/i18n";
 import { Picker } from "../pickers/picker";
 import { choicesOf, FIELDS, OFFERED, type Source } from "./fields";
 import type { FieldKey, Filter, Value } from "./model";
@@ -62,12 +64,12 @@ export function AddFilter({
   return (
     <Picker
       multiple
-      label={field ? FIELDS[field].label : "Add filter"}
-      placeholder={field ? `${FIELDS[field].label}...` : "Filter..."}
+      label={field ? FIELDS[field].label : t("filter.add")}
+      placeholder={field ? `${FIELDS[field].label}...` : t("filter.hint")}
       options={
         field
           ? values
-          : [...fields, ...(onAddGroup ? [{ id: GROUP, label: "Group of conditions" }] : [])]
+          : [...fields, ...(onAddGroup ? [{ id: GROUP, label: t("filter.group") }] : [])]
       }
       selected={chosen.map((v) => JSON.stringify(v))}
       onSelect={select}

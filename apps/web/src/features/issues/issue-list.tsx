@@ -2,6 +2,7 @@
  * A grouped, virtualised issue list that loads more as it is scrolled. Screens give it filters;
  * it owns the cursor, folded groups and the open picker.
  */
+
 import { useNavigate } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -14,6 +15,7 @@ import { useIssueSubject } from "@/features/issue-commands/subject";
 import { PeekPanel } from "@/features/peek/peek-panel";
 import { useShell } from "@/features/shell/shell-state";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { BulkBar } from "./bulk-bar";
 import { type Display, partsOf } from "./display/model";
 import { draftFor } from "./draft-for";
@@ -166,10 +168,10 @@ export function IssueList({
   if (list.isPending) return <ListSkeleton />;
   if (list.error && list.issues.length === 0) {
     return (
-      <EmptyState title="The issues could not be loaded">
+      <EmptyState title={t("list.failed")}>
         <p className="mb-3">{errorMessage(list.error)}</p>
         <Button variant="outline" onClick={() => void list.refetch()}>
-          Try again
+          {t("common.retry")}
         </Button>
       </EmptyState>
     );
@@ -240,7 +242,7 @@ export function IssueList({
 
 function ListSkeleton() {
   return (
-    <div role="status" aria-label="Loading issues" className="flex flex-col">
+    <div role="status" aria-label={t("list.loading")} className="flex flex-col">
       <div className="h-[36.6px] bg-group" />
       {[220, 320, 180, 260, 300, 200].map((width) => (
         <div key={width} className="flex h-(--size-row-h) items-center gap-3 pl-(--size-row-pad-l)">
