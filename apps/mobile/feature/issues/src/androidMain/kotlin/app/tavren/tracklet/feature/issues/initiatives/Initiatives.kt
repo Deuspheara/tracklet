@@ -221,7 +221,7 @@ private fun InitiativeRow(state: InitiativesState, initiative: Initiative, onCli
                 Modifier.weight(1f),
                 style = Tracklet.type.body,
                 color = Tracklet.colors.text,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             HealthMark(initiative.health, Modifier.width(96.dp))

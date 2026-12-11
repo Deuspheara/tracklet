@@ -138,9 +138,13 @@ internal fun TimelineContent(state: TimelineState, actions: TimelineActions, bar
     Screen {
         Row(Modifier.fillMaxSize()) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
-                ScreenHeader(SharedWords.navTimeline, TrackletIcons.Calendar) {
+                // At large text the choice of zoom takes the whole line and would leave the title none.
+                val large = LocalDensity.current.fontScale > 1.3f
+                val zooms = @Composable {
                     CapsuleChoice(TimelineZoom.entries.map { it to it.label }, state.zoom, actions.zoom)
                 }
+                ScreenHeader(SharedWords.navTimeline, TrackletIcons.Calendar) { if (!large) zooms() }
+                if (large) Box(Modifier.padding(horizontal = Space.screen)) { zooms() }
                 bar()
                 val failure = state.failure
                 when {

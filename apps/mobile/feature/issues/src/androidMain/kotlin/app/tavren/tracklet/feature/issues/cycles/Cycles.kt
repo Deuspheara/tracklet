@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -357,35 +358,32 @@ private fun ColumnScope.CyclePage(
 @Composable
 private fun Stats(cycle: CycleSummary, today: Long) {
     val left = cycle.daysLeft(today)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-        Stat(
-            SharedWords.cyclesScope,
-            "${cycle.progress.total}",
-            SharedWords.cyclesPoints(cycle.points.total),
-            Modifier.weight(1f)
-        )
-        Stat(
+    val figures = listOf(
+        Triple(SharedWords.cyclesScope, "${cycle.progress.total}", SharedWords.cyclesPoints(cycle.points.total)),
+        Triple(
             SharedWords.cyclesStarted,
             "${cycle.started}",
-            SharedWords.cyclesOfScope(percentOf(cycle.started, cycle.progress.total)),
-            Modifier.weight(1f)
-        )
-        Stat(
-            SharedWords.cyclesDone,
-            "${cycle.progress.done}",
-            SharedWords.cyclesOfScope(cycle.percentDone()),
-            Modifier.weight(1f)
-        )
-        Stat(
+            SharedWords.cyclesOfScope(percentOf(cycle.started, cycle.progress.total))
+        ),
+        Triple(SharedWords.cyclesDone, "${cycle.progress.done}", SharedWords.cyclesOfScope(cycle.percentDone())),
+        Triple(
             SharedWords.cyclesRemaining,
             "${cycle.progress.total - cycle.progress.done}",
             if (left > 0) {
                 SharedWords.cyclesDaysLeft(left.toInt())
             } else {
                 SharedWords.cyclesPoints(cycle.points.total - cycle.points.done)
-            },
-            Modifier.weight(1f)
+            }
         )
+    )
+    // Four across leave large text too little room for a word, let alone its line.
+    val across = if (LocalDensity.current.fontScale > 1.3f) 2 else figures.size
+    Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        figures.chunked(across).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+                row.forEach { (name, value, note) -> Stat(name, value, note, Modifier.weight(1f)) }
+            }
+        }
     }
 }
 
@@ -403,7 +401,7 @@ private fun Stat(name: String, value: String, note: String, modifier: Modifier) 
     ) {
         Text(name, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
         Text(value, style = Tracklet.type.title, color = Tracklet.colors.text)
-        Text(note, style = Tracklet.type.caption, color = Tracklet.colors.textSecondary, maxLines = 1)
+        Text(note, style = Tracklet.type.caption, color = Tracklet.colors.textSecondary)
     }
 }
 
