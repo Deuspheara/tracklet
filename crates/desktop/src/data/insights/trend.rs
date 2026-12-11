@@ -7,6 +7,7 @@
 use super::Fact;
 use crate::app::date_parse::{civil_from_days, days_from_civil, weekday};
 use crate::data::fmt_day;
+use crate::i18n;
 use model::STATE_DONE;
 
 /// Most periods shown.
@@ -24,9 +25,9 @@ pub enum Unit {
 impl Unit {
     pub fn name(self) -> &'static str {
         match self {
-            Unit::Day => "day",
-            Unit::Week => "week",
-            Unit::Month => "month",
+            Unit::Day => i18n::t(i18n::MAC_INSIGHTS_UNIT_DAY),
+            Unit::Week => i18n::t(i18n::MAC_INSIGHTS_UNIT_WEEK),
+            Unit::Month => i18n::t(i18n::MAC_INSIGHTS_UNIT_MONTH),
         }
     }
     /// First day of the period holding `day`.
@@ -52,7 +53,7 @@ impl Unit {
     pub fn label(self, day: i64) -> String {
         match self {
             Unit::Day => fmt_day(day),
-            Unit::Week => format!("Week of {}", fmt_day(day)),
+            Unit::Week => i18n::fill(i18n::t(i18n::MAC_INSIGHTS_WEEK_OF), "date", fmt_day(day)),
             Unit::Month => {
                 let (y, m, _) = civil_from_days(day);
                 let name = crate::app::date_parse::month_name(m);

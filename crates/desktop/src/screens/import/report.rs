@@ -5,6 +5,7 @@
 use super::mapping::note_line;
 use super::*;
 use crate::data::Note;
+use crate::i18n;
 use ui::{BtnKind, button};
 
 /// Created issues and skipped rows listed before "and N more".
@@ -47,23 +48,28 @@ impl Tracklet {
             return None;
         };
         let (_, there) = self.imported(r, usize::MAX);
-        let mut out = format!(
-            "Import of {}: {} of {} issues created\n",
-            r.file,
-            r.created.len(),
-            r.planned
-        );
+        let mut out = i18n::fill(i18n::t(i18n::MAC_IMPORT_REPORT_HEAD), "file", &r.file);
+        out = i18n::fill(&out, "count", r.created.len());
+        out = i18n::fill(&out, "total", r.planned);
+        out.push('\n');
         if let Some(why) = &r.stopped {
             out.push_str(&format!("{why}\n"));
         }
         if let ImportUndo::Done(n) = r.undo {
-            out.push_str(&format!("Undone: {n} issues removed\n"));
+            out.push_str(&i18n::fill(
+                i18n::t(i18n::MAC_IMPORT_REPORT_UNDONE),
+                "count",
+                n,
+            ));
+            out.push('\n');
         }
         for (_, line) in &there {
             out.push_str(&format!("{line}\n"));
         }
         for (row, why) in &r.skipped {
-            out.push_str(&format!("Row {row} skipped: {why}\n"));
+            let text = i18n::fill(i18n::t(i18n::MAC_IMPORT_REPORT_ROW_SKIPPED), "row", row);
+            out.push_str(&i18n::fill(&text, "why", why));
+            out.push('\n');
         }
         for n in &r.notes {
             out.push_str(&format!("{}\n", note_text(n)));
@@ -80,16 +86,43 @@ impl Tracklet {
         let (stopped, skipped, notes) = (r.stopped.clone(), r.skipped.clone(), r.notes.clone());
         let (undo, file) = (r.undo, r.file.clone());
         let (written, planned, labels) = (r.created.len(), r.planned, r.labels.len());
-        let plural = |n: usize| if n == 1 { "" } else { "s" };
         let headline = match undo {
-            ImportUndo::Done(n) => format!("Import undone: {n} issue{} removed", plural(n)),
-            ImportUndo::Running => "Removing the imported issues\u{2026}".to_string(),
+            ImportUndo::Done(n) => i18n::fill(
+                i18n::t(if n == 1 {
+                    i18n::MAC_IMPORT_UNDONE_ONE
+                } else {
+                    i18n::MAC_IMPORT_UNDONE_MANY
+                }),
+                "count",
+                n,
+            ),
+            ImportUndo::Running => i18n::t(i18n::MAC_IMPORT_REMOVING).to_string(),
             ImportUndo::No => {
                 let n = there;
-                let mut s = format!("Created {n} issue{} from {}", plural(n), file);
+                let mut s = i18n::fill(
+                    &i18n::fill(
+                        i18n::t(if n == 1 {
+                            i18n::MAC_IMPORT_CREATED_ONE
+                        } else {
+                            i18n::MAC_IMPORT_CREATED_MANY
+                        }),
+                        "count",
+                        n,
+                    ),
+                    "file",
+                    &file,
+                );
                 if labels > 0 {
                     let l = labels;
-                    s.push_str(&format!(", with {l} new label{}", plural(l)));
+                    s.push_str(&i18n::fill(
+                        i18n::t(if l == 1 {
+                            i18n::MAC_IMPORT_WITH_ONE_LABEL
+                        } else {
+                            i18n::MAC_IMPORT_WITH_LABELS
+                        }),
+                        "count",
+                        l,
+                    ));
                 }
                 s
             }
@@ -97,7 +130,15 @@ impl Tracklet {
         let mut lines = vec![];
         if let Some(why) = &stopped {
             lines.push(note_line(
-                format!("{why}: {} of {} were written.", written, planned),
+                i18n::fill(
+                    &i18n::fill(
+                        &i18n::fill(i18n::t(i18n::MAC_IMPORT_WRITTEN_OF), "why", why),
+                        "count",
+                        written,
+                    ),
+                    "total",
+                    planned,
+                ),
                 t.colors.warn,
             ));
         }
@@ -105,7 +146,7 @@ impl Tracklet {
         let gone = written.saturating_sub(there);
         if gone > 0 && undo == ImportUndo::No {
             lines.push(note_line(
-                format!("{gone} no longer exist (refused by the server, or deleted since)."),
+                i18n::fill(i18n::t(i18n::MAC_IMPORT_GONE), "count", gone),
                 t.colors.warn,
             ));
         }
@@ -139,7 +180,7 @@ impl Tracklet {
             }
             if there > LISTED {
                 lines.push(note_line(
-                    format!("and {} more", there - LISTED),
+                    i18n::fill(i18n::t(i18n::MAC_IMPORT_AND_MORE), "count", there - LISTED),
                     t.colors.text_tertiary,
                 ));
             }
@@ -151,15 +192,24 @@ impl Tracklet {
                 .map(|s| s.0.to_string())
                 .collect();
             let n = skipped.len();
-            lines.push(note_line(
-                format!(
-                    "{n} row{} skipped (no title): row {}{}",
-                    plural(n),
-                    rows.join(", "),
-                    if n > LISTED { ", \u{2026}" } else { "" }
+            let mut rows = rows.join(", ");
+            if n > LISTED {
+                rows.push_str(", \u{2026}");
+            }
+            let text = i18n::fill(
+                &i18n::fill(
+                    i18n::t(if n == 1 {
+                        i18n::MAC_IMPORT_ONE_SKIPPED
+                    } else {
+                        i18n::MAC_IMPORT_MANY_SKIPPED
+                    }),
+                    "count",
+                    n,
                 ),
-                t.colors.warn,
-            ));
+                "rows",
+                rows,
+            );
+            lines.push(note_line(text, t.colors.warn));
         }
         lines.extend(
             notes
@@ -192,28 +242,37 @@ impl Tracklet {
             .child(
                 footer()
                     .child(
-                        button("import-copy", "Copy report", BtnKind::Ghost, false, cx).on_click(
-                            cx.listener(|this, _: &ClickEvent, _, cx| {
+                        button(
+                            "import-copy",
+                            i18n::t(i18n::MAC_IMPORT_COPY_REPORT),
+                            BtnKind::Ghost,
+                            false,
+                            cx,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 if let Some(text) = this.import_report_text() {
                                     cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
-                                    this.toasts
-                                        .push(("Report copied".into(), web_time::Instant::now()));
+                                    this.toasts.push((
+                                        i18n::t(i18n::MAC_IMPORT_REPORT_COPIED).into(),
+                                        web_time::Instant::now(),
+                                    ));
                                     cx.notify();
                                 }
-                            }),
-                        ),
+                            },
+                        )),
                     )
                     .child(div().flex_1())
                     .child(
                         button(
                             "import-undo",
-                            "Undo import",
+                            i18n::t(i18n::MAC_IMPORT_UNDO_IMPORT),
                             BtnKind::Secondary,
                             undone || there == 0,
                             cx,
                         )
                         .tooltip_with_shortcut(
-                            "Delete the imported issues, including changes made to them since",
+                            i18n::t(i18n::MAC_IMPORT_DELETE_THE_IMPORTED_ISSUES_INCLUDING_CHANGES),
                             None,
                         )
                         .on_click(cx.listener(
@@ -226,7 +285,7 @@ impl Tracklet {
                     .child(
                         button(
                             "import-another",
-                            "Import another",
+                            i18n::t(i18n::MAC_IMPORT_IMPORT_ANOTHER),
                             BtnKind::Secondary,
                             false,
                             cx,
@@ -239,11 +298,16 @@ impl Tracklet {
                         )),
                     )
                     .child(
-                        button("import-done", "Done", BtnKind::Primary, false, cx).on_click(
-                            cx.listener(|this, _: &ClickEvent, window, cx| {
-                                this.dismiss_import(window, cx)
-                            }),
-                        ),
+                        button(
+                            "import-done",
+                            i18n::t(i18n::MAC_IMPORT_DONE),
+                            BtnKind::Primary,
+                            false,
+                            cx,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, window, cx| this.dismiss_import(window, cx),
+                        )),
                     ),
             )
     }

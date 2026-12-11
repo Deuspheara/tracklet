@@ -16,8 +16,9 @@ pub use facts::*;
 pub use trend::*;
 
 use super::filter::{FilterField, Val};
-use super::format::{kind_name, priority_name};
+use super::format::{kind_label, priority_label};
 use super::lookup::Lookup;
+use crate::i18n;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -43,10 +44,10 @@ impl Measure {
     ];
     pub fn name(self) -> &'static str {
         match self {
-            Measure::Count => "Issue count",
-            Measure::Estimate => "Estimate points",
-            Measure::LeadTime => "Lead time",
-            Measure::CycleTime => "Cycle time",
+            Measure::Count => i18n::t(i18n::MAC_INSIGHTS_ISSUE_COUNT),
+            Measure::Estimate => i18n::t(i18n::MAC_INSIGHTS_ESTIMATE_POINTS),
+            Measure::LeadTime => i18n::t(i18n::MAC_INSIGHTS_LEAD_TIME),
+            Measure::CycleTime => i18n::t(i18n::MAC_INSIGHTS_CYCLE_TIME),
         }
     }
     /// A median duration: it needs completion dates and does not add up across segments.
@@ -65,14 +66,18 @@ impl Measure {
 /// A duration given in days.
 pub fn format_days(d: f64) -> String {
     if d <= 0. {
-        "0 d".into()
+        i18n::fill(i18n::t(i18n::MAC_INSIGHTS_DAYS), "count", 0)
     } else if d < 1. {
         format!("{} h", (d * 24.).round().max(1.) as i64)
     } else if d < 10. {
         let s = format!("{d:.1}");
-        format!("{} d", s.strip_suffix(".0").unwrap_or(&s))
+        i18n::fill(
+            i18n::t(i18n::MAC_INSIGHTS_DAYS),
+            "count",
+            s.strip_suffix(".0").unwrap_or(&s),
+        )
     } else {
-        format!("{} d", d.round() as i64)
+        i18n::fill(i18n::t(i18n::MAC_INSIGHTS_DAYS), "count", d.round() as i64)
     }
 }
 
@@ -101,13 +106,13 @@ impl Dimension {
     ];
     pub fn name(self) -> &'static str {
         match self {
-            Dimension::Status => "Status",
-            Dimension::Assignee => "Assignee",
-            Dimension::Priority => "Priority",
-            Dimension::Label => "Label",
-            Dimension::Project => "Project",
-            Dimension::Cycle => "Cycle",
-            Dimension::Team => "Team",
+            Dimension::Status => i18n::t(i18n::MAC_INSIGHTS_STATUS),
+            Dimension::Assignee => i18n::t(i18n::MAC_INSIGHTS_ASSIGNEE),
+            Dimension::Priority => i18n::t(i18n::MAC_INSIGHTS_PRIORITY),
+            Dimension::Label => i18n::t(i18n::MAC_INSIGHTS_LABEL),
+            Dimension::Project => i18n::t(i18n::MAC_INSIGHTS_PROJECT),
+            Dimension::Cycle => i18n::t(i18n::MAC_INSIGHTS_CYCLE),
+            Dimension::Team => i18n::t(i18n::MAC_INSIGHTS_TEAM),
         }
     }
     /// The filter chip a click on a value of this dimension makes.
@@ -146,34 +151,34 @@ impl Key {
     /// Display name of this value of `dim`.
     pub fn label(self, dim: Dimension, l: &Lookup) -> String {
         match (self, dim) {
-            (Key::Num(k), Dimension::Status) => kind_name(k).into(),
-            (Key::Num(p), _) => priority_name(p).into(),
-            (Key::Unset, Dimension::Assignee) => "No assignee".into(),
-            (Key::Unset, Dimension::Label) => "No label".into(),
-            (Key::Unset, Dimension::Project) => "No project".into(),
-            (Key::Unset, Dimension::Cycle) => "No cycle".into(),
-            (Key::Unset, _) => "None".into(),
+            (Key::Num(k), Dimension::Status) => kind_label(k).into(),
+            (Key::Num(p), _) => priority_label(p).into(),
+            (Key::Unset, Dimension::Assignee) => i18n::t(i18n::MAC_INSIGHTS_NO_ASSIGNEE).into(),
+            (Key::Unset, Dimension::Label) => i18n::t(i18n::MAC_INSIGHTS_NO_LABEL).into(),
+            (Key::Unset, Dimension::Project) => i18n::t(i18n::MAC_INSIGHTS_NO_PROJECT).into(),
+            (Key::Unset, Dimension::Cycle) => i18n::t(i18n::MAC_INSIGHTS_NO_CYCLE).into(),
+            (Key::Unset, _) => i18n::t(i18n::MAC_INSIGHTS_NONE).into(),
             (Key::Id(u), Dimension::Assignee) => l.user_name(u),
-            (Key::Id(u), Dimension::Label) => l
-                .labels
-                .get(&u)
-                .map_or_else(|| "Unknown".into(), |x| x.name.clone()),
-            (Key::Id(u), Dimension::Project) => l
-                .projects
-                .iter()
-                .find(|p| p.id == u)
-                .map_or_else(|| "Archived project".into(), |p| p.name.clone()),
+            (Key::Id(u), Dimension::Label) => l.labels.get(&u).map_or_else(
+                || i18n::t(i18n::MAC_INSIGHTS_UNKNOWN).into(),
+                |x| x.name.clone(),
+            ),
+            (Key::Id(u), Dimension::Project) => l.projects.iter().find(|p| p.id == u).map_or_else(
+                || i18n::t(i18n::MAC_INSIGHTS_ARCHIVED_PROJECT).into(),
+                |p| p.name.clone(),
+            ),
             (Key::Id(u), Dimension::Cycle) => l.cycles.iter().find(|c| c.id == u).map_or_else(
-                || "Unknown".into(),
+                || i18n::t(i18n::MAC_INSIGHTS_UNKNOWN).into(),
                 |c| match l.team(c.team).filter(|_| l.teams.len() > 1) {
                     Some(t) => format!("{} · {}", t.key, c.name),
                     None => c.name.clone(),
                 },
             ),
-            (Key::Id(u), Dimension::Team) => l
-                .team(u)
-                .map_or_else(|| "Unknown".into(), |t| t.name.clone()),
-            (Key::Id(_), _) => "Unknown".into(),
+            (Key::Id(u), Dimension::Team) => l.team(u).map_or_else(
+                || i18n::t(i18n::MAC_INSIGHTS_UNKNOWN).into(),
+                |t| t.name.clone(),
+            ),
+            (Key::Id(_), _) => i18n::t(i18n::MAC_INSIGHTS_UNKNOWN).into(),
         }
     }
 }
