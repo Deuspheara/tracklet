@@ -6,6 +6,7 @@
 //! Depends on: `screens::projects` dialog chrome (`dlg_label`, `dlg_footer`).
 use super::super::*;
 use crate::data::{INITIATIVE_STATUSES, health_to_i64, initiative_status};
+use crate::i18n;
 use crate::screens::settings::{COLOR_CHOICES, hex_string};
 
 impl Tracklet {
@@ -52,44 +53,42 @@ impl Tracklet {
             );
         }
         let owner = self.init_ui.owner.map(|u| self.lookup.user_name(u));
-        let owner_field = div().flex().child(
-            div()
-                .id("init-form-owner")
-                .pressable("Owner")
-                .relative()
-                .child(ui::trigger_bounds("init-form-owner"))
-                .when(ui::probes_enabled(), |d| {
-                    d.child(ui::probe("init-form-owner".to_string()))
-                })
-                .h(px(32.))
-                .min_w(px(200.))
-                .px(px(10.))
-                .flex()
-                .items_center()
-                .gap(px(8.))
-                .rounded(t.radii.md)
-                .border_1()
-                .border_color(t.colors.border_strong)
-                .text_size(t.text.body)
-                .text_color(t.colors.text)
-                .cursor_pointer()
-                .hover_bg(t.colors.row_hover, t.radii.md)
-                .child(match &owner {
-                    Some(n) => avatar(n, false, 16.).into_any_element(),
-                    None => {
-                        icon("circle-user-round", 16., t.colors.text_quaternary).into_any_element()
-                    }
-                })
-                .child(
-                    div()
-                        .flex_1()
-                        .child(owner.unwrap_or_else(|| "No owner".into())),
-                )
-                .child(icon("chevron-down", 12., t.colors.text_meta))
-                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.toggle_initiative_menu(InitMenu::FormOwner, cx)
-                })),
-        );
+        let owner_field =
+            div().flex().child(
+                div()
+                    .id("init-form-owner")
+                    .pressable(i18n::t(i18n::MAC_INITIATIVES_OWNER))
+                    .relative()
+                    .child(ui::trigger_bounds("init-form-owner"))
+                    .when(ui::probes_enabled(), |d| {
+                        d.child(ui::probe("init-form-owner".to_string()))
+                    })
+                    .h(px(32.))
+                    .min_w(px(200.))
+                    .px(px(10.))
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .rounded(t.radii.md)
+                    .border_1()
+                    .border_color(t.colors.border_strong)
+                    .text_size(t.text.body)
+                    .text_color(t.colors.text)
+                    .cursor_pointer()
+                    .hover_bg(t.colors.row_hover, t.radii.md)
+                    .child(match &owner {
+                        Some(n) => avatar(n, false, 16.).into_any_element(),
+                        None => icon("circle-user-round", 16., t.colors.text_quaternary)
+                            .into_any_element(),
+                    })
+                    .child(div().flex_1().child(
+                        owner.unwrap_or_else(|| i18n::t(i18n::MAC_INITIATIVES_NO_OWNER).into()),
+                    ))
+                    .child(icon("chevron-down", 12., t.colors.text_meta))
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        this.toggle_initiative_menu(InitMenu::FormOwner, cx)
+                    })),
+            );
         let swatches =
             div()
                 .flex()
@@ -107,27 +106,33 @@ impl Tracklet {
                 }));
         let focused = self.init_ui.focused;
         let title = if id.is_some() {
-            "Edit initiative"
+            i18n::t(i18n::MAC_INITIATIVES_EDIT_INITIATIVE)
         } else {
-            "New initiative"
+            i18n::t(i18n::MAC_INITIATIVES_NEW_INITIATIVE)
         };
         let delete = id.map(|iid| {
-            button("idlg-delete", "Delete", BtnKind::Ghost, false, cx)
-                .relative()
-                .when(ui::probes_enabled(), |d| {
-                    d.child(ui::probe("idlg-delete".to_string()))
-                })
-                .text_color(t.colors.danger)
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.proj.dlg = None;
-                    this.delete_initiative_and_leave(iid, window, cx)
-                }))
-                .into_any_element()
+            button(
+                "idlg-delete",
+                i18n::t(i18n::MAC_INITIATIVES_DELETE),
+                BtnKind::Ghost,
+                false,
+                cx,
+            )
+            .relative()
+            .when(ui::probes_enabled(), |d| {
+                d.child(ui::probe("idlg-delete".to_string()))
+            })
+            .text_color(t.colors.danger)
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.proj.dlg = None;
+                this.delete_initiative_and_leave(iid, window, cx)
+            }))
+            .into_any_element()
         });
         let primary = if id.is_some() {
-            "Save"
+            i18n::t(i18n::MAC_INITIATIVES_SAVE)
         } else {
-            "Create initiative"
+            i18n::t(i18n::MAC_INITIATIVES_CREATE_INITIATIVE)
         };
         let under = self
             .init_ui
@@ -139,7 +144,11 @@ impl Tracklet {
                     .mb(px(8.))
                     .text_size(t.text.small)
                     .text_color(t.colors.text_tertiary)
-                    .child(format!("Goes under {}", p.name))
+                    .child(i18n::fill(
+                        i18n::t(i18n::MAC_INITIATIVES_GOES_UNDER),
+                        "name",
+                        &p.name,
+                    ))
             });
         dialog_card(560., title, self.dlg_close_button(cx), cx)
             .child(
@@ -147,7 +156,7 @@ impl Tracklet {
                     .p(px(20.))
                     .pt(px(6.))
                     .children(under)
-                    .child(self.dlg_label("Name", cx))
+                    .child(self.dlg_label(i18n::t(i18n::MAC_INITIATIVES_NAME), cx))
                     .child(text_field(
                         "init-field-name",
                         focused[0],
@@ -165,7 +174,7 @@ impl Tracklet {
                         None,
                         cx,
                     ))
-                    .child(self.dlg_label("Summary", cx))
+                    .child(self.dlg_label(i18n::t(i18n::MAC_INITIATIVES_SUMMARY), cx))
                     .child(text_field(
                         "init-field-summary",
                         focused[1],
@@ -176,7 +185,7 @@ impl Tracklet {
                         None,
                         cx,
                     ))
-                    .child(self.dlg_label("Description", cx))
+                    .child(self.dlg_label(i18n::t(i18n::MAC_INITIATIVES_DESCRIPTION), cx))
                     .child(text_field(
                         "init-field-description",
                         focused[2],
@@ -187,7 +196,7 @@ impl Tracklet {
                         Some(96.),
                         cx,
                     ))
-                    .child(self.dlg_label("Status", cx))
+                    .child(self.dlg_label(i18n::t(i18n::MAC_INITIATIVES_STATUS), cx))
                     .child(statuses)
                     .child(
                         div()
@@ -196,13 +205,18 @@ impl Tracklet {
                             .child(
                                 div()
                                     .flex_1()
-                                    .child(self.dlg_label("Owner", cx))
+                                    .child(self.dlg_label(i18n::t(i18n::MAC_INITIATIVES_OWNER), cx))
                                     .child(owner_field),
                             )
                             .child(
                                 div()
                                     .flex_1()
-                                    .child(self.dlg_label("Target date", cx))
+                                    .child(
+                                        self.dlg_label(
+                                            i18n::t(i18n::MAC_INITIATIVES_TARGET_DATE),
+                                            cx,
+                                        ),
+                                    )
                                     .child(text_field(
                                         "init-field-target",
                                         focused[3],
@@ -215,7 +229,7 @@ impl Tracklet {
                                     )),
                             ),
                     )
-                    .child(self.dlg_label("Colour", cx))
+                    .child(self.dlg_label(i18n::t(i18n::MAC_INITIATIVES_COLOUR), cx))
                     .child(swatches)
                     .children(err.map(|e| field_error(e, cx)))
                     .child(self.dlg_footer(delete, primary, BtnKind::Primary, empty, cx))
@@ -239,26 +253,37 @@ impl Tracklet {
             );
         }
         let empty = self.init_ui.body.read(cx).text().trim().is_empty();
-        dialog_card(520., "New initiative update", self.dlg_close_button(cx), cx)
-            .child(
-                div()
-                    .p(px(20.))
-                    .pt(px(6.))
-                    .child(self.dlg_label("Health", cx))
-                    .child(bar)
-                    .child(self.dlg_label("What changed?", cx))
-                    .child(text_field(
-                        "init-field-body",
-                        self.init_ui.focused[4],
-                        &self.init_ui.body,
-                        None,
-                        None,
-                        FieldState::default(),
-                        Some(96.),
-                        cx,
-                    ))
-                    .child(self.dlg_footer(None, "Post update", BtnKind::Primary, empty, cx)),
-            )
-            .into_any_element()
+        dialog_card(
+            520.,
+            i18n::t(i18n::MAC_INITIATIVES_NEW_INITIATIVE_UPDATE),
+            self.dlg_close_button(cx),
+            cx,
+        )
+        .child(
+            div()
+                .p(px(20.))
+                .pt(px(6.))
+                .child(self.dlg_label(i18n::t(i18n::MAC_INITIATIVES_HEALTH), cx))
+                .child(bar)
+                .child(self.dlg_label(i18n::t(i18n::MAC_INITIATIVES_WHAT_CHANGED), cx))
+                .child(text_field(
+                    "init-field-body",
+                    self.init_ui.focused[4],
+                    &self.init_ui.body,
+                    None,
+                    None,
+                    FieldState::default(),
+                    Some(96.),
+                    cx,
+                ))
+                .child(self.dlg_footer(
+                    None,
+                    i18n::t(i18n::MAC_INITIATIVES_POST_UPDATE),
+                    BtnKind::Primary,
+                    empty,
+                    cx,
+                )),
+        )
+        .into_any_element()
     }
 }

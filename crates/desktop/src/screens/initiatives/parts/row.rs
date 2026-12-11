@@ -5,6 +5,7 @@
 //! Depends on: `app/actions/initiatives.rs` (progress, updates).
 use super::super::*;
 use crate::data::health_from_i64;
+use crate::i18n;
 use crate::screens::projects::label_dot;
 use gpui::{MouseDownEvent, MouseMoveEvent, SharedString};
 
@@ -117,7 +118,11 @@ impl Tracklet {
                     .text_ellipsis()
                     .text_size(t.text.small)
                     .text_color(t.colors.text_meta)
-                    .child(format!("Under {name}"))
+                    .child(i18n::fill(
+                        i18n::t(i18n::MAC_INITIATIVES_UNDER_NAMED),
+                        "name",
+                        name,
+                    ))
             }))
             .child(
                 div()
@@ -167,10 +172,11 @@ impl Tracklet {
                     .flex_none()
                     .text_size(t.text.small)
                     .text_color(t.colors.text_tertiary)
-                    .child(format!(
-                        "{count} project{}",
-                        if count == 1 { "" } else { "s" }
-                    )),
+                    .child(if count == 1 {
+                        i18n::t(i18n::MAC_INITIATIVES_ONE_PROJECT).to_string()
+                    } else {
+                        i18n::fill(i18n::t(i18n::MAC_INITIATIVES_N_PROJECTS), "n", count)
+                    }),
             )
             .child(
                 div()
@@ -196,7 +202,7 @@ impl Tracklet {
             .child(
                 div()
                     .id(SharedString::from(menu_key.clone()))
-                    .pressable("Initiative actions")
+                    .pressable(i18n::t(i18n::MAC_INITIATIVES_INITIATIVE_ACTIONS))
                     .relative()
                     .child(ui::trigger_bounds(menu_key))
                     .size(px(24.))

@@ -5,6 +5,7 @@
 //! Depends on: `app/actions/initiatives.rs`.
 use super::super::*;
 use crate::data::{InitiativeUpdateRow, ago, health_from_i64};
+use crate::i18n;
 use gpui::SharedString;
 
 impl Tracklet {
@@ -15,7 +16,13 @@ impl Tracklet {
     ) -> AnyElement {
         let t = theme(cx);
         let post = self
-            .phdr_btn("init-post-update", "Post update", Some("pencil"), false, cx)
+            .phdr_btn(
+                "init-post-update",
+                i18n::t(i18n::MAC_INITIATIVES_POST_UPDATE2),
+                Some("pencil"),
+                false,
+                cx,
+            )
             .relative()
             .when(ui::probes_enabled(), |d| {
                 d.child(ui::probe("init-post-update".to_string()))
@@ -30,13 +37,17 @@ impl Tracklet {
             .map(|u| self.initiative_update_card(u, cx))
             .collect();
         Self::initiative_block()
-            .child(Self::initiative_heading("Updates", Some(post), cx))
+            .child(Self::initiative_heading(
+                i18n::t(i18n::MAC_INITIATIVES_UPDATES),
+                Some(post),
+                cx,
+            ))
             .when(cards.is_empty(), |d| {
                 d.child(
                     div()
                         .text_size(t.text.small)
                         .text_color(t.colors.text_tertiary)
-                        .child("No updates yet. Post one to say how it is going."),
+                        .child(i18n::t(i18n::MAC_INITIATIVES_NO_UPDATES)),
                 )
             })
             .child(div().flex().flex_col().gap(px(8.)).children(cards))
@@ -88,7 +99,7 @@ impl Tracklet {
                     .children(mine.then(|| {
                         div()
                             .id(SharedString::from(delete.clone()))
-                            .pressable("Delete update")
+                            .pressable(i18n::t(i18n::MAC_INITIATIVES_DELETE_UPDATE))
                             .relative()
                             .when(ui::probes_enabled(), |d| d.child(ui::probe(delete)))
                             .size(px(24.))
@@ -100,7 +111,10 @@ impl Tracklet {
                             .opacity(0.)
                             .group_hover(group.clone(), |s| s.opacity(1.))
                             .hover_bg(t.colors.row_hover, t.radii.pill)
-                            .tooltip_with_shortcut("Delete update", None)
+                            .tooltip_with_shortcut(
+                                i18n::t(i18n::MAC_INITIATIVES_DELETE_UPDATE),
+                                None,
+                            )
                             .child(icon("trash-2", 14., t.colors.text_tertiary))
                             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                                 this.delete_initiative_update(uid, cx)

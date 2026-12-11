@@ -6,6 +6,7 @@
 //! Depends on: `app/actions/initiatives.rs` (progress).
 use super::super::*;
 use crate::data::initiative_status;
+use crate::i18n;
 use gpui::SharedString;
 
 impl Tracklet {
@@ -19,7 +20,7 @@ impl Tracklet {
         let add = self
             .phdr_btn(
                 "init-add-subs",
-                "Add sub-initiatives",
+                i18n::t(i18n::MAC_INITIATIVES_ADD_SUB_INITIATIVES),
                 Some("plus"),
                 false,
                 cx,
@@ -37,7 +38,11 @@ impl Tracklet {
             .map(|r| self.initiative_sub_row(r, cx))
             .collect();
         Self::initiative_block()
-            .child(Self::initiative_heading("Sub-initiatives", Some(add), cx))
+            .child(Self::initiative_heading(
+                i18n::t(i18n::MAC_INITIATIVES_SUB_INITIATIVES),
+                Some(add),
+                cx,
+            ))
             .children(rows)
             .into_any_element()
     }

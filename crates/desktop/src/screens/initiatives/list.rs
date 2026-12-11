@@ -9,6 +9,7 @@ use super::arrange::{InitHeading, InitSection};
 use super::parts::RowPlace;
 use super::*;
 use crate::data::initiative_status;
+use crate::i18n;
 use crate::screens::projects::label_dot;
 
 impl Tracklet {
@@ -32,14 +33,14 @@ impl Tracklet {
         let tabs = ui::tab_row(cx).children(tabs).into_any_element();
         let controls = vec![
             ui::bar_button("init-filter", "list-filter", filtered, cx)
-                .tooltip_with_shortcut("Filter", None)
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_INITIATIVES_FILTER), None)
                 .child(ui::trigger_bounds("init-filter"))
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.toggle_initiative_menu(InitMenu::Filter, cx)
                 }))
                 .into_any_element(),
             ui::bar_button("init-display", "sliders-horizontal", false, cx)
-                .tooltip_with_shortcut("Display", None)
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_INITIATIVES_DISPLAY), None)
                 .child(ui::trigger_bounds("init-display"))
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.toggle_initiative_menu(InitMenu::Display, cx)
@@ -141,7 +142,7 @@ impl Tracklet {
             InitHeading::Priority(p) => (Some(priority_icon(p, cx)), priority_name(p).to_string()),
             InitHeading::Label(label) => match label.and_then(|l| self.lookup.labels.get(&l)) {
                 Some(l) => (Some(label_dot(l.color)), l.name.clone()),
-                None => (None, "No label".to_string()),
+                None => (None, i18n::t(i18n::MAC_INITIATIVES_NO_LABEL).to_string()),
             },
             InitHeading::All => (None, String::new()),
         };
@@ -172,31 +173,35 @@ impl Tracklet {
         if self.initiatives_filtered() {
             return self.render_initiatives_filtered_out(cx);
         }
-        let add = empty_states::cta("empty-new-initiative", "New initiative", None, cx)
-            .when(ui::probes_enabled(), |d| {
-                d.child(ui::probe("empty-new-initiative".to_string()))
-            })
-            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                this.open_initiative_dialog(None, window, cx)
-            }))
-            .into_any_element();
+        let add = empty_states::cta(
+            "empty-new-initiative",
+            i18n::t(i18n::MAC_INITIATIVES_NEW_INITIATIVE),
+            None,
+            cx,
+        )
+        .when(ui::probes_enabled(), |d| {
+            d.child(ui::probe("empty-new-initiative".to_string()))
+        })
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+            this.open_initiative_dialog(None, window, cx)
+        }))
+        .into_any_element();
         let (title, body) = match self.init_ui.tab {
             InitTab::All => (
-                "No initiatives yet",
-                "An initiative groups projects towards one goal, with an owner, a target date \
-                 and progress added up from its projects.",
+                i18n::t(i18n::MAC_INITIATIVES_NO_INITIATIVES_YET),
+                i18n::t(i18n::MAC_INITIATIVES_HINT),
             ),
             InitTab::Active => (
-                "No active initiatives",
-                "Initiatives marked Active show here.",
+                i18n::t(i18n::MAC_INITIATIVES_NO_ACTIVE_INITIATIVES),
+                i18n::t(i18n::MAC_INITIATIVES_ACTIVE_HINT),
             ),
             InitTab::Planned => (
-                "No planned initiatives",
-                "Initiatives that have not started yet show here.",
+                i18n::t(i18n::MAC_INITIATIVES_NO_PLANNED_INITIATIVES),
+                i18n::t(i18n::MAC_INITIATIVES_PLANNED_HINT),
             ),
             InitTab::Completed => (
-                "No completed initiatives",
-                "Initiatives marked Completed show here.",
+                i18n::t(i18n::MAC_INITIATIVES_NO_COMPLETED_INITIATIVES),
+                i18n::t(i18n::MAC_INITIATIVES_COMPLETED_HINT),
             ),
         };
         empty_states::empty_block(
@@ -210,15 +215,20 @@ impl Tracklet {
     }
 
     fn render_initiatives_filtered_out(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let clear = empty_states::cta("init-clear-filter", "Clear filter", None, cx)
-            .when(ui::probes_enabled(), |d| {
-                d.child(ui::probe("init-clear-filter".to_string()))
-            })
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.clear_initiative_filter(cx)))
-            .into_any_element();
+        let clear = empty_states::cta(
+            "init-clear-filter",
+            i18n::t(i18n::MAC_INITIATIVES_CLEAR_FILTER),
+            None,
+            cx,
+        )
+        .when(ui::probes_enabled(), |d| {
+            d.child(ui::probe("init-clear-filter".to_string()))
+        })
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.clear_initiative_filter(cx)))
+        .into_any_element();
         empty_states::empty_block(
             empty_states::Art::Target,
-            "No initiatives match the filter",
+            i18n::t(i18n::MAC_INITIATIVES_NO_MATCH),
             None,
             vec![clear],
             false,
@@ -230,18 +240,23 @@ impl Tracklet {
         vec![
             ui::bare_button("init-list-link", "link", false, cx)
                 .tooltip_with_shortcut(
-                    "Copy link",
+                    i18n::t(i18n::MAC_INITIATIVES_COPY_LINK),
                     crate::keymap::shortcut_for("tracklet::CopyLink"),
                 )
                 .child(ui::trigger_bounds("init-list-link"))
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.copy_link(cx)))
                 .into_any_element(),
-            ui::bare_text_button("new-initiative", "New initiative", Some("plus"), cx)
-                .child(ui::trigger_bounds("new-initiative"))
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.open_initiative_dialog(None, window, cx)
-                }))
-                .into_any_element(),
+            ui::bare_text_button(
+                "new-initiative",
+                i18n::t(i18n::MAC_INITIATIVES_NEW_INITIATIVE),
+                Some("plus"),
+                cx,
+            )
+            .child(ui::trigger_bounds("new-initiative"))
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.open_initiative_dialog(None, window, cx)
+            }))
+            .into_any_element(),
         ]
     }
 }
