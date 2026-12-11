@@ -3,9 +3,11 @@
  * browser and the desktop agree. `true` follows; `false` mutes an issue you would follow anyway
  * (made, assigned). Assignments and mentions reach you either way.
  */
+
 import { toast } from "sonner";
 import { put, useWrite } from "@/api/records";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 
 /** The most writes the server takes at once. */
 const AT_ONCE = 200;
@@ -30,6 +32,9 @@ export function useSetSubscription() {
 }
 
 export function subscriptionToast(issues: { identifier: string }[], subscribed: boolean): string {
-  const what = issues.length === 1 ? (issues[0]?.identifier ?? "") : `${issues.length} issues`;
-  return `${subscribed ? "Subscribed to" : "Unsubscribed from"} ${what}`;
+  const what =
+    issues.length === 1
+      ? (issues[0]?.identifier ?? "")
+      : t("cmd.issueCount", { count: issues.length });
+  return t(subscribed ? "subscribe.on" : "subscribe.off", { what });
 }

@@ -3,6 +3,7 @@
  * desktop's `DisplayOpts`). Pure.
  */
 import { z } from "zod";
+import { t } from "@/i18n";
 
 export const GROUPINGS = [
   "Status",
@@ -32,33 +33,33 @@ export type Ordering = (typeof ORDERINGS)[number];
 export const COMPLETED = ["All", "Week", "Month", "None"] as const;
 
 export const GROUPING_NAMES: Record<Grouping, string> = {
-  Status: "Status",
-  Assignee: "Assignee",
-  Project: "Project",
-  Priority: "Priority",
-  Cycle: "Cycle",
-  Label: "Label",
-  Parent: "Parent issue",
-  Team: "Team",
-  Milestone: "Milestone",
-  None: "No grouping",
+  Status: t("field.status"),
+  Assignee: t("issue.assignee"),
+  Project: t("projects.project"),
+  Priority: t("field.priority"),
+  Cycle: t("issue.cycle"),
+  Label: t("display.label"),
+  Parent: t("display.parentIssue"),
+  Team: t("projects.team"),
+  Milestone: t("issue.milestone"),
+  None: t("display.noGrouping"),
 };
 
 export const ORDERING_NAMES: Record<Ordering, string> = {
-  Priority: "Priority",
-  Updated: "Updated",
-  TimeInStatus: "Time in status",
-  Created: "Created",
-  Due: "Due date",
-  Title: "Title",
-  Manual: "Manual",
+  Priority: t("field.priority"),
+  Updated: t("display.updated"),
+  TimeInStatus: t("filter.timeInStatus"),
+  Created: t("display.created"),
+  Due: t("issue.dueDate"),
+  Title: t("issue.title"),
+  Manual: t("display.manual"),
 };
 
 export const COMPLETED_NAMES: Record<(typeof COMPLETED)[number], string> = {
-  All: "All",
-  Week: "Past week",
-  Month: "Past month",
-  None: "None",
+  All: t("display.all"),
+  Week: t("display.pastWeek"),
+  Month: t("display.pastMonth"),
+  None: t("display.none"),
 };
 
 const shown = (on: boolean) => z.boolean().catch(on);
@@ -81,17 +82,17 @@ export type Props = z.infer<typeof props>;
 
 /** The properties offered: those a list or a board draws. */
 export const PROP_NAMES: [keyof Props, string][] = [
-  ["priority", "Priority"],
-  ["id", "ID"],
-  ["status", "Status"],
-  ["labels", "Labels"],
-  ["project", "Project"],
-  ["milestone", "Milestone"],
-  ["due", "Due date"],
-  ["created", "Created"],
-  ["updated", "Updated"],
-  ["assignee", "Assignee"],
-  ["time_in_status", "Time in status"],
+  ["priority", t("field.priority")],
+  ["id", t("display.id")],
+  ["status", t("field.status")],
+  ["labels", t("issue.labels")],
+  ["project", t("projects.project")],
+  ["milestone", t("issue.milestone")],
+  ["due", t("issue.dueDate")],
+  ["created", t("display.created")],
+  ["updated", t("display.updated")],
+  ["assignee", t("issue.assignee")],
+  ["time_in_status", t("filter.timeInStatus")],
 ];
 
 export const displaySchema = z.object({

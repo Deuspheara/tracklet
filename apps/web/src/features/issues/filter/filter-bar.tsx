@@ -1,4 +1,5 @@
 /** The conditions of a list as chips: each field, operator and values, and groups of them. */
+
 import { ListFilter, Plus, X } from "lucide-react";
 import { useRecords } from "@/api/records";
 import { IconButton } from "@/components/tracklet/icon-button";
@@ -10,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { TOOL } from "@/features/issues/display/display-popover";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { AddFilter } from "./add-filter";
 import { choicesOf, FIELDS, opLabel, opsOf, type Source, valueLabel } from "./fields";
 import {
@@ -58,7 +60,12 @@ export function FilterButton({
       onChange={onChange}
       onAddGroup={() => onChange(addGroup(filter))}
       trigger={
-        <button type="button" aria-label="Filter" title="Filter (F)" className={TOOL}>
+        <button
+          type="button"
+          aria-label={t("filter.button")}
+          title={t("filter.buttonHint")}
+          className={TOOL}
+        >
           <ListFilter size={15} />
         </button>
       }
@@ -92,7 +99,7 @@ function Group({
       onChange={onChange}
       onAddGroup={depth < GROUP_DEPTH ? () => onChange(addGroup(group)) : undefined}
       trigger={
-        <IconButton label={root ? "Add a condition" : "Add to the group"}>
+        <IconButton label={root ? t("filter.addCondition") : t("filter.addToGroup")}>
           <Plus size={13} />
         </IconButton>
       }
@@ -118,7 +125,7 @@ function Group({
           key={index}
           className="flex flex-wrap items-center gap-1.5 rounded-lg border border-dashed border-strong px-1.5 py-0.5"
         >
-          <legend className="sr-only">Group of conditions</legend>
+          <legend className="sr-only">{t("filter.group")}</legend>
           <Group
             group={inner}
             depth={depth + 1}
@@ -127,7 +134,10 @@ function Group({
               onChange({ ...group, groups: group.groups.map((g, i) => (i === index ? next : g)) })
             }
           />
-          <IconButton label="Remove the group" onClick={() => onChange(removeGroup(group, index))}>
+          <IconButton
+            label={t("filter.removeGroup")}
+            onClick={() => onChange(removeGroup(group, index))}
+          >
             <X size={13} />
           </IconButton>
         </fieldset>
@@ -138,13 +148,13 @@ function Group({
           className={TEXT}
           onClick={() => onChange({ ...group, any: !group.any })}
         >
-          {group.any ? "Match any" : "Match all"}
+          {group.any ? t("filter.matchAny") : t("filter.matchAll")}
         </button>
       )}
       {add}
       {root && conditions > 0 && (
         <button type="button" className={TEXT} onClick={() => onChange(emptyFilter())}>
-          Clear
+          {t("common.clear")}
         </button>
       )}
     </>
@@ -166,10 +176,11 @@ function Chip({
   const { label, icon: Icon } = FIELDS[clause.f];
   const many = clause.v.length > 1;
   const chosen = clause.v.map((v) => valueLabel(v, choices));
-  const shown = chosen.length > 2 ? `${chosen.length} values` : chosen.join(", ");
+  const shown =
+    chosen.length > 2 ? t("filter.values", { count: chosen.length }) : chosen.join(", ");
   return (
     <fieldset className="flex h-6 items-center overflow-hidden rounded-full border border-subtle text-xs text-fg-secondary">
-      <legend className="sr-only">{`${label} filter`}</legend>
+      <legend className="sr-only">{t("filter.of", { field: label })}</legend>
       <span className="flex items-center gap-1.5 pr-2 pl-2.5">
         <Icon size={12} aria-hidden />
         {label}
@@ -199,7 +210,7 @@ function Chip({
       />
       <button
         type="button"
-        aria-label={`Remove the ${label.toLowerCase()} filter`}
+        aria-label={t("filter.remove", { field: label.toLowerCase() })}
         onClick={() => onChange(null)}
         className={`${PART} pr-2`}
       >
