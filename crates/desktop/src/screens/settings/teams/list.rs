@@ -5,6 +5,7 @@
 //! Depends on: `workflow_states`.
 use super::dialogs::valid_key;
 use super::*;
+use crate::i18n;
 use crate::screens::shared::team_badge::team_badge;
 
 impl Tracklet {
@@ -32,11 +33,11 @@ impl Tracklet {
             .flex()
             .items_center()
             .px(px(12.))
-            .child(th("Name", cx).flex_1())
-            .child(th("Key", cx).w(px(100.)))
-            .child(th("Statuses", cx).w(px(100.)))
-            .child(th("Members", cx).w(px(100.)))
-            .child(th("Issues", cx).w(px(78.)));
+            .child(th(i18n::t(i18n::MAC_SETTINGS_NAME), cx).flex_1())
+            .child(th(i18n::t(i18n::MAC_SETTINGS_KEY), cx).w(px(100.)))
+            .child(th(i18n::t(i18n::MAC_SETTINGS_STATUSES), cx).w(px(100.)))
+            .child(th(i18n::t(i18n::MAC_SETTINGS_MEMBERS), cx).w(px(100.)))
+            .child(th(i18n::t(i18n::MAC_SETTINGS_ISSUES), cx).w(px(78.)));
         let rows = l.teams.iter().map(|tm| {
             let tid = tm.id;
             let (issues, members) = counts.get(&tid).copied().unwrap_or_default();
@@ -89,25 +90,35 @@ impl Tracklet {
                 .child(icon("chevron-right", 14., t.colors.text_quaternary))
                 .into_any_element()
         });
-        let toolbar = div()
-            .mt(px(16.))
-            .h(px(32.))
-            .flex()
-            .items_center()
-            .child(
-                div()
-                    .flex_1()
-                    .text_size(t.text.body)
-                    .text_color(t.colors.text_tertiary)
-                    .child("Teams own issues, workflow statuses and cycles."),
-            )
-            .child(
-                button("team-new", "New team", BtnKind::Primary, false, cx).on_click(cx.listener(
-                    |this, _: &ClickEvent, window, cx| this.open_team_dialog(window, cx),
-                )),
-            );
+        let toolbar =
+            div()
+                .mt(px(16.))
+                .h(px(32.))
+                .flex()
+                .items_center()
+                .child(
+                    div()
+                        .flex_1()
+                        .text_size(t.text.body)
+                        .text_color(t.colors.text_tertiary)
+                        .child(i18n::t(
+                            i18n::MAC_SETTINGS_TEAMS_OWN_ISSUES_WORKFLOW_STATUSES_AND,
+                        )),
+                )
+                .child(
+                    button(
+                        "team-new",
+                        i18n::t(i18n::MAC_SETTINGS_NEW_TEAM),
+                        BtnKind::Primary,
+                        false,
+                        cx,
+                    )
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| this.open_team_dialog(window, cx),
+                    )),
+                );
         self.render_settings_frame(
-            "Teams",
+            i18n::t(i18n::MAC_SETTINGS_TEAMS),
             false,
             div()
                 .child(toolbar)
@@ -153,7 +164,7 @@ impl Tracklet {
             .collect();
         let back = div()
             .id("team-back")
-            .pressable("All teams")
+            .pressable(i18n::t(i18n::MAC_SETTINGS_ALL_TEAMS))
             .h(px(24.))
             .mb(px(8.))
             .flex()
@@ -170,7 +181,7 @@ impl Tracklet {
                 cx.notify();
             }))
             .child(icon("chevron-left", 14., t.colors.text_tertiary))
-            .child("Teams");
+            .child(i18n::t(i18n::MAC_SETTINGS_TEAMS));
         let field = |label: &'static str, f: &Field, w: f32, err: bool, cx: &mut Context<Self>| {
             div()
                 .flex()
@@ -205,11 +216,30 @@ impl Tracklet {
                     .flex()
                     .items_end()
                     .gap(px(12.))
-                    .child(field("Name", &self.settings.team_name, 340., false, cx))
-                    .child(field("Key", &self.settings.team_key, 100., key_bad, cx))
+                    .child(field(
+                        i18n::t(i18n::MAC_SETTINGS_NAME),
+                        &self.settings.team_name,
+                        340.,
+                        false,
+                        cx,
+                    ))
+                    .child(field(
+                        i18n::t(i18n::MAC_SETTINGS_KEY),
+                        &self.settings.team_key,
+                        100.,
+                        key_bad,
+                        cx,
+                    ))
                     .child(div().flex_1())
                     .children(dirty.then(|| {
-                        button("team-save", "Save changes", BtnKind::Primary, key_bad, cx).on_click(
+                        button(
+                            "team-save",
+                            i18n::t(i18n::MAC_SETTINGS_SAVE_CHANGES),
+                            BtnKind::Primary,
+                            key_bad,
+                            cx,
+                        )
+                        .on_click(
                             cx.listener(|this, _: &ClickEvent, _, cx| this.settings_save_team(cx)),
                         )
                     }))
@@ -218,22 +248,20 @@ impl Tracklet {
             cx,
         );
         let states_head = section_head(
-            "Workflow statuses",
-            Some(
-                "Statuses move issues from backlog to done. Order sets the order in lists and boards.",
-            ),
+            i18n::t(i18n::MAC_SETTINGS_WORKFLOW_STATUSES),
+            Some(i18n::t(
+                i18n::MAC_SETTINGS_STATUSES_MOVE_ISSUES_FROM_BACKLOG_TO,
+            )),
             cx,
         );
         let body = div()
             .child(back)
-            .child(section_head("General", None, cx).mt(px(8.)))
+            .child(section_head(i18n::t(i18n::MAC_SETTINGS_GENERAL), None, cx).mt(px(8.)))
             .child(general)
-            .children(key_bad.then(|| {
-                field_error(
-                    "Keys are 2 to 5 letters or digits, starting with a letter.",
-                    cx,
-                )
-            }))
+            .children(
+                key_bad
+                    .then(|| field_error(i18n::t(i18n::MAC_SETTINGS_KEYS_ARE2_TO5_LETTERS2), cx)),
+            )
             .child(self.render_team_look(tid, cx))
             .child(self.render_team_members(tid, cx))
             .child(self.render_team_estimates(tid, cx))
@@ -250,13 +278,22 @@ impl Tracklet {
                     .flex()
                     .items_end()
                     .child(div().flex_1().child(states_head))
-                    .child(div().mb(px(12.)).child(
-                        button("state-add", "Add status", BtnKind::Secondary, false, cx).on_click(
-                            cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                this.open_state_dialog(tid, None, window, cx)
-                            }),
+                    .child(
+                        div().mb(px(12.)).child(
+                            button(
+                                "state-add",
+                                i18n::t(i18n::MAC_SETTINGS_ADD_STATUS),
+                                BtnKind::Secondary,
+                                false,
+                                cx,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, window, cx| {
+                                    this.open_state_dialog(tid, None, window, cx)
+                                },
+                            )),
                         ),
-                    )),
+                    ),
             )
             .child(card(rows, cx))
         };
@@ -293,7 +330,9 @@ impl Tracklet {
             .iter()
             .any(|x| x.id != tid && (x.key == key || x.name.eq_ignore_ascii_case(&name)))
         {
-            self.settings_toast("Another team already uses this name or key");
+            self.settings_toast(i18n::t(
+                i18n::MAC_SETTINGS_ANOTHER_TEAM_ALREADY_USES_THIS_NAME,
+            ));
             cx.notify();
             return;
         }
@@ -308,6 +347,6 @@ impl Tracklet {
             }],
             cx,
         );
-        self.settings_toast("Team saved");
+        self.settings_toast(i18n::t(i18n::MAC_SETTINGS_TEAM_SAVED));
     }
 }

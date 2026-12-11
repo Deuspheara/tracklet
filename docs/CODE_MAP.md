@@ -264,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (320) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (657) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -490,27 +490,27 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/search/results.rs` (413) - Search results: hit lookup, result rows, highlighting and selection.
 - `screens/search/state.rs` (93) - Search screen state: tabs, hits (with the words of matching comments) and the `SearchUi` input
 - `screens/search/tests.rs` (21) - Unit tests for the search query parser.
-- `screens/settings/actions.rs` (327) - Settings mutations shared by all pages: navigation, seeding, prefs, submit/confirm, workspace/profile saves.
+- `screens/settings/actions.rs` (328) - Settings mutations shared by all pages: navigation, seeding, prefs, submit/confirm, workspace/profile saves.
 - `screens/settings/agent_rename.rs` (126) - Renaming an agent from the API tokens page (TRK-201): its comments, history, the member list
 - `screens/settings/agents.rs` (89) - The "Coding agents" part of Preferences: which tools, their standing instructions and each
-- `screens/settings/avatar.rs` (137) - The avatar picker of the profile page: character, face and colour (TRK-270).
+- `screens/settings/avatar.rs` (148) - The avatar picker of the profile page: character, face and colour (TRK-270).
 - `screens/settings/capture.rs` (256) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
 - `screens/settings/connected_apps.rs` (260) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
-- `screens/settings/dialogs.rs` (297) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
-- `screens/settings/email.rs` (117) - The email part of the Notifications page: on or off, as they come or gathered, and which
+- `screens/settings/dialogs.rs` (330) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
+- `screens/settings/email.rs` (131) - The email part of the Notifications page: on or off, as they come or gathered, and which
 - `screens/settings/mod.rs` (125) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks) and the dialogs they share.
-- `screens/settings/nav.rs` (146) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
-- `screens/settings/notifications.rs` (149) - Notifications settings page: the desktop channel, email, and which kinds raise an alert.
-- `screens/settings/preferences.rs` (187) - Preferences settings page (appearance, behaviour toggles).
+- `screens/settings/nav.rs` (147) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
+- `screens/settings/notifications.rs` (185) - Notifications settings page: the desktop channel, email, and which kinds raise an alert.
+- `screens/settings/preferences.rs` (226) - Preferences settings page (appearance, behaviour toggles).
 - `screens/settings/prefs.rs` (187) - Local per-user preferences persisted to a JSON file (theme, notification toggles, sidebar).
-- `screens/settings/profile.rs` (124) - Profile settings page (name, avatar, account deletion).
+- `screens/settings/profile.rs` (160) - Profile settings page (name, avatar, account deletion).
 - `screens/settings/remote.rs` (195) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
 - `screens/settings/slack.rs` (137) - The Slack part of the Notifications page (ADR 0032): link your own Slack account in the
-- `screens/settings/state.rs` (356) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
-- `screens/settings/templates.rs` (210) - Issue templates page: the workspace's templates and each team's, to write, use, duplicate
-- `screens/settings/tokens.rs` (473) - API tokens settings page with the create-token and secret dialogs. An agent token's row names
+- `screens/settings/state.rs` (369) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
+- `screens/settings/templates.rs` (240) - Issue templates page: the workspace's templates and each team's, to write, use, duplicate
+- `screens/settings/tokens.rs` (519) - API tokens settings page with the create-token and secret dialogs. An agent token's row names
 - `screens/settings/widgets.rs` (155) - Shared form helpers for settings pages.
-- `screens/settings/workspace.rs` (167) - Workspace settings page (name, URL, danger zone).
+- `screens/settings/workspace.rs` (186) - Workspace settings page (name, URL, danger zone).
 - `screens/settings/agent_actions/actions.rs` (307) - What the agent actions page does: load and look again while open, decide, undo, start and
 - `screens/settings/agent_actions/approvals.rs` (123) - What waits for a person's decision, and what agents changed, with its undo.
 - `screens/settings/agent_actions/capture.rs` (165) - Capture-only server answers and open states of the agent actions page
@@ -535,25 +535,25 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/github/setup.rs` (352) - The parts of the GitHub page about the connection itself: what is missing, connecting, the
 - `screens/settings/github/state.rs` (49) - State of the GitHub settings page: what the server last answered of the webhook and of the
 - `screens/settings/github/teams.rs` (148) - Which teams the integration may link and move, and where each move goes.
-- `screens/settings/labels/actions.rs` (133) - Label mutations: save, relabel issues, delete, merge. Writes go through `Tracklet::mutate`.
-- `screens/settings/labels/dialogs.rs` (198) - Create/edit label dialog, colour grid and merge dialog.
-- `screens/settings/labels/mod.rs` (308) - Issue labels page: filterable tree (labels named `Group/Name` nest under `Group`).
-- `screens/settings/labels/rows.rs` (250) - One row of the labels tree (group header, label, usage, actions menu).
-- `screens/settings/members/actions.rs` (103) - Member mutations: change role, remove, export CSV.
-- `screens/settings/members/invite.rs` (156) - Invite-teammates dialog and the send/answer flow.
-- `screens/settings/members/mod.rs` (305) - Members settings page: workspace memberships table plus the pending invitations (admins).
-- `screens/settings/members/rows.rs` (393) - Rows of the members table: member rows, pending invitation rows and the empty state.
-- `screens/settings/teams/automations.rs` (134) - When a team's issues close and archive by themselves (synced `TeamAutomation` row, admins
-- `screens/settings/teams/cycle_auto.rs` (47) - Whether started or completed issues join the team's current cycle (synced `CycleAutoAdd`,
-- `screens/settings/teams/dialogs.rs` (321) - Create-team dialog and key validation.
-- `screens/settings/teams/estimates.rs` (94) - Estimate scale of a team (synced `TeamEstimate` row, admins only).
-- `screens/settings/teams/list.rs` (313) - Teams list and team detail pages (rename, key, delete).
-- `screens/settings/teams/look.rs` (145) - A team's appearance (icon and colour) and, for a sub-team, what it takes from its parent.
-- `screens/settings/teams/members.rs` (170) - Who is in a team. Only members see a team and its issues, so this is where access is given
-- `screens/settings/teams/mod.rs` (50) - Teams settings pages: teams list, team detail and the workflow-state editor.
-- `screens/settings/teams/recurring.rs` (211) - A team's recurring issues: what repeats, how often and when next, with editing and
-- `screens/settings/teams/triage.rs` (52) - Whether a team has a triage queue (synced `TeamTriage` row, admins only).
-- `screens/settings/teams/workflow_states.rs` (368) - Workflow-state editor (add / rename / reorder / recolour / delete). Order is the fractional `position` key; each change is one optimistic op.
+- `screens/settings/labels/actions.rs` (139) - Label mutations: save, relabel issues, delete, merge. Writes go through `Tracklet::mutate`.
+- `screens/settings/labels/dialogs.rs` (221) - Create/edit label dialog, colour grid and merge dialog.
+- `screens/settings/labels/mod.rs` (314) - Issue labels page: filterable tree (labels named `Group/Name` nest under `Group`).
+- `screens/settings/labels/rows.rs` (251) - One row of the labels tree (group header, label, usage, actions menu).
+- `screens/settings/members/actions.rs` (112) - Member mutations: change role, remove, export CSV.
+- `screens/settings/members/invite.rs` (170) - Invite-teammates dialog and the send/answer flow.
+- `screens/settings/members/mod.rs` (360) - Members settings page: workspace memberships table plus the pending invitations (admins).
+- `screens/settings/members/rows.rs` (415) - Rows of the members table: member rows, pending invitation rows and the empty state.
+- `screens/settings/teams/automations.rs` (135) - When a team's issues close and archive by themselves (synced `TeamAutomation` row, admins
+- `screens/settings/teams/cycle_auto.rs` (48) - Whether started or completed issues join the team's current cycle (synced `CycleAutoAdd`,
+- `screens/settings/teams/dialogs.rs` (346) - Create-team dialog and key validation.
+- `screens/settings/teams/estimates.rs` (109) - Estimate scale of a team (synced `TeamEstimate` row, admins only).
+- `screens/settings/teams/list.rs` (352) - Teams list and team detail pages (rename, key, delete).
+- `screens/settings/teams/look.rs` (168) - A team's appearance (icon and colour) and, for a sub-team, what it takes from its parent.
+- `screens/settings/teams/members.rs` (191) - Who is in a team. Only members see a team and its issues, so this is where access is given
+- `screens/settings/teams/mod.rs` (64) - Teams settings pages: teams list, team detail and the workflow-state editor.
+- `screens/settings/teams/recurring.rs` (233) - A team's recurring issues: what repeats, how often and when next, with editing and
+- `screens/settings/teams/triage.rs` (53) - Whether a team has a triage queue (synced `TeamTriage` row, admins only).
+- `screens/settings/teams/workflow_states.rs` (396) - Workflow-state editor (add / rename / reorder / recolour / delete). Order is the fractional `position` key; each change is one optimistic op.
 - `screens/settings/webhooks/actions.rs` (191) - What the webhooks page does: load, add and edit through the dialog, turn off and on, test, a
 - `screens/settings/webhooks/capture.rs` (69) - Capture-only server answers and open states of the webhooks page
 - `screens/settings/webhooks/dialog.rs` (151) - The webhook dialogs: the address and events of one, and the signing secret, shown once.

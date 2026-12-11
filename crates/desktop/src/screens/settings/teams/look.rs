@@ -4,6 +4,7 @@
 //! Depends on: `data::team`, `widgets`.
 use super::*;
 use crate::data::{TEAM_ICONS, inherited_names};
+use crate::i18n;
 use crate::screens::shared::team_badge::team_badge;
 use model::{TeamProfile, team_profile_id};
 
@@ -57,7 +58,11 @@ impl Tracklet {
             .enumerate()
             .map(|(i, glyph)| {
                 let on = team.icon == glyph;
-                let label = if glyph.is_empty() { "Initial" } else { glyph };
+                let label = if glyph.is_empty() {
+                    i18n::t(i18n::MAC_SETTINGS_INITIAL)
+                } else {
+                    glyph
+                };
                 let key = format!("team-icon-{i}");
                 let color = color.clone();
                 let shown = TeamInfo {
@@ -66,7 +71,10 @@ impl Tracklet {
                 };
                 div()
                     .id(SharedString::from(key.clone()))
-                    .pressable_selected(format!("Icon: {label}"), on)
+                    .pressable_selected(
+                        i18n::fill(i18n::t(i18n::MAC_SETTINGS_ICON_NAMED), "name", label),
+                        on,
+                    )
                     .relative()
                     .when(ui::probes_enabled(), |d| d.child(ui::probe(key)))
                     .size(px(28.))
@@ -114,12 +122,23 @@ impl Tracklet {
             .and_then(|p| self.lookup.team(p))
             .map(|p| p.name.clone());
         let under = team.parent.map(|_| {
-            let desc = format!(
-                "Takes {} from {}. Change those there.",
-                inherited_names(team.inherits),
-                parent.as_deref().unwrap_or("its parent team"),
+            let desc = i18n::fill(
+                &i18n::fill(
+                    i18n::t(i18n::MAC_SETTINGS_TAKES_FROM),
+                    "what",
+                    inherited_names(team.inherits),
+                ),
+                "team",
+                parent
+                    .as_deref()
+                    .unwrap_or(i18n::t(i18n::MAC_SETTINGS_ITS_PARENT_TEAM)),
             );
-            let row = setting_row("Sub-team", Some(&desc), div().into_any_element(), cx);
+            let row = setting_row(
+                i18n::t(i18n::MAC_SETTINGS_SUB_TEAM),
+                Some(&desc),
+                div().into_any_element(),
+                cx,
+            );
             div()
                 .mt(px(12.))
                 .child(card(vec![row.into_any_element()], cx))
@@ -138,7 +157,11 @@ impl Tracklet {
             cx,
         );
         div()
-            .child(section_head("Appearance", None, cx))
+            .child(section_head(
+                i18n::t(i18n::MAC_SETTINGS_APPEARANCE),
+                None,
+                cx,
+            ))
             .child(appearance)
             .children(under)
     }

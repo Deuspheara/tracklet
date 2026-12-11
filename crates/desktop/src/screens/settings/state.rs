@@ -4,6 +4,7 @@
 //! Entry points: `SettingsState::new`, `save_prefs`.
 //! Depends on: `prefs`, `remote`.
 use super::*;
+use crate::i18n;
 use crate::services::api_admin::{ApiTokenInfo, PendingInvite};
 use crate::services::api_connected_apps::ConnectedApp;
 use crate::services::api_github::{GithubWebhook, RuleSlot};
@@ -217,26 +218,38 @@ impl SettingsState {
         let mut s = SettingsState {
             prefs,
             persist,
-            member_q: new_field(cx, "Search by name or email", false),
-            label_q: new_field(cx, "Filter by name...", false),
+            member_q: new_field(
+                cx,
+                i18n::t(i18n::MAC_SETTINGS_SEARCH_BY_NAME_OR_EMAIL),
+                false,
+            ),
+            label_q: new_field(cx, i18n::t(i18n::MAC_SETTINGS_FILTER_BY_NAME), false),
             invite: new_field(cx, "email@example.com, email2@example.com...", true),
-            name: new_field(cx, "Name", false),
-            key: new_field(cx, "Key", false),
-            ws_name: new_field(cx, "Workspace name", false),
-            prof_name: new_field(cx, "Your name", false),
-            team_name: new_field(cx, "Team name", false),
-            team_key: new_field(cx, "KEY", false),
-            token_name: new_field(cx, "Token name", false),
-            connect_name: new_field(cx, "For example, HomeControl App", false),
-            date: new_field(cx, "YYYY-MM-DD", false),
+            name: new_field(cx, i18n::t(i18n::MAC_SETTINGS_NAME), false),
+            key: new_field(cx, i18n::t(i18n::MAC_SETTINGS_KEY), false),
+            ws_name: new_field(cx, i18n::t(i18n::MAC_SETTINGS_WORKSPACE_NAME), false),
+            prof_name: new_field(cx, i18n::t(i18n::MAC_SETTINGS_YOUR_NAME), false),
+            team_name: new_field(cx, i18n::t(i18n::MAC_SETTINGS_TEAM_NAME), false),
+            team_key: new_field(cx, i18n::t(i18n::MAC_SETTINGS_KEY2), false),
+            token_name: new_field(cx, i18n::t(i18n::MAC_SETTINGS_TOKEN_NAME), false),
+            connect_name: new_field(
+                cx,
+                i18n::t(i18n::MAC_SETTINGS_FOR_EXAMPLE_HOMECONTROL_APP),
+                false,
+            ),
+            date: new_field(cx, i18n::t(i18n::MAC_SETTINGS_YYYY_MM_DD), false),
             agent_notes: new_field(
                 cx,
-                "For example: work on a branch, run the tests, then commit",
+                i18n::t(i18n::MAC_SETTINGS_FOR_EXAMPLE_WORK_ON_ABRANCH),
                 true,
             ),
             webhook_url: new_field(cx, "https://example.com/tracklet", false),
-            agent_prompt: new_field(cx, "Link pull request owner/repository#12 to ENG-4", true),
-            limit_value: new_field(cx, "The default", false),
+            agent_prompt: new_field(
+                cx,
+                i18n::t(i18n::MAC_SETTINGS_LINK_PULL_REQUEST_OWNER_REPOSITORY12),
+                true,
+            ),
+            limit_value: new_field(cx, i18n::t(i18n::MAC_SETTINGS_THE_DEFAULT), false),
             member_filter: 0,
             sort_desc: false,
             team_sel: None,
@@ -311,21 +324,21 @@ impl SettingsPage {
     /// Title.
     pub(crate) fn title(self) -> &'static str {
         match self {
-            SettingsPage::Preferences => "Preferences",
-            SettingsPage::Profile => "Profile",
-            SettingsPage::Notifications => "Notifications",
-            SettingsPage::Connect => "Connect agents",
-            SettingsPage::AgentActions => "Agent actions",
-            SettingsPage::Labels => "Labels",
-            SettingsPage::Templates => "Templates",
-            SettingsPage::Workspace => "Workspace",
-            SettingsPage::Teams => "Teams",
-            SettingsPage::Members => "Members",
-            SettingsPage::Tokens => "API tokens",
-            SettingsPage::Connections => "Connections",
-            SettingsPage::Github => "GitHub",
-            SettingsPage::Webhooks => "Webhooks",
-            SettingsPage::ConnectedApps => "Connected apps",
+            SettingsPage::Preferences => i18n::t(i18n::MAC_SETTINGS_PREFERENCES),
+            SettingsPage::Profile => i18n::t(i18n::MAC_SETTINGS_PROFILE),
+            SettingsPage::Notifications => i18n::t(i18n::MAC_SETTINGS_NOTIFICATIONS),
+            SettingsPage::Connect => i18n::t(i18n::MAC_SETTINGS_CONNECT_AGENTS),
+            SettingsPage::AgentActions => i18n::t(i18n::MAC_SETTINGS_AGENT_ACTIONS),
+            SettingsPage::Labels => i18n::t(i18n::MAC_SETTINGS_LABELS),
+            SettingsPage::Templates => i18n::t(i18n::MAC_SETTINGS_TEMPLATES),
+            SettingsPage::Workspace => i18n::t(i18n::MAC_SETTINGS_WORKSPACE),
+            SettingsPage::Teams => i18n::t(i18n::MAC_SETTINGS_TEAMS),
+            SettingsPage::Members => i18n::t(i18n::MAC_SETTINGS_MEMBERS),
+            SettingsPage::Tokens => i18n::t(i18n::MAC_SETTINGS_API_TOKENS),
+            SettingsPage::Connections => i18n::t(i18n::MAC_SETTINGS_CONNECTIONS),
+            SettingsPage::Github => i18n::t(i18n::MAC_SETTINGS_GITHUB),
+            SettingsPage::Webhooks => i18n::t(i18n::MAC_SETTINGS_WEBHOOKS),
+            SettingsPage::ConnectedApps => i18n::t(i18n::MAC_SETTINGS_CONNECTED_APPS),
         }
     }
     /// Icon.
