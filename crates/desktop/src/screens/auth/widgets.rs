@@ -4,6 +4,7 @@
 //! Entry points: `action_button`, `text_link`, `AuthView::field`.
 //! Depends on: `state`.
 use super::state::*;
+use crate::i18n;
 use gpui::{
     Animation, AnimationExt as _, AnyElement, App, ClickEvent, Context, Div, ElementId, Entity,
     FontWeight, Image, ImageFormat, IntoElement, ParentElement, Stateful, Styled, Transformation,
@@ -410,7 +411,7 @@ impl AuthView {
         let c = t.colors;
         div()
             .id(id)
-            .pressable("Continue")
+            .pressable(i18n::t(i18n::MAC_ONBOARDING_CONTINUE))
             .mt(px(62.))
             .text_size(px(14.))
             .font_weight(FontWeight(500.))
@@ -418,7 +419,7 @@ impl AuthView {
             .cursor_pointer()
             .tab_index(0)
             .hover(move |s| s.text_color(c.text_secondary))
-            .child("Continue")
+            .child(i18n::t(i18n::MAC_ONBOARDING_CONTINUE))
             .on_click(cx.listener(|this, _: &ClickEvent, w, cx| this.submit(w, cx)))
     }
 }

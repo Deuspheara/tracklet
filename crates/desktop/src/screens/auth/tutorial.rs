@@ -5,6 +5,7 @@
 //! Depends on: `widgets`, `state`.
 use super::state::*;
 use super::widgets::*;
+use crate::i18n;
 use gpui::{
     ClickEvent, Context, Div, FontWeight, IntoElement, ParentElement, Styled, Window, div, img,
     prelude::*, px,
@@ -30,7 +31,7 @@ impl AuthView {
                     .line_height(px(56.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(c.text)
-                    .child("Welcome to Tracklet"),
+                    .child(i18n::t(i18n::MAC_ONBOARDING_WELCOME_TO_TRACKLET)),
             )
             .child(
                 div()
@@ -41,13 +42,17 @@ impl AuthView {
                     .text_size(px(13.))
                     .line_height(px(23.))
                     .text_color(c.text_tertiary)
-                    .child("Tracklet is a local-first system for planning and building products.")
-                    .child("Issues, projects and cycles stay fast, online or off."),
+                    .child(i18n::t(
+                        i18n::MAC_ONBOARDING_TRACKLET_IS_ALOCAL_FIRST_SYSTEM,
+                    ))
+                    .child(i18n::t(
+                        i18n::MAC_ONBOARDING_ISSUES_PROJECTS_AND_CYCLES_STAY_FAST,
+                    )),
             )
             .child(
                 action_button(
                     "get-started",
-                    "Get started",
+                    i18n::t(i18n::MAC_ONBOARDING_GET_STARTED),
                     Look::Accent,
                     false,
                     337.,
@@ -70,8 +75,8 @@ impl AuthView {
             .flex_col()
             .items_center()
             .child(self.render_tutorial_title(
-                "Meet the command menu",
-                "Complete any action in seconds by typing it into the command menu.",
+                i18n::t(i18n::MAC_ONBOARDING_MEET_THE_COMMAND_MENU),
+                i18n::t(i18n::MAC_ONBOARDING_COMPLETE_ANY_ACTION_IN_SECONDS_BY),
                 cx,
             ))
             .child(
@@ -91,7 +96,9 @@ impl AuthView {
                             .text_size(t.text.body)
                             .font_weight(FontWeight(500.))
                             .text_color(c.text)
-                            .child("Try opening the command menu with:"),
+                            .child(i18n::t(
+                                i18n::MAC_ONBOARDING_TRY_OPENING_THE_COMMAND_MENU_WITH,
+                            )),
                     )
                     .child(
                         div()
@@ -136,8 +143,8 @@ impl AuthView {
             .flex_col()
             .items_center()
             .child(self.render_tutorial_title(
-                "Move at the speed of thought",
-                "Everything has a shortcut. These three get you most of the way.",
+                i18n::t(i18n::MAC_ONBOARDING_MOVE_AT_THE_SPEED_OF_THOUGHT),
+                i18n::t(i18n::MAC_ONBOARDING_EVERYTHING_HAS_ASHORTCUT_THESE_THREE),
                 cx,
             ))
             .child(
@@ -150,9 +157,15 @@ impl AuthView {
                     .border_1()
                     .border_color(c.border_subtle)
                     .overflow_hidden()
-                    .child(row(&["C"], "Create an issue"))
-                    .child(row(&["G", "I"], "Go to your inbox"))
-                    .child(row(&["?"], "Show all shortcuts")),
+                    .child(row(&["C"], i18n::t(i18n::MAC_ONBOARDING_CREATE_AN_ISSUE)))
+                    .child(row(
+                        &["G", "I"],
+                        i18n::t(i18n::MAC_ONBOARDING_GO_TO_YOUR_INBOX),
+                    ))
+                    .child(row(
+                        &["?"],
+                        i18n::t(i18n::MAC_ONBOARDING_SHOW_ALL_SHORTCUTS),
+                    )),
             )
             .child(self.render_continue_link("shortcuts-continue", cx))
     }
@@ -185,19 +198,21 @@ impl AuthView {
                     .line_height(px(32.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(c.text)
-                    .child("You\u{2019}re all set"),
+                    .child(i18n::t(i18n::MAC_ONBOARDING_YOU_RE_ALL_SET)),
             )
             .child(
                 div()
                     .mt(px(10.))
                     .text_size(px(14.))
                     .text_color(c.text_tertiary)
-                    .child("Your workspace is ready. Everything is saved on this device first."),
+                    .child(i18n::t(
+                        i18n::MAC_ONBOARDING_YOUR_WORKSPACE_IS_READY_EVERYTHING_IS,
+                    )),
             )
             .child(
                 action_button(
                     "open-app",
-                    "Open Tracklet",
+                    i18n::t(i18n::MAC_ONBOARDING_OPEN_TRACKLET),
                     Look::Accent,
                     busy,
                     240.,

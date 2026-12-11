@@ -3,6 +3,7 @@
 //! Owns: `Tracklet::render_property_row`, `Tracklet::render_properties_panel`.
 //! Entry points: `render_properties_panel`. A duplicate also shows a link to its original.
 //! Depends on: `state::IssueFacts`, `app::PickerKind`.
+use super::property_names::property_name;
 use super::*;
 use crate::i18n;
 use crate::screens::shared::due::{due_label, due_tone};
@@ -80,7 +81,7 @@ impl Tracklet {
         };
         let mut btn = div()
             .id(label)
-            .pressable(label)
+            .pressable(property_name(label))
             .relative()
             .min_h(px(32.))
             .px(px(8.))

@@ -17,7 +17,7 @@ impl AuthView {
         let code = input(cx, t(code_hint()), false);
         let ws_name = input(cx, "Acme Inc.", false);
         let ws_slug = input(cx, "acme", false);
-        let team_name = input(cx, "Engineering", false);
+        let team_name = input(cx, i18n::t(i18n::MAC_ONBOARDING_ENGINEERING), false);
         let team_key = input(cx, "ENG", false);
         let invites = input(cx, "email@example.com, email2@example.com...", true);
         let server = input(cx, "https://tracklet.example.com", false);
@@ -330,7 +330,7 @@ impl AuthView {
                     None => {
                         self.error = Some((
                             Field::JoinCode,
-                            "Paste an invitation link or a code starting with inv_.".into(),
+                            i18n::t(i18n::MAC_ONBOARDING_PASTE_AN_INVITATION_LINK_OR_A).into(),
                         ));
                     }
                 }
@@ -341,14 +341,17 @@ impl AuthView {
                 let n = self.ws_name.read(cx).text().trim().to_string();
                 let s = self.ws_slug.read(cx).text().trim().to_string();
                 if n.is_empty() {
-                    self.error = Some((Field::WsName, "Give your workspace a name.".into()));
+                    self.error = Some((
+                        Field::WsName,
+                        i18n::t(i18n::MAC_ONBOARDING_GIVE_YOUR_WORKSPACE_ANAME).into(),
+                    ));
                 } else if s.len() < 2
                     || s.len() > 40
                     || !s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
                 {
                     self.error = Some((
                         Field::WsSlug,
-                        "Use 2 to 40 letters, numbers or dashes.".into(),
+                        i18n::t(i18n::MAC_ONBOARDING_USE2_TO40_LETTERS_NUMBERS).into(),
                     ));
                 } else {
                     self.goto(Step::Team, window, cx);
@@ -360,10 +363,16 @@ impl AuthView {
                 let n = self.team_name.read(cx).text().trim().to_string();
                 let k = self.team_key.read(cx).text().trim().to_ascii_uppercase();
                 if n.is_empty() {
-                    self.error = Some((Field::TeamName, "Give your team a name.".into()));
+                    self.error = Some((
+                        Field::TeamName,
+                        i18n::t(i18n::MAC_ONBOARDING_GIVE_YOUR_TEAM_ANAME).into(),
+                    ));
                 } else if !(2..=5).contains(&k.len()) || !k.chars().all(|c| c.is_ascii_alphabetic())
                 {
-                    self.error = Some((Field::TeamKey, "Use 2 to 5 letters.".into()));
+                    self.error = Some((
+                        Field::TeamKey,
+                        i18n::t(i18n::MAC_ONBOARDING_USE2_TO5_LETTERS).into(),
+                    ));
                 } else {
                     self.error = None;
                     self.busy = true;
@@ -384,7 +393,10 @@ impl AuthView {
                     return;
                 }
                 if let Some(bad) = emails.iter().find(|e| !valid_email(e)) {
-                    self.error = Some((Field::Invites, format!("\"{bad}\" is not a valid email.")));
+                    self.error = Some((
+                        Field::Invites,
+                        i18n::fill(i18n::t(i18n::MAC_ONBOARDING_INVALID_EMAIL), "email", bad),
+                    ));
                 } else {
                     self.error = None;
                     self.busy = true;
