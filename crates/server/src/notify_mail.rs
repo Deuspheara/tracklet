@@ -4,6 +4,7 @@
 //! says how far.
 //! Owns: `run`, `due`. Entry points: the server's minute job (and tests, with their own clock).
 //! Not allowed: changing synced rows.
+use crate::clock::now_ms;
 use crate::mail;
 use crate::mail_html::Entry;
 use crate::state::AppState;
@@ -55,12 +56,6 @@ pub fn due(digest: bool, waiting: impl Iterator<Item = (i64, bool)>, now: i64) -
         };
         now.saturating_sub(created_at) >= wait
     })
-}
-
-fn now_ms() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_millis() as i64)
 }
 
 fn wording(kind: i64, actor: &str) -> String {

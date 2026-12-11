@@ -18,6 +18,7 @@
 pub mod parse;
 
 use crate::admin::require_admin;
+use crate::clock::now_secs;
 use crate::config::InboundMailConfig;
 use crate::{api, error::*, state::*, throttle, throttle::ClientIp};
 use axum::{
@@ -68,12 +69,6 @@ pub fn admin_routes() -> Router<AppState> {
 
 fn refuse(status: StatusCode, why: &str) -> Response {
     (status, why.to_string()).into_response()
-}
-
-fn now_secs() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as i64)
 }
 
 /// Random lowercase letters and digits 2 to 7 (base32), `n` of them: case-proof in an address.
