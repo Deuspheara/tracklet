@@ -1,3 +1,4 @@
+import { locale } from "@/i18n";
 /** Days as places along the timeline, and what dragging a bar does to them. Pure. */
 
 export const ZOOMS = { week: 14, month: 5, quarter: 2 } as const;
@@ -26,7 +27,7 @@ export function span(bars: Dates[], today: number) {
 }
 
 const DAY_MS = 86_400_000;
-const MONTH = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
+const MONTH = new Intl.DateTimeFormat(locale(), { month: "short", timeZone: "UTC" });
 
 /** The first day of each month in the range, with its name; January carries the year. */
 export function months(from: number, days: number) {

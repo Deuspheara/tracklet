@@ -6,15 +6,14 @@ import { core } from "@/api/core";
 import { errorMessage } from "@/api/errors";
 import { sessionQuery } from "@/features/session/session";
 import { suggestKey } from "@/features/settings/teams/team-key";
+import { t } from "@/i18n";
 import { AUTH_BUTTON, AUTH_FIELD, AuthCard, Problem } from "./auth-card";
 import { slugOf } from "./slug";
 
 const schema = z.object({
-  name: z.string().trim().min(1, "Name your workspace").max(120),
-  slug: z
-    .string()
-    .regex(/^[a-z0-9-]{2,40}$/, "The address takes 2 to 40 letters, digits and dashes"),
-  team: z.string().trim().min(1, "Name your first team").max(80),
+  name: z.string().trim().min(1, t("workspace.name")).max(120),
+  slug: z.string().regex(/^[a-z0-9-]{2,40}$/, t("workspace.slugRule")),
+  team: z.string().trim().min(1, t("workspace.team")).max(80),
 });
 
 const created = z.object({ slug: z.string() });
@@ -48,15 +47,15 @@ export function NewWorkspacePage({
   });
   const errors = form.formState.errors;
   return (
-    <AuthCard title="Create a workspace">
+    <AuthCard title={t("workspace.createTitle")}>
       <form
         noValidate
         className="flex w-full flex-col gap-3"
         onSubmit={form.handleSubmit((input) => create.mutate(input))}
       >
         <input
-          aria-label="Workspace name"
-          placeholder="Workspace name"
+          aria-label={t("workspace.nameLabel")}
+          placeholder={t("workspace.nameLabel")}
           className={AUTH_FIELD}
           {...form.register("name", {
             onChange: (e) => {
@@ -67,14 +66,14 @@ export function NewWorkspacePage({
           })}
         />
         <input
-          aria-label="Workspace address"
-          placeholder="address"
+          aria-label={t("workspace.addressLabel")}
+          placeholder={t("workspace.addressHint")}
           className={AUTH_FIELD}
           {...form.register("slug")}
         />
         <input
-          aria-label="First team"
-          placeholder="First team, such as Engineering"
+          aria-label={t("workspace.teamLabel")}
+          placeholder={t("workspace.teamHint")}
           className={AUTH_FIELD}
           {...form.register("team")}
         />
@@ -85,12 +84,12 @@ export function NewWorkspacePage({
             (create.error ? errorMessage(create.error) : undefined)}
         </Problem>
         <button type="submit" className={AUTH_BUTTON} disabled={create.isPending}>
-          Create workspace
+          {t("workspace.create")}
         </button>
       </form>
       {onCancel && (
         <button type="button" className="mt-5 font-medium text-fg" onClick={onCancel}>
-          Cancel
+          {t("common.cancel")}
         </button>
       )}
     </AuthCard>
