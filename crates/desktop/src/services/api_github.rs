@@ -5,6 +5,7 @@
 //! methods. A secret arrives only in the answer that created it and is never written to disk.
 //! Not allowed: rendering.
 use crate::api_client::ApiClient;
+use crate::i18n;
 use reqwest::Method;
 use serde_json::{Value, json};
 use std::future::Future;
@@ -139,8 +140,6 @@ fn parse_webhook(v: &Value) -> Option<GithubWebhook> {
     })
 }
 
-const UNEXPECTED: &str = "unexpected answer from the server";
-
 impl ApiClient {
     fn github(&self, tail: &str) -> String {
         format!("/workspaces/{}/github{tail}", self.workspace)
@@ -151,7 +150,7 @@ impl ApiClient {
         let me = self.clone();
         async move {
             let j = me.call(Method::GET, me.github(""), None).await?;
-            parse_status(&j).ok_or_else(|| UNEXPECTED.into())
+            parse_status(&j).ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 
@@ -164,7 +163,7 @@ impl ApiClient {
         async move {
             let tail = if replace { "/secret" } else { "" };
             let j = me.call(Method::POST, me.github(tail), None).await?;
-            parse_webhook(&j).ok_or_else(|| UNEXPECTED.into())
+            parse_webhook(&j).ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 

@@ -9,6 +9,7 @@ use super::safety::{Handoff, save_download};
 use super::state::*;
 use crate::api_client::{ApiClient, rt};
 use crate::app::Tracklet;
+use crate::i18n;
 use gpui::Context;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -16,7 +17,7 @@ use uuid::Uuid;
 
 /// Said when a file is only shown in the file manager.
 #[cfg(not(target_family = "wasm"))]
-const REVEALED: &str = "Shown in Finder: Tracklet does not open this kind of file.";
+const REVEALED: i18n::Msg = i18n::MAC_SERVICES_REVEALED;
 
 /// Pixel size from the header of PNG, GIF, JPEG and WebP (VP8X / VP8 / VP8L) data.
 pub fn image_dims(b: &[u8]) -> Option<(u32, u32)> {
@@ -201,9 +202,9 @@ impl Tracklet {
                 }
                 Ok((path, Handoff::Reveal)) => {
                     reveal(&path);
-                    REVEALED.to_string()
+                    i18n::t(REVEALED).to_string()
                 }
-                Err(e) => format!("Could not open the file: {e}"),
+                Err(e) => i18n::fill(i18n::t(i18n::MAC_SERVICES_COULD_NOT_OPEN), "error", e),
             };
             let _ = this.update(cx, |t, cx| {
                 t.toasts.push((note, web_time::Instant::now()));

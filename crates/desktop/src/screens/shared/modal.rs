@@ -5,6 +5,7 @@
 //! `list_row`.
 //! Depends on: `ui` theme and motion tokens.
 use super::*;
+use crate::i18n;
 use gpui::DefiniteLength;
 
 gpui::actions!(modal, [CloseModal]);
@@ -183,7 +184,11 @@ impl Tracklet {
         let name = label.clone();
         // The keyboard stays in the search field, so the highlighted row is spoken.
         if cursor && self.overlay != crate::app::Overlay::None {
-            let on = if chosen == Some(true) { ", on" } else { "" };
+            let on = if chosen == Some(true) {
+                i18n::t(i18n::MAC_SERVICES_CHECKED_SUFFIX)
+            } else {
+                ""
+            };
             ui::announce_choice("list", &format!("{label}{on}"));
         }
         let row = div()

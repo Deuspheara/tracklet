@@ -5,10 +5,9 @@
 //! Owns: `Chats`, `ChatSummary`, `Chat`, `Turn`, `Block`, `Step` and the matching `ApiClient`
 //! methods.
 //! Not allowed: rendering, or wording what is shown.
-use super::api_ai::{
-    Approval, Limit, UNEXPECTED, going, id_of, list, parse_approval, parse_limit, text,
-};
+use super::api_ai::{Approval, Limit, going, id_of, list, parse_approval, parse_limit, text};
 use crate::api_client::ApiClient;
+use crate::i18n;
 use reqwest::Method;
 use serde_json::{Value, json};
 use std::future::Future;
@@ -200,7 +199,7 @@ impl ApiClient {
         let me = self.clone();
         async move {
             let j = me.call(Method::GET, me.ai("/chats"), None).await?;
-            parse_chats(&j).ok_or_else(|| UNEXPECTED.into())
+            parse_chats(&j).ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 
@@ -210,7 +209,7 @@ impl ApiClient {
         async move {
             let path = me.ai(&format!("/chats/{chat}"));
             let j = me.call(Method::GET, path, None).await?;
-            parse_chat(&j).ok_or_else(|| UNEXPECTED.into())
+            parse_chat(&j).ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 
@@ -230,7 +229,7 @@ impl ApiClient {
             let j = me.call(Method::POST, me.ai("/runs"), Some(body)).await?;
             id_of(&j["id"])
                 .zip(id_of(&j["chat"]))
-                .ok_or_else(|| UNEXPECTED.into())
+                .ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 }
