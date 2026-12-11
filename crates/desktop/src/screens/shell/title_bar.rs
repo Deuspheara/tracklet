@@ -7,6 +7,7 @@
 //! Depends on: `tab_strip`, `nav_bar` (`nav_button`), `ui::window_drag_area`.
 use super::SIDE_X;
 use super::*;
+use crate::i18n;
 
 /// Space left of the first control: the window buttons', except in full screen (they are hidden)
 /// and off macOS.
@@ -33,9 +34,9 @@ impl Tracklet {
             .nav_button("sidebar-toggle", "panel-left", true, false, cx)
             .tooltip_with_shortcut(
                 if self.nav.sidebar_collapsed {
-                    "Show sidebar"
+                    i18n::t(i18n::MAC_SHELL_SHOW_SIDEBAR)
                 } else {
-                    "Hide sidebar"
+                    i18n::t(i18n::MAC_SHELL_HIDE_SIDEBAR)
                 },
                 Some("["),
             )
@@ -43,14 +44,14 @@ impl Tracklet {
         let can_back = self.nav.history.can_back();
         let back = self
             .nav_button("nav-back", "chevron-left", can_back, false, cx)
-            .tooltip_with_shortcut("Back", Some("⌘["))
+            .tooltip_with_shortcut(i18n::t(i18n::MAC_SHELL_BACK), Some("⌘["))
             .when(can_back, |d| {
                 d.on_click(cx.listener(|this, _: &ClickEvent, window, cx| this.go_back(window, cx)))
             });
         let can_forward = self.nav.history.can_forward();
         let forward = self
             .nav_button("nav-forward", "chevron-right", can_forward, false, cx)
-            .tooltip_with_shortcut("Forward", Some("⌘]"))
+            .tooltip_with_shortcut(i18n::t(i18n::MAC_SHELL_FORWARD), Some("⌘]"))
             .when(can_forward, |d| {
                 d.on_click(
                     cx.listener(|this, _: &ClickEvent, window, cx| this.go_forward(window, cx)),
@@ -61,13 +62,13 @@ impl Tracklet {
         if compose {
             let search = self
                 .nav_button("bar-search", "search", true, self.view == View::Search, cx)
-                .tooltip_with_shortcut("Search", Some("/"))
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_SHELL_SEARCH), Some("/"))
                 .on_click(
                     cx.listener(|this, _: &ClickEvent, window, cx| this.open_search(window, cx)),
                 );
             let new = self
                 .nav_button("bar-new-issue", "square-pen", true, false, cx)
-                .tooltip_with_shortcut("New issue", Some("C"))
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_SHELL_NEW_ISSUE), Some("C"))
                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.open_create(None, window, cx)
                 }));

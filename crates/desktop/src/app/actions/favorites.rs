@@ -5,6 +5,7 @@
 //! `shell.rs` (local only). Not allowed: rendering.
 use crate::app::{EntityMenu, EntityTarget, FavKind, PaletteCmd, Tracklet};
 use crate::data::View;
+use crate::i18n;
 use crate::services::window_state::Favorite;
 use gpui::{Context, Window};
 use uuid::Uuid;
@@ -30,9 +31,9 @@ impl Tracklet {
         self.nav.dirty = true;
         self.toasts.push((
             if on {
-                "Added to favorites"
+                i18n::t(i18n::MAC_SHELL_ADDED_TO_FAVORITES)
             } else {
-                "Removed from favorites"
+                i18n::t(i18n::MAC_SHELL_REMOVED_FROM_FAVORITES)
             }
             .into(),
             Instant::now(),
@@ -46,7 +47,7 @@ impl Tracklet {
             Some((k, id)) => self.toggle_favorite(k, id, cx),
             None => {
                 self.toasts.push((
-                    "Open an issue, project or view to favorite it".into(),
+                    i18n::t(i18n::MAC_SHELL_OPEN_AN_ISSUE_PROJECT_OR_VIEW).into(),
                     Instant::now(),
                 ));
                 cx.notify();

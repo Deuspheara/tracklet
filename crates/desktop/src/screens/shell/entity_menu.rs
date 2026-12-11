@@ -4,6 +4,7 @@
 //! Owns: `render_entity_menu`. State: `NavState::entity_menu`; actions: `app/actions/favorites.rs`.
 //! Entry points: called from the root view's late layers.
 use super::*;
+use crate::i18n;
 
 /// What a menu row does once the menu has closed.
 type Run = Box<dyn Fn(&mut Tracklet, &mut Window, &mut Context<Tracklet>)>;
@@ -44,9 +45,9 @@ impl Tracklet {
             ui::NavItem::new(row, act).label(label)
         };
         let star_label = if starred {
-            "Remove from favorites"
+            i18n::t(i18n::MAC_SHELL_REMOVE_FROM_FAVORITES)
         } else {
-            "Add to favorites"
+            i18n::t(i18n::MAC_SHELL_ADD_TO_FAVORITES)
         };
         let star_row = menu_row("em-favorite", false, cx)
             .child(icon(
@@ -68,8 +69,8 @@ impl Tracklet {
         )
         .label(star_label);
         let name = match m.target {
-            EntityTarget::View(_) => "View actions",
-            EntityTarget::Project(_) => "Project actions",
+            EntityTarget::View(_) => i18n::t(i18n::MAC_SHELL_VIEW_ACTIONS),
+            EntityTarget::Project(_) => i18n::t(i18n::MAC_SHELL_PROJECT_ACTIONS),
         };
         let items = match m.target {
             EntityTarget::View(vid) => {
@@ -79,7 +80,7 @@ impl Tracklet {
                     item(
                         cx,
                         "em-open",
-                        "Open view",
+                        i18n::t(i18n::MAC_SHELL_OPEN_VIEW),
                         "layers",
                         false,
                         Box::new(move |this, window, cx| {
@@ -89,7 +90,7 @@ impl Tracklet {
                     item(
                         cx,
                         "em-rename",
-                        "Rename…",
+                        i18n::t(i18n::MAC_SHELL_RENAME),
                         "pencil",
                         false,
                         Box::new(move |this, _, cx| this.open_save_view_dialog(Some(vid), cx)),
@@ -98,7 +99,7 @@ impl Tracklet {
                     item(
                         cx,
                         "em-share",
-                        "Share…",
+                        i18n::t(i18n::MAC_SHELL_SHARE),
                         "users",
                         false,
                         Box::new(move |this, _, cx| this.open_save_view_dialog(Some(vid), cx)),
@@ -107,7 +108,7 @@ impl Tracklet {
                     item(
                         cx,
                         "em-duplicate",
-                        "Duplicate",
+                        i18n::t(i18n::MAC_SHELL_DUPLICATE),
                         "copy",
                         false,
                         Box::new(move |this, _, cx| {
@@ -118,7 +119,7 @@ impl Tracklet {
                     item(
                         cx,
                         "em-delete",
-                        "Delete",
+                        i18n::t(i18n::MAC_SHELL_DELETE),
                         "trash-2",
                         true,
                         Box::new(move |this, window, cx| {
@@ -132,7 +133,7 @@ impl Tracklet {
                 item(
                     cx,
                     "em-open",
-                    "Open project",
+                    i18n::t(i18n::MAC_SHELL_OPEN_PROJECT),
                     "box",
                     false,
                     Box::new(move |this, window, cx| this.open_project(pid, window, cx)),
@@ -140,7 +141,7 @@ impl Tracklet {
                 item(
                     cx,
                     "em-edit",
-                    "Edit project…",
+                    i18n::t(i18n::MAC_SHELL_EDIT_PROJECT),
                     "pencil",
                     false,
                     Box::new(move |this, window, cx| {

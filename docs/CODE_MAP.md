@@ -118,7 +118,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `main.rs` (130) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
 - `tests.rs` (407) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
-- `app/mod.rs` (221) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
+- `app/mod.rs` (223) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
 - `app/actions/agent.rs` (277) - "Start an agent on this issue": which tool, in which folder, with what it is told.
 - `app/actions/comments.rs` (231) - Comments: submit the composer, reply threads, edit and delete own comments, fold threads.
 - `app/actions/copy.rs` (124) - Copy helpers for issues: identifier, URL, git branch name (configurable pattern), title.
@@ -133,7 +133,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/drafts.rs` (198) - Saved drafts of new issues: closing the composer offers to keep what was written, the
 - `app/actions/email_prefs.rs` (50) - Which notifications reach me by email (my synced `EmailPrefs` row; the server sends them).
 - `app/actions/export.rs` (184) - CSV export: what is listed, what is selected or a whole team, to a file the user names.
-- `app/actions/favorites.rs` (115) - Favourites: star/unstar the current issue, project, view or cycle, reorder, open from the sidebar.
+- `app/actions/favorites.rs` (116) - Favourites: star/unstar the current issue, project, view or cycle, reorder, open from the sidebar.
 - `app/actions/import.rs` (460) - CSV import: map a file's columns, dry run, write the issues in batches, report them and
 - `app/actions/import_file.rs` (175) - CSV import, the file: choose it (the system's panel, or the browser's picker), read and parse
 - `app/actions/inbox.rs` (36) - Inbox: mark notifications read.
@@ -141,14 +141,15 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/initiatives.rs` (293) - Initiative mutations and the reads several screens share: create and edit, delete (archive)
 - `app/actions/issue_ops.rs` (566) - Whole-issue operations: insert from a draft, sub-issues and parenting, duplicate, delete, move to team.
 - `app/actions/issues.rs` (260) - Issue mutations: set fields, create, move between states, labels, archive.
-- `app/actions/links.rs` (282) - Deep links and copy actions: `tracklet://issue/ENG-12`, open link from clipboard, copy link / branch.
-- `app/actions/mod.rs` (53) - App-level mutations on `Tracklet`, one file per concern (all are `impl Tracklet` blocks).
-- `app/actions/navigation.rs` (372) - Navigation: current view/team/targets, back/forward history, route memory, selection movement, closing overlays.
+- `app/actions/links.rs` (287) - Deep links and copy actions: `tracklet://issue/ENG-12`, open link from clipboard, copy link / branch.
+- `app/actions/mod.rs` (54) - App-level mutations on `Tracklet`, one file per concern (all are `impl Tracklet` blocks).
+- `app/actions/navigation.rs` (393) - Navigation: current view/team/targets, back/forward history, route memory, selection movement, closing overlays.
 - `app/actions/new_issue_links.rs` (169) - Pre-filled new issue links: opening the composer from one, and writing the link of what is
 - `app/actions/open.rs` (279) - Requests from outside the window (OS `tracklet://` URLs, notification clicks): wait until the
 - `app/actions/order.rs` (78) - Placing issues: move them to a column or group and give them fractional sort keys at an exact
-- `app/actions/palette.rs` (486) - Command palette: open, filter items, run commands.
-- `app/actions/picker.rs` (599) - Property picker popover: open, filter, apply, close.
+- `app/actions/palette.rs` (507) - Command palette: open, filter items, run commands.
+- `app/actions/palette_places.rs` (170) - Palette entries made from the workspace: pages, initiatives, imports and exports.
+- `app/actions/picker.rs` (575) - Property picker popover: open, filter, apply, close.
 - `app/actions/picker_anchor.rs` (86) - Where a property picker hangs: its chip in the create modal, its row of the detail rail, or
 - `app/actions/picker_extra.rs` (234) - Pickers beyond plain option lists: issue search (parent, relations), relation type step, date picker.
 - `app/actions/picker_milestone.rs` (45) - Milestone picker: options for an issue's project and applying the choice.
@@ -179,7 +180,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/state/nav.rs` (504) - Navigation state: back/forward history, per-route memory, sidebar layout, workspace switcher.
 - `app/state/overlay.rs` (12) - Which overlay is open.
 - `app/state/palette.rs` (141) - Command palette data: `PaletteCmd`, `PaletteItem`.
-- `app/state/picker.rs` (294) - Picker popover state: `PickerKind`, `Opt`, `Picker`.
+- `app/state/picker.rs` (330) - Picker popover state: `PickerKind`, `Opt`, `Picker`.
 - `app/state/route_key.rs` (150) - Stable strings for views: what the per-route memory, the persisted last route and the pinned
 - `app/state/tabs.rs` (222) - The tabs of the window, each with its own back / forward history. The history of the tab
 - `app/state/toast_clock.rs` (134) - Toast ages, which stand still while the pointer is on a toast, and which toasts have been
@@ -196,7 +197,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/filter_cases.rs` (48) - The filter cases the server runs too (`crates/rules/cases/filter.json`). Where the two answer
 - `data/filter_match.rs` (207) - Which issues a clause holds for, and the values of the relation and date filters.
 - `data/filter_set.rs` (291) - The filter of a list: its clauses and nested groups, the single-valued keys the tab pills
-- `data/format.rs` (111) - Display formatting helpers: names for kinds/priorities, update health, wall clock, day and
+- `data/format.rs` (137) - Display formatting helpers: names for kinds/priorities, update health, wall clock, day and
 - `data/inbox_priority.rs` (24) - The inbox's tabs. What the Priority tab holds is `rules::PriorityRule`.
 - `data/initiative_tree.rs` (153) - How initiatives sit under one another: who is under whom, where one may be moved, and the
 - `data/initiatives.rs` (232) - Initiatives read from the pool: rows, project memberships in both directions, posted updates
@@ -243,7 +244,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/capture/save.rs` (89) - Saving and validating captures: window-id screen capture fallback, rescale, blank detection.
 - `harness/capture/states.rs` (357) - Per-route capture states: inbox (`selected`, `read-all`, ...), my-issues tabs, filter/menu
 - `harness/capture/templates.rs` (103) - `--route templates [--state new|edit|create|pick|palette]`: the templates settings page, the
-- `harness/capture/window.rs` (179) - Offscreen window lifecycle for a capture: background-only app, window creation, settle, render,
+- `harness/capture/window.rs` (181) - Offscreen window lifecycle for a capture: background-only app, window creation, settle, render,
 - `harness/fixtures/board.rs` (122) - Scenes `board-ref`, `board-light-4col`: a board with four columns.
 - `harness/fixtures/builders.rs` (64) - Shared fixture building blocks: fixed clock, `Fixture` handle, id helper, `Ids` bundle, row setters.
 - `harness/fixtures/create.rs` (74) - Scenes `create-dark`, `create-ref`, `picker-status*`: the new-issue dialog and its pickers.
@@ -263,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (64) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (320) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -298,7 +299,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/agent/parts/turn.rs` (165) - One message of the person's and everything the agent did and said in answer: the bubble, the
 - `screens/archive/mod.rs` (299) - A team's archive: recently deleted issues (restorable for 30 days), archived issues,
 - `screens/auth/actions.rs` (463) - Auth form behaviour: construction, answers from `root`, navigation, submit, keys. The email
-- `screens/auth/capture_steps.rs` (160) - Capture-only entry points for the auth routes (no shell, no fixture workspace).
+- `screens/auth/capture_steps.rs` (158) - Capture-only entry points for the auth routes (no shell, no fixture workspace).
 - `screens/auth/code.rs` (91) - Auth/onboarding screen bodies: code.
 - `screens/auth/email.rs` (83) - Auth/onboarding screen bodies: email.
 - `screens/auth/landing.rs` (78) - Auth/onboarding screen bodies: landing.
@@ -433,9 +434,9 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/issue_detail/state.rs` (131) - Data gathered once per frame for the issue detail: facts about the issue plus activity, sub-issues and attachments.
 - `screens/issue_detail/sub_issues.rs` (242) - Sub-issues section of the issue detail: header with progress ring, draggable rows, inline composer.
 - `screens/issue_detail/top_bar.rs` (141) - What the location bar shows for an open issue: beside its identifier the blocked badge, the
-- `screens/menus/actions.rs` (123) - Context menu actions: run a picked `CtxAct` on the target issues, clipboard copies, delete.
-- `screens/menus/confirm.rs` (112) - Delete confirmation dialog shown by the context menu.
-- `screens/menus/items.rs` (286) - Context menu content: which entries (and submenu pages) the menu shows for the target issues.
+- `screens/menus/actions.rs` (124) - Context menu actions: run a picked `CtxAct` on the target issues, clipboard copies, delete.
+- `screens/menus/confirm.rs` (125) - Delete confirmation dialog shown by the context menu.
+- `screens/menus/items.rs` (358) - Context menu content: which entries (and submenu pages) the menu shows for the target issues.
 - `screens/menus/keys.rs` (89) - Issue-feature keyboard actions (due date, estimate, relations, sub-issue, duplicate, delete, subscribe, copy id).
 - `screens/menus/mod.rs` (111) - Issue context menu (right click on rows and board cards) and the actions it runs; the bulk bar reuses its pages.
 - `screens/my_issues/activity.rs` (198) - My issues Activity tab: timeline of `IssueHistory` changes and comments on my issues.
@@ -443,9 +444,9 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/my_issues/state.rs` (42) - My issues state: the selected tab and its helpers.
 - `screens/my_issues/tabs.rs` (39) - My issues tab switching, tab pills and subscription query.
 - `screens/palette/input.rs` (56) - Palette input header: the context pill showing what the palette acts on.
-- `screens/palette/mod.rs` (184) - Command palette overlay (Cmd+K): input, grouped rows, footer.
-- `screens/palette/pages.rs` (90) - Onboarding page wrapping the real palette panel ("Meet the command menu").
-- `screens/palette/rows.rs` (122) - Palette rows: command group/icon metadata, keycap hints and the right-aligned row hint.
+- `screens/palette/mod.rs` (189) - Command palette overlay (Cmd+K): input, grouped rows, footer.
+- `screens/palette/pages.rs` (91) - Onboarding page wrapping the real palette panel ("Meet the command menu").
+- `screens/palette/rows.rs` (155) - Palette rows: command group/icon metadata, keycap hints and the right-aligned row hint.
 - `screens/peek/mod.rs` (305) - Space peek: a quick-look card of the issue under the cursor. Space or Esc closes, Enter opens
 - `screens/pickers/date.rs` (234) - Date picker body: type-to-parse input, parsed preview, month grid with keyboard cursor, presets.
 - `screens/pickers/mod.rs` (21) - Property picker overlay (assignee, status, priority, label, project, ...).
@@ -584,22 +585,22 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/shared/titles.rs` (265) - Window/pane title of the current view.
 - `screens/shell/active.rs` (130) - Which sidebar row stands for the page showing: exactly one row is lit on every route.
 - `screens/shell/capture.rs` (136) - Capture-only states of the shell (`just capture <route> <theme> <state>`): collapsed / resizing
-- `screens/shell/entity_menu.rs` (169) - Context menu of a saved view (sidebar row) or a project (list row): favourite star plus the
-- `screens/shell/favorites.rs` (191) - Sidebar FAVORITES section: starred issues, projects, views and cycles with drag-to-reorder.
-- `screens/shell/footer.rs` (73) - Sidebar footer: help button and the connection indicator.
+- `screens/shell/entity_menu.rs` (170) - Context menu of a saved view (sidebar row) or a project (list row): favourite star plus the
+- `screens/shell/favorites.rs` (194) - Sidebar FAVORITES section: starred issues, projects, views and cycles with drag-to-reorder.
+- `screens/shell/footer.rs` (74) - Sidebar footer: help button and the connection indicator.
 - `screens/shell/frame.rs` (99) - Sidebar frame: animated width (collapse/expand over `motion::SLOW`) and the drag-to-resize handle.
 - `screens/shell/mod.rs` (33) - Shell: the strip across the top of the window, the app sidebar (navigation, favourites, teams, workspace switcher), its frame (resize, collapse) and the nav bar.
-- `screens/shell/more_menu.rs` (136) - The "More" row of the sidebar and its menu: the workspace pages without a row of their own.
-- `screens/shell/nav_bar.rs` (292) - The location bar at the top of the page, the same on every page: clickable breadcrumbs (the
+- `screens/shell/more_menu.rs` (157) - The i18n::t(i18n::MAC_SHELL_MORE) row of the sidebar and its menu: the workspace pages without a row of their own.
+- `screens/shell/nav_bar.rs` (305) - The location bar at the top of the page, the same on every page: clickable breadcrumbs (the
 - `screens/shell/nav_item.rs` (274) - Sidebar building blocks: nav rows, section labels and the small icon buttons. Rows rest in
 - `screens/shell/page_actions.rs` (46) - What each page puts in the location bar: the menus and states that belong to its name (left),
 - `screens/shell/rail.rs` (91) - The properties rail of the issue, project and cycle pages: its width, dragged from its left
-- `screens/shell/sidebar.rs` (254) - The left sidebar: workspace header, inbox, my issues, agent, workspace pages, favorites, saved
-- `screens/shell/switcher.rs` (181) - Workspace switcher: dropdown under the sidebar header listing the account's workspaces,
-- `screens/shell/tab_strip.rs` (216) - The tabs of the window, in the title bar once a second tab or a pinned one is there.
-- `screens/shell/team_folder.rs` (141) - A team folder in the sidebar: header row with caret (click collapses) and its Issues / Cycles /
-- `screens/shell/title_bar.rs` (109) - The strip across the top of the window, where the system title bar stood: room for the macOS
-- `screens/shell/views_section.rs` (76) - Sidebar VIEWS section: saved views (workspace, team, personal) with active highlight, an
+- `screens/shell/sidebar.rs` (263) - The left sidebar: workspace header, inbox, my issues, agent, workspace pages, favorites, saved
+- `screens/shell/switcher.rs` (199) - Workspace switcher: dropdown under the sidebar header listing the account's workspaces,
+- `screens/shell/tab_strip.rs` (231) - The tabs of the window, in the title bar once a second tab or a pinned one is there.
+- `screens/shell/team_folder.rs` (142) - A team folder in the sidebar: header row with caret (click collapses) and its Issues / Cycles /
+- `screens/shell/title_bar.rs` (110) - The strip across the top of the window, where the system title bar stood: room for the macOS
+- `screens/shell/views_section.rs` (77) - Sidebar VIEWS section: saved views (workspace, team, personal) with active highlight, an
 - `screens/team_list/actions.rs` (408) - Collapsible groups and the list cursor: fold / unfold with their animations, arrow movement over
 - `screens/team_list/capture.rs` (30) - Capture-only states of the list and board (`just capture <route> <theme> <state>`): collapsed
 - `screens/team_list/fold.rs` (36) - Row motion of collapsing and expanding groups: slots shrink shut or grow back over `BASE`.

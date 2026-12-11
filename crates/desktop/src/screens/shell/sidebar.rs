@@ -1,5 +1,5 @@
 //! The left sidebar: workspace header, inbox, my issues, agent, workspace pages, favorites, saved
-//! views, team folders and "Invite people".
+//! views, team folders and i18n::t(i18n::MAC_SHELL_INVITE_PEOPLE).
 //!
 //! Owns: `render_sidebar`.
 //! Entry points: `Tracklet::render_sidebar` (called by the root view).
@@ -7,6 +7,7 @@
 use super::SIDE_X;
 use super::nav_item::fold_rows;
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// The whole sidebar column.
@@ -28,7 +29,7 @@ impl Tracklet {
             .child(self.render_nav_link(
                 "nav-inbox",
                 "inbox",
-                "Inbox",
+                i18n::t(i18n::MAC_SHELL_INBOX),
                 spot == Some(NavSpot::Inbox),
                 Some(unread),
                 View::Inbox,
@@ -37,7 +38,7 @@ impl Tracklet {
             .child(self.render_nav_link(
                 "nav-my",
                 "focus",
-                "My issues",
+                i18n::t(i18n::MAC_SHELL_MY_ISSUES),
                 spot == Some(NavSpot::MyIssues),
                 None,
                 View::MyIssues,
@@ -46,7 +47,7 @@ impl Tracklet {
             .child(self.render_nav_link(
                 "nav-agent",
                 "bot",
-                "Agent",
+                i18n::t(i18n::MAC_SHELL_AGENT),
                 spot == Some(NavSpot::Agent),
                 None,
                 View::Agent(None),
@@ -57,7 +58,7 @@ impl Tracklet {
             self.render_nav_link(
                 "nav-drafts",
                 "square-pen",
-                "Drafts",
+                i18n::t(i18n::MAC_SHELL_DRAFTS),
                 spot == Some(NavSpot::Drafts),
                 None,
                 View::Drafts,
@@ -74,12 +75,16 @@ impl Tracklet {
             .overflow_y_scroll();
         let hidden = &self.settings.prefs.sidebar_hidden;
         let show_members = !hidden.iter().any(|h| h == "members");
-        body = body.child(self.render_section_label("Workspace", SECTION_WORKSPACE, cx));
+        body = body.child(self.render_section_label(
+            i18n::t(i18n::MAC_SHELL_WORKSPACE),
+            SECTION_WORKSPACE,
+            cx,
+        ));
         let mut workspace = vec![
             self.render_nav_link(
                 "nav-initiatives",
                 "target",
-                "Initiatives",
+                i18n::t(i18n::MAC_SHELL_INITIATIVES),
                 spot == Some(NavSpot::Initiatives),
                 None,
                 View::Initiatives,
@@ -88,7 +93,7 @@ impl Tracklet {
             self.render_nav_link(
                 "nav-projects",
                 "box",
-                "Projects",
+                i18n::t(i18n::MAC_SHELL_PROJECTS),
                 spot == Some(NavSpot::Projects),
                 None,
                 View::Projects,
@@ -98,7 +103,7 @@ impl Tracklet {
         workspace.push(self.render_nav_link(
             "nav-documents",
             "file-text",
-            "Documents",
+            i18n::t(i18n::MAC_SHELL_DOCUMENTS),
             spot == Some(NavSpot::Documents),
             None,
             View::Documents(None),
@@ -108,7 +113,7 @@ impl Tracklet {
             workspace.push(self.render_nav_link(
                 "nav-members",
                 "users",
-                "Members",
+                i18n::t(i18n::MAC_SHELL_MEMBERS),
                 spot == Some(NavSpot::Members),
                 None,
                 View::Settings(SettingsPage::Members),
@@ -118,7 +123,7 @@ impl Tracklet {
         workspace.push(self.render_nav_link(
             "nav-views",
             "layers",
-            "Views",
+            i18n::t(i18n::MAC_SHELL_VIEWS),
             spot == Some(NavSpot::Views),
             None,
             View::Views,
@@ -132,7 +137,11 @@ impl Tracklet {
         ));
         body = body.children(self.render_favorites_section(cx));
         body = body.children(self.render_views_section(cx));
-        body = body.child(self.render_section_label("Your teams", SECTION_TEAMS, cx));
+        body = body.child(self.render_section_label(
+            i18n::t(i18n::MAC_SHELL_YOUR_TEAMS),
+            SECTION_TEAMS,
+            cx,
+        ));
         let mut folders = vec![];
         for (depth, team) in crate::data::teams_in_tree(&teams) {
             folders.extend(self.render_team_folder(team, depth, cx));
@@ -148,7 +157,7 @@ impl Tracklet {
                 self.nav_row_base(
                     "nav-invite",
                     "plus",
-                    "Invite people".into(),
+                    i18n::t(i18n::MAC_SHELL_INVITE_PEOPLE).into(),
                     false,
                     0.,
                     None,
@@ -208,7 +217,7 @@ impl Tracklet {
             .child(
                 div()
                     .id("ws-menu-hit")
-                    .pressable("Switch workspace")
+                    .pressable(i18n::t(i18n::MAC_SHELL_SWITCH_WORKSPACE))
                     // First: it sets `relative`, which the position below must override.
                     .hover_bg(t.colors.row_hover, t.radii.md)
                     .absolute()
@@ -218,7 +227,7 @@ impl Tracklet {
                     .h(px(34.))
                     .rounded(t.radii.md)
                     .cursor_pointer()
-                    .tooltip_with_shortcut("Switch workspace", Some("⌥⌘W"))
+                    .tooltip_with_shortcut(i18n::t(i18n::MAC_SHELL_SWITCH_WORKSPACE), Some("⌥⌘W"))
                     .child(ui::trigger_bounds("ws-menu-hit"))
                     .on_click(
                         cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_workspace_menu(cx)),
@@ -228,7 +237,7 @@ impl Tracklet {
             .child(div().flex_1())
             .child(
                 self.render_icon_button("search-btn", "search", self.view == View::Search, cx)
-                    .tooltip_with_shortcut("Search", Some("/"))
+                    .tooltip_with_shortcut(i18n::t(i18n::MAC_SHELL_SEARCH), Some("/"))
                     .on_click(
                         cx.listener(|this, _: &ClickEvent, window, cx| {
                             this.open_search(window, cx)
@@ -238,7 +247,7 @@ impl Tracklet {
             .child(div().w(px(6.)))
             .child(
                 self.render_icon_button("new-issue", "square-pen", true, cx)
-                    .tooltip_with_shortcut("New issue", Some("C"))
+                    .tooltip_with_shortcut(i18n::t(i18n::MAC_SHELL_NEW_ISSUE), Some("C"))
                     .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                         this.open_create(None, window, cx)
                     })),
@@ -246,7 +255,7 @@ impl Tracklet {
             .into_any_element()
     }
 
-    /// "Invite people": the members page with the invite dialog open.
+    /// i18n::t(i18n::MAC_SHELL_INVITE_PEOPLE): the members page with the invite dialog open.
     pub(crate) fn invite_people(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open_settings_page(SettingsPage::Members, window, cx);
         self.open_invite(window, cx);

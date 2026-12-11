@@ -1,124 +1,17 @@
 //! Command palette: open, filter items, run commands.
 //! Owns: `impl Tracklet` methods for this concern. Entry points: open_palette, run_cmd.
 use crate::app::{
-    CopyField, ExportScope, GoKind, InitiativeCmd, IssueCmd, Overlay, PaletteCmd, PaletteItem,
-    PickerKind, RelKind, Tracklet, focus_input,
+    CopyField, ExportScope, InitiativeCmd, IssueCmd, Overlay, PaletteCmd, PaletteItem, PickerKind,
+    RelKind, Tracklet, focus_input,
 };
 use crate::data::View;
 use crate::data::*;
+use crate::i18n;
 use gpui::{Context, Window};
 use model::*;
 use sync_client::LocalStore;
 
 impl Tracklet {
-    /// One entry per team page, project, saved view and cycle, plus the "open …" dropdowns.
-    pub(crate) fn page_palette_items(&self, act: &mut impl FnMut(&str, &str, PaletteCmd)) {
-        let l = &self.lookup;
-        for (label, hint, kind) in [
-            ("Open project…", "O P", GoKind::Project),
-            ("Open cycle…", "O C", GoKind::Cycle),
-            ("Open view…", "O V", GoKind::View),
-            ("Open initiative…", "O I", GoKind::Initiative),
-        ] {
-            act(label, hint, PaletteCmd::Pick(PickerKind::GoTo(kind)));
-        }
-        for t in &l.teams {
-            for (page, view) in [
-                ("issues", View::Team(t.id)),
-                ("board", View::Board(t.id)),
-                ("projects", View::TeamProjects(t.id)),
-                ("cycles", View::TeamCycles(t.id)),
-                ("views", View::TeamViews(t.id)),
-                ("archive", View::Archive(t.id)),
-            ] {
-                act(
-                    &format!("Go to {} {page}", t.name),
-                    "",
-                    PaletteCmd::Goto(view),
-                );
-            }
-            if l.triage_on(t.id) {
-                let label = format!("Go to {} triage", t.name);
-                act(&label, "", PaletteCmd::Goto(View::Triage(t.id)));
-            }
-        }
-        for i in &l.initiatives {
-            act(
-                &format!("Initiative: {}", i.name),
-                "",
-                PaletteCmd::Goto(View::Initiative(i.id)),
-            );
-        }
-        for p in &l.projects {
-            act(
-                &format!("Project: {}", p.name),
-                "",
-                PaletteCmd::Goto(View::Project(p.id)),
-            );
-        }
-        for (id, name, _) in &l.views {
-            act(
-                &format!("View: {name}"),
-                "",
-                PaletteCmd::Goto(View::Saved(*id)),
-            );
-        }
-        for c in l.listed_cycles() {
-            let team = l.team(c.team).map_or("Team", |t| t.name.as_str());
-            act(
-                &format!("Cycle: {team} · {}", c.name),
-                "",
-                PaletteCmd::Goto(View::Cycle(c.id)),
-            );
-        }
-    }
-    /// What can be done to the initiative (or the project's initiatives) on screen.
-    fn initiative_palette_items(&self) -> Vec<PaletteItem> {
-        use InitiativeCmd as C;
-        let cmds: Vec<(&str, C)> = match self.view {
-            View::Initiative(id) => match self.initiative(id) {
-                Some(i) if i.deleted => vec![("Restore initiative", C::Restore(id))],
-                Some(_) => vec![
-                    ("Add or remove initiative projects…", C::Projects(id)),
-                    ("Change initiative status…", C::ChangeStatus(id)),
-                    ("Set initiative owner…", C::SetOwner(id)),
-                    ("Set initiative priority…", C::SetPriority(id)),
-                    ("Set initiative labels…", C::SetLabels(id)),
-                    ("Set parent initiative…", C::SetParent(id)),
-                    ("Add or remove sub-initiatives…", C::Subs(id)),
-                    ("Post initiative update…", C::PostUpdate(id)),
-                    ("Edit initiative…", C::Edit(id)),
-                    ("Delete initiative", C::Delete(id)),
-                ],
-                None => vec![],
-            },
-            View::Project(id) => vec![("Set initiative…", C::OfProject(id))],
-            _ => vec![],
-        };
-        cmds.into_iter()
-            .map(|(label, c)| PaletteItem {
-                label: label.into(),
-                hint: String::new(),
-                cmd: PaletteCmd::Initiative(c),
-            })
-            .collect()
-    }
-    /// CSV export of what is in front of the user, and import.
-    fn transfer_palette_items(&self, act: &mut impl FnMut(&str, &str, PaletteCmd)) {
-        if self.lists_issues() {
-            let cmd = PaletteCmd::Export(ExportScope::View);
-            act("Export this view as CSV…", "", cmd);
-        }
-        if !self.targets().is_empty() {
-            let cmd = PaletteCmd::Export(ExportScope::Selection);
-            act("Export selected issues as CSV…", "", cmd);
-        }
-        if let Some(team) = self.current_team().and_then(|t| self.lookup.team(t)) {
-            let cmd = PaletteCmd::Export(ExportScope::Team(team.id));
-            act(&format!("Export {} team as CSV…", team.name), "", cmd);
-        }
-        act("Import issues from CSV…", "", PaletteCmd::Import);
-    }
     pub fn open_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.overlay = Overlay::Palette;
         self.palette.update(cx, |p, cx| p.set_text("", cx));
@@ -138,53 +31,89 @@ impl Tracklet {
                 cmd,
             })
         };
-        act("Create issue", "C", PaletteCmd::Create);
-        self.template_palette_items(&mut act);
-        act("Assign to…", "A", PaletteCmd::Pick(PickerKind::Assignee));
-        act("Assign to me", "I", PaletteCmd::AssignMe);
-        act("Change status…", "S", PaletteCmd::Pick(PickerKind::Status));
         act(
-            "Change priority…",
+            i18n::t(i18n::MAC_SHELL_CREATE_ISSUE),
+            "C",
+            PaletteCmd::Create,
+        );
+        self.template_palette_items(&mut act);
+        act(
+            i18n::t(i18n::MAC_SHELL_ASSIGN_TO),
+            "A",
+            PaletteCmd::Pick(PickerKind::Assignee),
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_ASSIGN_TO_ME),
+            "I",
+            PaletteCmd::AssignMe,
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_CHANGE_STATUS),
+            "S",
+            PaletteCmd::Pick(PickerKind::Status),
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_CHANGE_PRIORITY),
             "P",
             PaletteCmd::Pick(PickerKind::Priority),
         );
-        act("Add labels…", "L", PaletteCmd::Pick(PickerKind::Label));
-        act("Set project…", "", PaletteCmd::Pick(PickerKind::Project));
-        act("Set cycle…", "", PaletteCmd::Pick(PickerKind::Cycle));
         act(
-            "Set milestone…",
+            i18n::t(i18n::MAC_SHELL_ADD_LABELS),
+            "L",
+            PaletteCmd::Pick(PickerKind::Label),
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_SET_PROJECT),
+            "",
+            PaletteCmd::Pick(PickerKind::Project),
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_SET_CYCLE),
+            "",
+            PaletteCmd::Pick(PickerKind::Cycle),
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_SET_MILESTONE),
             "",
             PaletteCmd::Pick(PickerKind::Milestone),
         );
         act(
-            "Delegate to agent…",
+            i18n::t(i18n::MAC_SHELL_DELEGATE_TO_AGENT),
             "",
             PaletteCmd::Pick(PickerKind::Delegate),
         );
-        act("Set due date…", "D", PaletteCmd::Pick(PickerKind::Due));
-        act("Set estimate…", "E", PaletteCmd::Pick(PickerKind::Estimate));
         act(
-            "Set parent issue…",
+            i18n::t(i18n::MAC_SHELL_SET_DUE_DATE2),
+            "D",
+            PaletteCmd::Pick(PickerKind::Due),
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_SET_ESTIMATE2),
+            "E",
+            PaletteCmd::Pick(PickerKind::Estimate),
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_SET_PARENT_ISSUE),
             "",
             PaletteCmd::Pick(PickerKind::Parent),
         );
         act(
-            "Remove parent (make top level)",
+            i18n::t(i18n::MAC_SHELL_REMOVE_PARENT_MAKE_TOP_LEVEL),
             "",
             PaletteCmd::Issue(IssueCmd::RemoveParent),
         );
         act(
-            "Add sub-issue",
+            i18n::t(i18n::MAC_SHELL_ADD_SUB_ISSUE),
             "⇧C",
             PaletteCmd::Issue(IssueCmd::AddSubIssue),
         );
         act(
-            "Start a coding agent…",
+            i18n::t(i18n::MAC_SHELL_START_ACODING_AGENT),
             "W O",
             PaletteCmd::Pick(PickerKind::Agent),
         );
         act(
-            "Add relation…",
+            i18n::t(i18n::MAC_SHELL_ADD_RELATION),
             "R",
             PaletteCmd::Pick(PickerKind::RelationType),
         );
@@ -195,22 +124,30 @@ impl Tracklet {
             RelKind::Duplicate,
         ] {
             let label = match k {
-                RelKind::BlockedBy => "Mark as blocked by…",
-                RelKind::Blocks => "Mark as blocking…",
-                RelKind::Related => "Add related issue…",
-                _ => "Mark as duplicate of…",
+                RelKind::BlockedBy => i18n::t(i18n::MAC_SHELL_MARK_AS_BLOCKED_BY),
+                RelKind::Blocks => i18n::t(i18n::MAC_SHELL_MARK_AS_BLOCKING),
+                RelKind::Related => i18n::t(i18n::MAC_SHELL_ADD_RELATED_ISSUE),
+                _ => i18n::t(i18n::MAC_SHELL_MARK_AS_DUPLICATE_OF),
             };
             act(label, "", PaletteCmd::Pick(PickerKind::Relation(k)));
         }
         act(
-            "Duplicate issue",
+            i18n::t(i18n::MAC_SHELL_DUPLICATE_ISSUE),
             "⌘⇧D",
             PaletteCmd::Issue(IssueCmd::Duplicate),
         );
-        act("Move to team…", "", PaletteCmd::Pick(PickerKind::Team));
-        act("Remind me…", "", PaletteCmd::Pick(PickerKind::Reminder));
         act(
-            "Make recurring…",
+            i18n::t(i18n::MAC_SHELL_MOVE_TO_TEAM),
+            "",
+            PaletteCmd::Pick(PickerKind::Team),
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_REMIND_ME2),
+            "",
+            PaletteCmd::Pick(PickerKind::Reminder),
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_MAKE_RECURRING2),
             "",
             PaletteCmd::Pick(PickerKind::Recurrence),
         );
@@ -220,109 +157,193 @@ impl Tracklet {
             .is_some_and(|t| self.is_subscribed(*t));
         act(
             if subscribed {
-                "Unsubscribe from issue"
+                i18n::t(i18n::MAC_SHELL_UNSUBSCRIBE_FROM_ISSUE)
             } else {
-                "Subscribe to issue"
+                i18n::t(i18n::MAC_SHELL_SUBSCRIBE_TO_ISSUE)
             },
             "⇧S",
             PaletteCmd::Issue(IssueCmd::Subscribe),
         );
         act(
-            "Copy issue ID",
+            i18n::t(i18n::MAC_SHELL_COPY_ISSUE_ID),
             "⌘⇧C",
             PaletteCmd::Issue(IssueCmd::Copy(CopyField::Id)),
         );
         act(
-            "Copy issue title",
+            i18n::t(i18n::MAC_SHELL_COPY_ISSUE_TITLE),
             "",
             PaletteCmd::Issue(IssueCmd::Copy(CopyField::Title)),
         );
-        act("Archive issue", "E", PaletteCmd::Archive);
         act(
-            "Unarchive issue",
+            i18n::t(i18n::MAC_SHELL_ARCHIVE_ISSUE),
+            "E",
+            PaletteCmd::Archive,
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_UNARCHIVE_ISSUE),
             "",
             PaletteCmd::Issue(IssueCmd::Unarchive),
         );
-        act("Delete issue…", "⌘⌫", PaletteCmd::Issue(IssueCmd::Delete));
-        act("Undo", "⌘Z", PaletteCmd::Undo);
-        act("Redo", "⇧⌘Z", PaletteCmd::Redo);
-        act("Go to Inbox", "G I", PaletteCmd::Goto(View::Inbox));
-        act("Go to My issues", "G M", PaletteCmd::Goto(View::MyIssues));
         act(
-            "Go to Initiatives",
+            i18n::t(i18n::MAC_SHELL_DELETE_ISSUE2),
+            "⌘⌫",
+            PaletteCmd::Issue(IssueCmd::Delete),
+        );
+        act(i18n::t(i18n::MAC_SHELL_UNDO), "⌘Z", PaletteCmd::Undo);
+        act(i18n::t(i18n::MAC_SHELL_REDO), "⇧⌘Z", PaletteCmd::Redo);
+        act(
+            i18n::t(i18n::MAC_SHELL_GO_TO_INBOX),
+            "G I",
+            PaletteCmd::Goto(View::Inbox),
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_GO_TO_MY_ISSUES),
+            "G M",
+            PaletteCmd::Goto(View::MyIssues),
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_GO_TO_INITIATIVES),
             "G N",
             PaletteCmd::Goto(View::Initiatives),
         );
         act(
-            "New initiative…",
+            i18n::t(i18n::MAC_SHELL_NEW_INITIATIVE),
             "",
             PaletteCmd::Initiative(InitiativeCmd::New),
         );
         act(
-            "Go to Documents",
+            i18n::t(i18n::MAC_SHELL_GO_TO_DOCUMENTS),
             "",
             PaletteCmd::Goto(View::Documents(None)),
         );
-        act("New document", "", PaletteCmd::NewDocument);
         act(
-            "Copy link to a new issue like this",
+            i18n::t(i18n::MAC_SHELL_NEW_DOCUMENT),
+            "",
+            PaletteCmd::NewDocument,
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_COPY_LINK_TO_ANEW_ISSUE),
             "",
             PaletteCmd::CopyNewIssueLink,
         );
-        act("Go to Drafts", "", PaletteCmd::Goto(View::Drafts));
-        act("Ask the agent", "", PaletteCmd::Goto(View::Agent(None)));
-        act("Go to Pulse", "", PaletteCmd::Goto(View::Pulse));
-        act("Go to Dashboards", "", PaletteCmd::Goto(View::Dashboards));
         act(
-            "Connect an agent (MCP)",
+            i18n::t(i18n::MAC_SHELL_GO_TO_DRAFTS),
+            "",
+            PaletteCmd::Goto(View::Drafts),
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_ASK_THE_AGENT),
+            "",
+            PaletteCmd::Goto(View::Agent(None)),
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_GO_TO_PULSE),
+            "",
+            PaletteCmd::Goto(View::Pulse),
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_GO_TO_DASHBOARDS),
+            "",
+            PaletteCmd::Goto(View::Dashboards),
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_CONNECT_AN_AGENT_MCP),
             "",
             PaletteCmd::Goto(View::Settings(crate::data::SettingsPage::Connect)),
         );
         act(
-            "Agent actions and approvals",
+            i18n::t(i18n::MAC_SHELL_AGENT_ACTIONS_AND_APPROVALS),
             "",
             PaletteCmd::Goto(View::Settings(crate::data::SettingsPage::AgentActions)),
         );
-        act("Go to Projects", "G P", PaletteCmd::Goto(View::Projects));
-        act("Go to Cycles", "G C", PaletteCmd::Goto(View::Cycles));
-        act("Go to Views", "G W", PaletteCmd::Goto(View::Views));
+        act(
+            i18n::t(i18n::MAC_SHELL_GO_TO_PROJECTS2),
+            "G P",
+            PaletteCmd::Goto(View::Projects),
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_GO_TO_CYCLES2),
+            "G C",
+            PaletteCmd::Goto(View::Cycles),
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_GO_TO_VIEWS2),
+            "G W",
+            PaletteCmd::Goto(View::Views),
+        );
         self.page_palette_items(&mut act);
-        act("Filter: assigned to me", "", PaletteCmd::FilterMine);
-        act("Filter: unassigned", "", PaletteCmd::FilterUnassigned);
-        act("Filter: overdue", "", PaletteCmd::FilterOverdue);
+        act(
+            i18n::t(i18n::MAC_SHELL_FILTER_ASSIGNED_TO_ME),
+            "",
+            PaletteCmd::FilterMine,
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_FILTER_UNASSIGNED),
+            "",
+            PaletteCmd::FilterUnassigned,
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_FILTER_OVERDUE),
+            "",
+            PaletteCmd::FilterOverdue,
+        );
         for k in 0..5 {
             act(
-                &format!("Filter: status {}", kind_name(k)),
+                &i18n::fill(
+                    i18n::t(i18n::MAC_SHELL_FILTER_STATUS),
+                    "status",
+                    kind_label(k),
+                ),
                 "",
                 PaletteCmd::FilterKind(k),
             );
         }
         for p in 1..5 {
             act(
-                &format!("Filter: priority {}", priority_name(p)),
+                &i18n::fill(
+                    i18n::t(i18n::MAC_SHELL_FILTER_PRIORITY),
+                    "priority",
+                    priority_label(p),
+                ),
                 "",
                 PaletteCmd::FilterPriority(p),
             );
         }
-        act("Clear filters", "", PaletteCmd::ClearFilter);
-        act("Save current filter as view", "", PaletteCmd::SaveView);
+        act(
+            i18n::t(i18n::MAC_SHELL_CLEAR_FILTERS),
+            "",
+            PaletteCmd::ClearFilter,
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_SAVE_CURRENT_FILTER_AS_VIEW),
+            "",
+            PaletteCmd::SaveView,
+        );
         if self.insights_available() {
             let label = if self.insights.open {
-                "Hide insights"
+                i18n::t(i18n::MAC_SHELL_HIDE_INSIGHTS)
             } else {
-                "Show insights (charts of this view)"
+                i18n::t(i18n::MAC_SHELL_SHOW_INSIGHTS_CHARTS_OF_THIS_VIEW)
             };
             act(label, "\u{21e7}\u{2318}I", PaletteCmd::Insights);
         }
         act(
-            "Roll over unfinished cycle issues",
+            i18n::t(i18n::MAC_SHELL_ROLL_OVER_UNFINISHED_CYCLE_ISSUES),
             "",
             PaletteCmd::RollOverCycles,
         );
         self.transfer_palette_items(&mut act);
         self.nav_palette_items(&mut act);
-        act("Toggle light / dark theme", "⇧⌘L", PaletteCmd::ToggleTheme);
-        act("Toggle debug panel", "⌃⇧D", PaletteCmd::ToggleDebug);
+        act(
+            i18n::t(i18n::MAC_SHELL_TOGGLE_LIGHT_DARK_THEME),
+            "⇧⌘L",
+            PaletteCmd::ToggleTheme,
+        );
+        act(
+            i18n::t(i18n::MAC_SHELL_TOGGLE_DEBUG_PANEL),
+            "⌃⇧D",
+            PaletteCmd::ToggleDebug,
+        );
 
         // With an issue in context its actions lead (stable partition).
         if !self.targets().is_empty() {
