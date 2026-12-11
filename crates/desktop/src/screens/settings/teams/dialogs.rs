@@ -270,12 +270,13 @@ impl Tracklet {
                 .iter()
                 .enumerate()
                 .map(|(i, (bit, name))| {
+                    let name = i18n::t(*name);
                     let on = inherits & bit != 0;
                     let next = pick(parent, inherits ^ bit);
                     let key = format!("team-inherit-{i}");
                     div()
                         .id(SharedString::from(key.clone()))
-                        .pressable_selected(*name, on)
+                        .pressable_selected(name, on)
                         .relative()
                         .when(ui::probes_enabled(), |d| d.child(ui::probe(key)))
                         .h(px(28.))
@@ -286,7 +287,7 @@ impl Tracklet {
                         .hover_bg(t.colors.popover_hover, t.radii.md)
                         .text_size(t.text.body)
                         .child(picker_checkbox(on, cx))
-                        .child(*name)
+                        .child(name)
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                             this.settings.dialog = Some(next.clone());
                             cx.notify();

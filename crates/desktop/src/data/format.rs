@@ -4,6 +4,7 @@
 //! `today`, `fmt_day`, `ago`.
 //! Entry points: `today`, `fmt_day`, `ago`.
 use crate::i18n;
+use model::{RECUR_DAY, RECUR_MONTH, RECUR_WEEK};
 use ui::Health;
 
 pub fn kind_name(k: i64) -> &'static str {
@@ -88,19 +89,32 @@ pub fn fmt_day(d: i64) -> String {
     let mp = (5 * doy + 2) / 153;
     let day = doy - (153 * mp + 2) / 5 + 1;
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    const MONTHS: [i18n::Msg; 12] = [
+        i18n::MAC_DATA_JAN,
+        i18n::MAC_DATA_FEB,
+        i18n::MAC_DATA_MAR,
+        i18n::MAC_DATA_APR,
+        i18n::MAC_DATA_MAY,
+        i18n::MAC_DATA_JUN,
+        i18n::MAC_DATA_JUL,
+        i18n::MAC_DATA_AUG,
+        i18n::MAC_DATA_SEP,
+        i18n::MAC_DATA_OCT,
+        i18n::MAC_DATA_NOV,
+        i18n::MAC_DATA_DEC,
     ];
-    format!("{} {}", MONTHS[(m - 1) as usize], day)
+    let month = i18n::t(MONTHS[(m - 1) as usize]);
+    let said = i18n::fill(i18n::t(i18n::MAC_DATA_DAY_MONTH), "month", month);
+    i18n::fill(&said, "day", day)
 }
 
 pub fn ago(ms: i64) -> String {
     let d = (display_now_ms() - ms).max(0) / 1000;
     match d {
-        0..=59 => "now".into(),
-        60..=3599 => format!("{}m", d / 60),
-        3600..=86_399 => format!("{}h", d / 3600),
-        _ => format!("{}d", d / 86_400),
+        0..=59 => i18n::t(i18n::MAC_DATA_NOW).into(),
+        60..=3599 => i18n::fill(i18n::t(i18n::MAC_DATA_MINUTES), "n", d / 60),
+        3600..=86_399 => i18n::fill(i18n::t(i18n::MAC_DATA_HOURS), "n", d / 3600),
+        _ => i18n::fill(i18n::t(i18n::MAC_DATA_DAYS), "n", d / 86_400),
     }
 }
 
@@ -134,4 +148,30 @@ pub fn parse_iso_day(text: &str) -> Option<i64> {
     let (era, yoe) = (y / 400, y % 400);
     let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
     Some(era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468)
+}
+
+/// `model::cadence_label` as the reader's language says it.
+pub fn cadence_text(unit: i64, every: i64) -> String {
+    let (one, many) = match unit {
+        RECUR_DAY => (i18n::MAC_DATA_EVERY_DAY, i18n::MAC_DATA_EVERY_NDAYS),
+        RECUR_WEEK => (i18n::MAC_DATA_EVERY_WEEK, i18n::MAC_DATA_EVERY_NWEEKS),
+        RECUR_MONTH => (i18n::MAC_DATA_EVERY_MONTH, i18n::MAC_DATA_EVERY_NMONTHS),
+        _ => (i18n::MAC_DATA_EVERY_YEAR, i18n::MAC_DATA_EVERY_NYEARS),
+    };
+    match every {
+        1 => i18n::t(one).to_string(),
+        n => i18n::fill(i18n::t(many), "n", n),
+    }
+}
+
+/// The shown form of a label of `model::reminder_choices`.
+pub fn reminder_label(label: &str) -> &str {
+    match label {
+        "In an hour" => i18n::t(i18n::MAC_DATA_IN_AN_HOUR),
+        "Tomorrow" => i18n::t(i18n::MAC_DATA_TOMORROW),
+        "Next week" => i18n::t(i18n::MAC_DATA_NEXT_WEEK),
+        "In two weeks" => i18n::t(i18n::MAC_DATA_IN_TWO_WEEKS),
+        "In a month" => i18n::t(i18n::MAC_DATA_IN_AMONTH),
+        other => other,
+    }
 }

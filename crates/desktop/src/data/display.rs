@@ -394,16 +394,16 @@ impl GroupKey {
                 .map_or(i18n::t(i18n::MAC_LISTS_LABEL).into(), |x| x.name.clone()),
             GroupKey::Label(None) => i18n::t(i18n::MAC_LISTS_NO_LABEL).into(),
             GroupKey::Parent(Some(u)) => l.parent_title(*u),
-            GroupKey::Parent(None) => "No parent".into(),
+            GroupKey::Parent(None) => i18n::t(i18n::MAC_DATA_NO_PARENT).into(),
             GroupKey::Team(o) => o
                 .and_then(|u| l.team(u).map(|t| t.name.clone()))
-                .unwrap_or_else(|| "No team".into()),
+                .unwrap_or_else(|| i18n::t(i18n::MAC_DATA_NO_TEAM).into()),
             GroupKey::Milestone(Some(u)) => l
                 .milestones
                 .get(u)
                 .cloned()
                 .unwrap_or_else(|| i18n::t(i18n::MAC_LISTS_MILESTONE).into()),
-            GroupKey::Milestone(None) => "No milestone".into(),
+            GroupKey::Milestone(None) => i18n::t(i18n::MAC_DATA_NO_MILESTONE).into(),
         }
     }
 }

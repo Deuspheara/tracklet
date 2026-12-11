@@ -190,27 +190,27 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/dashboards.rs` (244) - Dashboards and their charts as data: the stored tiles, and the issues each one counts.
 - `data/description_versions.rs` (60) - The kept versions of an issue's description (TRK-209), each with what changed from the one
 - `data/display.rs` (458) - List display options (grouping, ordering, visible properties) and the flat list `Item` rows.
-- `data/documents.rs` (136) - Documents as the screens read them.
+- `data/documents.rs` (137) - Documents as the screens read them.
 - `data/drafts.rs` (33) - A saved draft of a new issue, as the composer writes and reads it.
 - `data/facts.rs` (162) - What some filters need to know about an issue that is not on its row: its milestone,
 - `data/filter.rs` (352) - Filter vocabulary: fields, operators, values and the single clause a filter chip shows.
 - `data/filter_cases.rs` (48) - The filter cases the server runs too (`crates/rules/cases/filter.json`). Where the two answer
 - `data/filter_match.rs` (208) - Which issues a clause holds for, and the values of the relation and date filters.
-- `data/filter_set.rs` (291) - The filter of a list: its clauses and nested groups, the single-valued keys the tab pills
-- `data/format.rs` (137) - Display formatting helpers: names for kinds/priorities, update health, wall clock, day and
+- `data/filter_set.rs` (294) - The filter of a list: its clauses and nested groups, the single-valued keys the tab pills
+- `data/format.rs` (177) - Display formatting helpers: names for kinds/priorities, update health, wall clock, day and
 - `data/inbox_priority.rs` (25) - The inbox's tabs. What the Priority tab holds is `rules::PriorityRule`.
 - `data/initiative_tree.rs` (153) - How initiatives sit under one another: who is under whom, where one may be moved, and the
 - `data/initiatives.rs` (239) - Initiatives read from the pool: rows, project memberships in both directions, posted updates
-- `data/lookup.rs` (416) - Lookup tables derived from the object pool (states, users, teams, labels, projects, cycles,
-- `data/mcp_setup.rs` (222) - What to type or click so a coding tool reaches this server over MCP: the address, one snippet
+- `data/lookup.rs` (417) - Lookup tables derived from the object pool (states, users, teams, labels, projects, cycles,
+- `data/mcp_setup.rs` (223) - What to type or click so a coding tool reaches this server over MCP: the address, one snippet
 - `data/mod.rs` (72) - Derived data for the UI: lookup tables, views, filters and display items. Built from the
 - `data/project_plans.rs` (116) - Project priority, labels and dependencies as the screens read them.
 - `data/pulse.rs` (68) - Every status update of every project and initiative, as one feed.
-- `data/reactions.rs` (283) - Reactions read from the pool: grouped per target for the chips, the tooltip sentence, the
+- `data/reactions.rs` (296) - Reactions read from the pool: grouped per target for the chips, the tooltip sentence, the
 - `data/recurrence.rs` (24) - The cadences offered for recurring issues and how one is carried in a picker.
 - `data/rich_text.rs` (52) - Rich values as they are shown: read once per stored value instead of on every frame, and
-- `data/team.rs` (104) - What teams carry beyond their rows: the icons a team can take, the order sub-teams stand in,
-- `data/templates.rs` (72) - Issue templates read from the pool, in the order menus and settings list them.
+- `data/team.rs` (108) - What teams carry beyond their rows: the icons a team can take, the order sub-teams stand in,
+- `data/templates.rs` (77) - Issue templates read from the pool, in the order menus and settings list them.
 - `data/text_merge.rs` (169) - Three-way merge of a plain-text edit: what the user changed in an editor, replayed on top of
 - `data/trash.rs` (26) - Deleted issues: an archived issue with an `IssueTrash` mark, restorable for `TRASH_DAYS` days
 - `data/triage.rs` (33) - A team's triage queue as the app reads it (rules and waiting issues are in `Lookup`).
@@ -264,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2525) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2583) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -545,7 +545,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/members/rows.rs` (415) - Rows of the members table: member rows, pending invitation rows and the empty state.
 - `screens/settings/teams/automations.rs` (135) - When a team's issues close and archive by themselves (synced `TeamAutomation` row, admins
 - `screens/settings/teams/cycle_auto.rs` (48) - Whether started or completed issues join the team's current cycle (synced `CycleAutoAdd`,
-- `screens/settings/teams/dialogs.rs` (346) - Create-team dialog and key validation.
+- `screens/settings/teams/dialogs.rs` (347) - Create-team dialog and key validation.
 - `screens/settings/teams/estimates.rs` (109) - Estimate scale of a team (synced `TeamEstimate` row, admins only).
 - `screens/settings/teams/list.rs` (352) - Teams list and team detail pages (rename, key, delete).
 - `screens/settings/teams/look.rs` (168) - A team's appearance (icon and colour) and, for a sub-team, what it takes from its parent.
