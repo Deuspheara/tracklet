@@ -23,6 +23,7 @@ import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.Label
 import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.ProjectStatus
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.glyph
 import app.tavren.tracklet.presentation.label
 
@@ -60,7 +61,7 @@ internal fun ProjectDisplayMenu(
 ) {
     val parts = listOf(
         MenuPart.Line(
-            "Group by",
+            SharedWords.viewGroupBy,
             leading = { Mark(TrackletIcons.Views) },
             detail = arrangement.grouping.title,
             sub = choices(
@@ -72,7 +73,7 @@ internal fun ProjectDisplayMenu(
             )
         ),
         MenuPart.Line(
-            "Order by",
+            SharedWords.viewOrderBy,
             leading = { Mark(TrackletIcons.Filter) },
             detail = arrangement.ordering.title,
             sub = choices(
@@ -84,7 +85,7 @@ internal fun ProjectDisplayMenu(
             )
         )
     )
-    ContextMenu("Display options", parts, onClose, showing)
+    ContextMenu(SharedWords.browseDisplayOptions, parts, onClose, showing)
 }
 
 @Composable
@@ -102,10 +103,10 @@ internal fun ProjectFilterMenu(
         sub = sub
     )
     val parts = buildList {
-        add(MenuPart.Heading("Filters"))
+        add(MenuPart.Heading(SharedWords.viewFilters))
         add(
             line(
-                "Status",
+                SharedWords.propertyStatus,
                 TrackletIcons.StatusProgress,
                 arrangement.statuses.size,
                 choices(
@@ -120,7 +121,7 @@ internal fun ProjectFilterMenu(
         )
         add(
             line(
-                "Priority",
+                SharedWords.propertyPriority,
                 TrackletIcons.PriorityHigh,
                 arrangement.priorities.size,
                 choices(
@@ -136,7 +137,7 @@ internal fun ProjectFilterMenu(
         if (labels.isNotEmpty()) {
             add(
                 line(
-                    "Label",
+                    SharedWords.browseLabel,
                     TrackletIcons.Label,
                     arrangement.labelIds.size,
                     choices(
@@ -152,7 +153,7 @@ internal fun ProjectFilterMenu(
         }
         add(
             line(
-                "Dependency",
+                SharedWords.browseDependency,
                 TrackletIcons.Projects,
                 arrangement.dependencies.size,
                 choices(
@@ -166,10 +167,14 @@ internal fun ProjectFilterMenu(
         )
         if (arrangement.isFiltered) {
             add(MenuPart.Separator)
-            add(MenuPart.Line("Clear filters", { onChange(arrangement.unfiltered()) }, { Mark(TrackletIcons.Close) }))
+            add(
+                MenuPart.Line(SharedWords.viewClearFilters, {
+                    onChange(arrangement.unfiltered())
+                }, { Mark(TrackletIcons.Close) })
+            )
         }
     }
-    ContextMenu("Filter", parts, onClose, showing)
+    ContextMenu(SharedWords.listFilter, parts, onClose, showing)
 }
 
 @Composable
@@ -183,15 +188,27 @@ internal fun ProjectFilterBar(
         fun chip(field: String, values: List<String>, without: ProjectArrangement) {
             if (values.isNotEmpty()) add(Narrowing(field, values.joinToString()) { onChange(without) })
         }
-        chip("Status", arrangement.statuses.sorted().map { it.label() }, arrangement.copy(statuses = emptySet()))
-        chip("Priority", arrangement.priorities.sorted().map { it.label() }, arrangement.copy(priorities = emptySet()))
         chip(
-            "Label",
-            arrangement.labelIds.map { id -> labels.firstOrNull { it.id == id }?.name ?: "A label" },
+            SharedWords.propertyStatus,
+            arrangement.statuses.sorted().map {
+                it.label()
+            },
+            arrangement.copy(statuses = emptySet())
+        )
+        chip(
+            SharedWords.propertyPriority,
+            arrangement.priorities.sorted().map {
+                it.label()
+            },
+            arrangement.copy(priorities = emptySet())
+        )
+        chip(
+            SharedWords.browseLabel,
+            arrangement.labelIds.map { id -> labels.firstOrNull { it.id == id }?.name ?: SharedWords.browseALabel },
             arrangement.copy(labelIds = emptySet())
         )
         chip(
-            "Dependency",
+            SharedWords.browseDependency,
             arrangement.dependencies.sorted().map { it.title },
             arrangement.copy(dependencies = emptySet())
         )

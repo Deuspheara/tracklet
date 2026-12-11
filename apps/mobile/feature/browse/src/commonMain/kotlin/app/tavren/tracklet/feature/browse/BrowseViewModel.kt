@@ -19,6 +19,7 @@ import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.model.ViewDraft
+import app.tavren.tracklet.presentation.SharedWords
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -28,7 +29,29 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** The lists the switcher leads to. */
-enum class BrowseSection { Favorites, Projects, Views, Teams }
+enum class BrowseSection {
+    Favorites,
+    Projects,
+    Views,
+    Teams;
+
+    val title: String
+        get() = when (this) {
+            Favorites -> SharedWords.navFavorites
+            Projects -> SharedWords.navProjects
+            Views -> SharedWords.navViews
+            Teams -> SharedWords.navTeams
+        }
+
+    /** What a list with nothing in it says. */
+    val emptyWords: String
+        get() = when (this) {
+            Favorites -> SharedWords.browseNoFavorites
+            Projects -> SharedWords.browseNoProjects
+            Views -> SharedWords.browseNoViews
+            Teams -> SharedWords.browseNoTeams
+        }
+}
 
 /** Something that can be opened. */
 data class BrowseRow(
@@ -99,9 +122,9 @@ private fun Known.labels() = directory?.labels.orEmpty().filter { it.teamId == n
 
 private fun Known.viewRows(): List<BrowseRow> = views.orEmpty().map { view ->
     val whose = when {
-        !view.shared -> "Personal"
+        !view.shared -> SharedWords.browseOnlyMine
         view.teamId != null -> directory?.team(view.teamId)?.key.orEmpty()
-        else -> "Workspace"
+        else -> SharedWords.navWorkspace
     }
     BrowseRow(
         Favorite(FavoriteKind.View, view.id, view.name),
@@ -212,12 +235,13 @@ class BrowseViewModel(
         ask(force = true)
     }
 
-    fun create(project: NewProject) = make("Project created", "The project was not created") {
+    fun create(project: NewProject) = make(SharedWords.browseProjectCreated, SharedWords.browseProjectNotCreated) {
         browse.createProject(project)
     }
 
     /** A view without filters: they are set on its own page. */
-    fun create(view: ViewDraft) = make("View created", "The view was not created") { browse.saveView(view) }
+    fun create(view: ViewDraft) =
+        make(SharedWords.browseViewCreated, SharedWords.browseViewNotCreated) { browse.saveView(view) }
 
     private fun make(done: String, failed: String, request: suspend () -> Unit) {
         viewModelScope.launch {

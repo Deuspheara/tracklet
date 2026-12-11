@@ -37,5 +37,10 @@ private val kinds = mapOf(
     "webm" to "video/webm"
 )
 
+/** Why a file is not taken; the screens say these in the system's language. */
+const val ATTACHMENT_REFUSED_KIND = "This kind of file cannot be attached."
+const val ATTACHMENT_REFUSED_EMPTY = "Empty files cannot be attached."
+const val ATTACHMENT_REFUSED_SIZE = "Attachments are limited to 25 MB."
+
 /** The kind of content a file of this name holds, or null when the server takes none such. */
 fun contentTypeFor(filename: String): String? = kinds[filename.substringAfterLast('.', "").lowercase()]
