@@ -8,3 +8,10 @@ internal fun speaking(wanted: List<String>): Int =
 
 /** The one of `texts`, given in the order of [LANGUAGES], that the device asks for. */
 internal fun spoken(vararg texts: String): String = texts[speaking(deviceLanguages())]
+
+/** The form of a counted text: French says none as it says one. */
+internal fun counted(count: Int, one: List<String>, other: List<String>): String {
+    val at = speaking(deviceLanguages())
+    val single = if (LANGUAGES[at] == "fr") count < 2 else count == 1
+    return if (single) one[at] else other[at]
+}

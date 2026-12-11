@@ -28,3 +28,9 @@ kotlin {
         commonTest.dependencies { implementation(kotlin("test")) }
     }
 }
+
+// Words follow the language of the machine, so the tests ask for English whatever it is.
+tasks.withType<Test>().configureEach {
+    systemProperty("user.language", "en")
+    systemProperty("user.country", "US")
+}
