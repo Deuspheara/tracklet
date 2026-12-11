@@ -85,6 +85,7 @@ import app.tavren.tracklet.designsystem.menuAnchoring
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.Team
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.generated.LayoutTokens
 import app.tavren.tracklet.presentation.layout.FormFactor
 import app.tavren.tracklet.presentation.layout.Navigation
@@ -246,7 +247,13 @@ fun NavRail(places: List<AppTab>, here: Here, unread: Int, actions: FrameActions
                     tab,
                     selected = here.tab == tab,
                     marked = tab == AppTab.Inbox && unread > 0,
-                    name = if (tab == AppTab.Inbox && unread > 0) "${tab.title}, $unread unread" else tab.title
+                    name = if (tab == AppTab.Inbox &&
+                        unread > 0
+                    ) {
+                        SharedWords.navUnread(tab.title, unread)
+                    } else {
+                        tab.title
+                    }
                 ) { actions.onPlace(tab) }
             }
         }
@@ -254,8 +261,8 @@ fun NavRail(places: List<AppTab>, here: Here, unread: Int, actions: FrameActions
             Modifier
                 .size(56.dp)
                 .clip(CircleShape)
-                .clickable(onClickLabel = "Open", onClick = actions.onSwitch)
-                .semantics { contentDescription = "Workspace and settings" },
+                .clickable(onClickLabel = SharedWords.navOpen, onClick = actions.onSwitch)
+                .semantics { contentDescription = SharedWords.navWorkspaceAndSettings },
             contentAlignment = Alignment.Center
         ) {
             Icon(TrackletIcons.Workspace, contentDescription = null, tint = colors.textSecondary)
@@ -274,7 +281,7 @@ private fun RailItem(tab: AppTab, selected: Boolean, marked: Boolean, name: Stri
             .clearAndSetSemantics {
                 contentDescription = name
                 role = Role.Tab
-                stateDescription = if (selected) "Selected" else ""
+                stateDescription = if (selected) SharedWords.navSelected else ""
             },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -292,7 +299,7 @@ private fun RailItem(tab: AppTab, selected: Boolean, marked: Boolean, name: Stri
             }
         }
         Text(
-            if (tab == AppTab.Pinned) "Pinned" else tab.title,
+            if (tab == AppTab.Pinned) SharedWords.navPinnedShort else tab.title,
             style = Tracklet.type.caption.copy(fontSize = 12.sp, lineHeight = 16.sp),
             color = if (selected) colors.text else colors.textSecondary,
             maxLines = 1,
@@ -315,7 +322,10 @@ internal fun NewIssueButton(
         FilledTonalIconButton(
             onClick = onClick,
             shapes = IconButtonDefaults.shapes(),
-            modifier = modifier.pointerHoverIcon(PointerIcon.Hand).semantics { contentDescription = "New issue" },
+            modifier = modifier.pointerHoverIcon(PointerIcon.Hand).semantics {
+                contentDescription =
+                    SharedWords.navNewIssue
+            },
             colors = IconButtonDefaults.filledTonalIconButtonColors(
                 containerColor = colors.sidebarActive,
                 contentColor = colors.text
@@ -331,7 +341,7 @@ internal fun NewIssueButton(
             .pointerHoverIcon(PointerIcon.Hand)
             .clickable(onClick = onClick)
             .semantics {
-                contentDescription = "New issue"
+                contentDescription = SharedWords.navNewIssue
                 role = Role.Button
             },
         contentAlignment = Alignment.Center

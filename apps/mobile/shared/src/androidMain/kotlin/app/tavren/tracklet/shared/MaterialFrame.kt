@@ -50,6 +50,7 @@ import app.tavren.tracklet.designsystem.colorOf
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.materialTones
 import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.presentation.SharedWords
 
 // Material 3 Expressive's measures (m3.material.io, navigation rail and FAB).
 private val RailWidth = 96.dp
@@ -95,9 +96,9 @@ private fun RailItem(tab: AppTab, selected: Boolean, count: Int, onClick: () -> 
             .heightIn(min = ItemHeight)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .clearAndSetSemantics {
-                contentDescription = if (count > 0) "${tab.title}, $count unread" else tab.title
+                contentDescription = if (count > 0) SharedWords.navUnread(tab.title, count) else tab.title
                 role = Role.Tab
-                stateDescription = if (selected) "Selected" else ""
+                stateDescription = if (selected) SharedWords.navSelected else ""
             },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -119,7 +120,7 @@ private fun RailItem(tab: AppTab, selected: Boolean, count: Int, onClick: () -> 
             if (count > 0) Badge(count, Modifier.align(Alignment.TopStart).offset(x = 34.dp, y = (-2).dp))
         }
         Text(
-            if (tab == AppTab.Pinned) "Pinned" else tab.title,
+            if (tab == AppTab.Pinned) SharedWords.navPinnedShort else tab.title,
             style = Tracklet.type.caption.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
             color = if (selected) colors.text else colors.textMeta,
             maxLines = 1,
@@ -160,11 +161,15 @@ internal fun MaterialSidebar(facts: SidebarFacts, here: Here, actions: FrameActi
             .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 14.dp)
     ) {
         Header(facts.workspace, searching = here.tab == AppTab.Search, actions)
-        Fab(actions.onCompose, Modifier.padding(top = 8.dp, bottom = 18.dp).height(FabSize), label = "New issue")
+        Fab(
+            actions.onCompose,
+            Modifier.padding(top = 8.dp, bottom = 18.dp).height(FabSize),
+            label = SharedWords.navNewIssue
+        )
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).selectableGroup()) {
             Place(AppTab.Inbox, here, actions, count = facts.unread)
             Place(AppTab.MyIssues, here, actions)
-            SectionLabel("Workspace")
+            SectionLabel(SharedWords.navWorkspace)
             Place(AppTab.Projects, here, actions)
             Place(AppTab.Views, here, actions)
             Place(AppTab.Cycles, here, actions)
@@ -178,7 +183,7 @@ internal fun MaterialSidebar(facts: SidebarFacts, here: Here, actions: FrameActi
             Place(AppTab.Timeline, here, actions)
             Place(AppTab.Documents, here, actions)
             if (facts.favorites.isNotEmpty()) {
-                SectionLabel("Favorites")
+                SectionLabel(SharedWords.navFavorites)
                 facts.favorites.forEach { favorite ->
                     val tint = facts.projectColors[favorite.id]?.takeIf { favorite.kind == FavoriteKind.Project }
                     Item(
@@ -189,7 +194,7 @@ internal fun MaterialSidebar(facts: SidebarFacts, here: Here, actions: FrameActi
                 }
             }
             if (facts.teams.isNotEmpty()) {
-                SectionLabel("Your teams")
+                SectionLabel(SharedWords.navYourTeams)
                 facts.teams.forEach { team ->
                     Item(
                         team.name,
@@ -239,8 +244,8 @@ private fun MenuButton(onClick: () -> Unit) {
         Modifier
             .size(MenuSize)
             .clip(CircleShape)
-            .clickable(onClickLabel = "Open", onClick = onClick)
-            .semantics { contentDescription = "Workspace and settings" },
+            .clickable(onClickLabel = SharedWords.navOpen, onClick = onClick)
+            .semantics { contentDescription = SharedWords.navWorkspaceAndSettings },
         contentAlignment = Alignment.Center
     ) {
         Icon(TrackletIcons.Menu, contentDescription = null, tint = Tracklet.colors.textSecondary)
@@ -259,7 +264,7 @@ private fun Fab(onClick: () -> Unit, modifier: Modifier, label: String?) {
             .background(tones.secondary)
             .clickable(onClick = onClick)
             .semantics {
-                contentDescription = "New issue"
+                contentDescription = SharedWords.navNewIssue
                 role = Role.Button
             }
             .then(if (label != null) Modifier.padding(start = 16.dp, end = 20.dp) else Modifier),
@@ -318,7 +323,7 @@ private fun Item(
             .clip(CircleShape)
             .then(if (selected) Modifier.background(tones.secondary) else Modifier)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .semantics { if (count > 0) contentDescription = "$label, $count unread" }
+            .semantics { if (count > 0) contentDescription = SharedWords.navUnread(label, count) }
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)

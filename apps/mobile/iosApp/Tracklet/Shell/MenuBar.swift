@@ -12,42 +12,42 @@ struct MenuBar: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            entry("New issue", .createIssue)
+            entry(SharedWords.shared.navNewIssue, .createIssue)
         }
         CommandGroup(replacing: .appSettings) {
-            entry("Settings…", .openSettings, keys: .global)
+            entry(SharedWords.shared.menuSettings, .openSettings, keys: .global)
         }
-        CommandMenu("Go") {
-            entry("Command palette", .openPalette, keys: .global)
-            entry("Back", .goBack, keys: .global)
+        CommandMenu(SharedWords.shared.menuGo) {
+            entry(SharedWords.shared.menuPalette, .openPalette, keys: .global)
+            entry(SharedWords.shared.navBack, .goBack, keys: .global)
             Divider()
-            entry("Inbox", .goInbox)
-            entry("My issues", .goMyIssues)
-            entry("Projects", .goProjects)
-            entry("Views", .goViews)
-            entry("Teams", .goTeam)
-            entry("Search", .openSearch)
+            entry(SharedWords.shared.navInbox, .goInbox)
+            entry(SharedWords.shared.navMyIssues, .goMyIssues)
+            entry(SharedWords.shared.navProjects, .goProjects)
+            entry(SharedWords.shared.navViews, .goViews)
+            entry(SharedWords.shared.navTeams, .goTeam)
+            entry(SharedWords.shared.navSearch, .openSearch)
         }
-        CommandMenu("Issue") {
-            entry("Status…", .pickStatus)
-            entry("Assign…", .pickAssignee)
-            entry("Priority…", .pickPriority)
-            entry("Labels…", .pickLabel)
-            entry("Set due date…", .pickDue)
-            entry("Set estimate…", .pickEstimate)
+        CommandMenu(SharedWords.shared.menuIssue) {
+            entry(SharedWords.shared.menuStatus, .pickStatus)
+            entry(SharedWords.shared.menuAssign, .pickAssignee)
+            entry(SharedWords.shared.menuPriority, .pickPriority)
+            entry(SharedWords.shared.menuLabels, .pickLabel)
+            entry(SharedWords.shared.menuDue, .pickDue)
+            entry(SharedWords.shared.menuEstimate, .pickEstimate)
             Divider()
-            entry("Duplicate", .duplicateIssue, keys: .rows)
-            entry("Copy ID", .copyIssueId, keys: .rows)
-            entry("Copy link", .copyLink, keys: .global)
+            entry(SharedWords.shared.commandDuplicate, .duplicateIssue, keys: .rows)
+            entry(SharedWords.shared.commandCopyId, .copyIssueId, keys: .rows)
+            entry(SharedWords.shared.commandCopyLink, .copyLink, keys: .global)
             Divider()
-            entry("Archive", .archive)
-            entry("Delete", .deleteIssue, keys: .rows)
+            entry(SharedWords.shared.commandArchive, .archive)
+            entry(SharedWords.shared.commandDelete, .deleteIssue, keys: .rows)
         }
         CommandGroup(after: .textEditing) {
-            entry("Select all issues", .selectAll, keys: .allRows)
+            entry(SharedWords.shared.menuSelectAll, .selectAll, keys: .allRows)
         }
         CommandGroup(replacing: .help) {
-            entry("Keyboard shortcuts", .openHelp, keys: .global)
+            entry(SharedWords.shared.commandOpenHelp, .openHelp, keys: .global)
         }
     }
 

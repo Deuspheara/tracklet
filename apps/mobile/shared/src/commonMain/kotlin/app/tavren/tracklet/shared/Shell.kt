@@ -11,6 +11,7 @@ import app.tavren.tracklet.model.Change
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.message
 
 /** Names one person's visit of one workspace: the screens start over when it changes. */
@@ -43,10 +44,10 @@ suspend fun pageAskedBy(link: AppLink.Page, session: SessionRepository): Favorit
 val Refusal.words: String
     get() {
         val what = when (val refused = change) {
-            is Change.CreateIssue -> "The new issue was not filed"
-            is Change.AddComment -> "Your comment was not sent"
-            is Change.Attach -> "${refused.filename} was not attached"
-            else -> "A change was not saved"
+            is Change.CreateIssue -> SharedWords.refusedCreateIssue
+            is Change.AddComment -> SharedWords.refusedComment
+            is Change.Attach -> SharedWords.refusedAttach(refused.filename)
+            else -> SharedWords.refusedChange
         }
         return "$what. ${failure.message()}"
     }

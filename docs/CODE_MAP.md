@@ -817,7 +817,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · RichText.kt` (320) - Descriptions and comments, line by line, as the other Tracklet apps write them.
 - `core:designsystem · androidMain · Screen.kt` (169) - The height of a bar the platform shell floats over screens; zero where the system insets it.
 - `core:designsystem · androidMain · ScreenActions.kt` (291) - Something a screen can do from its top right corner. The main one has a glyph.
-- `core:designsystem · androidMain · ShortcutsSheet.kt` (75) - The keys of the app in a card of a wide window, read from the registry the keys themselves are bound from.
+- `core:designsystem · androidMain · ShortcutsSheet.kt` (76) - The keys of the app in a card of a wide window, read from the registry the keys themselves are bound from.
 - `core:designsystem · androidMain · Table.kt` (65) - A grid as wide as its words ask, scrolled sideways when the screen is narrower. `cell` draws
 - `core:designsystem · androidMain · TextMedia.kt` (13)
 - `core:designsystem · androidMain · TextSize.kt` (11) - From this text size on, one line holds too little of a title to tell it by.
@@ -902,14 +902,14 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · NewCycles.kt` (19) - Where a team's next cycle would start: after its last one, and not before today.
 - `core:presentation · commonMain · PageWords.kt` (101) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
-- `core:presentation · commonMain · SharedWords.kt` (693) - What the code both phone apps share says, in the device's language.
+- `core:presentation · commonMain · SharedWords.kt` (1380) - What the code both phone apps share says, in the device's language.
 - `core:presentation · commonMain · Spoken.kt` (17) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
 - `core:presentation · commonMain · TextBlocks.kt` (88) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
 - `core:presentation · commonMain · TimelineFigures.kt` (78) - How much of the calendar the timeline shows: `pxPerDay` is in dp.
 - `core:presentation · commonMain · KeySequencer.kt` (56) - Keys as they are pressed, turned into commands, sequences such as `g i` included.
-- `core:presentation · commonMain · Keys.kt` (91) - Keys as the desktop app's keymap writes them (`crates/desktop/keymap.default.json`): `cmd-k`,
-- `core:presentation · commonMain · Shortcuts.kt` (186) - The commands both apps can run from the keyboard, with the desktop app's keys. The registry is a
+- `core:presentation · commonMain · Keys.kt` (94) - Keys as the desktop app's keymap writes them (`crates/desktop/keymap.default.json`): `cmd-k`,
+- `core:presentation · commonMain · Shortcuts.kt` (243) - The commands both apps can run from the keyboard, with the desktop app's keys. The registry is a
 - `core:presentation · commonMain · PaneLayout.kt` (92) - How a window of a given width is laid out, the same on Android and the iPad (plan of TRK-214,
 - `core:presentation · commonMain · Panes.kt` (48) - What is open over a place of a wide window, and in which pane: a list of issues on the left,
 - `core:presentation · commonMain · IssueMenu.kt` (146) - The menu of one or more issues, the desktop app's (`crates/desktop/src/screens/menus/items.rs`):
@@ -1069,22 +1069,22 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/UITests/Measurements.swift` (66) - Start time, and paging through a long list. Run against an optimised build
 - `iosApp/UITests/Resizing.swift` (85) - A comment being typed stays when the iPad is turned (TRK-223): on a small iPad, portrait is one
 - `iosApp/UITests/StoreShots.swift` (158) - The raw pictures of the App Store listing (`apps/mobile/store/listing.md`, "Screenshots"):
-- `shared · androidMain · Bar.kt` (118) - The phone's way between places: a floating bar at the foot of the screen.
-- `shared · androidMain · CommandPalette.kt` (567) - The command palette of a wide window (Ctrl+K), as the desktop app's
-- `shared · androidMain · Frame.kt` (346) - The frame of a wide window: a rail of places from 600 points, the desktop app's sidebar from
-- `shared · androidMain · MaterialFrame.kt` (338) - A tablet's frame in Material 3 Expressive, as the validated prototype draws it (TRK-228, style
+- `shared · androidMain · Bar.kt` (119) - The phone's way between places: a floating bar at the foot of the screen.
+- `shared · androidMain · CommandPalette.kt` (568) - The command palette of a wide window (Ctrl+K), as the desktop app's
+- `shared · androidMain · Frame.kt` (356) - The frame of a wide window: a rail of places from 600 points, the desktop app's sidebar from
+- `shared · androidMain · MaterialFrame.kt` (343) - A tablet's frame in Material 3 Expressive, as the validated prototype draws it (TRK-228, style
 - `shared · androidMain · Root.kt` (53) - Sign-in until someone is signed in, then the platform's shell around the tabs.
-- `shared · androidMain · Routes.kt` (151) - Where each tab is: its first screen and the pages open over it.
-- `shared · androidMain · Sidebar.kt` (484) - The desktop app's sidebar on a window 1200 points wide or more (`shell/sidebar.rs`): the
+- `shared · androidMain · Routes.kt` (174) - Where each tab is: its first screen and the pages open over it.
+- `shared · androidMain · Sidebar.kt` (489) - The desktop app's sidebar on a window 1200 points wide or more (`shell/sidebar.rs`): the
 - `shared · androidMain · SidebarMemory.kt` (94) - What the sidebar remembers between launches: which sections and team folders are open, and how wide it is.
 - `shared · androidMain · Surroundings.kt` (33) - What every screen of the app needs around it: where the pictures and drawings of texts come from.
-- `shared · androidMain · Switcher.kt` (166) - The glyph of a tab, for a bar the platform draws with these.
-- `shared · androidMain · Tabs.kt` (318) - The screens of a tab's stack, each keeping its state while it is not shown.
+- `shared · androidMain · Switcher.kt` (167) - The glyph of a tab, for a bar the platform draws with these.
+- `shared · androidMain · Tabs.kt` (319) - The screens of a tab's stack, each keeping its state while it is not shown.
 - `shared · androidMain · Theme.kt` (26) - Whether the app is drawn dark: as chosen, or as the system is.
 - `shared · androidMain · Upkeep.kt` (98) - How many notifications are unread, for the badge of the inbox.
 - `shared · androidMain · AndroidReporter.kt` (76) - Crash reports on Android: Sentry's Android SDK, set up to send errors and nothing else.
 - `shared · commonMain · PushBridge.kt` (41) - What the platforms' parts of push say to the shared code and hear from it: iOS from Swift, the
-- `shared · commonMain · Shell.kt` (58) - What both apps' frames around the screens decide the same way.
+- `shared · commonMain · Shell.kt` (59) - What both apps' frames around the screens decide the same way.
 - `shared · commonMain · Start.kt` (105) - Everything the app is made of, but for what the platform gives.
 - `shared · commonMain · CrashReports.kt` (100) - Crash reports from the phone to Sentry (docs/sentry.md): errors only, from official builds,
 - `shared · commonMain · Scrub.kt` (256) - The `before_send` rules every Tracklet reporter shares (docs/sentry.md, "What leaves a device"),

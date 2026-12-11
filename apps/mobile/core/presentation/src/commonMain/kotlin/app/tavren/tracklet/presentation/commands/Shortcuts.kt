@@ -6,63 +6,120 @@
  */
 package app.tavren.tracklet.presentation.commands
 
+import app.tavren.tracklet.presentation.SharedWords
+
 /** What a key can ask for; `desktop` names the desktop's action. */
-enum class Command(val desktop: String, val title: String) {
-    OpenPalette("tracklet::OpenPalette", "Open command palette"),
-    OpenSettings("settings::GoSettings", "Settings"),
-    OpenHelp("tracklet::OpenHelp", "Keyboard shortcuts"),
-    GoBack("tracklet::GoBack", "Go back"),
-    GoForward("tracklet::GoForward", "Go forward"),
-    CopyLink("tracklet::CopyLink", "Copy link"),
-    CopyGitBranch("tracklet::CopyGitBranch", "Copy git branch name"),
-    ToggleSidebar("tracklet::ToggleSidebar", "Show or hide the sidebar"),
-    ToggleListBoard("tracklet::ToggleListBoard", "Switch between list and board"),
-    ToggleInsights("insights::ToggleInsights", "Show or hide insights"),
-    ColumnLeft("board::ColumnLeft", "Card in the column to the left"),
-    ColumnRight("board::ColumnRight", "Card in the column to the right"),
-    MoveCardUp("board::MoveCardUp", "Move the card up"),
-    MoveCardDown("board::MoveCardDown", "Move the card down"),
-    MoveCardLeft("board::MoveCardLeft", "Move the card to the left"),
-    MoveCardRight("board::MoveCardRight", "Move the card to the right"),
+enum class Command(val desktop: String) {
+    OpenPalette("tracklet::OpenPalette"),
+    OpenSettings("settings::GoSettings"),
+    OpenHelp("tracklet::OpenHelp"),
+    GoBack("tracklet::GoBack"),
+    GoForward("tracklet::GoForward"),
+    CopyLink("tracklet::CopyLink"),
+    CopyGitBranch("tracklet::CopyGitBranch"),
+    ToggleSidebar("tracklet::ToggleSidebar"),
+    ToggleListBoard("tracklet::ToggleListBoard"),
+    ToggleInsights("insights::ToggleInsights"),
+    ColumnLeft("board::ColumnLeft"),
+    ColumnRight("board::ColumnRight"),
+    MoveCardUp("board::MoveCardUp"),
+    MoveCardDown("board::MoveCardDown"),
+    MoveCardLeft("board::MoveCardLeft"),
+    MoveCardRight("board::MoveCardRight"),
 
-    CreateIssue("tracklet::CreateIssue", "New issue"),
-    OpenSearch("tracklet::OpenSearch", "Search"),
-    GoInbox("tracklet::GoInbox", "Go to Inbox"),
-    GoMyIssues("tracklet::GoMyIssues", "Go to My issues"),
-    GoTeam("tracklet::GoTeam", "Go to the team's issues"),
-    GoProjects("tracklet::GoProjects", "Go to Projects"),
-    GoViews("tracklet::GoViews", "Go to Views"),
-    GoCycles("tracklet::GoCycles", "Go to Cycles"),
-    GoInitiatives("tracklet::GoInitiatives", "Go to Initiatives"),
+    CreateIssue("tracklet::CreateIssue"),
+    OpenSearch("tracklet::OpenSearch"),
+    GoInbox("tracklet::GoInbox"),
+    GoMyIssues("tracklet::GoMyIssues"),
+    GoTeam("tracklet::GoTeam"),
+    GoProjects("tracklet::GoProjects"),
+    GoViews("tracklet::GoViews"),
+    GoCycles("tracklet::GoCycles"),
+    GoInitiatives("tracklet::GoInitiatives"),
 
-    SelectNext("tracklet::SelectNext", "Next issue"),
-    SelectPrevious("tracklet::SelectPrev", "Previous issue"),
-    ToggleSelect("tracklet::ToggleSelect", "Select or unselect"),
-    ExtendSelectionUp("list::ExtendSelectionUp", "Extend the selection up"),
-    ExtendSelectionDown("list::ExtendSelectionDown", "Extend the selection down"),
-    SelectAll("list::SelectAllIssues", "Select all"),
-    ClearSelection("tracklet::ClearSelection", "Clear the selection"),
-    OpenIssue("tracklet::OpenIssue", "Open issue"),
-    CloseIssue("tracklet::CloseDetail", "Close issue"),
+    SelectNext("tracklet::SelectNext"),
+    SelectPrevious("tracklet::SelectPrev"),
+    ToggleSelect("tracklet::ToggleSelect"),
+    ExtendSelectionUp("list::ExtendSelectionUp"),
+    ExtendSelectionDown("list::ExtendSelectionDown"),
+    SelectAll("list::SelectAllIssues"),
+    ClearSelection("tracklet::ClearSelection"),
+    OpenIssue("tracklet::OpenIssue"),
+    CloseIssue("tracklet::CloseDetail"),
 
-    PickStatus("tracklet::PickStatus", "Status"),
-    PickAssignee("tracklet::PickAssignee", "Assign"),
-    PickPriority("tracklet::PickPriority", "Priority"),
-    PickLabel("tracklet::PickLabel", "Labels"),
-    PickDue("issue::PickDue", "Set due date"),
-    PickEstimate("issue::PickEstimate", "Set estimate"),
-    AddRelation("issue::AddRelation", "Add relation"),
-    AddSubIssue("issue::AddSubIssue", "Add sub-issue"),
-    ToggleSubscribe("issue::ToggleSubscribe", "Subscribe or unsubscribe"),
-    DuplicateIssue("issue::DuplicateIssue", "Duplicate"),
-    CopyIssueId("issue::CopyIssueId", "Copy ID"),
-    OpenIssueMenu("issue::OpenIssueMenu", "Issue actions"),
-    Archive("tracklet::ArchiveSelected", "Archive"),
-    DeleteIssue("issue::DeleteIssue", "Delete"),
-    TogglePeek("fx::TogglePeek", "Peek at the issue"),
+    PickStatus("tracklet::PickStatus"),
+    PickAssignee("tracklet::PickAssignee"),
+    PickPriority("tracklet::PickPriority"),
+    PickLabel("tracklet::PickLabel"),
+    PickDue("issue::PickDue"),
+    PickEstimate("issue::PickEstimate"),
+    AddRelation("issue::AddRelation"),
+    AddSubIssue("issue::AddSubIssue"),
+    ToggleSubscribe("issue::ToggleSubscribe"),
+    DuplicateIssue("issue::DuplicateIssue"),
+    CopyIssueId("issue::CopyIssueId"),
+    OpenIssueMenu("issue::OpenIssueMenu"),
+    Archive("tracklet::ArchiveSelected"),
+    DeleteIssue("issue::DeleteIssue"),
+    TogglePeek("fx::TogglePeek"),
 
-    InboxToggleUnread("tracklet::InboxToggleUnread", "Mark read or unread"),
-    InboxSnooze("tracklet::InboxSnooze", "Snooze")
+    InboxToggleUnread("tracklet::InboxToggleUnread"),
+    InboxSnooze("tracklet::InboxSnooze");
+
+    val title: String
+        get() = when (this) {
+            OpenPalette -> SharedWords.commandOpenPalette
+            OpenSettings -> SharedWords.commandOpenSettings
+            OpenHelp -> SharedWords.commandOpenHelp
+            GoBack -> SharedWords.commandGoBack
+            GoForward -> SharedWords.commandGoForward
+            CopyLink -> SharedWords.commandCopyLink
+            CopyGitBranch -> SharedWords.commandCopyGitBranch
+            ToggleSidebar -> SharedWords.commandToggleSidebar
+            ToggleListBoard -> SharedWords.commandToggleListBoard
+            ToggleInsights -> SharedWords.commandToggleInsights
+            ColumnLeft -> SharedWords.commandColumnLeft
+            ColumnRight -> SharedWords.commandColumnRight
+            MoveCardUp -> SharedWords.commandMoveCardUp
+            MoveCardDown -> SharedWords.commandMoveCardDown
+            MoveCardLeft -> SharedWords.commandMoveCardLeft
+            MoveCardRight -> SharedWords.commandMoveCardRight
+            CreateIssue -> SharedWords.commandCreateIssue
+            OpenSearch -> SharedWords.commandOpenSearch
+            GoInbox -> SharedWords.commandGoInbox
+            GoMyIssues -> SharedWords.commandGoMyIssues
+            GoTeam -> SharedWords.commandGoTeam
+            GoProjects -> SharedWords.commandGoProjects
+            GoViews -> SharedWords.commandGoViews
+            GoCycles -> SharedWords.commandGoCycles
+            GoInitiatives -> SharedWords.commandGoInitiatives
+            SelectNext -> SharedWords.commandSelectNext
+            SelectPrevious -> SharedWords.commandSelectPrevious
+            ToggleSelect -> SharedWords.commandToggleSelect
+            ExtendSelectionUp -> SharedWords.commandExtendUp
+            ExtendSelectionDown -> SharedWords.commandExtendDown
+            SelectAll -> SharedWords.commandSelectAll
+            ClearSelection -> SharedWords.commandClearSelection
+            OpenIssue -> SharedWords.commandOpenIssue
+            CloseIssue -> SharedWords.commandCloseIssue
+            PickStatus -> SharedWords.commandStatus
+            PickAssignee -> SharedWords.commandAssign
+            PickPriority -> SharedWords.commandPriority
+            PickLabel -> SharedWords.commandLabels
+            PickDue -> SharedWords.commandDue
+            PickEstimate -> SharedWords.commandEstimate
+            AddRelation -> SharedWords.commandAddRelation
+            AddSubIssue -> SharedWords.commandAddSubIssue
+            ToggleSubscribe -> SharedWords.commandSubscribe
+            DuplicateIssue -> SharedWords.commandDuplicate
+            CopyIssueId -> SharedWords.commandCopyId
+            OpenIssueMenu -> SharedWords.commandIssueMenu
+            Archive -> SharedWords.commandArchive
+            DeleteIssue -> SharedWords.commandDelete
+            TogglePeek -> SharedWords.commandPeek
+            InboxToggleUnread -> SharedWords.commandInboxRead
+            InboxSnooze -> SharedWords.commandSnooze
+        }
 }
 
 /**

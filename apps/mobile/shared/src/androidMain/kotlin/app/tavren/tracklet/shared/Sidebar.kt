@@ -89,6 +89,7 @@ import app.tavren.tracklet.model.Companions
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.Team
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.favoriteKey
 import app.tavren.tracklet.presentation.generated.LayoutTokens
 import app.tavren.tracklet.presentation.inOrder
@@ -134,7 +135,7 @@ private fun BoxScope.ResizeHandle(width: Remembered<Float>) {
                 onDragStopped = { width.value = width.value }
             )
             .semantics {
-                contentDescription = "Sidebar width"
+                contentDescription = SharedWords.navSidebarWidth
                 role = Role.Button
             }
     )
@@ -151,7 +152,7 @@ private fun SidebarBody(facts: SidebarFacts, here: Here, actions: FrameActions) 
             PlaceRow(AppTab.Drafts, here, actions)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).selectableGroup()) {
-            Section("Workspace") {
+            Section(SharedWords.navWorkspace, "Workspace") {
                 PlaceRow(AppTab.Initiatives, here, actions)
                 PlaceRow(AppTab.Projects, here, actions)
                 PlaceRow(AppTab.Views, here, actions)
@@ -160,10 +161,10 @@ private fun SidebarBody(facts: SidebarFacts, here: Here, actions: FrameActions) 
                 PlaceRow(AppTab.Dashboards, here, actions)
             }
             if (facts.favorites.isNotEmpty()) {
-                Section("Favorites") { FavoriteRows(facts, here, actions) }
+                Section(SharedWords.navFavorites, "Favorites") { FavoriteRows(facts, here, actions) }
             }
             if (facts.teams.isNotEmpty()) {
-                Section("Your teams") {
+                Section(SharedWords.navYourTeams, "Your teams") {
                     facts.teams.forEach { team -> TeamFolder(team, here, actions) }
                 }
             }
@@ -212,7 +213,10 @@ private fun TeamFolder(team: Team, here: Here, actions: FrameActions) {
         team.name,
         selected = false,
         onClick = { folder.value = !open },
-        modifier = Modifier.semantics { stateDescription = if (open) "Expanded" else "Collapsed" },
+        modifier = Modifier.semantics {
+            stateDescription =
+                if (open) SharedWords.navExpanded else SharedWords.navCollapsed
+        },
         trailing = {
             Icon(
                 TrackletIcons.CaretDown,
@@ -223,7 +227,7 @@ private fun TeamFolder(team: Team, here: Here, actions: FrameActions) {
         }
     ) { TeamBadge(team) }
     if (open) {
-        SideRow("Issues", inTeam, onClick = { actions.onTeam(team) }, indent = TeamRowIndent) {
+        SideRow(SharedWords.navIssues, inTeam, onClick = { actions.onTeam(team) }, indent = TeamRowIndent) {
             Glyph(TrackletIcons.Issue, if (inTeam) colors.text else colors.navText)
         }
         // These places list the whole workspace for now: a team's own pages come later.
@@ -251,7 +255,7 @@ private fun SidebarHeader(workspace: String, searching: Boolean, actions: FrameA
                 .weight(1f)
                 .height(RowHeight)
                 .clip(RoundedCornerShape(RowRadius))
-                .clickable(onClickLabel = "Switch workspace", onClick = actions.onSwitch)
+                .clickable(onClickLabel = SharedWords.navSwitchWorkspace, onClick = actions.onSwitch)
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -314,8 +318,9 @@ private fun SidebarHeader(workspace: String, searching: Boolean, actions: FrameA
 
 /** A section the person can fold away, as the desktop's `Workspace` or `Your teams`. */
 @Composable
-private fun Section(title: String, rows: @Composable () -> Unit) {
-    val memory = rememberedOpen("section:$title", true)
+private fun Section(title: String, key: String, rows: @Composable () -> Unit) {
+    // Kept under a name that does not change with the language.
+    val memory = rememberedOpen("section:$key", true)
     val open = memory.value
     val colors = Tracklet.colors
     Row(
@@ -325,10 +330,10 @@ private fun Section(title: String, rows: @Composable () -> Unit) {
             .fillMaxWidth()
             .height(RowHeight)
             .clip(RoundedCornerShape(RowRadius))
-            .clickable(onClickLabel = if (open) "Fold" else "Unfold") { memory.value = !open }
+            .clickable(onClickLabel = if (open) SharedWords.navFold else SharedWords.navUnfold) { memory.value = !open }
             .semantics {
                 heading()
-                stateDescription = if (open) "Expanded" else "Collapsed"
+                stateDescription = if (open) SharedWords.navExpanded else SharedWords.navCollapsed
             }
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -380,7 +385,7 @@ private fun SideRow(
             .then(if (selected) Modifier.background(colors.sidebarActive) else Modifier)
             .desktopHover(interactions, shape)
             .selectable(selected, interactions, indication = null, role = Role.Tab, onClick = onClick)
-            .semantics { if (count > 0) contentDescription = "$label, $count unread" }
+            .semantics { if (count > 0) contentDescription = SharedWords.navUnread(label, count) }
             .padding(horizontal = RowInset),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)

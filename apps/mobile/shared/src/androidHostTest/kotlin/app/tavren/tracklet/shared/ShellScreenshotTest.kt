@@ -28,6 +28,7 @@ import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
 import kotlinx.coroutines.runBlocking
+import org.robolectric.RuntimeEnvironment
 
 /** A page as plain as can be, so that the pictures are of the frame around it. */
 @Composable
@@ -175,6 +176,12 @@ class ShellScreenshotTest : ScreenshotSuite() {
                 }
             }
         }
+
+    @Test
+    fun french() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        wide("shell-1280-fr", width = 1280, height = 800)
+    }
 
     @Test
     fun listBesideTheIssue() = split("shell-1280-split", open = true)

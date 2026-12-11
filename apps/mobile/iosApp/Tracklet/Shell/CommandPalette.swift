@@ -90,7 +90,7 @@ struct CommandPalette: View {
                                 .id(item.id)
                         }
                         if items.isEmpty {
-                            Text("No results")
+                            Text(SharedWords.shared.navNoResults)
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                                 .padding(16)
@@ -112,7 +112,7 @@ struct CommandPalette: View {
     }
 
     private func field(_ items: [Item]) -> some View {
-        TextField("Type a command or search…", text: $words)
+        TextField(SharedWords.shared.navTypeCommand, text: $words)
             .font(.title3)
             .textFieldStyle(.plain)
             .autocorrectionDisabled()
@@ -163,7 +163,7 @@ struct CommandPalette: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
-        .accessibilityHint(item.keys.isEmpty ? "" : "Shortcut \(item.keys)")
+        .accessibilityHint(item.keys.isEmpty ? "" : SharedWords.shared.navShortcut(keys: item.keys))
     }
 
     private func run(_ items: [Item], _ index: Int) {
@@ -205,7 +205,7 @@ struct CommandPalette: View {
         }
         if issueInFront != nil, let runCommand {
             for command in issueActions {
-                add(action(command, scope: .issue, group: "Issue", run: runCommand), .issueAction)
+                add(action(command, scope: .issue, group: SharedWords.shared.menuIssue, run: runCommand), .issueAction)
             }
         }
         for item in general() { add(item, .other) }
@@ -218,7 +218,7 @@ struct CommandPalette: View {
         let issues = found.hits.filter { $0.target.kind == .issue }.prefix(Int(PaletteKt.PALETTE_SHOWN)).map { hit in
             Item(
                 id: "issue-\(hit.target.id)",
-                group: "Issues",
+                group: SharedWords.shared.navIssues,
                 title: hit.target.name,
                 icon: icon(of: hit),
                 keys: "",
@@ -259,7 +259,7 @@ struct CommandPalette: View {
         func go(_ spot: Spot, _ command: Shared.Command, _ symbol: String) -> Item {
             Item(
                 id: "go-\(command.name)",
-                group: "Go to",
+                group: SharedWords.shared.groupGoTo,
                 title: command.title,
                 icon: glyph(symbol),
                 keys: keys(command, .list),
@@ -267,7 +267,7 @@ struct CommandPalette: View {
             )
         }
         func other(_ id: String, _ title: String, _ symbol: String, _ keys: String, _ run: @escaping () -> Void) -> Item {
-            Item(id: id, group: "General", title: title, icon: glyph(symbol), keys: keys, run: run)
+            Item(id: id, group: SharedWords.shared.groupGeneral, title: title, icon: glyph(symbol), keys: keys, run: run)
         }
         var items = [
             go(.inbox, .goInbox, "tray"),
@@ -276,11 +276,11 @@ struct CommandPalette: View {
             go(.views, .goViews, "square.stack.3d.up"),
             go(.search, .openSearch, "magnifyingglass"),
             Item(
-                id: "go-triage", group: "Go to", title: "Go to Triage",
+                id: "go-triage", group: SharedWords.shared.groupGoTo, title: SharedWords.shared.menuGoTriage,
                 icon: glyph("tray.and.arrow.down"), keys: "", run: { router.spot = .triage }
             ),
             Item(
-                id: "go-archive", group: "Go to", title: "Go to Archive",
+                id: "go-archive", group: SharedWords.shared.groupGoTo, title: SharedWords.shared.menuGoArchive,
                 icon: glyph("archivebox"), keys: "", run: { router.spot = .archive }
             ),
             other("new", Shared.Command.createIssue.title, "square.and.pencil", keys(.createIssue, .list)) {
@@ -288,7 +288,7 @@ struct CommandPalette: View {
             },
             other(
                 "sidebar",
-                sidebarOpen ? "Hide the sidebar" : "Show the sidebar",
+                sidebarOpen ? SharedWords.shared.menuHideSidebar : SharedWords.shared.menuShowSidebar,
                 "sidebar.left",
                 keys(.toggleSidebar, .app),
                 toggleSidebar
@@ -298,7 +298,7 @@ struct CommandPalette: View {
             },
         ]
         if let runCommand {
-            items.append(action(.openHelp, scope: .global, group: "General", run: runCommand))
+            items.append(action(.openHelp, scope: .global, group: SharedWords.shared.groupGeneral, run: runCommand))
         }
         return items
     }
@@ -307,10 +307,10 @@ struct CommandPalette: View {
     private func place(_ row: BrowseRow) -> Item {
         let target = row.target
         let noun = switch target.kind {
-        case .project: "Project"
-        case .view: "View"
-        case .team: "Team"
-        case .issue: "Issue"
+        case .project: SharedWords.shared.groupProject
+        case .view: SharedWords.shared.groupView
+        case .team: SharedWords.shared.groupTeam
+        case .issue: SharedWords.shared.menuIssue
         }
         return Item(
             id: "\(target.kind.name)-\(target.id)",
@@ -413,7 +413,7 @@ private struct IssuePill: View {
         .frame(minHeight: 24)
         .background(Palette.control, in: Capsule())
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Acting on \(issue.identifier), \(issue.title)")
+        .accessibilityLabel(SharedWords.shared.navActingOn(id: issue.identifier, title: issue.title))
     }
 }
 

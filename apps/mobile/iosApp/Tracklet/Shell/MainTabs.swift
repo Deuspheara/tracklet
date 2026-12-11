@@ -24,13 +24,13 @@ struct MainTabs: View {
             Tab(value: Place.inbox) {
                 stack(.inbox) { InboxScreen() }
             } label: {
-                SwiftUI.Label("Inbox", systemImage: "tray.fill").labelStyle(.iconOnly)
+                SwiftUI.Label(SharedWords.shared.navInbox, systemImage: "tray.fill").labelStyle(.iconOnly)
             }
             .badge(unread)
             Tab(value: Place.myIssues) {
                 stack(.myIssues) { MyIssuesScreen() }
             } label: {
-                SwiftUI.Label("My issues", systemImage: "dot.viewfinder").labelStyle(.iconOnly)
+                SwiftUI.Label(SharedWords.shared.navMyIssues, systemImage: "dot.viewfinder").labelStyle(.iconOnly)
             }
             Tab(value: Place.third) {
                 // A screen of its own for each, so that pinning swaps what is shown.
@@ -42,7 +42,7 @@ struct MainTabs: View {
                     }
                 }
             } label: {
-                outlined(pinned == nil ? "star" : "cube", pinned == nil ? "Favorites" : "Pinned project")
+                outlined(pinned == nil ? "star" : "cube", pinned == nil ? SharedWords.shared.navFavorites : SharedWords.shared.navPinned)
             }
             Tab(value: Place.switcher) {
                 stack(.switcher) {
@@ -56,15 +56,15 @@ struct MainTabs: View {
                 }
             } label: {
                 if router.selected == .switcher {
-                    outlined(symbol(of: router.behind), "Switch view, in \(router.behind.title)")
+                    outlined(symbol(of: router.behind), SharedWords.shared.navSwitchViewIn(name: router.behind.title))
                 } else {
-                    outlined("chevron.up.chevron.down", "Switch view")
+                    outlined("chevron.up.chevron.down", SharedWords.shared.navSwitchView)
                 }
             }
             Tab(value: Place.search, role: detachedRole) {
                 stack(.search) { SearchScreen() }
             } label: {
-                outlined("magnifyingglass", "Search")
+                outlined("magnifyingglass", SharedWords.shared.navSearch)
             }
         }
         .tint(.primary)
