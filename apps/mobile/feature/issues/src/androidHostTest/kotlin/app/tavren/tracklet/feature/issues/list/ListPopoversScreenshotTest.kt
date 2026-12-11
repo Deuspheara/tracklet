@@ -31,6 +31,7 @@ import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
+import org.robolectric.RuntimeEnvironment
 
 /** TRK-243: what narrows and lays out a list, on a wide window, opened where the button is. */
 class ListPopoversScreenshotTest : ScreenshotSuite() {
@@ -69,6 +70,16 @@ class ListPopoversScreenshotTest : ScreenshotSuite() {
     fun displayLaptop() = screenshot("popover-display-1366", width = 1366, height = 560) {
         Wide(Look.Desktop, 1000.dp, 70.dp, dark = true) {
             DisplayMenu(ListView(), {}, ViewKeeping.Save, {}, {}, showing = 0)
+        }
+    }
+
+    @Test
+    fun displayFrench() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        screenshot("popover-display-1366-fr", width = 1366, height = 560) {
+            Wide(Look.Desktop, 1000.dp, 70.dp, dark = false) {
+                DisplayMenu(ListView(), {}, ViewKeeping.Save, {}, {}, showing = 0)
+            }
         }
     }
 

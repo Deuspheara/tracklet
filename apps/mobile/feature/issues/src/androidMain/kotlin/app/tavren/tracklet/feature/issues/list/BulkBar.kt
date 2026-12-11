@@ -28,6 +28,7 @@ import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.bottomClearance
 import app.tavren.tracklet.presentation.IssueProperty
+import app.tavren.tracklet.presentation.SharedWords
 
 /** What the bar sets on every selected issue. */
 private val BULK = listOf(IssueProperty.Status, IssueProperty.Assignee, IssueProperty.Priority, IssueProperty.Labels)
@@ -50,7 +51,7 @@ internal fun BulkBar(state: IssueListState, actions: IssueListActions) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "$count selected",
+                SharedWords.listSelected(count),
                 style = Tracklet.type.secondary,
                 color = Tracklet.colors.text,
                 maxLines = 1,
@@ -66,7 +67,7 @@ internal fun BulkBar(state: IssueListState, actions: IssueListActions) {
             ) {
                 BULK.forEach { property -> WordButton(property.title, { actions.pick(property) }) }
             }
-            WordButton("Clear", actions.clearSelection, quiet = true)
+            WordButton(SharedWords.listClear, actions.clearSelection, quiet = true)
         }
     }
 }

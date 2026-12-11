@@ -98,6 +98,7 @@ import app.tavren.tracklet.presentation.BoardColumn
 import app.tavren.tracklet.presentation.BoardLane
 import app.tavren.tracklet.presentation.CardMove
 import app.tavren.tracklet.presentation.IssueRowState
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.boardColumns
 import app.tavren.tracklet.presentation.boardLanes
 import app.tavren.tracklet.presentation.message
@@ -233,15 +234,15 @@ private fun MoreIssues(state: IssueListState, actions: IssueListActions, hidden:
     ) {
         if (failure != null) {
             Text(failure.message(), style = Tracklet.type.secondary, color = Tracklet.colors.danger)
-            WordButton("Try again", actions.refresh)
+            WordButton(SharedWords.listRetry, actions.refresh)
         } else if (state.hasMore) {
             Text(
-                "Some issues are not loaded yet.",
+                SharedWords.boardNotAll,
                 style = Tracklet.type.secondary,
                 color = Tracklet.colors.textTertiary
             )
             WordButton(
-                if (state.loadingMore) "Loading…" else "Load more issues",
+                if (state.loadingMore) SharedWords.boardLoading else SharedWords.boardLoadMore,
                 actions.more,
                 enabled = !state.loadingMore
             )
@@ -249,7 +250,7 @@ private fun MoreIssues(state: IssueListState, actions: IssueListActions, hidden:
         if (hidden >
             0
         ) {
-            WordButton(if (hidden == 1) "Show 1 hidden column" else "Show $hidden hidden columns", showHidden)
+            WordButton(SharedWords.boardHidden(hidden), showHidden)
         }
     }
 }
@@ -266,8 +267,10 @@ private fun ColumnMenu(
     ContextMenu(
         column.name,
         listOf(
-            MenuPart.Line(if (folded) "Open column" else "Fold column", { onFold().also { onClose() } }),
-            MenuPart.Line("Hide column", { onHide().also { onClose() } })
+            MenuPart.Line(if (folded) SharedWords.boardOpenColumn else SharedWords.boardFoldColumn, {
+                onFold().also { onClose() }
+            }),
+            MenuPart.Line(SharedWords.boardHideColumn, { onHide().also { onClose() } })
         ),
         onClose
     )
@@ -294,7 +297,7 @@ private fun Head(
     val count = column.rows.size
     if (folded) {
         Column(Modifier.width(StripWidth), horizontalAlignment = Alignment.CenterHorizontally) {
-            GlyphButton(TrackletIcons.ChevronRight, "Show ${column.name}, $count issues", fold)
+            GlyphButton(TrackletIcons.ChevronRight, SharedWords.boardShow(column.name, count), fold)
             Text(count.toString(), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
         }
         return
@@ -326,10 +329,10 @@ private fun Head(
         }
         if (desktop) {
             // Folding is in the menu.
-            DesktopButton(add, glyph = TrackletIcons.Plus, name = "New issue in ${column.name}")
+            DesktopButton(add, glyph = TrackletIcons.Plus, name = SharedWords.listNewIn(column.name))
             DesktopButton(menu, glyph = TrackletIcons.More, name = "${column.name} options")
         } else {
-            GlyphButton(TrackletIcons.ChevronDown, "Fold ${column.name}", fold)
+            GlyphButton(TrackletIcons.ChevronDown, SharedWords.boardFold(column.name), fold)
             GlyphButton(TrackletIcons.More, "${column.name} options", menu)
         }
     }
@@ -488,10 +491,10 @@ private fun Card(row: IssueRowState, parts: BoardParts, carrying: Carrying?, col
                 indication = null,
                 onClick = { parts.actions.open(row.id) },
                 onLongClick = menu.takeIf { carrying == null },
-                onLongClickLabel = "Issue actions"
+                onLongClickLabel = SharedWords.rowActions
             )
             .semantics {
-                onLongClick("Issue actions") {
+                onLongClick(SharedWords.rowActions) {
                     menu()
                     true
                 }
@@ -529,7 +532,7 @@ private fun CardFace(row: IssueRowState, assignees: Boolean, marks: RowMarks, li
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
             if (desktop) PriorityGlyph(row.priority)
             Text(
-                row.identifier.ifEmpty { "Waiting to be sent" },
+                row.identifier.ifEmpty { SharedWords.boardWaiting },
                 style = Tracklet.type.caption,
                 color = Tracklet.colors.textTertiary,
                 modifier = Modifier.weight(1f)

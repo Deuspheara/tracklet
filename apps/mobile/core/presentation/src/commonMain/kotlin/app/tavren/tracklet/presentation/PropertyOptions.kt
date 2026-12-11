@@ -83,7 +83,7 @@ private fun people(property: IssueProperty, issue: Issue, directory: Directory, 
     val agents = property == IssueProperty.Agent
     val current = if (agents) issue.delegateId else issue.assigneeId
     fun edit(id: String?) = if (agents) IssueEdit.Delegate(id) else IssueEdit.Assignee(id)
-    val title = if (agents) "No agent" else "No assignee"
+    val title = if (agents) SharedWords.propertyNoAgent else SharedWords.propertyNoAssignee
     val nobody = none(property, title, current == null, edit(null)).takeIf { words.isBlank() }
     val found = directory.people
         .filter { it.isAgent == agents && matches(it.name, words) }
@@ -108,7 +108,7 @@ private fun labels(issue: Issue, directory: Directory, words: String) = director
 
 private fun projects(issue: Issue, directory: Directory, words: String): List<PropertyOption> {
     val property = IssueProperty.Project
-    val nowhere = none(property, "No project", issue.projectId == null, IssueEdit.InProject(null))
+    val nowhere = none(property, SharedWords.propertyNoProject, issue.projectId == null, IssueEdit.InProject(null))
     return listOfNotNull(nowhere.takeIf { words.isBlank() }) +
         directory.projects.filter { matches(it.name, words) }.map {
             PropertyOption(
@@ -137,12 +137,12 @@ private fun cycles(issue: Issue, directory: Directory, today: Long): List<Proper
                 detail = "${formatDay(it.startsOn, today)} – ${formatDay(it.endsOn, today)}"
             )
         }
-    return listOf(none(property, "No cycle", issue.cycleId == null, IssueEdit.InCycle(null))) + offered
+    return listOf(none(property, SharedWords.propertyNoCycle, issue.cycleId == null, IssueEdit.InCycle(null))) + offered
 }
 
 private fun milestoneChoices(issue: Issue, milestones: List<Milestone>): List<PropertyOption> {
     val property = IssueProperty.Milestone
-    val nothing = none(property, "No milestone", issue.milestoneId == null, IssueEdit.Milestone(null))
+    val nothing = none(property, SharedWords.propertyNoMilestone, issue.milestoneId == null, IssueEdit.Milestone(null))
     return listOf(nothing) + milestones.map {
         PropertyOption(
             it.id,
@@ -157,7 +157,7 @@ private fun milestoneChoices(issue: Issue, milestones: List<Milestone>): List<Pr
 private fun estimates(issue: Issue, directory: Directory): List<PropertyOption> {
     val property = IssueProperty.Estimate
     val scale = directory.team(issue.teamId)?.estimateScale ?: 0
-    val nothing = none(property, "No estimate", issue.estimate == null, IssueEdit.Estimate(null))
+    val nothing = none(property, SharedWords.propertyNoEstimate, issue.estimate == null, IssueEdit.Estimate(null))
     return listOf(nothing) + estimateChoices(scale).map {
         PropertyOption(
             it.toString(),
@@ -181,6 +181,6 @@ private fun days(issue: Issue, today: Long): List<PropertyOption> {
             detail = formatDay(day, today)
         )
     }
-    return listOf(none(property, "No due date", issue.dueOn == null, IssueEdit.Due(null))) + usual +
-        PropertyOption("calendar", "Pick a date…", false, OptionMark.Of(property), null)
+    return listOf(none(property, SharedWords.propertyNoDueDate, issue.dueOn == null, IssueEdit.Due(null))) + usual +
+        PropertyOption("calendar", SharedWords.propertyPickDate, false, OptionMark.Of(property), null)
 }

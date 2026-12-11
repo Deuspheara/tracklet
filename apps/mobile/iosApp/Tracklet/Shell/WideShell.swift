@@ -427,7 +427,7 @@ struct PlacePanes<Root: View>: View {
                         .toolbar {
                             if board {
                                 ToolbarItem(placement: .topBarLeading) {
-                                    Button("Back to the board", systemImage: "chevron.backward") {
+                                    Button(SharedWords.shared.boardBack, systemImage: "chevron.backward") {
                                         router.closeDetail(of: spot)
                                     }
                                 }

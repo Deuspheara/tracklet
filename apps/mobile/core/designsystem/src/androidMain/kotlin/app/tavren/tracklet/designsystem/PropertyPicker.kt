@@ -24,6 +24,7 @@ import app.tavren.tracklet.model.Milestone
 import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.presentation.IssueProperty
 import app.tavren.tracklet.presentation.OptionMark
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.label
 import app.tavren.tracklet.presentation.propertyOptions
 import app.tavren.tracklet.presentation.searched
@@ -60,7 +61,7 @@ fun PropertyPicker(
     PickerCard(
         property.title,
         onClose,
-        search = if (property.searched) PickerSearch(words, { words = it }, "Search…") else null
+        search = if (property.searched) PickerSearch(words, { words = it }, SharedWords.listSearch) else null
     ) {
         val options = propertyOptions(property, issue, directory, words, milestones, clock.today())
         items(options.size, key = { options[it].key }) { index ->

@@ -17,6 +17,8 @@ import app.tavren.tracklet.designsystem.ScreenActions
 import app.tavren.tracklet.designsystem.ScreenHeader
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.MyIssuesFilter
+import app.tavren.tracklet.presentation.SharedWords
+import app.tavren.tracklet.presentation.label
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -39,28 +41,35 @@ internal fun MyIssuesContent(state: IssueListState, actions: IssueListActions) {
     // The cards cover the whole screen, so they are drawn after it.
     ListInput(actions, board = state.onBoard()) {
         Screen {
-            ScreenHeader("My issues", TrackletIcons.MyIssues) {
+            ScreenHeader(SharedWords.navMyIssues, TrackletIcons.MyIssues) {
                 val desktop = LocalLook.current == Look.Desktop
                 val notifications = LocalNotifications.current
                 if (desktop && notifications != null) {
-                    DesktopButton(notifications, glyph = TrackletIcons.Bell, name = "Notifications")
+                    DesktopButton(notifications, glyph = TrackletIcons.Bell, name = SharedWords.listNotifications)
                 }
                 ScreenActions(
-                    primary = ScreenAction("New issue", actions.compose, TrackletIcons.Compose, short = "New"),
+                    primary = ScreenAction(
+                        SharedWords.navNewIssue,
+                        actions.compose,
+                        TrackletIcons.Compose,
+                        short = SharedWords.listNewShort
+                    ),
                     // A laptop has Display and Filter in the bar below.
                     menu = listOfNotNull(
-                        ScreenAction("Display options", { actions.show(ListOverlay.Display) }, TrackletIcons.List)
+                        ScreenAction(SharedWords.listDisplayOptions, {
+                            actions.show(ListOverlay.Display)
+                        }, TrackletIcons.List)
                             .takeUnless { desktop },
-                        ScreenAction("Filter", { actions.show(ListOverlay.Filter) }, TrackletIcons.Filter)
+                        ScreenAction(SharedWords.listFilter, { actions.show(ListOverlay.Filter) }, TrackletIcons.Filter)
                             .takeUnless { desktop },
                         state.insightsAction(actions).takeIf { LocalLook.current != Look.Phone },
-                        ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle)
+                        ScreenAction(SharedWords.listRefresh, actions.refresh, TrackletIcons.Cycle)
                     )
                 )
             }
             ViewBar(actions, narrows = true) {
                 CapsuleChoice(
-                    MyIssuesFilter.entries.map { it to it.name },
+                    MyIssuesFilter.entries.map { it to it.label() },
                     selected = state.filter,
                     onSelect = actions.choose
                 )

@@ -47,7 +47,7 @@ struct PriorityGlyph: View {
             .resizable()
             .frame(width: size, height: size)
             .foregroundStyle(priority == .urgent ? Palette.urgent : Palette.textTertiary)
-            .accessibilityLabel(priority == .none ? "No priority" : "\(priority.name) priority")
+            .accessibilityLabel(priority == .none ? SharedWords.shared.priorityNone : SharedWords.shared.propertyPriorityIs(priority: priority.label()))
     }
 
     private var image: String {
