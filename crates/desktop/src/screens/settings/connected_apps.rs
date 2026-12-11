@@ -6,6 +6,7 @@
 //! Entry points: `render_connected_apps_page` (from `settings/mod.rs`), `settings_load_remote`.
 //! Depends on: `widgets`, `remote` (the confirm dialog), `services::api_connected_apps`.
 use super::*;
+use crate::i18n;
 use crate::services::api_connected_apps::ConnectedApp;
 
 /// The second line of a row: who it is, what kind, what it may do.
@@ -13,16 +14,16 @@ fn about(app: &ConnectedApp) -> String {
     let mut parts = vec![
         app.domain
             .clone()
-            .unwrap_or_else(|| "An app on a device".into()),
+            .unwrap_or_else(|| i18n::t(i18n::MAC_INTEGRATIONS_AN_APP_ON_ADEVICE).into()),
     ];
     if app.unverified {
-        parts.push("Unverified".into());
+        parts.push(i18n::t(i18n::MAC_INTEGRATIONS_UNVERIFIED).into());
     }
     parts.push(
         if app.assistant {
-            "Assistant: changes follow agent rules"
+            i18n::t(i18n::MAC_INTEGRATIONS_ASSISTANT_CHANGES_FOLLOW_AGENT_RULES)
         } else {
-            "Automation: changes as you"
+            i18n::t(i18n::MAC_INTEGRATIONS_AUTOMATION_CHANGES_AS_YOU)
         }
         .into(),
     );
@@ -35,19 +36,28 @@ fn about(app: &ConnectedApp) -> String {
 /// The third line: when it was connected, last used, and what it did.
 fn activity(app: &ConnectedApp, now_ms: i64) -> String {
     let used = match app.last_used_at {
-        None => "never used".to_string(),
+        None => i18n::t(i18n::MAC_INTEGRATIONS_NEVER_USED).to_string(),
         Some(at) => match ago(at.min(now_ms)).as_str() {
-            "now" => "used just now".into(),
-            a => format!("used {a} ago"),
+            "now" => i18n::t(i18n::MAC_INTEGRATIONS_USED_JUST_NOW).into(),
+            a => i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_USED_AGO), "time", a),
         },
     };
     let changes = match app.changes {
-        1 => "1 change in 30 days".to_string(),
-        n => format!("{n} changes in 30 days"),
+        1 => i18n::t(i18n::MAC_INTEGRATIONS_CHANGES_ONE).to_string(),
+        n => i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_CHANGES_MANY), "count", n),
     };
-    let mut line = format!(
-        "Connected {} · {used} · {changes}",
-        fmt_day(app.created_at / 86_400_000)
+    let mut line = i18n::fill(
+        &i18n::fill(
+            &i18n::fill(
+                i18n::t(i18n::MAC_INTEGRATIONS_CONNECTED_ON),
+                "date",
+                fmt_day(app.created_at / 86_400_000),
+            ),
+            "used",
+            &used,
+        ),
+        "changes",
+        &changes,
     );
     if app.webhooks > 0 {
         let s = if app.webhooks == 1 { "" } else { "s" };
@@ -81,35 +91,45 @@ impl Tracklet {
             .text_size(t.text.body)
             .line_height(px(20.))
             .text_color(t.colors.text_meta)
-            .child(
-                "Apps you allowed to use this workspace as you. An app is connected from the app \
-                 itself: you sign in and agree in your browser. Disconnect one and it stops at \
-                 once.",
-            );
+            .child(i18n::t(i18n::MAC_INTEGRATIONS_CONNECTED_APPS_INTRO));
         let list = self.settings.connected_apps.clone();
-        let status =
-            self.render_remote_status(&list, "the connected apps", SettingsPage::ConnectedApps, cx);
+        let status = self.render_remote_status(
+            &list,
+            i18n::t(i18n::MAC_INTEGRATIONS_THE_CONNECTED_APPS),
+            SettingsPage::ConnectedApps,
+            cx,
+        );
         let rows: Vec<AnyElement> = list
             .items
             .iter()
             .enumerate()
             .map(|(i, app)| self.render_connected_app_row(i, app, cx))
             .collect();
-        let body = div().child(intro).children(status).child(if rows.is_empty() {
-            let empty = setting_row(
-                "No apps connected",
-                Some("Apps such as automation platforms and AI assistants appear here once you connect them."),
-                div().into_any_element(),
-                cx,
-            );
-            div()
-                .mt(px(24.))
-                .child(card(vec![empty.into_any_element()], cx))
-                .into_any_element()
-        } else {
-            div().mt(px(24.)).child(card(rows, cx)).into_any_element()
-        });
-        self.render_settings_frame("Connected apps", true, body.into_any_element(), cx)
+        let body = div()
+            .child(intro)
+            .children(status)
+            .child(if rows.is_empty() {
+                let empty = setting_row(
+                    i18n::t(i18n::MAC_INTEGRATIONS_NO_APPS_CONNECTED),
+                    Some(i18n::t(
+                        i18n::MAC_INTEGRATIONS_APPS_SUCH_AS_AUTOMATION_PLATFORMS_AND,
+                    )),
+                    div().into_any_element(),
+                    cx,
+                );
+                div()
+                    .mt(px(24.))
+                    .child(card(vec![empty.into_any_element()], cx))
+                    .into_any_element()
+            } else {
+                div().mt(px(24.)).child(card(rows, cx)).into_any_element()
+            });
+        self.render_settings_frame(
+            i18n::t(i18n::MAC_INTEGRATIONS_CONNECTED_APPS),
+            true,
+            body.into_any_element(),
+            cx,
+        )
     }
 
     fn render_connected_app_row(
@@ -135,7 +155,7 @@ impl Tracklet {
         let key = format!("app-disconnect-{i}");
         let disconnect = button(
             SharedString::from(key.clone()),
-            "Disconnect",
+            i18n::t(i18n::MAC_INTEGRATIONS_DISCONNECT),
             BtnKind::Secondary,
             false,
             cx,

@@ -6,6 +6,7 @@
 //! Depends on: `services::api_admin` (`PATCH /workspaces/{ws}/agents/{id}`), `connect::name_problem`.
 use super::connect::name_problem;
 use super::*;
+use crate::i18n;
 use crate::services::api_admin::ApiTokenInfo;
 
 impl Tracklet {
@@ -45,14 +46,14 @@ impl Tracklet {
         let name = self.agent_rename_text(cx);
         dialog_card(
             420.,
-            "Rename agent",
+            i18n::t(i18n::MAC_INTEGRATIONS_RENAME_AGENT),
             self.render_dialog_close_button(cx),
             cx,
         )
         .child(
             div()
                 .p(px(20.))
-                .child(label_text("Name", cx))
+                .child(label_text(i18n::t(i18n::MAC_INTEGRATIONS_NAME), cx))
                 .child(text_field(
                     "agent-rename",
                     self.settings.name.focused,
@@ -73,14 +74,11 @@ impl Tracklet {
                         .text_size(t.text.small)
                         .line_height(px(18.))
                         .text_color(t.colors.text_meta)
-                        .child(
-                            "Its comments, history and delegated issues show the new name, \
-                                 past ones included. Its keys keep working.",
-                        ),
+                        .child(i18n::t(i18n::MAC_INTEGRATIONS_RENAME_HINT)),
                 )
                 .child(self.render_dialog_footer(
                     None,
-                    "Rename",
+                    i18n::t(i18n::MAC_INTEGRATIONS_RENAME),
                     BtnKind::Primary,
                     name.is_empty(),
                     cx,
@@ -113,7 +111,11 @@ impl Tracklet {
                             }
                         }
                         t.settings.dialog = None;
-                        t.settings_toast(format!("Renamed to \u{201c}{kept}\u{201d}"));
+                        t.settings_toast(i18n::fill(
+                            i18n::t(i18n::MAC_INTEGRATIONS_RENAMED_TO),
+                            "name",
+                            &kept,
+                        ));
                         t.load_tokens(cx);
                     }
                     Err(e) => t.settings.error = Some(e),

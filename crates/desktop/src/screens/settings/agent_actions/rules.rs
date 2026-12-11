@@ -5,40 +5,42 @@
 //! Entry points: called by `render_agent_actions_page` and the settings dialog dispatch.
 //! Depends on: `services::api_ai`, `words`, `widgets` (`settings_menu`).
 use super::super::*;
+use crate::i18n;
 use crate::screens::shared::agent_words::{self as words, LIMITS, LimitKind};
 use crate::services::api_ai::{AgentRules, Limit, PullAccess, RulesChange};
 use gpui::Div;
 
 const PULLS: &str = "agent-pull-access";
-const UNASKED_ABOUT: &str = "Links, and the comment posted with them, go ahead until the \
-                             hourly limit. A comment cannot be undone.";
-const UNASKED_OFF: &str = "Has no effect while every change is approved.";
-const PULLS_ABOUT: &str = "Who may have an agent read, link or comment on a pull request of a \
-                           connected repository. Admins always may, guests never.";
 
 impl Tracklet {
     pub(super) fn render_agent_rules(&self, rules: &AgentRules, cx: &mut Context<Self>) -> Div {
         let (on, confirm) = (rules.enabled, rules.confirm_writes);
         let enabled = toggle("agent-enabled", on, false, cx)
-            .accessibility_label("Agents may act")
+            .accessibility_label(i18n::t(i18n::MAC_INTEGRATIONS_AGENTS_MAY_ACT))
             .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
                 this.set_agent_rules(RulesChange::Enabled(!on), cx)
             }));
         let every = toggle("agent-confirm", confirm, false, cx)
-            .accessibility_label("Approve every change")
+            .accessibility_label(i18n::t(i18n::MAC_INTEGRATIONS_APPROVE_EVERY_CHANGE))
             .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
                 this.set_agent_rules(RulesChange::ConfirmWrites(!confirm), cx)
             }));
         let unasked_on = rules.link_without_approval == Some(true);
         let unasked = rules.link_without_approval.map(|_| {
             let switch = toggle("agent-unasked", unasked_on, confirm, cx)
-                .accessibility_label("Link pull requests without approval")
+                .accessibility_label(i18n::t(
+                    i18n::MAC_INTEGRATIONS_LINK_PULL_REQUESTS_WITHOUT_APPROVAL,
+                ))
                 .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
                     this.set_agent_rules(RulesChange::LinkWithoutApproval(!unasked_on), cx)
                 }));
             setting_row(
-                "Link pull requests without approval",
-                Some(if confirm { UNASKED_OFF } else { UNASKED_ABOUT }),
+                i18n::t(i18n::MAC_INTEGRATIONS_LINK_PULL_REQUESTS_WITHOUT_APPROVAL),
+                Some(if confirm {
+                    i18n::t(i18n::MAC_INTEGRATIONS_UNASKED_OFF)
+                } else {
+                    i18n::t(i18n::MAC_INTEGRATIONS_UNASKED_ABOUT)
+                }),
                 probed(switch, "agent-unasked"),
                 cx,
             )
@@ -59,54 +61,53 @@ impl Tracklet {
             .flatten();
         let mut rows = vec![
             setting_row(
-                "Agents may act",
-                Some("Off: every action is refused."),
+                i18n::t(i18n::MAC_INTEGRATIONS_AGENTS_MAY_ACT),
+                Some(i18n::t(i18n::MAC_INTEGRATIONS_OFF_EVERY_ACTION_IS_REFUSED)),
                 probed(enabled, "agent-enabled"),
                 cx,
             )
             .into_any_element(),
             setting_row(
-                "Approve every change",
-                Some("Even a single one waits for a person."),
+                i18n::t(i18n::MAC_INTEGRATIONS_APPROVE_EVERY_CHANGE),
+                Some(i18n::t(i18n::MAC_INTEGRATIONS_EVEN_ASINGLE_ONE_WAITS_FOR)),
                 probed(every, "agent-confirm"),
                 cx,
             )
             .into_any_element(),
             setting_row(
-                "Pull requests through agents",
-                Some(PULLS_ABOUT),
+                i18n::t(i18n::MAC_INTEGRATIONS_PULL_REQUESTS_THROUGH_AGENTS),
+                Some(i18n::t(i18n::MAC_INTEGRATIONS_PULLS_ABOUT)),
                 pulls.into_any_element(),
                 cx,
             )
             .into_any_element(),
         ];
-        // Under "Approve every change", which wins over it.
+        // Under i18n::t(i18n::MAC_INTEGRATIONS_APPROVE_EVERY_CHANGE), which wins over it.
         if let Some(row) = unasked {
             rows.insert(2, row);
         }
         div()
             .child(section_head(
-                "Rules",
-                Some("What agents may do in this workspace."),
+                i18n::t(i18n::MAC_INTEGRATIONS_RULES),
+                Some(i18n::t(i18n::MAC_INTEGRATIONS_WHAT_AGENTS_MAY_DO_IN_THIS)),
                 cx,
             ))
             .child(card(rows, cx))
             .child(self.render_agent_limits(
                 rules,
                 true,
-                "Run limits",
-                "A run that reaches one stops and says which.",
+                i18n::t(i18n::MAC_INTEGRATIONS_RUN_LIMITS),
+                i18n::t(i18n::MAC_INTEGRATIONS_A_RUN_THAT_REACHES_ONE_STOPS),
                 cx,
             ))
             .child(self.render_agent_limits(
                 rules,
                 false,
-                "Without approval",
+                i18n::t(i18n::MAC_INTEGRATIONS_WITHOUT_APPROVAL),
                 if unasked_on {
-                    "Past these, a person is asked. Apart from pull request links, what leaves \
-                     Tracklet is always asked."
+                    i18n::t(i18n::MAC_INTEGRATIONS_RULES_LIMITS)
                 } else {
-                    "Past these, a person is asked. What leaves Tracklet is always asked."
+                    i18n::t(i18n::MAC_INTEGRATIONS_PAST_THESE_APERSON_IS_ASKED)
                 },
                 cx,
             ))
@@ -132,7 +133,14 @@ impl Tracklet {
                 )
             })
             .collect();
-        settings_menu("Who reaches pull requests", PULLS, 200., true, items, cx)
+        settings_menu(
+            i18n::t(i18n::MAC_INTEGRATIONS_WHO_REACHES_PULL_REQUESTS),
+            PULLS,
+            200.,
+            true,
+            items,
+            cx,
+        )
     }
 
     /// The limits of one kind, each a value that opens its dialog.
@@ -172,7 +180,15 @@ impl Tracklet {
             false,
             cx,
         )
-        .accessibility_label(format!("{}: {value}. Change", kind.title))
+        .accessibility_label(i18n::fill(
+            &i18n::fill(
+                i18n::t(i18n::MAC_INTEGRATIONS_CHANGE_VALUE),
+                "title",
+                kind.title,
+            ),
+            "value",
+            &value,
+        ))
         .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
             this.open_agent_limit(key, window, cx)
         }));
@@ -193,7 +209,8 @@ impl Tracklet {
         let t = theme(cx);
         let rules = self.settings.agents.current().map(|o| o.rules.clone());
         let found = words::limit_kind(key).zip(rules.as_ref().and_then(|r| r.limit(key)));
-        let title = words::limit_kind(key).map_or("Limit", |k| k.title);
+        let title =
+            words::limit_kind(key).map_or(i18n::t(i18n::MAC_INTEGRATIONS_LIMIT), |k| k.title);
         let about = found.map(|(kind, limit)| words::explain(kind, limit));
         let changed = found.is_some_and(|(_, limit)| limit.own.is_some());
         let error = self.settings.error.clone();
@@ -205,7 +222,7 @@ impl Tracklet {
             changed.then(|| {
                 button(
                     "agent-limit-reset",
-                    "Use the default",
+                    i18n::t(i18n::MAC_INTEGRATIONS_USE_THE_DEFAULT),
                     BtnKind::Ghost,
                     false,
                     cx,
@@ -243,7 +260,13 @@ impl Tracklet {
                         "agent-limit-field",
                     ))
                     .children(error.map(|e| field_error(e, cx)))
-                    .child(self.render_dialog_footer(reset, "Save", BtnKind::Primary, false, cx)),
+                    .child(self.render_dialog_footer(
+                        reset,
+                        i18n::t(i18n::MAC_INTEGRATIONS_SAVE),
+                        BtnKind::Primary,
+                        false,
+                        cx,
+                    )),
             )
             .into_any_element()
     }

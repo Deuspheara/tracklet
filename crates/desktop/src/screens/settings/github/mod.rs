@@ -8,6 +8,7 @@
 //! Entry points: `render_github_page` (from `settings/mod.rs`).
 //! Depends on: `widgets`, `services::api_github`.
 use super::*;
+use crate::i18n;
 
 mod actions;
 pub(crate) mod app;
@@ -34,17 +35,14 @@ impl Tracklet {
             .text_size(t.text.body)
             .line_height(px(20.))
             .text_color(t.colors.text_meta)
-            .child(
-                "Show pull requests, branches and commits on the issues they name, and move \
-                 those issues as the work goes.",
-            );
+            .child(i18n::t(i18n::MAC_INTEGRATIONS_GITHUB_INTRO));
         let mut body = div().child(intro);
         if !admin {
             body = body.child(div().mt(px(24.)).child(card(
                 vec![
                     setting_row(
-                        "Managed by admins",
-                        Some("Ask an owner or admin of the workspace to set up GitHub."),
+                        i18n::t(i18n::MAC_INTEGRATIONS_MANAGED_BY_ADMINS),
+                        Some(i18n::t(i18n::MAC_INTEGRATIONS_ASK_AN_OWNER_OR_ADMIN_OF2)),
                         div().into_any_element(),
                         cx,
                     )
@@ -55,7 +53,12 @@ impl Tracklet {
         } else {
             body = body.child(self.render_github_ways(cx));
         }
-        self.render_settings_frame("GitHub", true, body.into_any_element(), cx)
+        self.render_settings_frame(
+            i18n::t(i18n::MAC_INTEGRATIONS_GITHUB),
+            true,
+            body.into_any_element(),
+            cx,
+        )
     }
 
     /// Both ways GitHub can reach the workspace, and the team rules they share.
@@ -67,7 +70,7 @@ impl Tracklet {
         let list = self.settings.github.status.clone();
         body = body.children(self.render_remote_status(
             &list,
-            "the GitHub connection",
+            i18n::t(i18n::MAC_INTEGRATIONS_THE_GITHUB_CONNECTION),
             SettingsPage::Github,
             cx,
         ));
@@ -75,7 +78,7 @@ impl Tracklet {
         if app_list.error.is_some() {
             body = body.children(self.render_remote_status(
                 &app_list,
-                "the GitHub App",
+                i18n::t(i18n::MAC_INTEGRATIONS_THE_GITHUB_APP),
                 SettingsPage::Github,
                 cx,
             ));
@@ -97,11 +100,11 @@ impl Tracklet {
             // Beside a working app the webhook is the other way, said briefly.
             Some(s) if app.is_some() => body
                 .child(section_head(
-                    "Repository webhook",
+                    i18n::t(i18n::MAC_INTEGRATIONS_REPOSITORY_WEBHOOK),
                     Some(if s.configured {
-                        "One repository tells Tracklet of its branches, pull requests and commits."
+                        i18n::t(i18n::MAC_INTEGRATIONS_ONE_REPOSITORY_TELLS_TRACKLET_OF_ITS)
                     } else {
-                        "The server has no secret key, so webhooks are turned off."
+                        i18n::t(i18n::MAC_INTEGRATIONS_THE_SERVER_HAS_NO_SECRET_KEY)
                     }),
                     cx,
                 ))

@@ -1,9 +1,10 @@
-//! The "Coding agents" part of Preferences: which tools, their standing instructions and each
+//! The i18n::t(i18n::MAC_INTEGRATIONS_CODING_AGENTS) part of Preferences: which tools, their standing instructions and each
 //! team's repository folder, all kept on this computer.
 //!
 //! Owns: `render_agent_preferences`. Entry points: the preferences page.
 //! Depends on: `app/actions/agent.rs` (folder choice).
 use super::*;
+use crate::i18n;
 use crate::services::agent::Tool;
 
 impl Tracklet {
@@ -24,9 +25,10 @@ impl Tracklet {
                             cx,
                         )
                     }));
-                let desc = format!(
-                    "Offered on issues; runs the {} command in the terminal",
-                    tool.command()
+                let desc = i18n::fill(
+                    i18n::t(i18n::MAC_INTEGRATIONS_OFFERED_ON_ISSUES),
+                    "command",
+                    tool.command(),
                 );
                 setting_row(tool.name(), Some(&desc), switch.into_any_element(), cx)
                     .into_any_element()
@@ -39,11 +41,14 @@ impl Tracklet {
                 let id = team.id;
                 let folder = self.settings.prefs.agents.folders.get(&id.to_string());
                 let desc = folder
-                    .map_or("Asked the first time", String::as_str)
+                    .map_or(
+                        i18n::t(i18n::MAC_INTEGRATIONS_ASKED_THE_FIRST_TIME),
+                        String::as_str,
+                    )
                     .to_string();
                 let choose = button(
                     eid("agent-folder", id),
-                    "Choose folder",
+                    i18n::t(i18n::MAC_INTEGRATIONS_CHOOSE_FOLDER),
                     BtnKind::Secondary,
                     false,
                     cx,
@@ -67,20 +72,22 @@ impl Tracklet {
         );
         div()
             .child(section_head(
-                "Coding agents",
-                Some("Start an agent on an issue with \u{2318}\u{2325}. or the button beside its identifier."),
+                i18n::t(i18n::MAC_INTEGRATIONS_CODING_AGENTS),
+                Some(i18n::t(i18n::MAC_INTEGRATIONS_START_AN_AGENT_ON_AN_ISSUE)),
                 cx,
             ))
             .child(card(tools, cx))
             .child(section_head(
-                "Standing instructions",
-                Some("Added to every prompt."),
+                i18n::t(i18n::MAC_INTEGRATIONS_STANDING_INSTRUCTIONS),
+                Some(i18n::t(i18n::MAC_INTEGRATIONS_ADDED_TO_EVERY_PROMPT)),
                 cx,
             ))
             .child(notes)
             .child(section_head(
-                "Repository folders",
-                Some("Where the agent starts, for each team."),
+                i18n::t(i18n::MAC_INTEGRATIONS_REPOSITORY_FOLDERS),
+                Some(i18n::t(
+                    i18n::MAC_INTEGRATIONS_WHERE_THE_AGENT_STARTS_FOR_EACH,
+                )),
                 cx,
             ))
             .child(card(folders, cx))

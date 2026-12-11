@@ -6,6 +6,7 @@
 //! Depends on: `services::api_connectors`, `widgets`.
 use super::super::*;
 use super::probed;
+use crate::i18n;
 use crate::services::api_connectors::{ConnectorStatus, TeamChoice};
 use gpui::Div;
 
@@ -30,17 +31,28 @@ impl Tracklet {
     ) -> Div {
         let (one, many) = s.info.words();
         let rule = if s.info.default_all {
-            "A team takes all of them unless you choose."
+            i18n::t(i18n::MAC_INTEGRATIONS_A_TEAM_TAKES_ALL_OF_THEM)
         } else {
-            "A team takes none unless you choose."
+            i18n::t(i18n::MAC_INTEGRATIONS_A_TEAM_TAKES_NONE_UNLESS_YOU)
         };
         // Everyone in a Slack channel reads what is posted there.
         let who = if s.info.id == "slack" {
-            format!(" Everyone in a chosen {one} reads the titles of that team's issues.")
+            format!(
+                " {}",
+                i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_CHOSEN_READS), "one", one)
+            )
         } else {
             String::new()
         };
-        let hint = format!("Which {many} each team takes. {rule}{who}");
+        let hint = i18n::fill(
+            &i18n::fill(
+                &i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_WHICH_EACH), "many", &many),
+                "rule",
+                rule,
+            ),
+            "who",
+            &who,
+        );
         let cards: Vec<AnyElement> = s
             .choices
             .iter()
@@ -52,7 +64,11 @@ impl Tracklet {
             })
             .collect();
         div()
-            .child(section_head("Teams", Some(&hint), cx))
+            .child(section_head(
+                i18n::t(i18n::MAC_INTEGRATIONS_TEAMS),
+                Some(&hint),
+                cx,
+            ))
             .children(cards)
     }
 
@@ -68,15 +84,25 @@ impl Tracklet {
         let default_all = s.info.default_all;
         let all = default_all && team.resources.is_none();
         let switch = toggle(eid("connector-team", id), all, false, cx)
-            .accessibility_label(format!("All {many} for {}", team.name))
+            .accessibility_label(i18n::fill(
+                &i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_ALL_MANY), "many", many),
+                "team",
+                &team.name,
+            ))
             .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
                 this.choose_team_resources(id, if all { Some(vec![]) } else { None }, cx)
             }));
         let state = match &team.resources {
-            None if default_all => format!("All {many}"),
-            None => "None".to_string(),
-            Some(chosen) if chosen.is_empty() && !default_all => "None".to_string(),
-            Some(chosen) => format!("{} chosen", chosen.len()),
+            None if default_all => i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_ALL_OF), "many", many),
+            None => i18n::t(i18n::MAC_INTEGRATIONS_NONE).to_string(),
+            Some(chosen) if chosen.is_empty() && !default_all => {
+                i18n::t(i18n::MAC_INTEGRATIONS_NONE).to_string()
+            }
+            Some(chosen) => i18n::fill(
+                i18n::t(i18n::MAC_INTEGRATIONS_COUNT_CHOSEN),
+                "count",
+                chosen.len(),
+            ),
         };
         let head = if default_all {
             probed(switch, format!("connector-team-{}", team.name)).into_any_element()
@@ -94,8 +120,8 @@ impl Tracklet {
             if s.resources.is_empty() {
                 rows.push(
                     setting_row(
-                        "Nothing read yet",
-                        Some("Connect an account first."),
+                        i18n::t(i18n::MAC_INTEGRATIONS_NOTHING_READ_YET),
+                        Some(i18n::t(i18n::MAC_INTEGRATIONS_CONNECT_AN_ACCOUNT_FIRST)),
                         div().into_any_element(),
                         cx,
                     )
@@ -111,7 +137,15 @@ impl Tracklet {
                     false,
                     cx,
                 )
-                .accessibility_label(format!("{} for {}", s.shown(resource), team.name))
+                .accessibility_label(i18n::fill(
+                    &i18n::fill(
+                        i18n::t(i18n::MAC_INTEGRATIONS_SHOWN_FOR),
+                        "what",
+                        s.shown(resource),
+                    ),
+                    "team",
+                    &team.name,
+                ))
                 .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
                     this.choose_team_resources(id, Some(next.clone()), cx)
                 }));
