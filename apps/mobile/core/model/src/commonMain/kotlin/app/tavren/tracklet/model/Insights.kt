@@ -4,14 +4,13 @@ package app.tavren.tracklet.model
 enum class InsightMeasure(
     /** How the server names it. */
     val wire: String,
-    val label: String,
     /** What a figure is of, after its number; empty for a plain count. */
     val unit: String
 ) {
-    Count("count", "Issues", ""),
-    Estimate("estimate", "Estimate", "pts"),
-    LeadTime("lead_time", "Lead time", "d"),
-    CycleTime("cycle_time", "Cycle time", "d");
+    Count("count", ""),
+    Estimate("estimate", "pts"),
+    LeadTime("lead_time", "d"),
+    CycleTime("cycle_time", "d");
 
     /** Whether a figure is a median of days, which cannot be split in parts that add up. */
     val duration: Boolean get() = this == LeadTime || this == CycleTime

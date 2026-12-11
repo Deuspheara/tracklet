@@ -12,6 +12,7 @@ import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Milestone
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.TimelineRows
 import app.tavren.tracklet.presentation.TimelineZoom
 import app.tavren.tracklet.presentation.WallClock
@@ -102,7 +103,7 @@ class TimelineViewModel(
             try {
                 timeline.setDates(id, start, target)
             } catch (_: TrackletException) {
-                announcements.say(Announcement("The dates were not changed"))
+                announcements.say(Announcement(SharedWords.timelineNotChanged))
             }
         }
     }

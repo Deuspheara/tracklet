@@ -20,6 +20,7 @@ import app.tavren.tracklet.model.TileEdit
 import app.tavren.tracklet.model.TileKind
 import app.tavren.tracklet.model.TileScope
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.now
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -121,7 +122,7 @@ class DashboardsViewModel(
     fun create(name: String) {
         val words = name.trim().ifEmpty { return }
         shown.update { it.copy(naming = null) }
-        change("The dashboard was not made") {
+        change(SharedWords.dashboardsNotMade) {
             val id = dashboards.create(words, now())
             refreshThen(id)
         }
@@ -132,7 +133,7 @@ class DashboardsViewModel(
         val id = shown.value.open ?: return
         val words = name.trim().ifEmpty { return }
         shown.update { it.copy(naming = null) }
-        change("The dashboard was not renamed") {
+        change(SharedWords.dashboardsNotRenamed) {
             dashboards.rename(id, words)
             refreshThen(id)
         }
@@ -141,7 +142,7 @@ class DashboardsViewModel(
     /** Change the charts of the open dashboard. */
     fun edit(edit: TileEdit) {
         val id = shown.value.open ?: return
-        change("The chart was not changed") {
+        change(SharedWords.dashboardsChartNotChanged) {
             editing.withLock {
                 dashboards.editTiles(id, edit)
                 val all = dashboards.dashboards()
@@ -154,7 +155,7 @@ class DashboardsViewModel(
     fun delete() {
         val id = shown.value.open ?: return
         show(null)
-        change("The dashboard was not deleted") {
+        change(SharedWords.dashboardsNotDeleted) {
             dashboards.delete(id)
             refreshThen(null)
         }

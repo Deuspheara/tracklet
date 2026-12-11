@@ -57,6 +57,7 @@ import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.Line
 import app.tavren.tracklet.model.LineKind
 import app.tavren.tracklet.model.Span
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.TextBlock
 import app.tavren.tracklet.presentation.blocks
 import app.tavren.tracklet.presentation.widthOf
@@ -117,8 +118,13 @@ private fun ToggleBlock(block: TextBlock.Toggle, style: TextStyle) {
             Modifier
                 .fillMaxWidth()
                 .padding(start = Indent * block.summary.indent)
-                .clickable(onClickLabel = if (open) "Close section" else "Open section") { open = !open }
-                .semantics { stateDescription = if (open) "Open" else "Closed" },
+                .clickable(
+                    onClickLabel = if (open) SharedWords.controlCloseSection else SharedWords.controlOpenSection
+                ) {
+                    open =
+                        !open
+                }
+                .semantics { stateDescription = if (open) SharedWords.controlOpened else SharedWords.controlClosed },
             horizontalArrangement = Arrangement.spacedBy(Space.sm)
         ) {
             Icon(
@@ -207,14 +213,14 @@ private fun Picture(line: Line, modifier: Modifier) {
                     .memoryCacheKey(link)
                     .build(),
                 // A picture without words of its own is still said to be one.
-                contentDescription = line.text.ifBlank { "Picture" },
+                contentDescription = line.text.ifBlank { SharedWords.controlPicture },
                 contentScale = ContentScale.FillWidth,
                 onSuccess = { shown = true },
                 onError = { shown = false },
                 modifier = Modifier
                     .fillMaxWidth(widthOf(link))
                     .clip(RoundedCornerShape(10.dp))
-                    .clickable(onClickLabel = "Open picture") { browser.openUri(at) }
+                    .clickable(onClickLabel = SharedWords.controlOpenPicture) { browser.openUri(at) }
             )
         }
         if (!shown) {
@@ -224,7 +230,7 @@ private fun Picture(line: Line, modifier: Modifier) {
             ) {
                 Icon(
                     TrackletIcons.Paperclip,
-                    "Image",
+                    SharedWords.controlPicture,
                     tint = Tracklet.colors.textTertiary,
                     modifier = Modifier.size(18.dp)
                 )
@@ -258,7 +264,7 @@ private fun Checkbox(done: Boolean) {
             .size(17.dp)
             .background(if (done) colors.accent else colors.input, shape)
             .border(1.5.dp, if (done) colors.accent else colors.borderStrong, shape)
-            .semantics { contentDescription = if (done) "Done" else "Not done" },
+            .semantics { contentDescription = if (done) SharedWords.controlDone else SharedWords.controlNotDone },
         contentAlignment = Alignment.Center
     ) {
         if (done) Icon(TrackletIcons.Check, null, tint = colors.accentFg, modifier = Modifier.size(13.dp))

@@ -15,6 +15,7 @@ import app.tavren.tracklet.model.Progress
 import app.tavren.tracklet.model.TrendUnit
 import app.tavren.tracklet.presentation.ScopeSeries
 import app.tavren.tracklet.presentation.cycleSections
+import app.tavren.tracklet.testing.LargeText
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
@@ -88,5 +89,11 @@ class CyclesScreenshotTest : ScreenshotSuite() {
     @Test
     fun empty() = screenshot("cycles-empty-1000", width = 1000, height = 320) {
         Window(Look.Material, false, listed.copy(sections = emptyList()))
+    }
+
+    /** Text twice as large on a tablet held upright: names keep a readable line. */
+    @Test
+    fun largeText() = screenshot("cycles-large-640", width = 640, height = 520) {
+        LargeText { Window(Look.Material, false, listed) }
     }
 }

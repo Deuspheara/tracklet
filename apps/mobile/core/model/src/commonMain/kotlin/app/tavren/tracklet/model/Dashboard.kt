@@ -1,7 +1,7 @@
 package app.tavren.tracklet.model
 
 /** What a tile draws. */
-enum class TileKind(val label: String) { Columns("Columns"), Trend("Over time"), Number("Number") }
+enum class TileKind { Columns, Trend, Number }
 
 /** Which issues a tile counts. */
 sealed interface TileScope {

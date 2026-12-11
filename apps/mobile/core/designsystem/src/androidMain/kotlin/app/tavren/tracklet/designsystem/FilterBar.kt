@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.presentation.SharedWords
 
 /** One filter in force: what it is of, what it is set to, and how to take it off. */
 class Narrowing(val field: String, val values: String, val remove: () -> Unit)
@@ -40,7 +41,7 @@ fun NarrowingBar(chips: List<Narrowing>, onOpen: () -> Unit, onClear: () -> Unit
         verticalAlignment = Alignment.CenterVertically
     ) {
         chips.forEach { NarrowingChip(it, onOpen) }
-        WordButton("Clear", onClear, quiet = true)
+        WordButton(SharedWords.listClear, onClear, quiet = true)
     }
 }
 
@@ -61,7 +62,7 @@ private fun NarrowingChip(chip: Narrowing, onOpen: () -> Unit) {
             contentAlignment = Alignment.CenterStart
         ) {
             Text(
-                "${chip.field} is ${chip.values}",
+                SharedWords.controlFilterIs(chip.field, chip.values),
                 style = Tracklet.type.caption,
                 color = colors.text,
                 maxLines = 1,
@@ -72,7 +73,7 @@ private fun NarrowingChip(chip: Narrowing, onOpen: () -> Unit) {
             Modifier
                 .size(44.dp)
                 .clickable(role = Role.Button, onClick = chip.remove)
-                .semantics { contentDescription = "Remove the ${chip.field} filter" },
+                .semantics { contentDescription = SharedWords.controlRemoveFilter(chip.field) },
             contentAlignment = Alignment.Center
         ) {
             Icon(

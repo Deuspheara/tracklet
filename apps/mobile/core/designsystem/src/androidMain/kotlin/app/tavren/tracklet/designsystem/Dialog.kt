@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.presentation.SharedWords
 
 /**
  * A card in the middle of the window over a scrim, `width` wide at most and `height` tall when it
@@ -138,7 +139,7 @@ fun ConfirmCard(
     confirm: String,
     onConfirm: () -> Unit,
     onClose: () -> Unit,
-    keep: String = "Cancel",
+    keep: String = SharedWords.viewCancel,
     danger: Boolean = true
 ) {
     if (LocalLook.current == Look.Phone) {
@@ -202,7 +203,7 @@ fun ChoiceDialog(title: String, onClose: () -> Unit, width: Dp = 420.dp, options
                     heading()
                 }
             )
-            GlyphButton(TrackletIcons.Close, "Close", onClose)
+            GlyphButton(TrackletIcons.Close, SharedWords.viewClose, onClose)
         }
         PopoverList(options = options)
     }

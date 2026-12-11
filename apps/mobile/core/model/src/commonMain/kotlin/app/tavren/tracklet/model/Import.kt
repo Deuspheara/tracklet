@@ -1,16 +1,16 @@
 package app.tavren.tracklet.model
 
 /** What a column of a CSV file can become in an issue. */
-enum class ImportColumn(val wire: String, val label: String) {
-    Title("title", "Title"),
-    Description("description", "Description"),
-    Status("status", "Status"),
-    Priority("priority", "Priority"),
-    Estimate("estimate", "Estimate"),
-    Assignee("assignee", "Assignee"),
-    Labels("labels", "Labels"),
-    Project("project", "Project"),
-    DueDate("due_date", "Due date");
+enum class ImportColumn(val wire: String) {
+    Title("title"),
+    Description("description"),
+    Status("status"),
+    Priority("priority"),
+    Estimate("estimate"),
+    Assignee("assignee"),
+    Labels("labels"),
+    Project("project"),
+    DueDate("due_date");
 
     companion object {
         fun of(wire: String?): ImportColumn? = entries.firstOrNull { it.wire == wire }

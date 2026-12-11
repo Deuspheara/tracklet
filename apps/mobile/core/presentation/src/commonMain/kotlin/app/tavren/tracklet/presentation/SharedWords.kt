@@ -4099,4 +4099,822 @@ object SharedWords {
         "$moved to $name",
         "$moved vers $name"
     )
+
+    val agentNewChat: String get() = spoken(
+        "New chat",
+        "Nouvelle discussion"
+    )
+
+    val agentChats: String get() = spoken(
+        "Chats",
+        "Discussions"
+    )
+
+    val agentNoChats: String get() = spoken(
+        "No chats yet",
+        "Aucune discussion pour l’instant"
+    )
+
+    val agentWorking: String get() = spoken(
+        "Working…",
+        "En cours…"
+    )
+
+    val agentAsk: String get() = spoken(
+        "Ask the agent",
+        "Demander à l’agent"
+    )
+
+    val agentAskHint: String get() = spoken(
+        "It can look something up, or change issues and projects for you.",
+        "Il peut chercher une information, ou modifier des tickets et des projets pour vous."
+    )
+
+    val agentAskLine: String get() = spoken(
+        "Ask the agent to look something up, or to change issues and projects for you.",
+        "Demandez à l’agent de chercher une information, ou de modifier des tickets et des projets pour vous."
+    )
+
+    val agentStopped: String get() = spoken(
+        "Stopped",
+        "Arrêté"
+    )
+
+    fun agentUsing(name: Any): String = spoken(
+        "Using $name…",
+        "Utilisation de $name…"
+    )
+
+    val agentPlaceholder: String get() = spoken(
+        "Ask the agent…",
+        "Demander à l’agent…"
+    )
+
+    val agentStop: String get() = spoken(
+        "Stop",
+        "Arrêter"
+    )
+
+    val agentSend: String get() = spoken(
+        "Send",
+        "Envoyer"
+    )
+
+    val agentWhyExternal: String get() = spoken(
+        "It leaves Tracklet",
+        "Cela sort de Tracklet"
+    )
+
+    val agentWhyDestructive: String get() = spoken(
+        "It removes or closes things",
+        "Cela supprime ou ferme des éléments"
+    )
+
+    val agentWhyEveryWrite: String get() = spoken(
+        "Every change needs approval here",
+        "Ici, chaque modification demande une approbation"
+    )
+
+    val agentWhyLimit: String get() = spoken(
+        "It passes a write limit",
+        "Cela dépasse une limite d’écriture"
+    )
+
+    val agentWhyChanged: String get() = spoken(
+        "What it touches changed since it was asked",
+        "L’élément visé a changé depuis la demande"
+    )
+
+    val agentWhyOther: String get() = spoken(
+        "It needs approval",
+        "Une approbation est nécessaire"
+    )
+
+    val agentStatusProposed: String get() = spoken(
+        "Being checked",
+        "Vérification en cours"
+    )
+
+    val agentStatusWaiting: String get() = spoken(
+        "Waiting for approval",
+        "En attente d’approbation"
+    )
+
+    val agentStatusAllowed: String get() = spoken(
+        "Being done",
+        "En cours d’exécution"
+    )
+
+    val agentStatusDone: String get() = spoken(
+        "Done",
+        "Terminé"
+    )
+
+    val agentStatusRefused: String get() = spoken(
+        "Refused",
+        "Refusé"
+    )
+
+    val agentStatusRejected: String get() = spoken(
+        "Rejected",
+        "Rejeté"
+    )
+
+    val agentStatusExpired: String get() = spoken(
+        "Expired",
+        "Expiré"
+    )
+
+    val agentStatusFailed: String get() = spoken(
+        "Failed",
+        "Échec"
+    )
+
+    val agentStatusQueued: String get() = spoken(
+        "Queued",
+        "En file d’attente"
+    )
+
+    val agentStatusRunning: String get() = spoken(
+        "Running",
+        "En cours"
+    )
+
+    val agentStatusCancelled: String get() = spoken(
+        "Cancelled",
+        "Annulé"
+    )
+
+    val agentStatusUndone: String get() = spoken(
+        "Undone",
+        "Annulé"
+    )
+
+    fun agentForPerson(name: Any): String = spoken(
+        "for $name",
+        "pour $name"
+    )
+
+    val agentApprove: String get() = spoken(
+        "Approve",
+        "Approuver"
+    )
+
+    fun agentApproveMore(count: Any): String = spoken(
+        "Approve, and $count more like it",
+        "Approuver, et jusqu’à $count du même type"
+    )
+
+    val agentReject: String get() = spoken(
+        "Reject",
+        "Rejeter"
+    )
+
+    val agentNoIssue: String get() = spoken(
+        "No issue matches",
+        "Aucun ticket ne correspond"
+    )
+
+    fun agentShownOf(shown: Any, total: Any): String = spoken(
+        "$shown of $total",
+        "$shown sur $total"
+    )
+
+    fun agentProjectProgress(done: Any, all: Any): String = spoken(
+        "$done of $all",
+        "$done sur $all"
+    )
+
+    val agentNotStopped: String get() = spoken(
+        "The answer was not stopped",
+        "La réponse n’a pas été arrêtée"
+    )
+
+    val agentChanged: String get() = spoken(
+        "It changed since it was shown: look again.",
+        "Cela a changé depuis l’affichage : vérifiez à nouveau."
+    )
+
+    val agentNotSent: String get() = spoken(
+        "The question was not sent",
+        "La question n’a pas été envoyée"
+    )
+
+    fun importReading(file: Any): String = spoken(
+        "Reading $file…",
+        "Lecture de $file…"
+    )
+
+    val importRunning: String get() = spoken(
+        "Importing…",
+        "Import en cours…"
+    )
+
+    val importNothing: String get() = spoken(
+        "Nothing was read",
+        "Rien n’a été lu"
+    )
+
+    val importFromCsv: String get() = spoken(
+        "Import issues from a CSV file",
+        "Importer des tickets depuis un fichier CSV"
+    )
+
+    val importFromCsvHint: String get() = spoken(
+        "Each row of the file becomes an issue in the team you choose.",
+        "Chaque ligne du fichier devient un ticket dans l’équipe choisie."
+    )
+
+    val importChooseFile: String get() = spoken(
+        "Choose a file",
+        "Choisir un fichier…"
+    )
+
+    fun importSummary(file: Any, rows: Any, ready: Any): String = spoken(
+        "$file: $rows rows, $ready ready",
+        "$file : lignes : $rows, prêtes : $ready"
+    )
+
+    val importColumns: String get() = spoken(
+        "Columns",
+        "Colonnes"
+    )
+
+    val importChooseTitleColumn: String get() = spoken(
+        "Choose which column is the title.",
+        "Choisissez la colonne qui contient le titre."
+    )
+
+    fun importNewLabels(names: Any): String = spoken(
+        "New labels: $names",
+        "Nouvelles étiquettes : $names"
+    )
+
+    val importFirstRows: String get() = spoken(
+        "First rows",
+        "Premières lignes"
+    )
+
+    fun importRowsWithProblem(count: Int): String = counted(
+        count,
+        one = listOf(
+            "1 row has a problem",
+            "$count ligne a un problème"
+        ),
+        other = listOf(
+            "$count rows have a problem",
+            "$count lignes ont un problème"
+        )
+    )
+
+    fun importRowProblem(row: Any, message: Any): String = spoken(
+        "Row $row: $message",
+        "Ligne $row : $message"
+    )
+
+    fun importRun(count: Int): String = counted(
+        count,
+        one = listOf(
+            "Import $count issues",
+            "Importer $count ticket"
+        ),
+        other = listOf(
+            "Import $count issues",
+            "Importer $count tickets"
+        )
+    )
+
+    val importSkip: String get() = spoken(
+        "Skip",
+        "Ignorer"
+    )
+
+    val importDescription: String get() = spoken(
+        "Description",
+        "Description"
+    )
+
+    fun importImported(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count issues were imported",
+            "$count ticket a été importé"
+        ),
+        other = listOf(
+            "$count issues were imported",
+            "$count tickets ont été importés"
+        )
+    )
+
+    fun importDeletedAgain(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count issues were deleted again",
+            "$count ticket a de nouveau été supprimé"
+        ),
+        other = listOf(
+            "$count issues were deleted again",
+            "$count tickets ont de nouveau été supprimés"
+        )
+    )
+
+    fun importLeftOut(count: Int): String = counted(
+        count,
+        one = listOf(
+            "1 row was left out",
+            "$count ligne a été laissée de côté"
+        ),
+        other = listOf(
+            "$count rows were left out",
+            "$count lignes ont été laissées de côté"
+        )
+    )
+
+    val importAgain: String get() = spoken(
+        "Import another file",
+        "Importer un autre fichier"
+    )
+
+    fun importDeleted(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count issues deleted",
+            "$count ticket supprimé"
+        ),
+        other = listOf(
+            "$count issues deleted",
+            "$count tickets supprimés"
+        )
+    )
+
+    val importNotDeleted: String get() = spoken(
+        "They were not deleted",
+        "Ils n’ont pas été supprimés"
+    )
+
+    val cyclesCreateCycle: String get() = spoken(
+        "Create cycle",
+        "Créer le cycle"
+    )
+
+    val cyclesAddIssues: String get() = spoken(
+        "Add issues",
+        "Ajouter des tickets"
+    )
+
+    val cyclesDates: String get() = spoken(
+        "Dates",
+        "Dates"
+    )
+
+    val cyclesWhen: String get() = spoken(
+        "When",
+        "Quand"
+    )
+
+    val cyclesIdeal: String get() = spoken(
+        "Ideal pace",
+        "Rythme idéal"
+    )
+
+    fun cyclesToday(day: Any): String = spoken(
+        "Today $day",
+        "Aujourd’hui $day"
+    )
+
+    val cyclesByWeek: String get() = spoken(
+        "by week",
+        "par semaine"
+    )
+
+    val cyclesByMonth: String get() = spoken(
+        "by month",
+        "par mois"
+    )
+
+    val cyclesAllPlanned: String get() = spoken(
+        "Every issue of the team is in a cycle already",
+        "Tous les tickets de l’équipe sont déjà dans un cycle"
+    )
+
+    val dashboardsRename: String get() = spoken(
+        "Rename dashboard",
+        "Renommer le tableau de bord"
+    )
+
+    val dashboardsNew: String get() = spoken(
+        "New dashboard",
+        "Nouveau tableau de bord"
+    )
+
+    val dashboardsRenameAction: String get() = spoken(
+        "Rename",
+        "Renommer"
+    )
+
+    val dashboardsMake: String get() = spoken(
+        "Make dashboard",
+        "Créer le tableau de bord"
+    )
+
+    val dashboardsLoading: String get() = spoken(
+        "Loading dashboards…",
+        "Chargement des tableaux de bord…"
+    )
+
+    val dashboardsNone: String get() = spoken(
+        "No dashboards yet",
+        "Aucun tableau de bord pour l’instant"
+    )
+
+    fun dashboardsCharts(count: Int): String = counted(
+        count,
+        one = listOf(
+            "1 chart",
+            "$count graphique"
+        ),
+        other = listOf(
+            "$count charts",
+            "$count graphiques"
+        )
+    )
+
+    val dashboardsDelete: String get() = spoken(
+        "Delete dashboard",
+        "Supprimer le tableau de bord"
+    )
+
+    val dashboardsAddChart: String get() = spoken(
+        "Add chart",
+        "Ajouter un graphique"
+    )
+
+    val dashboardsNoCharts: String get() = spoken(
+        "This dashboard has no charts",
+        "Ce tableau de bord n’a aucun graphique"
+    )
+
+    fun dashboardsCannotDrawYet(count: Any): String = spoken(
+        "Charts the apps cannot draw yet: $count",
+        "Graphiques que les applications ne savent pas encore afficher : $count"
+    )
+
+    val dashboardsCannotDrawChart: String get() = spoken(
+        "The apps cannot draw this chart yet",
+        "Les applications ne savent pas encore afficher ce graphique"
+    )
+
+    fun dashboardsTitleBy(measure: Any, dimension: Any): String = spoken(
+        "$measure by $dimension",
+        "$measure par $dimension"
+    )
+
+    fun dashboardsOverTime(measure: Any): String = spoken(
+        "$measure over time",
+        "$measure : évolution"
+    )
+
+    val dashboardsAllIssues: String get() = spoken(
+        "All issues",
+        "Tous les tickets"
+    )
+
+    val dashboardsATeam: String get() = spoken(
+        "A team",
+        "Une équipe"
+    )
+
+    val dashboardsAProject: String get() = spoken(
+        "A project",
+        "Un projet"
+    )
+
+    val dashboardsAView: String get() = spoken(
+        "A view",
+        "Une vue"
+    )
+
+    val dashboardsNotMade: String get() = spoken(
+        "The dashboard was not made",
+        "Le tableau de bord n’a pas été créé"
+    )
+
+    val dashboardsNotRenamed: String get() = spoken(
+        "The dashboard was not renamed",
+        "Le tableau de bord n’a pas été renommé"
+    )
+
+    val dashboardsChartNotChanged: String get() = spoken(
+        "The chart was not changed",
+        "Le graphique n’a pas été modifié"
+    )
+
+    val dashboardsNotDeleted: String get() = spoken(
+        "The dashboard was not deleted",
+        "Le tableau de bord n’a pas été supprimé"
+    )
+
+    val dashboardsIssueCount: String get() = spoken(
+        "Issue count",
+        "Nombre de tickets"
+    )
+
+    val dashboardsEstimatePoints: String get() = spoken(
+        "Estimate points",
+        "Points d’estimation"
+    )
+
+    val dashboardsKind: String get() = spoken(
+        "Kind",
+        "Type"
+    )
+
+    val dashboardsKindColumns: String get() = spoken(
+        "Columns",
+        "Colonnes"
+    )
+
+    val dashboardsKindTrend: String get() = spoken(
+        "Over time",
+        "Évolution"
+    )
+
+    val dashboardsKindNumber: String get() = spoken(
+        "Number",
+        "Nombre"
+    )
+
+    val dashboardsChipScope: String get() = spoken(
+        "Scope",
+        "Périmètre"
+    )
+
+    fun dashboardsBy(name: Any): String = spoken(
+        "By $name",
+        "Par : $name"
+    )
+
+    val dashboardsByLabel: String get() = spoken(
+        "By label",
+        "Par étiquette"
+    )
+
+    val dashboardsNoSplit: String get() = spoken(
+        "No split",
+        "Sans répartition"
+    )
+
+    fun dashboardsSplitBy(name: Any): String = spoken(
+        "Split: $name",
+        "Répartition : $name"
+    )
+
+    val dashboardsSplit: String get() = spoken(
+        "Split",
+        "Répartition"
+    )
+
+    val dashboardsChartActions: String get() = spoken(
+        "Chart actions",
+        "Actions du graphique"
+    )
+
+    val dashboardsMoveEarlier: String get() = spoken(
+        "Move earlier",
+        "Déplacer avant"
+    )
+
+    val dashboardsMoveLater: String get() = spoken(
+        "Move later",
+        "Déplacer après"
+    )
+
+    val dashboardsRemoveChart: String get() = spoken(
+        "Remove chart",
+        "Retirer le graphique"
+    )
+
+    val timelineWeek: String get() = spoken(
+        "Week",
+        "Semaine"
+    )
+
+    val timelineMonth: String get() = spoken(
+        "Month",
+        "Mois"
+    )
+
+    val timelineQuarter: String get() = spoken(
+        "Quarter",
+        "Trimestre"
+    )
+
+    val timelineYear: String get() = spoken(
+        "Year",
+        "Année"
+    )
+
+    fun timelineMonths(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count months",
+            "$count mois"
+        ),
+        other = listOf(
+            "$count months",
+            "$count mois"
+        )
+    )
+
+    fun timelineDays(count: Int): String = counted(
+        count,
+        one = listOf(
+            "1 day",
+            "$count jour"
+        ),
+        other = listOf(
+            "$count days",
+            "$count jours"
+        )
+    )
+
+    val timelineNoDates: String get() = spoken(
+        "No dates",
+        "Sans dates"
+    )
+
+    val timelineLoading: String get() = spoken(
+        "Loading projects…",
+        "Chargement des projets…"
+    )
+
+    val timelineToday: String get() = spoken(
+        "Today",
+        "Aujourd’hui"
+    )
+
+    val timelineNotScheduled: String get() = spoken(
+        "Not scheduled",
+        "Non planifié"
+    )
+
+    fun timelineMilestone(name: Any): String = spoken(
+        "Milestone $name",
+        "Jalon $name"
+    )
+
+    fun timelineRange(name: Any, from: Any, to: Any): String = spoken(
+        "$name, $from to $to",
+        "$name : du $from au $to"
+    )
+
+    val timelineLength: String get() = spoken(
+        "Length",
+        "Durée"
+    )
+
+    val timelineNoIssues: String get() = spoken(
+        "None",
+        "Aucun"
+    )
+
+    fun timelineIssuesDone(done: Any, total: Any): String = spoken(
+        "$done of $total done",
+        "$done sur $total terminés"
+    )
+
+    val timelineSchedule: String get() = spoken(
+        "Schedule from today",
+        "Planifier à partir d’aujourd’hui"
+    )
+
+    val timelineOpenProject: String get() = spoken(
+        "Open project",
+        "Ouvrir le projet"
+    )
+
+    val timelineNotChanged: String get() = spoken(
+        "The dates were not changed",
+        "Les dates n’ont pas été modifiées"
+    )
+
+    fun boardColumnOptions(name: Any): String = spoken(
+        "$name options",
+        "Options de $name"
+    )
+
+    val controlClose: String get() = spoken(
+        "Close",
+        "Fermer"
+    )
+
+    val controlWorking: String get() = spoken(
+        "Working",
+        "En cours"
+    )
+
+    fun controlWorkingLabel(label: Any): String = spoken(
+        "$label, working",
+        "$label, en cours"
+    )
+
+    val controlSetDate: String get() = spoken(
+        "Set date",
+        "Définir la date"
+    )
+
+    val controlClear: String get() = spoken(
+        "Clear",
+        "Effacer"
+    )
+
+    fun controlFilterIs(field: Any, values: Any): String = spoken(
+        "$field is $values",
+        "$field : $values"
+    )
+
+    fun controlRemoveFilter(field: Any): String = spoken(
+        "Remove the $field filter",
+        "Retirer le filtre « $field »"
+    )
+
+    fun controlField(name: Any, value: Any): String = spoken(
+        "$name: $value",
+        "$name : $value"
+    )
+
+    fun controlColour(number: Any): String = spoken(
+        "Colour $number",
+        "Couleur $number"
+    )
+
+    val controlOpenLink: String get() = spoken(
+        "Open link",
+        "Ouvrir le lien"
+    )
+
+    val controlLoading: String get() = spoken(
+        "Loading",
+        "Chargement"
+    )
+
+    val controlRefreshing: String get() = spoken(
+        "Refreshing",
+        "Actualisation"
+    )
+
+    val controlCloseSection: String get() = spoken(
+        "Close section",
+        "Fermer la section"
+    )
+
+    val controlOpenSection: String get() = spoken(
+        "Open section",
+        "Ouvrir la section"
+    )
+
+    val controlOpened: String get() = spoken(
+        "Open",
+        "Ouvert"
+    )
+
+    val controlClosed: String get() = spoken(
+        "Closed",
+        "Fermé"
+    )
+
+    val controlPicture: String get() = spoken(
+        "Picture",
+        "Image"
+    )
+
+    val controlOpenPicture: String get() = spoken(
+        "Open picture",
+        "Ouvrir l’image"
+    )
+
+    val controlDone: String get() = spoken(
+        "Done",
+        "Fait"
+    )
+
+    val controlNotDone: String get() = spoken(
+        "Not done",
+        "Pas fait"
+    )
+
+    fun controlDiagram(name: Any): String = spoken(
+        "Diagram: $name",
+        "Schéma : $name"
+    )
+
+    val controlSignInCode: String get() = spoken(
+        "Sign-in code",
+        "Code de connexion"
+    )
+
+    val timelineNoLead: String get() = spoken(
+        "No lead",
+        "Sans responsable"
+    )
 }

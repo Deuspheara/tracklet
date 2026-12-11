@@ -18,6 +18,7 @@ import app.tavren.tracklet.model.Line
 import app.tavren.tracklet.model.LineKind
 import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.model.Span
+import app.tavren.tracklet.testing.LargeText
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
@@ -145,5 +146,11 @@ class DocumentsScreenshotTest : ScreenshotSuite() {
         screenshot("documents-page-fr-1000", width = 1000, height = 620) {
             Window(Look.Desktop, true, state.copy(open = "a", people = people, comments = comments))
         }
+    }
+
+    /** Text twice as large on a tablet held upright: names keep a readable line. */
+    @Test
+    fun largeText() = screenshot("documents-large-640", width = 640, height = 520) {
+        LargeText { Window(Look.Material, false, state) }
     }
 }
