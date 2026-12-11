@@ -230,6 +230,12 @@ final class Router {
     /// The page in the detail's pane, and what was opened over it.
     func detail(of spot: Spot) -> Page? { Rules.detail(pages[spot] ?? []) }
 
+    /// Back from the detail to a list that fills both panes.
+    func closeDetail(of spot: Spot) {
+        guard let page = detail(of: spot) else { return }
+        close(page)
+    }
+
     func overDetail(of spot: Spot) -> Binding<[Page]> {
         Binding(
             get: { Rules.overDetail(self.pages[spot] ?? []) },
