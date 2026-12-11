@@ -34,7 +34,6 @@ enum class AppTab {
     Views,
     Teams,
 
-    /** A wide window's: phones do not have it. */
     Cycles,
     Initiatives,
     Documents,

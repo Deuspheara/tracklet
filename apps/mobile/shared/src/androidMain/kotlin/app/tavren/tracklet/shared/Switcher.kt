@@ -116,16 +116,11 @@ fun SwitcherMenu(current: AppTab, onChoose: (AppTab) -> Unit, onSettings: () -> 
         val hidden = setOf(
             AppTab.Pinned,
             AppTab.Search,
-            AppTab.Cycles,
-            AppTab.Initiatives,
             AppTab.Agent,
             AppTab.Triage,
             AppTab.Archive,
             AppTab.Drafts,
-            AppTab.Import,
-            AppTab.Dashboards,
-            AppTab.Timeline,
-            AppTab.Documents
+            AppTab.Import
         )
         AppTab.entries.filter { it !in hidden }.forEach { tab ->
             Entry(tab.title, tab.icon, selected = tab == current) { onChoose(tab) }
