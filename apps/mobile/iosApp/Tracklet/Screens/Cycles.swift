@@ -18,6 +18,7 @@ struct CyclesScreen: View {
     @Environment(Router.self) private var router
     @Environment(\.pane) private var pane
     @Environment(\.wide) private var wide
+    @State private var planning = false
 
     var body: some View {
         let model = owner.models.cycles()
@@ -42,6 +43,9 @@ struct CyclesScreen: View {
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     if !wide { ComposeButton() }
+                    if canPlan(state) {
+                        Button(SharedWords.shared.cyclesNew, systemImage: "calendar.badge.plus") { planning = true }
+                    }
                     Menu(SharedWords.shared.cyclesMore, systemImage: "ellipsis") {
                         Button(SharedWords.shared.cyclesRefresh, systemImage: "arrow.clockwise") { model.refresh() }
                     }
@@ -50,7 +54,13 @@ struct CyclesScreen: View {
             .wideTitle(SharedWords.shared.navCycles, symbol: cycleSymbol, wide: wide)
         }
         .navigationTitle(SharedWords.shared.navCycles)
+        .sheet(isPresented: $planning) { CycleForm(model: model) }
         .askingAgain { model.refresh() }
+    }
+
+    /// A cycle is of one of the person's teams, and follows those already known.
+    private func canPlan(_ state: CyclesState) -> Bool {
+        !state.teams.isEmpty && !state.loading
     }
 
     @ViewBuilder
@@ -63,7 +73,11 @@ struct CyclesScreen: View {
                     Button(SharedWords.shared.cyclesRetry) { model.refresh() }
                 }
             } else {
-                QuietScreen(title: SharedWords.shared.cyclesNone)
+                QuietScreen(title: SharedWords.shared.cyclesNone) {
+                    if canPlan(state) {
+                        Button(SharedWords.shared.cyclesNew) { planning = true }
+                    }
+                }
             }
         }
     }
@@ -109,6 +123,7 @@ struct CycleScreen: View {
     let id: String
     @State private var owner = ScreenOwner()
     @Environment(\.wide) private var wide
+    @State private var editing = false
 
     var body: some View {
         let model = owner.models.cycles()
@@ -118,7 +133,7 @@ struct CycleScreen: View {
                 if let cycle = state.opened {
                     Observed(list.state) { listed in
                         issues(of: cycle, today: state.today, listed, list)
-                            .toolbar { toolbar(model, list) }
+                            .toolbar { toolbar(cycle, state, model, list) }
                     }
                     .askingAgain { list.shown() }
                 } else if state.loading {
@@ -136,6 +151,11 @@ struct CycleScreen: View {
         }
         .navigationBarTitleDisplayMode(.large)
         .onAppear { model.show(cycleId: id) }
+        .sheet(isPresented: $editing) {
+            if let cycle = model.state.value.opened {
+                CycleForm(model: model, editing: cycle)
+            }
+        }
         .askingAgain { model.refresh() }
     }
 
@@ -188,10 +208,30 @@ struct CycleScreen: View {
     }
 
     @ToolbarContentBuilder
-    private func toolbar(_ model: CyclesViewModel, _ list: IssueListViewModel) -> some ToolbarContent {
+    private func toolbar(
+        _ cycle: CycleSummary,
+        _ state: CyclesState,
+        _ model: CyclesViewModel,
+        _ list: IssueListViewModel
+    ) -> some ToolbarContent {
+        let phase = cycle.phase(today: state.today)
         ToolbarItemGroup(placement: .topBarTrailing) {
             if !wide { ComposeButton() }
             Menu(SharedWords.shared.cyclesMore, systemImage: "ellipsis") {
+                Section {
+                    Button(SharedWords.shared.cyclesEdit, systemImage: "pencil") { editing = true }
+                    if phase == .upcoming {
+                        Button(SharedWords.shared.cyclesStartNow, systemImage: "play") {
+                            model.start(cycleId: cycle.id)
+                        }
+                        .disabled(state.busy)
+                    } else if cycle.progress.done < cycle.progress.total {
+                        Button(SharedWords.shared.cyclesRollOver, systemImage: "arrow.uturn.forward") {
+                            model.rollOver(cycleId: cycle.id)
+                        }
+                        .disabled(state.busy)
+                    }
+                }
                 Button(SharedWords.shared.cyclesDisplay, systemImage: "slider.horizontal.3") {
                     list.open(what: ListOverlayDisplay.shared)
                 }
@@ -276,7 +316,8 @@ private struct CycleChart: View {
         Observed(figures.state) { counted in
             chart(series(counted))
         }
-        .task(id: cycle.id) {
+        // The days of a cycle moved or started are not those it had.
+        .task(id: "\(cycle.id) \(cycle.startsOn) \(cycle.endsOn)") {
             course.about(cycleId: cycle.id)
             figures.about(query: BridgeKt.issuesOf(cycleId: cycle.id))
             for await now in course.state { days = now }

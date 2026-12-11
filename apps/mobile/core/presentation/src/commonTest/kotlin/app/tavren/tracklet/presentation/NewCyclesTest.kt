@@ -27,4 +27,16 @@ class NewCyclesTest {
         assertNull(overlappedCycle(cycles, "t", 114, 127))
         assertNull(overlappedCycle(cycles, "other", 100, 113))
     }
+
+    @Test
+    fun aChangedCycleKeepsItsLastDayUnlessItsStartOrLengthChanged() {
+        val short = cycles.first().copy(endsOn = 109)
+        assertEquals(1, cycleWeeks(short.copy(endsOn = 100)))
+        assertEquals(1, cycleWeeks(short))
+        assertEquals(2, cycleWeeks(cycles.first()))
+        assertEquals(109, editedCycleEnd(short, startsOn = 100, weeks = 1))
+        assertEquals(113, editedCycleEnd(short, startsOn = 100, weeks = 2))
+        assertEquals(108, editedCycleEnd(short, startsOn = 102, weeks = 1))
+        assertNull(overlappedCycle(cycles, "t", 100, 113, except = "a"))
+    }
 }

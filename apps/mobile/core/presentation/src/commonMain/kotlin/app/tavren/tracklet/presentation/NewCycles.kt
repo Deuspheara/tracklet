@@ -14,6 +14,19 @@ fun nextCycleNumber(cycles: List<CycleSummary>, teamId: String): Int =
 /** The last day of a cycle of `weeks` weeks. */
 fun cycleEnd(startsOn: Long, weeks: Int): Long = startsOn + WEEK * weeks - 1
 
-/** The team's cycle these days would run into, if there is one. */
-fun overlappedCycle(cycles: List<CycleSummary>, teamId: String, startsOn: Long, endsOn: Long): CycleSummary? =
-    cycles.firstOrNull { it.teamId == teamId && it.startsOn <= endsOn && startsOn <= it.endsOn }
+/** The whole weeks a cycle lasts, at least one. */
+fun cycleWeeks(cycle: CycleSummary): Int = maxOf(1, ((cycle.endsOn - cycle.startsOn + 1 + WEEK / 2) / WEEK).toInt())
+
+/** The last day after an edit: it stays unless the start or the number of weeks changed. */
+fun editedCycleEnd(was: CycleSummary, startsOn: Long, weeks: Int): Long =
+    if (startsOn == was.startsOn && weeks == cycleWeeks(was)) was.endsOn else cycleEnd(startsOn, weeks)
+
+/** The team's cycle these days would run into, if there is one; the one being changed aside. */
+fun overlappedCycle(
+    cycles: List<CycleSummary>,
+    teamId: String,
+    startsOn: Long,
+    endsOn: Long,
+    except: String? = null
+): CycleSummary? =
+    cycles.firstOrNull { it.id != except && it.teamId == teamId && it.startsOn <= endsOn && startsOn <= it.endsOn }
