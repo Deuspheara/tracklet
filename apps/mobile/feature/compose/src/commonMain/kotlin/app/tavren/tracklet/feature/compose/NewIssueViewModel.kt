@@ -6,6 +6,9 @@ import app.tavren.tracklet.data.Announcement
 import app.tavren.tracklet.data.DirectoryRepository
 import app.tavren.tracklet.data.IssueRepository
 import app.tavren.tracklet.model.ATTACHMENT_BYTES_MAX
+import app.tavren.tracklet.model.ATTACHMENT_REFUSED_EMPTY
+import app.tavren.tracklet.model.ATTACHMENT_REFUSED_KIND
+import app.tavren.tracklet.model.ATTACHMENT_REFUSED_SIZE
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.Issue
@@ -23,6 +26,7 @@ import app.tavren.tracklet.model.contentTypeFor
 import app.tavren.tracklet.model.mentioning
 import app.tavren.tracklet.model.rewrite
 import app.tavren.tracklet.presentation.IssueProperty
+import app.tavren.tracklet.presentation.SharedWords
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Job
@@ -221,9 +225,9 @@ class NewIssueViewModel(
     @OptIn(ExperimentalUuidApi::class)
     private fun pick(name: String, bytes: ByteArray) {
         val refusal = when {
-            contentTypeFor(name) == null -> "This kind of file cannot be attached."
-            bytes.isEmpty() -> "Empty files cannot be attached."
-            bytes.size > ATTACHMENT_BYTES_MAX -> "Attachments are limited to 25 MB."
+            contentTypeFor(name) == null -> ATTACHMENT_REFUSED_KIND
+            bytes.isEmpty() -> ATTACHMENT_REFUSED_EMPTY
+            bytes.size > ATTACHMENT_BYTES_MAX -> ATTACHMENT_REFUSED_SIZE
             else -> null
         }
         if (refusal != null) {
@@ -273,7 +277,11 @@ class NewIssueViewModel(
                 }
                 keeping?.cancel()
                 kept.write(null)
-                kept.announcements.say(Announcement("Issue filed", "View") { kept.links.show(id) })
+                kept.announcements.say(
+                    Announcement(SharedWords.composeFiled, SharedWords.composeView) {
+                        kept.links.show(id)
+                    }
+                )
             }
             draft.update { it.copy(busy = false, created = filed) }
         }

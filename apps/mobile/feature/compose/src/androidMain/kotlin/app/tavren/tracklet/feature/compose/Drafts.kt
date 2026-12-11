@@ -27,6 +27,7 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.presentation.SharedWords
 import org.koin.compose.viewmodel.koinViewModel
 
 /** `onOpen` takes the draft up in the sheet for a new issue. */
@@ -42,22 +43,22 @@ fun DraftsScreen(onOpen: () -> Unit, model: DraftsViewModel = koinViewModel()) {
 internal fun DraftsContent(state: DraftsState, onOpen: () -> Unit, onDiscard: () -> Unit) {
     Screen {
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader("Drafts", TrackletIcons.Compose)
+            ScreenHeader(SharedWords.navDrafts, TrackletIcons.Compose)
             val draft = state.draft
             when {
-                state.loading -> Notice("Loading…", loading = true)
+                state.loading -> Notice(SharedWords.pageLoading, loading = true)
 
                 draft == null -> Notice(
-                    "No drafts",
-                    "An issue you start and leave unfiled is kept here until you finish it."
+                    SharedWords.draftsEmpty,
+                    SharedWords.draftsEmptyDetail
                 )
 
                 LocalLook.current == Look.Desktop -> HoverRow(actions = {
-                    DesktopButton(onOpen, label = "Resume")
-                    DesktopButton(onDiscard, label = "Discard")
+                    DesktopButton(onOpen, label = SharedWords.draftsResume)
+                    DesktopButton(onDiscard, label = SharedWords.describeDiscard)
                 }) {
                     Text(
-                        draft.issue.title.ifBlank { "Untitled draft" },
+                        draft.issue.title.ifBlank { SharedWords.draftsUntitled },
                         style = Tracklet.type.body,
                         color = Tracklet.colors.text,
                         maxLines = 1
@@ -78,7 +79,7 @@ internal fun DraftsContent(state: DraftsState, onOpen: () -> Unit, onDiscard: ()
                         verticalArrangement = Arrangement.spacedBy(Space.xs)
                     ) {
                         Text(
-                            draft.issue.title.ifBlank { "Untitled draft" },
+                            draft.issue.title.ifBlank { SharedWords.draftsUntitled },
                             style = Tracklet.type.body,
                             color = Tracklet.colors.text,
                             maxLines = 2
@@ -93,8 +94,8 @@ internal fun DraftsContent(state: DraftsState, onOpen: () -> Unit, onDiscard: ()
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-                        WordButton("Open", onOpen)
-                        WordButton("Discard", onDiscard, quiet = true)
+                        WordButton(SharedWords.navOpen, onOpen)
+                        WordButton(SharedWords.describeDiscard, onDiscard, quiet = true)
                     }
                 }
             }

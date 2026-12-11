@@ -18,7 +18,9 @@ import app.tavren.tracklet.model.PlanColors
 import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.ViewDraft
 import app.tavren.tracklet.model.ViewScope
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.formatDay
+import app.tavren.tracklet.presentation.label
 import app.tavren.tracklet.presentation.today
 
 @Composable
@@ -37,34 +39,31 @@ internal fun NewProjectDialog(
     var color by rememberSaveable { mutableStateOf(PlanColors[6]) }
     val backwards = start.let { from -> target?.let { from != null && it < from } == true }
     FormDialog(
-        "New project",
-        "Create project",
+        SharedWords.browseNewProject,
+        SharedWords.browseCreateProject,
         onClose,
         {
             onCreate(NewProject(name.trim(), summary.trim(), status, lead, start, target, color))
             onClose()
         },
         enabled = name.isNotBlank() && !backwards,
-        error = "The target date is before the start date".takeIf { backwards }
+        error = SharedWords.projectSaidDatesOrder.takeIf { backwards }
     ) {
-        DesktopField(name, { name = it }, "Name")
-        DesktopField(summary, { summary = it }, "Summary")
+        DesktopField(name, { name = it }, SharedWords.browseName)
+        DesktopField(summary, { summary = it }, SharedWords.browseSummary)
         FormRow {
             FormChoice(
-                "Status",
-                listOf(
-                    ProjectStatus.Backlog to "Backlog",
-                    ProjectStatus.Planned to "Planned",
-                    ProjectStatus.InProgress to "In Progress",
-                    ProjectStatus.Completed to "Completed",
-                    ProjectStatus.Canceled to "Canceled"
-                ),
+                SharedWords.propertyStatus,
+                ProjectStatus.entries.map { it to it.label() },
                 status
             ) { status = it }
             val people = directory?.people.orEmpty().map { it.id to it.name }
-            FormChoice<String?>("Lead", listOf(null to "None") + people, lead) { lead = it }
-            FormDay("Start", start, start?.let { formatDay(it, now) }, now) { start = it }
-            FormDay("Target", target, target?.let { formatDay(it, now) }, now) { target = it }
+            FormChoice<String?>(SharedWords.browseLead, listOf(null to SharedWords.chooseNone) + people, lead) {
+                lead =
+                    it
+            }
+            FormDay(SharedWords.browseStart, start, start?.let { formatDay(it, now) }, now) { start = it }
+            FormDay(SharedWords.browseTarget, target, target?.let { formatDay(it, now) }, now) { target = it }
         }
         FormColors(PlanColors, color) { color = it }
     }
@@ -77,8 +76,8 @@ internal fun NewViewDialog(directory: Directory?, onCreate: (ViewDraft) -> Unit,
     var scope by rememberSaveable { mutableStateOf(ViewScope.Me) }
     var team by rememberSaveable { mutableStateOf(teams.firstOrNull()?.id) }
     FormDialog(
-        "New view",
-        "Create view",
+        SharedWords.browseNewView,
+        SharedWords.browseCreateView,
         onClose,
         {
             val kept = team.takeIf { scope == ViewScope.Team }
@@ -87,15 +86,19 @@ internal fun NewViewDialog(directory: Directory?, onCreate: (ViewDraft) -> Unit,
         },
         enabled = name.isNotBlank() && (scope != ViewScope.Team || team != null)
     ) {
-        DesktopField(name, { name = it }, "Name")
+        DesktopField(name, { name = it }, SharedWords.browseName)
         FormRow {
             FormChoice(
-                "Visible to",
-                listOf(ViewScope.Me to "Personal", ViewScope.Team to "Team", ViewScope.Everyone to "Workspace"),
+                SharedWords.browseVisibleTo,
+                listOf(
+                    ViewScope.Me to SharedWords.browseOnlyMine,
+                    ViewScope.Team to SharedWords.chooseTeam,
+                    ViewScope.Everyone to SharedWords.navWorkspace
+                ),
                 scope
             ) { scope = it }
             if (scope == ViewScope.Team) {
-                FormChoice<String?>("Team", teams.map { it.id to it.name }, team) { team = it }
+                FormChoice<String?>(SharedWords.chooseTeam, teams.map { it.id to it.name }, team) { team = it }
             }
         }
     }

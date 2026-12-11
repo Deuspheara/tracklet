@@ -3,6 +3,7 @@ package app.tavren.tracklet.designsystem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.presentation.SharedWords
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.delete
 import io.github.vinceglb.filekit.dialogs.FileKitType
@@ -34,15 +35,15 @@ fun AttachCard(onFile: (name: String, bytes: ByteArray) -> Unit, onClose: () -> 
     val camera = rememberCameraPickerLauncher { take(it, "Photo.jpg", passing = true) }
     val photos = rememberFilePickerLauncher(type = FileKitType.Image) { take(it) }
     val files = rememberFilePickerLauncher { take(it) }
-    PickerCard("Attach", onClose) {
+    PickerCard(SharedWords.attachTitle, onClose) {
         item(key = "camera") {
-            PickerRow("Take photo", false, { camera.launch() }, { RowGlyph(TrackletIcons.Camera) })
+            PickerRow(SharedWords.attachTakePhoto, false, { camera.launch() }, { RowGlyph(TrackletIcons.Camera) })
         }
         item(key = "photo") {
-            PickerRow("Choose photo", false, { photos.launch() }, { RowGlyph(TrackletIcons.Image) })
+            PickerRow(SharedWords.attachChoosePhoto, false, { photos.launch() }, { RowGlyph(TrackletIcons.Image) })
         }
         item(key = "file") {
-            PickerRow("Choose file", false, { files.launch() }, { RowGlyph(TrackletIcons.Paperclip) })
+            PickerRow(SharedWords.attachChooseFile, false, { files.launch() }, { RowGlyph(TrackletIcons.Paperclip) })
         }
     }
 }

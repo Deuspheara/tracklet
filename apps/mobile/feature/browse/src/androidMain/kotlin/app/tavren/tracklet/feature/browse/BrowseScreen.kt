@@ -68,6 +68,7 @@ import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.Health
 import app.tavren.tracklet.model.ProjectStatus
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.formatDay
 import app.tavren.tracklet.presentation.label
 import app.tavren.tracklet.presentation.message
@@ -132,20 +133,26 @@ internal fun BrowseContent(
     // The menus cover the whole page, so they stand over it.
     Box(Modifier.fillMaxSize()) {
         Screen {
-            ScreenHeader(state.section.name, state.section.glyph()) {
-                val refresh = ScreenAction("Refresh", onRefresh, TrackletIcons.Cycle)
+            ScreenHeader(state.section.title, state.section.glyph()) {
+                val refresh = ScreenAction(SharedWords.listRefresh, onRefresh, TrackletIcons.Cycle)
                 // A laptop's sidebar already makes issues.
                 if (table && onNew != null) {
-                    val what = if (state.section == BrowseSection.Projects) "New project" else "New view"
+                    val what = if (state.section ==
+                        BrowseSection.Projects
+                    ) {
+                        SharedWords.browseNewProject
+                    } else {
+                        SharedWords.browseNewView
+                    }
                     ScreenActions(
-                        primary = ScreenAction(what, onNew, TrackletIcons.Plus, short = "New"),
+                        primary = ScreenAction(what, onNew, TrackletIcons.Plus, short = SharedWords.browseNew),
                         menu = listOf(refresh)
                     )
                 } else if (table) {
                     ScreenActions(primary = refresh)
                 } else {
                     ScreenActions(
-                        primary = ScreenAction("New issue", onCompose, TrackletIcons.Compose),
+                        primary = ScreenAction(SharedWords.navNewIssue, onCompose, TrackletIcons.Compose),
                         menu = listOf(refresh)
                     )
                 }
@@ -158,8 +165,10 @@ internal fun BrowseContent(
                     bar()
                     if (arranges) {
                         Spacer(Modifier.weight(1f))
-                        DesktopButton(filter, label = "Filter", glyph = TrackletIcons.Filter)
-                        DesktopButton({ menu = ProjectMenu.Display }, label = "Display", glyph = TrackletIcons.List)
+                        DesktopButton(filter, label = SharedWords.listFilter, glyph = TrackletIcons.Filter)
+                        DesktopButton({
+                            menu = ProjectMenu.Display
+                        }, label = SharedWords.browseDisplay, glyph = TrackletIcons.List)
                     }
                 }
             }
@@ -171,7 +180,7 @@ internal fun BrowseContent(
                         item(key = "none") {
                             val filtered = arranges && state.arrangement.isFiltered
                             Notice(
-                                if (filtered) "No project matches" else "Nothing here",
+                                if (filtered) SharedWords.browseNoMatch else SharedWords.browseNothing,
                                 modifier = Modifier.fillParentMaxSize()
                             )
                         }
@@ -179,11 +188,11 @@ internal fun BrowseContent(
                     if (table && state.section == BrowseSection.Projects && groups.isNotEmpty()) {
                         item(key = "heads") {
                             ListHead(
-                                "Name",
-                                "Health" to 96.dp,
-                                "Lead" to 28.dp,
-                                "Target" to 96.dp,
-                                "Progress" to 128.dp
+                                SharedWords.browseName,
+                                SharedWords.browseHealth to 96.dp,
+                                SharedWords.browseLeadShort to 28.dp,
+                                SharedWords.browseTarget to 96.dp,
+                                SharedWords.browseProgress to 128.dp
                             )
                         }
                     }
@@ -222,15 +231,15 @@ private fun BrowseSection.glyph(): ImageVector = when (this) {
 /** The ways a laptop narrows a list, by name; the first keeps everything. */
 private fun BrowseSection.tabs(): List<Pair<String, (BrowseRow) -> Boolean>> = when (this) {
     BrowseSection.Projects -> listOf(
-        "All" to { _ -> true },
-        "Active" to { row -> row.project?.status?.let { it !in Over } == true },
-        "Done" to { row -> row.project?.status == ProjectStatus.Completed }
+        SharedWords.browseAll to { _ -> true },
+        SharedWords.browseActive to { row -> row.project?.status?.let { it !in Over } == true },
+        SharedWords.browseDone to { row -> row.project?.status == ProjectStatus.Completed }
     )
 
     BrowseSection.Views -> listOf(
-        "All" to { _ -> true },
-        "Personal" to { row -> row.personal },
-        "Shared" to { row -> !row.personal }
+        SharedWords.browseAll to { _ -> true },
+        SharedWords.browsePersonal to { row -> row.personal },
+        SharedWords.browseShared to { row -> !row.personal }
     )
 
     else -> emptyList()
@@ -248,15 +257,15 @@ private fun LazyListScope.empty(state: BrowseState, onRetry: () -> Unit) {
         val atTop = state.section == BrowseSection.Favorites && !state.loading && failure == null
         Notice(
             when {
-                state.loading -> "Loading…"
+                state.loading -> SharedWords.pageLoading
                 failure != null -> failure.message()
-                state.section == BrowseSection.Favorites -> "Your favorites will appear here."
-                else -> "No ${state.section.name.lowercase()}"
+                state.section == BrowseSection.Favorites -> SharedWords.browseFavoritesHere
+                else -> state.section.emptyWords
             },
             modifier = if (atTop) Modifier.fillParentMaxWidth() else Modifier.fillParentMaxSize(),
             loading = state.loading
         ) {
-            if (failure != null) WordButton("Try again", onRetry)
+            if (failure != null) WordButton(SharedWords.listRetry, onRetry)
         }
     }
 }
@@ -294,7 +303,14 @@ private fun FavoriteKind.glyph(): ImageVector = when (this) {
 @Composable
 private fun KindMark(row: BrowseRow, size: Dp) {
     if (row.target.kind == FavoriteKind.Project) {
-        ProjectMark(row.icon.ifEmpty { Companions.icon(row.target.id) }, row.color, size = size, name = "Project")
+        ProjectMark(
+            row.icon.ifEmpty {
+                Companions.icon(row.target.id)
+            },
+            row.color,
+            size = size,
+            name = SharedWords.foundProject
+        )
         return
     }
     Icon(
@@ -380,7 +396,7 @@ private fun HealthFact(health: Health?) {
             Box(Modifier.size(8.dp).background(colour, CircleShape))
         }
         Text(
-            health?.label() ?: "No update",
+            health?.label() ?: SharedWords.browseNoUpdate,
             style = Tracklet.type.caption,
             color = Tracklet.colors.textSecondary,
             maxLines = 1

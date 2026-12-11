@@ -14,15 +14,15 @@ struct AttachSheet: View {
     @State private var reading = false
 
     var body: some View {
-        SheetFrame(title: "Attach", onClose: onClose, detents: [.medium]) {
+        SheetFrame(title: SharedWords.shared.attachTitle, onClose: onClose, detents: [.medium]) {
             List {
                 if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                    Button("Take photo", systemImage: "camera") { shooting = true }
+                    Button(SharedWords.shared.attachTakePhoto, systemImage: "camera") { shooting = true }
                 }
                 PhotosPicker(selection: $photo, matching: .images) {
-                    SwiftUI.Label("Choose photo", systemImage: "photo")
+                    SwiftUI.Label(SharedWords.shared.attachChoosePhoto, systemImage: "photo")
                 }
-                Button("Choose file", systemImage: "paperclip") { choosingFile = true }
+                Button(SharedWords.shared.attachChooseFile, systemImage: "paperclip") { choosingFile = true }
                 if reading { ProgressView() }
             }
         }
