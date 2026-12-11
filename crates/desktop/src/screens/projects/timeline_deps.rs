@@ -3,6 +3,7 @@
 //! Owns: `Bar`, `dependency_lines`.
 //! Depends on: `crate::data::dep_violated`.
 use super::*;
+use crate::i18n;
 use std::collections::HashMap;
 
 /// Where a drawn bar sits and the dates it shows (dragged ones while dragging).
@@ -74,12 +75,20 @@ pub(super) fn dependency_lines(
                         .into_any_element(),
                 );
             }
-            let about = format!("{} blocks {}", blocker.name, blocked.name);
+            let about = i18n::fill(
+                &i18n::fill(
+                    i18n::t(i18n::MAC_PROJECTS_A_BLOCKS_B),
+                    "blocker",
+                    &blocker.name,
+                ),
+                "blocked",
+                &blocked.name,
+            );
             let end = div()
                 .id(("tl-dep", n))
                 .role(gpui::Role::Label)
                 .aria_label(if broken {
-                    format!("{about}, starts too early")
+                    i18n::fill(i18n::t(i18n::MAC_PROJECTS_STARTS_TOO_EARLY), "text", &about)
                 } else {
                     about
                 });

@@ -6,6 +6,7 @@
 //! idempotent and old Issue rows keep decoding).
 use super::projects::parse_day;
 use super::*;
+use crate::i18n;
 use model::Entity as _;
 use model::{IssueMilestone, Milestone, ProjectUpdate, fracindex, issue_milestone_id};
 use protocol::Op;
@@ -125,7 +126,7 @@ impl Tracklet {
     #[allow(dead_code)] // public surface for the issue property rail (pickers owner wires it)
     pub(crate) fn milestone_options(&self, project: Option<Uuid>) -> Vec<(Option<Uuid>, String)> {
         let Some(p) = project else { return vec![] };
-        let mut v = vec![(None, "No milestone".to_string())];
+        let mut v = vec![(None, i18n::t(i18n::MAC_PROJECTS_NO_MILESTONE).to_string())];
         v.extend(
             self.milestone_rows(p)
                 .into_iter()
@@ -208,7 +209,7 @@ impl Tracklet {
     ) {
         let name = self.proj.name.read(cx).text().trim().to_string();
         if name.is_empty() {
-            self.proj.error = Some("Name is required".into());
+            self.proj.error = Some(i18n::t(i18n::MAC_PROJECTS_NAME_IS_REQUIRED).into());
             cx.notify();
             return;
         }
@@ -218,7 +219,7 @@ impl Tracklet {
         } else if let Some(d) = parse_day(&tgt) {
             Some(d)
         } else {
-            self.proj.error = Some("Dates use the form YYYY-MM-DD".into());
+            self.proj.error = Some(i18n::t(i18n::MAC_PROJECTS_DATES_FORM).into());
             cx.notify();
             return;
         };
@@ -259,9 +260,9 @@ impl Tracklet {
         self.proj.dlg = None;
         self.toasts.push((
             if id.is_some() {
-                format!("Saved {name}")
+                i18n::fill(i18n::t(i18n::MAC_PROJECTS_SAVED_NAME), "name", &name)
             } else {
-                format!("Created milestone {name}")
+                i18n::fill(i18n::t(i18n::MAC_PROJECTS_CREATED_MILESTONE), "name", &name)
             },
             Instant::now(),
         ));
@@ -277,8 +278,10 @@ impl Tracklet {
             }],
             cx,
         );
-        self.toasts
-            .push(("Milestone deleted".into(), Instant::now()));
+        self.toasts.push((
+            i18n::t(i18n::MAC_PROJECTS_MILESTONE_DELETED).into(),
+            Instant::now(),
+        ));
     }
 
     /// Mark a milestone completed (or reopen it).
@@ -356,7 +359,10 @@ impl Tracklet {
             cx,
         );
         self.proj.dlg = None;
-        self.toasts.push(("Update posted".into(), Instant::now()));
+        self.toasts.push((
+            i18n::t(i18n::MAC_PROJECTS_UPDATE_POSTED).into(),
+            Instant::now(),
+        ));
         cx.notify();
     }
 }
