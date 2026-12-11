@@ -7,6 +7,7 @@
 //! Not allowed: mutating issues (the picker does).
 use super::status_time::status_time_tip;
 use super::*;
+use crate::i18n;
 use gpui::{Modifiers, Pixels, SharedString, Stateful, WeakEntity};
 
 /// A property that can be edited where it is shown.
@@ -65,8 +66,14 @@ pub(crate) fn prop_trigger(
     let app = app.clone();
     let click_key = key.clone();
     let fill = theme(cx).colors.control_active;
-    let times =
-        (prop == Prop::Status).then(|| status_time_tip(app.clone(), issue, "Set status", None));
+    let times = (prop == Prop::Status).then(|| {
+        status_time_tip(
+            app.clone(),
+            issue,
+            i18n::t(i18n::MAC_SERVICES_SET_STATUS),
+            None,
+        )
+    });
     div()
         .id((prop.name(), issue.as_u128() as usize))
         .pressable(prop.name())

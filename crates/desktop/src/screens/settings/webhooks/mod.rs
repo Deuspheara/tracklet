@@ -27,7 +27,7 @@ fn describe(h: &Webhook, now_ms: i64) -> (String, bool) {
     let hears: Vec<&str> = WEBHOOK_EVENTS
         .iter()
         .zip(h.events)
-        .filter_map(|((_, label), on)| on.then_some(*label))
+        .filter_map(|((_, label), on)| on.then_some(i18n::t(*label)))
         .collect();
     let mut parts = vec![hears.join(", ")];
     let mut trouble = false;

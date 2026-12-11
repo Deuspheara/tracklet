@@ -6,16 +6,17 @@
 //! to disk.
 //! Not allowed: rendering.
 use crate::api_client::ApiClient;
+use crate::i18n;
 use reqwest::Method;
 use serde_json::{Value, json};
 use std::future::Future;
 use uuid::Uuid;
 
 /// What a webhook can ask for: the server's name and the app's.
-pub const WEBHOOK_EVENTS: [(&str, &str); 3] = [
-    ("issue", "Issues"),
-    ("comment", "Comments"),
-    ("project", "Projects"),
+pub const WEBHOOK_EVENTS: [(&str, i18n::Msg); 3] = [
+    ("issue", i18n::MAC_SERVICES_ISSUES),
+    ("comment", i18n::MAC_SERVICES_COMMENTS),
+    ("project", i18n::MAC_SERVICES_PROJECTS),
 ];
 
 /// The latest attempt of a webhook.
@@ -102,8 +103,6 @@ fn parse_secret(v: &Value) -> Option<WebhookSecret> {
     Some(WebhookSecret(v["secret"].as_str()?.into()))
 }
 
-const UNEXPECTED: &str = "unexpected answer from the server";
-
 impl ApiClient {
     fn hooks(&self, tail: &str) -> String {
         format!("/workspaces/{}/webhooks{tail}", self.workspace)
@@ -114,7 +113,7 @@ impl ApiClient {
         let me = self.clone();
         async move {
             let j = me.call(Method::GET, me.hooks(""), None).await?;
-            parse_list(&j).ok_or_else(|| UNEXPECTED.into())
+            parse_list(&j).ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 
@@ -128,7 +127,7 @@ impl ApiClient {
         async move {
             let body = json!({ "url": url, "events": names(events) });
             let j = me.call(Method::POST, me.hooks(""), Some(body)).await?;
-            parse_secret(&j).ok_or_else(|| UNEXPECTED.into())
+            parse_secret(&j).ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 
@@ -172,7 +171,7 @@ impl ApiClient {
         async move {
             let path = me.hooks(&format!("/{id}/secret"));
             let j = me.call(Method::POST, path, None).await?;
-            parse_secret(&j).ok_or_else(|| UNEXPECTED.into())
+            parse_secret(&j).ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 

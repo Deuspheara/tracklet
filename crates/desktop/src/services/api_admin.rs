@@ -4,6 +4,7 @@
 //! Owns: `PendingInvite`, `ApiTokenInfo` and the matching `ApiClient` methods. Nothing here ever
 //! receives a stored secret; only `invitation_link` returns a freshly issued one.
 use crate::api_client::ApiClient;
+use crate::i18n;
 use reqwest::Method;
 use serde_json::{Value, json};
 use std::future::Future;
@@ -39,7 +40,7 @@ pub struct ApiTokenInfo {
 fn rows<T>(j: &Value, key: &str, parse: impl Fn(&Value) -> Option<T>) -> Result<Vec<T>, String> {
     let list = j[key]
         .as_array()
-        .ok_or_else(|| "unexpected answer from the server".to_string())?;
+        .ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).to_string())?;
     Ok(list.iter().filter_map(parse).collect())
 }
 
@@ -108,7 +109,7 @@ impl ApiClient {
             j["link"]
                 .as_str()
                 .map(Into::into)
-                .ok_or_else(|| "the server sent no link".into())
+                .ok_or_else(|| i18n::t(i18n::MAC_SERVICES_THE_SERVER_SENT_NO_LINK).into())
         }
     }
 
@@ -123,7 +124,8 @@ impl ApiClient {
             let j = me
                 .call(Method::POST, "/invitations/accept".into(), Some(body))
                 .await?;
-            id_of(&j["workspace_id"]).ok_or_else(|| "unexpected answer from the server".into())
+            id_of(&j["workspace_id"])
+                .ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 
@@ -152,7 +154,7 @@ impl ApiClient {
             j["name"]
                 .as_str()
                 .map(Into::into)
-                .ok_or_else(|| "unexpected answer from the server".into())
+                .ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 

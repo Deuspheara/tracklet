@@ -5,6 +5,7 @@
 //! `RunDetail`, `RulesChange` and the matching `ApiClient` methods.
 //! Not allowed: rendering, or wording what is shown.
 use crate::api_client::ApiClient;
+use crate::i18n;
 use reqwest::Method;
 use serde_json::{Value, json};
 use std::future::Future;
@@ -36,9 +37,9 @@ impl PullAccess {
 
     pub fn label(self) -> &'static str {
         match self {
-            PullAccess::GithubTeams => "Teams that use GitHub",
-            PullAccess::Members => "Every member",
-            PullAccess::Admins => "Admins only",
+            PullAccess::GithubTeams => i18n::t(i18n::MAC_SERVICES_TEAMS_THAT_USE_GITHUB),
+            PullAccess::Members => i18n::t(i18n::MAC_SERVICES_EVERY_MEMBER),
+            PullAccess::Admins => i18n::t(i18n::MAC_SERVICES_ADMINS_ONLY),
         }
     }
 }
@@ -282,8 +283,6 @@ fn parse_detail(v: &Value) -> Option<RunDetail> {
     })
 }
 
-pub(super) const UNEXPECTED: &str = "unexpected answer from the server";
-
 impl ApiClient {
     pub(super) fn ai(&self, tail: &str) -> String {
         format!("/workspaces/{}/ai{tail}", self.workspace)
@@ -294,7 +293,7 @@ impl ApiClient {
         let me = self.clone();
         async move {
             let j = me.call(Method::GET, me.ai(""), None).await?;
-            parse_overview(&j).ok_or_else(|| UNEXPECTED.into())
+            parse_overview(&j).ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 
@@ -304,7 +303,7 @@ impl ApiClient {
         async move {
             let path = me.ai(&format!("/runs/{run}"));
             let j = me.call(Method::GET, path, None).await?;
-            parse_detail(&j).ok_or_else(|| UNEXPECTED.into())
+            parse_detail(&j).ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 

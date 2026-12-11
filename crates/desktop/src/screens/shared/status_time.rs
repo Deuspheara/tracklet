@@ -4,6 +4,7 @@
 //! board cards (`inline_edit`) and the detail properties rail.
 //! Depends on: `data::activity`; history is loaded when the hover first appears.
 use super::*;
+use crate::i18n;
 use gpui::{AnyView, SharedString, WeakEntity};
 
 impl Tracklet {
@@ -35,7 +36,9 @@ impl Tracklet {
                 let name = l
                     .states
                     .get(&state)
-                    .map_or("Removed status", |s| s.name.as_str());
+                    .map_or(i18n::t(i18n::MAC_SERVICES_REMOVED_STATUS), |s| {
+                        s.name.as_str()
+                    });
                 (name.to_string().into(), duration_text(ms).into())
             })
             .collect()

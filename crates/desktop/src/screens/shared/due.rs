@@ -5,6 +5,7 @@
 //! Depends on: `app::date_parse`, `data::fmt_day`, theme tokens (overdue = danger, soon = warn).
 use crate::app::date_parse::weekday;
 use crate::data::fmt_day;
+use crate::i18n;
 use gpui::Hsla;
 use ui::Theme;
 
@@ -41,12 +42,20 @@ pub(crate) fn due_tone(day: i64, today: i64) -> DueTone {
 
 /// "Today", "Tomorrow", "Yesterday", a weekday for the coming week, else "Dec 12".
 pub(crate) fn due_label(day: i64, today: i64) -> String {
-    const DAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const DAYS: [i18n::Msg; 7] = [
+        i18n::MAC_SERVICES_DUE_MON,
+        i18n::MAC_SERVICES_DUE_TUE,
+        i18n::MAC_SERVICES_DUE_WED,
+        i18n::MAC_SERVICES_DUE_THU,
+        i18n::MAC_SERVICES_DUE_FRI,
+        i18n::MAC_SERVICES_DUE_SAT,
+        i18n::MAC_SERVICES_DUE_SUN,
+    ];
     match day - today {
-        0 => "Today".into(),
-        1 => "Tomorrow".into(),
-        -1 => "Yesterday".into(),
-        2..=6 => DAYS[weekday(day) as usize].into(),
+        0 => i18n::t(i18n::MAC_SERVICES_TODAY).into(),
+        1 => i18n::t(i18n::MAC_SERVICES_TOMORROW).into(),
+        -1 => i18n::t(i18n::MAC_SERVICES_YESTERDAY).into(),
+        2..=6 => i18n::t(DAYS[weekday(day) as usize]).into(),
         _ => fmt_day(day),
     }
 }
