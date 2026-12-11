@@ -115,7 +115,7 @@ async fn run_gateway(sock: &mut WebSocket, st: &AppState, ws: Uuid) {
         let a = st.authenticate(token).await?;
         // Connected apps use the public API, never the sync protocol.
         a.allowed_at(&axum::http::Method::GET, "/sync/ws")?;
-        let ctx = st.ctx_for(&a, ws).await?;
+        let ctx = st.ctx_for_read(&a, ws).await?;
         Ok::<_, ApiError>((ctx, a))
     }
     .await
@@ -385,7 +385,7 @@ async fn range(
     Query(q): Query<RangeQuery>,
 ) -> ApiResult<Response> {
     let schema = client_schema(q.schema)?;
-    let ctx = st.ctx_for(&a, q.workspace).await?;
+    let ctx = st.ctx_for_read(&a, q.workspace).await?;
     let p = st.engine.principal(&ctx).await?;
     metrics::counter!("tracklet_gap_repairs_total").increment(1);
     let packets = match st.engine.range(&ctx, &p.groups, q.from, q.to).await {

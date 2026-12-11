@@ -76,7 +76,6 @@ pub fn router(st: AppState) -> Router {
         .route("/healthz", get(healthz))
         .route("/metrics", get(metrics))
         .merge(auth::routes())
-        .merge(signin::routes())
         .merge(signin_page::routes())
         .merge(public_pages::routes())
         .merge(api_docs_page::routes())
@@ -106,12 +105,18 @@ pub fn router(st: AppState) -> Router {
     crate::mcp::with_mcp(api, st.clone())
         .layer(CorsLayer::permissive())
         // Merged after the CORS layer: the browser app is served from this origin and signs in
-        // with a cookie, so its API answers no other origin.
+        // with a cookie, so its API answers no other origin. Signing in answers no other
+        // origin either: a page of another site cannot make this server send sign-in mails.
+        .merge(signin::routes())
         .merge(web::router(st.clone()))
         // The WebSocket and bootstrap frames are already zstd-framed; compression only helps JSON.
         // zstd, Brotli or gzip, as the client accepts.
         .layer(CompressionLayer::new())
         .layer(axum::middleware::from_fn(measure::record))
+        .layer(axum::middleware::from_fn_with_state(
+            st.cfg.public_url.starts_with("https://"),
+            response_headers,
+        ))
         .layer(
             TraceLayer::new_for_http()
                 .make_span_with(telemetry::request_span)
@@ -132,6 +137,25 @@ pub fn webhook_router(st: AppState) -> Router {
                 .on_response(telemetry::request_done),
         )
         .with_state(st)
+}
+
+/// Headers every answer carries unless the handler (or the proxy in front) already set them.
+async fn response_headers(
+    State(https): State<bool>,
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    use axum::http::{HeaderName, HeaderValue, header};
+    let mut res = next.run(req).await;
+    let h = res.headers_mut();
+    let mut set = |name: HeaderName, value: &'static str| {
+        h.entry(name).or_insert(HeaderValue::from_static(value));
+    };
+    set(header::X_CONTENT_TYPE_OPTIONS, "nosniff");
+    if https {
+        set(header::STRICT_TRANSPORT_SECURITY, "max-age=31536000");
+    }
+    res
 }
 
 async fn healthz(State(st): State<AppState>) -> (StatusCode, &'static str) {

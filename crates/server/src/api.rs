@@ -61,6 +61,9 @@ impl View {
 }
 
 pub(crate) async fn view(st: &AppState, ctx: &sync_server::AuthCtx) -> ApiResult<View> {
+    if !ctx.system && !ctx.scopes.has(sync_server::Scope::Read) {
+        return Err(ApiError::forbidden("token lacks read scope"));
+    }
     let p = st.engine.principal(ctx).await?;
     let (_, rows) = st.store.snapshot(ctx.workspace_id, &p.groups).await?;
     Ok(View { rows })

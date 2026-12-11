@@ -27,7 +27,7 @@ pub const ACCESS_SECONDS: i64 = 3_600;
 const REFRESH_DAYS: i32 = 90;
 /// Seconds after its use within which a refresh token presented again is two requests racing,
 /// not a theft.
-const GRACE_SECONDS: i32 = 30;
+const GRACE_SECONDS: i32 = 5;
 /// Failed attempts from one address for one client in a window.
 const FAILURES: u32 = 30;
 

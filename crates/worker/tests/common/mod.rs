@@ -101,6 +101,8 @@ pub async fn rig_with(pool: PgPool, floor_secs: u64, issues: usize, model: Optio
     let env = [
         ("DATABASE_URL", database.to_string()),
         ("PUBLIC_URL", base.clone()),
+        // The test server is plain http on localhost.
+        ("DEV_AUTH", "1".into()),
         ("TEMPORAL_ADDRESS", temporal_address()),
         ("TEMPORAL_NAMESPACE", "tracklet".into()),
         ("TEMPORAL_TASK_QUEUE", queue.clone()),
