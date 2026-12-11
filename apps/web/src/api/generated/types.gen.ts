@@ -106,6 +106,12 @@ export type Bar = {
     value: number;
 };
 
+export type Blocked = {
+    blocked_at: number;
+    name: string;
+    user_id: string;
+};
+
 export type ChangeEvent = {
     /**
      * The rows of each kind that were made or changed. A kind in `models` that is in neither
@@ -1175,6 +1181,22 @@ export type NewRelation = {
     other: string;
 };
 
+export type NewReport = {
+    /**
+     * The comment reported; without it the report is about the issue.
+     */
+    comment_id?: string | null;
+    /**
+     * The issue reported, or the one the reported comment is on.
+     */
+    issue_id: string;
+    /**
+     * What the reporter wants to add, at most 1000 characters.
+     */
+    note?: string | null;
+    reason: ReportReason;
+};
+
 export type NewTeam = {
     /**
      * The prefix of its issue identifiers, such as `ENG`.
@@ -1211,6 +1233,10 @@ export type Person = {
      * The companion they wear; the default for their id when they chose none.
      */
     avatar: Avatar;
+    /**
+     * You blocked this person: what they write is hidden from you.
+     */
+    blocked: boolean;
     color: string;
     email: string;
     id: string;
@@ -1467,6 +1493,12 @@ export type Repeat = {
      * 0 day, 1 week, 2 month, 3 year.
      */
     unit: number;
+};
+
+export type ReportReason = 'abuse' | 'spam' | 'illegal' | 'other';
+
+export type Reported = {
+    id: string;
 };
 
 export type RolledOver = {
@@ -2243,6 +2275,66 @@ export type DownloadAttachmentErrors = {
 };
 
 export type DownloadAttachmentError = DownloadAttachmentErrors[keyof DownloadAttachmentErrors];
+
+export type ListBlocksData = {
+    body?: never;
+    path: {
+        ws: string;
+    };
+    query?: never;
+    url: '/api/web/workspaces/{ws}/blocks';
+};
+
+export type ListBlocksErrors = {
+    401: ErrorBody;
+};
+
+export type ListBlocksError = ListBlocksErrors[keyof ListBlocksErrors];
+
+export type ListBlocksResponses = {
+    200: Array<Blocked>;
+};
+
+export type ListBlocksResponse = ListBlocksResponses[keyof ListBlocksResponses];
+
+export type UnblockUserData = {
+    body?: never;
+    path: {
+        ws: string;
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/web/workspaces/{ws}/blocks/{user_id}';
+};
+
+export type UnblockUserResponses = {
+    204: void;
+};
+
+export type UnblockUserResponse = UnblockUserResponses[keyof UnblockUserResponses];
+
+export type BlockUserData = {
+    body?: never;
+    path: {
+        ws: string;
+        user_id: string;
+    };
+    query?: never;
+    url: '/api/web/workspaces/{ws}/blocks/{user_id}';
+};
+
+export type BlockUserErrors = {
+    400: ErrorBody;
+    404: ErrorBody;
+};
+
+export type BlockUserError = BlockUserErrors[keyof BlockUserErrors];
+
+export type BlockUserResponses = {
+    204: void;
+};
+
+export type BlockUserResponse = BlockUserResponses[keyof BlockUserResponses];
 
 export type ListChangesData = {
     body?: never;
@@ -3477,6 +3569,29 @@ export type ListRecordsResponses = {
 };
 
 export type ListRecordsResponse = ListRecordsResponses[keyof ListRecordsResponses];
+
+export type ReportContentData = {
+    body: NewReport;
+    path: {
+        ws: string;
+    };
+    query?: never;
+    url: '/api/web/workspaces/{ws}/reports';
+};
+
+export type ReportContentErrors = {
+    400: ErrorBody;
+    404: ErrorBody;
+    429: ErrorBody;
+};
+
+export type ReportContentError = ReportContentErrors[keyof ReportContentErrors];
+
+export type ReportContentResponses = {
+    201: Reported;
+};
+
+export type ReportContentResponse = ReportContentResponses[keyof ReportContentResponses];
 
 export type GetShellData = {
     body?: never;

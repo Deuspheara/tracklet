@@ -37,6 +37,7 @@ export const directory: Directory = {
       email: "ada@acme.test",
       color: "#555",
       is_agent: false,
+      blocked: false,
       role: 3,
       avatar: { character: "cat", face: "smile", color: "#555" },
     },

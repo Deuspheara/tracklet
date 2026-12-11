@@ -1,16 +1,25 @@
 /** Which projects the list shows, in which order and under which headings. Pure. */
+
 import { z } from "zod";
 import type { Project } from "@/api/generated";
+import { t } from "@/i18n";
 import { PRIORITIES } from "@/lib/priority";
 import { type Dependency, violated } from "./dependencies";
 import { PROJECT_STATUS, PROJECT_STATUSES } from "./status";
 
-export const GROUPS = { status: "Status", priority: "Priority", label: "Label" } as const;
-export const ORDERS = { priority: "Priority", target: "Target date" } as const;
+export const GROUPS = {
+  status: t("field.status"),
+  priority: t("field.priority"),
+  label: t("field.label"),
+} as const;
+export const ORDERS = {
+  priority: t("field.priority"),
+  target: t("projects.targetDate"),
+} as const;
 export const DEPENDENCIES = {
-  blocked: "Blocked",
-  blocking: "Blocking",
-  broken: "Dependency broken",
+  blocked: t("projects.blocked"),
+  blocking: t("projects.blocking"),
+  broken: t("projects.broken"),
 } as const;
 type DependencyKind = keyof typeof DEPENDENCIES;
 
@@ -105,7 +114,7 @@ export function grouping(
   return {
     headings: [
       ...labels.map((l) => ({ key: l.id, title: l.name })),
-      { key: "none", title: "No label" },
+      { key: "none", title: t("projects.noLabel") },
     ],
     of: (p) => {
       const carried = p.label_ids.filter((id) => known.has(id));

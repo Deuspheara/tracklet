@@ -1,0 +1,21 @@
+# Added by drill.py --offsite: a second object store, standing in for the bucket elsewhere. It is
+# reached only over the backups' own way out.
+services:
+  offsite-store:
+    image: rustfs/rustfs:1.0.6@sha256:ee717072290bec9b11abfc0365f8310b00df1cd9b3639943edae47bdef05044a
+    command: ["/data"]
+    environment:
+      RUSTFS_ACCESS_KEY: ${OFFSITE_S3_ACCESS_KEY:?}
+      RUSTFS_SECRET_KEY: ${OFFSITE_S3_SECRET_KEY:?}
+    volumes: ["offsite:/data"]
+    networks: [offsite]
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 9000"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  backup:
+    depends_on:
+      offsite-store: { condition: service_healthy }
+volumes:
+  offsite: {}

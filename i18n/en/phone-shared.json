@@ -1,0 +1,9 @@
+{
+  "phone.failure.unreachable": "Cannot reach the server.",
+  "phone.failure.signedOut": "You have been signed out.",
+  "phone.failure.notFound": "This is no longer available.",
+  "phone.failure.conflict": "Someone else changed this text meanwhile.",
+  "phone.failure.outdated": "Update Tracklet to go on.",
+  "phone.failure.unexpected": "Something went wrong.",
+  "phone.failure.otherServer": "This link belongs to another server."
+}

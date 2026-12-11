@@ -544,6 +544,13 @@ export interface ProjectIconRecord {
   icon: string;
 }
 
+export interface UserBlockRecord {
+  id: string;
+  user_id: string;
+  blocked_id: string;
+  created_at: number;
+}
+
 /** Row types by the name the API knows them by. */
 export interface Records {
   workspace: WorkspaceRecord;
@@ -604,4 +611,5 @@ export interface Records {
   issue_subscription: IssueSubscriptionRecord;
   user_avatar: UserAvatarRecord;
   project_icon: ProjectIconRecord;
+  user_block: UserBlockRecord;
 }

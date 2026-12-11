@@ -62,6 +62,7 @@ import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.model.TriageQueue
 import app.tavren.tracklet.model.TriageVerdict
 import app.tavren.tracklet.model.ViewDraft
+import app.tavren.tracklet.model.deviceLanguages
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.call.body
@@ -1158,6 +1159,8 @@ class KtorTrackletApi(
             defaultRequest {
                 header(APP_HEADER, "1")
                 header(CLIENT_HEADER, "$system/${info.version}")
+                // The language of the mails a request leads to, such as the sign-in code.
+                header(HttpHeaders.AcceptLanguage, deviceLanguages().joinToString(", "))
                 sessionSecret?.let {
                     if (it.startsWith(TOKEN_PREFIX)) {
                         header(HttpHeaders.Authorization, "Bearer $it")

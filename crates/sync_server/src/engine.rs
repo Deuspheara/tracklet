@@ -345,6 +345,12 @@ impl Work<'_> {
         Ok(row.is_some_and(|r| r.groups.iter().any(|g| groups.contains(g))))
     }
 
+    /// Whether `user` blocked the actor of this transaction: they then hear nothing from them.
+    async fn blocked_the_actor(&mut self, user: Uuid) -> Result<bool, Reject> {
+        let id = user_block_id(user, self.p.user_id);
+        Ok(self.tx.get(ModelKind::UserBlock, id).await?.is_some())
+    }
+
     /// Write notification `id` for `user`, caused by the actor of this transaction.
     async fn insert_notification(
         &mut self,
@@ -353,6 +359,9 @@ impl Work<'_> {
         kind: i64,
         issue: Option<Uuid>,
     ) -> Result<(), Reject> {
+        if self.blocked_the_actor(user).await? {
+            return Ok(());
+        }
         let mut f = Fields::new();
         f.insert("id".into(), Value::Id(id));
         f.insert("user_id".into(), Value::Id(user));
@@ -444,6 +453,7 @@ impl Work<'_> {
                 | ModelKind::ProjectPlan
                 | ModelKind::ProjectIcon
                 | ModelKind::UserAvatar
+                | ModelKind::UserBlock
                 | ModelKind::InitiativePlan
                 | ModelKind::TeamProfile
                 | ModelKind::CycleArchive
@@ -492,6 +502,12 @@ impl Work<'_> {
             ModelKind::ProjectPlan => project.map(project_plan_id),
             ModelKind::ProjectIcon => project.map(project_icon_id),
             ModelKind::UserAvatar => f.get("user_id").and_then(Value::as_id).map(user_avatar_id),
+            ModelKind::UserBlock => {
+                let of = |field: &str| f.get(field).and_then(Value::as_id);
+                of("user_id")
+                    .zip(of("blocked_id"))
+                    .map(|(user, blocked)| user_block_id(user, blocked))
+            }
             ModelKind::InitiativePlan => f
                 .get("initiative_id")
                 .and_then(Value::as_id)
@@ -867,6 +883,7 @@ impl Work<'_> {
                                         | ModelKind::DocumentSubscription
                                         | ModelKind::IssueSubscription
                                         | ModelKind::UserAvatar
+                                        | ModelKind::UserBlock
                                         | ModelKind::SavedDraft
                                         | ModelKind::Favorite
                                         | ModelKind::Reaction
@@ -1424,6 +1441,7 @@ impl Engine {
                 | ModelKind::IssueSubscription
                 | ModelKind::UserAvatar
                 | ModelKind::ProjectIcon
+                | ModelKind::UserBlock
                 | ModelKind::SavedDraft
                 | ModelKind::Favorite
                 | ModelKind::CycleAutoAdd

@@ -53,7 +53,7 @@ impl Exclusive {
 pub const DELETED_NAME: &str = "Deleted user";
 
 /// The rows that are one person's alone, by the field naming them.
-const THEIRS: [ModelKind; 10] = [
+const THEIRS: [ModelKind; 11] = [
     ModelKind::Notification,
     ModelKind::NotificationState,
     ModelKind::Reminder,
@@ -64,6 +64,7 @@ const THEIRS: [ModelKind; 10] = [
     ModelKind::IssueWorkspace,
     ModelKind::IssueSubscription,
     ModelKind::UserAvatar,
+    ModelKind::UserBlock,
 ];
 
 /// What erasing an account would do to one workspace.
@@ -138,6 +139,8 @@ pub async fn plan(st: &AppState, account: Uuid) -> anyhow::Result<Plan> {
             .iter()
             .filter(|r| {
                 (THEIRS.contains(&r.model) && theirs(r))
+                    // Others' blocks of them name nobody once they are gone.
+                    || (r.model == ModelKind::UserBlock && r.id_field("blocked_id") == Some(account))
                     || (r.model == ModelKind::View
                         && r.id_field("owner_id") == Some(account)
                         && r.get("shared") != Some(&Value::Bool(true)))
@@ -271,6 +274,11 @@ pub async fn erase(st: &AppState, plan: &Plan) -> anyhow::Result<()> {
         .execute(&mut *tx)
         .await?;
     sqlx::query("DELETE FROM chat_prefs WHERE user_id = $1")
+        .bind(account)
+        .execute(&mut *tx)
+        .await?;
+    // The reports they filed; reports about what they wrote stay until their time is up.
+    sqlx::query("DELETE FROM content_reports WHERE reporter_id = $1")
         .bind(account)
         .execute(&mut *tx)
         .await?;

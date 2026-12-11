@@ -8,6 +8,10 @@
   `{"one": "{count} issue", "other": "{count} issues"}`.
 
 Files named `mac-<area>.json` hold words only the Mac app says; the web app leaves them out.
+Files named `phone-<area>.json` hold words only the phone apps say: `phone-shared.json` becomes a
+Kotlin table (what the code both apps share says), the other becomes Android string resources and
+iOS strings files. The phone screens' list of shared keys is in `apps/web/scripts/i18n_phone.ts`.
+
 The Mac app also reads `auth.json`; to share another file with it, name it in `apps/web/scripts/i18n.ts`.
 Files named `server-<area>.json` hold the server's mails, written in the language of the request
 that caused them (`Accept-Language`).
