@@ -17,6 +17,7 @@ import { type Tab, TabBar } from "@/features/issues/tab-bar";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
 import type { Lookups } from "@/features/workspace/lookups";
+import { t } from "@/i18n";
 import { formatDay } from "@/lib/dates";
 import { type Arrangement, arranged, grouping, isFiltered } from "./arrange";
 import { ArrangeBar, useDependencies } from "./arrange-bar";
@@ -28,7 +29,7 @@ import { Timeline } from "./timeline/timeline";
 const columns = (slug: string, lookups: Lookups): Column<Project>[] => [
   {
     accessorKey: "name",
-    header: "Name",
+    header: t("common.name"),
     cell: ({ row }) => (
       <Link
         to="/$slug/project/$id/overview"
@@ -42,23 +43,23 @@ const columns = (slug: string, lookups: Lookups): Column<Project>[] => [
   },
   {
     accessorKey: "health",
-    header: "Health",
+    header: t("projects.health"),
     cell: ({ row }) =>
       row.original.health ? (
         <HealthLabel health={row.original.health} />
       ) : (
-        <span className="text-fg-tertiary">No updates</span>
+        <span className="text-fg-tertiary">{t("projects.noUpdates")}</span>
       ),
   },
   {
     accessorKey: "priority",
-    header: "Priority",
+    header: t("field.priority"),
     cell: ({ row }) => <PriorityIcon priority={row.original.priority} />,
   },
   {
     id: "lead",
     accessorFn: (p) => (p.lead_id ? (lookups.users.get(p.lead_id)?.name ?? "") : ""),
-    header: "Lead",
+    header: t("projects.lead"),
     cell: ({ getValue }) => {
       const name = getValue<string>();
       return name ? <Avatar name={name} /> : <NoAvatar />;
@@ -67,7 +68,7 @@ const columns = (slug: string, lookups: Lookups): Column<Project>[] => [
   {
     id: "target",
     accessorFn: (p) => p.target_on ?? Number.MAX_SAFE_INTEGER,
-    header: "Target",
+    header: t("projects.target"),
     cell: ({ row }) => (
       <span className="text-fg-meta">
         {row.original.target_on != null ? formatDay(row.original.target_on) : "—"}
@@ -77,13 +78,13 @@ const columns = (slug: string, lookups: Lookups): Column<Project>[] => [
   {
     id: "progress",
     accessorFn: (p) => percent(p.progress.done, p.progress.total),
-    header: "Progress",
+    header: t("projects.progress"),
     cell: ({ getValue }) => <ProgressBar percent={getValue<number>()} />,
   },
   {
     id: "status",
     accessorFn: (p) => PROJECT_STATUS[p.status].label,
-    header: "Status",
+    header: t("field.status"),
     cell: ({ row }) => {
       const status = PROJECT_STATUS[row.original.status];
       return (
@@ -129,12 +130,12 @@ export function ProjectsPage({
   return (
     <>
       <PageHeader
-        title={team ? `${team.name} Projects` : "Projects"}
-        crumbs={team ? [team.name, "Projects"] : ["Projects"]}
+        title={team ? t("projects.teamTitle", { team: team.name }) : t("projects.title")}
+        crumbs={team ? [team.name, t("projects.title")] : [t("projects.title")]}
         actions={
           <>
             <fieldset className="flex h-7 items-center rounded-md border border-strong p-px">
-              <legend className="sr-only">Layout</legend>
+              <legend className="sr-only">{t("projects.layout")}</legend>
               {[false, true].map((on) => (
                 <button
                   key={String(on)}
@@ -149,7 +150,7 @@ export function ProjectsPage({
                   }
                   className="flex h-full items-center rounded-[5px] px-2 font-medium text-fg-tertiary aria-pressed:bg-control-active aria-pressed:text-fg"
                 >
-                  {on ? "Timeline" : "Table"}
+                  {on ? t("projects.timeline") : t("projects.table")}
                 </button>
               ))}
             </fieldset>
@@ -160,7 +161,7 @@ export function ProjectsPage({
       <TabBar
         tabs={[
           {
-            label: "All projects",
+            label: t("projects.all"),
             icon: <Box size={13} />,
             selected: !team,
             link: {
@@ -170,14 +171,14 @@ export function ProjectsPage({
             },
           },
           ...directory.teams.map(
-            (t): Tab => ({
-              label: t.key,
+            (other): Tab => ({
+              label: other.key,
               icon: <Box size={13} />,
-              selected: t.id === team?.id,
+              selected: other.id === team?.id,
               link: {
                 to: "/$slug/projects",
                 params: { slug },
-                search: { ...arrange, team: t.key, view: timeline ? "timeline" : undefined },
+                search: { ...arrange, team: other.key, view: timeline ? "timeline" : undefined },
               },
             }),
           ),
@@ -195,18 +196,18 @@ export function ProjectsPage({
         }
       />
       {query.error ? (
-        <EmptyState title="The projects could not be loaded">
-          {errorMessage(query.error)}
-        </EmptyState>
+        <EmptyState title={t("projects.loadAllFailed")}>{errorMessage(query.error)}</EmptyState>
       ) : query.isPending ? null : timeline ? (
         <Timeline projects={shown} />
       ) : (
         <DataTable
-          label="Projects"
+          label={t("projects.title")}
           columns={defined}
           data={shown}
           groups={groups}
-          empty={<EmptyState title={isFiltered(arrange) ? "No project matches" : "No projects"} />}
+          empty={
+            <EmptyState title={isFiltered(arrange) ? t("projects.noMatch") : t("projects.empty")} />
+          }
         />
       )}
     </>

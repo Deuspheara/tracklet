@@ -4,6 +4,7 @@ import { HealthLabel } from "@/features/projects/health-label";
 import { healthOf } from "@/features/projects/status";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
+import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
 
 export function UpdateCard({
@@ -32,7 +33,7 @@ export function UpdateCard({
             className="ml-auto text-xs text-fg-tertiary hover:text-fg"
             onClick={onDelete}
           >
-            Delete
+            {t("common.delete")}
           </button>
         )}
       </header>

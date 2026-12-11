@@ -7,6 +7,7 @@ import { DateInput } from "@/components/tracklet/date-input";
 import { ConfirmButton, EditableText, TextInput } from "@/components/tracklet/form";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { Section } from "@/features/issue-detail/section";
+import { t } from "@/i18n";
 
 export function Milestones({ projectId }: { projectId: string }) {
   const { send, write } = useWrite();
@@ -21,14 +22,14 @@ export function Milestones({ projectId }: { projectId: string }) {
   };
 
   return (
-    <Section title="Milestones">
+    <Section title={t("milestones.title")}>
       <ul>
         {ordered.map((m) => (
           <li key={m.id} aria-label={m.name} className="flex items-center gap-2 px-2 py-1">
             <button
               type="button"
               aria-pressed={m.completed_at !== null}
-              aria-label={`${m.name} is completed`}
+              aria-label={t("milestones.completed", { name: m.name })}
               onClick={() =>
                 send(
                   update("milestone", m.id, {
@@ -41,23 +42,23 @@ export function Milestones({ projectId }: { projectId: string }) {
               <Diamond size={14} fill={m.completed_at === null ? "none" : "currentColor"} />
             </button>
             <EditableText
-              aria-label="Milestone name"
+              aria-label={t("milestones.name")}
               className="flex-1 border-transparent"
               value={m.name}
               onSave={(name) => send(update("milestone", m.id, { name }))}
             />
             <DateInput
-              aria-label={`${m.name} target date`}
+              aria-label={t("milestones.targetDate", { name: m.name })}
               value={m.target_date}
               onSave={(target_date) => send(update("milestone", m.id, { target_date }))}
             />
             <ConfirmButton
-              title="Delete this milestone?"
-              description={`Issues counted towards ${m.name} stay in the project.`}
-              confirm="Delete"
+              title={t("milestones.deleteTitle")}
+              description={t("milestones.deleteNote", { name: m.name })}
+              confirm={t("common.delete")}
               onConfirm={() => send(remove("milestone", m.id))}
               trigger={(open) => (
-                <IconButton label={`Delete ${m.name}`} onClick={open}>
+                <IconButton label={t("common.deleteName", { name: m.name })} onClick={open}>
                   <Trash2 size={14} />
                 </IconButton>
               )}
@@ -73,8 +74,8 @@ export function Milestones({ projectId }: { projectId: string }) {
         }}
       >
         <TextInput
-          aria-label="New milestone"
-          placeholder="Add a milestone..."
+          aria-label={t("milestones.new")}
+          placeholder={t("milestones.add")}
           className="w-full"
           value={name}
           onChange={(e) => setName(e.target.value)}

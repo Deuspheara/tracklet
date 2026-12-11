@@ -1,4 +1,5 @@
 /** Starting a project: its name, what it is for and the first team on it. */
+
 import { useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -7,6 +8,7 @@ import { Field, Select, TextInput } from "@/components/tracklet/form";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { colorFor } from "@/lib/palette";
 import { PROJECT_STATUS } from "./status";
 
@@ -15,11 +17,11 @@ export function CreateProject({ teamId }: { teamId?: string }) {
   return (
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-        <Plus /> New project
+        <Plus /> {t("projects.new")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent showCloseButton={false} className="gap-3 p-5 sm:max-w-md">
-          <DialogTitle>New project</DialogTitle>
+          <DialogTitle>{t("projects.new")}</DialogTitle>
           {open && <Form teamId={teamId} close={() => setOpen(false)} />}
         </DialogContent>
       </Dialog>
@@ -63,20 +65,20 @@ function Form({ teamId, close }: { teamId?: string; close: () => void }) {
         create().catch(() => {});
       }}
     >
-      <Field label="Name">
+      <Field label={t("common.name")}>
         {(id) => (
           <TextInput id={id} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
         )}
       </Field>
-      <Field label="Summary">
+      <Field label={t("projects.summary")}>
         {(id) => <TextInput id={id} value={summary} onChange={(e) => setSummary(e.target.value)} />}
       </Field>
-      <Field label="Team">
+      <Field label={t("projects.team")}>
         {(id) => (
           <Select id={id} value={team} onChange={(e) => setTeam(e.target.value)}>
-            {directory.teams.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
+            {directory.teams.map((team) => (
+              <option key={team.id} value={team.id}>
+                {team.name}
               </option>
             ))}
           </Select>
@@ -84,10 +86,10 @@ function Form({ teamId, close }: { teamId?: string; close: () => void }) {
       </Field>
       <div className="mt-1 flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={close}>
-          Cancel
+          {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={!name.trim() || !team || isPending}>
-          Create project
+          {t("projects.create")}
         </Button>
       </div>
     </form>
