@@ -1,13 +1,25 @@
 /** How the billing preview says a plan's state. Pure. */
+import { locale } from "@/i18n";
 import type { Entitlement, Facts } from "./entitlement";
 
 export const PLAN = { free: "Free", team: "Team" } as const;
 
+// Dates and numbers are written as the app's language writes them; English stays British here.
 export const day = (at: number) =>
-  new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  new Date(at).toLocaleDateString(locale("en-GB"), {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 
 export const euros = (amount: number) =>
-  `€${amount.toLocaleString("en-GB", { minimumFractionDigits: amount % 1 ? 2 : 0 })}`;
+  amount.toLocaleString(locale("en-GB"), {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: amount % 1 ? 2 : 0,
+  });
+
+export const count = (n: number) => n.toLocaleString(locale("en-GB"));
 
 export interface Notice {
   tone: "info" | "warn" | "danger";
