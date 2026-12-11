@@ -1,5 +1,7 @@
 /** The `/` menu: turn the line into a kind of block, or put something in. */
+
 import type { ChainedCommands } from "@tiptap/core";
+import { t } from "@/i18n";
 import { DETAIL, TOGGLE } from "../document";
 import type { Command } from "./extension";
 
@@ -12,19 +14,21 @@ const block = (id: string, label: string, apply: (c: ChainedCommands) => Chained
 });
 
 const BLOCKS: Command[] = [
-  block("text", "Text", (c) => c.setParagraph()),
-  block("h1", "Heading 1", (c) => c.setHeading({ level: 1 })),
-  block("h2", "Heading 2", (c) => c.setHeading({ level: 2 })),
-  block("h3", "Heading 3", (c) => c.setHeading({ level: 3 })),
-  block("bullet", "Bulleted list", (c) => c.toggleBulletList()),
-  block("numbered", "Numbered list", (c) => c.toggleOrderedList()),
-  block("todo", "Checklist", (c) => c.toggleTaskList()),
-  block("quote", "Quote", (c) => c.toggleBlockquote()),
-  block("code", "Code block", (c) => c.setCodeBlock()),
-  block("diagram", "Mermaid diagram", (c) => c.setCodeBlock({ language: "mermaid" })),
-  block("table", "Table", (c) => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true })),
-  block("divider", "Divider", (c) => c.setHorizontalRule()),
-  block("toggle", "Collapsible section", (c) =>
+  block("text", t("editor.block.text"), (c) => c.setParagraph()),
+  block("h1", t("editor.block.h1"), (c) => c.setHeading({ level: 1 })),
+  block("h2", t("editor.block.h2"), (c) => c.setHeading({ level: 2 })),
+  block("h3", t("editor.block.h3"), (c) => c.setHeading({ level: 3 })),
+  block("bullet", t("editor.block.bullet"), (c) => c.toggleBulletList()),
+  block("numbered", t("editor.block.numbered"), (c) => c.toggleOrderedList()),
+  block("todo", t("editor.block.todo"), (c) => c.toggleTaskList()),
+  block("quote", t("editor.block.quote"), (c) => c.toggleBlockquote()),
+  block("code", t("editor.block.code"), (c) => c.setCodeBlock()),
+  block("diagram", t("editor.block.diagram"), (c) => c.setCodeBlock({ language: "mermaid" })),
+  block("table", t("editor.block.table"), (c) =>
+    c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+  ),
+  block("divider", t("editor.block.divider"), (c) => c.setHorizontalRule()),
+  block("toggle", t("editor.block.toggle"), (c) =>
     c.insertContent([{ type: TOGGLE }, { type: DETAIL }]),
   ),
 ];

@@ -1,4 +1,5 @@
 /** The rail beside a cycle: how far it is, how it has gone and who carries it. */
+
 import { useQuery } from "@tanstack/react-query";
 import type { Cycle } from "@/api/generated";
 import { getInsightsOptions } from "@/api/generated/@tanstack/react-query.gen";
@@ -9,6 +10,7 @@ import { ProgressBar, ProgressRing } from "@/components/tracklet/progress";
 import { ProgressChart } from "@/features/insights/progress-chart";
 import { percent } from "@/features/projects/status";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { shares } from "./shares";
 
 export function CyclePanel({ cycle, capacity }: { cycle: Cycle; capacity: string | null }) {
@@ -16,13 +18,13 @@ export function CyclePanel({ cycle, capacity }: { cycle: Cycle; capacity: string
   const { send } = useWrite();
   return (
     <aside
-      aria-label="Cycle progress"
+      aria-label={t("cycles.progress")}
       // In a narrow window it lies over the list, once asked for.
       className="flex w-[300px] shrink-0 flex-col gap-4 overflow-y-auto border-l border-subtle p-4 max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:bg-canvas max-lg:shadow-xl"
     >
       <EditableText
-        aria-label="Cycle description"
-        placeholder="What is this cycle for?"
+        aria-label={t("cycles.description")}
+        placeholder={t("cycles.descriptionHint")}
         required={false}
         className="border-transparent px-0"
         value={cycle.description}
@@ -33,7 +35,7 @@ export function CyclePanel({ cycle, capacity }: { cycle: Cycle; capacity: string
         <span className="text-heading font-semibold text-fg">{percent(done, total)}%</span>
       </div>
       <p className="text-fg-tertiary">
-        {done} of {total} done · {cycle.started} in progress
+        {t("cycles.summary", { count: done, total, started: cycle.started })}
       </p>
       {capacity && <p className="text-xs text-fg-tertiary">{capacity}</p>}
       <ProgressChart about={{ cycle: cycle.id }} />
@@ -53,8 +55,8 @@ function Assignees({ cycle }: { cycle: Cycle }) {
   const people = shares(query.data?.bars ?? []);
   if (people.length === 0) return null;
   return (
-    <section aria-label="Assignees">
-      <h2 className="mb-1 font-medium text-fg">Assignees</h2>
+    <section aria-label={t("cycles.assignees")}>
+      <h2 className="mb-1 font-medium text-fg">{t("cycles.assignees")}</h2>
       <ul>
         {people.map(({ key, name, done, total }) => {
           const user = lookups.users.get(key.split(":")[1] ?? "");

@@ -1,13 +1,15 @@
 /** A saved view: a filter and display options in one stored text, and who sees it. Pure. */
+
 import { type Display, defaultDisplay, displaySchema } from "@/features/issues/display/model";
 import { emptyFilter, type Filter, parseFilter } from "@/features/issues/filter/model";
+import { t } from "@/i18n";
 
 export type Scope = "workspace" | "team" | "personal";
 
 export const SCOPES: Record<Scope, string> = {
-  workspace: "Workspace",
-  team: "Team",
-  personal: "Personal",
+  workspace: t("views.scope.workspace"),
+  team: t("views.scope.team"),
+  personal: t("views.scope.personal"),
 };
 
 export const scopeOf = (view: { shared: boolean; team_id?: string | null }): Scope =>

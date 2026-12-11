@@ -3,6 +3,7 @@
  * make a key, paste the setup. The key lives only in this component, so leaving the page
  * forgets it. Admins also rename the workspace's agents here.
  */
+
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { z } from "zod";
@@ -12,6 +13,7 @@ import { List, Section, Setting } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { ADMIN } from "@/lib/roles";
 import { adminQueries, newToken, useAdminAction } from "../admin-api";
 import { SettingsPage } from "../settings-page";
@@ -79,45 +81,36 @@ export function ConnectPage() {
   const shown = key ? snippet(tool, url, `${key.slice(0, 8)}…`).text : setup.text;
 
   return (
-    <SettingsPage
-      title="Connect agents"
-      description="Let Claude Code, Codex, Cursor or VS Code read and write your issues over MCP."
-    >
-      <Section title="1. Create a key">
+    <SettingsPage title={t("settings.connect")} description={t("connect.description")}>
+      <Section title={t("connect.step.key")}>
         <List empty="">
           {[
             <Setting
               key="who"
-              title="Acts as"
-              description={
-                actsAs === "agent"
-                  ? "A new agent, whose work shows under its own name."
-                  : "You: what it writes shows as yours."
-              }
+              title={t("connect.actsAs")}
+              description={actsAs === "agent" ? t("connect.actsAs.agent") : t("connect.actsAs.me")}
             >
               <Select
-                aria-label="Acts as"
+                aria-label={t("connect.actsAs")}
                 value={actsAs}
                 onChange={(e) => {
                   setActsAs(e.target.value as ActsAs);
                   setKey(null);
                 }}
               >
-                {admin && <option value="agent">A new agent</option>}
-                <option value="me">Me</option>
+                {admin && <option value="agent">{t("connect.newAgent")}</option>}
+                <option value="me">{t("connect.me")}</option>
               </Select>
             </Setting>,
             ...(actsAs === "agent"
               ? [
                   <Setting
                     key="name"
-                    title="Name"
-                    description={
-                      problem ?? "Shown on everything it writes. You can change it later."
-                    }
+                    title={t("common.name")}
+                    description={problem ?? t("connect.name.description")}
                   >
                     <TextInput
-                      aria-label="Agent name"
+                      aria-label={t("connect.agentName")}
                       aria-invalid={!!problem}
                       className="w-56"
                       maxLength={AGENT_NAME_MAX + 20}
@@ -127,9 +120,13 @@ export function ConnectPage() {
                   </Setting>,
                 ]
               : []),
-            <Setting key="ro" title="Read only" description="It can look, not change.">
+            <Setting
+              key="ro"
+              title={t("connect.readOnly")}
+              description={t("connect.readOnly.description")}
+            >
               <Switch
-                aria-label="Read only"
+                aria-label={t("connect.readOnly")}
                 checked={readOnly}
                 onCheckedChange={(next) => {
                   setReadOnly(next);
@@ -139,22 +136,22 @@ export function ConnectPage() {
             </Setting>,
             <Setting
               key="make"
-              title={key ? "Key created" : "Key"}
-              description={
-                key
-                  ? "Copy the setup now: the key is not shown again."
-                  : "Made when you ask for it."
-              }
+              title={key ? t("connect.keyCreated") : t("connect.key")}
+              description={key ? t("connect.copyNow") : t("connect.onDemand")}
             >
               <Button disabled={make.isPending || !!problem} onClick={() => make.mutate(undefined)}>
-                {make.isPending ? "Creating..." : key ? "Create another" : "Create key"}
+                {make.isPending
+                  ? t("connect.creating")
+                  : key
+                    ? t("connect.createAnother")
+                    : t("connect.createKey")}
               </Button>
             </Setting>,
           ]}
         </List>
       </Section>
-      <Section title="2. Add it to your tool">
-        <Field label="Tool">
+      <Section title={t("connect.step.tool")}>
+        <Field label={t("connect.tool")}>
           {(id) => (
             <Select
               id={id}
@@ -171,12 +168,12 @@ export function ConnectPage() {
           )}
         </Field>
         <p className="text-fg-secondary">{setup.intro}</p>
-        <CopyBlock label="Setup" value={setup.text} shown={shown} />
+        <CopyBlock label={t("connect.setup")} value={setup.text} shown={shown} />
         {setup.note && <p className="text-xs text-fg-tertiary">{setup.note}</p>}
         {link && (
           <div>
             <Button variant="outline" render={<a href={link} />}>
-              Add to {TOOLS.find((t) => t.id === tool)?.label}
+              {t("connect.addTo", { tool: TOOLS.find((x) => x.id === tool)?.label ?? "" })}
             </Button>
           </div>
         )}

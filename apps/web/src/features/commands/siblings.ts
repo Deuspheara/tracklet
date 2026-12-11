@@ -2,7 +2,9 @@
  * Stepping to the previous and next page of the same kind: the issues of the list you came from,
  * or the cycles, projects, views and initiatives beside the one on show.
  */
+
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { t } from "@/i18n";
 import { shortcut } from "./keymap";
 import { useScreenCommands } from "./store";
 
@@ -30,7 +32,7 @@ export function useSiblingCommands(found: ReturnType<typeof neighbours>, go: (id
       ? [
           {
             id: "previous",
-            label: "Previous",
+            label: t("commands.previous"),
             icon: ChevronUp,
             ...shortcut("list", "tracklet::PrevSibling"),
             run: () => go(previous),
@@ -41,7 +43,7 @@ export function useSiblingCommands(found: ReturnType<typeof neighbours>, go: (id
       ? [
           {
             id: "next",
-            label: "Next",
+            label: t("commands.next"),
             icon: ChevronDown,
             ...shortcut("list", "tracklet::NextSibling"),
             run: () => go(next),

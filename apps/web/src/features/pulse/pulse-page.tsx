@@ -8,6 +8,7 @@ import { ProjectIcon } from "@/features/avatars/icons";
 import { PageHeader } from "@/features/shell/page-header";
 import { UpdateCard } from "@/features/updates/update-card";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 
 export function PulsePage() {
   const { slug, lookups } = useWorkspace();
@@ -30,14 +31,17 @@ export function PulsePage() {
 
   return (
     <>
-      <PageHeader crumbs={["Pulse"]} />
+      <PageHeader crumbs={[t("nav.pulse")]} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {!loading && items.length === 0 && (
-          <EmptyState title="No updates yet" icon={<Activity size={32} strokeWidth={1.25} />}>
-            Updates posted on projects and initiatives show here.
+          <EmptyState title={t("pulse.empty")} icon={<Activity size={32} strokeWidth={1.25} />}>
+            {t("pulse.emptyHint")}
           </EmptyState>
         )}
-        <ol aria-label="Updates" className="mx-auto flex max-w-[720px] flex-col gap-3 px-6 py-6">
+        <ol
+          aria-label={t("pulse.updates")}
+          className="mx-auto flex max-w-[720px] flex-col gap-3 px-6 py-6"
+        >
           {items.map(({ update, about, kind }) => (
             <li key={update.id}>
               <UpdateCard

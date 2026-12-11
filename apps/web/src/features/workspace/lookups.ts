@@ -1,4 +1,5 @@
 /** The directory, indexed by id. Pure. */
+
 import type {
   Directory,
   DirectoryCycle,
@@ -8,6 +9,7 @@ import type {
   ProjectRef,
   WorkflowStatus,
 } from "@/api/generated";
+import { t } from "@/i18n";
 import { avatarColor } from "@/lib/colors";
 
 export interface Lookups {
@@ -39,7 +41,7 @@ export function buildLookups(directory: Directory): Lookups {
 }
 
 export const userName = (lookups: Lookups, id: string | null | undefined) =>
-  (id && lookups.users.get(id)?.name) || "Someone";
+  (id && lookups.users.get(id)?.name) || t("chrome.someone");
 
 export const teamColor = (team: DirectoryTeam) => team.color ?? avatarColor(team.name);
 

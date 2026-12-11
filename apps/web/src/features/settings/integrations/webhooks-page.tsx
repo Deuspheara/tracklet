@@ -8,10 +8,19 @@ import { List, Row, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { adminQueries, done, secret as secretAnswer, useAdminAction } from "../admin-api";
 import { SettingsPage } from "../settings-page";
 
 const EVENTS = ["issue", "comment", "project"];
+
+/** An event as it is shown; the server's own name for one this page does not know. */
+function eventName(event: string): string {
+  if (event === "issue") return t("integrations.webhooks.event.issue");
+  if (event === "comment") return t("integrations.webhooks.event.comment");
+  if (event === "project") return t("integrations.webhooks.event.project");
+  return event;
+}
 
 export function WebhooksPage() {
   const { id: ws } = useWorkspace();
@@ -33,8 +42,8 @@ export function WebhooksPage() {
 
   return (
     <SettingsPage
-      title="Webhooks"
-      description="The server posts a signed event to your address when something changes."
+      title={t("settings.webhooks")}
+      description={t("integrations.webhooks.description")}
     >
       {query.error && (
         <p role="alert" className="text-danger">
@@ -42,23 +51,23 @@ export function WebhooksPage() {
         </p>
       )}
       {query.data && !query.data.configured && (
-        <p className="text-fg-tertiary">
-          The server has no secret key, so webhooks are turned off.
-        </p>
+        <p className="text-fg-tertiary">{t("integrations.github.noSecretKey")}</p>
       )}
       {query.data?.configured && <NewWebhook onSecret={setSecret} />}
-      {secret && <CopyBlock label="Signing secret" value={secret} />}
-      <Section title="Addresses">
-        <List empty={query.isPending ? "Loading..." : "No webhooks"}>
+      {secret && <CopyBlock label={t("integrations.webhooks.signingSecret")} value={secret} />}
+      <Section title={t("integrations.webhooks.addresses")}>
+        <List empty={query.isPending ? t("common.loading") : t("integrations.webhooks.none")}>
           {hooks.map((hook) => (
             <Row key={hook.id}>
               <div className="mr-auto min-w-0">
                 <p className="truncate font-mono text-xs text-fg">{hook.url}</p>
                 <p className="text-xs text-fg-tertiary">
-                  {hook.events.join(", ")}
-                  {hook.latest && ` · last: ${hook.latest.outcome}`}
-                  {hook.failed > 0 && ` · ${hook.failed} given up`}
-                  {!hook.creator_is_admin && " · paused: its creator is no longer an admin"}
+                  {hook.events.map(eventName).join(", ")}
+                  {hook.latest &&
+                    ` · ${t("integrations.webhooks.last", { outcome: hook.latest.outcome })}`}
+                  {hook.failed > 0 &&
+                    ` · ${t("integrations.webhooks.givenUp", { count: hook.failed })}`}
+                  {!hook.creator_is_admin && ` · ${t("integrations.webhooks.paused")}`}
                 </p>
               </div>
               <Button
@@ -67,28 +76,28 @@ export function WebhooksPage() {
                 disabled={!hook.enabled}
                 onClick={() => test.mutate(hook.id)}
               >
-                Test
+                {t("integrations.webhooks.test")}
               </Button>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => rotate.mutate(hook.id, { onSuccess: (r) => setSecret(r.secret) })}
               >
-                New secret
+                {t("integrations.github.newSecret")}
               </Button>
               <ConfirmButton
-                title="Delete this webhook?"
+                title={t("integrations.webhooks.delete.title")}
                 description={hook.url}
-                confirm="Delete webhook"
+                confirm={t("integrations.webhooks.delete.confirm")}
                 onConfirm={() => remove.mutate(hook.id)}
                 trigger={(open) => (
                   <Button variant="ghost" size="sm" onClick={open}>
-                    Delete
+                    {t("common.delete")}
                   </Button>
                 )}
               />
               <Switch
-                aria-label={`Send to ${hook.url}`}
+                aria-label={t("integrations.webhooks.sendTo", { url: hook.url })}
                 checked={hook.enabled}
                 onCheckedChange={(enabled) => change.mutate({ id: hook.id, enabled })}
               />
@@ -123,7 +132,7 @@ function NewWebhook({ onSecret }: { onSecret: (secret: string) => void }) {
       }}
     >
       <TextInput
-        aria-label="Address of the new webhook"
+        aria-label={t("integrations.webhooks.newAddress")}
         type="url"
         placeholder="https://example.com/hooks/tracklet"
         className="flex-1"
@@ -142,11 +151,11 @@ function NewWebhook({ onSecret }: { onSecret: (secret: string) => void }) {
               )
             }
           />
-          {event}
+          {eventName(event)}
         </label>
       ))}
       <Button type="submit" disabled={!url || events.length === 0 || add.isPending}>
-        Add webhook
+        {t("integrations.webhooks.add")}
       </Button>
     </form>
   );

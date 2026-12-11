@@ -7,12 +7,17 @@ import { CopyBlock, Field, Select, TextInput } from "@/components/tracklet/form"
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useWorkspace } from "@/features/workspace/context";
-import { OWNER, ROLES } from "@/lib/roles";
+import { t } from "@/i18n";
+import { OWNER } from "@/lib/roles";
 import { useAdminAction } from "../admin-api";
 import { inviteLink } from "./invite-link";
+import { ROLE_NAMES } from "./role-names";
 
 const schema = z.object({
-  email: z.string().trim().pipe(z.email("Enter a valid email address")),
+  email: z
+    .string()
+    .trim()
+    .pipe(z.email(t("admin.invite.invalidEmail"))),
   role: z.coerce.number<string>().int().min(0).max(2),
   team: z.string(),
 });
@@ -29,8 +34,8 @@ export function InviteDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-4 p-5 sm:max-w-md">
-        <DialogTitle>Invite someone</DialogTitle>
-        <DialogDescription>They get an email with a link to join.</DialogDescription>
+        <DialogTitle>{t("admin.invite.title")}</DialogTitle>
+        <DialogDescription>{t("admin.invite.description")}</DialogDescription>
         {open && <InviteForm onDone={() => onOpenChange(false)} />}
       </DialogContent>
     </Dialog>
@@ -55,8 +60,8 @@ function InviteForm({ onDone }: { onDone: () => void }) {
   if (link) {
     return (
       <>
-        <CopyBlock label="Invitation link" value={link} />
-        <Button onClick={onDone}>Done</Button>
+        <CopyBlock label={t("admin.invite.link")} value={link} />
+        <Button onClick={onDone}>{t("admin.invite.done")}</Button>
       </>
     );
   }
@@ -70,7 +75,7 @@ function InviteForm({ onDone }: { onDone: () => void }) {
         }),
       )}
     >
-      <Field label="Email">
+      <Field label={t("profile.email")}>
         {(id) => <TextInput id={id} type="email" autoFocus {...form.register("email")} />}
       </Field>
       {form.formState.errors.email && (
@@ -78,10 +83,10 @@ function InviteForm({ onDone }: { onDone: () => void }) {
           {form.formState.errors.email.message}
         </p>
       )}
-      <Field label="Role">
+      <Field label={t("admin.invite.role")}>
         {(id) => (
           <Select id={id} {...form.register("role")}>
-            {ROLES.slice(0, OWNER).map((role, value) => (
+            {ROLE_NAMES.slice(0, OWNER).map((role, value) => (
               <option key={role} value={value}>
                 {role}
               </option>
@@ -89,20 +94,20 @@ function InviteForm({ onDone }: { onDone: () => void }) {
           </Select>
         )}
       </Field>
-      <Field label="Team">
+      <Field label={t("projects.team")}>
         {(id) => (
           <Select id={id} {...form.register("team")}>
-            <option value="">No team yet</option>
-            {directory.teams.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
+            <option value="">{t("admin.invite.noTeam")}</option>
+            {directory.teams.map((each) => (
+              <option key={each.id} value={each.id}>
+                {each.name}
               </option>
             ))}
           </Select>
         )}
       </Field>
       <Button type="submit" disabled={invite.isPending}>
-        {invite.isPending ? "Sending..." : "Send invitation"}
+        {invite.isPending ? t("admin.invite.sending") : t("admin.invite.send")}
       </Button>
     </form>
   );

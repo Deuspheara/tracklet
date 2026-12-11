@@ -1,6 +1,7 @@
 /** One connector's screen, drawn from its description (ADR 0030): connect, its connections, and
  * which of its resources each team takes. A connector with a page of its own (GitHub) links to it
  * for what only it has. */
+
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { core } from "@/api/core";
@@ -8,6 +9,7 @@ import { errorMessage } from "@/api/errors";
 import { List, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
 import { adminQueries, connectAddress, useAdminAction } from "../admin-api";
 import { SettingsPage } from "../settings-page";
@@ -36,6 +38,10 @@ export function ConnectionPage({
   const described = status?.connector;
   const start = () =>
     connect.mutate(undefined, { onSuccess: ({ url }) => window.location.assign(url) });
+  // The link stands inside the sentence, wherever the language puts it.
+  const [before, after] = t("integrations.moreSettings", { name: described?.name ?? "" }).split(
+    "{link}",
+  );
   const shown: Shown | null = described
     ? {
         provider,
@@ -49,13 +55,15 @@ export function ConnectionPage({
 
   return (
     <SettingsPage
-      title={described?.name ?? "Connection"}
-      crumbs={["Connections"]}
+      title={described?.name ?? t("integrations.connection")}
+      crumbs={[t("settings.connections")]}
       description={described?.summary}
       actions={
         status?.configured && (
           <Button disabled={connect.isPending} onClick={start}>
-            {status.connections.length ? "Connect another account" : "Connect an account"}
+            {status.connections.length
+              ? t("integrations.connectAnother")
+              : t("integrations.connectAccount")}
           </Button>
         )
       }
@@ -67,7 +75,7 @@ export function ConnectionPage({
       )}
       {returned?.connected && (
         <p role="status" className="text-fg-secondary">
-          Connected {returned.connected}.
+          {t("integrations.connected", { name: returned.connected })}
         </p>
       )}
       {returned?.problem && (
@@ -84,35 +92,37 @@ export function ConnectionPage({
         <>
           {!status.configured && (
             <p className="text-fg-tertiary">
-              This server is not set up for {described.name}
-              {described.settings.length > 0 && ` (it needs ${described.settings.join(", ")})`}.
+              {described.settings.length > 0
+                ? t("integrations.notSetUpNeeds", {
+                    name: described.name,
+                    settings: described.settings.join(", "),
+                  })
+                : t("integrations.notSetUp", { name: described.name })}
             </p>
           )}
           {described.page && (
             <p className="text-fg-tertiary">
-              {described.name} has more settings on{" "}
+              {before}
               <Link
                 to="/$slug/settings/github"
                 params={{ slug }}
                 className="text-fg underline underline-offset-2"
               >
-                its own page
+                {t("integrations.ownPage")}
               </Link>
-              .
+              {after}
             </p>
           )}
           {!status.background && shown.syncs && status.connections.length > 0 && (
-            <p className="text-xs text-warn">
-              This server runs no background work, so connections do not sync.
-            </p>
+            <p className="text-xs text-warn">{t("integrations.noBackground")}</p>
           )}
           {status.delayed_since !== null && (
             <p role="status" className="text-xs text-warn">
-              Connections are delayed since {ago(status.delayed_since)}.
+              {t("integrations.connectionsDelayed", { time: ago(status.delayed_since) })}
             </p>
           )}
-          <Section title="Accounts">
-            <List empty="No account is connected">
+          <Section title={t("integrations.accounts")}>
+            <List empty={t("integrations.noAccount")}>
               {status.connections.map((c) => (
                 <ConnectionRow
                   key={c.id}
@@ -127,10 +137,10 @@ export function ConnectionPage({
           {/* Code connections share GitHub's team rules; one without its own page shows them. */}
           {!described.page && status.teams.length > 0 && (
             <Section
-              title="Teams"
-              description={`Which teams ${described.name} may move, and where to. GitHub uses the same rules.`}
+              title={t("integrations.teams")}
+              description={t("integrations.teamsMove", { name: described.name })}
             >
-              <List empty="No teams">
+              <List empty={t("integrations.noTeams")}>
                 {status.teams.map((team) => (
                   <TeamRule key={team.id} team={team} />
                 ))}

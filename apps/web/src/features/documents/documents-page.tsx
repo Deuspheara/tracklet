@@ -1,4 +1,5 @@
 /** Every document you can read, or one team's, and the templates to start from. */
+
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, FileText, Plus } from "lucide-react";
 import { errorMessage } from "@/api/errors";
@@ -14,6 +15,7 @@ import {
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
+import { t } from "@/i18n";
 import { formatDate } from "@/lib/dates";
 import { titleOf, useDocuments, useNewDocument } from "./queries";
 
@@ -31,8 +33,8 @@ export function DocumentsPage({ teamKey }: { teamKey?: string }) {
   return (
     <>
       <PageHeader
-        title={team ? `${team.name} Documents` : "Documents"}
-        crumbs={team ? [team.name, "Documents"] : ["Documents"]}
+        title={team ? t("documents.teamTitle", { team: team.name }) : t("doc.title")}
+        crumbs={team ? [team.name, t("doc.title")] : [t("doc.title")]}
         actions={
           <>
             <Button
@@ -41,29 +43,29 @@ export function DocumentsPage({ teamKey }: { teamKey?: string }) {
               disabled={creating}
               onClick={() => void create({ team_id: team?.id })}
             >
-              <Plus /> New document
+              <Plus /> {t("doc.new")}
             </Button>
             {templates.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger
-                  aria-label="New from a template"
+                  aria-label={t("documents.fromTemplate")}
                   className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
                 >
                   <ChevronDown size={14} />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
-                  {templates.map((t) => (
+                  {templates.map((template) => (
                     <DropdownMenuItem
-                      key={t.id}
+                      key={template.id}
                       onClick={() =>
                         void create({
-                          team_id: team?.id ?? t.team_id,
-                          title: t.title,
-                          content: t.content.lines,
+                          team_id: team?.id ?? template.team_id,
+                          title: template.title,
+                          content: template.content.lines,
                         })
                       }
                     >
-                      {titleOf(t)}
+                      {titleOf(template)}
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
@@ -73,21 +75,19 @@ export function DocumentsPage({ teamKey }: { teamKey?: string }) {
         }
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {error && (
-          <EmptyState title="The documents could not be loaded">{errorMessage(error)}</EmptyState>
-        )}
+        {error && <EmptyState title={t("documents.loadFailed")}>{errorMessage(error)}</EmptyState>}
         {!isPending && written.length === 0 && templates.length === 0 && (
-          <EmptyState title="No documents" icon={<FileText size={32} strokeWidth={1.25} />}>
-            Write down what a team or a project needs to remember.
+          <EmptyState title={t("documents.empty")} icon={<FileText size={32} strokeWidth={1.25} />}>
+            {t("documents.emptyNote")}
           </EmptyState>
         )}
-        <DocumentList label="Documents" documents={written} />
+        <DocumentList label={t("doc.title")} documents={written} />
         {templates.length > 0 && (
           <>
             <h2 className="flex h-9 items-center bg-group-header px-6 font-medium text-fg-secondary">
-              Templates
+              {t("documents.templates")}
             </h2>
-            <DocumentList label="Templates" documents={templates} />
+            <DocumentList label={t("documents.templates")} documents={templates} />
           </>
         )}
       </div>

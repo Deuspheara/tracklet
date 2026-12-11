@@ -3,6 +3,7 @@ import type { Line } from "@/api/generated";
 import { insert, useRecords, useWrite } from "@/api/records";
 import type { DocumentRecord } from "@/api/records.gen";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 
 /** The documents not archived, templates included, by title. */
 export function useDocuments() {
@@ -14,7 +15,7 @@ export function useDocuments() {
 }
 
 export const titleOf = (document: Pick<DocumentRecord, "title">) =>
-  document.title.trim() || "Untitled";
+  document.title.trim() || t("documents.untitled");
 
 export interface NewDocument {
   team_id?: string | null;

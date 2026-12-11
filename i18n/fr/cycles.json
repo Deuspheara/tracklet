@@ -1,0 +1,80 @@
+{
+  "cycles.title": "Cycles",
+  "cycles.teamTitle": "Cycles de {team}",
+  "cycles.current": "En cours",
+  "cycles.upcoming": "À venir",
+  "cycles.past": "Passés",
+  "cycles.done": "Terminé",
+  "cycles.automation": "Automatisation",
+  "cycles.new": "Nouveau cycle",
+  "cycles.edit": "Modifier le cycle",
+  "cycles.allTeams": "Toutes les équipes",
+  "cycles.loadFailed": "Impossible de charger les cycles",
+  "cycles.none": "Aucun cycle",
+  "cycles.noneHint": "Planifiez-en un pour travailler par périodes courtes et datées.",
+  "cycles.complete": "Avancement",
+  "cycles.scope": "Périmètre",
+  "cycles.started": "Commencés",
+  "cycles.completed": "Terminés",
+  "cycles.nameHint": "Sans nom, le cycle est désigné par son numéro.",
+  "cycles.starts": "Début",
+  "cycles.length": "Durée",
+  "cycles.weeks": {
+    "one": "{count} semaine",
+    "other": "{count} semaines"
+  },
+  "cycles.overlaps": "Chevauche {name} ({from} – {to})",
+  "cycles.save": "Enregistrer le cycle",
+  "cycles.create": "Créer le cycle",
+  "cycles.notFound": "Cycle introuvable",
+  "cycles.notFoundHint": "Il a peut-être été archivé ou supprimé.",
+  "cycles.rollOverCommand": "Reporter les tickets non terminés du cycle",
+  "cycles.rollOver": "Reporter",
+  "cycles.startNow": "Démarrer maintenant",
+  "cycles.addIssues": "Ajouter des tickets",
+  "cycles.deleteTitle": "Supprimer ce cycle ?",
+  "cycles.deleteNote": "Ses tickets restent, sans cycle. Cette action est irréversible.",
+  "cycles.actions": "Actions du cycle",
+  "cycles.archive": "Archiver le cycle",
+  "cycles.delete": "Supprimer le cycle",
+  "cycles.progress": "Avancement du cycle",
+  "cycles.noIssues": "Aucun ticket dans ce cycle pour le moment",
+  "cycles.addToCycle": "Ajouter au cycle",
+  "cycles.description": "Description du cycle",
+  "cycles.descriptionHint": "À quoi sert ce cycle ?",
+  "cycles.summary": {
+    "one": "{count} sur {total} terminé · {started} en cours",
+    "other": "{count} sur {total} terminés · {started} en cours"
+  },
+  "cycles.assignees": "Responsables",
+  "cycles.capacityNone": "Rien de terminé lors des derniers cycles · prévu : {planned}",
+  "cycles.capacityPoints": {
+    "one": "Capacité d’environ {count} point · prévu : {planned} ({share} %)",
+    "other": "Capacité d’environ {count} points · prévu : {planned} ({share} %)"
+  },
+  "cycles.capacityIssues": {
+    "one": "Capacité d’environ {count} ticket · prévu : {planned} ({share} %)",
+    "other": "Capacité d’environ {count} tickets · prévu : {planned} ({share} %)"
+  },
+  "cycles.startedToast": "{name} a démarré",
+  "cycles.rolledOver": {
+    "one": "{count} ticket reporté sur {name}",
+    "other": "{count} tickets reportés sur {name}"
+  },
+  "archive.teamTitle": "Archive de {team}",
+  "archive.loadFailed": "Impossible de charger l’archive",
+  "archive.empty": "Rien d’archivé",
+  "archive.kept": {
+    "one": "Les tickets supprimés sont conservés {count} jour, puis effacés définitivement.",
+    "other": "Les tickets supprimés sont conservés {count} jours, puis effacés définitivement."
+  },
+  "archive.deleted": "Supprimés récemment",
+  "archive.daysLeft": {
+    "one": "{count} jour restant",
+    "other": "{count} jours restants"
+  },
+  "archive.issues": "Tickets archivés",
+  "archive.projects": "Projets archivés",
+  "archive.cycles": "Cycles archivés",
+  "archive.restoreName": "Restaurer {name}"
+}
