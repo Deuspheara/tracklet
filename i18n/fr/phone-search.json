@@ -1,0 +1,13 @@
+{
+  "phone.search.title": "Rechercher",
+  "phone.search.newIssue": "Nouveau ticket",
+  "phone.search.type": "Type",
+  "phone.search.close": "Fermer la recherche",
+  "phone.search.offline": "{reason} Affichage de ce qui est sur ce téléphone.",
+  "phone.search.hint": "Trouvez un ticket par son titre ou son identifiant",
+  "phone.search.searching": "Recherche…",
+  "phone.search.searchingLabel": "Recherche en cours",
+  "phone.search.none": "Aucun résultat",
+  "phone.search.recent": "Consultés récemment",
+  "phone.search.field": "Rechercher dans l’espace"
+}

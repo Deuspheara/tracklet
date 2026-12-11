@@ -38,6 +38,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -67,6 +68,7 @@ import app.tavren.tracklet.designsystem.listTitleLines
 import app.tavren.tracklet.model.Companions
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.presentation.label
 import app.tavren.tracklet.presentation.message
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -127,10 +129,16 @@ internal fun SearchContent(
 ) {
     Screen {
         Column(Modifier.fillMaxSize()) {
-            ScreenHeader("Search") {
-                ScreenActions(primary = ScreenAction("New issue", actions.compose, TrackletIcons.Compose))
+            ScreenHeader(stringResource(R.string.phone_search_title)) {
+                ScreenActions(
+                    primary = ScreenAction(
+                        stringResource(R.string.phone_search_newIssue),
+                        actions.compose,
+                        TrackletIcons.Compose
+                    )
+                )
             }
-            CapsuleChoice(SearchType.entries.map { it to it.name }, selected = state.type, onSelect = actions.look)
+            CapsuleChoice(SearchType.entries.map { it to it.label() }, selected = state.type, onSelect = actions.look)
             Box(Modifier.weight(1f)) { Results(state, actions.open) }
             val room = if (typing) {
                 Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
@@ -143,7 +151,11 @@ internal fun SearchContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Field(state, actions, fieldModifier, Modifier.weight(1f))
-                if (typing || state.words.isNotEmpty()) CircleButton(TrackletIcons.Close, "Close search", actions.close)
+                if (typing ||
+                    state.words.isNotEmpty()
+                ) {
+                    CircleButton(TrackletIcons.Close, stringResource(R.string.phone_search_close), actions.close)
+                }
             }
         }
     }
@@ -155,7 +167,7 @@ private fun Results(state: SearchState, onOpen: (Favorite) -> Unit) {
         state.failure?.let { failure ->
             item(key = "failure") {
                 Text(
-                    "${failure.message()} Showing what is on this phone.",
+                    stringResource(R.string.phone_search_offline, failure.message()),
                     style = Tracklet.type.caption,
                     color = Tracklet.colors.textTertiary,
                     modifier = Modifier.padding(horizontal = Space.screen, vertical = Space.sm)
@@ -166,9 +178,9 @@ private fun Results(state: SearchState, onOpen: (Favorite) -> Unit) {
             item(key = "empty") {
                 Notice(
                     when {
-                        state.words.isBlank() -> "Find an issue by its title or identifier"
-                        state.searching -> "Searching…"
-                        else -> "No results"
+                        state.words.isBlank() -> stringResource(R.string.phone_search_hint)
+                        state.searching -> stringResource(R.string.phone_search_searching)
+                        else -> stringResource(R.string.phone_search_none)
                     },
                     modifier = Modifier.fillParentMaxSize(),
                     loading = state.searching && state.words.isNotBlank()
@@ -177,7 +189,7 @@ private fun Results(state: SearchState, onOpen: (Favorite) -> Unit) {
         } else if (state.words.isBlank()) {
             item(key = "recent") {
                 Text(
-                    "Recently viewed",
+                    stringResource(R.string.phone_search_recent),
                     style = Tracklet.type.secondary,
                     color = Tracklet.colors.textTertiary,
                     modifier = Modifier
@@ -218,7 +230,7 @@ private fun Line(hit: Hit, onClick: () -> Unit) {
         } else {
             Icon(
                 hit.target.kind.glyph(),
-                contentDescription = hit.target.kind.name,
+                contentDescription = hit.target.kind.label(),
                 tint = if (hit.color.isEmpty()) Tracklet.colors.textSecondary else colorOf(hit.color),
                 modifier = Modifier.size(18.dp)
             )
@@ -252,7 +264,7 @@ private fun Field(state: SearchState, actions: SearchActions, input: Modifier, m
         PlainField(
             state.words,
             actions.type,
-            "Search workspace",
+            stringResource(R.string.phone_search_field),
             style = Tracklet.type.body,
             keyboard = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
             actions = KeyboardActions { actions.done() },
@@ -260,7 +272,7 @@ private fun Field(state: SearchState, actions: SearchActions, input: Modifier, m
             modifier = input.weight(1f)
         )
         if (state.searching) {
-            Loading("Searching", size = 24.dp)
+            Loading(stringResource(R.string.phone_search_searchingLabel), size = 24.dp)
         }
     }
 }

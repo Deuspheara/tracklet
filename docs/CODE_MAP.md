@@ -888,7 +888,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:network · iosMain · Platform.ios.kt` (18)
 - `core:presentation · commonMain · Board.kt` (224) - The columns and lanes of a board, made of the sections of a list.
 - `core:presentation · commonMain · CycleFigures.kt` (116) - Where a cycle stands in time.
-- `core:presentation · commonMain · Dates.kt` (96) - Times as the other Tracklet apps show them. The server sends whole days and milliseconds.
+- `core:presentation · commonMain · Dates.kt` (100) - Times as the other Tracklet apps show them. The server sends whole days and milliseconds.
 - `core:presentation · commonMain · Estimates.kt` (14) - A team's estimate scale: which values are offered and how they read, as the other apps.
 - `core:presentation · commonMain · Failures.kt` (14) - A failure as a sentence for the person using the app.
 - `core:presentation · commonMain · FavoriteOrder.kt` (24) - The order a person puts their favorites in, kept on the device as the desktop keeps it.
@@ -896,13 +896,13 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · InsightFigures.kt` (46) - A figure as the panel writes it: whole where it is whole, one decimal otherwise, with its unit.
 - `core:presentation · commonMain · IssueProperty.kt` (19) - A property of an issue that is chosen from a list.
 - `core:presentation · commonMain · IssueSections.kt` (143) - Issues under their headings, as every list of the apps shows them.
-- `core:presentation · commonMain · ListLabels.kt` (66) - How the choices and kinds of lists, projects and notifications are called.
+- `core:presentation · commonMain · ListLabels.kt` (75) - How the choices and kinds of lists, projects and notifications are called.
 - `core:presentation · commonMain · MarkupEditing.kt` (54) - What the editor does to the words being typed.
 - `core:presentation · commonMain · NewCycles.kt` (19) - Where a team's next cycle would start: after its last one, and not before today.
 - `core:presentation · commonMain · PageWords.kt` (100) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
-- `core:presentation · commonMain · SharedWords.kt` (42) - What the code both phone apps share says, in the device's language.
-- `core:presentation · commonMain · Spoken.kt` (10) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
+- `core:presentation · commonMain · SharedWords.kt` (279) - What the code both phone apps share says, in the device's language.
+- `core:presentation · commonMain · Spoken.kt` (17) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
 - `core:presentation · commonMain · TextBlocks.kt` (88) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
 - `core:presentation · commonMain · TimelineFigures.kt` (78) - How much of the calendar the timeline shows: `pxPerDay` is in dp.
@@ -936,11 +936,11 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:compose · commonMain · DraftsViewModel.kt` (38) - The draft of a new issue left on the phone, if there is one with something in it.
 - `feature:compose · commonMain · KeptDrafts.kt` (57) - A file chosen for a new issue; what it holds is kept under `id`.
 - `feature:compose · commonMain · NewIssueViewModel.kt` (317) - The draft as an issue, which the pickers read.
-- `feature:inbox · androidMain · InboxCards.kt` (92) - The cards over the inbox: what to do to one notification, and which kinds to see.
-- `feature:inbox · androidMain · InboxScreen.kt` (331) - Everything the inbox screen can ask for.
-- `feature:inbox · androidMain · NoticeLine.kt` (245) - The mark of an unread one.
+- `feature:inbox · androidMain · InboxCards.kt` (111) - The cards over the inbox: what to do to one notification, and which kinds to see.
+- `feature:inbox · androidMain · InboxScreen.kt` (359) - Everything the inbox screen can ask for.
+- `feature:inbox · androidMain · NoticeLine.kt` (248) - The mark of an unread one.
 - `feature:inbox · commonMain · InboxModule.kt` (8)
-- `feature:inbox · commonMain · InboxViewModel.kt` (239) - One notification, with who it came from.
+- `feature:inbox · commonMain · InboxViewModel.kt` (244) - One notification, with who it came from.
 - `feature:issues · androidMain · Agent.kt` (273) - The Agent on a wide window: the chats on the left, the conversation beside them.
 - `feature:issues · androidMain · AgentSteps.kt` (189) - The steps the agent took: a line each, with what it found, what it waits to do, and undo.
 - `feature:issues · androidMain · Archive.kt` (152) - What a team deleted or archived, on a wide window, with a way to bring an issue back.
@@ -997,9 +997,9 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · commonMain · ProjectViewModel.kt` (171) - `#rrggbb`, or empty.
 - `feature:issues · commonMain · TimelineViewModel.kt` (113) - The day it is, counted since 1970-01-01.
 - `feature:issues · commonMain · TriageViewModel.kt` (118) - A team of the person's: its id and name.
-- `feature:search · androidMain · SearchScreen.kt` (266) - Issues by their identifier or their words; projects, views and teams by their names.
+- `feature:search · androidMain · SearchScreen.kt` (278) - Issues by their identifier or their words; projects, views and teams by their names.
 - `feature:search · commonMain · SearchModule.kt` (8)
-- `feature:search · commonMain · SearchViewModel.kt` (189) - How long typing must pause before the server is asked.
+- `feature:search · commonMain · SearchViewModel.kt` (199) - How long typing must pause before the server is asked.
 - `feature:settings · androidMain · AvatarPage.kt` (132) - The page where a person chooses the character, the face and the colour they are drawn with.
 - `feature:settings · androidMain · DeletePage.kt` (198) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
 - `feature:settings · androidMain · Pages.kt` (310) - What each page of the settings lists.
@@ -1034,7 +1034,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/DeleteAccount.swift` (129) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
 - `iosApp/Tracklet/Screens/DescriptionEditor.swift` (124) - The editor of an issue's description, over its page.
 - `iosApp/Tracklet/Screens/Entry.swift` (117) - Everything before someone is signed in: the kept session being taken up, why it could not be,
-- `iosApp/Tracklet/Screens/Inbox.swift` (408) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.
+- `iosApp/Tracklet/Screens/Inbox.swift` (410) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.
 - `iosApp/Tracklet/Screens/IssueActivity.swift` (276) - An issue's activity: recorded changes, comments, reactions and the comment bar.
 - `iosApp/Tracklet/Screens/IssueLists.swift` (455) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
 - `iosApp/Tracklet/Screens/IssueOverlays.swift` (257) - What lies over the page when something is open: a sheet, the editor of the description, or
@@ -1046,7 +1046,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/NewIssue.swift` (234) - The new issue sheet: close, team and create over a title and a description.
 - `iosApp/Tracklet/Screens/Project.swift` (234) - A project: how it stands, what was written about it, and its issues.
 - `iosApp/Tracklet/Screens/ProjectMark.swift` (64) - The choice of a project's icon and colour.
-- `iosApp/Tracklet/Screens/Search.swift` (107) - Issues by their identifier or their words; projects, views and teams by their names.
+- `iosApp/Tracklet/Screens/Search.swift` (108) - Issues by their identifier or their words; projects, views and teams by their names.
 - `iosApp/Tracklet/Screens/Settings.swift` (525) - The settings, in the system's sheet.
 - `iosApp/Tracklet/Screens/ShortcutHelp.swift` (89) - The keyboard shortcuts (`?` or ⌘/), read from the shared registry so that they cannot drift
 - `iosApp/Tracklet/Screens/SignIn.swift` (292) - Signing in: a welcome, the address, the code from the mail, and the question about a link

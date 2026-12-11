@@ -1,0 +1,13 @@
+{
+  "phone.search.title": "Search",
+  "phone.search.newIssue": "New issue",
+  "phone.search.type": "Type",
+  "phone.search.close": "Close search",
+  "phone.search.offline": "{reason} Showing what is on this phone.",
+  "phone.search.hint": "Find an issue by its title or identifier",
+  "phone.search.searching": "Searching…",
+  "phone.search.searchingLabel": "Searching",
+  "phone.search.none": "No results",
+  "phone.search.recent": "Recently viewed",
+  "phone.search.field": "Search workspace"
+}
