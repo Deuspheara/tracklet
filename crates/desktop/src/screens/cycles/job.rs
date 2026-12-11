@@ -5,6 +5,7 @@
 //! plan only depends on the shared state and uses deterministic ids it is safe if several clients race.
 use super::automation::{self, Cyc, Rule};
 use super::*;
+use crate::i18n;
 use model::{CycleRule, INHERIT_CYCLES, cycle_rule_id};
 
 impl Tracklet {
@@ -97,8 +98,10 @@ impl Tracklet {
         let plan = self.cycle_job_plan(manual);
         if plan.is_empty() {
             if manual {
-                self.toasts
-                    .push(("Cycles are up to date".into(), Instant::now()));
+                self.toasts.push((
+                    i18n::t(i18n::MAC_CYCLES_CYCLES_ARE_UP_TO_DATE).into(),
+                    Instant::now(),
+                ));
                 cx.notify();
             }
             return 0;
@@ -140,11 +143,18 @@ impl Tracklet {
             self.mutate(ops, cx);
         }
         self.toasts.push((
-            format!(
-                "Cycles: created {}, rolled {} issue{} over",
-                plan.new_cycles.len(),
+            i18n::fill(
+                &i18n::fill(
+                    i18n::t(if plan.moves.len() == 1 {
+                        i18n::MAC_CYCLES_JOB_DONE_ONE
+                    } else {
+                        i18n::MAC_CYCLES_JOB_DONE_MANY
+                    }),
+                    "created",
+                    plan.new_cycles.len(),
+                ),
+                "n",
                 plan.moves.len(),
-                if plan.moves.len() == 1 { "" } else { "s" }
             ),
             Instant::now(),
         ));
@@ -222,8 +232,10 @@ impl Tracklet {
         self.mutate(vec![op], cx);
         self.proj.dlg = None;
         self.proj.cycle_job_day = None;
-        self.toasts
-            .push(("Cycle automation saved".into(), Instant::now()));
+        self.toasts.push((
+            i18n::t(i18n::MAC_CYCLES_AUTOMATION_SAVED).into(),
+            Instant::now(),
+        ));
         cx.notify();
     }
 
@@ -243,7 +255,11 @@ impl Tracklet {
             cadence = cadence.child(
                 segment(
                     ("rule-weeks", w as usize),
-                    format!("{w} week{}", if w == 1 { "" } else { "s" }),
+                    if w == 1 {
+                        i18n::t(i18n::MAC_CYCLES_ONE_WEEK).to_string()
+                    } else {
+                        i18n::fill(i18n::t(i18n::MAC_CYCLES_N_WEEKS), "n", w)
+                    },
                     weeks == w,
                     cx,
                 )
@@ -259,9 +275,13 @@ impl Tracklet {
                 segment(
                     ("rule-cd", d as usize),
                     if d == 0 {
-                        "None".to_string()
+                        i18n::t(i18n::MAC_CYCLES_NONE).to_string()
                     } else {
-                        format!("{d} day{}", if d == 1 { "" } else { "s" })
+                        if d == 1 {
+                            i18n::t(i18n::MAC_CYCLES_ONE_DAY).to_string()
+                        } else {
+                            i18n::fill(i18n::t(i18n::MAC_CYCLES_N_DAYS), "n", d)
+                        }
                     },
                     self.proj.r_cooldown == d,
                     cx,
@@ -312,7 +332,7 @@ impl Tracklet {
         };
         dialog_card(
             480.,
-            format!("Cycle automation: {name}"),
+            i18n::fill(i18n::t(i18n::MAC_CYCLES_AUTOMATION_NAMED), "name", &name),
             self.dlg_close_button(cx),
             cx,
         )
@@ -320,22 +340,22 @@ impl Tracklet {
             div()
                 .p(px(20.))
                 .pt(px(6.))
-                .child(self.dlg_label("Cadence", cx))
+                .child(self.dlg_label(i18n::t(i18n::MAC_CYCLES_CADENCE), cx))
                 .child(cadence)
-                .child(self.dlg_label("Cooldown between cycles", cx))
+                .child(self.dlg_label(i18n::t(i18n::MAC_CYCLES_COOLDOWN_BETWEEN_CYCLES), cx))
                 .child(cooldown)
                 .child(row(
                     "rule-auto",
-                    "Create the next cycles automatically",
-                    "Keeps one current and one upcoming cycle.",
+                    i18n::t(i18n::MAC_CYCLES_CREATE_NEXT),
+                    i18n::t(i18n::MAC_CYCLES_KEEPS_TWO),
                     self.proj.r_auto,
                     cx,
                     |this| this.proj.r_auto = !this.proj.r_auto,
                 ))
                 .child(row(
                     "rule-rollover",
-                    "Roll unfinished issues over",
-                    "When a cycle ends, open issues move to the next cycle.",
+                    i18n::t(i18n::MAC_CYCLES_ROLL_UNFINISHED),
+                    i18n::t(i18n::MAC_CYCLES_WHEN_ENDS),
                     self.proj.r_rollover,
                     cx,
                     |this| this.proj.r_rollover = !this.proj.r_rollover,
@@ -343,14 +363,20 @@ impl Tracklet {
                 .child(
                     self.dlg_footer(
                         Some(
-                            button("rule-run", "Run now", BtnKind::Ghost, false, cx)
-                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.save_cycle_rule(team, cx);
-                                    this.run_cycle_job(true, cx);
-                                }))
-                                .into_any_element(),
+                            button(
+                                "rule-run",
+                                i18n::t(i18n::MAC_CYCLES_RUN_NOW),
+                                BtnKind::Ghost,
+                                false,
+                                cx,
+                            )
+                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.save_cycle_rule(team, cx);
+                                this.run_cycle_job(true, cx);
+                            }))
+                            .into_any_element(),
                         ),
-                        "Save",
+                        i18n::t(i18n::MAC_CYCLES_SAVE),
                         BtnKind::Primary,
                         false,
                         cx,
