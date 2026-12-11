@@ -86,6 +86,8 @@ private struct Editor: View {
                     }
                     .labelStyle(.iconOnly)
                     .tint(.primary)
+                    // Larger than this, the six symbols do not fit across a small phone.
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                     .padding(.horizontal, 18)
                     .frame(minHeight: 46)
                     .glassPanel(cornerRadius: 23)
