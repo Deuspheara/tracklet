@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -70,6 +71,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -226,6 +228,10 @@ private val MaterialCardTop = 4.dp
 
 // The rail: a column of places, each its glyph over its name.
 private val RailWidth = 80.dp
+
+/** A rail widens with the text, to a point, so a label is not broken inside a word. */
+@Composable
+internal fun railWidth(base: Dp) = base * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
 private val RailPill = 32.dp
 
 /** The rail, from 600 to 1199 points: every place, the new issue above and the switcher below. */
@@ -234,7 +240,7 @@ fun NavRail(places: List<AppTab>, here: Here, unread: Int, actions: FrameActions
     if (LocalLook.current == Look.Material) return MaterialRail(places, here, unread, actions)
     val colors = Tracklet.colors
     Column(
-        Modifier.width(RailWidth).fillMaxHeight().background(colors.window).padding(vertical = 12.dp),
+        Modifier.width(railWidth(RailWidth)).fillMaxHeight().background(colors.window).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         NewIssueButton(actions.onCompose, Modifier.size(56.dp), RoundedCornerShape(16.dp), 24.dp)
@@ -276,7 +282,7 @@ private fun RailItem(tab: AppTab, selected: Boolean, marked: Boolean, name: Stri
     val colors = Tracklet.colors
     Column(
         Modifier
-            .width(RailWidth)
+            .width(railWidth(RailWidth))
             .heightIn(min = 56.dp)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .clearAndSetSemantics {

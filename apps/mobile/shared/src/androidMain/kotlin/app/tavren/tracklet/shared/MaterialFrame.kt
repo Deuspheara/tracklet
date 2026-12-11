@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -69,7 +70,7 @@ private val IconButtonSize = 40.dp
 internal fun MaterialRail(places: List<AppTab>, here: Here, unread: Int, actions: FrameActions) {
     val colors = Tracklet.colors
     Column(
-        Modifier.width(RailWidth).fillMaxHeight().background(colors.window).padding(vertical = 12.dp),
+        Modifier.width(railWidth(RailWidth)).fillMaxHeight().background(colors.window).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         MenuButton(actions.onSwitch)
@@ -93,7 +94,7 @@ private fun RailItem(tab: AppTab, selected: Boolean, count: Int, onClick: () -> 
     val tones = materialTones()
     Column(
         Modifier
-            .width(RailWidth)
+            .width(railWidth(RailWidth))
             .heightIn(min = ItemHeight)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .clearAndSetSemantics {
