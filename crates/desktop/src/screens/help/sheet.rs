@@ -2,6 +2,7 @@
 //! Owns: `cap`, `chord_view`, `render_help_link`, `server_page`, `render_help_sheet`.
 //! Depends on: `state`, `rows_from_keymap`.
 use super::*;
+use crate::i18n;
 
 /// The repository's documentation, readable without a server.
 const DOCS_URL: &str = "https://github.com/Deuspheara/tracklet/tree/main/docs";
@@ -37,7 +38,7 @@ fn chord_view(chord: &[Vec<String>], cx: &App) -> AnyElement {
                 div()
                     .text_size(t.text.kbd)
                     .text_color(t.colors.text_tertiary)
-                    .child("then"),
+                    .child(i18n::t(i18n::MAC_PAGES_THEN)),
             );
         }
         for k in stroke {
@@ -127,7 +128,7 @@ impl Tracklet {
                 d.child(
                     div()
                         .id("help-back")
-                        .pressable("Back")
+                        .pressable(i18n::t(i18n::MAC_HELP_BACK))
                         .size(px(24.))
                         .flex()
                         .items_center()
@@ -135,7 +136,7 @@ impl Tracklet {
                         .rounded_full()
                         .cursor_pointer()
                         .hover_bg(t.colors.row_hover, t.radii.pill)
-                        .tooltip_with_shortcut("Back", None)
+                        .tooltip_with_shortcut(i18n::t(i18n::MAC_HELP_BACK), None)
                         .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                             this.open_help(HelpPage::Help, window, cx)
                         }))
@@ -149,15 +150,15 @@ impl Tracklet {
                     .font_weight(FontWeight(600.))
                     .text_color(t.colors.text)
                     .child(if page == HelpPage::Help {
-                        "Help"
+                        i18n::t(i18n::MAC_HELP_TITLE)
                     } else {
-                        "Keyboard Shortcuts"
+                        i18n::t(i18n::MAC_HELP_KEYBOARD_SHORTCUTS)
                     }),
             )
             .child(
                 div()
                     .id("help-close")
-                    .pressable("Close")
+                    .pressable(i18n::t(i18n::MAC_HELP_CLOSE))
                     .size(px(24.))
                     .flex()
                     .items_center()
@@ -165,7 +166,7 @@ impl Tracklet {
                     .rounded_full()
                     .cursor_pointer()
                     .hover_bg(t.colors.row_hover, t.radii.pill)
-                    .tooltip_with_shortcut("Close", Some("Esc"))
+                    .tooltip_with_shortcut(i18n::t(i18n::MAC_HELP_CLOSE), Some("Esc"))
                     .on_click(
                         cx.listener(|this, _: &ClickEvent, window, cx| this.close_help(window, cx)),
                     )
@@ -206,7 +207,7 @@ impl Tracklet {
                     self.render_help_link(
                         "help-docs",
                         "file-text",
-                        "Tracklet docs",
+                        i18n::t(i18n::MAC_HELP_DOCS),
                         Some("external-link"),
                         cx,
                     )
@@ -216,7 +217,7 @@ impl Tracklet {
                     self.render_help_link(
                         "help-support",
                         "circle-help",
-                        "Help and support",
+                        i18n::t(i18n::MAC_HELP_SUPPORT),
                         Some("external-link"),
                         cx,
                     )
@@ -228,7 +229,7 @@ impl Tracklet {
                     self.render_help_link(
                         "help-privacy",
                         "eye",
-                        "Privacy policy",
+                        i18n::t(i18n::MAC_HELP_PRIVACY),
                         Some("external-link"),
                         cx,
                     )
@@ -237,16 +238,24 @@ impl Tracklet {
                     })),
                 )
                 .child(
-                    self.render_help_link("help-keys", "keyboard", "Keyboard Shortcuts", None, cx)
-                        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    self.render_help_link(
+                        "help-keys",
+                        "keyboard",
+                        i18n::t(i18n::MAC_HELP_KEYBOARD_SHORTCUTS),
+                        None,
+                        cx,
+                    )
+                    .on_click(cx.listener(
+                        |this, _: &ClickEvent, window, cx| {
                             this.open_help(HelpPage::Shortcuts, window, cx)
-                        })),
+                        },
+                    )),
                 )
                 .child(
                     self.render_help_link(
                         "help-settings",
                         "settings",
-                        "Settings",
+                        i18n::t(i18n::MAC_HELP_SETTINGS),
                         Some("chevron-right"),
                         cx,
                     )
@@ -282,7 +291,7 @@ impl Tracklet {
                             .text_size(t.text.body)
                             .font_weight(FontWeight(500.))
                             .text_color(t.colors.text)
-                            .child(SharedString::from(g.to_string())),
+                            .child(group_title(g)),
                     )
                     .children(rows.into_iter().map(|s| {
                         div()
@@ -318,7 +327,7 @@ impl Tracklet {
                                                     div()
                                                         .text_size(t.text.kbd)
                                                         .text_color(t.colors.text_tertiary)
-                                                        .child("or"),
+                                                        .child(i18n::t(i18n::MAC_HELP_OR)),
                                                 )
                                             })
                                             .child(chord_view(c, cx))
@@ -334,7 +343,7 @@ impl Tracklet {
                         .justify_center()
                         .text_size(t.text.body)
                         .text_color(t.colors.text_tertiary)
-                        .child(format!("No shortcuts match \"{q}\"")),
+                        .child(i18n::fill(i18n::t(i18n::MAC_HELP_NO_MATCH), "query", &q)),
                 );
             }
         }

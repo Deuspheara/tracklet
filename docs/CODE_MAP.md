@@ -264,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (1904) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2033) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -278,10 +278,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `root/stage.rs` (136) - The root stage machine and its render: cached-snapshot first paint, connecting, login, ready.
 - `root/tests.rs` (350) - The window root against a stand-in HTTP server: request and verify a code, an emailed link
 - `screens/debug_panel.rs` (77) - Debug overlay: frame time, pool counts and sync state (toggled with the debug action).
-- `screens/drafts.rs` (93) - The Drafts page: saved drafts of new issues, to take up or throw away.
+- `screens/drafts.rs` (94) - The Drafts page: saved drafts of new issues, to take up or throw away.
 - `screens/mod.rs` (94) - Rendering, one folder per screen (shell, team_list, board, inbox, issue_detail, settings, ...), plus
-- `screens/pulse.rs` (189) - Pulse: every project and initiative update in one feed, newest first, under its day.
-- `screens/toasts.rs` (76) - Toast stack shown bottom-right.
+- `screens/pulse.rs` (194) - Pulse: every project and initiative update in one feed, newest first, under its day.
+- `screens/toasts.rs` (77) - Toast stack shown bottom-right.
 - `screens/agent/actions.rs` (471) - What the agent screen does: load the chats and keep the shown one current while the reply is
 - `screens/agent/answer.rs` (288) - The agent's words made ready to draw. Their source repeats text other people wrote, so
 - `screens/agent/capture.rs` (352) - Capture-only server answers of the agent screen (`--route agent [--state chat|chat-top|
@@ -347,7 +347,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/dashboards/data.rs` (62) - Computing the charts of the dashboard on screen, only when what they count may have changed.
 - `screens/dashboards/menus.rs` (204) - The menus of a dashboard page: the choices of a chart, its actions and the page's.
 - `screens/dashboards/mod.rs` (250) - Dashboards: the list of them, and the page of one with its charts in two columns.
-- `screens/dashboards/state.rs` (125) - State of the dashboard pages and of Pulse: the open menu, the name being edited, the charts
+- `screens/dashboards/state.rs` (126) - State of the dashboard pages and of Pulse: the open menu, the name being edited, the charts
 - `screens/dashboards/tile.rs` (354) - One chart card of a dashboard: its title, the selects that choose what it counts and how,
 - `screens/documents/mod.rs` (280) - The documents list (workspace or one team) and the "Documents" section other pages show.
 - `screens/documents/page.rs` (275) - One document: its title, where it belongs, and its text (or the kept version being looked
@@ -374,10 +374,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/filters/view_controls.rs` (116) - The view bar of a page: its tabs on the left; on the right the filter, display and insights
 - `screens/filters/view_dialog.rs` (218) - "Save as view" / "Edit view" dialog: name, scope (personal / team / workspace), duplicate, delete.
 - `screens/gallery/mod.rs` (166) - Component gallery view (`View::Gallery`): typography, colours and widget samples for design review.
-- `screens/help/mod.rs` (46) - Help side sheet: `?` opens the shortcuts page, the sidebar button the help page.
-- `screens/help/rows_from_keymap.rs` (267) - Shortcut rows generated from the real keymap (`keymap.default.json` plus the user override), so they cannot drift.
-- `screens/help/sheet.rs` (387) - Help sheet rendering: keycaps, chord rows, help links and the overlay itself.
-- `screens/help/state.rs` (61) - Help sheet state: current page, query input and the `Shortcut` row type.
+- `screens/help/mod.rs` (47) - Help side sheet: `?` opens the shortcuts page, the sidebar button the help page.
+- `screens/help/rows_from_keymap.rs` (268) - Shortcut rows generated from the real keymap (`keymap.default.json` plus the user override), so they cannot drift.
+- `screens/help/sheet.rs` (396) - Help sheet rendering: keycaps, chord rows, help links and the overlay itself.
+- `screens/help/state.rs` (75) - Help sheet state: current page, query input and the `Shortcut` row type.
 - `screens/help/tests.rs` (46) - Unit tests for the shortcut generation.
 - `screens/import/mapping.rs` (439) - The mapping stage: which column feeds which property, the target team, the label option and
 - `screens/import/mod.rs` (215) - CSV import dialog: choose a file, map its columns, read the dry run, watch it being written

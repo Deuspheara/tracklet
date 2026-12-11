@@ -33,5 +33,5 @@
   "mac.documents.showResolved": "Afficher les {n} résolus",
   "mac.documents.showPassage": "Afficher le passage : {text}",
   "mac.documents.versionLine": "Version de {line}",
-  "macDocumentsCommentPlaceholder": "Commenter…  (↵ pour envoyer)"
+  "mac.documents.commentPlaceholder": "Commenter…  (↵ pour envoyer)"
 }

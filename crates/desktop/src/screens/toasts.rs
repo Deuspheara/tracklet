@@ -6,6 +6,7 @@
 //! change is still the newest one (`actions/undo.rs`). A pointer on a toast holds every toast
 //! (`app::ToastClock`); each new one is said aloud.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Hold the toasts while the pointer is on one, let them go when it leaves.
@@ -42,7 +43,7 @@ impl Tracklet {
                 let at = *at;
                 let undo = self.toast_undo_available(at).then(|| {
                     let this = cx.entity();
-                    ToastAction::new("Undo", move |_, _, cx| {
+                    ToastAction::new(i18n::t(i18n::MAC_PAGES_UNDO), move |_, _, cx| {
                         this.update(cx, |t, cx| t.undo_from_toast(at, cx))
                     })
                 });
