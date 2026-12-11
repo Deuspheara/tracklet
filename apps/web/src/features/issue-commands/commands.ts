@@ -2,6 +2,7 @@
  * Everything that can be done to issues, once: the right-click menu, the command menu and the
  * keyboard all offer this list. Words and order are the desktop's.
  */
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -47,6 +48,7 @@ import { record } from "@/features/undo/store";
 import { useUndo } from "@/features/undo/use-undo";
 import { useWorkspace } from "@/features/workspace/context";
 import { invalidate } from "@/features/workspace/live";
+import { t } from "@/i18n";
 import { RELATION_ACTIONS } from "./choices";
 import { openPick } from "./pick-store";
 import type { Pick, Subject } from "./types";
@@ -82,7 +84,7 @@ export function useIssueCommands() {
     ...duplicateIssueMutation(),
     onSuccess: (made) => {
       void invalidate(client, ws, new Set(["listIssues", "listProjects"]));
-      toast.success(`Duplicated as ${made.identifier}`);
+      toast.success(t("toast.duplicated", { identifier: made.identifier }));
       void navigate({
         to: "/$slug/issue/$identifier",
         params: { slug, identifier: made.identifier },
@@ -112,57 +114,86 @@ export function useIssueCommands() {
     const archiveAll = () => {
       const ids = issues.map((i) => i.id);
       void write(...ids.map((id) => archive("issue", id))).then(() => {
-        const what = single ? first.identifier : `${ids.length} issues`;
+        const what = single ? first.identifier : t("cmd.issueCount", { count: ids.length });
         const step = record(ws, { kind: "archive", what, ids });
-        toast(`${what} archived`, { action: { label: "Undo", onClick: () => revert(step) } });
+        toast(t("toast.archived", { what }), {
+          action: { label: t("common.undo"), onClick: () => revert(step) },
+        });
       });
     };
 
     // In the command menu's order.
     found.push(
-      ask("assignee", "Assign to…", "Assign", User, capsOf("rows", "tracklet::PickAssignee")),
+      ask(
+        "assignee",
+        t("cmd.assignTo"),
+        t("cmd.assign"),
+        User,
+        capsOf("rows", "tracklet::PickAssignee"),
+      ),
       !issues.every((i) => i.assignee_id === me) && {
         id: "assign-me",
-        label: "Assign to me",
+        label: t("cmd.assignMe"),
         icon: UserCheck,
         keys: ["I"],
         run: () => change(issues, { assignee_id: me }),
       },
       oneTeam &&
-        ask("status", "Change status…", "Status", Workflow, capsOf("rows", "tracklet::PickStatus")),
+        ask(
+          "status",
+          t("cmd.changeStatus"),
+          t("cmd.status"),
+          Workflow,
+          capsOf("rows", "tracklet::PickStatus"),
+        ),
       ask(
         "priority",
-        "Change priority…",
-        "Priority",
+        t("cmd.changePriority"),
+        t("cmd.priority"),
         SignalHigh,
         capsOf("rows", "tracklet::PickPriority"),
       ),
-      oneTeam && ask("labels", "Add labels…", "Labels", Tag, capsOf("rows", "tracklet::PickLabel")),
-      ask("project", "Set project…", "Add to project", Box),
-      oneTeam && ask("cycle", "Set cycle…", "Cycle", RefreshCw),
-      !!first.project_id && oneProject && ask("milestone", "Set milestone…", "Milestone", Diamond),
-      hasAgents && ask("delegate", "Delegate to agent…", "Delegate to agent", Bot),
-      ask("due", "Set due date…", "Set due date", CalendarDays, capsOf("rows", "issue::PickDue")),
+      oneTeam &&
+        ask(
+          "labels",
+          t("cmd.addLabels"),
+          t("cmd.labels"),
+          Tag,
+          capsOf("rows", "tracklet::PickLabel"),
+        ),
+      ask("project", t("cmd.setProject"), t("cmd.addToProject"), Box),
+      oneTeam && ask("cycle", t("cmd.setCycle"), t("cmd.cycle"), RefreshCw),
+      !!first.project_id &&
+        oneProject &&
+        ask("milestone", t("cmd.setMilestone"), t("cmd.milestone"), Diamond),
+      hasAgents && ask("delegate", t("cmd.delegateDots"), t("cmd.delegate"), Bot),
+      ask(
+        "due",
+        t("cmd.setDueDots"),
+        t("cmd.setDue"),
+        CalendarDays,
+        capsOf("rows", "issue::PickDue"),
+      ),
       oneTeam &&
         ask(
           "estimate",
-          "Set estimate…",
-          "Set estimate",
+          t("cmd.setEstimateDots"),
+          t("cmd.setEstimate"),
           Target,
           subject.place === "issue"
             ? capsOf("issue", "issue::PickEstimate")
             : capsOf("rows", "issue::PickEstimate"),
         ),
-      single && ask("parent", "Set parent issue…", "Set parent…", CornerLeftUp),
+      single && ask("parent", t("cmd.setParentIssue"), t("cmd.setParent"), CornerLeftUp),
       issues.some((i) => i.parent_id) && {
         id: "remove-parent",
-        label: "Remove parent",
+        label: t("cmd.removeParent"),
         icon: CornerLeftUp,
         run: () => change(issues, { parent_id: null }),
       },
       single && {
         id: "sub-issue",
-        label: "Add sub-issue",
+        label: t("issue.addSubCmd"),
         icon: Plus,
         keys: capsOf("rows", "issue::AddSubIssue"),
         run: () => createIssue({ teamId: first.team_id, parentId: first.id }),
@@ -170,8 +201,8 @@ export function useIssueCommands() {
       single &&
         ask(
           "relation",
-          "Add relation…",
-          "Add relation…",
+          t("cmd.addRelation"),
+          t("cmd.addRelation"),
           Link2,
           capsOf("rows", "issue::AddRelation"),
         ),
@@ -183,15 +214,17 @@ export function useIssueCommands() {
         : []),
       single && {
         id: "duplicate",
-        label: "Duplicate issue",
-        menu: "Duplicate",
+        label: t("cmd.duplicateIssue"),
+        menu: t("cmd.duplicate"),
         icon: Copy,
         keys: capsOf("rows", "issue::DuplicateIssue"),
         run: own?.duplicate ?? (() => duplicate.mutate({ path: { ws, issue: first.id } })),
       },
-      single && ask("reminder", "Remind me…", "Remind me", Clock),
-      single && directory.teams.length > 1 && ask("team", "Move to team…", "Move to team…", Layers),
-      single && ask("repeat", "Make recurring…", "Make recurring", Repeat),
+      single && ask("reminder", t("cmd.remindDots"), t("cmd.remind"), Clock),
+      single &&
+        directory.teams.length > 1 &&
+        ask("team", t("cmd.moveTeam"), t("cmd.moveTeam"), Layers),
+      single && ask("repeat", t("cmd.recurringDots"), t("cmd.recurring"), Repeat),
       ...(single
         ? COPY_FIELDS.map(({ field, label }) => ({
             id: `copy-${field}`,
@@ -208,21 +241,21 @@ export function useIssueCommands() {
         : []),
       subject.following !== true && {
         id: "subscribe",
-        label: single ? "Subscribe to issue" : "Subscribe to issues",
-        menu: "Subscribe",
+        label: single ? t("cmd.subscribeOne") : t("cmd.subscribeMany"),
+        menu: t("cmd.subscribe"),
         icon: Bell,
         run: () => void setSubscription(issues, true),
       },
       subject.following !== false && {
         id: "unsubscribe",
-        label: single ? "Unsubscribe from issue" : "Unsubscribe from issues",
-        menu: "Unsubscribe",
+        label: single ? t("cmd.unsubscribeOne") : t("cmd.unsubscribeMany"),
+        menu: t("cmd.unsubscribe"),
         icon: BellOff,
         run: () => void setSubscription(issues, false),
       },
       single && {
         id: "favorite",
-        label: starred ? "Remove from favorites" : "Add to favorites",
+        label: starred ? t("cmd.unstar") : t("cmd.star"),
         icon: Star,
         run: () =>
           toggleFavorite({
@@ -234,7 +267,7 @@ export function useIssueCommands() {
       single &&
         subject.place === "list" && {
           id: "open",
-          label: "Open issue",
+          label: t("cmd.open"),
           icon: ArrowUpRight,
           keys: capsOf("rows", "tracklet::OpenIssue"),
           run: () =>
@@ -245,16 +278,16 @@ export function useIssueCommands() {
         },
       {
         id: "archive",
-        label: single ? "Archive issue" : "Archive issues",
-        menu: "Archive",
+        label: single ? t("cmd.archiveOne") : t("cmd.archiveMany"),
+        menu: t("cmd.archive"),
         icon: Archive,
         keys: subject.place === "list" ? capsOf("rows", "tracklet::ArchiveSelected") : undefined,
         run: own?.archive ?? archiveAll,
       },
       {
         id: "export",
-        label: single ? "Export as CSV" : "Export selected issues as CSV",
-        menu: "Export as CSV…",
+        label: single ? t("cmd.export") : t("cmd.exportMany"),
+        menu: t("cmd.exportDots"),
         icon: Download,
         run: () => {
           const link = document.createElement("a");
@@ -265,8 +298,8 @@ export function useIssueCommands() {
       },
       {
         id: "delete",
-        label: single ? "Delete issue" : `Delete ${issues.length} issues`,
-        menu: "Delete…",
+        label: single ? t("cmd.deleteOne") : t("cmd.deleteCount", { count: issues.length }),
+        menu: t("cmd.delete"),
         icon: Trash2,
         keys: capsOf("rows", "issue::DeleteIssue"),
         danger: true,

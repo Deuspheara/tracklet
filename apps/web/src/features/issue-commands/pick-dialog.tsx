@@ -1,4 +1,5 @@
 /** The choice asked for by a key or the command menu, in the middle of the window. */
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { addRelationMutation } from "@/api/generated/@tanstack/react-query.gen";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -7,6 +8,7 @@ import { PickerList } from "@/features/issues/pickers/picker-list";
 import { useIssueChanges } from "@/features/issues/use-bulk";
 import { useWorkspace } from "@/features/workspace/context";
 import { invalidate } from "@/features/workspace/live";
+import { t } from "@/i18n";
 import { RELATION_ACTIONS, useChoices } from "./choices";
 import { type Picking, setPicking, usePicking } from "./pick-store";
 import { isSearchPick, type ListPick, type SearchPick } from "./types";
@@ -26,7 +28,9 @@ export function PickDialog() {
         className="top-[22vh] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-sm"
       >
         <DialogTitle className="sr-only">
-          {issues.length === 1 ? issues[0]?.identifier : `${issues.length} issues`}
+          {issues.length === 1
+            ? issues[0]?.identifier
+            : t("cmd.issueCount", { count: issues.length })}
         </DialogTitle>
         {/* Another list is another menu: its search starts afresh. */}
         <Listed key={pick} pick={pick} picking={picking} close={close} />
@@ -70,7 +74,7 @@ function OtherIssue({
   if (!first) return null;
   return (
     <IssueSearchDialog
-      title={pick === "parent" ? "Parent issue" : RELATION_ACTIONS[pick].replace("…", "")}
+      title={pick === "parent" ? t("pick.parentIssue") : RELATION_ACTIONS[pick].replace("…", "")}
       exclude={issues.map((i) => i.id)}
       onPick={(other) =>
         pick === "parent"

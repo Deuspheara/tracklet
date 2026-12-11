@@ -2,9 +2,11 @@
  * The searchable list of a picker, with the digit keys choosing the first nine rows while
  * nothing is typed. In a popover beside a button (`picker`) or in a dialog.
  */
+
 import { Command as CommandPrimitive } from "cmdk";
 import { useState } from "react";
 import { Command, CommandEmpty, CommandItem, CommandList } from "@/components/ui/command";
+import { t } from "@/i18n";
 import type { PickerProps } from "./picker";
 
 export function PickerList({
@@ -42,7 +44,7 @@ export function PickerList({
       />
       {/* Choosing with the mouse leaves the cursor in the search box, ready for more. */}
       <CommandList className="p-1" onMouseDown={(e) => e.preventDefault()}>
-        <CommandEmpty className="py-3 text-fg-tertiary">Nothing found</CommandEmpty>
+        <CommandEmpty className="py-3 text-fg-tertiary">{t("pick.nothing")}</CommandEmpty>
         {rows.map((option, i) => (
           <CommandItem
             key={option.id}

@@ -2,7 +2,9 @@
  * How the pull requests, branches, commits and other products' issues (Sentry's) of an issue
  * read, as the desktop words them. Pure.
  */
+
 import type { CodeLink } from "@/api/generated";
+import { t } from "@/i18n";
 
 const PULL_REQUEST = 0;
 const BRANCH = 1;
@@ -22,8 +24,8 @@ export interface GitState {
 export function gitState(kind: number, state: number): GitState {
   if (kind === ISSUE) {
     return state === CLOSED
-      ? { label: "Resolved", color: "text-brand" }
-      : { label: "Unresolved", color: "text-danger" };
+      ? { label: t("git.resolved"), color: "text-brand" }
+      : { label: t("git.unresolved"), color: "text-danger" };
   }
   const color =
     state === MERGED
@@ -36,16 +38,17 @@ export function gitState(kind: number, state: number): GitState {
   if (kind === PULL_REQUEST) {
     const label =
       state === DRAFT
-        ? "Draft"
+        ? t("git.draft")
         : state === MERGED
-          ? "Merged"
+          ? t("git.merged")
           : state === CLOSED
-            ? "Closed"
-            : "Open";
+            ? t("git.closed")
+            : t("git.open");
     return { label, color };
   }
-  if (kind === COMMIT) return { label: state === MERGED ? "Merged" : "Pushed", color };
-  return { label: "Branch", color };
+  if (kind === COMMIT)
+    return { label: state === MERGED ? t("git.merged") : t("git.pushed"), color };
+  return { label: t("git.branch"), color };
 }
 
 export type GitIcon =
@@ -101,15 +104,15 @@ export type BranchChip =
   | "closed";
 
 const CHIP_LABELS: Record<BranchChip, string> = {
-  uncommitted: "Uncommitted",
-  committed: "Committed",
-  pushed: "Pushed",
-  pr_open: "PR open",
-  mr_open: "MR open",
-  pr_draft: "Draft PR",
-  mr_draft: "Draft MR",
-  merged: "Merged",
-  closed: "Closed",
+  uncommitted: t("git.uncommitted"),
+  committed: t("git.committed"),
+  pushed: t("git.pushed"),
+  pr_open: t("git.prOpen"),
+  mr_open: t("git.mrOpen"),
+  pr_draft: t("git.draftPr"),
+  mr_draft: t("git.draftMr"),
+  merged: t("git.merged"),
+  closed: t("git.closed"),
 };
 
 /** A code link as the chip reads it; `forge` is `github` or the other product's name. */
@@ -162,6 +165,9 @@ export function workspaceChip(
     null,
   );
 }
+
+/** What a branch's chip says, from the server's `chip`. */
+export const chipLabel = (chip: string) => CHIP_LABELS[chip as BranchChip] ?? chip;
 
 /** A text colour class for a branch's chip, as `gitState` colours its links. */
 export function chipColor(chip: string): string {

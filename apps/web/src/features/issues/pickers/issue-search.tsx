@@ -1,4 +1,5 @@
 /** A dialog that finds one issue by its words or identifier. */
+
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Command as CommandPrimitive } from "cmdk";
 import { useDeferredValue, useState } from "react";
@@ -8,6 +9,7 @@ import { StatusIcon } from "@/components/tracklet/status-icon";
 import { Command, CommandEmpty, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { RECENT_FIRST } from "../display/model";
 
 export interface IssueSearchProps {
@@ -60,7 +62,7 @@ function Search({ title, teamId, exclude, onPick, onClose }: IssueSearchProps) {
       />
       <CommandList className="max-h-[50vh] p-1">
         <CommandEmpty className="py-8 text-center text-fg-tertiary">
-          {search.isFetching ? "Searching..." : "No issue found"}
+          {search.isFetching ? t("pick.searching") : t("pick.noIssue")}
         </CommandEmpty>
         {issues.map((issue) => (
           <CommandItem

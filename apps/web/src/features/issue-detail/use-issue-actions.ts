@@ -1,4 +1,5 @@
 /** Writes of the issue page whose answer is the whole issue. */
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -22,6 +23,7 @@ import { record } from "@/features/undo/store";
 import { useUndo } from "@/features/undo/use-undo";
 import { useWorkspace } from "@/features/workspace/context";
 import { invalidate } from "@/features/workspace/live";
+import { t } from "@/i18n";
 
 /** `issue` is the identifier the page was opened with, which names its cached query. */
 export function useIssueActions(issue: string, issueId: string) {
@@ -55,7 +57,7 @@ export function useIssueActions(issue: string, issueId: string) {
     ...duplicateIssueMutation(),
     onSuccess: (made) => {
       void invalidate(client, ws, new Set(["listIssues", "listProjects"]));
-      toast.success(`Duplicated as ${made.identifier}`);
+      toast.success(t("toast.duplicated", { identifier: made.identifier }));
       void navigate({
         to: "/$slug/issue/$identifier",
         params: { slug, identifier: made.identifier },
@@ -77,7 +79,9 @@ export function useIssueActions(issue: string, issueId: string) {
       void invalidate(client, ws, new Set(["listIssues"]));
       const what = detail.issue.identifier;
       const step = record(ws, { kind: "trash", what, ids: [issueId] });
-      toast(`${what} deleted`, { action: { label: "Undo", onClick: () => revert(step) } });
+      toast(t("toast.deleted", { what }), {
+        action: { label: t("common.undo"), onClick: () => revert(step) },
+      });
       void navigate({ to: "/$slug/my-issues", params: { slug } });
     },
   });
@@ -103,8 +107,8 @@ export function useIssueActions(issue: string, issueId: string) {
     archive: () =>
       void write(archiveRow("issue", issueId)).then(() => {
         const step = record(ws, { kind: "archive", what: issue, ids: [issueId] });
-        toast.success("Issue archived", {
-          action: { label: "Undo", onClick: () => revert(step) },
+        toast.success(t("toast.issueArchived"), {
+          action: { label: t("common.undo"), onClick: () => revert(step) },
         });
         void navigate({ to: "/$slug/my-issues", params: { slug } });
       }),

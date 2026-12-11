@@ -1,10 +1,12 @@
 /** "3 / 20" with the arrows to the issues around this one in the list you came from. */
+
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { orderAround, useSiblingCommands } from "@/features/commands/siblings";
 import { useIssueOpener } from "@/features/issues/issue-opener";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 
 export function IssueStepper({ identifier }: { identifier: string }) {
   const { slug } = useWorkspace();
@@ -25,13 +27,13 @@ export function IssueStepper({ identifier }: { identifier: string }) {
         {at} / {of}
       </span>
       <IconButton
-        label="Previous issue"
+        label={t("issue.previous")}
         disabled={!previous}
         onClick={() => previous && go(previous)}
       >
         <ChevronUp size={15} />
       </IconButton>
-      <IconButton label="Next issue" disabled={!next} onClick={() => next && go(next)}>
+      <IconButton label={t("issue.next")} disabled={!next} onClick={() => next && go(next)}>
         <ChevronDown size={15} />
       </IconButton>
     </span>

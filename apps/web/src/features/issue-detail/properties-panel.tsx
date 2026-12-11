@@ -20,6 +20,7 @@ import {
   StatusPicker,
 } from "@/features/issues/pickers/property-pickers";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { PRIORITIES } from "@/lib/priority";
 import { MilestoneProperty } from "./milestone-property";
 import { Group, Value } from "./property-row";
@@ -48,15 +49,15 @@ export function PropertiesPanel({
   return (
     <div className="flex flex-col px-5 pt-2 pb-8">
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-xs font-medium text-fg-tertiary">Properties</h2>
+        <h2 className="text-xs font-medium text-fg-tertiary">{t("projects.properties")}</h2>
         <span className="flex">
-          <IconButton label="Copy link" onClick={() => copy(issue, "link")}>
+          <IconButton label={t("issue.copyLink")} onClick={() => copy(issue, "link")}>
             <Link2 size={15} />
           </IconButton>
-          <IconButton label="Copy ID" onClick={() => copy(issue, "id")}>
+          <IconButton label={t("issue.copyId")} onClick={() => copy(issue, "id")}>
             <Copy size={14} />
           </IconButton>
-          <IconButton label="Copy git branch name" onClick={() => copy(issue, "branch")}>
+          <IconButton label={t("issue.copyBranch")} onClick={() => copy(issue, "branch")}>
             <GitBranch size={14} />
           </IconButton>
         </span>
@@ -68,7 +69,7 @@ export function PropertiesPanel({
           onChange={(state_id) => onChange({ state_id })}
           trigger={
             <Value
-              aria-label={`Status: ${state?.name}`}
+              aria-label={t("field.statusValue", { value: state?.name ?? "" })}
               icon={<StatusIcon kind={state?.kind ?? 1} />}
             >
               {state?.name}
@@ -80,11 +81,11 @@ export function PropertiesPanel({
           onChange={(priority) => onChange({ priority })}
           trigger={
             <Value
-              aria-label={`Priority: ${PRIORITIES[issue.priority]}`}
+              aria-label={t("field.priorityValue", { value: PRIORITIES[issue.priority] ?? "" })}
               empty={issue.priority === 0}
               icon={<PriorityIcon priority={issue.priority} />}
             >
-              {issue.priority === 0 ? "Set priority" : PRIORITIES[issue.priority]}
+              {issue.priority === 0 ? t("field.setPriority") : PRIORITIES[issue.priority]}
             </Value>
           }
         />
@@ -93,7 +94,7 @@ export function PropertiesPanel({
           onChange={(assignee_id) => onChange({ assignee_id })}
           trigger={
             <Value
-              aria-label={`Assignee: ${assignee?.name ?? "none"}`}
+              aria-label={t("issue.assigneeValue", { name: assignee?.name ?? t("common.none") })}
               empty={!assignee}
               icon={
                 assignee ? (
@@ -103,7 +104,7 @@ export function PropertiesPanel({
                 )
               }
             >
-              {assignee?.name ?? "Assign"}
+              {assignee?.name ?? t("issue.assign")}
             </Value>
           }
         />
@@ -113,13 +114,13 @@ export function PropertiesPanel({
             onChange={(delegate_agent_id) => onChange({ delegate_agent_id })}
             trigger={
               <Value
-                aria-label={`Delegate: ${delegate?.name ?? "none"}`}
+                aria-label={t("issue.delegateValue", { name: delegate?.name ?? t("common.none") })}
                 empty={!delegate}
                 icon={
                   delegate ? <Avatar name={delegate.name} agent size={18} /> : <Bot size={16} />
                 }
               >
-                {delegate?.name ?? "Delegate to agent"}
+                {delegate?.name ?? t("issue.delegateAgent")}
               </Value>
             }
           />
@@ -131,7 +132,7 @@ export function PropertiesPanel({
         />
         <DueDateProperty value={issue.due_on ?? null} onChange={(due_on) => onChange({ due_on })} />
       </div>
-      <Group title="Labels">
+      <Group title={t("issue.labels")}>
         <div className="flex flex-wrap items-center gap-1.5">
           {labels.map((l) => (
             <Pill key={l.id} lead={<Dot color={l.color} />}>
@@ -143,25 +144,25 @@ export function PropertiesPanel({
             value={issue.label_ids}
             onChange={(label_ids) => onChange({ label_ids })}
             trigger={
-              <IconButton label="Add labels">
+              <IconButton label={t("issue.addLabels")}>
                 <Plus size={14} />
               </IconButton>
             }
           />
         </div>
       </Group>
-      <Group title="Planning">
+      <Group title={t("issue.planning")}>
         <div className="flex flex-col gap-1">
           <ProjectPicker
             value={issue.project_id ?? null}
             onChange={(project_id) => onChange({ project_id })}
             trigger={
               <Value
-                aria-label={`Project: ${project?.name ?? "none"}`}
+                aria-label={t("issue.projectValue", { name: project?.name ?? t("common.none") })}
                 empty={!project}
                 icon={<ProjectIcon project={project} size={15} />}
               >
-                {project?.name ?? "Set project"}
+                {project?.name ?? t("issue.setProject")}
               </Value>
             }
           />
@@ -174,21 +175,23 @@ export function PropertiesPanel({
             onChange={(cycle_id) => onChange({ cycle_id })}
             trigger={
               <Value
-                aria-label={`Cycle: ${cycle ? cycle.name : "none"}`}
+                aria-label={t("issue.cycleValue", { name: cycle ? cycle.name : t("common.none") })}
                 empty={!cycle}
                 icon={<RefreshCw size={15} />}
               >
-                {cycle ? cycle.name || `Cycle ${cycle.number}` : "Set cycle"}
+                {cycle
+                  ? cycle.name || t("issue.cycleNumber", { number: cycle.number })
+                  : t("issue.setCycle")}
               </Value>
             }
           />
           <Value
-            aria-label={`Parent issue: ${parent?.identifier ?? "none"}`}
+            aria-label={t("issue.parentValue", { name: parent?.identifier ?? t("common.none") })}
             empty={!parent}
             icon={<CornerLeftUp size={15} />}
             onClick={() => openPick("parent", [issue])}
           >
-            {parent ? `${parent.identifier} ${parent.title}` : "Set parent"}
+            {parent ? `${parent.identifier} ${parent.title}` : t("issue.setParent")}
           </Value>
         </div>
       </Group>

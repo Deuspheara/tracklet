@@ -15,5 +15,12 @@
   "field.label": "Label",
   "field.priorityValue": "Priority: {value}",
   "field.statusValue": "Status: {value}",
-  "field.setPriority": "Set priority"
+  "field.setPriority": "Set priority",
+  "common.loading": "Loading...",
+  "common.close": "Close",
+  "common.remove": "Remove",
+  "common.removeName": "Remove {name}",
+  "common.copy": "Copy",
+  "common.retry": "Try again",
+  "common.undo": "Undo"
 }
