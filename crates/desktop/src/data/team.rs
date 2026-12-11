@@ -4,6 +4,7 @@
 //! Owns: `TEAM_ICONS`, `teams_in_tree`, `inherited_names`, `INHERITABLE`.
 //! Not allowed: rendering or mutation.
 use super::TeamInfo;
+use crate::i18n;
 use model::*;
 
 /// Icons a team can take instead of its initial.
@@ -23,11 +24,11 @@ pub const TEAM_ICONS: [&str; 12] = [
 ];
 
 /// What a sub-team can inherit: the bit and its name.
-pub const INHERITABLE: [(i64, &str); 4] = [
-    (INHERIT_STATUSES, "Statuses"),
-    (INHERIT_LABELS, "Labels"),
-    (INHERIT_TEMPLATES, "Templates"),
-    (INHERIT_CYCLES, "Cycles"),
+pub const INHERITABLE: [(i64, i18n::Msg); 4] = [
+    (INHERIT_STATUSES, i18n::MAC_DATA_STATUSES),
+    (INHERIT_LABELS, i18n::MAC_DATA_LABELS),
+    (INHERIT_TEMPLATES, i18n::MAC_DATA_TEMPLATES),
+    (INHERIT_CYCLES, i18n::MAC_DATA_CYCLES),
 ];
 
 /// "statuses, labels and cycles".
@@ -35,12 +36,15 @@ pub fn inherited_names(inherits: i64) -> String {
     let names: Vec<String> = INHERITABLE
         .iter()
         .filter(|(bit, _)| inherits & bit != 0)
-        .map(|(_, name)| name.to_lowercase())
+        .map(|(_, name)| i18n::t(*name).to_lowercase())
         .collect();
     match names.split_last() {
-        None => "nothing".into(),
+        None => i18n::t(i18n::MAC_DATA_NOTHING).into(),
         Some((last, [])) => last.clone(),
-        Some((last, rest)) => format!("{} and {last}", rest.join(", ")),
+        Some((last, rest)) => {
+            let said = i18n::t(i18n::MAC_DATA_AND_LAST);
+            i18n::fill(&i18n::fill(said, "rest", rest.join(", ")), "last", last)
+        }
     }
 }
 

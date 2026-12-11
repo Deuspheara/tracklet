@@ -8,6 +8,7 @@ use super::display::DisplayOpts;
 use super::facts::FactsIndex;
 use super::project_plans::ProjectPlans;
 use super::triage::TriageRule;
+use crate::i18n;
 use gpui::Hsla;
 use model::*;
 use std::collections::HashMap;
@@ -303,7 +304,7 @@ impl Lookup {
         self.facts
             .get()
             .and_then(|f| f.parent_titles.get(&issue).cloned())
-            .unwrap_or_else(|| "Parent issue".into())
+            .unwrap_or_else(|| i18n::t(i18n::MAC_DATA_PARENT_ISSUE).into())
     }
 
     /// Whether an issue of `team` may carry `label` (workspace labels fit every team; an
@@ -346,7 +347,7 @@ impl Lookup {
         self.users
             .get(&id)
             .map(|u| u.name.clone())
-            .unwrap_or_else(|| "Someone".into())
+            .unwrap_or_else(|| i18n::t(i18n::MAC_DATA_SOMEONE).into())
     }
     /// ENG-12, or `ENG-…` until the server assigned the number.
     pub fn identifier(&self, issue: &Row) -> String {
