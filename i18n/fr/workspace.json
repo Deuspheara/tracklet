@@ -1,0 +1,12 @@
+{
+  "workspace.name": "Nommez votre espace de travail",
+  "workspace.slugRule": "L’adresse contient 2 à 40 lettres, chiffres et tirets",
+  "workspace.team": "Nommez votre première équipe",
+  "workspace.createTitle": "Créer un espace de travail",
+  "workspace.nameLabel": "Nom de l’espace de travail",
+  "workspace.addressLabel": "Adresse de l’espace de travail",
+  "workspace.addressHint": "adresse",
+  "workspace.teamLabel": "Première équipe",
+  "workspace.teamHint": "Première équipe, ex. Produit",
+  "workspace.create": "Créer l’espace de travail"
+}

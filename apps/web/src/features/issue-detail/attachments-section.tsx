@@ -7,13 +7,19 @@ import { ConfirmButton } from "@/components/tracklet/form";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { fileHref } from "@/features/files/links";
 import { useWorkspace } from "@/features/workspace/context";
-import { t } from "@/i18n";
+import { locale, t } from "@/i18n";
 import { Section } from "./section";
 
 const size = (bytes: number) =>
   bytes < 1024 * 1024
     ? t("file.kb", { size: Math.max(1, Math.round(bytes / 1024)) })
-    : t("file.mb", { size: (bytes / 1024 / 1024).toFixed(1) });
+    : t("file.mb", {
+        size: (bytes / 1024 / 1024).toLocaleString(locale(), {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+          useGrouping: false,
+        }),
+      });
 
 export function AttachmentsSection({ files }: { files: IssueAttachment[] }) {
   const { id: ws } = useWorkspace();

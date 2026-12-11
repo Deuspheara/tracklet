@@ -5,6 +5,7 @@ import { Building2, Layers, RefreshCw, Target } from "lucide-react";
 import { useRecords } from "@/api/records";
 import { ProjectIcon } from "@/features/avatars/icons";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import type { SwitchKind } from "./switcher-store";
 
 export function usePages(kind: SwitchKind) {
@@ -25,7 +26,7 @@ export function usePages(kind: SwitchKind) {
     cycle: () =>
       directory.cycles.map((c) => ({
         id: c.id,
-        label: `${lookups.teams.get(c.team_id)?.key} · ${c.name || `Cycle ${c.number}`}`,
+        label: `${lookups.teams.get(c.team_id)?.key} · ${c.name || t("issue.cycleNumber", { number: c.number })}`,
         icon: <RefreshCw size={14} />,
       })),
     view: () =>

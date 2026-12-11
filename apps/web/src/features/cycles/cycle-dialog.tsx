@@ -1,10 +1,12 @@
 /** Plan a cycle, or change one: a name, the day it starts and how many weeks it lasts. */
+
 import { useState } from "react";
 import type { Cycle } from "@/api/generated";
 import { insert, update, useRecords, useWrite } from "@/api/records";
 import { Field, Select, TextInput } from "@/components/tracklet/form";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { t } from "@/i18n";
 import { dayToInput, formatDay, inputToDay, today } from "@/lib/dates";
 import { endAfterEdit, overlaps, weeksOf } from "./dates";
 
@@ -20,7 +22,7 @@ export function CycleDialog({
   cycle?: Cycle;
   onClose: () => void;
 }) {
-  const title = cycle ? "Edit cycle" : "New cycle";
+  const title = cycle ? t("cycles.edit") : t("cycles.new");
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent showCloseButton={false} className="gap-3 p-5 sm:max-w-md">
@@ -75,12 +77,12 @@ function Form({ teamId, cycle, onClose }: Parameters<typeof CycleDialog>[0]) {
         save();
       }}
     >
-      <Field label="Name" hint="Left empty, the cycle is called by its number.">
+      <Field label={t("common.name")} hint={t("cycles.nameHint")}>
         {(id) => (
           <TextInput id={id} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
         )}
       </Field>
-      <Field label="Starts">
+      <Field label={t("cycles.starts")}>
         {(id) => (
           <TextInput
             id={id}
@@ -90,12 +92,12 @@ function Form({ teamId, cycle, onClose }: Parameters<typeof CycleDialog>[0]) {
           />
         )}
       </Field>
-      <Field label="Length">
+      <Field label={t("cycles.length")}>
         {(id) => (
           <Select id={id} value={weeks} onChange={(e) => setWeeks(Number(e.target.value))}>
             {WEEKS.map((n) => (
               <option key={n} value={n}>
-                {n === 1 ? "1 week" : `${n} weeks`}
+                {t("cycles.weeks", { count: n })}
               </option>
             ))}
           </Select>
@@ -103,15 +105,19 @@ function Form({ teamId, cycle, onClose }: Parameters<typeof CycleDialog>[0]) {
       </Field>
       {clash && (
         <p role="alert" className="text-danger">
-          Overlaps {clash.name} ({formatDay(clash.starts_at)} – {formatDay(clash.ends_at)})
+          {t("cycles.overlaps", {
+            name: clash.name,
+            from: formatDay(clash.starts_at),
+            to: formatDay(clash.ends_at),
+          })}
         </p>
       )}
       <div className="mt-1 flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose}>
-          Cancel
+          {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={starts_on === null || !!clash || !all.data || isPending}>
-          {cycle ? "Save cycle" : "Create cycle"}
+          {cycle ? t("cycles.save") : t("cycles.create")}
         </Button>
       </div>
     </form>

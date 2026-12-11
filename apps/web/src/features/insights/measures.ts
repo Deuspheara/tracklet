@@ -1,14 +1,16 @@
 /** What can be measured and how the bars can be split. */
+
 import type { GetInsightsData } from "@/api/generated";
 import type { Grouping } from "@/features/issues/display/model";
+import { t } from "@/i18n";
 
 export type Measure = NonNullable<GetInsightsData["query"]>["measure"] & string;
 
 export const MEASURES: [Measure, string][] = [
-  ["count", "Issue count"],
-  ["estimate", "Estimate points"],
-  ["lead_time", "Lead time"],
-  ["cycle_time", "Cycle time"],
+  ["count", t("insights.measure.count")],
+  ["estimate", t("insights.measure.estimate")],
+  ["lead_time", t("insights.measure.leadTime")],
+  ["cycle_time", t("insights.measure.cycleTime")],
 ];
 
 export const SPLITS: Grouping[] = [

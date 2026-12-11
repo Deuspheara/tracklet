@@ -1,6 +1,7 @@
 /** The consent screen an app sends a person to (`/oauth/authorize` redirects here): who asks,
  * where the answer goes, what it may do, in which workspace. Agreeing or refusing sends the
  * browser back to the app with the server's answer. */
+
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { errorMessage } from "@/api/errors";
@@ -10,6 +11,7 @@ import {
   getConsentRequestOptions,
 } from "@/api/generated/@tanstack/react-query.gen";
 import { AUTH_BUTTON, AUTH_FIELD, AuthCard, Problem } from "@/features/auth/auth-card";
+import { t } from "@/i18n";
 import { appOrigin, scopeLines } from "./scopes";
 
 export function ConsentPage({
@@ -39,11 +41,11 @@ export function ConsentPage({
   const r = asked.data;
   if (!r) {
     return (
-      <AuthCard title="Connect an app">
+      <AuthCard title={t("oauth.title")}>
         {asked.error ? (
           <Problem>{errorMessage(asked.error)}</Problem>
         ) : (
-          <p className="text-fg-tertiary">Loading...</p>
+          <p className="text-fg-tertiary">{t("common.loading")}</p>
         )}
       </AuthCard>
     );
@@ -52,20 +54,26 @@ export function ConsentPage({
   const busy = approve.isPending || deny.isPending || approve.isSuccess || deny.isSuccess;
   const failed = approve.error ?? deny.error;
   return (
-    <AuthCard title={`Connect ${r.client_name}`}>
+    <AuthCard title={t("oauth.titleNamed", { client: r.client_name })}>
       <p className="text-fg-secondary">
-        <span className="font-medium text-fg">{r.client_name}</span> wants to use Tracklet as you.
-        It will be sent back to <span className="font-medium text-fg">{appOrigin(r.domain)}</span>.
+        {/* One sentence to translate, with the two names set apart wherever they fall in it. */}
+        {t("oauth.asks")
+          .split(/(\{client\}|\{origin\})/)
+          .map((part) =>
+            part === "{client}" || part === "{origin}" ? (
+              <span key={part} className="font-medium text-fg">
+                {part === "{client}" ? r.client_name : appOrigin(r.domain)}
+              </span>
+            ) : (
+              part
+            ),
+          )}
       </p>
       {r.document_host && (
-        <p className="text-fg-tertiary">Its description is published by {r.document_host}.</p>
+        <p className="text-fg-tertiary">{t("oauth.publishedBy", { host: r.document_host })}</p>
       )}
-      {!r.verified && (
-        <p className="text-left text-warn">
-          Nothing vouches for this app. Connect it only if you started this from the app yourself.
-        </p>
-      )}
-      <ul aria-label="It will be able to" className="flex w-full flex-col gap-1.5 text-left">
+      {!r.verified && <p className="text-left text-warn">{t("oauth.unverified")}</p>}
+      <ul aria-label={t("oauth.able")} className="flex w-full flex-col gap-1.5 text-left">
         {scopeLines(r.scopes).map((line) => (
           <li key={line} className="text-fg-secondary">
             · {line}
@@ -73,15 +81,13 @@ export function ConsentPage({
         ))}
       </ul>
       {r.kind === "assistant" && (
-        <p className="text-left text-fg-tertiary">
-          Its changes follow the workspace's agent rules: some wait for your approval.
-        </p>
+        <p className="text-left text-fg-tertiary">{t("oauth.agentRules")}</p>
       )}
       {r.workspaces.length === 0 ? (
-        <Problem>You are not in any workspace this app could use.</Problem>
+        <Problem>{t("oauth.noWorkspace")}</Problem>
       ) : (
         <label className="flex w-full flex-col gap-1.5 text-left text-fg-tertiary">
-          Workspace
+          {t("nav.workspace")}
           <select
             className={AUTH_FIELD}
             value={workspace}
@@ -104,7 +110,7 @@ export function ConsentPage({
           workspace && approve.mutate({ path: { request }, body: { workspace_id: workspace } })
         }
       >
-        Connect
+        {t("oauth.connect")}
       </button>
       <button
         type="button"
@@ -112,7 +118,7 @@ export function ConsentPage({
         disabled={busy}
         onClick={() => deny.mutate({ path: { request } })}
       >
-        Cancel
+        {t("common.cancel")}
       </button>
     </AuthCard>
   );

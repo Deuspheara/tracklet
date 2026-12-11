@@ -1,9 +1,11 @@
 /** The `@` menu: people of the workspace, and issues found by their words. */
+
 import type { QueryClient } from "@tanstack/react-query";
 import { listIssuesOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { Avatar } from "@/components/tracklet/avatar";
 import { StatusIcon } from "@/components/tracklet/status-icon";
 import type { Workspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import type { Command } from "./extension";
 
 const PEOPLE = 6;
@@ -36,7 +38,7 @@ export async function mentionCommands(
       (u): Command => ({
         id: u.id,
         label: u.name,
-        hint: u.is_agent ? "Agent" : undefined,
+        hint: u.is_agent ? t("nav.agent") : undefined,
         icon: <Avatar name={u.name} agent={u.is_agent} size={16} />,
         run: mention(`@${u.name}`, `u:${u.id}`),
       }),

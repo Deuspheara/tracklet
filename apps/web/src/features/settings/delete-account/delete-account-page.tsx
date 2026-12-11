@@ -3,6 +3,7 @@
  * mailed to the account's address and the deletion, which signs this browser out. The server
  * decides everything shown; the words follow its public "Deleting your account" page.
  */
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -18,6 +19,7 @@ import { TextInput } from "@/components/tracklet/form";
 import { List, Row, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { useLeave } from "@/features/session/session";
+import { t } from "@/i18n";
 import { SettingsPage } from "../settings-page";
 import {
   BLOCKER_TEXT,
@@ -32,15 +34,15 @@ export function DeleteAccountPage() {
   const preview = useQuery({ ...getAccountDeletionOptions(), staleTime: 0 });
   return (
     <SettingsPage
-      title="Delete account"
-      crumbs={["Profile"]}
-      description="Deleting your account cannot be undone."
+      title={t("profile.delete")}
+      crumbs={[t("settings.profile")]}
+      description={t("admin.delete.description")}
     >
       {preview.data ? (
         <Deletion preview={preview.data} />
       ) : (
         <p className={preview.error ? "text-danger" : "text-fg-tertiary"}>
-          {preview.error ? errorMessage(preview.error) : "Loading..."}
+          {preview.error ? errorMessage(preview.error) : t("common.loading")}
         </p>
       )}
     </SettingsPage>
@@ -83,7 +85,7 @@ function Deletion({ preview }: { preview: DeletionPreview }) {
         onSuccess: async () => {
           // The answer cleared the session cookie.
           await leave();
-          toast.success("Your account was deleted");
+          toast.success(t("admin.delete.done"));
         },
         onError: (error) => {
           const failure = failureOf(error);
@@ -99,28 +101,25 @@ function Deletion({ preview }: { preview: DeletionPreview }) {
 
   return (
     <>
-      <Section title="What is deleted">
+      <Section title={t("admin.delete.goes")}>
         <ul className="list-disc space-y-1 pl-5 text-fg-secondary">
-          <li>The account, your name and email address ({preview.email}).</li>
+          <li>{t("admin.delete.goes.account", { email: preview.email })}</li>
           <li>
-            Every signed-in device, key, connected app and registered phone
-            {goes ? `: ${goes}` : ""}.
+            {goes
+              ? t("admin.delete.goes.signedInList", { list: goes })
+              : t("admin.delete.goes.signedIn")}
           </li>
-          <li>Sign-in mails and invitations to your address.</li>
-          <li>
-            Your memberships, notifications, favorites, drafts, reminders, settings and private
-            views.
-          </li>
+          <li>{t("admin.delete.goes.mails")}</li>
+          <li>{t("admin.delete.goes.personal")}</li>
         </ul>
       </Section>
-      <Section title="What stays">
+      <Section title={t("admin.delete.stays")}>
         <p className="text-fg-secondary">
-          Issues, comments, documents and files you added where others read them stay in the
-          workspace, shown as written by “{preview.deleted_name}”.
+          {t("admin.delete.stays.text", { name: preview.deleted_name })}
         </p>
       </Section>
-      <Section title="Your workspaces">
-        <List empty="You are not in any workspace.">
+      <Section title={t("admin.delete.workspaces")}>
+        <List empty={t("admin.delete.workspaces.empty")}>
           {preview.workspaces.map((w) => (
             <Row key={w.id} className="justify-between">
               <div className="min-w-0 flex-1 basis-64">
@@ -141,7 +140,7 @@ function Deletion({ preview }: { preview: DeletionPreview }) {
                   size="sm"
                   render={<Link to="/$slug/settings/members" params={{ slug: w.slug }} />}
                 >
-                  Choose another owner
+                  {t("admin.delete.chooseOwner")}
                 </Button>
               )}
               {w.outcome === "deleted_with_you" && preview.workspace_deletion_supported && (
@@ -156,7 +155,7 @@ function Deletion({ preview }: { preview: DeletionPreview }) {
                       setTicked(next);
                     }}
                   />
-                  Delete {w.name} with my account
+                  {t("admin.delete.withAccount", { name: w.name })}
                 </label>
               )}
             </Row>
@@ -164,8 +163,8 @@ function Deletion({ preview }: { preview: DeletionPreview }) {
         </List>
       </Section>
       <Section
-        title="Confirm"
-        description={`We mail a code to ${preview.email}. Type it here to delete your account.`}
+        title={t("admin.delete.confirm")}
+        description={t("admin.delete.confirm.description", { email: preview.email })}
       >
         {stop && (
           <p role="status" className="font-medium text-fg">
@@ -174,7 +173,11 @@ function Deletion({ preview }: { preview: DeletionPreview }) {
         )}
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="outline" disabled={!!stop || send.isPending} onClick={sendCode}>
-            {send.isPending ? "Sending..." : sent ? "Send a new code" : "Send code"}
+            {send.isPending
+              ? t("admin.delete.sending")
+              : sent
+                ? t("admin.delete.sendNew")
+                : t("admin.delete.send")}
           </Button>
         </div>
         {sent && (
@@ -186,7 +189,7 @@ function Deletion({ preview }: { preview: DeletionPreview }) {
             }}
           >
             <TextInput
-              aria-label="Deletion code"
+              aria-label={t("admin.delete.code")}
               autoComplete="one-time-code"
               inputMode="numeric"
               placeholder="123456"
@@ -199,7 +202,7 @@ function Deletion({ preview }: { preview: DeletionPreview }) {
               variant="destructive"
               disabled={!!stop || !code.trim() || remove.isPending}
             >
-              {remove.isPending ? "Deleting..." : "Delete account"}
+              {remove.isPending ? t("admin.delete.deleting") : t("profile.delete")}
             </Button>
           </form>
         )}

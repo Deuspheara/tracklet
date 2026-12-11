@@ -1,7 +1,9 @@
 /** The one box an agent is asked from: what to say, and the button that sends or stops it. */
+
 import { ArrowUp, Square } from "lucide-react";
 import { type RefObject, useId } from "react";
 import { Button } from "@/components/ui/button";
+import { t } from "@/i18n";
 
 export function PromptBox({
   value,
@@ -36,7 +38,7 @@ export function PromptBox({
       <div className="rounded-3xl border border-strong bg-raised p-2 shadow-sm focus-within:border-brand">
         <textarea
           ref={ref}
-          aria-label="Message the agent"
+          aria-label={t("agent.message")}
           aria-describedby={described}
           placeholder={placeholder}
           maxLength={8000}
@@ -53,14 +55,19 @@ export function PromptBox({
         />
         <div className="flex justify-end">
           {onStop ? (
-            <Button size="icon" aria-label="Stop" className="rounded-full" onClick={onStop}>
+            <Button
+              size="icon"
+              aria-label={t("agent.stop")}
+              className="rounded-full"
+              onClick={onStop}
+            >
               <Square className="fill-current" />
             </Button>
           ) : (
             <Button
               type="submit"
               size="icon"
-              aria-label="Send"
+              aria-label={t("agent.send")}
               disabled={!ready}
               className="rounded-full"
             >

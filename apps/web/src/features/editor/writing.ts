@@ -7,6 +7,7 @@ import { createElement } from "react";
 import { pickFiles } from "@/features/files/types";
 import type { Uploaded } from "@/features/files/upload";
 import type { Workspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { fileNodes } from "./file-nodes";
 import { blockCommands } from "./suggest/blocks";
 import { type Command, suggestion } from "./suggest/extension";
@@ -33,7 +34,7 @@ export async function attach(editor: Editor, writing: Writing, files: File[], at
 export function writingExtensions(context: () => Writing) {
   const upload: Command = {
     id: "file",
-    label: "Image or file",
+    label: t("editor.file"),
     icon: createElement(Paperclip, { size: 14 }),
     run: (editor, range) => {
       editor.chain().focus().deleteRange(range).run();

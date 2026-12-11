@@ -3,6 +3,7 @@ import { z } from "zod";
 import { keptInvitation } from "@/features/auth/email-link";
 import { SignInPage } from "@/features/auth/sign-in-page";
 import { safeNext } from "@/features/session/next-path";
+import { t } from "@/i18n";
 import { fullPath } from "@/lib/paths";
 import { useTitle } from "@/lib/use-title";
 
@@ -12,7 +13,7 @@ export const Route = createFileRoute("/sign-in")({
 });
 
 function SignIn() {
-  useTitle("Sign in");
+  useTitle(t("auth.signIn"));
   const { next } = Route.useSearch();
   const { history } = useRouter();
   return (

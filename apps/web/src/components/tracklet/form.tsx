@@ -1,10 +1,12 @@
 /** The form controls of settings and editing screens, in the desktop's look. */
+
 import { cn } from "cn";
 import { Copy } from "lucide-react";
 import { type ComponentProps, type ReactNode, useId, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { t } from "@/i18n";
 import { IconButton } from "./icon-button";
 
 export const FIELD =
@@ -105,7 +107,7 @@ export function ConfirmButton({
           <DialogDescription>{description}</DialogDescription>
           <div className="mt-1 flex justify-end gap-2">
             <Button variant="outline" onClick={() => setOpen(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -123,10 +125,10 @@ export function ConfirmButton({
   );
 }
 
-export function copyText(value: string, said = "Copied") {
+export function copyText(value: string, said = t("chrome.copied")) {
   navigator.clipboard.writeText(value).then(
     () => toast.success(said),
-    () => toast.error("The clipboard is not available"),
+    () => toast.error(t("chrome.noClipboard")),
   );
 }
 
@@ -147,7 +149,10 @@ export function CopyBlock({
       className="m-0 flex items-start gap-1 rounded-lg border border-subtle bg-raised py-1 pr-1 pl-3"
     >
       <pre className="min-w-0 flex-1 overflow-x-auto py-1.5 font-mono text-xs text-fg">{shown}</pre>
-      <IconButton label={`Copy ${label.toLowerCase()}`} onClick={() => copyText(value)}>
+      <IconButton
+        label={t("chrome.copyWhat", { what: label.toLowerCase() })}
+        onClick={() => copyText(value)}
+      >
         <Copy size={14} />
       </IconButton>
     </figure>

@@ -1,9 +1,11 @@
 /** One thing an agent waits to do: what exactly, why a person is asked, yes or no. */
+
 import { toast } from "sonner";
 import { core } from "@/api/core";
 import { errorMessage } from "@/api/errors";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { decided, useAdminAction } from "../admin-api";
 import { type Approval, batchOffer, canBatch, reason } from "./words";
 
@@ -23,13 +25,13 @@ export function ApprovalCard({
     decide.mutate(body, {
       onSuccess: (answer) => {
         if (answer.decided === "changed") {
-          toast("It changed since it was shown: look again.");
+          toast(t("agentSettings.changedSinceShown"));
         }
       },
     });
   const forSomeone =
     approval.requested_for !== directory.me.user_id && approval.requested_name
-      ? ` · for ${approval.requested_name}`
+      ? ` · ${t("agentSettings.for", { name: approval.requested_name })}`
       : "";
   const offered = batchOffer(batch);
   return (
@@ -48,7 +50,7 @@ export function ApprovalCard({
         {/* Nobody approves what they cannot read; refusing it is allowed. */}
         {!approval.hidden && (
           <Button size="sm" disabled={decide.isPending} onClick={() => send({ approve: true })}>
-            Approve
+            {t("agentSettings.approve")}
           </Button>
         )}
         {!approval.hidden && offered > 0 && canBatch(approval) && (
@@ -56,10 +58,10 @@ export function ApprovalCard({
             size="sm"
             variant="outline"
             disabled={decide.isPending}
-            title={`Also allow up to ${offered} more rows of this kind in this run, for an hour`}
+            title={t("agentSettings.batch.title", { count: offered })}
             onClick={() => send({ approve: true, batch: offered })}
           >
-            Approve, and up to {offered} more like it
+            {t("agentSettings.batch.approve", { count: offered })}
           </Button>
         )}
         <Button
@@ -68,7 +70,7 @@ export function ApprovalCard({
           disabled={decide.isPending}
           onClick={() => send({ approve: false })}
         >
-          Reject
+          {t("agentSettings.reject")}
         </Button>
       </div>
     </li>

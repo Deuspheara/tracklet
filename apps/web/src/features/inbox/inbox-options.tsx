@@ -1,7 +1,9 @@
 /** What the inbox lists, and the rule behind its Priority tab. */
+
 import { SlidersHorizontal } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
+import { t } from "@/i18n";
 import { KINDS, type Rule } from "./priority";
 
 export function InboxOptions({
@@ -32,17 +34,17 @@ export function InboxOptions({
   return (
     <Popover>
       <PopoverTrigger
-        aria-label="Inbox options"
+        aria-label={t("inbox.options")}
         className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
       >
         <SlidersHorizontal size={15} />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 gap-2 p-3">
-        {row("Unread only", unreadOnly, onUnreadOnly)}
-        {row("Show snoozed", snoozed, onSnoozed)}
-        {row("Oldest first", oldestFirst, onOldestFirst)}
+        {row(t("inbox.unreadOnly"), unreadOnly, onUnreadOnly)}
+        {row(t("inbox.showSnoozed"), snoozed, onSnoozed)}
+        {row(t("inbox.oldestFirst"), oldestFirst, onOldestFirst)}
         <h2 className="mt-1 border-t border-subtle pt-2 text-xs font-medium text-fg-tertiary">
-          Priority holds
+          {t("inbox.priorityHolds")}
         </h2>
         {KINDS.map(([kind, label]) =>
           row(label, rule.kinds.includes(kind), (on) =>
@@ -52,8 +54,8 @@ export function InboxOptions({
             }),
           ),
         )}
-        {row("Also from agents", rule.agents, (agents) => onRule({ ...rule, agents }))}
-        {row("Anything urgent", rule.urgent, (urgent) => onRule({ ...rule, urgent }))}
+        {row(t("inbox.fromAgents"), rule.agents, (agents) => onRule({ ...rule, agents }))}
+        {row(t("inbox.urgent"), rule.urgent, (urgent) => onRule({ ...rule, urgent }))}
       </PopoverContent>
     </Popover>
   );

@@ -1,12 +1,14 @@
 /** Which notifications the list shows, by the desktop's five properties. Pure. */
+
 import type { InboxItem } from "@/api/generated";
+import { t } from "@/i18n";
 
 export const DIMENSIONS = {
-  kind: "Notification type",
-  project: "Project",
-  priority: "Issue priority",
-  status: "Issue status type",
-  from: "From",
+  kind: t("inbox.dimension.kind"),
+  project: t("projects.project"),
+  priority: t("inbox.dimension.priority"),
+  status: t("inbox.dimension.status"),
+  from: t("inbox.dimension.from"),
 } as const;
 export type Dimension = keyof typeof DIMENSIONS;
 
@@ -48,10 +50,10 @@ export function picked(filter: InboxFilter, dimension: Dimension, value: string)
 export function snoozeChoices(now: number) {
   const hour = 3_600_000;
   return [
-    { label: "Later today", at: now + 3 * hour },
-    { label: "Tomorrow", at: now + 24 * hour },
-    { label: "This weekend", at: comingSaturday(now) },
-    { label: "Next week", at: now + 7 * 24 * hour },
+    { label: t("inbox.snooze.laterToday"), at: now + 3 * hour },
+    { label: t("due.tomorrow"), at: now + 24 * hour },
+    { label: t("inbox.snooze.weekend"), at: comingSaturday(now) },
+    { label: t("due.nextWeek"), at: now + 7 * 24 * hour },
   ];
 }
 
