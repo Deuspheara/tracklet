@@ -33,7 +33,7 @@ const BATCH: i64 = 10_000;
 /// Every table naming a workspace in `workspace_id`, in the order their rows go, but for
 /// `workspace_members` and `workspaces_index`, which go last. A new such table must be added here:
 /// a test reads the schema.
-pub const TABLES: [&str; 39] = [
+pub const TABLES: [&str; 40] = [
     // Sync data.
     "sync_actions",
     "entity_refs",
@@ -73,6 +73,7 @@ pub const TABLES: [&str; 39] = [
     "ai_grants",
     "ai_tool_calls",
     "ai_runs",
+    "storage_files",
     "ai_settings",
     "ai_gate_locks",
     // Access kept to this workspace (grants take their codes and refresh tokens).

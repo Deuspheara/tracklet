@@ -12,6 +12,7 @@ mod billing;
 mod branch;
 mod bulk;
 mod connectors;
+mod credits;
 mod delegate;
 mod description_history;
 mod e2e;

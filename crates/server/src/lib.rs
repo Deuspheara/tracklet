@@ -20,6 +20,7 @@ pub mod attachment_links;
 pub mod attachments;
 pub mod auth;
 pub mod billing;
+pub mod billing_stripe;
 pub mod change_origins;
 pub mod cli;
 pub mod config;
@@ -100,7 +101,8 @@ pub fn router(st: AppState) -> Router {
         .merge(outgoing::routes())
         .merge(inbound::admin_routes())
         .merge(inbound::webhook_routes())
-        .merge(oauth::routes());
+        .merge(oauth::routes())
+        .merge(billing_stripe::routes());
     crate::mcp::with_mcp(api, st.clone())
         .layer(CorsLayer::permissive())
         // Merged after the CORS layer: the browser app is served from this origin and signs in

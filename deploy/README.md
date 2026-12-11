@@ -231,21 +231,39 @@ MCP alike. An admin sets it in Settings, **Agent actions** (or `PUT
   What a run reads (issues, pull request titles and descriptions) is sent to Anthropic.
 
 **Who may start runs.** Runs spend your `ANTHROPIC_API_KEY`. With `BILLING` unset, every member
-of every workspace can start them, so set it on a server others can sign up to. There is no
-payment provider yet; `mock` stands in for one:
+of every workspace can start them, so set it on a server others can sign up to (below). Agents
+connected over MCP use their owner's own model and are not affected.
+
+**Credits and storage.** Off by default: nothing is limited and nothing is sold. When on, each
+account has
+
+- **AI credits** (one credit is a US cent of model cost): a monthly allowance, none without the
+  plan unless you set one, plus bought packs, which carry over. A run stops before its next
+  request to the model once nothing is left; the request already under way can overshoot.
+- **Storage** for what it uploads. Only uploads made since this feature was installed are counted,
+  and deleting an attachment does not yet free its space.
 
 ```
-BILLING=mock
-BILLING_MOCK_ACCOUNTS=you@example.com
+BILLING=mock                          # or stripe
+BILLING_MOCK_ACCOUNTS=you@example.com # mock: who has the plan
+BILLING_FREE_AI_CREDITS=0             # the numbers are placeholders
+BILLING_PLAN_AI_CREDITS=1000
+BILLING_PACK_AI_CREDITS=500
+BILLING_FREE_STORAGE_MB=1024
+BILLING_PLAN_STORAGE_MB=20480
 ```
 
-Only the accounts of those addresses (separated by commas) can then start runs, in any workspace
-they are a member of. Everyone else is told their account has no plan that includes agent runs,
-in the web and desktop apps. The check is also made before every request to the model, so a run
-whose account lost the plan stops. The server applies the list when it starts: after a change,
-`./ctl.sh upgrade` (or restart server and worker). `BILLING=mock` with no address lets nobody
-start a run; anything else that cannot be read stops the server. Agents connected over MCP use
-their owner's own model and are not affected.
+`mock` takes no money: the listed accounts have the plan, applied when the server starts (after a
+change, `./ctl.sh upgrade`). A setting that cannot be read stops the server.
+
+`stripe` works in **test mode only**; a live key stops the server. Set `STRIPE_SECRET_KEY`,
+`STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PLAN` (a monthly price) and `STRIPE_PRICE_CREDITS` (a
+one-time price), turn on the billing portal in Stripe, and point a webhook at
+`<PUBLIC_URL>/api/billing/stripe/webhook` with the events `checkout.session.completed` and
+`customer.subscription.created`, `.updated` and `.deleted`. Before this could take real money:
+live mode, taxes and refunds, and cancelling the subscription when an account is deleted.
+
+The phone apps sell nothing and must not point to a way to pay (Apple and Google rules).
 
 **Limits.** An admin sets them per workspace in Settings, **Agent actions** (or `PUT
 /workspaces/{id}/ai/settings`, `limits`, by the names below), up to the maximum you set in

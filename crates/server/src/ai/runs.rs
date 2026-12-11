@@ -427,6 +427,7 @@ pub async fn model_turn(st: &AppState, run: Uuid) -> Result<Turn, RunError> {
     )
     .execute(&mut *tx)
     .await?;
+    billing::spend(st, &mut tx, r.created_by, reply.spent.micro_usd).await?;
     let mut asked = vec![];
     if reply.stop_reason == "tool_use" {
         for block in tool_uses(&content) {

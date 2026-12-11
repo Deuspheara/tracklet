@@ -1,0 +1,109 @@
+//! A person's own credits and storage, and the way to Stripe's pages. Web screens only: the
+//! phone apps show nothing of it and sell nothing.
+//!
+//! Owns: `GET billing`, `POST billing/checkout`, `POST billing/portal`. Depends on:
+//! `crate::billing`, `billing_stripe`. Not allowed: showing another account's numbers.
+use super::common::ErrorBody;
+use super::session::WebAuth;
+use crate::billing::{self, BillingConfig, MICRO_PER_CREDIT};
+use crate::billing_stripe::{self, Purchase};
+use crate::{error::*, state::AppState};
+use axum::{Json, extract::State};
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
+use utoipa_axum::{router::OpenApiRouter, routes};
+
+pub fn routes() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new()
+        .routes(routes!(billing_status))
+        .routes(routes!(billing_checkout))
+        .routes(routes!(billing_portal))
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct BillingStatus {
+    /// Off: nothing is limited and nothing is sold, and the other fields say nothing.
+    pub enabled: bool,
+    /// Whether this server can take a payment.
+    pub sells: bool,
+    pub plan: bool,
+    /// AI credits that may still be spent, and the monthly allowance.
+    pub credits_left: i64,
+    pub monthly_credits: i64,
+    pub storage_used_bytes: i64,
+    /// Absent: no limit.
+    pub storage_limit_bytes: Option<i64>,
+}
+
+/// Your AI credits and storage.
+#[utoipa::path(get, path = "/billing", operation_id = "billingStatus",
+    responses((status = 200, body = BillingStatus), (status = 401, body = ErrorBody)))]
+async fn billing_status(
+    State(st): State<AppState>,
+    WebAuth(a): WebAuth,
+) -> ApiResult<Json<BillingStatus>> {
+    let enabled = st.cfg.billing.provider().is_some();
+    let wallet = if enabled {
+        billing::wallet(&st, a.account_id).await?
+    } else {
+        Default::default()
+    };
+    let (storage_used_bytes, storage_limit_bytes) = billing::storage(&st, a.account_id).await?;
+    Ok(Json(BillingStatus {
+        enabled,
+        sells: matches!(st.cfg.billing, BillingConfig::Stripe(_)),
+        plan: wallet.plan,
+        credits_left: wallet.left_micro().max(0) / MICRO_PER_CREDIT,
+        monthly_credits: wallet.monthly_micro / MICRO_PER_CREDIT,
+        storage_used_bytes,
+        storage_limit_bytes,
+    }))
+}
+
+#[derive(Clone, Copy, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Product {
+    /// The monthly plan: more AI and storage.
+    Plan,
+    /// One pack of AI credits.
+    Credits,
+}
+
+#[derive(Deserialize, ToSchema)]
+pub struct Checkout {
+    pub product: Product,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct PaymentPage {
+    /// Where to send the browser.
+    pub url: String,
+}
+
+/// Start paying for the plan or a pack of credits, on the provider's page.
+#[utoipa::path(post, path = "/billing/checkout", operation_id = "billingCheckout",
+    request_body = Checkout,
+    responses((status = 200, body = PaymentPage), (status = 404, body = ErrorBody), (status = 409, body = ErrorBody), (status = 502, body = ErrorBody)))]
+async fn billing_checkout(
+    State(st): State<AppState>,
+    WebAuth(a): WebAuth,
+    Json(b): Json<Checkout>,
+) -> ApiResult<Json<PaymentPage>> {
+    let what = match b.product {
+        Product::Plan => Purchase::Plan,
+        Product::Credits => Purchase::Credits,
+    };
+    let url = billing_stripe::checkout(&st, a.account_id, what).await?;
+    Ok(Json(PaymentPage { url }))
+}
+
+/// Change or cancel what you pay for, on the provider's page.
+#[utoipa::path(post, path = "/billing/portal", operation_id = "billingPortal",
+    responses((status = 200, body = PaymentPage), (status = 404, body = ErrorBody), (status = 502, body = ErrorBody)))]
+async fn billing_portal(
+    State(st): State<AppState>,
+    WebAuth(a): WebAuth,
+) -> ApiResult<Json<PaymentPage>> {
+    let url = billing_stripe::portal(&st, a.account_id).await?;
+    Ok(Json(PaymentPage { url }))
+}
