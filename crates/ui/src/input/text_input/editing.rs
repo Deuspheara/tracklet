@@ -3,6 +3,16 @@
 use super::selecting::Unit;
 use super::*;
 
+/// Whether a click on a link in text may hand it to the system. Any other scheme can start a
+/// program, open a local file or mount a share.
+fn may_open(url: &str) -> bool {
+    url.split_once(':').is_some_and(|(scheme, _)| {
+        ["https", "http", "mailto", "tracklet"]
+            .iter()
+            .any(|ok| scheme.eq_ignore_ascii_case(ok))
+    })
+}
+
 impl TextInput {
     pub(in crate::input) fn left(&mut self, _: &Left, window: &mut Window, cx: &mut Context<Self>) {
         self.preferred_x = None;
@@ -374,7 +384,10 @@ impl TextInput {
                     .find(|r| r.range.start <= idx && idx < r.range.end)
                     .and_then(|r| r.attrs.link.clone())
                 {
-                    cx.open_url(&url);
+                    // A link other people wrote: web, mail and app addresses only.
+                    if may_open(&url) {
+                        cx.open_url(&url);
+                    }
                     return;
                 }
             }
