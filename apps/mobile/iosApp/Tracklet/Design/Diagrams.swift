@@ -43,7 +43,7 @@ private struct DiagramDrawing: View {
         }
         .aspectRatio(wide / high, contentMode: .fit)
         .frame(maxWidth: wide, alignment: .leading)
-        .accessibilityLabel("Diagram: " + diagram.boxes.map(\.label).joined(separator: ", "))
+        .accessibilityLabel(SharedWords.shared.controlDiagram(name: diagram.boxes.map(\.label).joined(separator: ", ")))
     }
 
     private func path(_ line: DiagramLine, _ context: GraphicsContext) {

@@ -82,7 +82,7 @@ struct HelpGroup {
             }
             return HelpGroup(
                 name: name,
-                rows: order.map { ($0.title, keys[$0, default: []].joined(separator: " or ")) }
+                rows: order.map { ($0.title, keys[$0, default: []].joined(separator: String(localized: "phone.search.keysOr"))) }
             )
         }
     }

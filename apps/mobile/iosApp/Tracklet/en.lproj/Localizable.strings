@@ -144,6 +144,7 @@
 "phone.search.none" = "No results";
 "phone.search.recent" = "Recently viewed";
 "phone.search.field" = "Search workspace";
+"phone.search.keysOr" = " or ";
 "phone.blocked.title" = "Blocked people";
 "phone.blocked.empty" = "You haven’t blocked anyone.";
 "phone.blocked.unblock" = "Unblock";

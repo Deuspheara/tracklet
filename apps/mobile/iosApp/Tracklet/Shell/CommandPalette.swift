@@ -310,15 +310,15 @@ struct CommandPalette: View {
     /// A project, a view or a team by its name: it opens in its place of the sidebar.
     private func place(_ row: BrowseRow) -> Item {
         let target = row.target
-        let noun = switch target.kind {
-        case .project: SharedWords.shared.groupProject
-        case .view: SharedWords.shared.groupView
-        case .team: SharedWords.shared.groupTeam
-        case .issue: SharedWords.shared.menuIssue
+        let group = switch target.kind {
+        case .project: SharedWords.shared.foundProjects
+        case .view: SharedWords.shared.foundViews
+        case .team: SharedWords.shared.foundTeams
+        case .issue: SharedWords.shared.foundIssues
         }
         return Item(
             id: "\(target.kind.name)-\(target.id)",
-            group: "\(noun)s",
+            group: group,
             title: target.name,
             icon: target.kind == .project
                 ? AnyView(ProjectMark(icon: row.icon, color: row.color, size: 20))
