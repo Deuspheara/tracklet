@@ -709,3 +709,59 @@ async fn agents_are_named_and_renamed(pool: PgPool) {
     assert_eq!(call(&rename, &home, "Me").await.0, 403);
     assert_eq!(author("ENG-1").await, "Home Control");
 }
+
+/// A key that may only comment is not a key that may read the workspace.
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_key_without_the_read_scope_reads_nothing(pool: PgPool) {
+    let srv = replica(pool, Arc::new(MemoryBus::new())).await;
+    let a = acme(&srv).await;
+    let (s, agent) = srv
+        .post(
+            &format!("/workspaces/{}/agents", a.id),
+            &a.owner,
+            json!({"name": "commenter", "team_ids": [a.team], "scopes": "comment"}),
+        )
+        .await;
+    assert_eq!(s, 200, "{agent}");
+    let key = agent["token"].as_str().unwrap().to_string();
+    let (s, _) = srv.get("/api/v1/teams", &key).await;
+    assert_eq!(s, 403, "the public API");
+    for path in ["/sync/range?from=0&to=10"] {
+        let (s, _) = srv.get(&format!("{path}&workspace={}", a.id), &key).await;
+        assert_eq!(s, 403, "{path}");
+    }
+    let (s, _) = srv
+        .get(&format!("/sync/bootstrap?workspace={}", a.id), &key)
+        .await;
+    assert_eq!(s, 403, "bootstrap");
+    // The same person's session reads as before.
+    let (s, _) = srv
+        .get(&format!("/api/v1/teams?workspace={}", a.id), &a.owner)
+        .await;
+    assert_eq!(s, 200);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn answers_carry_nosniff_and_the_sign_in_answers_no_other_site(pool: PgPool) {
+    let srv = replica(pool, Arc::new(MemoryBus::new())).await;
+    let ok = srv
+        .http
+        .get(format!("{}/healthz", srv.base))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(ok.headers()["x-content-type-options"], "nosniff");
+    // A page of another site may call the API with a token, but cannot ask for sign-in mails.
+    let ask = |path: &str| {
+        srv.http
+            .request(reqwest::Method::OPTIONS, format!("{}{path}", srv.base))
+            .header("origin", "https://elsewhere.example")
+            .header("access-control-request-method", "POST")
+            .header("access-control-request-headers", "content-type")
+            .send()
+    };
+    let api = ask("/api/v1/issues").await.unwrap();
+    assert!(api.headers().contains_key("access-control-allow-origin"));
+    let signin = ask("/auth/magic-link").await.unwrap();
+    assert!(!signin.headers().contains_key("access-control-allow-origin"));
+}
