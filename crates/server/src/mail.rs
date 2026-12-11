@@ -358,7 +358,7 @@ pub fn report_message(public_url: &str, facts: &str, note: &str, text: &str) -> 
             preview: "Content was reported",
             title: "Content was reported",
             entries: &entries,
-            footer: &sent_by(public_url),
+            footer: &sent_by(public_url, Lang::default()),
             ..Layout::default()
         }),
     }
