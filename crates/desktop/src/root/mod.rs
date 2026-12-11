@@ -7,6 +7,7 @@
 //! `onboarding` (invitations, a second workspace), `sign_out` (ending the session), `auth`
 //! (re-export of the sign-in screens, `screens/auth/`).
 //! Not allowed: rendering of the app itself (that is `Tracklet`) or of the auth screens.
+use crate::i18n;
 use gpui::{AppContext as _, Context, Entity, Subscription, Window};
 use std::time::Duration;
 use uuid::Uuid;
@@ -162,10 +163,13 @@ impl Root {
                 if let Some(t) = bearer {
                     req = req.bearer_auth(t);
                 }
-                let r = req
-                    .send()
-                    .await
-                    .map_err(|e| format!("Cannot reach the server: {}", e.without_url()))?;
+                let r = req.send().await.map_err(|e| {
+                    i18n::fill(
+                        i18n::t(i18n::MAC_ONBOARDING_CANNOT_REACH),
+                        "error",
+                        e.without_url(),
+                    )
+                })?;
                 let status = r.status();
                 let ok = status.is_success();
                 let j: serde_json::Value = r.json().await.unwrap_or_default();
@@ -175,12 +179,11 @@ impl Root {
                     && j["error"].as_str().is_none()
                 {
                     // A proxy in front of the server may answer without a body.
-                    Err("Too many attempts. Try again in a minute.".into())
+                    Err(i18n::t(i18n::MAC_ONBOARDING_TOO_MANY_ATTEMPTS).into())
                 } else {
-                    Err(j["error"]
-                        .as_str()
-                        .map(friendly)
-                        .unwrap_or_else(|| "The server rejected the request.".into()))
+                    Err(j["error"].as_str().map(friendly).unwrap_or_else(|| {
+                        i18n::t(i18n::MAC_ONBOARDING_THE_SERVER_REJECTED_THE_REQUEST).into()
+                    }))
                 }
             })
             .await
@@ -226,10 +229,10 @@ impl Root {
                 let auth = self.auth.clone();
                 cx.spawn_in(window, async move |_this, cx| {
                     let email = f.await.and_then(|j| {
-                        j["email"]
-                            .as_str()
-                            .map(str::to_string)
-                            .ok_or_else(|| "Unexpected answer from the server.".to_string())
+                        j["email"].as_str().map(str::to_string).ok_or_else(|| {
+                            i18n::t(i18n::MAC_ONBOARDING_UNEXPECTED_ANSWER_FROM_THE_SERVER)
+                                .to_string()
+                        })
                     });
                     auth.update(cx, |a, cx| a.link_preview(&token, email, cx));
                 })
@@ -279,7 +282,15 @@ impl Root {
                     let mut failed = None;
                     for e in emails {
                         if let Err(err) = api.invite(e.clone(), model::ROLE_MEMBER).await {
-                            failed = Some(format!("Could not invite {e}: {err}"));
+                            failed = Some(i18n::fill(
+                                &i18n::fill(
+                                    i18n::t(i18n::MAC_ONBOARDING_COULD_NOT_INVITE),
+                                    "email",
+                                    &e,
+                                ),
+                                "error",
+                                &err,
+                            ));
                             break;
                         }
                     }
@@ -364,7 +375,7 @@ fn friendly(e: &str) -> String {
             }
             out
         }
-        None => "The server rejected the request.".into(),
+        None => i18n::t(i18n::MAC_ONBOARDING_THE_SERVER_REJECTED_THE_REQUEST).into(),
     }
 }
 

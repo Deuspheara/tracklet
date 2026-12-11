@@ -197,7 +197,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/filter_cases.rs` (48) - The filter cases the server runs too (`crates/rules/cases/filter.json`). Where the two answer
 - `data/filter_match.rs` (208) - Which issues a clause holds for, and the values of the relation and date filters.
 - `data/filter_set.rs` (294) - The filter of a list: its clauses and nested groups, the single-valued keys the tab pills
-- `data/format.rs` (177) - Display formatting helpers: names for kinds/priorities, update health, wall clock, day and
+- `data/format.rs` (182) - Display formatting helpers: names for kinds/priorities, update health, wall clock, day and
 - `data/inbox_priority.rs` (25) - The inbox's tabs. What the Priority tab holds is `rules::PriorityRule`.
 - `data/initiative_tree.rs` (153) - How initiatives sit under one another: who is under whom, where one may be moved, and the
 - `data/initiatives.rs` (239) - Initiatives read from the pool: rows, project memberships in both directions, posted updates
@@ -264,16 +264,16 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2544) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2615) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
 - `platform/web.rs` (537) - The browser side of `platform`: files in `localStorage`, requests on the page's event loop,
 - `root/external.rs` (287) - Links and notification clicks at the window root: kept while signing in or connecting, then
-- `root/mod.rs` (385) - Root view: owns the sign-in/connecting/ready stage machine and the auth network calls.
+- `root/mod.rs` (396) - Root view: owns the sign-in/connecting/ready stage machine and the auth network calls.
 - `root/offline.rs` (58) - Starting without the server: what the server answers at startup, and the saved session's local
-- `root/onboarding.rs` (79) - Workspace onboarding of a signed-in account: accepting an invitation, creating another
-- `root/session.rs` (375) - The saved session's profile, local data paths, the connect flow and the cold-start UI snapshot.
+- `root/onboarding.rs` (83) - Workspace onboarding of a signed-in account: accepting an invitation, creating another
+- `root/session.rs` (376) - The saved session's profile, local data paths, the connect flow and the cold-start UI snapshot.
 - `root/sign_out.rs` (297) - Ending the session: connections closed, the server told, the saved session forgotten and the
 - `root/stage.rs` (136) - The root stage machine and its render: cached-snapshot first paint, connecting, login, ready.
 - `root/tests.rs` (363) - The window root against a stand-in HTTP server: request and verify a code, an emailed link
@@ -298,21 +298,21 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/agent/parts/steps.rs` (267) - The agent's reasoning and the steps it took: one quiet line each, which opens on what is
 - `screens/agent/parts/turn.rs` (166) - One message of the person's and everything the agent did and said in answer: the bubble, the
 - `screens/archive/mod.rs` (337) - A team's archive: recently deleted issues (restorable for 30 days), archived issues,
-- `screens/auth/actions.rs` (463) - Auth form behaviour: construction, answers from `root`, navigation, submit, keys. The email
+- `screens/auth/actions.rs` (475) - Auth form behaviour: construction, answers from `root`, navigation, submit, keys. The email
 - `screens/auth/capture_steps.rs` (158) - Capture-only entry points for the auth routes (no shell, no fixture workspace).
 - `screens/auth/code.rs` (91) - Auth/onboarding screen bodies: code.
 - `screens/auth/email.rs` (83) - Auth/onboarding screen bodies: email.
 - `screens/auth/landing.rs` (78) - Auth/onboarding screen bodies: landing.
 - `screens/auth/link.rs` (94) - Auth/onboarding screen bodies: the confirmation of an emailed sign-in link. It names the
 - `screens/auth/mod.rs` (134) - Sign-in and first-run onboarding screens (landing, email, code, link, join, welcome, workspace, team, invite, tutorial).
-- `screens/auth/onboarding_invite.rs` (52) - Auth/onboarding screen bodies: onboarding invite.
-- `screens/auth/onboarding_join.rs` (74) - Auth/onboarding screen bodies: join a workspace with an invitation, for a signed-in account
-- `screens/auth/onboarding_team.rs` (66) - Auth/onboarding screen bodies: onboarding team.
-- `screens/auth/onboarding_workspace.rs` (67) - Auth/onboarding screen bodies: onboarding workspace.
-- `screens/auth/sign_in.rs` (209) - Email sign-in behaviour: the code screen (submit, resend countdown), emailed links (offer,
+- `screens/auth/onboarding_invite.rs` (60) - Auth/onboarding screen bodies: onboarding invite.
+- `screens/auth/onboarding_join.rs` (79) - Auth/onboarding screen bodies: join a workspace with an invitation, for a signed-in account
+- `screens/auth/onboarding_team.rs` (67) - Auth/onboarding screen bodies: onboarding team.
+- `screens/auth/onboarding_workspace.rs` (72) - Auth/onboarding screen bodies: onboarding workspace.
+- `screens/auth/sign_in.rs` (211) - Email sign-in behaviour: the code screen (submit, resend countdown), emailed links (offer,
 - `screens/auth/state.rs` (342) - Auth/onboarding step machine, events and form state.
-- `screens/auth/tutorial.rs` (211) - Auth/onboarding screen bodies: tutorial.
-- `screens/auth/widgets.rs` (424) - Shared building blocks of the auth screens: buttons, links, fields, headings, corners.
+- `screens/auth/tutorial.rs` (226) - Auth/onboarding screen bodies: tutorial.
+- `screens/auth/widgets.rs` (425) - Shared building blocks of the auth screens: buttons, links, fields, headings, corners.
 - `screens/board/actions.rs` (168) - Board keyboard: moving the cursor between cards and columns (keeping it on screen) and moving
 - `screens/board/card.rs` (394) - One board card: pool lookup (`board_card_data`), its look (`card_body`, shared with the drag
 - `screens/board/column.rs` (313) - One board column: header (glyph, title, live count, `...` menu, add button), drop zone with the
@@ -428,8 +428,9 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/issue_detail/content.rs` (194) - Scrolling content column of the issue detail: title, description, attachments, sub-issues, activity.
 - `screens/issue_detail/description_history.rs` (345) - The history of an issue's description (TRK-209): one activity entry per kept version ("edited
 - `screens/issue_detail/git_links.rs` (558) - Code section of the issue detail: the branch each person or agent works on (TRK-208), with a
-- `screens/issue_detail/mod.rs` (160) - Issue detail pane: orchestrates the content column, composer and properties rail (its bar is
-- `screens/issue_detail/properties_panel.rs` (597) - Properties rail of the issue detail (status, priority, assignee, labels, project, cycle, due date).
+- `screens/issue_detail/mod.rs` (161) - Issue detail pane: orchestrates the content column, composer and properties rail (its bar is
+- `screens/issue_detail/properties_panel.rs` (598) - Properties rail of the issue detail (status, priority, assignee, labels, project, cycle, due date).
+- `screens/issue_detail/property_names.rs` (20) - What a screen reader calls a row of the issue's properties.
 - `screens/issue_detail/relations.rs` (152) - Relations section of the issue detail: blocks / blocked by / related / duplicate rows with remove.
 - `screens/issue_detail/state.rs` (136) - Data gathered once per frame for the issue detail: facts about the issue plus activity, sub-issues and attachments.
 - `screens/issue_detail/sub_issues.rs` (243) - Sub-issues section of the issue detail: header with progress ring, draggable rows, inline composer.
@@ -474,11 +475,11 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/projects/rows.rs` (191) - Derived project rows: scope counts and the sorted / filtered `PRow` list.
 - `screens/projects/scope_tabs.rs` (80) - Header tabs of the projects page: "All projects" and one per team. Each is a real page, so the
 - `screens/projects/state.rs` (284) - Projects screen state: view mode, zoom, menus, dialog kind and the `ProjUi` struct.
-- `screens/projects/timeline.rs` (504) - Projects timeline mode: zoom scale, pan / scroll and the roadmap bars.
+- `screens/projects/timeline.rs` (496) - Projects timeline mode: zoom scale, pan / scroll and the roadmap bars.
 - `screens/projects/timeline_deps.rs` (126) - The dependency lines of the timeline: from a blocker's bar end to the start of the bar it
 - `screens/projects/timeline_drag.rs` (166) - Timeline bar dragging: move a project's dates or resize either end, snapped to days or weeks.
 - `screens/root_view/action_wiring.rs` (331) - Keyboard action wiring of the root view: every `.on_action` listener, grouped by area.
-- `screens/root_view/invite_prompt.rs` (127) - Confirmation shown for an invitation link before anything is accepted (links are untrusted).
+- `screens/root_view/invite_prompt.rs` (143) - Confirmation shown for an invitation link before anything is accepted (links are untrusted).
 - `screens/root_view/mod.rs` (206) - Root view of the app window: layout (sidebar + main pane), action wiring and overlay layers.
 - `screens/root_view/overlays_layer.rs` (92) - Overlay layers of the root view: settings/project dialogs, palette/create/picker, debug panel, toasts, menus.
 - `screens/root_view/page_motion.rs` (244) - Page transitions: how the main pane arrives when what it shows changes (destination, back /
@@ -495,7 +496,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/agents.rs` (96) - The "Coding agents" part of Preferences: which tools, their standing instructions and each
 - `screens/settings/avatar.rs` (148) - The avatar picker of the profile page: character, face and colour (TRK-270).
 - `screens/settings/capture.rs` (256) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
-- `screens/settings/connected_apps.rs` (280) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
+- `screens/settings/connected_apps.rs` (285) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
 - `screens/settings/dialogs.rs` (330) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
 - `screens/settings/email.rs` (131) - The email part of the Notifications page: on or off, as they come or gathered, and which
 - `screens/settings/mod.rs` (125) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks) and the dialogs they share.

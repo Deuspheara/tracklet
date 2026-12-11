@@ -60,8 +60,13 @@ fn activity(app: &ConnectedApp, now_ms: i64) -> String {
         &changes,
     );
     if app.webhooks > 0 {
-        let s = if app.webhooks == 1 { "" } else { "s" };
-        line.push_str(&format!(" · {} webhook{s}", app.webhooks));
+        let words = if app.webhooks == 1 {
+            i18n::MAC_ONBOARDING_WEBHOOKS_ONE
+        } else {
+            i18n::MAC_ONBOARDING_WEBHOOKS_MANY
+        };
+        line.push_str(" · ");
+        line.push_str(&i18n::fill(i18n::t(words), "count", app.webhooks));
     }
     line
 }

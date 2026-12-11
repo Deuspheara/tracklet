@@ -20,6 +20,25 @@ pub fn priority_name(p: i64) -> &'static str {
         .unwrap_or("No priority")
 }
 
+/// The short name of a month, 1 to 12.
+pub(crate) fn month_short(month: usize) -> &'static str {
+    const MONTHS: [i18n::Msg; 12] = [
+        i18n::MAC_DATA_JAN,
+        i18n::MAC_DATA_FEB,
+        i18n::MAC_DATA_MAR,
+        i18n::MAC_DATA_APR,
+        i18n::MAC_DATA_MAY,
+        i18n::MAC_DATA_JUN,
+        i18n::MAC_DATA_JUL,
+        i18n::MAC_DATA_AUG,
+        i18n::MAC_DATA_SEP,
+        i18n::MAC_DATA_OCT,
+        i18n::MAC_DATA_NOV,
+        i18n::MAC_DATA_DEC,
+    ];
+    i18n::t(MONTHS[month - 1])
+}
+
 /// `kind_name` as the reader's language says it; `kind_name` itself is what links and files hold.
 pub fn kind_label(k: i64) -> &'static str {
     [
@@ -89,21 +108,7 @@ pub fn fmt_day(d: i64) -> String {
     let mp = (5 * doy + 2) / 153;
     let day = doy - (153 * mp + 2) / 5 + 1;
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    const MONTHS: [i18n::Msg; 12] = [
-        i18n::MAC_DATA_JAN,
-        i18n::MAC_DATA_FEB,
-        i18n::MAC_DATA_MAR,
-        i18n::MAC_DATA_APR,
-        i18n::MAC_DATA_MAY,
-        i18n::MAC_DATA_JUN,
-        i18n::MAC_DATA_JUL,
-        i18n::MAC_DATA_AUG,
-        i18n::MAC_DATA_SEP,
-        i18n::MAC_DATA_OCT,
-        i18n::MAC_DATA_NOV,
-        i18n::MAC_DATA_DEC,
-    ];
-    let month = i18n::t(MONTHS[(m - 1) as usize]);
+    let month = month_short(m as usize);
     let said = i18n::fill(i18n::t(i18n::MAC_DATA_DAY_MONTH), "month", month);
     i18n::fill(&said, "day", day)
 }

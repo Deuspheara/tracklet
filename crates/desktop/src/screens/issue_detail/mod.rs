@@ -13,6 +13,7 @@ mod content;
 mod description_history;
 mod git_links;
 mod properties_panel;
+mod property_names;
 mod relations;
 mod state;
 mod sub_issues;
