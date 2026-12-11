@@ -888,7 +888,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:network · commonMain · WireViews.kt` (61) - How a list is laid out and narrowed, in the JSON `/api/web` shares with saved views.
 - `core:network · iosMain · Platform.ios.kt` (18)
 - `core:presentation · commonMain · Board.kt` (224) - The columns and lanes of a board, made of the sections of a list.
-- `core:presentation · commonMain · CycleFigures.kt` (116) - Where a cycle stands in time.
+- `core:presentation · commonMain · CycleFigures.kt` (127) - Where a cycle stands in time.
 - `core:presentation · commonMain · Dates.kt` (100) - Times as the other Tracklet apps show them. The server sends whole days and milliseconds.
 - `core:presentation · commonMain · Estimates.kt` (14) - A team's estimate scale: which values are offered and how they read, as the other apps.
 - `core:presentation · commonMain · Failures.kt` (14) - A failure as a sentence for the person using the app.
@@ -902,7 +902,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · NewCycles.kt` (19) - Where a team's next cycle would start: after its last one, and not before today.
 - `core:presentation · commonMain · PageWords.kt` (102) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
-- `core:presentation · commonMain · SharedWords.kt` (3012) - What the code both phone apps share says, in the device's language.
+- `core:presentation · commonMain · SharedWords.kt` (3197) - What the code both phone apps share says, in the device's language.
 - `core:presentation · commonMain · Spoken.kt` (17) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
 - `core:presentation · commonMain · TextBlocks.kt` (88) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
@@ -1033,6 +1033,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/Archive.swift` (102) - What a team deleted or archived, with a way to bring an issue back.
 - `iosApp/Tracklet/Screens/Board.swift` (367) - The iPad's board of a list: a column for each of its headings, side by side and scrolled
 - `iosApp/Tracklet/Screens/Browse.swift` (107) - One of the switcher's lists: favorites, projects, views or teams.
+- `iosApp/Tracklet/Screens/Cycles.swift` (354) - The cycles of the teams the person is in: the running ones, those to come, then the past.
 - `iosApp/Tracklet/Screens/DeleteAccount.swift` (130) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
 - `iosApp/Tracklet/Screens/DescriptionEditor.swift` (124) - The editor of an issue's description, over its page.
 - `iosApp/Tracklet/Screens/Entry.swift` (117) - Everything before someone is signed in: the kept session being taken up, why it could not be,
@@ -1054,15 +1055,15 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/ShortcutHelp.swift` (89) - The keyboard shortcuts (`?` or ⌘/), read from the shared registry so that they cannot drift
 - `iosApp/Tracklet/Screens/SignIn.swift` (292) - Signing in: a welcome, the address, the code from the mail, and the question about a link
 - `iosApp/Tracklet/Screens/Triage.swift` (179) - The issues waiting in a team's triage queue: accept, decline or put off each.
-- `iosApp/Tracklet/Shell/CommandPalette.swift` (437) - The iPad's command palette (⌘K), as in the TRK-228 prototype (style v2) and the desktop app's
-- `iosApp/Tracklet/Shell/GlassSidebar.swift` (266) - The iPad's sidebar, as in the TRK-228 prototype (style v2): a glass panel floating 8 pt from
+- `iosApp/Tracklet/Shell/CommandPalette.swift` (441) - The iPad's command palette (⌘K), as in the TRK-228 prototype (style v2) and the desktop app's
+- `iosApp/Tracklet/Shell/GlassSidebar.swift` (267) - The iPad's sidebar, as in the TRK-228 prototype (style v2): a glass panel floating 8 pt from
 - `iosApp/Tracklet/Shell/Keyboard.swift` (343) - A hardware keyboard, as on the desktop: the shared registry's keys (`Shortcuts`), sequences such
-- `iosApp/Tracklet/Shell/MainTabs.swift` (237) - The system tab bar: three places, the switcher, and search on its own.
+- `iosApp/Tracklet/Shell/MainTabs.swift` (241) - The system tab bar: three places, the switcher, and search on its own.
 - `iosApp/Tracklet/Shell/MenuBar.swift` (84) - The iPad's menu bar, and the list a held Command key shows: the registry's commands with their
 - `iosApp/Tracklet/Shell/Messages.swift` (75) - What is said over whatever screen is shown: that the server would not take a change, which has
-- `iosApp/Tracklet/Shell/Router.swift` (282) - The places of the tab bar.
-- `iosApp/Tracklet/Shell/Switcher.swift` (83) - A place the switcher's menu leads to.
-- `iosApp/Tracklet/Shell/WideShell.swift` (478) - The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
+- `iosApp/Tracklet/Shell/Router.swift` (285) - The places of the tab bar.
+- `iosApp/Tracklet/Shell/Switcher.swift` (84) - A place the switcher's menu leads to.
+- `iosApp/Tracklet/Shell/WideShell.swift` (485) - The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
 - `iosApp/UITests/AccessibilityAudit.swift` (215) - Apple's accessibility audit over the screens people use, at the usual text size and at the
 - `iosApp/UITests/KeyboardAndPointer.swift` (196) - The iPad with a keyboard and a pointer (TRK-221): the registry's keys on a list and an issue,
 - `iosApp/UITests/LargeScreens.swift` (164) - Pictures of the shell on the device it runs on (TRK-220): the iPad's sidebar, its list and
@@ -1089,7 +1090,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `shared · commonMain · CrashReports.kt` (100) - Crash reports from the phone to Sentry (docs/sentry.md): errors only, from official builds,
 - `shared · commonMain · Scrub.kt` (256) - The `before_send` rules every Tracklet reporter shares (docs/sentry.md, "What leaves a device"),
 - `shared · commonMain · Throttle.kt` (66) - Events of one kind per window. The server's and the Mac app's throttle has the same numbers.
-- `shared · iosMain · Bridge.kt` (191) - What the SwiftUI app asks the shared code for.
+- `shared · iosMain · Bridge.kt` (206) - What the SwiftUI app asks the shared code for.
 - `shared · iosMain · SharedFolder.kt` (80) - What the share extension left for the app: one folder for each share in the app group's
 - `shared · iosMain · IosReporter.kt` (153) - Crash reports on iOS: Sentry Cocoa, set up to send crashes and errors and nothing else. The
 

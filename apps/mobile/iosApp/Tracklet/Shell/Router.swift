@@ -8,7 +8,7 @@ enum Place: String, CaseIterable {
 
 /// What only the switcher leads to, shown under the switcher's own button.
 enum Behind: String {
-    case projects, views, teams, favorites, triage, archive
+    case projects, views, teams, favorites, triage, archive, cycles
 
     var title: String { rawValue.capitalized }
 
@@ -19,7 +19,7 @@ enum Behind: String {
         case .views: .views
         case .teams: .teams
         case .favorites: .favorites
-        case .triage, .archive: nil
+        case .triage, .archive, .cycles: nil
         }
     }
 }
@@ -27,7 +27,7 @@ enum Behind: String {
 /// A place of the iPad's sidebar, the desktop app's: the inbox, one's issues, search, the
 /// workspace's pages, each favorite and each team.
 enum Spot: Hashable, Codable {
-    case inbox, myIssues, search, projects, views, triage, archive
+    case inbox, myIssues, search, projects, views, triage, archive, cycles
     case team(String)
     case favorite(Page)
 }
@@ -51,6 +51,7 @@ enum Page: Hashable, Codable {
     case project(String)
     case team(String)
     case view(String)
+    case cycle(String)
 
     /// A list of issues, which stands in the list's place on the iPad; the others are details.
     var isList: Bool { shared.isList }
@@ -59,12 +60,13 @@ enum Page: Hashable, Codable {
 
     init(_ page: OpenPage) { self.init(kind: page.kind, id: page.id) }
 
-    private init(kind: FavoriteKind, id: String) {
+    private init(kind: FavoriteKind?, id: String) {
         switch kind {
-        case .issue: self = .issue(id)
-        case .project: self = .project(id)
-        case .team: self = .team(id)
-        case .view: self = .view(id)
+        case .issue?: self = .issue(id)
+        case .project?: self = .project(id)
+        case .team?: self = .team(id)
+        case .view?: self = .view(id)
+        case nil: self = .cycle(id)
         }
     }
 
@@ -75,6 +77,7 @@ enum Page: Hashable, Codable {
         case .project(let id): OpenPage(kind: .project, id: id)
         case .team(let id): OpenPage(kind: .team, id: id)
         case .view(let id): OpenPage(kind: .view, id: id)
+        case .cycle(let id): OpenPage(kind: nil, id: id)
         }
     }
 }

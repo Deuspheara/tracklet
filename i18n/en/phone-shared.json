@@ -621,5 +621,50 @@
     "one": "{count} label",
     "other": "{count} labels"
   },
-  "phone.page.idCopied": "{id} copied"
+  "phone.page.idCopied": "{id} copied",
+  "phone.nav.noCycle": "No cycle chosen",
+  "phone.cycles.current": "Current",
+  "phone.cycles.upcoming": "Upcoming",
+  "phone.cycles.past": "Past",
+  "phone.cycles.day": "Day {day} of {length}",
+  "phone.cycles.startsIn": {
+    "one": "Starts in {count} day",
+    "other": "Starts in {count} days"
+  },
+  "phone.cycles.ended": "Ended",
+  "phone.cycles.none": "No cycles yet",
+  "phone.cycles.loading": "Loading cycles…",
+  "phone.cycles.loadingOne": "Loading…",
+  "phone.cycles.retry": "Try again",
+  "phone.cycles.notFound": "Cycle not found",
+  "phone.cycles.more": "More options",
+  "phone.cycles.refresh": "Refresh",
+  "phone.cycles.display": "Display options",
+  "phone.cycles.filter": "Filter",
+  "phone.cycles.issues": {
+    "one": "{count} issue",
+    "other": "{count} issues"
+  },
+  "phone.cycles.doneCount": {
+    "one": "{count} done",
+    "other": "{count} done"
+  },
+  "phone.cycles.doneOf": "{done} of {total} done",
+  "phone.cycles.empty": "Empty",
+  "phone.cycles.scope": "Scope",
+  "phone.cycles.started": "Started",
+  "phone.cycles.done": "Done",
+  "phone.cycles.remaining": "Remaining",
+  "phone.cycles.points": {
+    "one": "{count} point",
+    "other": "{count} points"
+  },
+  "phone.cycles.ofScope": "{percent}% of scope",
+  "phone.cycles.daysLeft": {
+    "one": "{count} day left",
+    "other": "{count} days left"
+  },
+  "phone.cycles.chart": "Scope and finished issues of {name}, day by day",
+  "phone.cycles.chartLoading": "Loading the chart",
+  "phone.cycles.noIssues": "No issues in this cycle yet"
 }
