@@ -1,5 +1,5 @@
-//! The pages anyone may read, which the app stores ask for: `/privacy`, `/support` and
-//! `/account-deletion`.
+//! The pages anyone may read, which the app stores ask for: `/privacy`, `/support`,
+//! `/account-deletion` and `/terms`.
 //!
 //! They speak for whoever runs the server, who is reached at `SUPPORT_EMAIL`; without it there is
 //! nobody to name and the pages only say they are not published. What they state is what this
@@ -17,7 +17,7 @@ use base64::Engine as _;
 use sha2::{Digest, Sha256};
 
 /// When the wording below last changed.
-const UPDATED: &str = "5 December 2026";
+const UPDATED: &str = "10 December 2026";
 /// How long the log of changes keeps what it recorded.
 // PLACEHOLDER (TRK-172): the period is the operator's to set (Quentin). Until then the page says
 // only that it is shortened, as before; put the number of days here when it is decided.
@@ -41,6 +41,7 @@ enum Page {
     Privacy,
     Support,
     Deletion,
+    Terms,
 }
 
 pub fn routes() -> Router<AppState> {
@@ -50,6 +51,7 @@ pub fn routes() -> Router<AppState> {
         .route("/privacy", page(Page::Privacy))
         .route("/support", page(Page::Support))
         .route("/account-deletion", page(Page::Deletion))
+        .route("/terms", page(Page::Terms))
 }
 
 pub(crate) fn escaped(text: &str) -> String {
@@ -84,6 +86,7 @@ fn serve(cfg: &Config, page: Page) -> impl IntoResponse + use<> {
         Page::Privacy => ("Privacy policy", privacy(cfg, &operator)),
         Page::Support => ("Help and support", support(&operator)),
         Page::Deletion => ("Deleting your account", deletion(cfg, &operator)),
+        Page::Terms => ("Terms of use", terms(&operator)),
     };
     respond(StatusCode::OK, title, &body)
 }
@@ -135,6 +138,9 @@ other tools.</li>\
 to be told.</li>\
 <li>To slow down guessing at sign-in codes, counts of attempts by network address and by email \
 address, removed within two days. Sign-in codes are kept as hashes and expire after 15 minutes.\
+</li>\
+<li>The list of people you block.</li>\
+<li>If you report content, the report, the reported text and who sent it, for up to 12 months.\
 </li>{kept}</ul>\
 <h2>Who sees it</h2><p>Members of a workspace see what is in it, within the teams they may read. \
 Tools that a member connects with a key can read what that key allows. Whoever runs the server can \
@@ -143,6 +149,8 @@ analytics that follow you.</p>\
 <h2>What leaves the server</h2><ul>\
 <li>Sign-in, invitation and notification emails pass through the mail provider the server \
 uses.</li>\
+<li>A report of content is mailed to whoever runs the server, through the same mail provider.\
+</li>\
 <li>A phone notification, with its title and text, passes through Apple or Google. An Android app \
 built with notifications includes Firebase Messaging, which registers the installation with \
 Google.</li>\
@@ -189,6 +197,27 @@ are told. They also need to be allowed in the phone's own settings.</p>\
     )
 }
 
+fn terms(operator: &Operator) -> String {
+    let Operator { name, host, .. } = operator;
+    let contact = contact(operator);
+    format!(
+        "<p>These terms cover the use of the Tracklet server at {host}. {name} runs it: \
+{contact}. By signing in you agree to them.</p>\
+<h2>What is not allowed</h2><p>Do not write, upload or share anything that is illegal, that \
+harasses, threatens or abuses people, that is hateful or sexually explicit, that is spam, or that \
+you have no right to share. There is no tolerance for such content or for people who abuse \
+others.</p>\
+<h2>Report and block</h2><p>In the apps you can report an issue or a comment, and block the \
+person who wrote it so that you no longer see what they write. Reports go to {contact}, who aims \
+to act within 24 hours: content that breaks these terms is removed and the account of whoever \
+posted it may be closed.</p>\
+<h2>Your content</h2><p>What you write stays yours. You allow the server to keep it and show it \
+to the people of the workspace you put it in.</p>\
+<p><a href=\"privacy\">Privacy policy</a></p>\
+<p class=\"small\">Last changed {UPDATED}.</p>"
+    )
+}
+
 fn deletion(cfg: &Config, operator: &Operator) -> String {
     let Operator { host, .. } = operator;
     let contact = contact(operator);
@@ -202,6 +231,8 @@ browser, choose \"Delete account\" and type the code mailed to your address. You
 <li>Every signed-in device, key, connected app and registered phone.</li>\
 <li>Sign-in mails and invitations to your address.</li>\
 <li>Your memberships, notifications, favorites, drafts, reminders, settings and private views.</li>\
+<li>The list of people you blocked, and the reports you sent. Reports about what you wrote are \
+kept for up to 12 months.</li>\
 </ul>\
 <h2>What stays</h2><p>Issues, comments, documents and files you added where others read them stay \
 in the workspace, shown as written by \"{deleted}\". Ask if something among them should go too. If \

@@ -389,11 +389,15 @@ SUPPORT_EMAIL=help@<a domain of yours>
 OPERATOR_NAME=<your name or your organisation's>
 ```
 
-`https://<domain>/privacy`, `/support` and `/account-deletion` then answer; before that they say
+`https://<domain>/privacy`, `/terms`, `/support` and `/account-deletion` then answer; before that they say
 they are not published. They state what this program keeps, sends and erases
 (`crates/server/src/public_pages.rs`) and name the backup and log retention set here. Read them:
 they speak for you, and anything your own setup adds (a proxy that keeps access logs, copies of
 backups elsewhere) is yours to add.
+
+People can report an issue or a comment from the apps. Reports are mailed to `SUPPORT_EMAIL`
+with the reported text and kept in the `content_reports` table for 12 months; without the
+address they are only kept. The app stores expect you to act on them quickly.
 
 ## Sign-in for store reviewers
 

@@ -65,7 +65,10 @@ impl Work<'_> {
         let Some(to) = self.target_author(issue, comment).await? else {
             return Ok(());
         };
-        if to == actor || !self.can_notify(to, Some(issue)).await? {
+        if to == actor
+            || !self.can_notify(to, Some(issue)).await?
+            || self.blocked_the_actor(to).await?
+        {
             return Ok(());
         }
         let on_target = self.reactions_on(issue, comment).await?;
