@@ -54,5 +54,77 @@
   "phone.found.issue": "Issue",
   "phone.found.project": "Project",
   "phone.found.view": "View",
-  "phone.found.team": "Team"
+  "phone.found.team": "Team",
+  "phone.page.settings": "Settings",
+  "phone.page.notifications": "Notifications",
+  "phone.page.avatar": "Your avatar",
+  "phone.page.devices": "Signed-in devices",
+  "phone.page.blocked": "Blocked people",
+  "phone.page.licences": "Licences",
+  "phone.page.licence": "Licence",
+  "phone.page.deleteAccount": "Delete account",
+  "phone.logOut.now": "Log out",
+  "phone.logOut.unsent": {
+    "one": "Log out and lose {count} unsent change",
+    "other": "Log out and lose {count} unsent changes"
+  },
+  "phone.crash.switch": "Send crash reports",
+  "phone.crash.note": "When the app crashes, what went wrong goes to Tracklet's makers through Sentry, with email addresses, links, keys and quoted text taken out. It does not go to your server.",
+  "phone.slack.switch": "Notifications in Slack",
+  "phone.slack.unlinked": "Link your Slack account on the web or in the desktop app to be told there too.",
+  "phone.slack.linkedAs": "Linked as {account}",
+  "phone.slack.linked": "Linked",
+  "phone.offered.comment": "Comments",
+  "phone.offered.document": "Documents",
+  "phone.when.assigned": "An issue is assigned to you.",
+  "phone.when.mentioned": "Someone writes @you.",
+  "phone.when.status": "An issue you follow moves.",
+  "phone.when.comment": "Someone comments on an issue you follow.",
+  "phone.when.reminder": "A reminder you asked for.",
+  "phone.when.reaction": "Someone reacts to what you wrote.",
+  "phone.when.document": "A document you follow changes.",
+  "phone.delete.intro": "Deleting your account cannot be undone.",
+  "phone.delete.goes": "What goes",
+  "phone.delete.stays": "What stays",
+  "phone.delete.handover": "Hand these over first",
+  "phone.delete.lone": "Workspaces only you are in",
+  "phone.delete.confirm": "Confirm",
+  "phone.delete.sendCode": "Email me a code",
+  "phone.delete.sendAgain": "Send another code",
+  "phone.delete.codeLabel": "Code from the email",
+  "phone.delete.delete": "Delete my account",
+  "phone.delete.members": "Open members in the browser",
+  "phone.delete.support": "Ask support",
+  "phone.delete.account": "Your account and its address, {email}",
+  "phone.delete.sessions": {
+    "one": "{count} signed-in browser or app, this one included",
+    "other": "{count} signed-in browsers and apps, this one included"
+  },
+  "phone.delete.phones": {
+    "one": "{count} phone registered for notifications",
+    "other": "{count} phones registered for notifications"
+  },
+  "phone.delete.apiKeys": {
+    "one": "{count} API key",
+    "other": "{count} API keys"
+  },
+  "phone.delete.apps": {
+    "one": "{count} connected app",
+    "other": "{count} connected apps"
+  },
+  "phone.delete.rows": "Your notifications, favorites, drafts and private views in {workspace}",
+  "phone.delete.stayWords": "Issues, comments and documents you wrote stay in their workspaces, shown as “{name}”, without your address. Names typed inside text stay as written.",
+  "phone.delete.onlyOwner": "You are the only owner of {workspace}, which has {members}. Make one of them owner, then come back here.",
+  "phone.delete.otherMembers": {
+    "one": "{count} other member",
+    "other": "{count} other members"
+  },
+  "phone.delete.everything": "Delete {workspace} and everything in it",
+  "phone.delete.unsupported": "The app cannot delete a workspace together with your account yet, so your account stays for now. Ask support to delete it, or invite someone, make them owner, and come back.",
+  "phone.delete.loneNote": "These have no other members: they go with your account, with all their issues.",
+  "phone.delete.codeSent": "We emailed a code to {email}. It works for 15 minutes.",
+  "phone.delete.needsOwner": "Nothing was deleted: a workspace still needs another owner.",
+  "phone.delete.changed": "Nothing was deleted: what would go has changed. Check it again.",
+  "phone.delete.refused": "Nothing was deleted. {why}",
+  "phone.delete.inProgress": "This account is already being deleted."
 }

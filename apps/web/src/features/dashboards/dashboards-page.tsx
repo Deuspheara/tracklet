@@ -1,4 +1,5 @@
 /** Every dashboard of the workspace. */
+
 import { Link, useNavigate } from "@tanstack/react-router";
 import { LayoutDashboard, Plus } from "lucide-react";
 import { errorMessage } from "@/api/errors";
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
+import { t } from "@/i18n";
 import { DEFAULT_TILES, readableTiles, storedTiles } from "./tiles";
 
 export function DashboardsPage() {
@@ -29,23 +31,21 @@ export function DashboardsPage() {
   return (
     <>
       <PageHeader
-        crumbs={["Dashboards"]}
+        crumbs={[t("nav.dashboards")]}
         actions={
           <Button size="sm" variant="outline" disabled={isPending} onClick={create}>
-            <Plus /> New dashboard
+            <Plus /> {t("dashboards.new")}
           </Button>
         }
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {dashboards.error && (
-          <EmptyState title="The dashboards could not be loaded">
+          <EmptyState title={t("dashboards.loadAllFailed")}>
             {errorMessage(dashboards.error)}
           </EmptyState>
         )}
         {dashboards.data?.length === 0 && (
-          <EmptyState title="No dashboards">
-            A dashboard keeps several charts together, for the whole workspace.
-          </EmptyState>
+          <EmptyState title={t("dashboards.empty")}>{t("dashboards.emptyNote")}</EmptyState>
         )}
         <ul>
           {sorted.map((dashboard) => {
@@ -60,7 +60,7 @@ export function DashboardsPage() {
                   <LayoutDashboard size={15} className="text-fg-tertiary" aria-hidden />
                   <span className="truncate font-medium text-fg">{dashboard.name}</span>
                   <span className="ml-auto shrink-0 text-xs text-fg-tertiary">
-                    {charts} {charts === 1 ? "chart" : "charts"} ·{" "}
+                    {t("dashboards.chartCount", { count: charts })} ·{" "}
                     {userName(lookups, dashboard.creator_id)}
                   </span>
                 </Link>

@@ -2,21 +2,23 @@
  * The inbox's tabs: what needs attention and the rest, by a rule you choose, kept in this
  * browser as the desktop keeps it on the computer. Pure but for reading and writing the rule.
  */
+
 import { z } from "zod";
 import type { InboxItem } from "@/api/generated";
+import { t } from "@/i18n";
 
 /** Reminders are your own, whoever the agents setting is about. */
 const REMINDER = 4;
 
 /** By `InboxItem.kind`, in the order the rule lists them. */
 export const KINDS: [number, string][] = [
-  [0, "Assignments"],
-  [1, "Mentions"],
-  [4, "Reminders"],
-  [3, "Comments"],
-  [2, "Status changes"],
-  [6, "Reactions"],
-  [7, "Documents"],
+  [0, t("inbox.kind.assignments")],
+  [1, t("inbox.kind.mentions")],
+  [4, t("inbox.kind.reminders")],
+  [3, t("inbox.kind.comments")],
+  [2, t("inbox.kind.status")],
+  [6, t("inbox.kind.reactions")],
+  [7, t("inbox.kind.documents")],
 ];
 
 const rule = z.object({

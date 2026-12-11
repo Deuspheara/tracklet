@@ -1,9 +1,11 @@
 /** Name a view and say who sees it. */
+
 import { useState } from "react";
 import { Field, Select, TextInput } from "@/components/tracklet/form";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { SCOPES, type Scope } from "./model";
 
 export interface ViewNaming {
@@ -47,27 +49,27 @@ export function ViewDialog({
             save();
           }}
         >
-          <Field label="Name">
+          <Field label={t("common.name")}>
             {(id) => (
               <TextInput id={id} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
             )}
           </Field>
-          <Field label="Visible to">
+          <Field label={t("views.visibleTo")}>
             {(id) => (
               <Select id={id} value={scope} onChange={(e) => setScope(e.target.value as Scope)}>
-                <option value="personal">Only me</option>
+                <option value="personal">{t("views.onlyMe")}</option>
                 <option value="team">{SCOPES.team}</option>
                 <option value="workspace">{SCOPES.workspace}</option>
               </Select>
             )}
           </Field>
           {scope === "team" && (
-            <Field label="Team">
+            <Field label={t("views.scope.team")}>
               {(id) => (
                 <Select id={id} value={teamId ?? ""} onChange={(e) => setTeam(e.target.value)}>
-                  {directory.teams.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
+                  {directory.teams.map((team) => (
+                    <option key={team.id} value={team.id}>
+                      {team.name}
                     </option>
                   ))}
                 </Select>
@@ -76,10 +78,10 @@ export function ViewDialog({
           )}
           <div className="mt-1 flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button type="submit" disabled={!name.trim() || saving}>
-              Save view
+              {t("views.save")}
             </Button>
           </div>
         </form>

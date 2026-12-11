@@ -2,6 +2,7 @@
  * Renaming the workspace's agents (TRK-201). The server changes the agent's account and its
  * synced user, so past comments, history and pickers show the new name on every client.
  */
+
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { z } from "zod";
@@ -12,6 +13,7 @@ import { TextInput } from "@/components/tracklet/form";
 import { List, Row, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { invalidate } from "@/features/workspace/live";
+import { t } from "@/i18n";
 import { useAdminAction } from "../admin-api";
 import { AGENT_NAME_MAX, nameProblem } from "./agent-name";
 
@@ -21,11 +23,8 @@ export function AgentNames({ ws, agents }: { ws: string; agents: Person[] }) {
   // Agents removed from the workspace keep their name on what they wrote, but are not listed.
   const current = agents.filter((a) => a.role != null);
   return (
-    <Section
-      title="Agents"
-      description="Each connected tool can act as an agent of its own. Its name shows on everything it writes."
-    >
-      <List empty="No agents yet: create a key for a new agent above.">
+    <Section title={t("connect.agents")} description={t("connect.agents.description")}>
+      <List empty={t("connect.agents.empty")}>
         {current.map((a) => (
           <AgentRow key={a.id} ws={ws} agent={a} />
         ))}
@@ -57,7 +56,7 @@ function AgentRow({ ws, agent }: { ws: string; agent: Person }) {
         <>
           <p className="mr-auto min-w-0 truncate font-medium text-fg">{agent.name}</p>
           <Button variant="ghost" size="sm" onClick={() => setDraft(agent.name)}>
-            Rename
+            {t("connect.rename")}
           </Button>
         </>
       ) : (
@@ -69,7 +68,7 @@ function AgentRow({ ws, agent }: { ws: string; agent: Person }) {
           }}
         >
           <TextInput
-            aria-label={`New name for ${agent.name}`}
+            aria-label={t("connect.newName", { name: agent.name })}
             aria-invalid={!!problem}
             aria-describedby={problem ? `${agent.id}-problem` : undefined}
             className="w-56"
@@ -82,10 +81,10 @@ function AgentRow({ ws, agent }: { ws: string; agent: Person }) {
             }}
           />
           <Button type="submit" size="sm" disabled={!!problem || rename.isPending}>
-            {rename.isPending ? "Saving..." : "Save"}
+            {rename.isPending ? t("connect.saving") : t("connect.save")}
           </Button>
           <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(null)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           {problem && (
             <p id={`${agent.id}-problem`} className="w-full text-xs text-fg-secondary">

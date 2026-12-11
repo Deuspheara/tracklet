@@ -2,19 +2,25 @@
  * Initiatives: goals above projects, which may sit under one another. How they nest and how far
  * along they are, as the desktop works it out. Pure.
  */
+
 import type { Progress } from "@/api/generated";
+import { t } from "@/i18n";
 
 /** `initiative.status`, in the order lists and menus show them. */
 export const STATUSES: { stored: number; label: string; kind: number }[] = [
-  { stored: 1, label: "Active", kind: 2 },
-  { stored: 0, label: "Planned", kind: 1 },
-  { stored: 3, label: "Proposed", kind: 0 },
-  { stored: 2, label: "Completed", kind: 3 },
-  { stored: 4, label: "Canceled", kind: 4 },
+  { stored: 1, label: t("initiatives.status.active"), kind: 2 },
+  { stored: 0, label: t("initiatives.status.planned"), kind: 1 },
+  { stored: 3, label: t("initiatives.status.proposed"), kind: 0 },
+  { stored: 2, label: t("initiatives.status.completed"), kind: 3 },
+  { stored: 4, label: t("initiatives.status.canceled"), kind: 4 },
 ];
 
 export const statusOf = (stored: number) =>
-  STATUSES.find((s) => s.stored === stored) ?? { stored: 0, label: "Planned", kind: 1 };
+  STATUSES.find((s) => s.stored === stored) ?? {
+    stored: 0,
+    label: t("initiatives.status.planned"),
+    kind: 1,
+  };
 
 /** Most levels of initiatives, one under the other; the server refuses more. */
 export const MAX_DEPTH = 5;

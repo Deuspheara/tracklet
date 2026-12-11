@@ -2,6 +2,7 @@
  * Chatting with the agent: the chats, the open one and the box to write in. The record of
  * changes and the admin's rules stay in settings.
  */
+
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { History as Changes, SquarePen } from "lucide-react";
@@ -10,16 +11,17 @@ import { errorMessage } from "@/api/errors";
 import { bounds } from "@/features/settings/agents/limits";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { agentQueries, isGoing, useSend, useStop } from "./api";
 import { Conversation } from "./conversation";
 import { History, HistoryMenu } from "./history";
 import { PromptBox } from "./prompt-box";
 
 const STARTS = [
-  { label: "What's next?", prompt: "What should be done next? Look at what is open and urgent." },
-  { label: "Summarise a project", prompt: "Summarise where each project stands." },
-  { label: "File an issue", prompt: "Create an issue: " },
-  { label: "Link a pull request", prompt: "Link pull request owner/repository#1 to ENG-1" },
+  { label: t("agent.start.next"), prompt: t("agent.start.nextPrompt") },
+  { label: t("agent.start.summarise"), prompt: t("agent.start.summarisePrompt") },
+  { label: t("agent.start.file"), prompt: t("agent.start.filePrompt") },
+  { label: t("agent.start.link"), prompt: t("agent.start.linkPrompt") },
 ];
 
 const ACTION =
@@ -49,8 +51,8 @@ export function AgentPage({ chat }: { chat?: string }) {
       onChange={setDraft}
       sending={send.isPending}
       onStop={going ? () => stop.mutate(going.id) : undefined}
-      placeholder={chat ? "Reply…" : "Ask about your work, or ask for a change"}
-      hint={`It acts with your rights. What it removes or sends outside waits for you. ${rules}`}
+      placeholder={chat ? t("agent.reply") : t("agent.ask")}
+      hint={t("agent.rights", { limits: rules })}
       onSend={() =>
         send.mutate(
           { prompt: draft, chat },
@@ -72,19 +74,19 @@ export function AgentPage({ chat }: { chat?: string }) {
   return (
     <>
       <PageHeader
-        crumbs={title ? ["Agent", title] : ["Agent"]}
+        crumbs={title ? [t("nav.agent"), title] : [t("nav.agent")]}
         actions={
           <>
             <HistoryMenu chats={listed.data?.chats ?? []} />
             {chat && (
               <Link to="/$slug/agent" params={{ slug }} search={{}} className={ACTION}>
                 <SquarePen size={14} />
-                New chat
+                {t("agent.newChat")}
               </Link>
             )}
             <Link to="/$slug/settings/agents" params={{ slug }} className={ACTION}>
               <Changes size={14} />
-              <span className="max-sm:sr-only">Changes and rules</span>
+              <span className="max-sm:sr-only">{t("agent.changesAndRules")}</span>
             </Link>
           </>
         }
@@ -108,10 +110,12 @@ export function AgentPage({ chat }: { chat?: string }) {
             <div className="min-h-0 flex-1 overflow-y-auto">
               <div className="mx-auto flex w-full max-w-[700px] flex-col gap-6 px-5 pt-[16vh] pb-16">
                 <h2 className="text-balance text-center font-semibold text-2xl text-fg">
-                  What should the agent do?
+                  {t("agent.heading")}
                 </h2>
                 {unavailable ? (
-                  <p className="text-center text-fg-tertiary">The agent is off: {unavailable}.</p>
+                  <p className="text-center text-fg-tertiary">
+                    {t("agent.off", { why: unavailable })}
+                  </p>
                 ) : (
                   <>
                     {composer}

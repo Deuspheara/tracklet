@@ -6,6 +6,7 @@ import { Select } from "@/components/tracklet/form";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { List, Row, Section } from "@/components/tracklet/page";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 
 export function TeamMembersSection({ team, editable }: { team: DirectoryTeam; editable: boolean }) {
   const { directory, lookups } = useWorkspace();
@@ -15,20 +16,20 @@ export function TeamMembersSection({ team, editable }: { team: DirectoryTeam; ed
 
   return (
     <Section
-      title="Members"
-      description="They see the team's issues."
+      title={t("nav.members")}
+      description={t("admin.team.members.description")}
       actions={
         editable &&
         outside.length > 0 && (
           <Select
-            aria-label="Add a member"
+            aria-label={t("admin.team.members.add")}
             value=""
             onChange={(e) =>
               send(put("membership", { user_id: e.target.value, team_id: team.id, role: 1 }))
             }
           >
             <option value="" disabled>
-              Add a member...
+              {t("admin.team.members.addOption")}
             </option>
             {outside.map((u) => (
               <option key={u.id} value={u.id}>
@@ -39,7 +40,7 @@ export function TeamMembersSection({ team, editable }: { team: DirectoryTeam; ed
         )
       }
     >
-      <List empty="No members">
+      <List empty={t("admin.team.members.empty")}>
         {(memberships.data ?? []).map((m) => {
           const user = lookups.users.get(m.user_id);
           return (
@@ -49,7 +50,7 @@ export function TeamMembersSection({ team, editable }: { team: DirectoryTeam; ed
               <span className="text-xs text-fg-tertiary">{user?.email}</span>
               {editable && (
                 <IconButton
-                  label={`Remove ${user?.name} from the team`}
+                  label={t("admin.team.members.remove", { name: user?.name ?? "?" })}
                   className="ml-auto"
                   onClick={() => send(remove("membership", m.id))}
                 >

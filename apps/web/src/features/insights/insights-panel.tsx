@@ -1,4 +1,5 @@
 /** Figures about the issues the list shows, beside it. */
+
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useState } from "react";
@@ -9,6 +10,7 @@ import { IconButton } from "@/components/tracklet/icon-button";
 import { GROUPING_NAMES, type Grouping } from "@/features/issues/display/model";
 import type { IssueFilters } from "@/features/issues/queries";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { Breakdown } from "./breakdown";
 import { isDuration, MEASURES, type Measure, measureName, SPLITS } from "./measures";
 import { TrendChart } from "./trend-chart";
@@ -40,18 +42,18 @@ export function InsightsPanel({
 
   return (
     <aside
-      aria-label="Insights"
+      aria-label={t("insights.title")}
       className="flex w-[360px] shrink-0 flex-col gap-4 overflow-y-auto border-l border-subtle p-4 max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:bg-canvas"
     >
       <header className="flex items-center justify-between">
-        <h2 className="font-medium text-fg">Insights</h2>
-        <IconButton label="Close insights" onClick={onClose}>
+        <h2 className="font-medium text-fg">{t("insights.title")}</h2>
+        <IconButton label={t("insights.close")} onClick={onClose}>
           <X size={15} />
         </IconButton>
       </header>
       <div className="flex gap-2">
         <Select
-          aria-label="Measure"
+          aria-label={t("insights.measure")}
           className="h-7 flex-1"
           value={measure}
           onChange={(e) => setMeasure(e.target.value as Measure)}
@@ -63,29 +65,29 @@ export function InsightsPanel({
           ))}
         </Select>
         <Select
-          aria-label="Split by"
+          aria-label={t("insights.splitBy")}
           className="h-7 flex-1"
           value={by}
           onChange={(e) => setBy(e.target.value as Grouping)}
         >
           {SPLITS.map((g) => (
             <option key={g} value={g}>
-              By {GROUPING_NAMES[g].toLowerCase()}
+              {t("insights.by", { dimension: GROUPING_NAMES[g].toLowerCase() })}
             </option>
           ))}
         </Select>
       </div>
       {!days && (
         <Select
-          aria-label="Stack by"
+          aria-label={t("insights.stackBy")}
           className="h-7"
           value={stacked}
           onChange={(e) => setSegment(e.target.value as Grouping | "")}
         >
-          <option value="">Not stacked</option>
+          <option value="">{t("insights.notStacked")}</option>
           {SPLITS.filter((g) => g !== by).map((g) => (
             <option key={g} value={g}>
-              Stacked by {GROUPING_NAMES[g].toLowerCase()}
+              {t("insights.stackedBy", { dimension: GROUPING_NAMES[g].toLowerCase() })}
             </option>
           ))}
         </Select>
@@ -94,15 +96,22 @@ export function InsightsPanel({
         <>
           <p>
             <span className="block text-heading font-semibold text-fg">
-              {short(data.value)}
-              {days ? " days" : ""}
+              {days
+                ? t("insights.days", { count: data.value, value: short(data.value) })
+                : short(data.value)}
             </span>
             <span className="text-xs text-fg-tertiary">
-              {days ? `Median ${name.toLowerCase()}` : name} · {data.issues} issues
+              {t("insights.figure", {
+                name: days ? t("insights.median", { measure: name.toLowerCase() }) : name,
+                count: data.issues,
+              })}
             </span>
           </p>
           <Breakdown
-            title={`${name} by ${GROUPING_NAMES[by].toLowerCase()}`}
+            title={t("insights.measureBy", {
+              measure: name,
+              dimension: GROUPING_NAMES[by].toLowerCase(),
+            })}
             data={data}
             measure={measure}
           />

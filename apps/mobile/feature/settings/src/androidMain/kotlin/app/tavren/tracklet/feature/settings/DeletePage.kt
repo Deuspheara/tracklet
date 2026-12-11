@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -33,6 +34,7 @@ import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.bottomClearance
 import app.tavren.tracklet.model.DeletionPreview
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.message
 
 private fun LazyListScope.words(key: String, words: String, strong: Boolean = false, danger: Boolean = false) {
@@ -76,14 +78,16 @@ internal fun DeletePage(state: SettingsState, actions: SettingsActions) {
                 }
             } else {
                 words("loading", failure.message(), danger = true)
-                item(key = "again") { WordButton(DeletionWords.TRY_AGAIN, actions.loadDeletion) }
+                item(key = "again") {
+                    WordButton(stringResource(R.string.phone_settings_tryAgain), actions.loadDeletion)
+                }
             }
             return@LazyColumn
         }
-        words("intro", DeletionWords.INTRO, strong = true)
-        heading("goes", DeletionWords.GOES)
+        words("intro", SharedWords.deleteIntro, strong = true)
+        heading("goes", SharedWords.deleteGoes)
         items(DeletionWords.goes(preview), key = { "goes-$it" }) { line -> Bullet(line) }
-        heading("stays", DeletionWords.STAYS)
+        heading("stays", SharedWords.deleteStays)
         words("stays-words", DeletionWords.stays(preview))
         blockers(preview, state, actions)
         confirm(state, actions)
@@ -93,25 +97,25 @@ internal fun DeletePage(state: SettingsState, actions: SettingsActions) {
 /** What must be done before anything can be deleted, and the workspaces that go too. */
 private fun LazyListScope.blockers(preview: DeletionPreview, state: SettingsState, actions: SettingsActions) {
     if (preview.handovers.isNotEmpty()) {
-        heading("handover", DeletionWords.HANDOVER)
+        heading("handover", SharedWords.deleteHandover)
         preview.handovers.forEach { workspace ->
             words("handover-${workspace.id}", DeletionWords.handover(workspace))
             item(key = "members-${workspace.id}") {
-                WordButton(DeletionWords.MEMBERS, {
+                WordButton(SharedWords.deleteMembers, {
                     actions.browse(DeletionWords.membersAddress(state.signed.server, workspace))
                 })
             }
         }
     }
     if (preview.lone.isEmpty()) return
-    heading("lone", DeletionWords.LONE)
+    heading("lone", SharedWords.deleteLone)
     if (preview.loneUnsupported) {
         preview.lone.forEach { words("lone-${it.id}", it.name, strong = true) }
-        words("lone-unsupported", DeletionWords.LONE_UNSUPPORTED, danger = true)
-        item(key = "support") { WordButton(DeletionWords.SUPPORT, { actions.browse(state.signed.supportAddress) }) }
+        words("lone-unsupported", SharedWords.deleteUnsupported, danger = true)
+        item(key = "support") { WordButton(SharedWords.deleteSupport, { actions.browse(state.signed.supportAddress) }) }
         return
     }
-    words("lone-note", DeletionWords.LONE_NOTE)
+    words("lone-note", SharedWords.deleteLoneNote)
     preview.lone.forEach { workspace ->
         item(key = "tick-${workspace.id}") {
             TickRow(DeletionWords.lone(workspace), workspace.id in state.deletion.ticked) { actions.tick(workspace.id) }
@@ -123,14 +127,14 @@ private fun LazyListScope.blockers(preview: DeletionPreview, state: SettingsStat
 private fun LazyListScope.confirm(state: SettingsState, actions: SettingsActions) {
     val deletion = state.deletion
     if (deletion.blocked) return
-    heading("confirm", DeletionWords.CONFIRM)
+    heading("confirm", SharedWords.deleteConfirm)
     deletion.refusal?.let { words("refusal", DeletionWords.refusal(it), danger = true) }
     state.failure?.let { words("failure", it.message(), danger = true) }
     if (!deletion.codeSent) {
         item(key = "send") {
             Box(Modifier.padding(horizontal = Space.screen, vertical = Space.sm)) {
                 PrimaryButton(
-                    DeletionWords.SEND_CODE,
+                    SharedWords.deleteSendCode,
                     actions.sendDeletionCode,
                     enabled = deletion.canSendCode,
                     busy = deletion.busy
@@ -155,7 +159,7 @@ private fun LazyListScope.confirm(state: SettingsState, actions: SettingsActions
                 length = DELETION_CODE_DIGITS
             )
             PrimaryButton(
-                DeletionWords.DELETE,
+                SharedWords.deleteDelete,
                 actions.deleteAccount,
                 enabled = deletion.canDelete,
                 busy = deletion.busy,
@@ -166,7 +170,7 @@ private fun LazyListScope.confirm(state: SettingsState, actions: SettingsActions
                     disabledContentColor = Tracklet.colors.textQuaternary
                 )
             )
-            WordButton(DeletionWords.SEND_AGAIN, actions.sendDeletionCode, enabled = !deletion.busy, quiet = true)
+            WordButton(SharedWords.deleteSendAgain, actions.sendDeletionCode, enabled = !deletion.busy, quiet = true)
         }
     }
 }
