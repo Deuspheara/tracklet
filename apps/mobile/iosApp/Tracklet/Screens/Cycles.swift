@@ -124,6 +124,13 @@ struct CycleScreen: View {
     @State private var owner = ScreenOwner()
     @Environment(\.wide) private var wide
     @State private var editing = false
+    /// What the menu was asked to do to the cycle, until it is confirmed: both move issues about.
+    @State private var asked: Asked?
+
+    private struct Asked {
+        let words: String
+        let action: () -> Void
+    }
 
     var body: some View {
         let model = owner.models.cycles()
@@ -155,6 +162,11 @@ struct CycleScreen: View {
             if let cycle = model.state.value.opened {
                 CycleForm(model: model, editing: cycle)
             }
+        }
+        // Asked on the page: the menu has closed by the time it could ask.
+        .alert(asked?.words ?? "", isPresented: Binding(get: { asked != nil }, set: { if !$0 { asked = nil } })) {
+            Button(asked?.words ?? "") { asked?.action() }
+            Button(SharedWords.shared.viewCancel, role: .cancel) {}
         }
         .askingAgain { model.refresh() }
     }
@@ -222,12 +234,12 @@ struct CycleScreen: View {
                     Button(SharedWords.shared.cyclesEdit, systemImage: "pencil") { editing = true }
                     if phase == .upcoming {
                         Button(SharedWords.shared.cyclesStartNow, systemImage: "play") {
-                            model.start(cycleId: cycle.id)
+                            asked = Asked(words: SharedWords.shared.cyclesStartNow) { model.start(cycleId: cycle.id) }
                         }
                         .disabled(state.busy)
                     } else if cycle.progress.done < cycle.progress.total {
                         Button(SharedWords.shared.cyclesRollOver, systemImage: "arrow.uturn.forward") {
-                            model.rollOver(cycleId: cycle.id)
+                            asked = Asked(words: SharedWords.shared.cyclesRollOver) { model.rollOver(cycleId: cycle.id) }
                         }
                         .disabled(state.busy)
                     }

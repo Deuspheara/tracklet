@@ -1024,7 +1024,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Design/Attaching.swift` (99) - Where a file to attach comes from: the camera, the photos or the files, each by the system's
 - `iosApp/Tracklet/Design/Chips.swift` (87) - Chips of properties, and the layout that wraps them.
 - `iosApp/Tracklet/Design/Companions.swift` (106) - The companions: a person's character and face on their colour, a project's icon on its tile.
-- `iosApp/Tracklet/Design/Components.swift` (168) - The small pieces screens share: empty states, rows of choices and the glass of the system.
+- `iosApp/Tracklet/Design/Components.swift` (183) - The small pieces screens share: empty states, rows of choices and the glass of the system.
 - `iosApp/Tracklet/Design/Diagrams.swift` (116) - A diagram written as text: its drawing, or the text while that is asked for and for what
 - `iosApp/Tracklet/Design/Glyphs.swift` (101) - The glyph of a workflow status, in its colour. `name` is what is read aloud.
 - `iosApp/Tracklet/Design/IssueMenu.swift` (140) - The desktop's menu of one or more issues (`issueMenu` in the shared code), as a list's rows
@@ -1034,32 +1034,32 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Design/WideBars.swift` (202) - The iPad's bars, as in the TRK-228 prototype (style v2): Liquid Glass for what floats over the
 - `iosApp/Tracklet/Generated/LayoutTokens.swift` (20) - Where a window's layout changes (Google's window size classes) and the panes' widths (the desktop app's), in points.
 - `iosApp/Tracklet/Generated/Palette.swift` (50) - The desktop theme's colour roles, each in the light or dark of where it is drawn.
-- `iosApp/Tracklet/Screens/Archive.swift` (102) - What a team deleted or archived, with a way to bring an issue back.
+- `iosApp/Tracklet/Screens/Archive.swift` (108) - What a team deleted or archived, with a way to bring an issue back.
 - `iosApp/Tracklet/Screens/Board.swift` (367) - The iPad's board of a list: a column for each of its headings, side by side and scrolled
 - `iosApp/Tracklet/Screens/Browse.swift` (107) - One of the switcher's lists: favorites, projects, views or teams.
 - `iosApp/Tracklet/Screens/CycleForm.swift` (132) - A cycle to make, or one to change: its name, what it is for, its first day and how many weeks
-- `iosApp/Tracklet/Screens/Cycles.swift` (395) - The cycles of the teams the person is in: the running ones, those to come, then the past.
+- `iosApp/Tracklet/Screens/Cycles.swift` (407) - The cycles of the teams the person is in: the running ones, those to come, then the past.
 - `iosApp/Tracklet/Screens/DeleteAccount.swift` (130) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
-- `iosApp/Tracklet/Screens/DescriptionEditor.swift` (126) - The editor of an issue's description, over its page.
+- `iosApp/Tracklet/Screens/DescriptionEditor.swift` (128) - The editor of an issue's description, over its page.
 - `iosApp/Tracklet/Screens/Entry.swift` (117) - Everything before someone is signed in: the kept session being taken up, why it could not be,
 - `iosApp/Tracklet/Screens/Inbox.swift` (410) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.
 - `iosApp/Tracklet/Screens/IssueActivity.swift` (291) - An issue's activity: recorded changes, comments, reactions and the comment bar.
 - `iosApp/Tracklet/Screens/IssueLists.swift` (480) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
-- `iosApp/Tracklet/Screens/IssueOverlays.swift` (257) - What lies over the page when something is open: a sheet, the editor of the description, or
+- `iosApp/Tracklet/Screens/IssueOverlays.swift` (259) - What lies over the page when something is open: a sheet, the editor of the description, or
 - `iosApp/Tracklet/Screens/IssuePage.swift` (494) - The page of the issue `name`, an id or an identifier.
 - `iosApp/Tracklet/Screens/IssueSections.swift` (178) - The cards of an issue's page: sub-issues, relations, files and links.
 - `iosApp/Tracklet/Screens/IssueVersions.swift` (54) - What one version of an issue's description changed, line by line, as the server drew it.
 - `iosApp/Tracklet/Screens/ListSheets.swift` (344) - The sheets of a list: display options, filter and the choices of a property.
 - `iosApp/Tracklet/Screens/Moderation.swift` (96) - Why, and what to add; once sent, whether to block the author too.
-- `iosApp/Tracklet/Screens/NewIssue.swift` (241) - The new issue sheet: close, team and create over a title and a description.
+- `iosApp/Tracklet/Screens/NewIssue.swift` (243) - The new issue sheet: close, team and create over a title and a description.
 - `iosApp/Tracklet/Screens/Project.swift` (275) - A project: how it stands, what was written about it, and its issues.
 - `iosApp/Tracklet/Screens/ProjectEdits.swift` (142) - Which of a project's two days is being picked on the calendar.
 - `iosApp/Tracklet/Screens/ProjectMark.swift` (64) - The choice of a project's icon and colour.
 - `iosApp/Tracklet/Screens/Search.swift` (108) - Issues by their identifier or their words; projects, views and teams by their names.
-- `iosApp/Tracklet/Screens/Settings.swift` (538) - The settings, in the system's sheet.
+- `iosApp/Tracklet/Screens/Settings.swift` (551) - The settings, in the system's sheet.
 - `iosApp/Tracklet/Screens/ShortcutHelp.swift` (89) - The keyboard shortcuts (`?` or ⌘/), read from the shared registry so that they cannot drift
 - `iosApp/Tracklet/Screens/SignIn.swift` (292) - Signing in: a welcome, the address, the code from the mail, and the question about a link
-- `iosApp/Tracklet/Screens/Triage.swift` (192) - The issues waiting in a team's triage queue: accept, decline or put off each.
+- `iosApp/Tracklet/Screens/Triage.swift` (200) - The issues waiting in a team's triage queue: accept, decline or put off each.
 - `iosApp/Tracklet/Shell/CommandPalette.swift` (441) - The iPad's command palette (⌘K), as in the TRK-228 prototype (style v2) and the desktop app's
 - `iosApp/Tracklet/Shell/GlassSidebar.swift` (267) - The iPad's sidebar, as in the TRK-228 prototype (style v2): a glass panel floating 8 pt from
 - `iosApp/Tracklet/Shell/Keyboard.swift` (343) - A hardware keyboard, as on the desktop: the shared registry's keys (`Shortcuts`), sequences such

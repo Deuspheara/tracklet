@@ -218,6 +218,8 @@ private struct SubIssueSheet: View {
                     .disabled(words.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
+        // Words typed are not lost to a swipe.
+        .interactiveDismissDisabled(words != title)
         .onAppear {
             words = title
             typing = true
