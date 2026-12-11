@@ -28,6 +28,7 @@ import app.tavren.tracklet.model.ShippedLicences
 import app.tavren.tracklet.model.ThemeChoice
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.model.WorkspaceRef
+import app.tavren.tracklet.presentation.SharedWords
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -36,18 +37,30 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** The pages of the settings. */
-enum class SettingsPage(val title: String) {
-    Main("Settings"),
-    Notifications("Notifications"),
-    Avatar("Your avatar"),
-    Devices("Signed-in devices"),
-    Blocked("Blocked people"),
-    Licences("Licences"),
+enum class SettingsPage {
+    Main,
+    Notifications,
+    Avatar,
+    Devices,
+    Blocked,
+    Licences,
 
     /** One of them, whole; headed by its own name. */
-    Licence("Licence"),
+    Licence,
 
-    DeleteAccount("Delete account")
+    DeleteAccount;
+
+    val title: String
+        get() = when (this) {
+            Main -> SharedWords.pageSettings
+            Notifications -> SharedWords.pageNotifications
+            Avatar -> SharedWords.pageAvatar
+            Devices -> SharedWords.pageDevices
+            Blocked -> SharedWords.pageBlocked
+            Licences -> SharedWords.pageLicences
+            Licence -> SharedWords.pageLicence
+            DeleteAccount -> SharedWords.pageDeleteAccount
+        }
 }
 
 /** The choices made from a card. */
@@ -94,7 +107,7 @@ data class SettingsState(
     val deletion: Deletion = Deletion(),
     /** The signed-in person as the workspace draws them, once the names are in. */
     val me: Person? = null,
-    /** "Send crash reports", or null in a build that has nowhere to send them. */
+    /** The crash reports' switch, or null in a build that has nowhere to send them. */
     val crashReports: Boolean? = null
 )
 
