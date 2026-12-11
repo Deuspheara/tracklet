@@ -99,7 +99,7 @@ struct CyclesScreen: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(cycle.title).foregroundStyle(.primary)
                     if let team {
-                        Text(team).font(.caption).foregroundStyle(.tertiary).lineLimit(1)
+                        Text(team).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                     }
                     Spacer(minLength: 0)
                     Text("\(cycle.percentDone())%").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
@@ -107,7 +107,7 @@ struct CyclesScreen: View {
                 ProgressView(value: Double(cycle.percentDone()), total: 100)
                     .tint(Palette.accent)
                     .accessibilityHidden(true)
-                Text("\(dates(of: cycle)) · \(counts)").font(.caption).foregroundStyle(.secondary)
+                Text("\(dates(of: cycle)) · \(counts)").font(.footnote).foregroundStyle(.secondary)
             }
             .padding(.vertical, 4)
             .contentShape(Rectangle())
