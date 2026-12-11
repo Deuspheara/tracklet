@@ -74,13 +74,13 @@ private struct RichLine: View {
         case .numbered: marked { Text("\(number).").foregroundStyle(.secondary) }
         case .todo:
             marked {
-                Image(systemName: "square").foregroundStyle(.secondary).accessibilityLabel("Not done")
+                Image(systemName: "square").foregroundStyle(.secondary).accessibilityLabel(SharedWords.shared.controlNotDone)
             }
         case .done:
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: "checkmark.square.fill")
                     .foregroundStyle(Palette.accent)
-                    .accessibilityLabel("Done")
+                    .accessibilityLabel(SharedWords.shared.controlDone)
                 words.strikethrough().foregroundStyle(.secondary)
             }
         case .quote:
@@ -191,10 +191,10 @@ private struct Picture: View {
                     }
                     .onTapGesture { if let address { openURL(address) } }
                     // A picture without words of its own is still said to be one.
-                    .accessibilityLabel(line.text.isEmpty ? "Picture" : line.text)
+                    .accessibilityLabel(line.text.isEmpty ? SharedWords.shared.controlPicture : line.text)
                     .accessibilityAddTraits(.isImage)
             } else {
-                SwiftUI.Label(line.text.isEmpty ? "Image" : line.text, systemImage: "paperclip")
+                SwiftUI.Label(line.text.isEmpty ? SharedWords.shared.controlPicture : line.text, systemImage: "paperclip")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
