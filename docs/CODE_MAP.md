@@ -1075,7 +1075,6 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/UITests/Measurements.swift` (66) - Start time, and paging through a long list. Run against an optimised build
 - `iosApp/UITests/Resizing.swift` (85) - A comment being typed stays when the iPad is turned (TRK-223): on a small iPad, portrait is one
 - `iosApp/UITests/StoreShots.swift` (158) - The raw pictures of the App Store listing (`apps/mobile/store/listing.md`, "Screenshots"):
-- `iosApp/UITests/Tour.swift` (382) - Local capture walk for TRK-305, not committed. Pictures every screen; a missing step is logged
 - `shared · androidMain · Bar.kt` (119) - The phone's way between places: a floating bar at the foot of the screen.
 - `shared · androidMain · CommandPalette.kt` (568) - The command palette of a wide window (Ctrl+K), as the desktop app's
 - `shared · androidMain · Frame.kt` (356) - The frame of a wide window: a rail of places from 600 points, the desktop app's sidebar from
