@@ -4,6 +4,7 @@
 //! Owns: `AgentUi`, `BlockKey`. Entry points: `AgentUi::new`, `AgentUi::chat_shown`.
 //! Not allowed: rendering or requests (`actions`).
 use crate::app::Tracklet;
+use crate::i18n;
 use crate::screens::shared::remote::Remote;
 use crate::services::api_chats::{Chat, Chats};
 use gpui::{AppContext as _, Context, Entity, ScrollHandle, Subscription, Window};
@@ -61,7 +62,7 @@ impl AgentUi {
             TextInput::new(cx, "", true)
                 .sending_on_enter()
                 .tab_stop()
-                .named("Message the agent")
+                .named(i18n::t(i18n::MAC_AGENT_MESSAGE))
         });
         let sub = cx.subscribe_in(
             &prompt,

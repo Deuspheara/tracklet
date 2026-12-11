@@ -7,6 +7,7 @@
 //! Depends on: `words::age_group`.
 use super::super::words::age_group;
 use super::super::*;
+use crate::i18n;
 use crate::services::api_chats::ChatSummary;
 use gpui::SharedString;
 
@@ -20,8 +21,8 @@ const TRIGGER: &str = "agent-chats";
 /// What the dot of a chat means, if it has one.
 fn doing(chat: &ChatSummary) -> Option<&'static str> {
     match chat.status.as_str() {
-        "waiting" => Some("Waiting for you"),
-        "queued" | "running" => Some("Answering"),
+        "waiting" => Some(i18n::t(i18n::MAC_AGENT_WAITING_FOR_YOU)),
+        "queued" | "running" => Some(i18n::t(i18n::MAC_AGENT_ANSWERING)),
         _ => None,
     }
 }
@@ -34,9 +35,14 @@ impl Tracklet {
         let t = theme(cx);
         let shown = self.agent.shown;
         let new = self
-            .agent_history_row("agent-new".into(), "New chat", shown.is_none(), cx)
+            .agent_history_row(
+                "agent-new".into(),
+                i18n::t(i18n::MAC_AGENT_NEW_CHAT),
+                shown.is_none(),
+                cx,
+            )
             .child(icon("square-pen", 15., t.colors.text_secondary))
-            .child(div().flex_1().child("New chat"))
+            .child(div().flex_1().child(i18n::t(i18n::MAC_AGENT_NEW_CHAT)))
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.set_view(View::Agent(None), window, cx)
             }));
@@ -104,7 +110,11 @@ impl Tracklet {
                 .pt(px(10.))
                 .text_size(t.text.small)
                 .text_color(t.colors.danger)
-                .child(format!("Could not load your chats: {e}"))
+                .child(i18n::fill(
+                    i18n::t(i18n::MAC_AGENT_CHATS_FAILED),
+                    "error",
+                    e,
+                ))
         });
         div()
             .id("agent-history")
@@ -163,7 +173,7 @@ impl Tracklet {
         let chats = self.agent.chats.items.first();
         if !self.agent_chats_beside() && chats.is_some_and(|l| !l.chats.is_empty()) {
             let button = ui::bare_button(TRIGGER, "message-circle", self.agent.menu, cx)
-                .tooltip_with_shortcut("Chats", None)
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_AGENT_CHATS), None)
                 .child(ui::trigger_bounds(TRIGGER))
                 .when(ui::probes_enabled(), |d| {
                     d.child(ui::probe(TRIGGER.to_string()))
@@ -177,14 +187,24 @@ impl Tracklet {
         }
         if self.agent.shown.is_some() {
             let new = self
-                .agent_bar_button("agent-new-chat", "New chat", "square-pen", cx)
+                .agent_bar_button(
+                    "agent-new-chat",
+                    i18n::t(i18n::MAC_AGENT_NEW_CHAT),
+                    "square-pen",
+                    cx,
+                )
                 .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                     this.set_view(View::Agent(None), window, cx)
                 }));
             out.push(new.into_any_element());
         }
         let changes = self
-            .agent_bar_button("agent-changes", "Changes and rules", "history", cx)
+            .agent_bar_button(
+                "agent-changes",
+                i18n::t(i18n::MAC_AGENT_CHANGES_AND_RULES),
+                "history",
+                cx,
+            )
             .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                 this.open_settings_page(SettingsPage::AgentActions, window, cx)
             }));
@@ -239,7 +259,7 @@ impl Tracklet {
         Some(
             ui::nav_menu(
                 "agent-chat-menu",
-                "Chats",
+                i18n::t(i18n::MAC_AGENT_CHATS),
                 anchor,
                 popover_shell(MENU_W, cx),
             )

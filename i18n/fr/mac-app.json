@@ -1,9 +1,4 @@
 {
-  "mac.app.switchOnACodingAgentIn": "Activez un agent de code dans Réglages > Préférences",
-  "mac.app.thisTeam": "cette équipe",
-  "mac.app.chooseFolder": "Choisissez le dossier du dépôt de {name}",
-  "mac.app.agentStarted": "{tool} lancé sur {ident}",
-  "mac.app.agentFailed": "Impossible de lancer {tool} : {error}",
   "mac.app.editComment": "Modifier le commentaire",
   "mac.app.commentDeleted": "Commentaire supprimé",
   "mac.app.idCopied": "Identifiant du ticket copié",

@@ -46,7 +46,7 @@ impl Tracklet {
             return;
         };
         let Some(tool) = tool.or_else(|| self.default_agent()) else {
-            self.say(i18n::t(i18n::MAC_APP_SWITCH_ON_ACODING_AGENT_IN), cx);
+            self.say(i18n::t(i18n::MAC_AGENT_NO_CODING_AGENT), cx);
             return;
         };
         let Some(team) = self.sync.read(|c| {
@@ -73,12 +73,12 @@ impl Tracklet {
         let name = self
             .lookup
             .team(team)
-            .map_or(i18n::t(i18n::MAC_APP_THIS_TEAM), |t| &t.name);
+            .map_or(i18n::t(i18n::MAC_AGENT_THIS_TEAM), |t| &t.name);
         let asked = cx.prompt_for_paths(PathPromptOptions {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some(i18n::fill(i18n::t(i18n::MAC_APP_CHOOSE_FOLDER), "name", name).into()),
+            prompt: Some(i18n::fill(i18n::t(i18n::MAC_AGENT_CHOOSE_FOLDER), "team", name).into()),
         });
         cx.spawn(async move |this, cx| {
             let Ok(Ok(Some(paths))) = asked.await else {
@@ -222,13 +222,13 @@ impl Tracklet {
                         this.agent_started = Some(script);
                         let ident = this.identifier_of(issue);
                         i18n::fill(
-                            &i18n::fill(i18n::t(i18n::MAC_APP_AGENT_STARTED), "tool", tool.name()),
-                            "ident",
-                            &ident,
+                            &i18n::fill(i18n::t(i18n::MAC_AGENT_STARTED), "tool", tool.name()),
+                            "issue",
+                            ident,
                         )
                     }
                     Err(e) => i18n::fill(
-                        &i18n::fill(i18n::t(i18n::MAC_APP_AGENT_FAILED), "tool", tool.name()),
+                        &i18n::fill(i18n::t(i18n::MAC_AGENT_START_FAILED), "tool", tool.name()),
                         "error",
                         e,
                     ),

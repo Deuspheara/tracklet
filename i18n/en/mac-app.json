@@ -1,9 +1,4 @@
 {
-  "mac.app.switchOnACodingAgentIn": "Switch on a coding agent in Settings > Preferences",
-  "mac.app.thisTeam": "this team",
-  "mac.app.chooseFolder": "Choose the repository folder of {name}",
-  "mac.app.agentStarted": "Started {tool} on {ident}",
-  "mac.app.agentFailed": "Could not start {tool}: {error}",
   "mac.app.editComment": "Edit comment",
   "mac.app.commentDeleted": "Comment deleted",
   "mac.app.idCopied": "Issue ID copied to clipboard",

@@ -264,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2327) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2486) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -282,21 +282,21 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/mod.rs` (94) - Rendering, one folder per screen (shell, team_list, board, inbox, issue_detail, settings, ...), plus
 - `screens/pulse.rs` (194) - Pulse: every project and initiative update in one feed, newest first, under its day.
 - `screens/toasts.rs` (77) - Toast stack shown bottom-right.
-- `screens/agent/actions.rs` (471) - What the agent screen does: load the chats and keep the shown one current while the reply is
+- `screens/agent/actions.rs` (472) - What the agent screen does: load the chats and keep the shown one current while the reply is
 - `screens/agent/answer.rs` (288) - The agent's words made ready to draw. Their source repeats text other people wrote, so
 - `screens/agent/capture.rs` (352) - Capture-only server answers of the agent screen (`--route agent [--state chat|chat-top|
 - `screens/agent/mod.rs` (71) - The agent screen: chats with the agent. A new one starts from one prompt box in the middle of
 - `screens/agent/results.rs` (186) - What a tool answered, read for showing: which card fits it. The same reading as the web app's
-- `screens/agent/state.rs` (114) - State of the agent screen: the chats as last listed, the chat shown, the message being
-- `screens/agent/words.rs` (189) - How a step the agent takes is said, while it happens and after: the web app's words
-- `screens/agent/parts/cards.rs` (361) - What the agent found or did, shown as the app shows it elsewhere: a list of issues, one
-- `screens/agent/parts/composer.rs` (114) - The one box the agent is asked from: what to say, and the button that sends it or stops the
-- `screens/agent/parts/conversation.rs` (126) - The open chat: its turns in a reading column that follows what is written unless the person
-- `screens/agent/parts/history.rs` (255) - The person's chats, under when they were used: a column beside the conversation, or a menu in
+- `screens/agent/state.rs` (115) - State of the agent screen: the chats as last listed, the chat shown, the message being
+- `screens/agent/words.rs` (261) - How a step the agent takes is said, while it happens and after: the web app's words
+- `screens/agent/parts/cards.rs` (392) - What the agent found or did, shown as the app shows it elsewhere: a list of issues, one
+- `screens/agent/parts/composer.rs` (115) - The one box the agent is asked from: what to say, and the button that sends it or stops the
+- `screens/agent/parts/conversation.rs` (127) - The open chat: its turns in a reading column that follows what is written unless the person
+- `screens/agent/parts/history.rs` (275) - The person's chats, under when they were used: a column beside the conversation, or a menu in
 - `screens/agent/parts/mod.rs` (12) - Drawing of the agent screen: the list of chats (`history`), the page of a new chat (`start`),
-- `screens/agent/parts/start.rs` (114) - The page of a new chat: one question, the message box in the middle of it, and a few ways to
-- `screens/agent/parts/steps.rs` (266) - The agent's reasoning and the steps it took: one quiet line each, which opens on what is
-- `screens/agent/parts/turn.rs` (165) - One message of the person's and everything the agent did and said in answer: the bubble, the
+- `screens/agent/parts/start.rs` (118) - The page of a new chat: one question, the message box in the middle of it, and a few ways to
+- `screens/agent/parts/steps.rs` (267) - The agent's reasoning and the steps it took: one quiet line each, which opens on what is
+- `screens/agent/parts/turn.rs` (166) - One message of the person's and everything the agent did and said in answer: the bubble, the
 - `screens/archive/mod.rs` (337) - A team's archive: recently deleted issues (restorable for 30 days), archived issues,
 - `screens/auth/actions.rs` (463) - Auth form behaviour: construction, answers from `root`, navigation, submit, keys. The email
 - `screens/auth/capture_steps.rs` (158) - Capture-only entry points for the auth routes (no shell, no fixture workspace).
@@ -559,8 +559,8 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/webhooks/dialog.rs` (174) - The webhook dialogs: the address and events of one, and the signing secret, shown once.
 - `screens/settings/webhooks/mod.rs` (337) - The webhooks settings page: the registered addresses with their switch, what they hear and
 - `screens/settings/webhooks/state.rs` (28) - State of the webhooks settings page: what the server last answered.
-- `screens/shared/agent_words.rs` (410) - How what agents ask, do and may use is said and typed: the same words as the web app
-- `screens/shared/approval.rs` (101) - One thing an agent waits to do: what exactly, why a person is asked, yes or no. The agent
+- `screens/shared/agent_words.rs` (452) - How what agents ask, do and may use is said and typed: the same words as the web app
+- `screens/shared/approval.rs` (107) - One thing an agent waits to do: what exactly, why a person is asked, yes or no. The agent
 - `screens/shared/comment_anchor.rs` (56) - The place of one comment in a scrolling activity feed, and the scroll that brings it into view.
 - `screens/shared/drag.rs` (29) - Drag payload and drag ghost shown while moving an issue between rows, columns or groups.
 - `screens/shared/due.rs` (73) - Due-date presentation shared by the detail rail, create chips and pickers: label and urgency tone.
