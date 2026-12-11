@@ -111,10 +111,16 @@ test("cards are reached and moved by keys, and keep their order", async ({ page 
     1,
   );
 
-  // Dragged above the other, a card stays there.
+  // Dragged above the other, a card stays there. The request for the new place is waited for on
+  // its own: a failure then says whether the drop was lost or the order came out wrong.
+  const ranked = page.waitForRequest((request) => request.url().endsWith("/rank"), {
+    timeout: 5_000,
+  });
   await cards.filter({ hasText: `${tag} 1` }).dragTo(cards.first(), {
     targetPosition: { x: 40, y: 6 },
   });
+  const rank = await (await ranked).response();
+  expect(rank?.status()).toBe(204);
   await expect.poll(order).toEqual(["1", "2"]);
   await page.reload();
   await expect.poll(order).toEqual(["1", "2"]);
