@@ -63,6 +63,8 @@ pub struct Person {
     /// The companion they wear; the default for their id when they chose none.
     pub avatar: Avatar,
     pub is_agent: bool,
+    /// You blocked this person: what they write is hidden from you.
+    pub blocked: bool,
     /// Workspace role; absent for someone who left.
     pub role: Option<i64>,
 }
@@ -214,6 +216,9 @@ fn people(ws: &Workspace) -> Vec<Person> {
             color: u.str("color").to_string(),
             avatar: avatar_of(ws, u),
             is_agent: u.int("kind") == USER_AGENT,
+            blocked: ws
+                .row(ModelKind::UserBlock, user_block_id(ws.user_id(), u.id))
+                .is_some(),
             role: ws
                 .rows_of(ModelKind::Membership, "user_id", u.id)
                 .filter(|m| m.id_field("team_id").is_none())
