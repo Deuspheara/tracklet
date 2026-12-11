@@ -547,6 +547,7 @@ async fn the_public_pages_are_published_once_someone_can_be_written_to(pool: PgP
         c.support_email = Some("help@example.test".into());
         c.operator_name = Some("Ada <& Sons>".into());
         c.backup_keep_days = Some(9);
+        c.offsite_provider = Some("Far & Away".into());
     })
     .await;
     let read = async |srv: &Srv, path: &str| {
@@ -569,10 +570,36 @@ async fn the_public_pages_are_published_once_someone_can_be_written_to(pool: PgP
     assert!(policy.contains("Ada &lt;&amp; Sons&gt;"), "{policy}");
     assert!(policy.contains("deleted after 9 days"), "{policy}");
     assert!(
+        policy.contains("backups are stored with Far &amp; Away"),
+        "{policy}"
+    );
+    assert!(
         policy.contains("unless you turn off \u{201c}Send crash reports\u{201d}")
             && policy.contains("This server is not involved.")
             && policy.contains("The official Mac app does the same")
             && policy.contains("Preferences, under Privacy"),
         "{policy}"
     );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_sign_in_mail_is_in_the_language_of_the_request(pool: PgPool) {
+    let (srv, mail) = server(pool, |_| {}).await;
+    let sent = srv
+        .http
+        .post(format!("{}/auth/magic-link", srv.base))
+        .header("accept-language", "fr-FR,fr;q=0.9,en;q=0.8")
+        .json(&json!({ "email": "fr@example.com" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(sent.status(), 200);
+    let sent = mail.next().await;
+    assert!(
+        sent.body.starts_with("Votre code de connexion Tracklet :"),
+        "{}",
+        sent.body
+    );
+    // The code is found and works as in an English mail.
+    assert_eq!(srv.verify_code("fr@example.com", &sent.code()).await.0, 200);
 }

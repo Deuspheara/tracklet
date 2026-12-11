@@ -112,6 +112,13 @@ fn privacy(cfg: &Config, operator: &Operator) -> String {
     let retention = cfg.retention_days;
     let backups = backups(cfg);
     // Said only where it happens.
+    let copies = cfg.offsite_provider.as_deref().map_or_else(String::new, |provider| {
+        format!(
+            "<li>Encrypted copies of the server's backups are stored with {}, which cannot read \
+them.</li>",
+            escaped(provider.trim())
+        )
+    });
     let (kept, sent) = if cfg.model.is_some() {
         (AGENT_KEPT, AGENT_SENT)
     } else {
@@ -148,7 +155,7 @@ uses.</li>\
 built with notifications includes Firebase Messaging, which registers the installation with \
 Google.</li>\
 <li>A workspace's administrators may connect it to other services (such as GitHub or a web \
-address of theirs), which then receive what the connection sends.</li>{sent}</ul>\
+address of theirs), which then receive what the connection sends.</li>{sent}{copies}</ul>\
 <h2>Crash reports from the official apps</h2><p>The official iPhone and Android apps send crash \
 reports to Tracklet's makers through Sentry, unless you turn off \u{201c}Send crash reports\u{201d} \
 in the app's settings. A report says what failed in the app and on which kind of phone and system; \

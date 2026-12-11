@@ -10,6 +10,9 @@ while true; do
       echo "BACKUP FAILED: trying again in 5 minutes" >&2
     fi
   fi
+  if [ -n "${OFFSITE_S3_ENDPOINT:-}" ]; then
+    tracklet-offsite upload || echo "OFF-SITE UPLOAD FAILED: trying again in 5 minutes" >&2
+  fi
   sleep 300 &
   wait $!
 done

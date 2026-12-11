@@ -2,9 +2,11 @@
 //! server sends (sign-in code, account deletion code, invitation, test message), each as plain text and HTML
 //! (`mail_html`).
 //!
-//! Owns: `Mailer` and the wording of every mail. Entry points: `Mailer::new` (startup),
+//! Owns: `Mailer` and what every mail says. Mails a request causes are in its language (`i18n`,
+//! which holds the words); the others are English. Entry points: `Mailer::new` (startup),
 //! `Mailer::send`. Not allowed: database access.
 use crate::config::{SmtpConfig, SmtpTls};
+use crate::i18n::{self, Lang, fill};
 use crate::mail_html::{Entry, Layout, render};
 use crate::signin::Requester;
 use lettre::message::{Mailbox, MultiPart};
@@ -107,35 +109,43 @@ struct Wording {
     button: &'static str,
     /// What the plain text says before the link.
     open: &'static str,
-    asked_from: &'static str,
+    asked: &'static str,
 }
 
-fn wording_for(requester: Requester) -> Wording {
-    match requester {
-        Requester::Ios => Wording {
-            intro: "Enter this code in Tracklet on your iPhone or iPad.",
-            button: "Open Tracklet",
-            open: "Or open this link on that device:",
-            asked_from: "the Tracklet app for iPhone and iPad",
-        },
-        Requester::Android => Wording {
-            intro: "Enter this code in Tracklet on your Android device.",
-            button: "Open Tracklet",
-            open: "Or open this link on that device:",
-            asked_from: "the Tracklet app for Android",
-        },
-        Requester::Web => Wording {
-            intro: "Enter this code in the browser tab where you asked to sign in.",
-            button: "Sign in on the web",
-            open: "Or open this link in that browser:",
-            asked_from: "Tracklet in a web browser",
-        },
-        Requester::Desktop => Wording {
-            intro: "Enter this code in the Tracklet desktop app.",
-            button: "Sign in",
-            open: "Or open this link on that computer:",
-            asked_from: "the Tracklet desktop app",
-        },
+fn wording_for(requester: Requester, lang: Lang) -> Wording {
+    use i18n::*;
+    let [intro, button, open, asked] = match requester {
+        Requester::Ios => [
+            MAIL_SIGN_IN_IOS_INTRO,
+            MAIL_SIGN_IN_PHONE_BUTTON,
+            MAIL_SIGN_IN_PHONE_OPEN,
+            MAIL_SIGN_IN_IOS_ASKED,
+        ],
+        Requester::Android => [
+            MAIL_SIGN_IN_ANDROID_INTRO,
+            MAIL_SIGN_IN_PHONE_BUTTON,
+            MAIL_SIGN_IN_PHONE_OPEN,
+            MAIL_SIGN_IN_ANDROID_ASKED,
+        ],
+        Requester::Web => [
+            MAIL_SIGN_IN_WEB_INTRO,
+            MAIL_SIGN_IN_WEB_BUTTON,
+            MAIL_SIGN_IN_WEB_OPEN,
+            MAIL_SIGN_IN_WEB_ASKED,
+        ],
+        Requester::Desktop => [
+            MAIL_SIGN_IN_DESKTOP_INTRO,
+            MAIL_SIGN_IN_DESKTOP_BUTTON,
+            MAIL_SIGN_IN_DESKTOP_OPEN,
+            MAIL_SIGN_IN_DESKTOP_ASKED,
+        ],
+    }
+    .map(|message| lang.t(message));
+    Wording {
+        intro,
+        button,
+        open,
+        asked,
     }
 }
 
@@ -163,109 +173,111 @@ pub fn sign_in_message(
     token: &str,
     minutes: i64,
     requester: Requester,
+    lang: Lang,
 ) -> Mail {
-    let words = wording_for(requester);
+    let words = wording_for(requester, lang);
     let link = sign_in_link(public_url, code, token, requester);
-    let expiry = format!(
-        "The code and the button work once and expire in {minutes} minutes. If you did not ask \
-         to sign in, ignore this email: nobody gets in without it."
-    );
+    let minutes = minutes.to_string();
+    let values = [("code", code), ("minutes", minutes.as_str())];
+    let say = |message| fill(lang.t(message), &values);
     // Mail apps offer a code to the keyboard when the words around it say what it is, and show
     // the subject in the notification.
     let subject = match requester {
-        Requester::Desktop => "Your Tracklet sign-in code".to_string(),
-        _ => format!("{code} is your Tracklet sign-in code"),
+        Requester::Desktop => say(i18n::MAIL_SIGN_IN_SUBJECT),
+        _ => say(i18n::MAIL_SIGN_IN_SUBJECT_WITH_CODE),
     };
-    let asked = format!("Asked from {}.", words.asked_from);
     Mail {
         subject,
         body: format!(
-            "Your Tracklet sign-in code is:\n\n    {code}\n\n\
-             {intro}\n\n\
-             {open}\n\n{link}\n\n\
-             The code and the link work once and expire in {minutes} minutes.\n\
-             If you did not ask to sign in, ignore this email.\n\n\
-             {asked}\nServer: {public_url}\n",
+            "{lead}\n\n    {code}\n\n{intro}\n\n{open}\n\n{link}\n\n{expiry}\n\n{asked}\n{server}\n",
+            lead = say(i18n::MAIL_SIGN_IN_TEXT_LEAD),
             intro = words.intro,
             open = words.open,
+            expiry = say(i18n::MAIL_SIGN_IN_TEXT_EXPIRY),
+            asked = words.asked,
+            server = server_line(public_url, lang),
         ),
         html: render(&Layout {
             icon: &icon_address(public_url),
-            preview: &format!("Your sign-in code is {code}"),
-            title: "Your sign-in code",
+            preview: &say(i18n::MAIL_SIGN_IN_PREVIEW),
+            title: lang.t(i18n::MAIL_SIGN_IN_TITLE),
             intro: words.intro,
             code: Some(code),
             button: Some((words.button, &link)),
-            note: &expiry,
-            footer: &format!("{asked} {}", sent_by(public_url)),
-            ..Layout::default()
+            note: &say(i18n::MAIL_SIGN_IN_NOTE),
+            footer: &format!("{} {}", words.asked, sent_by(public_url, lang)),
+            ..frame(lang)
         }),
     }
 }
 
 /// The code that confirms deleting the account it is mailed to. No link: opening the mail, or a
 /// scanner following what is in it, does nothing.
-pub fn erase_message(public_url: &str, code: &str, minutes: i64) -> Mail {
-    let intro = "Someone signed in as you asked to delete your Tracklet account. Type this code \
-                 in the app to confirm. Deleting cannot be undone.";
-    let note = format!(
-        "The code works once and expires in {minutes} minutes. If you did not ask for this, \
-         ignore this email and sign out of the devices you do not know in Settings."
-    );
+pub fn erase_message(public_url: &str, code: &str, minutes: i64, lang: Lang) -> Mail {
+    let minutes = minutes.to_string();
+    let values = [("code", code), ("minutes", minutes.as_str())];
+    let say = |message| fill(lang.t(message), &values);
+    let intro = lang.t(i18n::MAIL_ERASE_INTRO);
+    let note = say(i18n::MAIL_ERASE_NOTE);
     Mail {
-        subject: format!("{code} confirms deleting your Tracklet account"),
+        subject: say(i18n::MAIL_ERASE_SUBJECT),
         body: format!(
-            "Your code to delete your Tracklet account is:\n\n    {code}\n\n{intro}\n\n{note}\n\n\
-             Server: {public_url}\n"
+            "{lead}\n\n    {code}\n\n{intro}\n\n{note}\n\n{server}\n",
+            lead = lang.t(i18n::MAIL_ERASE_TEXT_LEAD),
+            server = server_line(public_url, lang),
         ),
         html: render(&Layout {
             icon: &icon_address(public_url),
-            preview: &format!("Your code to delete your account is {code}"),
-            title: "Delete your account",
+            preview: &say(i18n::MAIL_ERASE_PREVIEW),
+            title: lang.t(i18n::MAIL_ERASE_TITLE),
             intro,
             code: Some(code),
             note: &note,
-            footer: &sent_by(public_url),
-            ..Layout::default()
+            footer: &sent_by(public_url, lang),
+            ..frame(lang)
         }),
     }
 }
 
-/// An invitation, naming who invites and to what.
+/// An invitation, naming who invites and to what, in the inviter's language.
 pub fn invitation_message(
     public_url: &str,
     email: &str,
     token: &str,
     inviter: &str,
     workspace: &str,
+    lang: Lang,
 ) -> Mail {
     let link = format!("{public_url}/invite#{token}");
-    let title = format!("Join {workspace} on Tracklet");
-    let intro = format!(
-        "{inviter} invited you to the {workspace} workspace. Open the invitation, sign in as \
-         {email}, then accept."
-    );
+    let values = [
+        ("email", email),
+        ("inviter", inviter),
+        ("workspace", workspace),
+        ("url", public_url),
+    ];
+    let say = |message| fill(lang.t(message), &values);
+    let intro = say(i18n::MAIL_INVITE_INTRO);
+    let paste = lang.t(i18n::MAIL_INVITE_PASTE);
+    let expires = lang.t(i18n::MAIL_INVITE_EXPIRES);
     Mail {
         // One line, whatever the names hold.
-        subject: format!("{inviter} invited you to {workspace} on Tracklet")
-            .replace(['\r', '\n'], " "),
+        subject: say(i18n::MAIL_INVITE_SUBJECT).replace(['\r', '\n'], " "),
         body: format!(
-            "{inviter} invited you to the {workspace} workspace on Tracklet.\n\n\
-             1. Open this link:\n\n{link}\n\n\
-             2. Sign in as {email} (a desktop app connects to {public_url}), then accept.\n\n\
-             Or paste this code in the desktop app:\n\n    {token}\n\n\
-             The invitation expires in 7 days.\n"
+            "{lead}\n\n{open}\n\n{link}\n\n{sign_in}\n\n{paste}\n\n    {token}\n\n{expires}\n",
+            lead = say(i18n::MAIL_INVITE_TEXT_LEAD),
+            open = lang.t(i18n::MAIL_INVITE_TEXT_OPEN),
+            sign_in = say(i18n::MAIL_INVITE_TEXT_SIGN_IN),
         ),
         html: render(&Layout {
             icon: &icon_address(public_url),
             preview: &intro,
-            title: &title,
+            title: &say(i18n::MAIL_INVITE_TITLE),
             intro: &intro,
-            button: Some(("Accept invitation", &link)),
-            paste: Some(("Or paste this code in the desktop app:", token)),
-            note: "The invitation expires in 7 days.",
-            footer: &sent_by(public_url),
-            ..Layout::default()
+            button: Some((lang.t(i18n::MAIL_INVITE_BUTTON), &link)),
+            paste: Some((paste, token)),
+            note: expires,
+            footer: &sent_by(public_url, lang),
+            ..frame(lang)
         }),
     }
 }
@@ -298,8 +310,8 @@ pub fn notification_message(public_url: &str, entries: &[Entry], more: usize) ->
             title: "Your Tracklet inbox",
             entries,
             note: &note,
-            footer: &sent_by(public_url),
-            ..Layout::default()
+            footer: &sent_by(public_url, Lang::default()),
+            ..frame(Lang::default())
         }),
     }
 }
@@ -317,8 +329,8 @@ pub fn operator_message(public_url: &str, problem: &str) -> Mail {
             preview: problem,
             title: "Tracklet server needs attention",
             intro: &body,
-            footer: &sent_by(public_url),
-            ..Layout::default()
+            footer: &sent_by(public_url, Lang::default()),
+            ..frame(Lang::default())
         }),
         body: format!("{body}\n"),
     }
@@ -361,8 +373,8 @@ pub fn test_message(public_url: &str) -> Mail {
             preview: &body,
             title: "Email works",
             intro: &body,
-            footer: &sent_by(public_url),
-            ..Layout::default()
+            footer: &sent_by(public_url, Lang::default()),
+            ..frame(Lang::default())
         }),
         body: format!("{body}\n"),
     }
@@ -372,8 +384,21 @@ fn icon_address(public_url: &str) -> String {
     format!("{public_url}{}", crate::signin_page::ICON_PATH)
 }
 
-fn sent_by(public_url: &str) -> String {
-    format!("Sent by the Tracklet server at {public_url}")
+fn sent_by(public_url: &str, lang: Lang) -> String {
+    fill(lang.t(i18n::MAIL_SENT_BY), &[("url", public_url)])
+}
+
+fn server_line(public_url: &str, lang: Lang) -> String {
+    fill(lang.t(i18n::MAIL_SERVER), &[("url", public_url)])
+}
+
+/// What every page in `lang` holds.
+fn frame(lang: Lang) -> Layout<'static> {
+    Layout {
+        lang: lang.code(),
+        fallback: lang.t(i18n::MAIL_BUTTON_FALLBACK),
+        ..Layout::default()
+    }
 }
 
 #[cfg(test)]
@@ -388,6 +413,7 @@ mod tests {
             "ml_secret",
             15,
             Requester::Desktop,
+            Lang::default(),
         );
         for part in [&mail.body, &mail.html] {
             assert!(part.contains("ABCD-EFGH"));
@@ -401,6 +427,7 @@ mod tests {
             "inv_code",
             "Ada\r\n<i>",
             "Demo",
+            Lang::default(),
         );
         assert!(invite.html.contains("&quot;&lt;b&gt;&quot;@x.test"));
         assert!(!invite.html.contains("<b>") && !invite.html.contains("<i>"));
@@ -414,7 +441,17 @@ mod tests {
 
     #[test]
     fn each_app_gets_its_own_words_and_link() {
-        let at = |requester| sign_in_message("https://t.example", "481927", "ml_s", 15, requester);
+        let at = |requester| {
+            let english = Lang::default();
+            sign_in_message(
+                "https://t.example",
+                "481927",
+                "ml_s",
+                15,
+                requester,
+                english,
+            )
+        };
         for (requester, link, words) in [
             (
                 Requester::Ios,
@@ -448,17 +485,54 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_french_reader_gets_french_and_names_stay_as_they_are() {
+        let french = Lang::pick("fr-FR");
+        let url = "https://t.example";
+        let code = sign_in_message(url, "481927", "ml_s", 15, Requester::Web, french);
+        assert_eq!(code.subject, "481927 est votre code de connexion Tracklet");
+        let erase = erase_message(url, "481927", 15, french);
+        let invite = invitation_message(url, "a@x.test", "inv_c", "{email}", "{url}", french);
+        assert!(
+            invite
+                .body
+                .starts_with("{email} vous invite dans l’espace de travail {url}")
+        );
+        for mail in [&code, &erase, &invite] {
+            assert!(mail.html.contains("<html lang=\"fr\">"));
+            for english in ["Your ", "expire in", "Sent by", "Button not working"] {
+                assert!(!mail.body.contains(english), "{}", mail.body);
+                assert!(!mail.html.contains(english), "{english}");
+            }
+        }
+        assert!(code.body.contains("dans 15 minutes") && !code.body.contains('{'));
+    }
+
     /// Every mail as a page, to look at in a browser.
     fn preview(dir: &std::path::Path) {
         let url = "https://tracklet.example.com";
         let write = |name: &str, mail: Mail| std::fs::write(dir.join(name), mail.html).unwrap();
         write(
             "sign-in-iphone.html",
-            sign_in_message(url, "481927", "ml_Qm9yZ2Vz", 15, Requester::Ios),
+            sign_in_message(
+                url,
+                "481927",
+                "ml_Qm9yZ2Vz",
+                15,
+                Requester::Ios,
+                Lang::default(),
+            ),
         );
         write(
             "sign-in-desktop.html",
-            sign_in_message(url, "KY7N-252H", "ml_Qm9yZ2Vz", 15, Requester::Desktop),
+            sign_in_message(
+                url,
+                "KY7N-252H",
+                "ml_Qm9yZ2Vz",
+                15,
+                Requester::Desktop,
+                Lang::default(),
+            ),
         );
         write(
             "invitation.html",
@@ -468,6 +542,7 @@ mod tests {
                 "inv_Qm9yZ2Vz",
                 "Ada Moreau",
                 "Analytical",
+                Lang::default(),
             ),
         );
         let entry = |title: &str, detail: &str| Entry {

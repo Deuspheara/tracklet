@@ -665,6 +665,59 @@ holds):
 ```
 Rehearse a restore from that copy once (see "On a new server" below, on your own machine).
 
+### A copy off the server, encrypted
+The server can send each backup itself to an S3 compatible bucket somewhere else. It is off until
+`OFFSITE_S3_ENDPOINT` is set in `.env`. Each copy is one file, `backups/<UTC time>.tar.age`:
+encrypted with [age](https://age-encryption.org) to your public key before it leaves, so neither
+the server nor the provider can read it.
+
+**Once.** On your own machine, never on the server:
+```sh
+age-keygen -o tracklet-backup.key     # prints the public key, age1...
+```
+**Keep `tracklet-backup.key` safe, in two places** (a password manager and, say, a USB stick).
+Without it the off-site copies cannot be read by anyone, and nothing can replace it.
+
+At the provider, make a private bucket with versioning (and object lock, if offered) and an access
+key that may read and write objects but **not delete** them: a broken or taken-over server then
+cannot remove the copies it made. Then set the `OFFSITE_` lines of `.env` (see `env.example`) and
+run `./ctl.sh up`, then `./ctl.sh backup`, which must end with `off-site copy of ... sent`.
+
+**What a copy holds:** the database (and Temporal's), every stored file, and `.env`. It does not
+hold `secrets/vault.keys`, and does not need to: backups never contain the tokens that key opens
+("The token vault"), so on a new server you make a new key and connect GitLab, Slack and Sentry
+again. Certificates are issued anew; the web app, website and Mac downloads are shipped again from
+this repository.
+
+**When it fails**, `./ctl.sh logs backup` says `OFF-SITE UPLOAD FAILED`, it is tried again every
+5 minutes, and `./ctl.sh status` shows `backup` unhealthy once no copy is recent. An upgrade still
+succeeds. Nothing mails you about it: look at the status now and then.
+
+**Old copies** are removed by the bucket, not the server. Set a lifecycle rule on it (at
+Scaleway: the bucket's **Lifecycle rules** tab): expire objects 30 days after they are made,
+delete noncurrent versions 1 day after that, and abort incomplete multipart uploads after 1 day
+(the server may not abort them itself). The second part is the one that frees the space: in a
+versioned bucket, expiring only hides an object. A rule like this also removes
+the last copies when the server stops sending them, so notice that within the 30 days. Each copy
+holds everything, so the bucket holds about 30 times one backup. If you change the number, say so
+to the people who read your privacy page.
+
+**Restore from it**, for a lost server or one older than the local backups. On your own machine,
+download the file from the provider's console, or with an S3 client (`aws configure --profile
+backups` asks for the key, so it stays off the command line):
+```sh
+aws --profile backups --endpoint-url https://s3.fr-par.scw.cloud s3 ls s3://<bucket>/backups/
+aws --profile backups --endpoint-url https://s3.fr-par.scw.cloud s3 cp s3://<bucket>/backups/<name>.tar.age .
+mkdir -m 700 restore
+age -d -i tracklet-backup.key <name>.tar.age | tar -xf - -C restore     # restore/<name>/ and restore/env
+```
+On a new server, install Docker and this repository as above. Instead of `init`, copy
+`restore/env` to `deploy/.env` and `restore/<name>` into `deploy/backups/`, make a new
+`secrets/vault.keys` if you use connectors, and run `./ctl.sh up && ./ctl.sh restore <name>`.
+Point the domain at the new server. Then delete `restore/` from your machine: it is the whole
+server in the clear. Try this once before you need it; `python3 -I deploy/test/drill.py
+--offsite` rehearses it with a stand-in bucket.
+
 ```sh
 ./ctl.sh backup                       # one now
 ./ctl.sh backups                      # what there is
@@ -718,3 +771,5 @@ and does not expose `/metrics`.
 localhost ports 28443, 28480 and 28025 with a private certificate and a mail catcher that
 requires STARTTLS and a password: HTTPS and exposure checks, email sign-in, upload, backup,
 destruction of the data, restore, retention, upgrade, then removal of everything it created.
+With `--offsite`, a stand-in bucket as well: a failing upload shows, the copy is encrypted, and the
+restore starts from the copy alone, with the local backups gone.
