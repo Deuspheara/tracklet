@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -55,7 +56,7 @@ internal fun Page(
             Modifier.fillMaxWidth().height(64.dp).padding(horizontal = Space.lg),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (onBack != null) CircleButton(TrackletIcons.Back, "Back", onBack)
+            if (onBack != null) CircleButton(TrackletIcons.Back, stringResource(R.string.phone_back), onBack)
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(

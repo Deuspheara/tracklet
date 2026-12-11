@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by apps/web/scripts/i18n.ts from i18n/. Do not edit. -->
+<resources>
+    <string name="auth_email_title">Quelle est votre adresse e-mail ?</string>
+    <string name="auth_email_label">Adresse e-mail</string>
+    <string name="auth_email_submit">Continuer avec l’e-mail</string>
+    <string name="auth_code_title">Consultez vos e-mails</string>
+    <string name="auth_signIn">Se connecter</string>
+    <string name="phone_back">Retour</string>
+    <string name="phone_welcome_greeting">Bienvenue sur</string>
+    <string name="phone_welcome_start">Commencer</string>
+    <string name="phone_email_detail">Nous vous enverrons un code de connexion par e-mail.</string>
+    <string name="phone_email_noCode">Se connecter sans code</string>
+    <string name="phone_server_label">Adresse du serveur</string>
+    <string name="phone_server_chosen">Serveur : %1$s</string>
+    <string name="phone_code_sentTo">Saisissez le code envoyé à</string>
+    <string name="phone_code_label">Code de connexion</string>
+    <string name="phone_code_digits">Code à 6 chiffres</string>
+    <string name="phone_code_fieldName">Code de connexion</string>
+    <string name="phone_code_submit">Se connecter</string>
+    <string name="phone_code_signingIn">Connexion en cours</string>
+    <string name="phone_code_signingInNow">Connexion…</string>
+    <string name="phone_code_resendIn">Renvoyer le code dans 0:%1$s</string>
+    <string name="phone_code_resend">Renvoyer le code</string>
+    <string name="phone_code_openMail">Ouvrir l’app de messagerie</string>
+    <string name="phone_confirm_title">Se connecter en tant que</string>
+    <string name="phone_confirm_warning">Vous avez ouvert un lien de connexion qui n’a pas été demandé sur cet appareil. Ne continuez que si cette adresse est la vôtre.</string>
+    <string name="phone_confirm_cancel">Annuler</string>
+    <string name="phone_stalled_title">Tracklet n’a pas pu démarrer</string>
+    <string name="phone_stalled_retry">Réessayer</string>
+    <string name="phone_stalled_logOut">Se déconnecter</string>
+    <string name="phone_outdated_title">Mettez Tracklet à jour</string>
+    <string name="phone_outdated_detail">Cette version est trop ancienne pour le serveur. Installez la dernière pour continuer ; rien de ce qui attend d’être envoyé n’est perdu.</string>
+</resources>
