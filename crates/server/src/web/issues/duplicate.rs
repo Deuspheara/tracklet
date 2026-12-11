@@ -7,7 +7,7 @@ use super::present::{self, Presenter};
 use crate::error::*;
 use crate::web::common::ErrorBody;
 use crate::web::workspace::Workspace;
-use axum::{Json, extract::Path};
+use axum::{Json, extract::Path, http::StatusCode};
 use model::*;
 use protocol::Op;
 
@@ -21,6 +21,13 @@ pub async fn duplicate_issue(
     Path(p): Path<IssuePath>,
 ) -> ApiResult<Json<IssueSummary>> {
     let original = present::find(&ws, &p.issue)?.clone();
+    // A copy would be the caller's own issue, holding what they chose not to see.
+    if ws.hides(ModelKind::Issue, original.id) {
+        return Err(ApiError(
+            StatusCode::CONFLICT,
+            "unblock the person who made this issue before copying it".into(),
+        ));
+    }
     let team = original.id_field("team_id").unwrap_or_default();
     let id = ws.new_id();
     let first = ws

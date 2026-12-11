@@ -43,6 +43,7 @@ kinds! {
     IssueSubscription => "issue_subscription",
     UserAvatar => "user_avatar",
     ProjectIcon => "project_icon",
+    UserBlock => "user_block",
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

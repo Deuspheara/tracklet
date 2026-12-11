@@ -594,7 +594,19 @@ pub fn project_icon_id(project: Uuid) -> Uuid {
     Uuid::new_v5(&NS, format!("project_icon:{project}").as_bytes())
 }
 
-pub const ALL_METAS: [&ModelMeta; 58] = [
+// Someone a person blocked (TRK-283): what the blocked one writes is hidden from them, and notifies
+// them of nothing. One row per pair, id = `user_block_id(user, blocked)`. Private to the person who
+// blocked, so the blocked one is not told. Appended last, so builds without it never receive it.
+entity!(UserBlock, UserBlock, Instant, GroupRule::User("user_id"), {
+    id: Uuid, None, false; user_id: Uuid, Some(K::User), true; blocked_id: Uuid, Some(K::User), true;
+    created_at: i64, None, false;
+});
+
+pub fn user_block_id(user: Uuid, blocked: Uuid) -> Uuid {
+    Uuid::new_v5(&NS, format!("user_block:{user}:{blocked}").as_bytes())
+}
+
+pub const ALL_METAS: [&ModelMeta; 59] = [
     &Workspace::META,
     &Team::META,
     &User::META,
@@ -653,6 +665,7 @@ pub const ALL_METAS: [&ModelMeta; 58] = [
     &IssueSubscription::META,
     &UserAvatar::META,
     &ProjectIcon::META,
+    &UserBlock::META,
 ];
 
 /// Hash of the full schema, computed at compile time. Clients and servers compare it in the handshake.

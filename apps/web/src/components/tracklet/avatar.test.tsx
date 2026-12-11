@@ -10,6 +10,7 @@ const person: Person = {
   email: "ada@example.test",
   color: "#5b3fdc",
   is_agent: false,
+  blocked: false,
   avatar: { character: "blob", face: "smile", color: "#5b3fdc" },
 };
 

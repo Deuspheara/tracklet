@@ -27,6 +27,7 @@ pub fn derived(model: ModelKind, workspace: Uuid, fields: &Fields) -> Option<Uui
         K::ProjectPlan => project_plan_id(id("project_id")?),
         K::ProjectIcon => project_icon_id(id("project_id")?),
         K::UserAvatar => user_avatar_id(id("user_id")?),
+        K::UserBlock => user_block_id(id("user_id")?, id("blocked_id")?),
         K::ProjectDependency => project_dependency_id(id("blocker_id")?, id("project_id")?),
         K::InitiativePlan => initiative_plan_id(id("initiative_id")?),
         K::InitiativeProject => initiative_project_id(id("initiative_id")?, id("project_id")?),

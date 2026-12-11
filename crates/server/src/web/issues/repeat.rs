@@ -37,6 +37,13 @@ pub async fn repeat_issue(
 ) -> ApiResult<Json<IssueDetail>> {
     let issue = present::find(&ws, &p.issue)?;
     let id = issue.id;
+    // A schedule copies the issue's text into the next ones.
+    if ws.hides(ModelKind::Issue, id) {
+        return Err(ApiError(
+            axum::http::StatusCode::CONFLICT,
+            "unblock the person who made this issue before repeating it".into(),
+        ));
+    }
     let team_id = issue
         .id_field("team_id")
         .ok_or_else(|| ApiError::not_found("issue not found"))?;
