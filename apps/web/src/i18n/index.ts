@@ -21,6 +21,9 @@ export function pickLanguage(preferred: readonly string[]): Language {
 
 export const language = pickLanguage(globalThis.navigator?.languages ?? []);
 
+/** Where dates and numbers are written: `english` for English readers, else their language. */
+export const locale = (english = "en-US") => (language === "en" ? english : language);
+
 export function translate(to: Language, key: Key, params: Params = {}): string {
   // Widened: with no plural in the files, the generated types say every message is a string.
   const message = MESSAGES[to][key] as string | Record<string, string>;
