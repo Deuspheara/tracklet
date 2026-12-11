@@ -34,11 +34,11 @@ private struct IssueOverlays: ViewModifier {
                 DescriptionEditor(name: page.issue.id) { model.close() }
                     .tint(Palette.accent)
             }
-            .confirmationDialog("Delete this comment?", isPresented: shown(.question), titleVisibility: .visible) {
+            .confirmationDialog(SharedWords.shared.pageDeleteCommentAsk, isPresented: shown(.question), titleVisibility: .visible) {
                 if let overlay = state.doing.overlay, case .deleteComment(let asked) = onEnum(of: overlay) {
-                    Button("Delete for good", role: .destructive) { model.deleteComment(commentId: asked.id) }
+                    Button(SharedWords.shared.pageDeleteForGood, role: .destructive) { model.deleteComment(commentId: asked.id) }
                 }
-                Button("Keep it", role: .cancel) {}
+                Button(SharedWords.shared.pageKeepIt, role: .cancel) {}
             }
     }
 
@@ -92,7 +92,7 @@ private struct OverlaySheet: View {
                 )
                 .id(asked.property)
             case .addProperty:
-                frame("Add property") {
+                frame(SharedWords.shared.pageAddProperty) {
                     List(PageWordsKt.unset(issue: page.issue), id: \.self) { property in
                         ChoiceRow(title: property.title, selected: false) {
                             model.open(overlay: OverlayProperty(property: property))
@@ -102,7 +102,7 @@ private struct OverlaySheet: View {
                     }
                 }
             case .reaction(let asked):
-                frame("Reaction") {
+                frame(SharedWords.shared.pageReaction) {
                     List(PageWordsKt.offeredEmoji, id: \.sign) { emoji in
                         ChoiceRow(title: emoji.name, selected: false) {
                             model.react(commentId: asked.commentId, emoji: emoji.sign)
@@ -114,7 +114,7 @@ private struct OverlaySheet: View {
             case .subIssue(let asked):
                 SubIssueSheet(title: asked.title, model: model)
             case .relationKinds:
-                frame("Add relation") {
+                frame(SharedWords.shared.pageAddRelation) {
                     List(PageWordsKt.offeredRelations, id: \.self) { kind in
                         Button(kind.title()) {
                             model.open(overlay: OverlayRelated(kind: kind, words: ""))
@@ -128,11 +128,11 @@ private struct OverlaySheet: View {
                 if let relation = page.relations.first(where: { $0.id == asked.id }) {
                     frame(relation.issue.identifier) {
                         List {
-                            Button("Open issue") {
+                            Button(SharedWords.shared.rowOpen) {
                                 model.close()
                                 router.open(.issue(relation.issue.id), from: pane)
                             }
-                            Button("Remove relation", role: .destructive) { model.unrelate(relationId: relation.id) }
+                            Button(SharedWords.shared.pageRemoveRelation, role: .destructive) { model.unrelate(relationId: relation.id) }
                         }
                     }
                 }
@@ -143,17 +143,17 @@ private struct OverlaySheet: View {
                 )
             case .commentActions(let asked):
                 if let comment = page.comments.first(where: { $0.id == asked.id }) {
-                    frame("Your comment") {
+                    frame(SharedWords.shared.pageYourComment) {
                         List {
-                            Button("Edit comment") { model.rewriteComment(comment: comment) }
-                            Button("Delete comment", role: .destructive) {
+                            Button(SharedWords.shared.pageEditComment) { model.rewriteComment(comment: comment) }
+                            Button(SharedWords.shared.pageDeleteComment, role: .destructive) {
                                 model.open(overlay: OverlayDeleteComment(id: comment.id))
                             }
                         }
                     }
                 }
             case .remind:
-                frame("Remind me") {
+                frame(SharedWords.shared.rowRemind) {
                     List {
                         ForEach(Times.shared.reminders(), id: \.name) { choice in
                             ChoiceRow(
@@ -168,7 +168,7 @@ private struct OverlaySheet: View {
                         }
                         if let reminder = state.looked.reminder {
                             ChoiceRow(
-                                title: "Remove reminder",
+                                title: SharedWords.shared.pageRemoveReminder,
                                 selected: false,
                                 detail: Times.shared.moment(at: reminder.at)
                             ) {
@@ -186,7 +186,7 @@ private struct OverlaySheet: View {
                     ReportSheet(report: asked, directory: directory, model: model)
                 }
             case .block(let asked):
-                let name = directory.person(id: asked.userId)?.name ?? "Someone"
+                let name = directory.person(id: asked.userId)?.name ?? SharedWords.shared.noticeSomeone
                 frame(String(format: String(localized: "phone.block.title"), name)) {
                     BlockSheet(asked: asked, model: model)
                 }
@@ -208,13 +208,13 @@ private struct SubIssueSheet: View {
     @FocusState private var typing: Bool
 
     var body: some View {
-        SheetFrame(title: "New sub-issue", onClose: { model.close() }, detents: [.medium]) {
+        SheetFrame(title: SharedWords.shared.pageNewSubIssue, onClose: { model.close() }, detents: [.medium]) {
             Form {
-                TextField("Title", text: $words)
+                TextField(SharedWords.shared.pageTitleField, text: $words)
                     .focused($typing)
                     .submitLabel(.done)
                     .onSubmit(create)
-                Button("Create sub-issue", action: create)
+                Button(SharedWords.shared.pageCreateSubIssue, action: create)
                     .disabled(words.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }
@@ -249,7 +249,7 @@ private struct RelatedSheet: View {
                     StatusGlyph(kind: status?.kind ?? .backlog, name: status?.name ?? "")
                 }
             }
-            .searchable(text: $typed, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search issues…")
+            .searchable(text: $typed, placement: .navigationBarDrawer(displayMode: .always), prompt: SharedWords.shared.pageSearchIssues)
             .onChange(of: typed) { _, now in model.open(overlay: OverlayRelated(kind: kind, words: now)) }
         }
         .onAppear { typed = words }

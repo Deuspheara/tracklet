@@ -24,13 +24,14 @@ import app.tavren.tracklet.model.Comment
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.ReportReason
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.message
 
 /** What can be done with a comment someone else wrote. */
 @Composable
 internal fun OthersComment(comment: Comment, directory: Directory, actions: PageActions) {
     val author = directory.blockable(comment.authorId)
-    PickerCard(directory.person(comment.authorId)?.name ?: "Someone", actions::close) {
+    PickerCard(directory.person(comment.authorId)?.name ?: SharedWords.noticeSomeone, actions::close) {
         item(key = "report") {
             PickerRow(stringResource(R.string.phone_report_comment), false, {
                 actions.askReport(comment.id, comment.authorId)
@@ -109,7 +110,7 @@ internal fun ReportCard(report: Overlay.Report, directory: Directory, actions: P
 
 @Composable
 internal fun BlockCard(asked: Overlay.Block, directory: Directory, actions: PageActions) {
-    val name = directory.person(asked.userId)?.name ?: "Someone"
+    val name = directory.person(asked.userId)?.name ?: SharedWords.noticeSomeone
     val title = stringResource(R.string.phone_block_title, name)
     ChoiceDialog(title, actions::close) {
         item(key = "detail") { Words(stringResource(R.string.phone_block_detail)) }

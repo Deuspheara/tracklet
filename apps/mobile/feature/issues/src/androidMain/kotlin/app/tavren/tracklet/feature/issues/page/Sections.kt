@@ -34,6 +34,7 @@ import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.IssueDetail
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.StateKind
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.fileSize
 import app.tavren.tracklet.presentation.title
 
@@ -101,7 +102,7 @@ private fun Entry(
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onActions,
-                onLongClickLabel = onActions?.let { "Actions" }
+                onLongClickLabel = onActions?.let { SharedWords.pageActions }
             )
             .heightIn(min = if (LocalLook.current == Look.Desktop) 32.dp else Space.touch)
             .padding(horizontal = Space.md),
@@ -139,10 +140,10 @@ internal fun SubIssues(
     val reorder = rememberReorder()
     val step = with(LocalDensity.current) { Space.touch.toPx() }
     val done = page.children.count { directory.state(it.stateId)?.kind == StateKind.Done }
-    Card("Sub-issues", "$done/${page.children.size}") {
+    Card(SharedWords.pageSubIssues, "$done/${page.children.size}") {
         page.children.forEachIndexed { index, child ->
             // One filed here and not yet sent has no number.
-            val words = if (child.identifier.isEmpty()) "${child.title} · not sent" else null
+            val words = if (child.identifier.isEmpty()) SharedWords.pageChildNotSent(child.title) else null
             val drag = if (onMove == null) {
                 Modifier
             } else {
@@ -154,7 +155,7 @@ internal fun SubIssues(
                 Status(directory, child.stateId)
             }
         }
-        Entry("Add sub-issue", onAdd) { Mark(TrackletIcons.Plus) }
+        Entry(SharedWords.rowAddSubIssue, onAdd) { Mark(TrackletIcons.Plus) }
     }
 }
 
@@ -165,7 +166,7 @@ internal fun Relations(
     onOpen: (String) -> Unit,
     onActions: (relationId: String) -> Unit
 ) {
-    Card("Relations") {
+    Card(SharedWords.pageRelations) {
         page.relations.sortedBy { it.kind }.forEach { relation ->
             Entry(
                 "${relation.issue.identifier}: ${relation.issue.title}",
@@ -181,7 +182,7 @@ internal fun Relations(
 @Composable
 internal fun Files(page: IssueDetail, onFile: (attachmentId: String) -> Unit) {
     val browser = LocalUriHandler.current
-    Card("Files and links") {
+    Card(SharedWords.pageFiles) {
         page.attachments.forEach { file ->
             Entry(file.filename, { onFile(file.id) }, detail = fileSize(file.size)) { Mark(TrackletIcons.Paperclip) }
         }
@@ -199,7 +200,7 @@ internal fun Files(page: IssueDetail, onFile: (attachmentId: String) -> Unit) {
 @Composable
 internal fun Branches(page: IssueDetail, directory: Directory) {
     val browser = LocalUriHandler.current
-    Card("Branches") {
+    Card(SharedWords.pageBranches) {
         page.branches.forEach { branch ->
             Entry(
                 branch.branch,

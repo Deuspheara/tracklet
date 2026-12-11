@@ -14,7 +14,7 @@ struct FeedEntry: View {
         switch onEnum(of: item) {
         case .created(let created):
             Event(
-                words: "\(directory.person(id: created.by)?.name ?? "Someone") created the issue",
+                words: SharedWords.shared.pageSomeoneCreated(name: directory.person(id: created.by)?.name ?? SharedWords.shared.noticeSomeone),
                 at: created.at,
                 joined: joined
             )
@@ -50,7 +50,7 @@ private struct Event: View {
         if let action {
             Button(action: action) { line }
                 .buttonStyle(.plain)
-                .accessibilityHint("Shows the change")
+                .accessibilityHint(SharedWords.shared.pageShowsChange)
         } else {
             line
         }
@@ -90,7 +90,7 @@ private struct Thread: View {
                 Said(comment: reply, directory: directory, model: model).padding(.leading, 32)
             }
             if !thread.comment.pending {
-                Button("Reply") { model.reply(to: thread.comment) }
+                Button(SharedWords.shared.pageReply) { model.reply(to: thread.comment) }
                     .font(.subheadline)
                     .tint(.secondary)
                     .frame(minHeight: 32)
@@ -114,7 +114,7 @@ private struct Said: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 if let author { Avatar(person: author, size: 22) }
-                Text(author?.name ?? "Someone").font(.subheadline.weight(.medium))
+                Text(author?.name ?? SharedWords.shared.noticeSomeone).font(.subheadline.weight(.medium))
                 Text(Times.shared.ago(at: comment.createdAt)).font(.caption).foregroundStyle(.secondary)
                 if comment.pending { WaitingMark() }
                 if !comment.pending {
@@ -127,7 +127,7 @@ private struct Said: View {
                             .frame(width: 36, height: 28)
                             .contentShape(Rectangle())
                     }
-                    .accessibilityLabel("Comment actions")
+                    .accessibilityLabel(SharedWords.shared.pageCommentActions)
                 }
             }
             VStack(alignment: .leading, spacing: 0) {
@@ -146,8 +146,8 @@ private struct Said: View {
     @ViewBuilder
     private var actions: some View {
         if comment.authorId == directory.myId {
-            Button("Edit comment", systemImage: "pencil") { model.rewriteComment(comment: comment) }
-            Button("Delete comment", systemImage: "trash", role: .destructive) {
+            Button(SharedWords.shared.pageEditComment, systemImage: "pencil") { model.rewriteComment(comment: comment) }
+            Button(SharedWords.shared.pageDeleteComment, systemImage: "trash", role: .destructive) {
                 model.open(overlay: OverlayDeleteComment(id: comment.id))
             }
         } else {
@@ -198,7 +198,7 @@ struct Reactions: View {
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Add reaction")
+            .accessibilityLabel(SharedWords.shared.pageAddReaction)
         }
     }
 }
@@ -215,18 +215,18 @@ struct CommentBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if doing.rewriting != nil {
-                context("Editing your comment", stop: "Stop editing") { model.rewriteComment(comment: nil) }
+                context(SharedWords.shared.pageEditingComment, stop: SharedWords.shared.pageStopEditing) { model.rewriteComment(comment: nil) }
             }
             if let answered = doing.replyTo {
                 context(
-                    "Replying to \(directory.person(id: answered.authorId)?.name ?? "a comment")",
-                    stop: "Stop replying"
+                    SharedWords.shared.pageReplyingTo(name: directory.person(id: answered.authorId)?.name ?? SharedWords.shared.pageAComment),
+                    stop: SharedWords.shared.pageStopReplying
                 ) { model.reply(to: nil) }
             }
             MentionChoices(text: $words, chosen: $chosen, people: directory.people) { model.mention(person: $0) }
             HStack(alignment: .bottom, spacing: 8) {
                 TextField(
-                    doing.replyTo == nil ? "Comment" : "Reply",
+                    doing.replyTo == nil ? SharedWords.shared.pageComment : SharedWords.shared.pageReply,
                     text: $words,
                     selection: $chosen,
                     axis: .vertical
@@ -252,7 +252,7 @@ struct CommentBar: View {
                     }
                     .buttonStyle(.plain)
                     .glassPanel(cornerRadius: 23)
-                    .accessibilityLabel("Send comment")
+                    .accessibilityLabel(SharedWords.shared.pageSendComment)
                 }
             }
         }

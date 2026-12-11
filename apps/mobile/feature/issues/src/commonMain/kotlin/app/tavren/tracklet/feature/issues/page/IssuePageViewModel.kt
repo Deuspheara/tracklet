@@ -26,6 +26,7 @@ import app.tavren.tracklet.model.asDraft
 import app.tavren.tracklet.model.mentioning
 import app.tavren.tracklet.model.rewrite
 import app.tavren.tracklet.presentation.IssueProperty
+import app.tavren.tracklet.presentation.SharedWords
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
@@ -472,7 +473,7 @@ class IssuePageViewModel(private val name: String, private val from: PageSources
         close()
         act {
             from.actions.remind(it.id, at)
-            announce("Reminder set: ${said.lowercase()}")
+            announce(SharedWords.pageReminderSet(said.lowercase()))
         }
     }
 
@@ -481,7 +482,7 @@ class IssuePageViewModel(private val name: String, private val from: PageSources
         close()
         act {
             from.actions.forgetReminder(it.id, reminder.id)
-            announce("Reminder removed")
+            announce(SharedWords.pageReminderRemoved)
         }
     }
 
@@ -493,7 +494,9 @@ class IssuePageViewModel(private val name: String, private val from: PageSources
     override fun archive() = act { issue ->
         from.actions.archive(issue.id, true)
         from.announcements.say(
-            Announcement("${issue.identifier} archived", "Undo") { from.actions.archive(issue.id, false) }
+            Announcement(SharedWords.saidArchived(issue.identifier), SharedWords.saidUndo) {
+                from.actions.archive(issue.id, false)
+            }
         )
         events.send(PageEvent.Leave)
     }
@@ -501,7 +504,9 @@ class IssuePageViewModel(private val name: String, private val from: PageSources
     override fun delete() = act { issue ->
         from.actions.trash(issue.id, true)
         from.announcements.say(
-            Announcement("${issue.identifier} deleted", "Undo") { from.actions.trash(issue.id, false) }
+            Announcement(SharedWords.saidDeleted(issue.identifier), SharedWords.saidUndo) {
+                from.actions.trash(issue.id, false)
+            }
         )
         events.send(PageEvent.Leave)
     }
@@ -512,7 +517,7 @@ class IssuePageViewModel(private val name: String, private val from: PageSources
         viewModelScope.launch {
             val address = from.media.address("attachment:$attachmentId")
             if (address == null) {
-                announce("The file cannot be had without a connection")
+                announce(SharedWords.pageNoFileOffline)
             } else {
                 events.send(PageEvent.Browse(address))
             }

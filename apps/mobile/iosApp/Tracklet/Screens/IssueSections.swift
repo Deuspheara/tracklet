@@ -69,18 +69,18 @@ struct SubIssues: View {
 
     var body: some View {
         let done = page.children.filter { directory.state(id: $0.stateId)?.kind == .done }.count
-        Card(title: "Sub-issues", count: "\(done)/\(page.children.count)") {
+        Card(title: SharedWords.shared.pageSubIssues, count: "\(done)/\(page.children.count)") {
             ForEach(page.children) { child in
                 // One filed here and not yet sent has no number.
                 Entry(words: child.identifier.isEmpty
-                    ? "\(child.title) · \(SharedWords.shared.listNotSent.lowercased())"
+                    ? SharedWords.shared.pageChildNotSent(title: child.title)
                     : "\(child.identifier): \(child.title)") {
                     router.open(.issue(child.id), from: pane)
                 } mark: {
                     StateMark(directory: directory, stateId: child.stateId)
                 }
             }
-            Entry(words: "Add sub-issue") {
+            Entry(words: SharedWords.shared.rowAddSubIssue) {
                 model.open(overlay: OverlaySubIssue(title: ""))
             } mark: {
                 Image(systemName: "plus").foregroundStyle(.secondary)
@@ -97,7 +97,7 @@ struct Relations: View {
     @Environment(\.pane) private var pane
 
     var body: some View {
-        Card(title: "Relations") {
+        Card(title: SharedWords.shared.pageRelations) {
             ForEach(page.relations.sorted { order($0.kind) < order($1.kind) }) { relation in
                 Entry(
                     words: "\(relation.issue.identifier): \(relation.issue.title)",
@@ -108,10 +108,10 @@ struct Relations: View {
                     StateMark(directory: directory, stateId: relation.issue.stateId)
                 }
                 .contextMenu {
-                    Button("Open issue", systemImage: "arrow.up.right.square") {
+                    Button(SharedWords.shared.rowOpen, systemImage: "arrow.up.right.square") {
                         router.open(.issue(relation.issue.id), from: pane)
                     }
-                    Button("Remove relation", systemImage: "trash", role: .destructive) {
+                    Button(SharedWords.shared.pageRemoveRelation, systemImage: "trash", role: .destructive) {
                         model.unrelate(relationId: relation.id)
                     }
                 }
@@ -131,7 +131,7 @@ struct Files: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        Card(title: "Files and links") {
+        Card(title: SharedWords.shared.pageFiles) {
             ForEach(page.attachments) { file in
                 Entry(words: file.filename, detail: PageWordsKt.fileSize(bytes: file.size)) {
                     model.openFile(attachmentId: file.id)
@@ -158,7 +158,7 @@ struct Branches: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        Card(title: "Branches") {
+        Card(title: SharedWords.shared.pageBranches) {
             ForEach(page.branches) { branch in
                 Entry(
                     words: branch.branch,

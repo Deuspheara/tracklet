@@ -51,13 +51,14 @@ import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.Comment
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Reaction
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.ago
 
 @Composable
 internal fun FeedEntry(item: FeedItem, directory: Directory, joined: Boolean, actions: PageActions) {
     when (item) {
         is FeedItem.Created -> Event(
-            "${directory.person(item.by)?.name ?: "Someone"} created the issue",
+            SharedWords.pageSomeoneCreated(directory.person(item.by)?.name ?: SharedWords.noticeSomeone),
             item.at,
             joined
         )
@@ -87,7 +88,7 @@ private fun Event(words: String, at: Long, joined: Boolean, onClick: (() -> Unit
     ) {
         Modifier
     } else {
-        Modifier.clickable(onClickLabel = "Show the change", onClick = onClick)
+        Modifier.clickable(onClickLabel = SharedWords.pageShowChange, onClick = onClick)
     }
     Row(opens.fillMaxWidth().padding(horizontal = Space.screen).height(IntrinsicSize.Min)) {
         Column(Modifier.width(12.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -133,9 +134,9 @@ private fun Thread(thread: FeedItem.Thread, directory: Directory, actions: PageA
         }
         if (!thread.comment.pending) {
             if (LocalLook.current == Look.Desktop) {
-                DesktopButton({ actions.reply(thread.comment) }, label = "Reply", compact = true)
+                DesktopButton({ actions.reply(thread.comment) }, label = SharedWords.pageReply, compact = true)
             } else {
-                WordButton("Reply", { actions.reply(thread.comment) }, quiet = true)
+                WordButton(SharedWords.pageReply, { actions.reply(thread.comment) }, quiet = true)
             }
         }
     }
@@ -151,7 +152,11 @@ private fun Said(comment: Comment, directory: Directory, actions: PageActions, m
             verticalAlignment = Alignment.CenterVertically
         ) {
             author?.let { Avatar(it, size = 22.dp) }
-            Text(author?.name ?: "Someone", style = Tracklet.type.secondary, color = Tracklet.colors.text)
+            Text(
+                author?.name ?: SharedWords.noticeSomeone,
+                style = Tracklet.type.secondary,
+                color = Tracklet.colors.text
+            )
             Text(
                 ago(comment.createdAt, LocalWallClock.current.now()),
                 style = Tracklet.type.caption,
@@ -165,7 +170,7 @@ private fun Said(comment: Comment, directory: Directory, actions: PageActions, m
                 DesktopButton(
                     { actions.open(Overlay.Reaction(comment.id)) },
                     glyph = TrackletIcons.Smile,
-                    name = "Add reaction",
+                    name = SharedWords.pageAddReaction,
                     compact = true
                 )
             }
@@ -174,13 +179,13 @@ private fun Said(comment: Comment, directory: Directory, actions: PageActions, m
                 DesktopButton(
                     { actions.open(Overlay.CommentActions(comment.id)) },
                     glyph = TrackletIcons.More,
-                    name = "Comment actions",
+                    name = SharedWords.pageCommentActions,
                     compact = true
                 )
             } else if (!comment.pending) {
                 GlyphButton(
                     TrackletIcons.More,
-                    "Comment actions",
+                    SharedWords.pageCommentActions,
                     { actions.open(Overlay.CommentActions(comment.id)) },
                     tint = Tracklet.colors.textTertiary
                 )
@@ -239,7 +244,7 @@ internal fun Reactions(
         FilledTonalIconButton(
             onClick = onAdd,
             shapes = IconButtonDefaults.shapes(),
-            modifier = Modifier.size(ReactionHeight).semantics { contentDescription = "Add reaction" },
+            modifier = Modifier.size(ReactionHeight).semantics { contentDescription = SharedWords.pageAddReaction },
             colors = IconButtonDefaults.filledTonalIconButtonColors(
                 containerColor = Tracklet.colors.controlActive,
                 contentColor = Tracklet.colors.textTertiary
@@ -267,7 +272,7 @@ private fun SmallReactions(
                 compact = true
             )
         }
-        DesktopButton(onAdd, glyph = TrackletIcons.Smile, name = "Add reaction", compact = true)
+        DesktopButton(onAdd, glyph = TrackletIcons.Smile, name = SharedWords.pageAddReaction, compact = true)
     }
 }
 
