@@ -842,7 +842,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Failure.kt` (27) - Why a request did not succeed, in terms a screen can act on.
 - `core:model · commonMain · Import.kt` (37) - What a column of a CSV file can become in an issue.
 - `core:model · commonMain · Inbox.kt` (40) - Why someone was told.
-- `core:model · commonMain · Initiative.kt` (29) - How an initiative stands. The order is the server's numbering.
+- `core:model · commonMain · Initiative.kt` (23) - How an initiative stands. The order is the server's numbering.
 - `core:model · commonMain · Insights.kt` (52) - What the figures count of the issues.
 - `core:model · commonMain · Issue.kt` (132) - The order is the server's numbering.
 - `core:model · commonMain · IssueDetail.kt` (134) - Everything an issue's page shows.
@@ -893,7 +893,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · Estimates.kt` (14) - A team's estimate scale: which values are offered and how they read, as the other apps.
 - `core:presentation · commonMain · Failures.kt` (28) - A failure as a sentence for the person using the app.
 - `core:presentation · commonMain · FavoriteOrder.kt` (24) - The order a person puts their favorites in, kept on the device as the desktop keeps it.
-- `core:presentation · commonMain · InitiativeFigures.kt` (38) - The initiatives of one status.
+- `core:presentation · commonMain · InitiativeFigures.kt` (46) - The initiatives of one status.
 - `core:presentation · commonMain · InsightFigures.kt` (49) - A figure as the panel writes it: whole where it is whole, one decimal otherwise, with its unit.
 - `core:presentation · commonMain · IssueProperty.kt` (39) - A property of an issue that is chosen from a list.
 - `core:presentation · commonMain · IssueSections.kt` (161) - Issues under their headings, as every list of the apps shows them.
@@ -902,7 +902,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · NewCycles.kt` (19) - Where a team's next cycle would start: after its last one, and not before today.
 - `core:presentation · commonMain · PageWords.kt` (102) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
-- `core:presentation · commonMain · SharedWords.kt` (3708) - What the code both phone apps share says, in the device's language.
+- `core:presentation · commonMain · SharedWords.kt` (3968) - What the code both phone apps share says, in the device's language.
 - `core:presentation · commonMain · Spoken.kt` (17) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
 - `core:presentation · commonMain · TextBlocks.kt` (88) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
@@ -951,9 +951,9 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · ChartControls.kt` (106) - A laptop's chips under a chart's title, each opening the choices for it.
 - `feature:issues · androidMain · Dashboards.kt` (373) - Dashboards on a wide window: the list of them, and a page of charts for each.
 - `feature:issues · androidMain · DescriptionEditor.kt` (149) - The editor of an issue's description, over its page.
-- `feature:issues · androidMain · Documents.kt` (522) - Documents on a wide window: the list of them, and a page to read and to write.
-- `feature:issues · androidMain · Initiatives.kt` (582) - Initiatives on a wide window: the list by status, and a page with projects, sub-initiatives and updates.
-- `feature:issues · androidMain · NewInitiativeDialog.kt` (53)
+- `feature:issues · androidMain · Documents.kt` (584) - Documents on a wide window: the list of them, and a page to read and to write.
+- `feature:issues · androidMain · Initiatives.kt` (619) - Initiatives on a wide window: the list by status, and a page with projects, sub-initiatives and updates.
+- `feature:issues · androidMain · NewInitiativeDialog.kt` (61)
 - `feature:issues · androidMain · Board.kt` (623) - A wide window's way of seeing a list: its headings as the columns of a board, the cards in them.
 - `feature:issues · androidMain · BulkBar.kt` (73) - The bar over a list while issues are selected, as the desktop's floating bulk bar
 - `feature:issues · androidMain · GroupDrag.kt` (104) - Dragging a row of a list onto a group, with a mouse, on a wide window.
@@ -987,8 +987,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · commonMain · CyclesViewModel.kt` (188) - A cycle in the list, with the team it is of.
 - `feature:issues · commonMain · DashboardsViewModel.kt` (228) - What one tile of the open dashboard has got.
 - `feature:issues · commonMain · DescriptionViewModel.kt` (188) - Null while the text is being opened.
-- `feature:issues · commonMain · DocumentsViewModel.kt` (333) - A document being rewritten.
-- `feature:issues · commonMain · InitiativesViewModel.kt` (159) - Nothing has arrived yet.
+- `feature:issues · commonMain · DocumentsViewModel.kt` (334) - A document being rewritten.
+- `feature:issues · commonMain · InitiativesViewModel.kt` (162) - Nothing has arrived yet.
 - `feature:issues · commonMain · InsightsViewModel.kt` (91) - Which analysis shows.
 - `feature:issues · commonMain · IssueListViewModel.kt` (870) - What lies over the list.
 - `feature:issues · commonMain · ListSubject.kt` (56) - What a list of issues is of.

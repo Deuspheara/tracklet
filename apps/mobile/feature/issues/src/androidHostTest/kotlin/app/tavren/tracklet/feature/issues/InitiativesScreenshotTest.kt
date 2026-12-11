@@ -19,6 +19,7 @@ import app.tavren.tracklet.presentation.now
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
+import org.robolectric.RuntimeEnvironment
 
 /** TRK-249: the initiatives of the workspace, wide windows. */
 class InitiativesScreenshotTest : ScreenshotSuite() {
@@ -117,5 +118,19 @@ class InitiativesScreenshotTest : ScreenshotSuite() {
     @Test
     fun empty() = screenshot("initiatives-empty-1000", width = 1000, height = 320) {
         Window(Look.Material, false, listed.copy(sections = emptyList(), initiatives = emptyList()))
+    }
+
+    @Test
+    fun listFrench() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        screenshot("initiatives-list-fr-1000", width = 1000, height = 520) { Window(Look.Desktop, true, listed) }
+    }
+
+    @Test
+    fun pageFrench() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        screenshot("initiatives-page-fr-1000", width = 1000, height = 820) {
+            Window(Look.Desktop, true, listed.copy(open = "i1"))
+        }
     }
 }

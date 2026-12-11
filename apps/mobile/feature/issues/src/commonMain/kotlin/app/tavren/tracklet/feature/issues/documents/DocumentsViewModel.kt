@@ -16,6 +16,7 @@ import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.model.asDraft
 import app.tavren.tracklet.model.mentioning
 import app.tavren.tracklet.model.rewrite
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.now
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -100,10 +101,10 @@ data class DocumentsState(
             .sortedBy { it.template }
 
     /** Who wrote something, by name. */
-    fun author(id: String): String = people.firstOrNull { it.id == id }?.name ?: "Someone"
+    fun author(id: String): String = people.firstOrNull { it.id == id }?.name ?: SharedWords.noticeSomeone
 
     /** Where a document lives, in words. */
-    fun place(document: Document): String = teams[document.teamId] ?: "Workspace"
+    fun place(document: Document): String = teams[document.teamId] ?: SharedWords.navWorkspace
 }
 
 /** The documents of the workspace: a list, a page for each, and their writing. */
@@ -183,7 +184,7 @@ class DocumentsViewModel(
                 DocPanel.Versions -> documents.versions(id).let { all -> shown.update { it.copy(versions = all) } }
             }
         } catch (_: TrackletException) {
-            announcements.say(Announcement("The list was not loaded"))
+            announcements.say(Announcement(SharedWords.documentsListNotLoaded))
         }
         shown.update { it.copy(panelLoading = false) }
     }
@@ -212,7 +213,7 @@ class DocumentsViewModel(
                 )
                 loadPanel(document.id, DocPanel.Comments)
             } catch (_: TrackletException) {
-                announcements.say(Announcement("The comment was not sent"))
+                announcements.say(Announcement(SharedWords.documentsCommentNotSent))
             }
         }
     }
@@ -224,7 +225,7 @@ class DocumentsViewModel(
                 documents.resolve(commentId, if (settled) now() else null)
                 loadPanel(id, DocPanel.Comments)
             } catch (_: TrackletException) {
-                announcements.say(Announcement("The thread was not changed"))
+                announcements.say(Announcement(SharedWords.documentsThreadNotChanged))
             }
         }
     }
@@ -243,7 +244,7 @@ class DocumentsViewModel(
                 load()
                 loadPanel(document.id, DocPanel.Versions)
             } catch (_: TrackletException) {
-                announcements.say(Announcement("The version was not restored"))
+                announcements.say(Announcement(SharedWords.documentsVersionNotRestored))
             }
         }
     }
@@ -257,7 +258,7 @@ class DocumentsViewModel(
                 shown.update { it.copy(open = id) }
                 edit()
             } catch (_: TrackletException) {
-                announcements.say(Announcement("The document was not made"))
+                announcements.say(Announcement(SharedWords.documentsNotMade))
             }
         }
     }
@@ -322,7 +323,7 @@ class DocumentsViewModel(
                 documents.archive(id, now())
                 load()
             } catch (_: TrackletException) {
-                announcements.say(Announcement("The document was not archived"))
+                announcements.say(Announcement(SharedWords.documentsNotArchived))
             }
         }
     }

@@ -16,6 +16,7 @@ import app.tavren.tracklet.model.NewInitiative
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.presentation.InitiativeSection
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.initiativeSections
 import app.tavren.tracklet.presentation.now
 import app.tavren.tracklet.presentation.subInitiatives
@@ -107,7 +108,7 @@ class InitiativesViewModel(
         }
     }
 
-    fun create(initiative: NewInitiative) = change("Initiative created", "The initiative was not created") {
+    fun create(initiative: NewInitiative) = change(SharedWords.initiativesCreated, SharedWords.initiativesNotCreated) {
         initiatives.create(initiative, now())
     }
 
@@ -126,19 +127,21 @@ class InitiativesViewModel(
         val words = body.trim()
         if (words.isEmpty()) return
         writing.value = false
-        change("Update posted", "The update was not posted") { initiatives.postUpdate(id, health, words, now()) }
+        change(SharedWords.projectSaidPosted, SharedWords.initiativesUpdateNotPosted) {
+            initiatives.postUpdate(id, health, words, now())
+        }
     }
 
     fun setStatus(status: InitiativeStatus) {
         val id = open.value ?: return
-        change(null, "The status was not changed") { initiatives.setStatus(id, status) }
+        change(null, SharedWords.projectSaidStatusKept) { initiatives.setStatus(id, status) }
     }
 
     /** Set the open initiative aside and go back to the list. */
     fun archive() {
         val id = open.value ?: return
         open.value = null
-        change("Initiative archived", "The initiative was not archived") { initiatives.archive(id, now()) }
+        change(SharedWords.initiativesArchived, SharedWords.initiativesNotArchived) { initiatives.archive(id, now()) }
     }
 
     private fun change(done: String?, failed: String, request: suspend () -> Unit) {

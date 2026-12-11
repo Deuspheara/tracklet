@@ -29,12 +29,12 @@ final class ShareViewController: UIViewController {
 
     private func lay() {
         view.backgroundColor = .systemBackground
-        words.text = "Saving…"
+        words.text = String(localized: "phone.share.saving")
         words.numberOfLines = 0
         words.textAlignment = .center
         words.font = .preferredFont(forTextStyle: .body)
         words.adjustsFontForContentSizeCategory = true
-        done.configuration?.title = "Done"
+        done.configuration?.title = String(localized: "phone.share.done")
         done.isEnabled = false
         done.addAction(
             UIAction { [weak self] _ in self?.extensionContext?.completeRequest(returningItems: nil) },
@@ -56,8 +56,8 @@ final class ShareViewController: UIViewController {
     private func keep() async {
         let kept = await write()
         words.text = kept
-            ? "Saved for a new issue.\nOpen Tracklet to finish it."
-            : "Tracklet could not take this."
+            ? String(localized: "phone.share.saved")
+            : String(localized: "phone.share.refused")
         done.isEnabled = true
         UIAccessibility.post(notification: .announcement, argument: words.text)
     }

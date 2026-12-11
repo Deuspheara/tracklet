@@ -15,6 +15,12 @@ const ALSO = [
   "auth.signIn",
 ];
 
+/**
+ * What the iOS share extension says. It does not link the shared code, so these words go to a
+ * strings file of its own.
+ */
+const SHARE = "phone.share.";
+
 const PLACEHOLDER = /\{\w+\}/g;
 const PLACEHOLDER_ONLY = /^\{\w+\}$/;
 
@@ -139,7 +145,21 @@ ${lines.join("\n")}
       ],
     ] as [string, string][];
   });
-  const words = [...keys.shared].map((key) => sharedWord(key, tables));
+  const share = [...keys.shared].filter((key) => key.startsWith(SHARE));
+  languages.forEach((language, at) => {
+    const lines = [...only(tables[at]!, share)].map(
+      ([key, text]) => `${quoted(key)} = ${quoted(text)};`,
+    );
+    outputs.push([
+      `${mobile}iosApp/ShareExtension/${language}.lproj/Localizable.strings`,
+      `/* Written by apps/web/scripts/i18n.ts from i18n/. Do not edit. */
+${lines.join("\n")}
+`,
+    ]);
+  });
+  const words = [...keys.shared]
+    .filter((key) => !key.startsWith(SHARE))
+    .map((key) => sharedWord(key, tables));
   outputs.push([
     `${mobile}core/presentation/src/commonMain/kotlin/app/tavren/tracklet/presentation/SharedWords.kt`,
     `// Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
