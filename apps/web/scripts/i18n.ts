@@ -103,6 +103,8 @@ const outputs: [string, string][] = [
   ...phoneOutputs(path("../../mobile/"), languages, tables, {
     screens: new Map(
       readdirSync(`${root}en`)
+        // Sorted: Linux and macOS list a folder in different orders, which would move the lines.
+        .sort()
         .map((name) => /^phone-(?!shared\.)(.+)\.json$/.exec(name))
         .flatMap((found) =>
           found ? [[found[1]!, keysOf((name) => name === found[0])] as const] : [],
