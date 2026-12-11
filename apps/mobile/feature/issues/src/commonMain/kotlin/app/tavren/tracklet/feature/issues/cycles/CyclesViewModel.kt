@@ -152,6 +152,16 @@ class CyclesViewModel(
 
     fun adding(on: Boolean) {
         adding.value = on
+        if (!on) return
+        // A phone may never have asked for the team's list: what is kept alone would offer nothing.
+        val team = loaded.value.cycles.firstOrNull { it.id == open.value }?.teamId ?: return
+        viewModelScope.launch {
+            try {
+                issues.refresh(IssueQuery(team = team))
+            } catch (_: TrackletException) {
+                // What is kept is offered.
+            }
+        }
     }
 
     /** Put an issue in the open cycle. */

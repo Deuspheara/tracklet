@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -60,6 +62,7 @@ import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Meter
 import app.tavren.tracklet.designsystem.ModalCard
 import app.tavren.tracklet.designsystem.Notice
+import app.tavren.tracklet.designsystem.OnBack
 import app.tavren.tracklet.designsystem.PageHeader
 import app.tavren.tracklet.designsystem.PrimaryButton
 import app.tavren.tracklet.designsystem.Refreshable
@@ -70,8 +73,10 @@ import app.tavren.tracklet.designsystem.ScreenHeader
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
+import app.tavren.tracklet.designsystem.bottomClearance
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.readingColumn
+import app.tavren.tracklet.feature.issues.Narrow
 import app.tavren.tracklet.feature.issues.R
 import app.tavren.tracklet.model.Health
 import app.tavren.tracklet.model.Initiative
@@ -120,6 +125,7 @@ fun InitiativesScreen(model: InitiativesViewModel = koinViewModel()) {
 internal fun InitiativesContent(state: InitiativesState, actions: InitiativesActions) {
     val open = state.opened
     Screen {
+        if (open != null) OnBack { actions.show(null) }
         Column(Modifier.fillMaxSize()) {
             if (open == null) InitiativeList(state, actions) else InitiativePage(state, open, actions)
         }
@@ -161,7 +167,7 @@ private fun InitiativeList(state: InitiativesState, actions: InitiativesActions)
 
         else -> Refreshable(false, actions.refresh, Modifier.fillMaxSize()) {
             val table = LocalLook.current == Look.Desktop
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomClearance())) {
                 if (table) {
                     item(key = "heads") {
                         ListHead(
@@ -247,83 +253,86 @@ private fun InitiativeRow(state: InitiativesState, initiative: Initiative, onCli
         }
         return
     }
-    // At large text the health and the date would leave the name no room: they go under it.
-    if (LocalDensity.current.fontScale > 1.3f) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = Space.screen, vertical = Space.md)
-                .semantics(mergeDescendants = true) {},
-            verticalArrangement = Arrangement.spacedBy(Space.xs)
-        ) {
-            Text(initiative.name, style = Tracklet.type.body, color = Tracklet.colors.text)
-            state.parent(initiative)?.let {
-                Text(
-                    SharedWords.initiativesUnder(it.name),
-                    style = Tracklet.type.caption,
-                    color = Tracklet.colors.textTertiary
-                )
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Space.md),
-                itemVerticalAlignment = Alignment.CenterVertically
+    val large = LocalDensity.current.fontScale > 1.3f
+    Narrow { narrow ->
+        // On a phone's width, or at large text, the figures would leave the name no room: they go under it.
+        if (narrow || large) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onClick)
+                    .padding(horizontal = Space.screen, vertical = Space.md)
+                    .semantics(mergeDescendants = true) {},
+                verticalArrangement = Arrangement.spacedBy(Space.xs)
             ) {
-                // Nothing written yet takes no room, so the date starts at the left edge.
-                initiative.health?.let { HealthMark(it) }
-                state.directory?.person(initiative.ownerId)?.let { Avatar(it, size = 20.dp) }
-                initiative.targetOn?.let {
+                Text(initiative.name, style = Tracklet.type.body, color = Tracklet.colors.text)
+                state.parent(initiative)?.let {
                     Text(
-                        formatDay(it, state.today),
+                        SharedWords.initiativesUnder(it.name),
                         style = Tracklet.type.caption,
-                        color = Tracklet.colors.textSecondary
+                        color = Tracklet.colors.textTertiary
                     )
                 }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Space.md),
+                    itemVerticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Nothing written yet takes no room, so the date starts at the left edge.
+                    initiative.health?.let { HealthMark(it) }
+                    state.directory?.person(initiative.ownerId)?.let { Avatar(it, size = 20.dp) }
+                    initiative.targetOn?.let {
+                        Text(
+                            formatDay(it, state.today),
+                            style = Tracklet.type.caption,
+                            color = Tracklet.colors.textSecondary
+                        )
+                    }
+                    ProgressBar(progress, Modifier.size(width = 80.dp, height = 6.dp))
+                }
+            }
+        } else {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onClick)
+                    .padding(horizontal = Space.screen, vertical = Space.md)
+                    .semantics(mergeDescendants = true) {},
+                horizontalArrangement = Arrangement.spacedBy(Space.md),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(TrackletIcons.Workspace, null, Modifier.size(16.dp), tint = Tracklet.colors.accent)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        initiative.name,
+                        style = Tracklet.type.body,
+                        color = Tracklet.colors.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    state.parent(initiative)?.let {
+                        Text(
+                            SharedWords.initiativesUnder(it.name),
+                            style = Tracklet.type.caption,
+                            color = Tracklet.colors.textTertiary,
+                            maxLines = 1
+                        )
+                    }
+                }
+                HealthMark(initiative.health, Modifier.size(width = 96.dp, height = 20.dp))
+                Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                    state.directory?.person(initiative.ownerId)?.let { Avatar(it, size = 20.dp) }
+                }
+                Text(
+                    initiative.targetOn?.let { formatDay(it, state.today) }.orEmpty(),
+                    Modifier.size(width = 96.dp, height = 20.dp),
+                    style = Tracklet.type.caption,
+                    color = Tracklet.colors.textSecondary,
+                    maxLines = 1,
+                    softWrap = false
+                )
                 ProgressBar(progress, Modifier.size(width = 80.dp, height = 6.dp))
             }
         }
-        return
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = Space.screen, vertical = Space.md)
-            .semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(Space.md),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(TrackletIcons.Workspace, null, Modifier.size(16.dp), tint = Tracklet.colors.accent)
-        Column(Modifier.weight(1f)) {
-            Text(
-                initiative.name,
-                style = Tracklet.type.body,
-                color = Tracklet.colors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            state.parent(initiative)?.let {
-                Text(
-                    SharedWords.initiativesUnder(it.name),
-                    style = Tracklet.type.caption,
-                    color = Tracklet.colors.textTertiary,
-                    maxLines = 1
-                )
-            }
-        }
-        HealthMark(initiative.health, Modifier.size(width = 96.dp, height = 20.dp))
-        Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
-            state.directory?.person(initiative.ownerId)?.let { Avatar(it, size = 20.dp) }
-        }
-        Text(
-            initiative.targetOn?.let { formatDay(it, state.today) }.orEmpty(),
-            Modifier.size(width = 96.dp, height = 20.dp),
-            style = Tracklet.type.caption,
-            color = Tracklet.colors.textSecondary,
-            maxLines = 1,
-            softWrap = false
-        )
-        ProgressBar(progress, Modifier.size(width = 80.dp, height = 6.dp))
     }
 }
 
@@ -394,9 +403,11 @@ private fun InitiativePage(state: InitiativesState, initiative: Initiative, acti
     Row(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.weight(1f).fillMaxHeight().readingColumn(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                horizontal = Space.screen,
-                vertical = Space.sm
+            contentPadding = PaddingValues(
+                start = Space.screen,
+                top = Space.sm,
+                end = Space.screen,
+                bottom = bottomClearance()
             ),
             verticalArrangement = Arrangement.spacedBy(Space.sm)
         ) {
@@ -408,9 +419,9 @@ private fun InitiativePage(state: InitiativesState, initiative: Initiative, acti
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
                         if (!desktop) {
-                            Row(
+                            FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(Space.sm),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(Space.sm)
                             ) {
                                 Chip(SharedWords.propertyStatus, null, initiative.status.label())
                                 initiative.health?.let { Chip(SharedWords.browseHealth, null, it.label()) }
@@ -468,9 +479,21 @@ private fun InitiativePage(state: InitiativesState, initiative: Initiative, acti
                 }
             }
             item {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { SectionHead(SharedWords.initiativesUpdates, initiative.updates.size) }
+                val head = @Composable { SectionHead(SharedWords.initiativesUpdates, initiative.updates.size) }
+                val write = @Composable {
                     WordButton(stringResource(R.string.phone_project_writeUpdate), { actions.writing(true) })
+                }
+                // Large text leaves no room for the heading beside the button.
+                if (LocalDensity.current.fontScale > 1.3f) {
+                    Column {
+                        head()
+                        write()
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { head() }
+                        write()
+                    }
                 }
             }
             if (initiative.updates.isEmpty()) item { Empty(stringResource(R.string.phone_project_noUpdates)) }
@@ -541,24 +564,51 @@ private fun Empty(words: String) {
 @Composable
 private fun ProjectLine(state: InitiativesState, project: ProjectInfo) {
     val percent = if (project.issues == 0) null else project.done * 100 / project.issues
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = Space.sm).semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(Space.md),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    val line = Modifier.fillMaxWidth().padding(vertical = Space.sm).semantics(mergeDescendants = true) {}
+    val name = @Composable { modifier: Modifier ->
         Icon(TrackletIcons.Projects, null, Modifier.size(16.dp), tint = Tracklet.colors.textSecondary)
-        Text(project.name, Modifier.weight(1f), style = Tracklet.type.body, color = Tracklet.colors.text, maxLines = 1)
-        HealthMark(project.health, Modifier.size(width = 96.dp, height = 20.dp))
-        Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
-            state.directory?.person(project.leadId)?.let { Avatar(it, size = 20.dp) }
+        Text(project.name, modifier, style = Tracklet.type.body, color = Tracklet.colors.text, maxLines = 2)
+    }
+    val figures = @Composable { stacked: Boolean ->
+        // Under the name, what nobody has set takes no room: the bar starts at the left edge.
+        if (!stacked || project.health != null) HealthMark(project.health, Modifier.widthIn(min = 96.dp))
+        val lead = state.directory?.person(project.leadId)
+        if (!stacked || lead != null) {
+            Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                lead?.let { Avatar(it, size = 20.dp) }
+            }
         }
         ProgressBar(percent, Modifier.size(width = 80.dp, height = 6.dp))
         Text(
             "${percent ?: 0}%",
-            Modifier.size(width = 36.dp, height = 18.dp),
+            Modifier.widthIn(min = 36.dp),
             style = Tracklet.type.caption,
             color = Tracklet.colors.textSecondary
         )
+    }
+    // On a phone's width the figures would leave the name no room: they go under it.
+    Narrow { narrow ->
+        if (narrow) {
+            Column(line, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Space.md),
+                    verticalAlignment = Alignment.CenterVertically
+                ) { name(Modifier.weight(1f)) }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Space.md),
+                    itemVerticalAlignment = Alignment.CenterVertically
+                ) { figures(true) }
+            }
+        } else {
+            Row(
+                line,
+                horizontalArrangement = Arrangement.spacedBy(Space.md),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                name(Modifier.weight(1f))
+                figures(false)
+            }
+        }
     }
 }
 

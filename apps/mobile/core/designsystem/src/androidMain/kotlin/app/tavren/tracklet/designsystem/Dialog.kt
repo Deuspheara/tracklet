@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -84,7 +85,9 @@ fun ModalCard(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f))
             // Plain touch handling: a clickable here would read the whole card as one button.
-            .pointerInput(scrimCloses) { detectTapGestures { if (scrimCloses) close() } },
+            .pointerInput(scrimCloses) { detectTapGestures { if (scrimCloses) close() } }
+            // A tall card stays clear of the status bar and of the keyboard.
+            .safeDrawingPadding(),
         contentAlignment = Alignment.Center
     ) {
         CompositionLocalProvider(LocalMenuAnchor provides anchor, LocalCovers provides inside) {

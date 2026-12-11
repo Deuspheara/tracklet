@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -44,6 +46,7 @@ import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.ModalCard
 import app.tavren.tracklet.designsystem.Notice
+import app.tavren.tracklet.designsystem.OnBack
 import app.tavren.tracklet.designsystem.PageHeader
 import app.tavren.tracklet.designsystem.PrimaryButton
 import app.tavren.tracklet.designsystem.Refreshable
@@ -54,8 +57,10 @@ import app.tavren.tracklet.designsystem.ScreenHeader
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
+import app.tavren.tracklet.designsystem.bottomClearance
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.laptopRefresh
+import app.tavren.tracklet.feature.issues.Narrow
 import app.tavren.tracklet.feature.issues.list.Breakdown
 import app.tavren.tracklet.feature.issues.list.ColumnChart
 import app.tavren.tracklet.feature.issues.list.Trend
@@ -104,6 +109,7 @@ fun DashboardsScreen(model: DashboardsViewModel = koinViewModel()) {
 internal fun DashboardsContent(state: DashboardsState, actions: DashboardsActions) {
     val dashboard = state.opened
     Screen {
+        if (dashboard != null) OnBack { actions.show(null) }
         Column(Modifier.fillMaxSize()) {
             if (dashboard == null) DashboardList(state, actions) else DashboardPage(state, dashboard, actions)
         }
@@ -147,7 +153,7 @@ private fun DashboardList(state: DashboardsState, actions: DashboardsActions) {
         }
 
         else -> Refreshable(false, actions.refresh, Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomClearance())) {
                 items(state.dashboards, key = { it.id }) { dashboard ->
                     val charts = SharedWords.dashboardsCharts(dashboard.tiles.size)
                     if (LocalLook.current == Look.Desktop) {
@@ -166,6 +172,17 @@ private fun DashboardList(state: DashboardsState, actions: DashboardsActions) {
                                 style = Tracklet.type.caption,
                                 color = Tracklet.colors.textSecondary
                             )
+                        }
+                    } else if (LocalDensity.current.fontScale > 1.3f) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { actions.show(dashboard.id) }
+                                .padding(horizontal = Space.screen, vertical = Space.md)
+                                .semantics(mergeDescendants = true) {}
+                        ) {
+                            Text(dashboard.name, style = Tracklet.type.body, color = Tracklet.colors.text)
+                            Text(charts, style = Tracklet.type.caption, color = Tracklet.colors.textSecondary)
                         }
                     } else {
                         Row(
@@ -214,46 +231,53 @@ private fun ColumnScope.DashboardPage(state: DashboardsState, dashboard: Dashboa
         Notice(SharedWords.dashboardsNoCharts)
         return
     }
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.screen),
-        verticalArrangement = Arrangement.spacedBy(Space.md)
-    ) {
-        if (desktop) {
-            Text(
-                dashboard.name,
-                Modifier.padding(top = Space.lg).semantics { heading() },
-                style = Tracklet.type.title,
-                color = Tracklet.colors.text
-            )
-        }
-        // Two charts to a row, as the desktop lays them out.
-        // A laptop does not hold a place for a chart it cannot draw: it says how many there are below.
-        val undrawn = dashboard.tiles.indices.filter {
-            desktop && state.figures.getOrNull(it) == TileFigures.Unreadable
-        }
-        (dashboard.tiles.indices - undrawn.toSet()).chunked(2).forEach { row ->
-            Row(
-                Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                horizontalArrangement = Arrangement.spacedBy(Space.md)
-            ) {
-                row.forEach { index ->
-                    TileCard(
-                        dashboard.tiles[index],
-                        state.figures.getOrElse(index) { TileFigures.Loading },
-                        Modifier.weight(1f).fillMaxHeight(),
-                        state,
-                        actions.edit
-                    )
-                }
-                if (row.size == 1) Column(Modifier.weight(1f)) {}
+    val large = LocalDensity.current.fontScale > 1.3f
+    Narrow(Modifier.fillMaxSize()) { narrow ->
+        val across = if (narrow || large) 1 else 2
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = Space.screen, end = Space.screen, bottom = bottomClearance()),
+            verticalArrangement = Arrangement.spacedBy(Space.md)
+        ) {
+            if (desktop) {
+                Text(
+                    dashboard.name,
+                    Modifier.padding(top = Space.lg).semantics { heading() },
+                    style = Tracklet.type.title,
+                    color = Tracklet.colors.text
+                )
             }
-        }
-        if (undrawn.isNotEmpty()) {
-            Text(
-                SharedWords.dashboardsCannotDrawYet(undrawn.size),
-                style = Tracklet.type.caption,
-                color = Tracklet.colors.textTertiary
-            )
+            // Two charts to a row, as the desktop lays them out; one on a phone, or at large text.
+            // A laptop does not hold a place for a chart it cannot draw: it says how many there are below.
+            val undrawn = dashboard.tiles.indices.filter {
+                desktop && state.figures.getOrNull(it) == TileFigures.Unreadable
+            }
+            (dashboard.tiles.indices - undrawn.toSet()).chunked(across).forEach { row ->
+                Row(
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(Space.md)
+                ) {
+                    row.forEach { index ->
+                        TileCard(
+                            dashboard.tiles[index],
+                            state.figures.getOrElse(index) { TileFigures.Loading },
+                            Modifier.weight(1f).fillMaxHeight(),
+                            state,
+                            actions.edit
+                        )
+                    }
+                    if (row.size < across) Column(Modifier.weight(1f)) {}
+                }
+            }
+            if (undrawn.isNotEmpty()) {
+                Text(
+                    SharedWords.dashboardsCannotDrawYet(undrawn.size),
+                    style = Tracklet.type.caption,
+                    color = Tracklet.colors.textTertiary
+                )
+            }
         }
     }
 }
