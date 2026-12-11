@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { LIMITS, type Plan } from "./entitlement";
 import { type Period, PRICE } from "./scenarios";
-import { euros, type Notice, PLAN } from "./words";
+import { count, euros, type Notice, PLAN } from "./words";
 
 const TONES = {
   info: "border-strong",
@@ -69,14 +69,12 @@ export function Meter({
   );
 }
 
-const tokens = (n: number) => n.toLocaleString("en-GB");
-
 function features(plan: Plan) {
   const limits = LIMITS[plan];
   return [
     Number.isFinite(limits.members) ? `Up to ${limits.members} members` : "Any number of members",
     `${limits.storageGb} GB of files`,
-    `${tokens(limits.agentDayTokens)} agent tokens a day`,
+    `${count(limits.agentDayTokens)} agent tokens a day`,
     plan === "team" ? "GitHub and webhooks" : "Desktop, web and phone apps",
   ];
 }
