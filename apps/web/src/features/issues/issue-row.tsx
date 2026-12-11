@@ -12,6 +12,7 @@ import { useShell } from "@/features/shell/shell-state";
 import { useForm } from "@/features/shell/use-form";
 import { useLongPress } from "@/features/shell/use-long-press";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { age, formatDate, formatDay, today } from "@/lib/dates";
 import type { Props } from "./display/model";
 import { EstimatePill } from "./estimate-pill";
@@ -116,7 +117,7 @@ export function IssueRow({
       >
         <input
           type="checkbox"
-          aria-label={`Select ${issue.identifier}`}
+          aria-label={t("row.select", { identifier: issue.identifier })}
           checked={checked}
           onChange={(e) => onCheck((e.nativeEvent as MouseEvent).shiftKey)}
           className="size-3.5 accent-brand"
@@ -131,7 +132,7 @@ export function IssueRow({
           trigger={
             <button
               type="button"
-              aria-label={`Priority of ${issue.identifier}`}
+              aria-label={t("row.priority", { identifier: issue.identifier })}
               className={`${GLYPH} -mx-[3px]`}
             >
               <PriorityIcon priority={issue.priority} />
@@ -153,7 +154,10 @@ export function IssueRow({
           trigger={
             <button
               type="button"
-              aria-label={`Status of ${issue.identifier}: ${state?.name}`}
+              aria-label={t("row.status", {
+                identifier: issue.identifier,
+                name: state?.name ?? "",
+              })}
               className={`${GLYPH} ml-1.5`}
             >
               <StatusIcon kind={state?.kind ?? 1} />
@@ -190,7 +194,7 @@ export function IssueRow({
             // any it takes no room and is passed over: the menu opens from the keyboard (L).
             <button
               type="button"
-              aria-label={`Labels of ${issue.identifier}`}
+              aria-label={t("row.labels", { identifier: issue.identifier })}
               aria-hidden={noLabels || undefined}
               tabIndex={noLabels ? -1 : undefined}
               className={`flex min-w-0 gap-1 rounded-full ${noLabels ? "pointer-events-none w-0 overflow-hidden" : ""}`}
@@ -228,8 +232,8 @@ export function IssueRow({
         )}
         {props.time_in_status && <Pill lead={<Clock size={14} />}>{age(issue.state_since)}</Pill>}
       </div>
-      {props.updated && <When label="Updated" at={issue.updated_at} />}
-      {props.created && <When label="Created" at={issue.created_at} />}
+      {props.updated && <When label={t("display.updated")} at={issue.updated_at} />}
+      {props.created && <When label={t("display.created")} at={issue.created_at} />}
       {props.assignee && (
         <AssigneePicker
           value={issue.assignee_id ?? null}
@@ -238,7 +242,10 @@ export function IssueRow({
           trigger={
             <button
               type="button"
-              aria-label={`Assignee of ${issue.identifier}: ${assignee?.name ?? "none"}`}
+              aria-label={t("row.assignee", {
+                identifier: issue.identifier,
+                name: assignee?.name ?? t("common.none"),
+              })}
               className="ml-2.5 flex shrink-0 rounded-full"
             >
               {assignee ? <Avatar name={assignee.name} agent={assignee.is_agent} /> : <NoAvatar />}

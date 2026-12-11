@@ -2,6 +2,7 @@
  * A list or board with its filter and display bar. The filter lives in the address, so a link
  * keeps it; so do the display options, which are also remembered.
  */
+
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
   BarChart3,
@@ -21,6 +22,7 @@ import { exportHref } from "@/features/insights/export";
 import { InsightsPanel } from "@/features/insights/insights-panel";
 import { SaveView } from "@/features/views/save-view";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { today } from "@/lib/dates";
 import { IssueBoard } from "./board/issue-board";
 import { DisplayPopover, TOOL } from "./display/display-popover";
@@ -92,14 +94,14 @@ export function FilteredIssueList({
   useScreenCommands([
     {
       id: "filter",
-      label: "Filter…",
+      label: t("list.filterCmd"),
       icon: ListFilter,
       ...shortcut("list", "fx::OpenFilter"),
       run: () => setPopup("filter"),
     },
     {
       id: "display",
-      label: "Display options…",
+      label: t("list.displayCmd"),
       icon: SlidersHorizontal,
       ...shortcut("list", "fx::OpenDisplay"),
       run: () => setPopup("display"),
@@ -108,7 +110,7 @@ export function FilteredIssueList({
       ? [
           {
             id: "clear-filters",
-            label: "Clear filters",
+            label: t("list.clearFilters"),
             icon: X,
             ...shortcut("list", "fx::ClearFilters"),
             run: () => show(emptyFilter()),
@@ -119,7 +121,7 @@ export function FilteredIssueList({
       ? [
           {
             id: "save-view",
-            label: "Save current filter as view",
+            label: t("list.saveView"),
             icon: Layers,
             run: () => setPopup("save"),
           },
@@ -127,19 +129,19 @@ export function FilteredIssueList({
       : []),
     {
       id: "layout",
-      label: display.board ? "Show as list" : "Show as board",
+      label: display.board ? t("list.asList") : t("list.asBoard"),
       icon: display.board ? List : LayoutGrid,
       ...shortcut("list", "tracklet::ToggleListBoard"),
       run: () => change({ board: !display.board }),
     },
     {
       id: "insights",
-      label: insights ? "Hide insights" : "Show insights",
+      label: insights ? t("list.hideInsights") : t("list.showInsights"),
       icon: BarChart3,
       ...shortcut("app", "insights::ToggleInsights"),
       run: () => setInsights(!insights),
     },
-    { id: "export", label: "Export this view as CSV", icon: Download, run: download },
+    { id: "export", label: t("list.exportView"), icon: Download, run: download },
   ]);
 
   return (
@@ -158,14 +160,14 @@ export function FilteredIssueList({
             <a
               href={exportHref(ws, filters)}
               download
-              aria-label="Export as CSV"
-              title="Export as CSV"
+              aria-label={t("cmd.export")}
+              title={t("cmd.export")}
               className={`${TOOL} max-sm:hidden`}
             >
               <Download size={15} />
             </a>
             <IconButton
-              label="Insights"
+              label={t("list.insights")}
               aria-pressed={insights}
               className="rounded-full aria-pressed:bg-control-active"
               onClick={() => setInsights(!insights)}

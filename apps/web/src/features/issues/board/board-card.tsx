@@ -8,6 +8,7 @@ import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { StatusIcon } from "@/components/tracklet/status-icon";
 import { ProjectIcon } from "@/features/avatars/icons";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { formatDay } from "@/lib/dates";
 import { EstimatePill } from "../estimate-pill";
 import { IssueMenu } from "../issue-menu";
@@ -53,7 +54,10 @@ export function BoardCard({
             trigger={
               <button
                 type="button"
-                aria-label={`Assignee of ${issue.identifier}: ${assignee?.name ?? "none"}`}
+                aria-label={t("row.assignee", {
+                  identifier: issue.identifier,
+                  name: assignee?.name ?? t("common.none"),
+                })}
                 className="flex rounded-full"
               >
                 {assignee ? (
@@ -73,7 +77,10 @@ export function BoardCard({
             trigger={
               <button
                 type="button"
-                aria-label={`Status of ${issue.identifier}: ${state?.name}`}
+                aria-label={t("row.status", {
+                  identifier: issue.identifier,
+                  name: state?.name ?? "",
+                })}
                 className="mt-[3px] flex shrink-0 rounded-sm"
               >
                 <StatusIcon kind={state?.kind ?? 1} />
@@ -96,7 +103,7 @@ export function BoardCard({
             trigger={
               <button
                 type="button"
-                aria-label={`Priority of ${issue.identifier}`}
+                aria-label={t("row.priority", { identifier: issue.identifier })}
                 className="flex size-6 items-center justify-center rounded-md border border-subtle"
               >
                 <PriorityIcon priority={issue.priority} />
