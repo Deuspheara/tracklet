@@ -4,7 +4,7 @@
 //! pick_reminder}`. Entry points: the `Reminder` picker.
 //! Not allowed: rendering.
 use crate::app::{Opt, Tracklet};
-use crate::data::{display_now_ms, fmt_day, reminder_choices};
+use crate::data::{display_now_ms, fmt_day, reminder_choices, reminder_label};
 use crate::i18n;
 use gpui::{Context, Window};
 use model::Entity as _;
@@ -82,7 +82,7 @@ impl Tracklet {
         };
         let mut all: Vec<Opt> = reminder_choices(display_now_ms())
             .into_iter()
-            .map(|(label, at)| opt(label.into(), Value::Int(at)))
+            .map(|(label, at)| opt(reminder_label(label).into(), Value::Int(at)))
             .collect();
         if let Some(at) = targets.first().and_then(|i| self.reminder_of(*i)) {
             let day = fmt_day(at.div_euclid(DAY_MS));
