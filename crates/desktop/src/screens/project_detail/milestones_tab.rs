@@ -4,6 +4,7 @@
 //! Depends on: `data` (rows and mutations), `dialogs` (create / edit).
 use super::data::MsRow;
 use super::*;
+use crate::i18n;
 use std::collections::BTreeSet;
 
 impl Tracklet {
@@ -115,13 +116,20 @@ impl Tracklet {
                     .child(
                         div()
                             .id(("ms-done", i))
-                            .pressable_toggled("Milestone complete", complete)
+                            .pressable_toggled(
+                                i18n::t(i18n::MAC_PROJECTS_MILESTONE_COMPLETE),
+                                complete,
+                            )
                             .cursor_pointer()
                             .rounded_full()
                             .hover_bg(t.colors.row_hover, px(12.))
                             .flex_none()
                             .tooltip_with_shortcut(
-                                if complete { "Reopen" } else { "Complete" },
+                                if complete {
+                                    i18n::t(i18n::MAC_PROJECTS_REOPEN)
+                                } else {
+                                    i18n::t(i18n::MAC_PROJECTS_COMPLETE)
+                                },
                                 None,
                             )
                             .child(diamond(
@@ -166,7 +174,10 @@ impl Tracklet {
                             } else {
                                 t.colors.text_tertiary
                             })
-                            .child(m.target.map_or("No target".into(), fmt_day)),
+                            .child(
+                                m.target
+                                    .map_or(i18n::t(i18n::MAC_PROJECTS_NO_TARGET).into(), fmt_day),
+                            ),
                     )
                     .child(div().flex_1())
                     .child(
@@ -197,18 +208,32 @@ impl Tracklet {
                             .flex_none()
                             .gap(px(2.))
                             .child(
-                                self.ms_icon_btn(("ms-up", i), "chevron-up", "Move up", cx)
-                                    .when(i == 0, |d| d.opacity(0.3))
-                                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                self.ms_icon_btn(
+                                    ("ms-up", i),
+                                    "chevron-up",
+                                    i18n::t(i18n::MAC_PROJECTS_MOVE_UP),
+                                    cx,
+                                )
+                                .when(i == 0, |d| d.opacity(0.3))
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, _, cx| {
                                         this.move_milestone(project, id, -1, cx)
-                                    })),
+                                    },
+                                )),
                             )
                             .child(
-                                self.ms_icon_btn(("ms-down", i), "chevron-down", "Move down", cx)
-                                    .when(last, |d| d.opacity(0.3))
-                                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                self.ms_icon_btn(
+                                    ("ms-down", i),
+                                    "chevron-down",
+                                    i18n::t(i18n::MAC_PROJECTS_MOVE_DOWN),
+                                    cx,
+                                )
+                                .when(last, |d| d.opacity(0.3))
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, _, cx| {
                                         this.move_milestone(project, id, 1, cx)
-                                    })),
+                                    },
+                                )),
                             ),
                     ),
             )
@@ -253,14 +278,19 @@ impl Tracklet {
                     .text_size(t.text.title)
                     .font_weight(FontWeight(600.))
                     .text_color(t.colors.text)
-                    .child("Milestones"),
+                    .child(i18n::t(i18n::MAC_PROJECTS_MILESTONES)),
             )
             .child(
-                button("ms-new", "New milestone", BtnKind::Secondary, false, cx).on_click(
-                    cx.listener(move |this, _: &ClickEvent, window, cx| {
-                        this.open_milestone_dialog(project, None, window, cx)
-                    }),
-                ),
+                button(
+                    "ms-new",
+                    i18n::t(i18n::MAC_PROJECTS_NEW_MILESTONE),
+                    BtnKind::Secondary,
+                    false,
+                    cx,
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.open_milestone_dialog(project, None, window, cx)
+                })),
             );
         let body: Vec<AnyElement> = if rows.is_empty() {
             vec![
@@ -276,7 +306,7 @@ impl Tracklet {
                             .text_size(t.text.title)
                             .font_weight(FontWeight(500.))
                             .text_color(t.colors.text)
-                            .child("No milestones yet"),
+                            .child(i18n::t(i18n::MAC_PROJECTS_NO_MILESTONES_YET)),
                     )
                     .child(
                         div()
@@ -284,7 +314,7 @@ impl Tracklet {
                             .text_center()
                             .text_size(t.text.small)
                             .text_color(t.colors.text_tertiary)
-                            .child("Break the project into phases with their own target dates, then assign issues to them from the issue properties."),
+                            .child(i18n::t(i18n::MAC_PROJECTS_MILESTONES_HINT)),
                     )
                     .into_any_element(),
             ]
@@ -327,7 +357,11 @@ impl Tracklet {
                                 .text_size(t.text.small)
                                 .font_weight(FontWeight(500.))
                                 .text_color(t.colors.text_secondary)
-                                .child(format!("No milestone  {}", loose_rows.len())),
+                                .child(i18n::fill(
+                                    i18n::t(i18n::MAC_PROJECTS_NO_MILESTONE_COUNT),
+                                    "n",
+                                    loose_rows.len(),
+                                )),
                         )
                         .children(loose_rows)
                     }),

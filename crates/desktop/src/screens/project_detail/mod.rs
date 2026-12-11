@@ -16,6 +16,7 @@ mod properties_panel;
 
 use super::projects::{DetailTab, PRow, pstatus};
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Project detail page: header with tabs plus the selected tab body.
@@ -39,21 +40,26 @@ impl Tracklet {
         let tabs = ui::tab_row(cx)
             .child(tabbtn(
                 "pd-tab-overview",
-                "Overview",
+                i18n::t(i18n::MAC_PROJECTS_OVERVIEW),
                 DetailTab::Overview,
                 cx,
             ))
-            .child(tabbtn("pd-tab-issues", "Issues", DetailTab::Issues, cx))
+            .child(tabbtn(
+                "pd-tab-issues",
+                i18n::t(i18n::MAC_PROJECTS_ISSUES),
+                DetailTab::Issues,
+                cx,
+            ))
             .child(tabbtn(
                 "pd-tab-milestones",
-                "Milestones",
+                i18n::t(i18n::MAC_PROJECTS_MILESTONES),
                 DetailTab::Milestones,
                 cx,
             ))
             .into_any_element();
         let showing_panel = self.proj.panel;
         let panel_button = ui::bar_button("pd-panel", "panel-right", showing_panel, cx)
-            .tooltip_with_shortcut("Show or hide properties", None)
+            .tooltip_with_shortcut(i18n::t(i18n::MAC_PROJECTS_SHOW_OR_HIDE_PROPERTIES), None)
             .child(ui::trigger_bounds("pd-panel"))
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                 this.proj.panel = !this.proj.panel;
@@ -108,13 +114,18 @@ impl Tracklet {
                     .bg(t.colors.accent_soft)
                     .text_size(t.text.small)
                     .text_color(t.colors.text_secondary)
-                    .child("This project is archived.")
+                    .child(i18n::t(i18n::MAC_PROJECTS_PROJECT_IS_ARCHIVED))
                     .child(
-                        button("pd-restore", "Restore", BtnKind::Secondary, false, cx).on_click(
-                            cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                this.restore_project(id, cx)
-                            }),
-                        ),
+                        button(
+                            "pd-restore",
+                            i18n::t(i18n::MAC_PROJECTS_RESTORE),
+                            BtnKind::Secondary,
+                            false,
+                            cx,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| this.restore_project(id, cx),
+                        )),
                     )
             }))
             .child(
@@ -141,7 +152,7 @@ impl Tracklet {
     ) -> Vec<AnyElement> {
         vec![
             ui::icon_btn("pd-more", "ellipsis", cx)
-                .tooltip_with_shortcut("Edit project", None)
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_PROJECTS_EDIT_PROJECT), None)
                 .child(ui::trigger_bounds("pd-more"))
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     this.open_project_dialog(Some(id), window, cx)
@@ -158,7 +169,7 @@ impl Tracklet {
     ) -> Vec<AnyElement> {
         vec![
             ui::bare_button("pd-updates", "bell", false, cx)
-                .tooltip_with_shortcut("Post a project update", None)
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_PROJECTS_POST_APROJECT_UPDATE), None)
                 .child(ui::trigger_bounds("pd-updates"))
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     this.open_update_dialog(id, window, cx)
@@ -166,7 +177,7 @@ impl Tracklet {
                 .into_any_element(),
             ui::bare_button("pd-link", "link", false, cx)
                 .tooltip_with_shortcut(
-                    "Copy link",
+                    i18n::t(i18n::MAC_PROJECTS_COPY_LINK),
                     crate::keymap::shortcut_for("tracklet::CopyLink"),
                 )
                 .child(ui::trigger_bounds("pd-link"))

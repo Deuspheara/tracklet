@@ -3,6 +3,7 @@
 //! Depends on: `projects::PRow`.
 use super::projects::PdMenu;
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// A 28 px property chip that opens an inline menu.
@@ -92,10 +93,13 @@ impl Tracklet {
         let t = theme(cx);
         let mine = self.project_initiatives(project);
         let (label, color) = match mine.as_slice() {
-            [] => ("Initiative".to_string(), t.colors.text_tertiary),
+            [] => (
+                i18n::t(i18n::MAC_PROJECTS_INITIATIVE).to_string(),
+                t.colors.text_tertiary,
+            ),
             [one] => (one.name.clone(), one.color),
             many => (
-                format!("{} initiatives", many.len()),
+                i18n::fill(i18n::t(i18n::MAC_PROJECTS_N_INITIATIVES), "n", many.len()),
                 t.colors.text_tertiary,
             ),
         };
@@ -129,7 +133,9 @@ impl Tracklet {
                         icon("circle-user-round", 16., t.colors.text_quaternary).into_any_element()
                     }
                 },
-                p.lead.as_ref().map_or("No lead".into(), |l| l.1.clone()),
+                p.lead
+                    .as_ref()
+                    .map_or(i18n::t(i18n::MAC_PROJECTS_NO_LEAD).into(), |l| l.1.clone()),
                 PdMenu::Lead,
                 cx,
             ),
@@ -137,8 +143,9 @@ impl Tracklet {
                 "pc-members",
                 icon("users", 14., t.colors.text_tertiary).into_any_element(),
                 match self.project_members(id).len() {
-                    0 => "Members".to_string(),
-                    n => format!("{n} member{}", if n == 1 { "" } else { "s" }),
+                    0 => i18n::t(i18n::MAC_PROJECTS_MEMBERS).to_string(),
+                    1 => i18n::t(i18n::MAC_PROJECTS_ONE_MEMBER).to_string(),
+                    n => i18n::fill(i18n::t(i18n::MAC_PROJECTS_N_MEMBERS), "n", n),
                 },
                 PdMenu::Members,
                 cx,
@@ -153,7 +160,7 @@ impl Tracklet {
                         .filter_map(|tid| self.lookup.team(tid).map(|t| t.key.clone()))
                         .collect();
                     if names.is_empty() {
-                        "Teams".to_string()
+                        i18n::t(i18n::MAC_PROJECTS_TEAMS).to_string()
                     } else {
                         names.join(", ")
                     }
@@ -164,14 +171,16 @@ impl Tracklet {
             self.pd_chip(
                 "pc-start",
                 icon("calendar", 14., t.colors.text_tertiary).into_any_element(),
-                p.start.map_or("Start date".into(), fmt_day),
+                p.start
+                    .map_or(i18n::t(i18n::MAC_PROJECTS_START_DATE).into(), fmt_day),
                 id,
                 cx,
             ),
             self.pd_chip(
                 "pc-target",
                 icon("target", 14., t.colors.text_tertiary).into_any_element(),
-                p.target.map_or("Target date".into(), fmt_day),
+                p.target
+                    .map_or(i18n::t(i18n::MAC_PROJECTS_TARGET_DATE).into(), fmt_day),
                 id,
                 cx,
             ),

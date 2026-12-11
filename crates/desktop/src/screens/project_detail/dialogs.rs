@@ -3,6 +3,7 @@
 //! Reuses the shared project dialog inputs (`proj.name`, `proj.summary`, `proj.target`) and chrome.
 use super::projects::Dlg;
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Open the create (`None`) or edit dialog of a milestone.
@@ -26,7 +27,11 @@ impl Tracklet {
         self.proj.error = None;
         self.proj.menu = None;
         self.proj.dlg = Some(Dlg::Milestone(project, id));
-        self.set_dialog_hints("Milestone name", "Add a description…", cx);
+        self.set_dialog_hints(
+            i18n::t(i18n::MAC_PROJECTS_MILESTONE_NAME),
+            i18n::t(i18n::MAC_PROJECTS_ADD_ADESCRIPTION),
+            cx,
+        );
         self.proj.name.update(cx, |i, cx| i.set_text(&name, cx));
         self.proj.summary.update(cx, |i, cx| i.set_text(&desc, cx));
         self.proj.target.update(cx, |i, cx| i.set_text(&target, cx));
@@ -49,7 +54,7 @@ impl Tracklet {
         self.proj.u_health = health_to_i64(current);
         self.proj.error = None;
         self.proj.dlg = Some(Dlg::Update(project));
-        self.set_dialog_hints("", "Write an update…", cx);
+        self.set_dialog_hints("", i18n::t(i18n::MAC_PROJECTS_WRITE_AN_UPDATE), cx);
         self.proj.summary.update(cx, |i, cx| i.set_text("", cx));
         let inp = self.proj.summary.clone();
         inp.update(cx, |i, cx| i.focus(window, cx));
@@ -71,9 +76,9 @@ impl Tracklet {
         dialog_card(
             480.,
             if id.is_some() {
-                "Edit milestone"
+                i18n::t(i18n::MAC_PROJECTS_EDIT_MILESTONE)
             } else {
-                "New milestone"
+                i18n::t(i18n::MAC_PROJECTS_NEW_MILESTONE)
             },
             self.dlg_close_button(cx),
             cx,
@@ -82,7 +87,7 @@ impl Tracklet {
             div()
                 .p(px(20.))
                 .pt(px(6.))
-                .child(self.dlg_label("Name", cx))
+                .child(self.dlg_label(i18n::t(i18n::MAC_PROJECTS_NAME), cx))
                 .child(text_field(
                     "ms-name",
                     self.proj.focused[0],
@@ -93,7 +98,7 @@ impl Tracklet {
                     None,
                     cx,
                 ))
-                .child(self.dlg_label("Description", cx))
+                .child(self.dlg_label(i18n::t(i18n::MAC_PROJECTS_DESCRIPTION), cx))
                 .child(text_field(
                     "ms-desc",
                     self.proj.focused[1],
@@ -104,7 +109,7 @@ impl Tracklet {
                     None,
                     cx,
                 ))
-                .child(self.dlg_label("Target date", cx))
+                .child(self.dlg_label(i18n::t(i18n::MAC_PROJECTS_TARGET_DATE), cx))
                 .child(text_field(
                     "ms-target",
                     self.proj.focused[3],
@@ -118,18 +123,24 @@ impl Tracklet {
                 .children(err.map(|e| field_error(e, cx)))
                 .child(self.dlg_footer(
                     id.map(|mid| {
-                        button("ms-delete", "Delete", BtnKind::Ghost, false, cx)
-                            .text_color(t.colors.danger)
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                this.proj.dlg = None;
-                                this.delete_milestone(mid, cx)
-                            }))
-                            .into_any_element()
+                        button(
+                            "ms-delete",
+                            i18n::t(i18n::MAC_PROJECTS_DELETE),
+                            BtnKind::Ghost,
+                            false,
+                            cx,
+                        )
+                        .text_color(t.colors.danger)
+                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                            this.proj.dlg = None;
+                            this.delete_milestone(mid, cx)
+                        }))
+                        .into_any_element()
                     }),
                     if id.is_some() {
-                        "Save"
+                        i18n::t(i18n::MAC_PROJECTS_SAVE)
                     } else {
-                        "Create milestone"
+                        i18n::t(i18n::MAC_PROJECTS_CREATE_MILESTONE)
                     },
                     BtnKind::Primary,
                     empty,
@@ -154,26 +165,37 @@ impl Tracklet {
             );
         }
         let empty = self.proj.summary.read(cx).text().trim().is_empty();
-        dialog_card(520., "New project update", self.dlg_close_button(cx), cx)
-            .child(
-                div()
-                    .p(px(20.))
-                    .pt(px(6.))
-                    .child(self.dlg_label("Health", cx))
-                    .child(bar)
-                    .child(self.dlg_label("What happened this week?", cx))
-                    .child(text_field(
-                        "upd-body",
-                        self.proj.focused[1],
-                        &self.proj.summary,
-                        None,
-                        None,
-                        FieldState::default(),
-                        Some(96.),
-                        cx,
-                    ))
-                    .child(self.dlg_footer(None, "Post update", BtnKind::Primary, empty, cx)),
-            )
-            .into_any_element()
+        dialog_card(
+            520.,
+            i18n::t(i18n::MAC_PROJECTS_NEW_PROJECT_UPDATE),
+            self.dlg_close_button(cx),
+            cx,
+        )
+        .child(
+            div()
+                .p(px(20.))
+                .pt(px(6.))
+                .child(self.dlg_label(i18n::t(i18n::MAC_PROJECTS_HEALTH), cx))
+                .child(bar)
+                .child(self.dlg_label(i18n::t(i18n::MAC_PROJECTS_WHAT_HAPPENED), cx))
+                .child(text_field(
+                    "upd-body",
+                    self.proj.focused[1],
+                    &self.proj.summary,
+                    None,
+                    None,
+                    FieldState::default(),
+                    Some(96.),
+                    cx,
+                ))
+                .child(self.dlg_footer(
+                    None,
+                    i18n::t(i18n::MAC_PROJECTS_POST_UPDATE),
+                    BtnKind::Primary,
+                    empty,
+                    cx,
+                )),
+        )
+        .into_any_element()
     }
 }
