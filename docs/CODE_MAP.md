@@ -264,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (1904) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2033) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -278,10 +278,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `root/stage.rs` (136) - The root stage machine and its render: cached-snapshot first paint, connecting, login, ready.
 - `root/tests.rs` (350) - The window root against a stand-in HTTP server: request and verify a code, an emailed link
 - `screens/debug_panel.rs` (77) - Debug overlay: frame time, pool counts and sync state (toggled with the debug action).
-- `screens/drafts.rs` (93) - The Drafts page: saved drafts of new issues, to take up or throw away.
+- `screens/drafts.rs` (94) - The Drafts page: saved drafts of new issues, to take up or throw away.
 - `screens/mod.rs` (94) - Rendering, one folder per screen (shell, team_list, board, inbox, issue_detail, settings, ...), plus
-- `screens/pulse.rs` (189) - Pulse: every project and initiative update in one feed, newest first, under its day.
-- `screens/toasts.rs` (76) - Toast stack shown bottom-right.
+- `screens/pulse.rs` (194) - Pulse: every project and initiative update in one feed, newest first, under its day.
+- `screens/toasts.rs` (77) - Toast stack shown bottom-right.
 - `screens/agent/actions.rs` (471) - What the agent screen does: load the chats and keep the shown one current while the reply is
 - `screens/agent/answer.rs` (288) - The agent's words made ready to draw. Their source repeats text other people wrote, so
 - `screens/agent/capture.rs` (352) - Capture-only server answers of the agent screen (`--route agent [--state chat|chat-top|
@@ -347,7 +347,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/dashboards/data.rs` (62) - Computing the charts of the dashboard on screen, only when what they count may have changed.
 - `screens/dashboards/menus.rs` (204) - The menus of a dashboard page: the choices of a chart, its actions and the page's.
 - `screens/dashboards/mod.rs` (250) - Dashboards: the list of them, and the page of one with its charts in two columns.
-- `screens/dashboards/state.rs` (125) - State of the dashboard pages and of Pulse: the open menu, the name being edited, the charts
+- `screens/dashboards/state.rs` (126) - State of the dashboard pages and of Pulse: the open menu, the name being edited, the charts
 - `screens/dashboards/tile.rs` (354) - One chart card of a dashboard: its title, the selects that choose what it counts and how,
 - `screens/documents/mod.rs` (280) - The documents list (workspace or one team) and the "Documents" section other pages show.
 - `screens/documents/page.rs` (275) - One document: its title, where it belongs, and its text (or the kept version being looked
@@ -374,10 +374,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/filters/view_controls.rs` (116) - The view bar of a page: its tabs on the left; on the right the filter, display and insights
 - `screens/filters/view_dialog.rs` (218) - "Save as view" / "Edit view" dialog: name, scope (personal / team / workspace), duplicate, delete.
 - `screens/gallery/mod.rs` (166) - Component gallery view (`View::Gallery`): typography, colours and widget samples for design review.
-- `screens/help/mod.rs` (46) - Help side sheet: `?` opens the shortcuts page, the sidebar button the help page.
-- `screens/help/rows_from_keymap.rs` (267) - Shortcut rows generated from the real keymap (`keymap.default.json` plus the user override), so they cannot drift.
-- `screens/help/sheet.rs` (387) - Help sheet rendering: keycaps, chord rows, help links and the overlay itself.
-- `screens/help/state.rs` (61) - Help sheet state: current page, query input and the `Shortcut` row type.
+- `screens/help/mod.rs` (47) - Help side sheet: `?` opens the shortcuts page, the sidebar button the help page.
+- `screens/help/rows_from_keymap.rs` (268) - Shortcut rows generated from the real keymap (`keymap.default.json` plus the user override), so they cannot drift.
+- `screens/help/sheet.rs` (396) - Help sheet rendering: keycaps, chord rows, help links and the overlay itself.
+- `screens/help/state.rs` (75) - Help sheet state: current page, query input and the `Shortcut` row type.
 - `screens/help/tests.rs` (46) - Unit tests for the shortcut generation.
 - `screens/import/mapping.rs` (439) - The mapping stage: which column feeds which property, the target team, the label option and
 - `screens/import/mod.rs` (215) - CSV import dialog: choose a file, map its columns, read the dry run, watch it being written
@@ -888,7 +888,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:network · commonMain · WireViews.kt` (61) - How a list is laid out and narrowed, in the JSON `/api/web` shares with saved views.
 - `core:network · iosMain · Platform.ios.kt` (18)
 - `core:presentation · commonMain · Board.kt` (224) - The columns and lanes of a board, made of the sections of a list.
-- `core:presentation · commonMain · CycleFigures.kt` (116) - Where a cycle stands in time.
+- `core:presentation · commonMain · CycleFigures.kt` (127) - Where a cycle stands in time.
 - `core:presentation · commonMain · Dates.kt` (100) - Times as the other Tracklet apps show them. The server sends whole days and milliseconds.
 - `core:presentation · commonMain · Estimates.kt` (14) - A team's estimate scale: which values are offered and how they read, as the other apps.
 - `core:presentation · commonMain · Failures.kt` (28) - A failure as a sentence for the person using the app.
@@ -902,7 +902,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · NewCycles.kt` (19) - Where a team's next cycle would start: after its last one, and not before today.
 - `core:presentation · commonMain · PageWords.kt` (102) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
-- `core:presentation · commonMain · SharedWords.kt` (3783) - What the code both phone apps share says, in the device's language.
+- `core:presentation · commonMain · SharedWords.kt` (3968) - What the code both phone apps share says, in the device's language.
 - `core:presentation · commonMain · Spoken.kt` (17) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
 - `core:presentation · commonMain · TextBlocks.kt` (88) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
@@ -1033,6 +1033,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/Archive.swift` (102) - What a team deleted or archived, with a way to bring an issue back.
 - `iosApp/Tracklet/Screens/Board.swift` (367) - The iPad's board of a list: a column for each of its headings, side by side and scrolled
 - `iosApp/Tracklet/Screens/Browse.swift` (107) - One of the switcher's lists: favorites, projects, views or teams.
+- `iosApp/Tracklet/Screens/Cycles.swift` (354) - The cycles of the teams the person is in: the running ones, those to come, then the past.
 - `iosApp/Tracklet/Screens/DeleteAccount.swift` (130) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
 - `iosApp/Tracklet/Screens/DescriptionEditor.swift` (124) - The editor of an issue's description, over its page.
 - `iosApp/Tracklet/Screens/Entry.swift` (117) - Everything before someone is signed in: the kept session being taken up, why it could not be,
@@ -1054,15 +1055,15 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/ShortcutHelp.swift` (89) - The keyboard shortcuts (`?` or ⌘/), read from the shared registry so that they cannot drift
 - `iosApp/Tracklet/Screens/SignIn.swift` (292) - Signing in: a welcome, the address, the code from the mail, and the question about a link
 - `iosApp/Tracklet/Screens/Triage.swift` (192) - The issues waiting in a team's triage queue: accept, decline or put off each.
-- `iosApp/Tracklet/Shell/CommandPalette.swift` (437) - The iPad's command palette (⌘K), as in the TRK-228 prototype (style v2) and the desktop app's
-- `iosApp/Tracklet/Shell/GlassSidebar.swift` (266) - The iPad's sidebar, as in the TRK-228 prototype (style v2): a glass panel floating 8 pt from
+- `iosApp/Tracklet/Shell/CommandPalette.swift` (441) - The iPad's command palette (⌘K), as in the TRK-228 prototype (style v2) and the desktop app's
+- `iosApp/Tracklet/Shell/GlassSidebar.swift` (267) - The iPad's sidebar, as in the TRK-228 prototype (style v2): a glass panel floating 8 pt from
 - `iosApp/Tracklet/Shell/Keyboard.swift` (343) - A hardware keyboard, as on the desktop: the shared registry's keys (`Shortcuts`), sequences such
-- `iosApp/Tracklet/Shell/MainTabs.swift` (237) - The system tab bar: three places, the switcher, and search on its own.
+- `iosApp/Tracklet/Shell/MainTabs.swift` (241) - The system tab bar: three places, the switcher, and search on its own.
 - `iosApp/Tracklet/Shell/MenuBar.swift` (84) - The iPad's menu bar, and the list a held Command key shows: the registry's commands with their
 - `iosApp/Tracklet/Shell/Messages.swift` (75) - What is said over whatever screen is shown: that the server would not take a change, which has
-- `iosApp/Tracklet/Shell/Router.swift` (282) - The places of the tab bar.
-- `iosApp/Tracklet/Shell/Switcher.swift` (83) - A place the switcher's menu leads to.
-- `iosApp/Tracklet/Shell/WideShell.swift` (478) - The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
+- `iosApp/Tracklet/Shell/Router.swift` (285) - The places of the tab bar.
+- `iosApp/Tracklet/Shell/Switcher.swift` (84) - A place the switcher's menu leads to.
+- `iosApp/Tracklet/Shell/WideShell.swift` (485) - The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
 - `iosApp/UITests/AccessibilityAudit.swift` (215) - Apple's accessibility audit over the screens people use, at the usual text size and at the
 - `iosApp/UITests/KeyboardAndPointer.swift` (196) - The iPad with a keyboard and a pointer (TRK-221): the registry's keys on a list and an issue,
 - `iosApp/UITests/LargeScreens.swift` (164) - Pictures of the shell on the device it runs on (TRK-220): the iPad's sidebar, its list and
@@ -1089,7 +1090,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `shared · commonMain · CrashReports.kt` (100) - Crash reports from the phone to Sentry (docs/sentry.md): errors only, from official builds,
 - `shared · commonMain · Scrub.kt` (256) - The `before_send` rules every Tracklet reporter shares (docs/sentry.md, "What leaves a device"),
 - `shared · commonMain · Throttle.kt` (66) - Events of one kind per window. The server's and the Mac app's throttle has the same numbers.
-- `shared · iosMain · Bridge.kt` (191) - What the SwiftUI app asks the shared code for.
+- `shared · iosMain · Bridge.kt` (206) - What the SwiftUI app asks the shared code for.
 - `shared · iosMain · SharedFolder.kt` (80) - What the share extension left for the app: one folder for each share in the app group's
 - `shared · iosMain · IosReporter.kt` (153) - Crash reports on iOS: Sentry Cocoa, set up to send crashes and errors and nothing else. The
 

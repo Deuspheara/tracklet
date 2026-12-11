@@ -3521,6 +3521,191 @@ object SharedWords {
         "Resp."
     )
 
+    val navNoCycle: String get() = spoken(
+        "No cycle chosen",
+        "Aucun cycle choisi"
+    )
+
+    val cyclesCurrent: String get() = spoken(
+        "Current",
+        "En cours"
+    )
+
+    val cyclesUpcoming: String get() = spoken(
+        "Upcoming",
+        "À venir"
+    )
+
+    val cyclesPast: String get() = spoken(
+        "Past",
+        "Passés"
+    )
+
+    fun cyclesDay(day: Any, length: Any): String = spoken(
+        "Day $day of $length",
+        "Jour $day sur $length"
+    )
+
+    fun cyclesStartsIn(count: Int): String = counted(
+        count,
+        one = listOf(
+            "Starts in $count day",
+            "Commence dans $count jour"
+        ),
+        other = listOf(
+            "Starts in $count days",
+            "Commence dans $count jours"
+        )
+    )
+
+    val cyclesEnded: String get() = spoken(
+        "Ended",
+        "Terminé"
+    )
+
+    val cyclesNone: String get() = spoken(
+        "No cycles yet",
+        "Aucun cycle pour l’instant"
+    )
+
+    val cyclesLoading: String get() = spoken(
+        "Loading cycles…",
+        "Chargement des cycles…"
+    )
+
+    val cyclesLoadingOne: String get() = spoken(
+        "Loading…",
+        "Chargement…"
+    )
+
+    val cyclesRetry: String get() = spoken(
+        "Try again",
+        "Réessayer"
+    )
+
+    val cyclesNotFound: String get() = spoken(
+        "Cycle not found",
+        "Cycle introuvable"
+    )
+
+    val cyclesMore: String get() = spoken(
+        "More options",
+        "Plus d’options"
+    )
+
+    val cyclesRefresh: String get() = spoken(
+        "Refresh",
+        "Actualiser"
+    )
+
+    val cyclesDisplay: String get() = spoken(
+        "Display options",
+        "Options d’affichage"
+    )
+
+    val cyclesFilter: String get() = spoken(
+        "Filter",
+        "Filtrer"
+    )
+
+    fun cyclesIssues(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count issue",
+            "$count ticket"
+        ),
+        other = listOf(
+            "$count issues",
+            "$count tickets"
+        )
+    )
+
+    fun cyclesDoneCount(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count done",
+            "$count terminé"
+        ),
+        other = listOf(
+            "$count done",
+            "$count terminés"
+        )
+    )
+
+    fun cyclesDoneOf(done: Any, total: Any): String = spoken(
+        "$done of $total done",
+        "Terminés : $done sur $total"
+    )
+
+    val cyclesEmpty: String get() = spoken(
+        "Empty",
+        "Vide"
+    )
+
+    val cyclesScope: String get() = spoken(
+        "Scope",
+        "Périmètre"
+    )
+
+    val cyclesStarted: String get() = spoken(
+        "Started",
+        "Commencés"
+    )
+
+    val cyclesDone: String get() = spoken(
+        "Done",
+        "Terminés"
+    )
+
+    val cyclesRemaining: String get() = spoken(
+        "Remaining",
+        "Restants"
+    )
+
+    fun cyclesPoints(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count point",
+            "$count point"
+        ),
+        other = listOf(
+            "$count points",
+            "$count points"
+        )
+    )
+
+    fun cyclesOfScope(percent: Any): String = spoken(
+        "$percent% of scope",
+        "$percent % du périmètre"
+    )
+
+    fun cyclesDaysLeft(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count day left",
+            "$count jour restant"
+        ),
+        other = listOf(
+            "$count days left",
+            "$count jours restants"
+        )
+    )
+
+    fun cyclesChart(name: Any): String = spoken(
+        "Scope and finished issues of $name, day by day",
+        "Périmètre et tickets terminés de $name, jour par jour"
+    )
+
+    val cyclesChartLoading: String get() = spoken(
+        "Loading the chart",
+        "Chargement du graphique"
+    )
+
+    val cyclesNoIssues: String get() = spoken(
+        "No issues in this cycle yet",
+        "Aucun ticket dans ce cycle pour l’instant"
+    )
+
     val initiativesNew: String get() = spoken(
         "New initiative",
         "Nouvelle initiative"

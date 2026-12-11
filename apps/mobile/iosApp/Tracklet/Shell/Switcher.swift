@@ -38,6 +38,7 @@ struct SwitcherSheet: View {
                         place(SharedWords.shared.navFavorites, "star", .behind(.favorites))
                         place(SharedWords.shared.navProjects, "cube", .behind(.projects))
                         place(SharedWords.shared.navViews, "square.stack.3d.up", .behind(.views))
+                        place(SharedWords.shared.navCycles, "arrow.triangle.2.circlepath", .behind(.cycles))
                         place(SharedWords.shared.navTeams, "person.2", .behind(.teams))
                         place(SharedWords.shared.navTriage, "tray.and.arrow.down", .behind(.triage))
                         place(SharedWords.shared.navArchive, "archivebox", .behind(.archive))

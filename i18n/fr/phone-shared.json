@@ -729,6 +729,51 @@
     "other": "Conservés {count} jours"
   },
   "phone.browse.leadShort": "Resp.",
+  "phone.nav.noCycle": "Aucun cycle choisi",
+  "phone.cycles.current": "En cours",
+  "phone.cycles.upcoming": "À venir",
+  "phone.cycles.past": "Passés",
+  "phone.cycles.day": "Jour {day} sur {length}",
+  "phone.cycles.startsIn": {
+    "one": "Commence dans {count} jour",
+    "other": "Commence dans {count} jours"
+  },
+  "phone.cycles.ended": "Terminé",
+  "phone.cycles.none": "Aucun cycle pour l’instant",
+  "phone.cycles.loading": "Chargement des cycles…",
+  "phone.cycles.loadingOne": "Chargement…",
+  "phone.cycles.retry": "Réessayer",
+  "phone.cycles.notFound": "Cycle introuvable",
+  "phone.cycles.more": "Plus d’options",
+  "phone.cycles.refresh": "Actualiser",
+  "phone.cycles.display": "Options d’affichage",
+  "phone.cycles.filter": "Filtrer",
+  "phone.cycles.issues": {
+    "one": "{count} ticket",
+    "other": "{count} tickets"
+  },
+  "phone.cycles.doneCount": {
+    "one": "{count} terminé",
+    "other": "{count} terminés"
+  },
+  "phone.cycles.doneOf": "Terminés : {done} sur {total}",
+  "phone.cycles.empty": "Vide",
+  "phone.cycles.scope": "Périmètre",
+  "phone.cycles.started": "Commencés",
+  "phone.cycles.done": "Terminés",
+  "phone.cycles.remaining": "Restants",
+  "phone.cycles.points": {
+    "one": "{count} point",
+    "other": "{count} points"
+  },
+  "phone.cycles.ofScope": "{percent} % du périmètre",
+  "phone.cycles.daysLeft": {
+    "one": "{count} jour restant",
+    "other": "{count} jours restants"
+  },
+  "phone.cycles.chart": "Périmètre et tickets terminés de {name}, jour par jour",
+  "phone.cycles.chartLoading": "Chargement du graphique",
+  "phone.cycles.noIssues": "Aucun ticket dans ce cycle pour l’instant",
   "phone.share.saving": "Enregistrement…",
   "phone.share.done": "Terminé",
   "phone.share.saved": "Gardé pour un nouveau ticket.\nOuvrez Tracklet pour le terminer.",

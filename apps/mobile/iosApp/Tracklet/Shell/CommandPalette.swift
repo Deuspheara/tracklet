@@ -274,6 +274,10 @@ struct CommandPalette: View {
             go(.myIssues, .goMyIssues, "dot.viewfinder"),
             go(.projects, .goProjects, "cube"),
             go(.views, .goViews, "square.stack.3d.up"),
+            Item(
+                id: "go-cycles", group: SharedWords.shared.groupGoTo, title: SharedWords.shared.commandGoCycles,
+                icon: glyph("arrow.triangle.2.circlepath"), keys: "", run: { router.spot = .cycles }
+            ),
             go(.search, .openSearch, "magnifyingglass"),
             Item(
                 id: "go-triage", group: SharedWords.shared.groupGoTo, title: SharedWords.shared.menuGoTriage,
