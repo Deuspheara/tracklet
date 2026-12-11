@@ -6,6 +6,7 @@
 //! Depends on: `data::mcp_setup`, `widgets`.
 use super::*;
 use crate::data::{KEY_PLACEHOLDER, McpClient, install_link, snippet};
+use crate::i18n;
 use gpui::Div;
 
 mod actions;
@@ -43,28 +44,41 @@ impl Tracklet {
             .text_size(t.text.body)
             .line_height(px(20.))
             .text_color(t.colors.text_tertiary)
-            .child(
-                "Let Claude Code, Codex, Cursor and other tools find, create and update issues \
-                 here over MCP. There is nothing to install.",
-            );
+            .child(i18n::t(i18n::MAC_INTEGRATIONS_CONNECT_INTRO));
         let body = div()
             .child(intro)
-            .child(section_head("1. Make a key", None, cx))
+            .child(section_head(
+                i18n::t(i18n::MAC_INTEGRATIONS_1_MAKE_AKEY),
+                None,
+                cx,
+            ))
             .child(self.render_connect_key(cx))
-            .child(section_head("2. Add it to your tool", None, cx))
+            .child(section_head(
+                i18n::t(i18n::MAC_INTEGRATIONS_2_ADD_IT_TO_YOUR_TOOL),
+                None,
+                cx,
+            ))
             .child(self.render_connect_setup(cx))
-            .child(section_head("3. Try it", None, cx))
+            .child(section_head(
+                i18n::t(i18n::MAC_INTEGRATIONS_3_TRY_IT),
+                None,
+                cx,
+            ))
             .child(self.render_connect_check(cx));
-        self.render_settings_frame("Connect agents", true, body.into_any_element(), cx)
+        self.render_settings_frame(
+            i18n::t(i18n::MAC_INTEGRATIONS_CONNECT_AGENTS),
+            true,
+            body.into_any_element(),
+            cx,
+        )
     }
 
     /// The name of the next key: its agent's name in comments, history and delegations.
     fn render_connect_name(&self, as_me: bool, cx: &mut Context<Self>) -> AnyElement {
         let desc = if as_me {
-            "What the key is called in your list of keys."
+            i18n::t(i18n::MAC_INTEGRATIONS_WHAT_THE_KEY_IS_CALLED_IN)
         } else {
-            "How it shows in comments, history and when you delegate. You can rename it later \
-             under API tokens."
+            i18n::t(i18n::MAC_INTEGRATIONS_CONNECT_NAME_HINT)
         };
         let field = &self.settings.connect_name;
         let input = text_field(
@@ -82,12 +96,18 @@ impl Tracklet {
         if self.nav.phone() {
             let none = div().into_any_element();
             div()
-                .child(setting_row("Name", Some(desc), none, cx))
+                .child(setting_row(
+                    i18n::t(i18n::MAC_INTEGRATIONS_NAME),
+                    Some(desc),
+                    none,
+                    cx,
+                ))
                 .child(div().px(px(12.)).pb(px(10.)).child(input))
                 .into_any_element()
         } else {
             let input = div().w(px(240.)).child(input).into_any_element();
-            setting_row("Name", Some(desc), input, cx).into_any_element()
+            setting_row(i18n::t(i18n::MAC_INTEGRATIONS_NAME), Some(desc), input, cx)
+                .into_any_element()
         }
     }
 
@@ -97,33 +117,39 @@ impl Tracklet {
         let admin = self.settings_my_role() >= ROLE_ADMIN;
         let (as_me, read_only, busy) = (!self.connect_as_agent(), c.read_only, c.busy);
         let acts_desc = if as_me {
-            "You: what the tool changes appears under your name."
+            i18n::t(i18n::MAC_INTEGRATIONS_YOU_WHAT_THE_TOOL_CHANGES_APPEARS)
         } else {
-            "An agent of its own, in every team you see. You can delegate issues to it."
+            i18n::t(i18n::MAC_INTEGRATIONS_AN_AGENT_OF_ITS_OWN_IN)
         };
         let acts_control = if admin {
             segmented_bar("connect-acts", cx)
-                .children([(false, "Agent"), (true, "You")].map(|(me, label)| {
-                    let seg = segment(("connect-acts", me as usize), label, as_me == me, cx)
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                            this.choose_connect_access(me, read_only, cx)
-                        }));
-                    probed(seg, format!("connect-acts-{label}"))
-                }))
+                .children(
+                    [
+                        (false, i18n::t(i18n::MAC_INTEGRATIONS_AGENT)),
+                        (true, i18n::t(i18n::MAC_INTEGRATIONS_YOU)),
+                    ]
+                    .map(|(me, label)| {
+                        let seg = segment(("connect-acts", me as usize), label, as_me == me, cx)
+                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                this.choose_connect_access(me, read_only, cx)
+                            }));
+                        probed(seg, format!("connect-acts-{label}"))
+                    }),
+                )
                 .into_any_element()
         } else {
             div().into_any_element()
         };
         let raw_as_me = c.as_me;
         let read = toggle("connect-read-only", read_only, false, cx)
-            .accessibility_label("Read only")
+            .accessibility_label(i18n::t(i18n::MAC_INTEGRATIONS_READ_ONLY))
             .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
                 this.choose_connect_access(raw_as_me, !read_only, cx)
             }));
         let make_label = match (&c.key, busy) {
-            (_, true) => "Creating\u{2026}",
-            (Some(_), false) => "Create another",
-            (None, false) => "Create key",
+            (_, true) => i18n::t(i18n::MAC_INTEGRATIONS_CREATING),
+            (Some(_), false) => i18n::t(i18n::MAC_INTEGRATIONS_CREATE_ANOTHER),
+            (None, false) => i18n::t(i18n::MAC_INTEGRATIONS_CREATE_KEY),
         };
         let kind = if c.key.is_some() {
             BtnKind::Secondary
@@ -135,19 +161,24 @@ impl Tracklet {
             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.create_connect_key(cx)));
         let (title, desc) = match &c.key {
             Some(k) => (
-                format!("Key \u{201c}{}\u{201d} created", k.name),
-                "Copy the setup below now: the key is not shown again once you leave.",
+                i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_KEY_CREATED), "name", &k.name),
+                i18n::t(i18n::MAC_INTEGRATIONS_COPY_THE_SETUP_BELOW_NOW_THE),
             ),
             None => (
-                "Key".into(),
-                "The tool signs in with it. It is filled into the setup below.",
+                i18n::t(i18n::MAC_INTEGRATIONS_KEY).into(),
+                i18n::t(i18n::MAC_INTEGRATIONS_THE_TOOL_SIGNS_IN_WITH_IT),
             ),
         };
-        let manage = button("connect-manage", "Manage keys", BtnKind::Ghost, false, cx).on_click(
-            cx.listener(|this, _: &ClickEvent, window, cx| {
-                this.open_settings_page(SettingsPage::Tokens, window, cx)
-            }),
-        );
+        let manage = button(
+            "connect-manage",
+            i18n::t(i18n::MAC_INTEGRATIONS_MANAGE_KEYS),
+            BtnKind::Ghost,
+            false,
+            cx,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+            this.open_settings_page(SettingsPage::Tokens, window, cx)
+        }));
         let controls = div()
             .flex()
             .gap(px(8.))
@@ -164,10 +195,16 @@ impl Tracklet {
             setting_row(&title, Some(desc), controls.into_any_element(), cx).into_any_element()
         };
         let rows = vec![
-            setting_row("Acts as", Some(acts_desc), acts_control, cx).into_any_element(),
             setting_row(
-                "Read only",
-                Some("It can look things up but change nothing."),
+                i18n::t(i18n::MAC_INTEGRATIONS_ACTS_AS),
+                Some(acts_desc),
+                acts_control,
+                cx,
+            )
+            .into_any_element(),
+            setting_row(
+                i18n::t(i18n::MAC_INTEGRATIONS_READ_ONLY),
+                Some(i18n::t(i18n::MAC_INTEGRATIONS_IT_CAN_LOOK_THINGS_UP_BUT)),
                 probed(read, "connect-read-only").into_any_element(),
                 cx,
             )
@@ -216,14 +253,24 @@ impl Tracklet {
             .text_color(t.colors.text)
             .child(s.text);
         let link = install_link(client, &url, "").map(|_| {
-            let label = format!("Add to {}", client.label());
+            let label = i18n::fill(
+                i18n::t(i18n::MAC_INTEGRATIONS_ADD_TO),
+                "client",
+                client.label(),
+            );
             let kind = BtnKind::Primary;
             let add = button("connect-open", label, kind, c.key.is_none(), cx)
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.open_connect_link(cx)));
             probed(add, "connect-open")
         });
-        let copy = button("connect-copy", "Copy", BtnKind::Secondary, false, cx)
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.copy_connect_setup(cx)));
+        let copy = button(
+            "connect-copy",
+            i18n::t(i18n::MAC_INTEGRATIONS_COPY),
+            BtnKind::Secondary,
+            false,
+            cx,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.copy_connect_setup(cx)));
         div()
             .flex()
             .flex_col()
@@ -252,10 +299,10 @@ impl Tracklet {
     fn render_connect_check(&self, cx: &mut Context<Self>) -> Div {
         let agent = self.settings.connect.key.as_ref().filter(|k| k.agent);
         let delegate = agent.map(|k| {
-            format!(
-                "Then delegate an issue to \u{201c}{}\u{201d} and ask it for its delegated \
-                 issues.",
-                k.name
+            i18n::fill(
+                i18n::t(i18n::MAC_INTEGRATIONS_THEN_DELEGATE),
+                "name",
+                &k.name,
             )
         });
         div()
@@ -263,7 +310,7 @@ impl Tracklet {
             .flex_col()
             .gap(px(4.))
             .child(note(
-                "Ask the tool to \u{201c}list my Tracklet teams\u{201d}.",
+                i18n::t(i18n::MAC_INTEGRATIONS_ASK_THE_TOOL_TO_LIST_MY),
                 cx,
             ))
             .children(delegate.map(|d| note(d, cx)))

@@ -7,6 +7,7 @@
 use super::super::github::app::{ago, standing, summary_in};
 use super::super::*;
 use super::probed;
+use crate::i18n;
 use crate::services::api_connectors::ConnectorStatus;
 use crate::services::api_github_app::Connection;
 use gpui::Div;
@@ -19,15 +20,18 @@ impl Tracklet {
     ) -> Div {
         let t = theme(cx);
         let label = if s.connections.is_empty() {
-            "Connect an account"
+            i18n::t(i18n::MAC_INTEGRATIONS_CONNECT_AN_ACCOUNT)
         } else {
-            "Connect another account"
+            i18n::t(i18n::MAC_INTEGRATIONS_CONNECT_ANOTHER_ACCOUNT)
         };
         let connect =
             s.configured.then(|| {
                 let info = s.info.clone();
                 button("connector-connect", label, BtnKind::Primary, false, cx)
-                    .tooltip_with_shortcut("Opens the web app in your browser", None)
+                    .tooltip_with_shortcut(
+                        i18n::t(i18n::MAC_INTEGRATIONS_OPENS_THE_WEB_APP_IN_YOUR),
+                        None,
+                    )
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                         this.connect_connector(&info, cx)
                     }))
@@ -40,10 +44,11 @@ impl Tracklet {
             .collect();
         let list = if rows.is_empty() {
             let none = setting_row(
-                "No account is connected",
-                Some(&format!(
-                    "Connecting gives Tracklet access to {}.",
-                    s.info.name
+                i18n::t(i18n::MAC_INTEGRATIONS_NO_ACCOUNT_IS_CONNECTED),
+                Some(&i18n::fill(
+                    i18n::t(i18n::MAC_INTEGRATIONS_GIVES_ACCESS),
+                    "name",
+                    &s.info.name,
                 )),
                 div().into_any_element(),
                 cx,
@@ -53,13 +58,21 @@ impl Tracklet {
             card(rows, cx)
         };
         div()
-            .child(section_head("Accounts", None, cx))
+            .child(section_head(
+                i18n::t(i18n::MAC_INTEGRATIONS_ACCOUNTS),
+                None,
+                cx,
+            ))
             .children(s.delayed_since.map(|since| {
                 div()
                     .mb(px(12.))
                     .text_size(t.text.small)
                     .text_color(t.colors.danger)
-                    .child(format!("Connections are delayed since {}.", ago(since)))
+                    .child(i18n::fill(
+                        i18n::t(i18n::MAC_INTEGRATIONS_CONNECTIONS_DELAYED),
+                        "since",
+                        ago(since),
+                    ))
             }))
             .children(connect.map(|b| {
                 div()
@@ -83,7 +96,7 @@ impl Tracklet {
         let (mut health, trouble) = standing(c);
         // Deliveries are only spoken of for a connector that has a webhook.
         if !s.info.can("webhook") && !trouble {
-            health = "Connected";
+            health = i18n::t(i18n::MAC_INTEGRATIONS_CONNECTED);
         }
         let listed = self.settings.connections.listed.contains(&id);
         let small = |text: String, tone: gpui::Hsla| {
@@ -117,7 +130,7 @@ impl Tracklet {
                 let info = s.info.clone();
                 button(
                     SharedString::from(format!("connection-again-{i}")),
-                    "Connect again",
+                    i18n::t(i18n::MAC_INTEGRATIONS_CONNECT_AGAIN),
                     BtnKind::Secondary,
                     false,
                     cx,
@@ -133,7 +146,7 @@ impl Tracklet {
                 let busy = self.settings.connections.pending.contains(&id);
                 button(
                     SharedString::from(format!("connection-sync-{i}")),
-                    "Sync now",
+                    i18n::t(i18n::MAC_INTEGRATIONS_SYNC_NOW),
                     BtnKind::Secondary,
                     busy,
                     cx,
@@ -146,7 +159,7 @@ impl Tracklet {
         let (account, provider, name) = (c.account.clone(), s.info.id.clone(), s.info.name.clone());
         let disconnect = button(
             SharedString::from(format!("connection-remove-{i}")),
-            "Disconnect\u{2026}",
+            i18n::t(i18n::MAC_INTEGRATIONS_DISCONNECT2),
             BtnKind::Ghost,
             false,
             cx,
@@ -162,9 +175,9 @@ impl Tracklet {
         }));
         let toggle = (!c.repositories.is_empty()).then(|| {
             let label = if listed {
-                format!("Hide {many}")
+                i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_HIDE_MANY), "many", &many)
             } else {
-                format!("Show {many}")
+                i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_SHOW_MANY), "many", &many)
             };
             let toggle = button(
                 SharedString::from(format!("connection-resources-{i}")),

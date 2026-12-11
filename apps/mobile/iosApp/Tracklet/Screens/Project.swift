@@ -5,6 +5,7 @@ import SwiftUI
 struct ProjectScreen: View {
     let id: String
     @State private var owner = ScreenOwner()
+    @State private var picking: ProjectDay?
     @Environment(\.wide) private var wide
 
     var body: some View {
@@ -23,9 +24,9 @@ struct ProjectScreen: View {
                     List {
                         tabs(state, model)
                         if state.tab == .overview {
-                            overview(state)
+                            overview(state, model)
                         } else {
-                            updates(state)
+                            updates(state, model)
                         }
                         if let failure = state.failure, state.project != nil {
                             FailureRow(failure: failure) { model.refresh() }
@@ -39,6 +40,18 @@ struct ProjectScreen: View {
             .sheet(isPresented: Binding(get: { state.choosing }, set: { model.choosing(open: $0) })) {
                 Observed(model.state) { MarkSheet(state: $0, model: model) }
                     .presentationDetents([.medium, .large])
+            }
+            .sheet(isPresented: Binding(get: { state.writing }, set: { model.writing(open: $0) })) {
+                Observed(model.state) { ProjectUpdateSheet(state: $0, model: model) }
+                    .presentationDetents([.medium, .large])
+            }
+            .sheet(item: $picking) { which in
+                let day = which == .start ? state.project?.startOn : state.project?.targetOn
+                DayPicker(day: day?.int64Value ?? Times.shared.today()) { picked in
+                    picking = nil
+                    set(which, to: KotlinLong(value: picked), model)
+                }
+                .presentationDetents([.medium, .large])
             }
             .navigationTitle(state.name)
             .wideTitle(
@@ -94,6 +107,9 @@ struct ProjectScreen: View {
                 ComposeButton()
             }
             Menu("More options", systemImage: "ellipsis") {
+                if state.project != nil {
+                    Button("Write an update", systemImage: "square.and.pencil") { model.writing(open: true) }
+                }
                 if let list {
                     Section {
                         Button("Display options", systemImage: "slider.horizontal.3") {
@@ -138,12 +154,12 @@ struct ProjectScreen: View {
     }
 
     @ViewBuilder
-    private func overview(_ state: ProjectState) -> some View {
+    private func overview(_ state: ProjectState, _ model: ProjectViewModel) -> some View {
         if let project = state.project {
             Group {
                 Text(project.summary.isEmpty ? "No description" : project.summary)
                     .foregroundStyle(project.summary.isEmpty ? .secondary : .primary)
-                properties(project, state.directory)
+                properties(project, state, model)
                 if project.issues > 0 {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("\(project.done) of \(project.issues) issues done")
@@ -163,14 +179,20 @@ struct ProjectScreen: View {
         }
     }
 
-    private func properties(_ project: ProjectInfo, _ directory: Directory?) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+    private func set(_ which: ProjectDay, to day: KotlinLong?, _ model: ProjectViewModel) {
+        switch which {
+        case .start: model.setStart(day: day)
+        case .target: model.setTarget(day: day)
+        }
+    }
+
+    private func properties(_ project: ProjectInfo, _ state: ProjectState, _ model: ProjectViewModel) -> some View {
+        let directory = state.directory
+        return VStack(alignment: .leading, spacing: 8) {
             Text("Properties").font(.subheadline).foregroundStyle(.secondary)
             Flow {
-                let status = project.status.label()
-                Chip(name: "Status: \(status)", label: status) {
-                    StatusGlyph(kind: project.status.glyph(), name: status)
-                }
+                ProjectStatusChip(project: project) { model.setStatus(status: $0) }
+                    .disabled(state.saving)
                 if let health = project.health {
                     Chip(name: "Health: \(health.label())", label: health.label()) {
                         Dot(color: color(of: health))
@@ -182,11 +204,16 @@ struct ProjectScreen: View {
                         label: project.priority.label()
                     ) { PriorityGlyph(priority: project.priority) }
                 }
-                if let lead = directory?.person(id: project.leadId) {
-                    Chip(name: "Lead: \(lead.name)", label: lead.name) { Avatar(person: lead, size: 20) }
-                }
-                if let dates = PageWordsKt.projectDates(project: project, today: Times.shared.today()) {
-                    Chip(name: "Dates: \(dates)", label: dates) { Image(systemName: "calendar") }
+                ProjectLeadChip(project: project, directory: directory) { model.setLead(personId: $0) }
+                    .disabled(state.saving)
+                ForEach([ProjectDay.start, ProjectDay.target]) { which in
+                    ProjectDayChip(
+                        which: which,
+                        day: (which == .start ? project.startOn : project.targetOn)?.int64Value,
+                        onPick: { picking = which },
+                        onRemove: { set(which, to: nil, model) }
+                    )
+                    .disabled(state.saving)
                 }
                 ForEach(project.teamIds.compactMap { directory?.team(id: $0) }) { team in
                     Chip(name: "Team: \(team.name)", label: team.key) { Image(systemName: "person.2") }
@@ -199,7 +226,11 @@ struct ProjectScreen: View {
     }
 
     @ViewBuilder
-    private func updates(_ state: ProjectState) -> some View {
+    private func updates(_ state: ProjectState, _ model: ProjectViewModel) -> some View {
+        if state.project != nil {
+            Button("Write an update", systemImage: "square.and.pencil") { model.writing(open: true) }
+                .listRowBackground(Color.clear)
+        }
         if let updates = state.updates, !updates.isEmpty {
             ForEach(updates) { (update: ProjectUpdate) in
                 let author = state.directory?.person(id: update.authorId)
