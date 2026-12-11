@@ -184,6 +184,15 @@ fn email_sign_in_link_and_log_out(cx: &mut TestAppContext) {
             workspace_id: uuid::Uuid::from_u128(8),
         })
         .unwrap();
+    let cache = crate::services::paths::cache_root().unwrap();
+    let copies = [
+        cache.join("attachments/signed-out"),
+        cache.join("agent/signed-out/prompt.md"),
+    ];
+    for file in &copies {
+        crate::platform::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        crate::platform::fs::write(file, "x").unwrap();
+    }
     auth.update_in(vcx, |a, w, cx| a.sign_out(w, cx));
     wait(&root, vcx, "the first screen", |r, cx| {
         at(Step::Landing)(r, cx) && r.token.is_none()
@@ -195,6 +204,10 @@ fn email_sign_in_link_and_log_out(cx: &mut TestAppContext) {
             .any(|s| s.starts_with("POST /auth/sign-out [sess_new]"))
     });
     assert_eq!(sessions.load(), None);
+    assert!(
+        copies.iter().all(|f| !f.exists()),
+        "cached copies are removed"
+    );
     assert_eq!(sessions.last_server().as_deref(), Some(url.as_str()));
     root.read_with(vcx, |r, cx| {
         assert_eq!(
