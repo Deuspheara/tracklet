@@ -421,7 +421,7 @@ struct IssueProperties: View {
             }
             Chip(
                 name: SharedWords.shared.propertyPriorityIs(priority: issue.priority.label()),
-                label: issue.priority == .none ? nil : issue.priority.name,
+                label: issue.priority == .none ? nil : issue.priority.label(),
                 action: pick(.priority)
             ) { PriorityGlyph(priority: issue.priority) }
             let assignee = directory.person(id: issue.assigneeId)
