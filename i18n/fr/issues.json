@@ -441,5 +441,57 @@
   "team.title": "Tickets {team}",
   "team.archive": "Archive",
   "team.empty": "Aucun ticket ici",
-  "issue.estimateValue": "Estimation : {value}"
+  "issue.estimateValue": "Estimation : {value}",
+  "new.title": "Nouveau ticket",
+  "new.chooseTeam": "Choisissez une équipe",
+  "new.needsTitle": "Un ticket a besoin d’un titre",
+  "new.titleLong": "Ce titre est trop long",
+  "new.teamHint": "Choisir une équipe...",
+  "new.description": "Description",
+  "new.descriptionHint": "Ajouter une description...",
+  "new.subHint": "Sous-tickets, un titre par ligne",
+  "new.created": "{identifier} créé",
+  "new.view": "Voir le ticket",
+  "new.teamValue": "Équipe : {name}",
+  "new.subTitle": "Nouveau sous-ticket",
+  "new.issueTitle": "Titre du ticket",
+  "new.subIssues": "Sous-tickets",
+  "new.addSubs": "Ajouter des sous-tickets",
+  "new.more": "En créer d’autres",
+  "new.saveDraft": "Enregistrer le brouillon",
+  "new.creating": "Création...",
+  "new.create": "Créer le ticket",
+  "new.statusValue": "Statut : {name}",
+  "new.priorityValue": "Priorité : {name}",
+  "new.assigneeValue": "Assigné : {name}",
+  "new.delegateValue": "Délégué : {name}",
+  "new.projectValue": "Projet : {name}",
+  "new.points": "Points",
+  "new.dueOn": "Échéance le",
+  "new.repeats": "Répétition",
+  "new.repeat": "Répéter",
+  "new.noRepeat": "Ne se répète pas",
+  "new.byDay": "Par jour",
+  "new.byWeek": "Par semaine",
+  "new.byMonth": "Par mois",
+  "new.byYear": "Par an",
+  "new.every": "Intervalle",
+  "new.days": {
+    "one": "jour",
+    "other": "jours"
+  },
+  "new.weeks": {
+    "one": "semaine",
+    "other": "semaines"
+  },
+  "new.months": {
+    "one": "mois",
+    "other": "mois"
+  },
+  "new.years": {
+    "one": "an",
+    "other": "ans"
+  },
+  "new.templateHint": "Partir de...",
+  "new.template": "Modèle"
 }

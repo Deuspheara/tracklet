@@ -1,13 +1,15 @@
 /** What the new-issue form holds, and how it becomes a request. */
+
 import { type UseFormReturn, useWatch } from "react-hook-form";
 import { z } from "zod";
 import type { Directory, Line, NewIssue } from "@/api/generated";
 import { fromDraft } from "@/features/drafts/model";
 import type { IssueDraft } from "@/features/shell/shell-state";
+import { t } from "@/i18n";
 
 export const newIssueSchema = z.object({
-  teamId: z.guid("Choose a team"),
-  title: z.string().trim().min(1, "An issue needs a title").max(500, "That title is too long"),
+  teamId: z.guid(t("new.chooseTeam")),
+  title: z.string().trim().min(1, t("new.needsTitle")).max(500, t("new.titleLong")),
   stateId: z.guid(),
   priority: z.number().int().min(0).max(4),
   assigneeId: z.guid().nullable(),

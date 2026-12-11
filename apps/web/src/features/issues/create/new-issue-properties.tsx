@@ -8,6 +8,7 @@ import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { StatusIcon } from "@/components/tracklet/status-icon";
 import { ProjectIcon } from "@/features/avatars/icons";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { PRIORITIES } from "@/lib/priority";
 import {
   AssigneePicker,
@@ -48,7 +49,7 @@ export function NewIssueProperties({
             onChange={field.onChange}
             trigger={
               <Chip
-                aria-label={`Status: ${state?.name}`}
+                aria-label={t("new.statusValue", { name: state?.name ?? "" })}
                 icon={<StatusIcon kind={state?.kind ?? 1} />}
               >
                 {state?.name}
@@ -66,10 +67,10 @@ export function NewIssueProperties({
             onChange={field.onChange}
             trigger={
               <Chip
-                aria-label={`Priority: ${PRIORITIES[field.value]}`}
+                aria-label={t("new.priorityValue", { name: PRIORITIES[field.value] ?? "" })}
                 icon={<PriorityIcon priority={field.value} />}
               >
-                {field.value ? PRIORITIES[field.value] : "Priority"}
+                {field.value ? PRIORITIES[field.value] : t("field.priority")}
               </Chip>
             }
           />
@@ -84,10 +85,10 @@ export function NewIssueProperties({
             onChange={field.onChange}
             trigger={
               <Chip
-                aria-label={`Assignee: ${assignee?.name ?? "none"}`}
+                aria-label={t("new.assigneeValue", { name: assignee?.name ?? t("common.none") })}
                 icon={assignee ? <Avatar name={assignee.name} size={16} /> : <NoAvatar size={14} />}
               >
-                {assignee?.name ?? "Assignee"}
+                {assignee?.name ?? t("issue.assignee")}
               </Chip>
             }
           />
@@ -103,7 +104,7 @@ export function NewIssueProperties({
               onChange={field.onChange}
               trigger={
                 <Chip
-                  aria-label={`Delegate: ${delegate?.name ?? "none"}`}
+                  aria-label={t("new.delegateValue", { name: delegate?.name ?? t("common.none") })}
                   icon={
                     delegate ? <Avatar name={delegate.name} agent size={16} /> : <Bot size={14} />
                   }
@@ -124,10 +125,10 @@ export function NewIssueProperties({
             onChange={field.onChange}
             trigger={
               <Chip
-                aria-label={`Project: ${project?.name ?? "none"}`}
+                aria-label={t("new.projectValue", { name: project?.name ?? t("common.none") })}
                 icon={<ProjectIcon project={project} size={14} />}
               >
-                {project?.name ?? "Project"}
+                {project?.name ?? t("projects.project")}
               </Chip>
             }
           />
@@ -143,7 +144,7 @@ export function NewIssueProperties({
             value={field.value}
             onChange={field.onChange}
             trigger={
-              <Chip aria-label="Labels" icon={<Tag size={14} />}>
+              <Chip aria-label={t("issue.labels")} icon={<Tag size={14} />}>
                 {field.value.map((id) => lookups.labels.get(id)?.name).join(", ") || null}
               </Chip>
             }
