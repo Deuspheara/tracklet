@@ -149,7 +149,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/order.rs` (78) - Placing issues: move them to a column or group and give them fractional sort keys at an exact
 - `app/actions/palette.rs` (507) - Command palette: open, filter items, run commands.
 - `app/actions/palette_places.rs` (170) - Palette entries made from the workspace: pages, initiatives, imports and exports.
-- `app/actions/picker.rs` (575) - Property picker popover: open, filter, apply, close.
+- `app/actions/picker.rs` (578) - Property picker popover: open, filter, apply, close.
 - `app/actions/picker_anchor.rs` (86) - Where a property picker hangs: its chip in the create modal, its row of the detail rail, or
 - `app/actions/picker_extra.rs` (234) - Pickers beyond plain option lists: issue search (parent, relations), relation type step, date picker.
 - `app/actions/picker_milestone.rs` (45) - Milestone picker: options for an issue's project and applying the choice.
@@ -166,7 +166,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/tabs.rs` (122) - Opening, switching, closing and pinning tabs, and bringing the pinned ones back.
 - `app/actions/team_display.rs` (119) - A team's default display options: its list and board open with them for whoever has not
 - `app/actions/templates.rs` (413) - Issue templates: apply one to the create modal's draft, create from one, and edit, save,
-- `app/actions/triage.rs` (281) - Leaving a triage queue: accept, decline, mark duplicate or snooze, each with an optional
+- `app/actions/triage.rs` (282) - Leaving a triage queue: accept, decline, mark duplicate or snooze, each with an optional
 - `app/actions/undo.rs` (69) - Undo and redo of local mutations, and the toasts that offer them.
 - `app/actions/views.rs` (496) - Saved views: create from the current filter, rename, edit, duplicate, delete, share, and the
 - `app/state/create.rs` (54) - Create-issue modal draft state; the same modal edits an issue template.
@@ -189,16 +189,16 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/csv_export.rs` (163) - Issues as a CSV file, under the column names the CSV import recognises first.
 - `data/dashboards.rs` (239) - Dashboards and their charts as data: the stored tiles, and the issues each one counts.
 - `data/description_versions.rs` (60) - The kept versions of an issue's description (TRK-209), each with what changed from the one
-- `data/display.rs` (455) - List display options (grouping, ordering, visible properties) and the flat list `Item` rows.
+- `data/display.rs` (458) - List display options (grouping, ordering, visible properties) and the flat list `Item` rows.
 - `data/documents.rs` (136) - Documents as the screens read them.
 - `data/drafts.rs` (33) - A saved draft of a new issue, as the composer writes and reads it.
 - `data/facts.rs` (162) - What some filters need to know about an issue that is not on its row: its milestone,
-- `data/filter.rs` (346) - Filter vocabulary: fields, operators, values and the single clause a filter chip shows.
+- `data/filter.rs` (352) - Filter vocabulary: fields, operators, values and the single clause a filter chip shows.
 - `data/filter_cases.rs` (48) - The filter cases the server runs too (`crates/rules/cases/filter.json`). Where the two answer
-- `data/filter_match.rs` (207) - Which issues a clause holds for, and the values of the relation and date filters.
+- `data/filter_match.rs` (208) - Which issues a clause holds for, and the values of the relation and date filters.
 - `data/filter_set.rs` (291) - The filter of a list: its clauses and nested groups, the single-valued keys the tab pills
 - `data/format.rs` (137) - Display formatting helpers: names for kinds/priorities, update health, wall clock, day and
-- `data/inbox_priority.rs` (24) - The inbox's tabs. What the Priority tab holds is `rules::PriorityRule`.
+- `data/inbox_priority.rs` (25) - The inbox's tabs. What the Priority tab holds is `rules::PriorityRule`.
 - `data/initiative_tree.rs` (153) - How initiatives sit under one another: who is under whom, where one may be moved, and the
 - `data/initiatives.rs` (232) - Initiatives read from the pool: rows, project memberships in both directions, posted updates
 - `data/lookup.rs` (416) - Lookup tables derived from the object pool (states, users, teams, labels, projects, cycles,
@@ -215,7 +215,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/trash.rs` (26) - Deleted issues: an archived issue with an `IssueTrash` mark, restorable for `TRASH_DAYS` days
 - `data/triage.rs` (33) - A team's triage queue as the app reads it (rules and waiting issues are in `Lookup`).
 - `data/view_kind.rs` (90) - The top-level `View` enum (which page is showing) and `SettingsPage`.
-- `data/view_scope.rs` (54) - Saved-view scope (personal / team / workspace) and the sidebar row shape.
+- `data/view_scope.rs` (55) - Saved-view scope (personal / team / workspace) and the sidebar row shape.
 - `data/csv_import/mod.rs` (154) - Importing issues from a table: which column feeds which property, and the plan of what would
 - `data/csv_import/plan.rs` (371) - The dry run: from a table and a column mapping to the issues and labels an import would
 - `data/csv_import/plan_tests.rs` (136) - Dry-run tests: matching, skipping, opt-in labels, parents and hostile values.
@@ -264,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (1088) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (1472) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -297,7 +297,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/agent/parts/start.rs` (114) - The page of a new chat: one question, the message box in the middle of it, and a few ways to
 - `screens/agent/parts/steps.rs` (266) - The agent's reasoning and the steps it took: one quiet line each, which opens on what is
 - `screens/agent/parts/turn.rs` (165) - One message of the person's and everything the agent did and said in answer: the bubble, the
-- `screens/archive/mod.rs` (299) - A team's archive: recently deleted issues (restorable for 30 days), archived issues,
+- `screens/archive/mod.rs` (337) - A team's archive: recently deleted issues (restorable for 30 days), archived issues,
 - `screens/auth/actions.rs` (463) - Auth form behaviour: construction, answers from `root`, navigation, submit, keys. The email
 - `screens/auth/capture_steps.rs` (158) - Capture-only entry points for the auth routes (no shell, no fixture workspace).
 - `screens/auth/code.rs` (91) - Auth/onboarding screen bodies: code.
@@ -314,21 +314,21 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/auth/tutorial.rs` (211) - Auth/onboarding screen bodies: tutorial.
 - `screens/auth/widgets.rs` (424) - Shared building blocks of the auth screens: buttons, links, fields, headings, corners.
 - `screens/board/actions.rs` (168) - Board keyboard: moving the cursor between cards and columns (keeping it on screen) and moving
-- `screens/board/card.rs` (393) - One board card: pool lookup (`board_card_data`), its look (`card_body`, shared with the drag
-- `screens/board/column.rs` (312) - One board column: header (glyph, title, live count, `...` menu, add button), drop zone with the
-- `screens/board/columns.rs` (257) - What the board's columns are and which cards each holds: workflow states by default, or the
+- `screens/board/card.rs` (394) - One board card: pool lookup (`board_card_data`), its look (`card_body`, shared with the drag
+- `screens/board/column.rs` (313) - One board column: header (glyph, title, live count, `...` menu, add button), drop zone with the
+- `screens/board/columns.rs` (261) - What the board's columns are and which cards each holds: workflow states by default, or the
 - `screens/board/drag.rs` (231) - Board drag state: which card is dragged, the slot it would drop into, and scrolling while it is
 - `screens/board/drop.rs` (150) - Putting a card somewhere: a mouse drop or a keyboard move changes the column's property and the
 - `screens/board/ghost.rs` (34) - The lifted card that follows the pointer during a drag.
 - `screens/board/lanes.rs` (229) - Swimlanes: a board whose cards are also split into rows by the sub-grouping. Column titles
-- `screens/board/menu.rs` (240) - Column visibility: the `...` menu of a column, collapsed columns (a narrow strip) and the
+- `screens/board/menu.rs` (248) - Column visibility: the `...` menu of a column, collapsed columns (a narrow strip) and the
 - `screens/board/mod.rs` (121) - Board screen: kanban columns (workflow states, or assignee / priority / project) with draggable
 - `screens/board/props.rs` (90) - Board data types and layout constants: `CardProps`, `CardData`, `BoardFrame`, `CardMarks`, column/card metrics.
 - `screens/board/scope.rs` (134) - Which issues a board lays out. A team's board, view or cycle has that team's statuses as
 - `screens/board/slot.rs` (77) - Drag motion of the board: the dashed drop placeholder opening in a column, the gap closing where
 - `screens/board/state.rs` (36) - Board screen state: scroll positions of the column row and of each column, the keyboard cursor,
-- `screens/bulk_bar/mod.rs` (186) - Floating bulk action bar shown while issues are multi-selected: count, status / assignee /
-- `screens/create_issue/draft.rs` (82) - The composer's draft controls: i18n::t(i18n::MAC_ISSUES_SAVE_AS_DRAFT), and the question asked on closing.
+- `screens/bulk_bar/mod.rs` (208) - Floating bulk action bar shown while issues are multi-selected: count, status / assignee /
+- `screens/create_issue/draft.rs` (82) - The composer's draft controls: "Save as draft", and the question asked on closing.
 - `screens/create_issue/empty_scene.rs` (106) - Empty Active-tab scene painted behind the create modal when the list is empty.
 - `screens/create_issue/mod.rs` (501) - Create-issue modal: title, description, sub-issues, property chips and footer. It doubles as
 - `screens/create_issue/template.rs` (174) - What templates add to the create modal: the template chip, the editor's scope chip and name
@@ -358,21 +358,21 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/empty_states/copy.rs` (93) - Copy and actions of the empty list states (team, saved view, project) per tab and filter.
 - `screens/empty_states/illustrations.rs` (43) - Own 64 px line illustrations used by empty states.
 - `screens/empty_states/mod.rs` (19) - Empty, offline and connection states.
-- `screens/filters/chips.rs` (234) - Filter bar pieces: the value glyph, one filter chip and the bar buttons.
+- `screens/filters/chips.rs` (239) - Filter bar pieces: the value glyph, one filter chip and the bar buttons.
 - `screens/filters/display_controls.rs` (251) - Display popover controls and keyboard: selects, rows, toggles and the dropdown choice enum.
-- `screens/filters/display_popover.rs` (479) - The display options popover: List or Board across the top, then grouping (on a board its
+- `screens/filters/display_popover.rs` (503) - The display options popover: List or Board across the top, then grouping (on a board its
 - `screens/filters/entry.rs` (146) - Menu rows: `Entry` (+ builder), `Lead`, `Hint`, `Act`, row metrics.
-- `screens/filters/filter_bar.rs` (238) - The filter bar under the view bar, there only while something filters the list, and the
-- `screens/filters/filter_menu.rs` (302) - Filter menu logic: entries per level, submenu opening, activation and hover.
-- `screens/filters/groups.rs` (174) - Filter groups in the filter bar: each is a bordered run of chips matching "any of" or "all of",
+- `screens/filters/filter_bar.rs` (248) - The filter bar under the view bar, there only while something filters the list, and the
+- `screens/filters/filter_menu.rs` (314) - Filter menu logic: entries per level, submenu opening, activation and hover.
+- `screens/filters/groups.rs` (192) - Filter groups in the filter bar: each is a bordered run of chips matching "any of" or "all of",
 - `screens/filters/keymap_bindings.rs` (196) - Keyboard and action wiring of the filter/display menus.
-- `screens/filters/layout.rs` (259) - Placement of open menus: overlay layers, anchors, root/submenu panels.
-- `screens/filters/menu_rows.rs` (264) - Shared rendering of list-style menus: leading glyphs, rows, search row and panel shell.
+- `screens/filters/layout.rs` (277) - Placement of open menus: overlay layers, anchors, root/submenu panels.
+- `screens/filters/menu_rows.rs` (265) - Shared rendering of list-style menus: leading glyphs, rows, search row and panel shell.
 - `screens/filters/mod.rs` (28) - Filters and display options: the view bar with its buttons, the filter bar (chips), filter/operator/value menus, the display popover and the
-- `screens/filters/model_ops.rs` (336) - Filter / display mutations on `Tracklet` and the value lists behind each filter field.
+- `screens/filters/model_ops.rs` (365) - Filter / display mutations on `Tracklet` and the value lists behind each filter field.
 - `screens/filters/state.rs` (253) - Filter/menu state: `FxState` (lives in `Tracklet::fx`), `Menu`, `MenuKind`, `Sub`, `Drop`,
-- `screens/filters/view_controls.rs` (108) - The view bar of a page: its tabs on the left; on the right the filter, display and insights
-- `screens/filters/view_dialog.rs` (198) - "Save as view" / "Edit view" dialog: name, scope (personal / team / workspace), duplicate, delete.
+- `screens/filters/view_controls.rs` (116) - The view bar of a page: its tabs on the left; on the right the filter, display and insights
+- `screens/filters/view_dialog.rs` (218) - "Save as view" / "Edit view" dialog: name, scope (personal / team / workspace), duplicate, delete.
 - `screens/gallery/mod.rs` (166) - Component gallery view (`View::Gallery`): typography, colours and widget samples for design review.
 - `screens/help/mod.rs` (46) - Help side sheet: `?` opens the shortcuts page, the sidebar button the help page.
 - `screens/help/rows_from_keymap.rs` (267) - Shortcut rows generated from the real keymap (`keymap.default.json` plus the user override), so they cannot drift.
@@ -382,18 +382,18 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/import/mapping.rs` (439) - The mapping stage: which column feeds which property, the target team, the label option and
 - `screens/import/mod.rs` (215) - CSV import dialog: choose a file, map its columns, read the dry run, watch it being written
 - `screens/import/report.rs` (250) - The report stage: what was created, what was not, and Undo.
-- `screens/inbox/actions.rs` (291) - Inbox mutations: select, move, archive, delete, snooze, mark read, undo.
-- `screens/inbox/document_preview.rs` (56) - The preview of a notification about a document: its text, and a way to open it.
-- `screens/inbox/filter.rs` (276) - Inbox filters as data: which notifications pass the type / project / priority / status type
-- `screens/inbox/list.rs` (469) - Inbox list pane: visible-notification query and the scrolling list.
-- `screens/inbox/menus.rs` (353) - Inbox menus: ellipsis, display options, type filter and snooze presets, all `ui::nav_menu`s.
-- `screens/inbox/mod.rs` (203) - Inbox: two panes (notification list + embedded issue preview).
+- `screens/inbox/actions.rs` (292) - Inbox mutations: select, move, archive, delete, snooze, mark read, undo.
+- `screens/inbox/document_preview.rs` (57) - The preview of a notification about a document: its text, and a way to open it.
+- `screens/inbox/filter.rs` (294) - Inbox filters as data: which notifications pass the type / project / priority / status type
+- `screens/inbox/list.rs` (484) - Inbox list pane: visible-notification query and the scrolling list.
+- `screens/inbox/menus.rs` (407) - Inbox menus: ellipsis, display options, type filter and snooze presets, all `ui::nav_menu`s.
+- `screens/inbox/mod.rs` (204) - Inbox: two panes (notification list + embedded issue preview).
 - `screens/inbox/persist.rs` (89) - Persisted triage state of notifications (snooze / archive) as `NotificationState` rows.
-- `screens/inbox/preview_actions.rs` (133) - Buttons of the inbox preview header and chip row: issue menu, favourite, subscribe, copy, and
-- `screens/inbox/preview_comment.rs` (106) - One comment of the inbox preview: author, time, text and its reaction chips.
-- `screens/inbox/preview_pane.rs` (546) - Inbox preview pane: embedded issue view for the selected notification.
-- `screens/inbox/priority.rs` (124) - The inbox tabs (All, Priority, Other) and the menu that says what Priority holds.
-- `screens/inbox/row.rs` (234) - Inbox list row and its label helpers.
+- `screens/inbox/preview_actions.rs` (144) - Buttons of the inbox preview header and chip row: issue menu, favourite, subscribe, copy, and
+- `screens/inbox/preview_comment.rs` (109) - One comment of the inbox preview: author, time, text and its reaction chips.
+- `screens/inbox/preview_pane.rs` (567) - Inbox preview pane: embedded issue view for the selected notification.
+- `screens/inbox/priority.rs` (128) - The inbox tabs (All, Priority, Other) and the menu that says what Priority holds.
+- `screens/inbox/row.rs` (239) - Inbox list row and its label helpers.
 - `screens/inbox/state.rs` (128) - Inbox screen state: menus, undo, local snooze / archive sets and the `NRow` view model.
 - `screens/initiatives/actions.rs` (311) - Initiative screen behaviour: navigation, the keyboard cursor, menus, the create / edit and
 - `screens/initiatives/arrange.rs` (103) - Which initiatives the list shows and how: the tab and the filter choose them, the grouping
@@ -436,22 +436,22 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/issue_detail/top_bar.rs` (156) - What the location bar shows for an open issue: beside its identifier the blocked badge, the
 - `screens/menus/actions.rs` (124) - Context menu actions: run a picked `CtxAct` on the target issues, clipboard copies, delete.
 - `screens/menus/confirm.rs` (125) - Delete confirmation dialog shown by the context menu.
-- `screens/menus/items.rs` (358) - Context menu content: which entries (and submenu pages) the menu shows for the target issues.
+- `screens/menus/items.rs` (361) - Context menu content: which entries (and submenu pages) the menu shows for the target issues.
 - `screens/menus/keys.rs` (89) - Issue-feature keyboard actions (due date, estimate, relations, sub-issue, duplicate, delete, subscribe, copy id).
 - `screens/menus/mod.rs` (111) - Issue context menu (right click on rows and board cards) and the actions it runs; the bulk bar reuses its pages.
-- `screens/my_issues/activity.rs` (198) - My issues Activity tab: timeline of `IssueHistory` changes and comments on my issues.
-- `screens/my_issues/mod.rs` (87) - My issues: tabs Assigned / Created / Subscribed / Activity over the shared issue list.
-- `screens/my_issues/state.rs` (42) - My issues state: the selected tab and its helpers.
+- `screens/my_issues/activity.rs` (199) - My issues Activity tab: timeline of `IssueHistory` changes and comments on my issues.
+- `screens/my_issues/mod.rs` (89) - My issues: tabs Assigned / Created / Subscribed / Activity over the shared issue list.
+- `screens/my_issues/state.rs` (43) - My issues state: the selected tab and its helpers.
 - `screens/my_issues/tabs.rs` (39) - My issues tab switching, tab pills and subscription query.
 - `screens/palette/input.rs` (56) - Palette input header: the context pill showing what the palette acts on.
 - `screens/palette/mod.rs` (189) - Command palette overlay (Cmd+K): input, grouped rows, footer.
 - `screens/palette/pages.rs` (91) - Onboarding page wrapping the real palette panel ("Meet the command menu").
 - `screens/palette/rows.rs` (155) - Palette rows: command group/icon metadata, keycap hints and the right-aligned row hint.
-- `screens/peek/mod.rs` (305) - Space peek: a quick-look card of the issue under the cursor. Space or Esc closes, Enter opens
-- `screens/pickers/date.rs` (234) - Date picker body: type-to-parse input, parsed preview, month grid with keyboard cursor, presets.
+- `screens/peek/mod.rs` (316) - Space peek: a quick-look card of the issue under the cursor. Space or Esc closes, Enter opens
+- `screens/pickers/date.rs` (248) - Date picker body: type-to-parse input, parsed preview, month grid with keyboard cursor, presets.
 - `screens/pickers/mod.rs` (21) - Property picker overlay (assignee, status, priority, label, project, ...).
-- `screens/pickers/popover.rs` (205) - Anchored popover variant of the picker (opened from a chip or the properties rail).
-- `screens/pickers/rows.rs` (186) - Option rows of the property picker (status, priority, assignee, label, ...).
+- `screens/pickers/popover.rs` (212) - Anchored popover variant of the picker (opened from a chip or the properties rail).
+- `screens/pickers/rows.rs` (187) - Option rows of the property picker (status, priority, assignee, label, ...).
 - `screens/project_detail/data.rs` (401) - Milestone and project-update data: derived rows, ordering rules and the mutations behind them.
 - `screens/project_detail/dialogs.rs` (179) - Milestone and project-update dialogs: open helpers and the two dialog cards.
 - `screens/project_detail/issues_tab.rs` (20) - Project issues tab: filter bar, while filtering, over the shared issue list or board.
@@ -492,7 +492,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/search/tests.rs` (21) - Unit tests for the search query parser.
 - `screens/settings/actions.rs` (328) - Settings mutations shared by all pages: navigation, seeding, prefs, submit/confirm, workspace/profile saves.
 - `screens/settings/agent_rename.rs` (128) - Renaming an agent from the API tokens page (TRK-201): its comments, history, the member list
-- `screens/settings/agents.rs` (96) - The i18n::t(i18n::MAC_INTEGRATIONS_CODING_AGENTS) part of Preferences: which tools, their standing instructions and each
+- `screens/settings/agents.rs` (96) - The "Coding agents" part of Preferences: which tools, their standing instructions and each
 - `screens/settings/avatar.rs` (148) - The avatar picker of the profile page: character, face and colour (TRK-270).
 - `screens/settings/capture.rs` (256) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
 - `screens/settings/connected_apps.rs` (280) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
@@ -582,7 +582,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/shared/row_flash.rs` (59) - Row feedback overlay: a short dip-and-return on the destination row, optionally with a highlight.
 - `screens/shared/status_time.rs` (67) - The hover on a status: how long the issue has had each status it has been in.
 - `screens/shared/team_badge.rs` (36) - The mark of a team: its icon, or its initial, in its colour on nothing.
-- `screens/shared/titles.rs` (265) - Window/pane title of the current view.
+- `screens/shared/titles.rs` (350) - Window/pane title of the current view.
 - `screens/shell/active.rs` (130) - Which sidebar row stands for the page showing: exactly one row is lit on every route.
 - `screens/shell/capture.rs` (136) - Capture-only states of the shell (`just capture <route> <theme> <state>`): collapsed / resizing
 - `screens/shell/entity_menu.rs` (170) - Context menu of a saved view (sidebar row) or a project (list row): favourite star plus the
@@ -590,7 +590,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/shell/footer.rs` (74) - Sidebar footer: help button and the connection indicator.
 - `screens/shell/frame.rs` (99) - Sidebar frame: animated width (collapse/expand over `motion::SLOW`) and the drag-to-resize handle.
 - `screens/shell/mod.rs` (33) - Shell: the strip across the top of the window, the app sidebar (navigation, favourites, teams, workspace switcher), its frame (resize, collapse) and the nav bar.
-- `screens/shell/more_menu.rs` (157) - The i18n::t(i18n::MAC_SHELL_MORE) row of the sidebar and its menu: the workspace pages without a row of their own.
+- `screens/shell/more_menu.rs` (157) - The "More" row of the sidebar and its menu: the workspace pages without a row of their own.
 - `screens/shell/nav_bar.rs` (305) - The location bar at the top of the page, the same on every page: clickable breadcrumbs (the
 - `screens/shell/nav_item.rs` (274) - Sidebar building blocks: nav rows, section labels and the small icon buttons. Rows rest in
 - `screens/shell/page_actions.rs` (46) - What each page puts in the location bar: the menus and states that belong to its name (left),
@@ -604,16 +604,16 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/team_list/actions.rs` (408) - Collapsible groups and the list cursor: fold / unfold with their animations, arrow movement over
 - `screens/team_list/capture.rs` (30) - Capture-only states of the list and board (`just capture <route> <theme> <state>`): collapsed
 - `screens/team_list/fold.rs` (36) - Row motion of collapsing and expanding groups: slots shrink shut or grow back over `BASE`.
-- `screens/team_list/group_header.rs` (247) - Group header rows of the team list: caret, lead glyph, name, count and (status groups) the add
-- `screens/team_list/header.rs` (92) - Team list header: the view bar with the All-Active-Backlog tabs (the title lives in the
-- `screens/team_list/issue_row.rs` (442) - One issue row of the team list: selection checkbox (in the left gutter), priority, id, status,
+- `screens/team_list/group_header.rs` (248) - Group header rows of the team list: caret, lead glyph, name, count and (status groups) the add
+- `screens/team_list/header.rs` (98) - Team list header: the view bar with the All-Active-Backlog tabs (the title lives in the
+- `screens/team_list/issue_row.rs` (446) - One issue row of the team list: selection checkbox (in the left gutter), priority, id, status,
 - `screens/team_list/mod.rs` (152) - Team issue list screen: the virtualised list, collapsible group headers, issue rows, selection,
 - `screens/team_list/row_drag.rs` (237) - Dragging list rows: onto another group changes that property; between rows, with manual
 - `screens/team_list/select.rs` (135) - Multi-selection of issues: checkbox and modifier clicks, ranges from an anchor, Shift-arrows and
 - `screens/team_list/state.rs` (63) - List interaction state: collapsed groups, the keyboard cursor on a group header, the selection
-- `screens/triage/mod.rs` (144) - The triage page's action bar (above the ordinary issue list, which shows the queue) and the
-- `screens/views/mod.rs` (118) - Views page: the saved views of the workspace, a team and mine, to open, create, edit,
-- `screens/views/rows.rs` (197) - Rows of the views page: scope groups, and one row per view with its filters, layout, star and
+- `screens/triage/mod.rs` (155) - The triage page's action bar (above the ordinary issue list, which shows the queue) and the
+- `screens/views/mod.rs` (129) - Views page: the saved views of the workspace, a team and mine, to open, create, edit,
+- `screens/views/rows.rs` (198) - Rows of the views page: scope groups, and one row per view with its filters, layout, star and
 - `services/agent.rs` (255) - Starting a coding agent on an issue: the prompt it receives, the script that starts it in a
 - `services/api_admin.rs` (200) - Account administration endpoints (`crates/server/src/admin.rs`): pending invitations and API /
 - `services/api_ai.rs` (426) - The agent endpoints (`crates/server/src/ai/api.rs`): what waits for a person, what agents

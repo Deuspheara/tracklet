@@ -2,6 +2,7 @@
 //! Owns: `menu_row`, `render_inbox_menu`.
 //! Depends on: `state::InboxMenu`, `actions`, `shared::popover`.
 use super::*;
+use crate::i18n;
 use gpui::{App, Bounds, Pixels};
 
 /// A long list of filter values (projects) scrolls beyond this height.
@@ -124,28 +125,49 @@ impl Tracklet {
     fn inbox_more_menu(&self, anchor: Bounds<Pixels>, cx: &mut Context<Self>) -> ui::NavMenu {
         let check = Self::menu_icon("check", cx);
         let trash = Self::menu_icon("trash-2", cx);
-        let read = self.menu_row("m-read", Some(check), "Mark all as read", None, cx);
-        let del = self.menu_row("m-del", Some(trash), "Delete all read", None, cx);
+        let read = self.menu_row(
+            "m-read",
+            Some(check),
+            i18n::t(i18n::MAC_LISTS_MARK_ALL_AS_READ),
+            None,
+            cx,
+        );
+        let del = self.menu_row(
+            "m-del",
+            Some(trash),
+            i18n::t(i18n::MAC_LISTS_DELETE_ALL_READ),
+            None,
+            cx,
+        );
         ui::nav_menu(
             "inbox-menu",
-            "Notification actions",
+            i18n::t(i18n::MAC_LISTS_NOTIFICATION_ACTIONS),
             anchor,
             popover_shell(220., cx),
         )
         .item(
             Self::menu_action(read, cx, |this, cx| this.inbox_mark_all_read(cx))
-                .label("Mark all as read"),
+                .label(i18n::t(i18n::MAC_LISTS_MARK_ALL_AS_READ)),
         )
         .item(
             Self::menu_action(del, cx, |this, cx| this.inbox_clear_read(cx))
-                .label("Delete all read"),
+                .label(i18n::t(i18n::MAC_LISTS_DELETE_ALL_READ)),
         )
     }
 
     fn inbox_filter_menu(&self, anchor: Bounds<Pixels>, cx: &mut Context<Self>) -> ui::NavMenu {
         let panel = popover_shell(206., cx);
-        let mut menu = ui::nav_menu("inbox-menu", "Filter notifications by", anchor, panel)
-            .child(Self::menu_title("Filter notifications by…", "F", cx));
+        let mut menu = ui::nav_menu(
+            "inbox-menu",
+            i18n::t(i18n::MAC_LISTS_FILTER_NOTIFICATIONS_BY),
+            anchor,
+            panel,
+        )
+        .child(Self::menu_title(
+            i18n::t(i18n::MAC_LISTS_FILTER_NOTIFICATIONS_BY2),
+            "F",
+            cx,
+        ));
         for dim in FilterDim::ALL {
             let lead = Self::menu_icon(dim.icon(), cx);
             let chevron = Self::menu_icon("chevron-right", cx);
@@ -195,12 +217,16 @@ impl Tracklet {
         let now = display_now_ms();
         let mut menu = ui::nav_menu(
             "inbox-menu",
-            "Snooze until",
+            i18n::t(i18n::MAC_LISTS_SNOOZE_UNTIL),
             anchor,
             popover_shell(240., cx),
         )
         .close_key('h')
-        .child(Self::menu_title("Snooze until…", "H", cx));
+        .child(Self::menu_title(
+            i18n::t(i18n::MAC_LISTS_SNOOZE_UNTIL2),
+            "H",
+            cx,
+        ));
         let options = rules::inbox_snooze_choices(now, crate::platform::utc_offset_ms);
         for (i, (label, until)) in options.into_iter().enumerate() {
             let clock = Self::menu_icon("clock", cx);
@@ -212,7 +238,7 @@ impl Tracklet {
         // A reminder is a new notification later, whatever happens to this one.
         if let Some(issue) = self.inbox_ui.sel.and_then(|n| self.inbox_issue_of(n)) {
             let bell = Self::menu_icon("bell", cx);
-            let label = "Remind me about the issue…";
+            let label = i18n::t(i18n::MAC_LISTS_REMIND_ME_ABOUT_THE_ISSUE);
             let row = self.menu_row("snz-remind", Some(bell), label, None, cx);
             let ask = shared::popover::dismiss_with(cx, move |this, window, cx| {
                 this.inbox_ui.menu = None;
@@ -244,17 +270,27 @@ impl Tracklet {
             .border_1()
             .border_color(t.colors.border_strong)
             .text_color(t.colors.text)
-            .child(if oldest { "Oldest" } else { "Newest" })
+            .child(if oldest {
+                i18n::t(i18n::MAC_LISTS_OLDEST)
+            } else {
+                i18n::t(i18n::MAC_LISTS_NEWEST)
+            })
             .child(icon("chevron-down", 12., t.colors.text_tertiary))
             .into_any_element();
         let arrows = Self::menu_icon("arrow-down-up", cx);
         let order = self
-            .menu_row("order-btn", Some(arrows), "Ordering", Some(order_value), cx)
+            .menu_row(
+                "order-btn",
+                Some(arrows),
+                i18n::t(i18n::MAC_LISTS_ORDERING),
+                Some(order_value),
+                cx,
+            )
             .text_size(t.text.small);
         let ordering = if oldest {
-            "Ordering: Oldest"
+            i18n::t(i18n::MAC_LISTS_ORDERING_OLDEST)
         } else {
-            "Ordering: Newest"
+            i18n::t(i18n::MAC_LISTS_ORDERING_NEWEST)
         };
         let order = Self::menu_action(order, cx, |this, cx| {
             this.inbox_ui.oldest_first = !this.inbox_ui.oldest_first;
@@ -263,13 +299,21 @@ impl Tracklet {
         });
         type Flip = fn(&mut InboxUi);
         let flips: [(&str, &str, bool, Flip); 3] = [
-            ("d-snz", "Show snoozed", snoozed, |u| {
-                u.show_snoozed = !u.show_snoozed
+            (
+                "d-snz",
+                i18n::t(i18n::MAC_LISTS_SHOW_SNOOZED2),
+                snoozed,
+                |u| u.show_snoozed = !u.show_snoozed,
+            ),
+            ("d-read", i18n::t(i18n::MAC_LISTS_SHOW_READ), read, |u| {
+                u.show_read = !u.show_read
             }),
-            ("d-read", "Show read", read, |u| u.show_read = !u.show_read),
-            ("d-unr", "Show unread first", unread_first, |u| {
-                u.unread_first = !u.unread_first
-            }),
+            (
+                "d-unr",
+                i18n::t(i18n::MAC_LISTS_SHOW_UNREAD_FIRST),
+                unread_first,
+                |u| u.unread_first = !u.unread_first,
+            ),
         ];
         let toggles = flips.map(|(id, label, on, flip)| {
             let switch = ui::components::hollow_switch::hollow_switch(on, cx).into_any_element();
@@ -286,10 +330,15 @@ impl Tracklet {
             .label(label)
         });
         let chips: [(&str, &str, bool, Flip); 2] = [
-            ("p-id", "ID", show_id, |u| u.show_id = !u.show_id),
-            ("p-st", "Status and icon", show_status, |u| {
-                u.show_status = !u.show_status
+            ("p-id", i18n::t(i18n::MAC_LISTS_ID), show_id, |u| {
+                u.show_id = !u.show_id
             }),
+            (
+                "p-st",
+                i18n::t(i18n::MAC_LISTS_STATUS_AND_ICON),
+                show_status,
+                |u| u.show_status = !u.show_status,
+            ),
         ];
         let chips = chips.map(|(id, label, on, flip)| {
             let chip = div()
@@ -323,31 +372,36 @@ impl Tracklet {
         let caption = div()
             .text_size(t.text.small)
             .text_color(t.colors.text_tertiary)
-            .child("Display properties");
+            .child(i18n::t(i18n::MAC_LISTS_DISPLAY_PROPERTIES));
         let panel = popover_shell(300., cx).p(px(0.));
-        ui::nav_menu("inbox-menu", "Notification display", anchor, panel)
-            .group(vec![order.keep_open().label(ordering)], |rows| {
-                div().px(px(8.)).pt(px(8.)).flex_none().children(rows)
-            })
-            .group(toggles.into_iter().collect(), |rows| {
-                div()
-                    .px(px(8.))
-                    .py(px(8.))
-                    .flex_none()
-                    .flex()
-                    .flex_col()
-                    .children(rows)
-            })
-            .child(div().h(px(1.)).flex_none().bg(divider))
-            .group(chips.into_iter().collect(), move |rows| {
-                div()
-                    .p(px(12.))
-                    .flex_none()
-                    .flex()
-                    .flex_col()
-                    .gap(px(8.))
-                    .child(caption)
-                    .child(div().flex().gap(px(6.)).children(rows))
-            })
+        ui::nav_menu(
+            "inbox-menu",
+            i18n::t(i18n::MAC_LISTS_NOTIFICATION_DISPLAY),
+            anchor,
+            panel,
+        )
+        .group(vec![order.keep_open().label(ordering)], |rows| {
+            div().px(px(8.)).pt(px(8.)).flex_none().children(rows)
+        })
+        .group(toggles.into_iter().collect(), |rows| {
+            div()
+                .px(px(8.))
+                .py(px(8.))
+                .flex_none()
+                .flex()
+                .flex_col()
+                .children(rows)
+        })
+        .child(div().h(px(1.)).flex_none().bg(divider))
+        .group(chips.into_iter().collect(), move |rows| {
+            div()
+                .p(px(12.))
+                .flex_none()
+                .flex()
+                .flex_col()
+                .gap(px(8.))
+                .child(caption)
+                .child(div().flex().gap(px(6.)).children(rows))
+        })
     }
 }

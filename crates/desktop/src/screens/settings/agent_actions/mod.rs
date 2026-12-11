@@ -57,7 +57,7 @@ fn nothing(text: &'static str, cx: &App) -> Div {
     card(vec![line.into_any_element()], cx)
 }
 
-/// i18n::t(i18n::MAC_INTEGRATIONS_JUST_NOW), "5m ago".
+/// "just now", "5m ago".
 fn since(at_ms: i64) -> String {
     match crate::data::ago(at_ms).as_str() {
         "now" => i18n::t(i18n::MAC_INTEGRATIONS_JUST_NOW).into(),

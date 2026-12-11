@@ -9,7 +9,7 @@ use crate::i18n;
 use gpui::SharedString;
 
 impl Tracklet {
-    /// i18n::t(i18n::MAC_ISSUES_TEMPLATE) in the header of a new issue; absent until a template fits the draft's team.
+    /// "Template" in the header of a new issue; absent until a template fits the draft's team.
     pub(super) fn render_template_chip(
         &self,
         team: Uuid,

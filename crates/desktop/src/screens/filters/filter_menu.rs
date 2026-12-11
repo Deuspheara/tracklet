@@ -4,6 +4,7 @@
 //! Entry points: `menu_entries`, `activate_menu_entry`, `hover_menu_entry`, `open_submenu`.
 //! Depends on: `super::state`, `super::entry`, `super::model_ops`, `menus` (context entries).
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     // ------------------------------------------------------------------ entries
@@ -64,10 +65,19 @@ impl Tracklet {
             }
         }
         if self.fx.group_target.is_some() {
-            v.insert(0, Entry::header("Adding to a filter group"));
+            v.insert(
+                0,
+                Entry::header(i18n::t(i18n::MAC_LISTS_ADDING_TO_AFILTER_GROUP)),
+            );
         } else if q.is_empty() || "add filter group".contains(&q) {
             let path = vec![self.filter.groups.len()];
-            v.push(Entry::new("Add filter group", Act::NewGroup(path)).lead(Lead::Icon("layers")));
+            v.push(
+                Entry::new(
+                    i18n::t(i18n::MAC_LISTS_ADD_FILTER_GROUP),
+                    Act::NewGroup(path),
+                )
+                .lead(Lead::Icon("layers")),
+            );
         }
         if !q.is_empty() {
             // Values of every field that match the search.
@@ -95,11 +105,13 @@ impl Tracklet {
         if f == FilterField::Title {
             let q = m.q[1].trim().to_string();
             return if q.is_empty() {
-                vec![Entry::header("Type to search titles")]
+                vec![Entry::header(i18n::t(
+                    i18n::MAC_LISTS_TYPE_TO_SEARCH_TITLES,
+                ))]
             } else {
                 vec![
                     Entry::new(
-                        format!("Title contains \"{q}\""),
+                        i18n::fill(i18n::t(i18n::MAC_LISTS_TITLE_CONTAINS), "q", &q),
                         Act::Value(f, Val::Text(q)),
                     )
                     .lead(Lead::Icon("search")),

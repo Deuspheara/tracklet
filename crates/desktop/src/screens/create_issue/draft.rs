@@ -1,4 +1,4 @@
-//! The composer's draft controls: i18n::t(i18n::MAC_ISSUES_SAVE_AS_DRAFT), and the question asked on closing.
+//! The composer's draft controls: "Save as draft", and the question asked on closing.
 //!
 //! Owns: `render_save_draft`, `render_close_question`. Depends on: `app/actions/drafts.rs`.
 use super::*;

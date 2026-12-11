@@ -6,6 +6,7 @@
 //! Depends on: `chips` (the chips themselves, numbered in `Filter::flat` order).
 use super::*;
 use crate::data::GROUP_DEPTH;
+use crate::i18n;
 
 /// Whose filter a group belongs to.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -113,9 +114,15 @@ impl Tracklet {
                 .child(label)
         };
         let (label, says) = if group.any {
-            ("Any of", "Group matches any condition")
+            (
+                i18n::t(i18n::MAC_LISTS_ANY_OF),
+                i18n::t(i18n::MAC_LISTS_GROUP_ANY),
+            )
         } else {
-            ("All of", "Group matches all conditions")
+            (
+                i18n::t(i18n::MAC_LISTS_ALL_OF),
+                i18n::t(i18n::MAC_LISTS_GROUP_ALL),
+            )
         };
         let toggle_path = path.clone();
         let mut row = div()
@@ -144,30 +151,41 @@ impl Tracklet {
         if owner == Owner::Page {
             let into = path.clone();
             row = row.child(
-                text_button(id("add"), "+", "Add a condition to this group").on_click(cx.listener(
-                    move |this, _: &ClickEvent, window, cx| {
-                        this.add_to_group(into.clone(), window, cx)
-                    },
-                )),
+                text_button(
+                    id("add"),
+                    "+",
+                    i18n::t(i18n::MAC_LISTS_ADD_ACONDITION_TO_THIS_GROUP),
+                )
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    this.add_to_group(into.clone(), window, cx)
+                })),
             );
             if path.len() < GROUP_DEPTH {
                 let mut below = path.clone();
                 below.push(group.groups.len());
                 row = row.child(
-                    text_button(id("nest"), "+ group", "Add a group inside this one").on_click(
-                        cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    text_button(
+                        id("nest"),
+                        "+ group",
+                        i18n::t(i18n::MAC_LISTS_ADD_AGROUP_INSIDE_THIS_ONE),
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.add_to_group(below.clone(), window, cx)
-                        }),
-                    ),
+                        },
+                    )),
                 );
             }
         }
         row.child(
-            text_button(id("remove"), "\u{d7}", "Remove this group").on_click(cx.listener(
-                move |this, _: &ClickEvent, _, cx| {
-                    this.edit_group(owner, &path, |g| *g = Filter::default(), cx)
-                },
-            )),
+            text_button(
+                id("remove"),
+                "\u{d7}",
+                i18n::t(i18n::MAC_LISTS_REMOVE_THIS_GROUP),
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                this.edit_group(owner, &path, |g| *g = Filter::default(), cx)
+            })),
         )
         .into_any_element()
     }

@@ -274,10 +274,13 @@ impl Tracklet {
             }
             Some(Sub::Priority) => (0..=4)
                 .map(|p| {
-                    Entry::new(priority_name(p), Act::Ctx(CtxAct::Priority(p)))
-                        .lead(Lead::Prio(p))
-                        .key(&p.to_string())
-                        .mark(all(&|f| f.priority == p))
+                    Entry::new(
+                        crate::data::priority_label(p),
+                        Act::Ctx(CtxAct::Priority(p)),
+                    )
+                    .lead(Lead::Prio(p))
+                    .key(&p.to_string())
+                    .mark(all(&|f| f.priority == p))
                 })
                 .collect(),
             Some(Sub::Labels) => {

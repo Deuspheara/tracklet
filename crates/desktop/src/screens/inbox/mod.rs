@@ -19,6 +19,7 @@ mod row;
 mod state;
 
 use super::*;
+use crate::i18n;
 use crate::screens::shared::exit::{EXIT_CAP, exit_hold};
 #[cfg(test)]
 pub use filter::ActorPick;
@@ -86,13 +87,13 @@ impl Tracklet {
         let t = theme(cx);
         let unread = self.unread_count();
         let msg = if self.inbox_total() == 0 {
-            "No notifications".to_string()
+            i18n::t(i18n::MAC_LISTS_NO_NOTIFICATIONS).to_string()
         } else if unread == 0 {
-            "You're all caught up".to_string()
+            i18n::t(i18n::MAC_LISTS_YOU_RE_ALL_CAUGHT_UP).to_string()
         } else if unread == 1 {
-            "1 unread notification".to_string()
+            i18n::t(i18n::MAC_LISTS_ONE_UNREAD).to_string()
         } else {
-            format!("{unread} unread notifications")
+            i18n::fill(i18n::t(i18n::MAC_LISTS_N_UNREAD), "unread", unread)
         };
         div()
             .flex_1()
@@ -171,18 +172,18 @@ impl Tracklet {
             .child(
                 div()
                     .id("toast-undo")
-                    .pressable("Undo")
+                    .pressable(i18n::t(i18n::MAC_LISTS_UNDO))
                     .cursor_pointer()
                     .text_color(t.colors.text)
                     .hover(|d| d.text_color(t.colors.text_secondary))
-                    .child("Undo")
+                    .child(i18n::t(i18n::MAC_LISTS_UNDO))
                     .on_click(
                         cx.listener(|this, _: &ClickEvent, _, cx| this.undo_inbox_dismiss(cx)),
                     ),
             )
             .child(
                 icon_btn("toast-x", "x", cx)
-                    .accessibility_label("Dismiss")
+                    .accessibility_label(i18n::t(i18n::MAC_LISTS_DISMISS))
                     .size(px(20.))
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                         this.inbox_ui.undo = None;

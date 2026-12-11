@@ -4,6 +4,7 @@
 //! Entry points: `open_menu`, `close_menu`, `edit_filter`, `set_display_opts`, `filter_field_values`.
 //! Depends on: `super::state`, `super::entry`.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     // ------------------------------------------------------------------ open / close
@@ -144,10 +145,14 @@ impl Tracklet {
                     v.push((
                         Val::Unset,
                         Lead::Icon("circle-user-round"),
-                        "No assignee".into(),
+                        i18n::t(i18n::MAC_LISTS_NO_ASSIGNEE).into(),
                     ));
                 }
-                v.push((Val::Me, Lead::Avatar(l.user_name(l.me), false), "Me".into()));
+                v.push((
+                    Val::Me,
+                    Lead::Avatar(l.user_name(l.me), false),
+                    i18n::t(i18n::MAC_LISTS_ME).into(),
+                ));
                 let mut users: Vec<_> = l.users.values().filter(|u| u.id != l.me).collect();
                 users.sort_by(|a, b| {
                     (a.is_agent, a.name.to_lowercase()).cmp(&(b.is_agent, b.name.to_lowercase()))
@@ -172,7 +177,11 @@ impl Tracklet {
                     .into_iter()
                     .map(|x| (Val::Id(x.id), Lead::Dot(x.color), x.name.clone()))
                     .collect();
-                v.push((Val::Unset, Lead::Icon("tag"), "No label".into()));
+                v.push((
+                    Val::Unset,
+                    Lead::Icon("tag"),
+                    i18n::t(i18n::MAC_LISTS_NO_LABEL).into(),
+                ));
                 v
             }
             FilterField::Project => {
@@ -181,7 +190,11 @@ impl Tracklet {
                     .iter()
                     .map(|p| (Val::Id(p.id), Lead::Icon("box"), p.name.clone()))
                     .collect();
-                v.push((Val::Unset, Lead::Icon("box"), "No project".into()));
+                v.push((
+                    Val::Unset,
+                    Lead::Icon("box"),
+                    i18n::t(i18n::MAC_LISTS_NO_PROJECT).into(),
+                ));
                 v
             }
             FilterField::Cycle => {
@@ -193,14 +206,18 @@ impl Tracklet {
                     .rev()
                     .map(|c| (Val::Id(c.id), Lead::Icon("refresh-cw"), c.name.clone()))
                     .collect();
-                v.push((Val::Unset, Lead::Icon("refresh-cw"), "No cycle".into()));
+                v.push((
+                    Val::Unset,
+                    Lead::Icon("refresh-cw"),
+                    i18n::t(i18n::MAC_LISTS_NO_CYCLE).into(),
+                ));
                 v
             }
             FilterField::Due => [
-                ("overdue", "Overdue"),
-                ("today", "Today"),
-                ("week", "Next 7 days"),
-                ("none", "No due date"),
+                ("overdue", i18n::t(i18n::MAC_LISTS_OVERDUE)),
+                ("today", i18n::t(i18n::MAC_LISTS_TODAY)),
+                ("week", i18n::t(i18n::MAC_LISTS_NEXT7_DAYS)),
+                ("none", i18n::t(i18n::MAC_LISTS_NO_DUE_DATE)),
             ]
             .into_iter()
             .map(|(k, n)| (Val::Text(k.into()), Lead::Icon("calendar"), n.into()))
@@ -216,7 +233,7 @@ impl Tracklet {
             FilterField::Triage => vec![(
                 Val::Text("in".into()),
                 Lead::Icon("inbox"),
-                "In triage".into(),
+                i18n::t(i18n::MAC_LISTS_IN_TRIAGE).into(),
             )],
             FilterField::Estimate => {
                 let scale = self.estimate_scale(self.current_team());
@@ -225,7 +242,11 @@ impl Tracklet {
                     .iter()
                     .map(|e| (Val::Int(*e), Lead::Icon("target"), scale.long(*e)))
                     .collect();
-                v.push((Val::Unset, Lead::Icon("target"), "No estimate".into()));
+                v.push((
+                    Val::Unset,
+                    Lead::Icon("target"),
+                    i18n::t(i18n::MAC_LISTS_NO_ESTIMATE).into(),
+                ));
                 v
             }
             FilterField::Milestone => {
@@ -235,7 +256,11 @@ impl Tracklet {
                     .map(|(id, name)| (Val::Id(*id), Lead::Icon("diamond"), name.clone()))
                     .collect();
                 v.sort_by_key(|x| x.2.to_lowercase());
-                v.push((Val::Unset, Lead::Icon("diamond"), "No milestone".into()));
+                v.push((
+                    Val::Unset,
+                    Lead::Icon("diamond"),
+                    i18n::t(i18n::MAC_LISTS_NO_MILESTONE).into(),
+                ));
                 v
             }
             FilterField::Delegate => {
@@ -248,14 +273,18 @@ impl Tracklet {
                         (Val::Id(u.id), lead, u.name.clone())
                     })
                     .collect();
-                v.push((Val::Unset, Lead::Icon("bot"), "Not delegated".into()));
+                v.push((
+                    Val::Unset,
+                    Lead::Icon("bot"),
+                    i18n::t(i18n::MAC_LISTS_NOT_DELEGATED).into(),
+                ));
                 v
             }
             FilterField::Subscriber => {
                 let me = Lead::Avatar(l.user_name(l.me), false);
                 let mut users: Vec<_> = l.users.values().filter(|u| u.id != l.me).collect();
                 users.sort_by_key(|u| (u.is_agent, u.name.to_lowercase()));
-                std::iter::once((Val::Me, me, "Me".into()))
+                std::iter::once((Val::Me, me, i18n::t(i18n::MAC_LISTS_ME).into()))
                     .chain(users.into_iter().map(|u| {
                         let lead = Lead::Avatar(u.name.clone(), u.is_agent);
                         (Val::Id(u.id), lead, u.name.clone())

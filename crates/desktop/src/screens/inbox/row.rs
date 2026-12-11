@@ -2,19 +2,20 @@
 //! Owns: `render_inbox_row`, `kind_label`, `ago_long`.
 //! Depends on: `state::NRow`.
 use super::*;
+use crate::i18n;
 use crate::screens::shared::layout_probe::lq_block;
 
 /// Section label for a notification kind.
 pub(super) fn kind_label(k: i64) -> &'static str {
     match k {
-        KIND_ASSIGNED => "Assigned to you",
-        KIND_MENTION => "Mentions",
-        KIND_STATUS => "Status changes",
-        KIND_COMMENT => "Comments",
-        KIND_REACTION => "Reactions",
-        KIND_REMINDER => "Reminders",
-        KIND_DOCUMENT => "Documents",
-        _ => "Completed",
+        KIND_ASSIGNED => i18n::t(i18n::MAC_LISTS_ASSIGNED_TO_YOU),
+        KIND_MENTION => i18n::t(i18n::MAC_LISTS_MENTIONS),
+        KIND_STATUS => i18n::t(i18n::MAC_LISTS_STATUS_CHANGES),
+        KIND_COMMENT => i18n::t(i18n::MAC_LISTS_COMMENTS),
+        KIND_REACTION => i18n::t(i18n::MAC_LISTS_REACTIONS),
+        KIND_REMINDER => i18n::t(i18n::MAC_LISTS_REMINDERS),
+        KIND_DOCUMENT => i18n::t(i18n::MAC_LISTS_DOCUMENTS),
+        _ => i18n::t(i18n::MAC_LISTS_COMPLETED),
     }
 }
 
@@ -22,10 +23,10 @@ pub(super) fn kind_label(k: i64) -> &'static str {
 pub(super) fn ago_long(ms: i64) -> String {
     let d = (display_now_ms() - ms).max(0) / 1000;
     match d {
-        0..=59 => "just now".to_string(),
-        60..=3599 => format!("{}min ago", (d + 30) / 60),
-        3600..=86_399 => format!("{}h ago", d / 3600),
-        _ => format!("{}d ago", d / 86_400),
+        0..=59 => i18n::t(i18n::MAC_LISTS_JUST_NOW).to_string(),
+        60..=3599 => i18n::fill(i18n::t(i18n::MAC_LISTS_MIN_AGO), "n", (d + 30) / 60),
+        3600..=86_399 => i18n::fill(i18n::t(i18n::MAC_LISTS_H_AGO), "n", d / 3600),
+        _ => i18n::fill(i18n::t(i18n::MAC_LISTS_D_AGO), "n", d / 86_400),
     }
 }
 
@@ -103,7 +104,11 @@ impl Tracklet {
             .pressable_selected(
                 format!(
                     "{}{}, {}",
-                    if r.unread { "Unread, " } else { "" },
+                    if r.unread {
+                        i18n::t(i18n::MAC_LISTS_UNREAD)
+                    } else {
+                        ""
+                    },
                     r.title,
                     r.sub
                 ),
@@ -214,7 +219,7 @@ impl Tracklet {
                                         icon_btn(("row-done", i), "check", cx)
                                             .size(px(18.))
                                             .tooltip_with_shortcut(
-                                                "Mark as done",
+                                                i18n::t(i18n::MAC_LISTS_MARK_AS_DONE),
                                                 crate::keymap::shortcut_for(
                                                     "tracklet::ArchiveSelected",
                                                 ),

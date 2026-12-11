@@ -5,6 +5,7 @@
 //! Entry points: the screens with tabs or a list of issues.
 //! Depends on: `ui::view_bar`, `model_ops` (menu toggles).
 use super::*;
+use crate::i18n;
 use crate::screens::MyTab;
 use crate::screens::projects::DetailTab;
 
@@ -29,7 +30,10 @@ impl Tracklet {
             let filtering = !self.filter.is_empty();
             out.push(
                 ui::bar_button("filter-btn", "list-filter", filtering, cx)
-                    .tooltip_with_shortcut("Filter", crate::keymap::shortcut_for("fx::OpenFilter"))
+                    .tooltip_with_shortcut(
+                        i18n::t(i18n::MAC_LISTS_FILTER3),
+                        crate::keymap::shortcut_for("fx::OpenFilter"),
+                    )
                     .child(anchor_probe("fx-filter-btn"))
                     .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                         this.toggle_filter_menu(window, cx)
@@ -40,7 +44,7 @@ impl Tracklet {
             out.push(
                 ui::bar_button("display-btn", "sliders-horizontal", false, cx)
                     .tooltip_with_shortcut(
-                        "Display",
+                        i18n::t(i18n::MAC_LISTS_DISPLAY),
                         crate::keymap::shortcut_for("fx::OpenDisplay"),
                     )
                     .child(anchor_probe("fx-display-btn"))
@@ -67,7 +71,11 @@ impl Tracklet {
             out.push(
                 ui::bar_button("insights-toggle", "chart-column", on, cx)
                     .tooltip_with_shortcut(
-                        if on { "Hide insights" } else { "Insights" },
+                        if on {
+                            i18n::t(i18n::MAC_LISTS_HIDE_INSIGHTS)
+                        } else {
+                            i18n::t(i18n::MAC_LISTS_INSIGHTS)
+                        },
                         crate::keymap::shortcut_for("insights::ToggleInsights"),
                     )
                     .child(ui::trigger_bounds("insights-toggle"))

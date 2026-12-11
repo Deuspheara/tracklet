@@ -7,6 +7,7 @@
 //! Enter applies the typed date or the cursor day, Esc closes.
 use super::*;
 use crate::app::date_parse::{days_from_civil, month_name, month_of, parse_date};
+use crate::i18n;
 use crate::screens::menus::keys::{DateLeft, DateNextMonth, DatePrevMonth, DateRight};
 use crate::screens::shared::due::{DueTone, due_label, due_tone};
 use gpui::Div;
@@ -32,9 +33,9 @@ impl Tracklet {
         let in_month = |yy: i64, mm: u32| yy == y && mm == m;
         let nav = |id: &'static str, glyph: &'static str, months: i64, cx: &mut Context<Self>| {
             let name = if months < 0 {
-                "Previous month"
+                i18n::t(i18n::MAC_LISTS_PREVIOUS_MONTH)
             } else {
-                "Next month"
+                i18n::t(i18n::MAC_LISTS_NEXT_MONTH)
             };
             icon_btn(id, glyph, cx).accessibility_label(name).on_click(
                 cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -58,13 +59,13 @@ impl Tracklet {
             )
             .child(
                 nav("date-prev", "chevron-left", -1, cx).tooltip_with_shortcut(
-                    "Previous month",
+                    i18n::t(i18n::MAC_LISTS_PREVIOUS_MONTH),
                     crate::keymap::shortcut_for("issue::DatePrevMonth"),
                 ),
             )
             .child(
                 nav("date-next", "chevron-right", 1, cx).tooltip_with_shortcut(
-                    "Next month",
+                    i18n::t(i18n::MAC_LISTS_NEXT_MONTH),
                     crate::keymap::shortcut_for("issue::DateNextMonth"),
                 ),
             );
@@ -115,7 +116,7 @@ impl Tracklet {
                         .into_any_element(),
                     None => div()
                         .text_color(t.colors.text_tertiary)
-                        .child("No date matches")
+                        .child(i18n::t(i18n::MAC_LISTS_NO_DATE_MATCHES))
                         .into_any_element(),
                 })
         });
@@ -145,9 +146,19 @@ impl Tracklet {
             .flex()
             .items_center()
             .gap(px(6.))
-            .child(preset("date-today", "Today", 0, cx))
-            .child(preset("date-tomorrow", "Tomorrow", 1, cx))
-            .child(preset("date-next-week", "Next week", 7, cx))
+            .child(preset("date-today", i18n::t(i18n::MAC_LISTS_TODAY), 0, cx))
+            .child(preset(
+                "date-tomorrow",
+                i18n::t(i18n::MAC_LISTS_TOMORROW),
+                1,
+                cx,
+            ))
+            .child(preset(
+                "date-next-week",
+                i18n::t(i18n::MAC_LISTS_NEXT_WEEK),
+                7,
+                cx,
+            ))
             .child(div().flex_1())
             .when(has_current, |d| {
                 let clear = div()
@@ -161,11 +172,14 @@ impl Tracklet {
                     .text_color(t.colors.text_tertiary)
                     .cursor_pointer()
                     .hover_bg(t.colors.row_hover, t.radii.pill)
-                    .child("Clear")
+                    .child(i18n::t(i18n::MAC_LISTS_CLEAR))
                     .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
                         this.clear_date_picker(window, cx)
                     }));
-                d.child(ui::button_semantics(clear, "Clear date"))
+                d.child(ui::button_semantics(
+                    clear,
+                    i18n::t(i18n::MAC_LISTS_CLEAR_DATE),
+                ))
             });
         div()
             .id("date-body")

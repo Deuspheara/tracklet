@@ -7,6 +7,7 @@
 //! (`project_detail`) and `restore_cycle`.
 //! Not allowed: deleting anything for good (the server does, after `TRASH_DAYS`).
 use super::*;
+use crate::i18n;
 use crate::screens::empty_states::{Art, empty_block};
 use crate::screens::settings::eid;
 use gpui::uniform_list;
@@ -76,10 +77,26 @@ impl Tracklet {
             .collect();
         let mut out = vec![];
         let sections: [Section; 4] = [
-            ("Recently deleted", &mut deleted, ArchiveEntry::Deleted),
-            ("Archived issues", &mut archived, ArchiveEntry::Archived),
-            ("Archived projects", &mut projects, ArchiveEntry::Project),
-            ("Archived cycles", &mut cycles, ArchiveEntry::Cycle),
+            (
+                i18n::t(i18n::MAC_LISTS_RECENTLY_DELETED),
+                &mut deleted,
+                ArchiveEntry::Deleted,
+            ),
+            (
+                i18n::t(i18n::MAC_LISTS_ARCHIVED_ISSUES),
+                &mut archived,
+                ArchiveEntry::Archived,
+            ),
+            (
+                i18n::t(i18n::MAC_LISTS_ARCHIVED_PROJECTS),
+                &mut projects,
+                ArchiveEntry::Project,
+            ),
+            (
+                i18n::t(i18n::MAC_LISTS_ARCHIVED_CYCLES),
+                &mut cycles,
+                ArchiveEntry::Cycle,
+            ),
         ];
         for (title, rows, entry) in sections {
             if rows.is_empty() {
@@ -99,14 +116,16 @@ impl Tracklet {
             .px(px(metrics::BAR_PAD + 4.))
             .text_size(t.text.small)
             .text_color(t.colors.text_tertiary)
-            .child(format!(
-                "Deleted issues are kept {TRASH_DAYS} days, then removed for good."
+            .child(i18n::fill(
+                i18n::t(i18n::MAC_LISTS_KEPT_DAYS),
+                "days",
+                TRASH_DAYS,
             ));
         let body = if entries.is_empty() {
             empty_block(
                 Art::Issues,
-                "Nothing archived",
-                Some("Archived and deleted issues of this team show up here.".into()),
+                i18n::t(i18n::MAC_LISTS_NOTHING_ARCHIVED),
+                Some(i18n::t(i18n::MAC_LISTS_ARCHIVE_EMPTY_HINT).into()),
                 vec![],
                 false,
                 cx,
@@ -192,10 +211,18 @@ impl Tracklet {
                 let when = match entry {
                     ArchiveEntry::Deleted(..) => {
                         let left = days_left(at, now);
-                        let s = if left == 1 { "" } else { "s" };
-                        format!("Deleted {} · {left} day{s} left", ago(at))
+                        let key = if left == 1 {
+                            i18n::MAC_LISTS_DELETED_DAY_LEFT
+                        } else {
+                            i18n::MAC_LISTS_DELETED_DAYS_LEFT
+                        };
+                        i18n::fill(&i18n::fill(i18n::t(key), "when", ago(at)), "left", left)
                     }
-                    _ => format!("Archived {}", fmt_day(at / 86_400_000)),
+                    _ => i18n::fill(
+                        i18n::t(i18n::MAC_LISTS_ARCHIVED_ON),
+                        "day",
+                        fmt_day(at / 86_400_000),
+                    ),
                 };
                 line.id(eid("archive-row", id))
                     .pressable(format!("{} {}", rd.ident, rd.title))
@@ -219,7 +246,7 @@ impl Tracklet {
                     .child(
                         button(
                             eid("archive-restore", id),
-                            "Restore",
+                            i18n::t(i18n::MAC_LISTS_RESTORE),
                             BtnKind::Secondary,
                             false,
                             cx,
@@ -234,15 +261,13 @@ impl Tracklet {
                     .into_any_element()
             }
             ArchiveEntry::Cycle(id, at) => {
-                let title = self
-                    .lookup
-                    .cycles
-                    .iter()
-                    .find(|c| c.id == id)
-                    .map_or_else(|| "Cycle".to_string(), |c| c.name.clone());
+                let title = self.lookup.cycles.iter().find(|c| c.id == id).map_or_else(
+                    || i18n::t(i18n::MAC_LISTS_CYCLE).to_string(),
+                    |c| c.name.clone(),
+                );
                 let restore = button(
                     eid("archive-restore", id),
-                    "Restore",
+                    i18n::t(i18n::MAC_LISTS_RESTORE),
                     BtnKind::Secondary,
                     false,
                     cx,
@@ -265,7 +290,11 @@ impl Tracklet {
                     .child(div().w(px(66.)).flex_none())
                     .child(icon("refresh-cw", 14., t.colors.text_tertiary))
                     .child(name(title))
-                    .child(meta(format!("Archived {}", fmt_day(at / 86_400_000))))
+                    .child(meta(i18n::fill(
+                        i18n::t(i18n::MAC_LISTS_ARCHIVED_ON),
+                        "day",
+                        fmt_day(at / 86_400_000),
+                    )))
                     .child(restore)
                     .into_any_element()
             }
@@ -274,16 +303,25 @@ impl Tracklet {
                     c.pool
                         .get(ModelKind::Project, id)
                         .map(|p| (p.str("name").to_string(), ui::parse_hex(p.str("color"))))
-                        .unwrap_or_else(|| ("Project".into(), t.colors.text_tertiary))
+                        .unwrap_or_else(|| {
+                            (
+                                i18n::t(i18n::MAC_LISTS_PROJECT).into(),
+                                t.colors.text_tertiary,
+                            )
+                        })
                 });
                 line.child(div().w(px(66.)).flex_none())
                     .child(icon("box", 14., color))
                     .child(name(title))
-                    .child(meta(format!("Archived {}", fmt_day(at / 86_400_000))))
+                    .child(meta(i18n::fill(
+                        i18n::t(i18n::MAC_LISTS_ARCHIVED_ON),
+                        "day",
+                        fmt_day(at / 86_400_000),
+                    )))
                     .child(
                         button(
                             eid("archive-restore", id),
-                            "Restore",
+                            i18n::t(i18n::MAC_LISTS_RESTORE),
                             BtnKind::Secondary,
                             false,
                             cx,
