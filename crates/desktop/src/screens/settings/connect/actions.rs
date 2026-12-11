@@ -7,6 +7,7 @@
 use super::super::*;
 use super::ConnectKey;
 use crate::data::{KEY_PLACEHOLDER, McpClient, endpoint, install_link, snippet};
+use crate::i18n;
 
 /// `base`, or `base 2`, `base 3`…: the first name none of `taken` has.
 fn free_name(base: &str, taken: &[&str]) -> String {
@@ -26,9 +27,9 @@ pub(crate) const NAME_MAX: usize = 60;
 /// Why `name` (already trimmed) cannot be an agent's name, if it cannot.
 pub(crate) fn name_problem(name: &str) -> Option<&'static str> {
     if name.is_empty() {
-        Some("Give it a name.")
+        Some(i18n::t(i18n::MAC_INTEGRATIONS_GIVE_IT_ANAME))
     } else if name.chars().count() > NAME_MAX {
-        Some("A name is at most 60 characters.")
+        Some(i18n::t(i18n::MAC_INTEGRATIONS_A_NAME_IS_AT_MOST60))
     } else {
         None
     }
@@ -157,7 +158,10 @@ impl Tracklet {
                         // Another key gets a name of its own.
                         t.fill_connect_name(true, cx);
                     }
-                    Ok(_) => c.error = Some("The server sent no key.".into()),
+                    Ok(_) => {
+                        c.error =
+                            Some(i18n::t(i18n::MAC_INTEGRATIONS_THE_SERVER_SENT_NO_KEY).into())
+                    }
                     Err(e) => c.error = Some(e),
                 }
                 cx.notify();
@@ -177,9 +181,9 @@ impl Tracklet {
         )
         .text;
         let said = if key.is_some() {
-            "Setup copied"
+            i18n::t(i18n::MAC_INTEGRATIONS_SETUP_COPIED)
         } else {
-            "Copied. Put your key where it says <your key>"
+            i18n::t(i18n::MAC_INTEGRATIONS_COPIED_PUT_YOUR_KEY_WHERE_IT)
         };
         cx.write_to_clipboard(gpui::ClipboardItem::new_string(text));
         self.settings_toast(said);
@@ -215,7 +219,9 @@ impl Tracklet {
         match state {
             Some("connect-key" | "cursor" | "vscode") => c.key = Some(key()),
             Some("connect-me") => c.as_me = true,
-            Some("connect-error") => c.error = Some("cannot reach the server".into()),
+            Some("connect-error") => {
+                c.error = Some(i18n::t(i18n::MAC_INTEGRATIONS_CANNOT_REACH_THE_SERVER).into())
+            }
             _ => {}
         }
         self.fill_connect_name(true, cx);
