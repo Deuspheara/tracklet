@@ -17,9 +17,9 @@ struct MyIssuesScreen: View {
             IssueList(state: state, model: model, assignees: state.filter != .assigned) {
                 // The iPad has them in its glass bar instead.
                 if !wide {
-                    Picker("List", selection: Binding(get: { state.filter }, set: { model.choose(list: $0) })) {
+                    Picker(SharedWords.shared.chooseList, selection: Binding(get: { state.filter }, set: { model.choose(list: $0) })) {
                         ForEach(MyIssuesFilter.allCases, id: \.self) { list in
-                            Text(list.name.capitalized).tag(list)
+                            Text(list.label()).tag(list)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -33,31 +33,31 @@ struct MyIssuesScreen: View {
                 } else {
                     ToolbarItemGroup(placement: .topBarTrailing) {
                         ComposeButton()
-                        Menu("More options", systemImage: "ellipsis") {
-                            Button("Display options", systemImage: "slider.horizontal.3") {
+                        Menu(SharedWords.shared.listMoreOptions, systemImage: "ellipsis") {
+                            Button(SharedWords.shared.listDisplayOptions, systemImage: "slider.horizontal.3") {
                                 model.open(what: ListOverlayDisplay.shared)
                             }
-                            Button("Filter", systemImage: "line.3.horizontal.decrease") {
+                            Button(SharedWords.shared.listFilter, systemImage: "line.3.horizontal.decrease") {
                                 model.open(what: ListOverlayFilter.shared)
                             }
-                            Button("Refresh", systemImage: "arrow.clockwise") { model.refresh() }
+                            Button(SharedWords.shared.listRefresh, systemImage: "arrow.clockwise") { model.refresh() }
                         }
                     }
                 }
             }
-            .wideTitle("My issues", symbol: "dot.viewfinder", wide: wide)
+            .wideTitle(SharedWords.shared.navMyIssues, symbol: "dot.viewfinder", wide: wide)
             .viewBar(wide) {
                 GlassSegments(
                     choices: MyIssuesFilter.allCases,
                     chosen: state.filter,
-                    name: { $0.name.capitalized },
+                    name: { $0.label() },
                     choose: { model.choose(list: $0) }
                 )
                 Spacer(minLength: 0)
                 ListBarButtons(state: state, model: model)
             }
         }
-        .navigationTitle("My issues")
+        .navigationTitle(SharedWords.shared.navMyIssues)
         .askingAgain { model.shown() }
     }
 }
@@ -71,12 +71,12 @@ struct ListBarButtons: View {
     var body: some View {
         if state.narrows {
             GlassRoundButton(
-                title: state.choice.filter.parts > 0 ? "Filter, on" : "Filter",
+                title: state.choice.filter.parts > 0 ? SharedWords.shared.listFilterOn : SharedWords.shared.listFilter,
                 symbol: "line.3.horizontal.decrease",
                 on: state.choice.filter.parts > 0
             ) { model.open(what: ListOverlayFilter.shared) }
         }
-        GlassRoundButton(title: "Display options", symbol: "slider.horizontal.3") {
+        GlassRoundButton(title: SharedWords.shared.listDisplayOptions, symbol: "slider.horizontal.3") {
             model.open(what: ListOverlayDisplay.shared)
         }
     }
@@ -106,26 +106,26 @@ struct IssueListScreen: View {
                 .toolbar {
                     if wide {
                         ToolbarItem(placement: .topBarTrailing) {
-                            Menu("More options", systemImage: "ellipsis") {
+                            Menu(SharedWords.shared.listMoreOptions, systemImage: "ellipsis") {
                                 favorite(state, model, noun: noun)
-                                Button("Refresh", systemImage: "arrow.clockwise") { model.refresh() }
+                                Button(SharedWords.shared.listRefresh, systemImage: "arrow.clockwise") { model.refresh() }
                             }
                         }
                         ToolbarItem(placement: .topBarTrailing) { WideComposeButton() }
                     } else {
                         ToolbarItemGroup(placement: .topBarTrailing) {
                             ComposeButton()
-                            Menu("More options", systemImage: "ellipsis") {
-                                Button("Display options", systemImage: "slider.horizontal.3") {
+                            Menu(SharedWords.shared.listMoreOptions, systemImage: "ellipsis") {
+                                Button(SharedWords.shared.listDisplayOptions, systemImage: "slider.horizontal.3") {
                                     model.open(what: ListOverlayDisplay.shared)
                                 }
                                 if state.narrows {
-                                    Button("Filter", systemImage: "line.3.horizontal.decrease") {
+                                    Button(SharedWords.shared.listFilter, systemImage: "line.3.horizontal.decrease") {
                                         model.open(what: ListOverlayFilter.shared)
                                     }
                                 }
                                 favorite(state, model, noun: noun)
-                                Button("Refresh", systemImage: "arrow.clockwise") { model.refresh() }
+                                Button(SharedWords.shared.listRefresh, systemImage: "arrow.clockwise") { model.refresh() }
                             }
                         }
                     }
@@ -142,7 +142,7 @@ struct IssueListScreen: View {
 
     private func favorite(_ state: IssueListState, _ model: IssueListViewModel, noun: String) -> some View {
         Button(
-            state.favorite ? "Remove from favorites" : "Favorite \(noun)",
+            state.favorite ? SharedWords.shared.rowUnfavorite : (noun == "view" ? SharedWords.shared.listFavoriteView : SharedWords.shared.listFavoriteTeam),
             systemImage: state.favorite ? "star.slash" : "star"
         ) { model.toggleFavorite() }
     }
@@ -219,7 +219,7 @@ struct IssueList<Top: View>: View {
                     .frame(maxWidth: .infinity)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
-                    .accessibilityLabel("Loading more issues")
+                    .accessibilityLabel(SharedWords.shared.listLoadingMore)
             }
         }
         .canvasList()
@@ -260,10 +260,10 @@ struct IssueList<Top: View>: View {
     /// A phone's long press: the issue and its quick properties.
     @ViewBuilder
     private func phoneMenu(_ row: IssueRowState) -> some View {
-        Button("Open issue", systemImage: "arrow.up.right.square") { router.open(.issue(row.id), from: pane) }
+        Button(SharedWords.shared.rowOpen, systemImage: "arrow.up.right.square") { router.open(.issue(row.id), from: pane) }
         Divider()
         ForEach(ListLabelsKt.quickProperties, id: \.self) { property in
-            Button("Change \(property.title.lowercased())", systemImage: symbol(of: property)) {
+            Button(SharedWords.shared.propertyChange(property: property.title.lowercased()), systemImage: symbol(of: property)) {
                 model.open(what: ListOverlayProperty(issueId: row.id, property: property, targets: [row.id]))
             }
         }
@@ -324,12 +324,12 @@ struct IssueList<Top: View>: View {
         let parts = state.narrows ? state.choice.filter.parts : 0
         if parts > 0 {
             HStack {
-                Button(parts == 1 ? "Filtered by 1 property" : "Filtered by \(parts) properties") {
+                Button(SharedWords.shared.listFilteredBy(count: parts)) {
                     model.open(what: ListOverlayFilter.shared)
                 }
                 .foregroundStyle(.secondary)
                 Spacer()
-                Button("Clear") {
+                Button(SharedWords.shared.listClear) {
                     model.see(choice: ListChoice(view: state.choice.view, filter: .none))
                 }
             }
@@ -344,7 +344,7 @@ struct IssueList<Top: View>: View {
     private var empty: some View {
         if state.sections.isEmpty {
             QuietScreen(title: emptyWords) {
-                if state.failure != nil { Button("Try again") { model.refresh() } }
+                if state.failure != nil { Button(SharedWords.shared.listRetry) { model.refresh() } }
             }
             // The list under it is still pulled.
             .allowsHitTesting(state.failure != nil)
@@ -352,11 +352,11 @@ struct IssueList<Top: View>: View {
     }
 
     private var emptyWords: String {
-        if state.missing { return "This view is no longer here" }
-        if state.loading { return "Loading issues…" }
+        if state.missing { return SharedWords.shared.listGone }
+        if state.loading { return SharedWords.shared.listLoading }
         if let failure = state.failure { return failure.words }
-        if state.narrows && !state.choice.filter.isEmpty { return "No issues match these filters" }
-        return "No issues"
+        if state.narrows && !state.choice.filter.isEmpty { return SharedWords.shared.listNoMatch }
+        return SharedWords.shared.listEmpty
     }
 }
 
@@ -386,7 +386,7 @@ struct SectionHead: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(Palette.textTertiary)
                 .padding(.vertical, -6)
-                .accessibilityLabel("New issue in \(name)")
+                .accessibilityLabel(SharedWords.shared.listNewIn(name: name))
             }
         }
         .textCase(nil)

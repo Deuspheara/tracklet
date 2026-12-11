@@ -51,11 +51,16 @@ import app.tavren.tracklet.model.InsightMeasure
 import app.tavren.tracklet.model.InsightPeriod
 import app.tavren.tracklet.model.Insights
 import app.tavren.tracklet.model.IssueQuery
+import app.tavren.tracklet.model.TrendUnit
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.barFractions
+import app.tavren.tracklet.presentation.choice
 import app.tavren.tracklet.presentation.figure
+import app.tavren.tracklet.presentation.label
 import app.tavren.tracklet.presentation.message
 import app.tavren.tracklet.presentation.periodName
 import app.tavren.tracklet.presentation.share
+import app.tavren.tracklet.presentation.title
 import org.koin.compose.viewmodel.koinViewModel
 
 /** How wide the panel is. */
@@ -96,22 +101,30 @@ internal fun InsightsContent(state: InsightsState, actions: InsightsActions) {
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         Text(
-            "Insights",
+            SharedWords.insightsTitle,
             Modifier.padding(horizontal = Space.lg).semantics { heading() },
             style = Tracklet.type.bodyStrong,
             color = Tracklet.colors.text
         )
-        CapsuleChoice(InsightsTab.entries.map { it to it.name }, state.tab, actions.tab)
+        CapsuleChoice(
+            InsightsTab.entries.map {
+                it to if (it == InsightsTab.Breakdown) SharedWords.insightsBreakdown else SharedWords.insightsTrend
+            },
+            state.tab,
+            actions.tab
+        )
         // What was made and completed is always counted.
         if (state.tab == InsightsTab.Breakdown) {
-            Labelled("Measure") {
-                CapsuleChoice(InsightMeasure.entries.map { it to it.label }, state.measure, actions.measure)
+            Labelled(SharedWords.insightsMeasure) {
+                CapsuleChoice(InsightMeasure.entries.map { it to it.title() }, state.measure, actions.measure)
             }
-            Labelled("Split by") { CapsuleChoice(INSIGHT_SPLITS.map { it to it.name }, state.by, actions.splitBy) }
+            Labelled(SharedWords.insightsSplitBy) {
+                CapsuleChoice(INSIGHT_SPLITS.map { it to it.label() }, state.by, actions.splitBy)
+            }
             if (!state.measure.duration) {
                 val segments = listOf<Grouping?>(null) + INSIGHT_SPLITS.filter { it != state.by }
-                Labelled("Segment by") {
-                    CapsuleChoice(segments.map { it to (it?.name ?: "None") }, state.segment, actions.segmentBy)
+                Labelled(SharedWords.insightsSegmentBy) {
+                    CapsuleChoice(segments.map { it to it.choice() }, state.segment, actions.segmentBy)
                 }
             }
         }
@@ -138,20 +151,20 @@ private fun Figures(state: InsightsState, actions: InsightsActions) {
     val failure = state.failure
     when {
         failure != null -> Notice(failure.message(), modifier = Modifier.fillMaxWidth()) {
-            WordButton("Try again", actions.refresh)
+            WordButton(SharedWords.listRetry, actions.refresh)
         }
 
         insights == null -> Box(Modifier.fillMaxWidth().padding(Space.xl), contentAlignment = Alignment.Center) {
-            Loading("Loading insights")
+            Loading(SharedWords.insightsLoading)
         }
 
-        insights.issues == 0 -> Notice("No issues to measure", modifier = Modifier.fillMaxWidth())
+        insights.issues == 0 -> Notice(SharedWords.insightsNothing, modifier = Modifier.fillMaxWidth())
 
         else -> {
             val headline = if (state.tab == InsightsTab.Trend || state.measure == InsightMeasure.Count) {
-                "${insights.issues} issues"
+                SharedWords.insightsIssues(insights.issues)
             } else {
-                "${figure(insights.value, state.measure)} · ${insights.issues} issues"
+                "${figure(insights.value, state.measure)} · ${SharedWords.insightsIssues(insights.issues)}"
             }
             Text(
                 headline,
@@ -249,6 +262,22 @@ private fun Legend(names: List<String>) {
     }
 }
 
+/** What the only period of a trend holds, in words. */
+private fun oneOnly(only: InsightPeriod, unit: TrendUnit): String {
+    val period = periodName(only, unit)
+    return when (unit) {
+        TrendUnit.Day -> SharedWords.insightsOneDay(period, only.created, only.completed)
+        TrendUnit.Week -> SharedWords.insightsOneWeek(period, only.created, only.completed)
+        TrendUnit.Month -> SharedWords.insightsOneMonth(period, only.created, only.completed)
+    }
+}
+
+private fun per(unit: TrendUnit): String = when (unit) {
+    TrendUnit.Day -> SharedWords.insightsPerDay
+    TrendUnit.Week -> SharedWords.insightsPerWeek
+    TrendUnit.Month -> SharedWords.insightsPerMonth
+}
+
 @Composable
 internal fun Trend(insights: Insights) {
     val created = Tracklet.colors.accent
@@ -256,15 +285,14 @@ internal fun Trend(insights: Insights) {
     val grid = Tracklet.colors.borderSubtle
     val periods = insights.trend
     if (periods.isEmpty()) {
-        Notice("Nothing was made or completed yet", modifier = Modifier.fillMaxWidth())
+        Notice(SharedWords.insightsNoTrend, modifier = Modifier.fillMaxWidth())
         return
     }
     // One period draws no line: say what it holds instead of an empty box.
     if (periods.size == 1 && LocalLook.current == Look.Desktop) {
         val only = periods.first()
         Text(
-            "${periodName(only, insights.unit)}: ${only.created} created, ${only.completed} completed. " +
-                "The line starts with a second ${insights.unit.name.lowercase()}.",
+            oneOnly(only, insights.unit),
             style = Tracklet.type.secondary,
             color = Tracklet.colors.textSecondary
         )
@@ -277,7 +305,7 @@ internal fun Trend(insights: Insights) {
                 .fillMaxWidth()
                 .height(TrendHeight)
                 .semantics {
-                    contentDescription = "Issues created and completed per ${insights.unit.name.lowercase()}"
+                    contentDescription = per(insights.unit)
                 }
         ) {
             val step = if (periods.size > 1) size.width / (periods.size - 1) else 0f
@@ -310,8 +338,8 @@ internal fun Trend(insights: Insights) {
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
-            Key("Created", created, periods.sumOf { it.created })
-            Key("Completed", completed, periods.sumOf { it.completed })
+            Key(SharedWords.insightsCreated, created, periods.sumOf { it.created })
+            Key(SharedWords.insightsCompleted, completed, periods.sumOf { it.completed })
         }
     }
 }

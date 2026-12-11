@@ -86,9 +86,9 @@ fun boardColumns(
 
 /** What a card says of itself that a lane can be made of: the facts of a row. */
 private fun IssueRowState.lane(by: Grouping): String? = when (by) {
-    Grouping.Status -> statusName.ifEmpty { "No status" }
+    Grouping.Status -> statusName.ifEmpty { SharedWords.propertyNoStatus }
     Grouping.Priority -> priority.label()
-    Grouping.Assignee -> assignee?.name ?: "No assignee"
+    Grouping.Assignee -> assignee?.name ?: SharedWords.propertyNoAssignee
     else -> null
 }
 
@@ -168,7 +168,7 @@ fun landing(grouping: Grouping, column: BoardColumn, issue: Issue, directory: Di
     } else {
         val team = directory?.team(issue.teamId)
         team?.states?.firstOrNull { it.id in column.stateIds }?.let { Landing.Edit(IssueEdit.State(it.id)) }
-            ?: Landing.Refused("${team?.name ?: "This team"} has no ${column.name} status")
+            ?: Landing.Refused(SharedWords.listNoStatusIn(team?.name ?: SharedWords.listThisTeam, column.name))
     }
 
     Grouping.Priority -> Priority.entries[column.value?.toIntOrNull() ?: 0].let {
@@ -193,7 +193,7 @@ fun landing(grouping: Grouping, column: BoardColumn, issue: Issue, directory: Di
 
     Grouping.Cycle -> if (issue.cycleId == column.value) Landing.Stay else Landing.Edit(IssueEdit.InCycle(column.value))
 
-    else -> Landing.Refused("Cards cannot be moved between these columns")
+    else -> Landing.Refused(SharedWords.listNoMove)
 }
 
 /** The edit that puts back what `edit` changed of `issue`. */

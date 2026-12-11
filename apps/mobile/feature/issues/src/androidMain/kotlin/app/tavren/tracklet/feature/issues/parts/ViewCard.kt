@@ -45,6 +45,7 @@ import app.tavren.tracklet.designsystem.popoverSurface
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.ViewScope
 import app.tavren.tracklet.model.scope
+import app.tavren.tracklet.presentation.SharedWords
 
 /**
  * A card in the middle of the screen: the view's name and who sees it. `editing` is the view being
@@ -62,7 +63,7 @@ internal fun ViewCard(
     var name by remember { mutableStateOf(editing?.name.orEmpty()) }
     var scope by remember { mutableStateOf(editing?.scope() ?: ViewScope.Me) }
     val focus = remember { FocusRequester() }
-    val title = if (editing == null) "Save as view" else "Edit view"
+    val title = if (editing == null) SharedWords.viewSave else SharedWords.viewEdit
     CoversScreen(modal = true)
     Box(
         Modifier
@@ -102,20 +103,20 @@ internal fun ViewCard(
                 PlainField(
                     name,
                     { name = it },
-                    "View name",
+                    SharedWords.viewName,
                     style = Tracklet.type.body,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().focusRequester(focus)
                 )
             }
-            Text("Who sees it", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+            Text(SharedWords.viewWho, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
             val scopes = ViewScope.entries.filter { it != ViewScope.Team || team != null || scope == ViewScope.Team }
             scopes.forEach { option ->
                 PickerRow(
                     when (option) {
-                        ViewScope.Me -> "Only me"
-                        ViewScope.Team -> "The team"
-                        ViewScope.Everyone -> "Everyone in the workspace"
+                        ViewScope.Me -> SharedWords.viewOnlyMe
+                        ViewScope.Team -> SharedWords.viewTheTeam
+                        ViewScope.Everyone -> SharedWords.viewEveryone
                     },
                     option == scope,
                     { scope = option }
@@ -127,11 +128,11 @@ internal fun ViewCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (editing != null) {
-                    WordButton("Delete", onDelete, quiet = true)
+                    WordButton(SharedWords.viewDelete, onDelete, quiet = true)
                     Box(Modifier.weight(1f))
                 }
-                WordButton("Cancel", onClose, quiet = true)
-                WordButton("Save", { onSave(name, scope) }, enabled = name.isNotBlank())
+                WordButton(SharedWords.viewCancel, onClose, quiet = true)
+                WordButton(SharedWords.viewKeep, { onSave(name, scope) }, enabled = name.isNotBlank())
             }
         }
     }

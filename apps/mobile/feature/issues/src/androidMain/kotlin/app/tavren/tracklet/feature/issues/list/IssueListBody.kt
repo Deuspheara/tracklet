@@ -64,6 +64,7 @@ import app.tavren.tracklet.model.MyIssuesFilter
 import app.tavren.tracklet.model.ViewScope
 import app.tavren.tracklet.presentation.CardMove
 import app.tavren.tracklet.presentation.IssueProperty
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.commands.Scope
 import app.tavren.tracklet.presentation.menu.IssueAction
@@ -192,8 +193,11 @@ internal fun IssueListBody(state: IssueListState, actions: IssueListActions, ass
 }
 
 /** What a wide window's menu offers of the figures beside the list. */
-internal fun IssueListState.insightsAction(actions: IssueListActions) =
-    ScreenAction(if (insights) "Hide insights" else "Show insights", actions.toggleInsights, TrackletIcons.Estimate)
+internal fun IssueListState.insightsAction(actions: IssueListActions) = ScreenAction(
+    if (insights) SharedWords.listHideInsights else SharedWords.listShowInsights,
+    actions.toggleInsights,
+    TrackletIcons.Estimate
+)
 
 /** Says that not everything is listed, and takes the filters off. */
 @Composable
@@ -215,11 +219,11 @@ private fun Narrowed(state: IssueListState, actions: IssueListActions) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         WordButton(
-            if (parts == 1) "Filtered by 1 property" else "Filtered by $parts properties",
+            SharedWords.listFilteredBy(parts),
             { actions.show(ListOverlay.Filter) },
             quiet = true
         )
-        WordButton("Clear", { actions.see(state.choice.copy(filter = IssueFilter())) })
+        WordButton(SharedWords.listClear, { actions.see(state.choice.copy(filter = IssueFilter())) })
     }
 }
 
@@ -279,7 +283,7 @@ internal fun IssueListOverlay(state: IssueListState, actions: IssueListActions) 
 
         is ListOverlay.Actions -> state.acting?.let { issue ->
             val many = over.targets.size
-            val title = if (many > 1) "$many issues" else issue.identifier.ifEmpty { issue.title }
+            val title = if (many > 1) SharedWords.insightsIssues(many) else issue.identifier.ifEmpty { issue.title }
             if (LocalLook.current == Look.Phone) {
                 ActionsCard(
                     title,
@@ -369,16 +373,16 @@ private fun Rows(state: IssueListState, actions: IssueListActions, assignees: Bo
                     val failure = state.failure
                     Notice(
                         when {
-                            state.missing -> "This view is no longer here"
-                            state.loading -> "Loading issues…"
+                            state.missing -> SharedWords.listGone
+                            state.loading -> SharedWords.listLoading
                             failure != null -> failure.message()
-                            state.narrows && !state.choice.filter.isEmpty -> "No issues match these filters"
-                            else -> "No issues"
+                            state.narrows && !state.choice.filter.isEmpty -> SharedWords.listNoMatch
+                            else -> SharedWords.listEmpty
                         },
                         modifier = Modifier.fillParentMaxSize(),
                         loading = state.loading && !state.missing
                     ) {
-                        if (failure != null) WordButton("Try again", actions.refresh)
+                        if (failure != null) WordButton(SharedWords.listRetry, actions.refresh)
                     }
                 }
                 return@LazyColumn
@@ -397,14 +401,14 @@ private fun Rows(state: IssueListState, actions: IssueListActions, assignees: Bo
                 item(key = "failure") {
                     Row(Modifier.padding(horizontal = Space.screen), verticalAlignment = Alignment.CenterVertically) {
                         Text(failure.message(), style = Tracklet.type.secondary, color = Tracklet.colors.danger)
-                        WordButton("Try again", actions.refresh)
+                        WordButton(SharedWords.listRetry, actions.refresh)
                     }
                 }
             }
             if (state.loadingMore) {
                 item(key = "more") {
                     Row(Modifier.fillMaxWidth().padding(Space.lg), horizontalArrangement = Arrangement.Center) {
-                        Loading("Loading more issues")
+                        Loading(SharedWords.listLoadingMore)
                     }
                 }
             }

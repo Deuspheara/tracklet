@@ -17,24 +17,29 @@ import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Issue
 import app.tavren.tracklet.model.Priority
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.formatDay
+import app.tavren.tracklet.presentation.label
 
 /** What a quick look says of `issue`, line by line: a name and its value. */
 internal fun peekFacts(issue: Issue, directory: Directory?): List<Pair<String, String>> = listOfNotNull(
-    directory?.state(issue.stateId)?.let { "Status" to it.name },
-    "Priority" to if (issue.priority == Priority.None) "None" else issue.priority.name,
-    directory?.person(issue.assigneeId)?.let { "Assignee" to it.name },
-    directory?.project(issue.projectId)?.let { "Project" to it.name },
+    directory?.state(issue.stateId)?.let { SharedWords.propertyStatus to it.name },
+    SharedWords.propertyPriority to
+        if (issue.priority == Priority.None) SharedWords.chooseNone else issue.priority.label(),
+    directory?.person(issue.assigneeId)?.let { SharedWords.propertyAssignee to it.name },
+    directory?.project(issue.projectId)?.let { SharedWords.propertyProject to it.name },
     issue.labelIds.mapNotNull { directory?.label(it)?.name }.takeIf { it.isNotEmpty() }
-        ?.let { "Labels" to it.joinToString(", ") },
-    issue.dueOn?.let { "Due" to formatDay(it) },
-    issue.estimate?.let { "Estimate" to it.toString() },
-    issue.subIssues.takeIf { it.total > 0 }?.let { "Sub-issues" to "${it.done} of ${it.total}" }
+        ?.let { SharedWords.propertyLabels to it.joinToString(", ") },
+    issue.dueOn?.let { SharedWords.peekDue to formatDay(it) },
+    issue.estimate?.let { SharedWords.propertyEstimate to it.toString() },
+    issue.subIssues.takeIf {
+        it.total > 0
+    }?.let { SharedWords.viewSubIssues to SharedWords.peekOfSub(it.done, it.total) }
 )
 
 @Composable
 internal fun PeekCard(issue: Issue, directory: Directory?, onOpen: () -> Unit, onClose: () -> Unit) {
-    ModalCard(issue.identifier.ifEmpty { "Issue" }, onClose, width = 480.dp) {
+    ModalCard(issue.identifier.ifEmpty { SharedWords.listIssue }, onClose, width = 480.dp) {
         Column(Modifier.padding(horizontal = Space.lg), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Text(issue.title, style = Tracklet.type.bodyStrong, color = Tracklet.colors.text)
             peekFacts(issue, directory).forEach { (name, value) ->
@@ -49,7 +54,7 @@ internal fun PeekCard(issue: Issue, directory: Directory?, onOpen: () -> Unit, o
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                WordButton("Open", onOpen)
+                WordButton(SharedWords.peekOpen, onOpen)
             }
         }
     }

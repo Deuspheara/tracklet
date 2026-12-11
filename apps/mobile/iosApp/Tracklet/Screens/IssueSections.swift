@@ -73,7 +73,7 @@ struct SubIssues: View {
             ForEach(page.children) { child in
                 // One filed here and not yet sent has no number.
                 Entry(words: child.identifier.isEmpty
-                    ? "\(child.title) · not sent"
+                    ? "\(child.title) · \(SharedWords.shared.listNotSent.lowercased())"
                     : "\(child.identifier): \(child.title)") {
                     router.open(.issue(child.id), from: pane)
                 } mark: {

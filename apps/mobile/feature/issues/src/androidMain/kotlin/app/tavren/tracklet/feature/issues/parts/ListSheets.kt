@@ -30,6 +30,7 @@ import app.tavren.tracklet.model.Ordering
 import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.presentation.IssueProperty
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.label
 import app.tavren.tracklet.presentation.quickProperties
 
@@ -47,25 +48,25 @@ private fun LazyListScope.part(name: String) = item(key = "part-$name") {
 
 @Composable
 internal fun DisplayCard(view: ListView, onChange: (ListView) -> Unit, onClose: () -> Unit) {
-    PickerCard("Display options", onClose) {
-        part("Grouping")
+    PickerCard(SharedWords.listDisplayOptions, onClose) {
+        part(SharedWords.viewGrouping)
         items(Grouping.entries.size, key = { "group-$it" }) { index ->
             val grouping = Grouping.entries[index]
             PickerRow(grouping.label(), grouping == view.grouping, { onChange(view.copy(grouping = grouping)) })
         }
-        part("Ordering")
+        part(SharedWords.viewOrdering)
         items(Ordering.entries.size, key = { "order-$it" }) { index ->
             val ordering = Ordering.entries[index]
             PickerRow(ordering.label(), ordering == view.ordering, { onChange(view.copy(ordering = ordering)) })
         }
-        part("Completed issues")
+        part(SharedWords.viewCompletedIssues)
         items(Completed.entries.size, key = { "completed-$it" }) { index ->
             val completed = Completed.entries[index]
             PickerRow(completed.label(), completed == view.completed, { onChange(view.copy(completed = completed)) })
         }
-        part("Sub-issues")
+        part(SharedWords.viewSubIssues)
         item(key = "sub-issues") {
-            PickerRow("Show sub-issues", view.subIssues, { onChange(view.copy(subIssues = !view.subIssues)) })
+            PickerRow(SharedWords.viewShowSub, view.subIssues, { onChange(view.copy(subIssues = !view.subIssues)) })
         }
     }
 }
@@ -80,11 +81,11 @@ internal fun FilterCard(
     onChange: (IssueFilter) -> Unit,
     onClose: () -> Unit
 ) {
-    PickerCard("Filter", onClose) {
+    PickerCard(SharedWords.listFilter, onClose) {
         if (!filter.isEmpty) {
-            item(key = "clear") { PickerRow("Clear filters", false, { onChange(IssueFilter()) }) }
+            item(key = "clear") { PickerRow(SharedWords.viewClearFilters, false, { onChange(IssueFilter()) }) }
         }
-        part("Status")
+        part(SharedWords.propertyStatus)
         items(StateKind.entries.size, key = { "status-$it" }) { index ->
             val kind = StateKind.entries[index]
             PickerRow(
@@ -94,7 +95,7 @@ internal fun FilterCard(
                 { StatusGlyph(kind, kind.label()) }
             )
         }
-        part("Priority")
+        part(SharedWords.propertyPriority)
         items(Priority.entries.size, key = { "priority-$it" }) { index ->
             val priority = Priority.entries[index]
             PickerRow(
@@ -114,10 +115,10 @@ private fun LazyListScope.assignees(filter: IssueFilter, directory: Directory?, 
     val people = directory?.people.orEmpty().sortedBy { it.name.lowercase() }
     if (people.isEmpty()) return
     fun toggle(id: String) = onChange(filter.copy(assigneeIds = toggled(filter.assigneeIds, id)))
-    part("Assignee")
+    part(SharedWords.propertyAssignee)
     item(key = "assignee-none") {
         val none = IssueFilter.UNASSIGNED
-        PickerRow("No assignee", none in filter.assigneeIds, { toggle(none) }, {
+        PickerRow(SharedWords.propertyNoAssignee, none in filter.assigneeIds, { toggle(none) }, {
             Icon(TrackletIcons.Person, null, Modifier.size(18.dp), Tracklet.colors.textTertiary)
         })
     }
@@ -130,7 +131,7 @@ private fun LazyListScope.assignees(filter: IssueFilter, directory: Directory?, 
 private fun LazyListScope.labels(filter: IssueFilter, directory: Directory?, onChange: (IssueFilter) -> Unit) {
     val labels = directory?.labels.orEmpty().sortedBy { it.name.lowercase() }
     if (labels.isEmpty()) return
-    part("Labels")
+    part(SharedWords.propertyLabels)
     items(labels.size, key = { "label-${labels[it].id}" }) { index ->
         val label = labels[index]
         PickerRow(
@@ -145,7 +146,7 @@ private fun LazyListScope.labels(filter: IssueFilter, directory: Directory?, onC
 private fun LazyListScope.projects(filter: IssueFilter, directory: Directory?, onChange: (IssueFilter) -> Unit) {
     val projects = directory?.projects.orEmpty()
     if (projects.isEmpty()) return
-    part("Projects")
+    part(SharedWords.navProjects)
     items(projects.size, key = { "project-${projects[it].id}" }) { index ->
         val project = projects[index]
         PickerRow(
@@ -160,10 +161,10 @@ private fun LazyListScope.projects(filter: IssueFilter, directory: Directory?, o
 @Composable
 internal fun ActionsCard(title: String, onOpen: () -> Unit, onChange: (IssueProperty) -> Unit, onClose: () -> Unit) {
     PickerCard(title, onClose) {
-        item(key = "open") { PickerRow("Open issue", false, onOpen) }
+        item(key = "open") { PickerRow(SharedWords.rowOpen, false, onOpen) }
         items(quickProperties.size, key = { quickProperties[it].name }) { index ->
             val property = quickProperties[index]
-            PickerRow("Change ${property.title.lowercase()}", false, { onChange(property) })
+            PickerRow(SharedWords.propertyChange(property.title.lowercase()), false, { onChange(property) })
         }
     }
 }
