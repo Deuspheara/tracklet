@@ -6,6 +6,7 @@
 //! Entry points: `shell/page_actions.rs`.
 //! Depends on: `app/actions/{navigation,agents}`.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Beside the identifier.
@@ -27,7 +28,7 @@ impl Tracklet {
                 icon_btn("issue-more", "ellipsis", cx)
                     .relative()
                     .tooltip_with_shortcut(
-                        "Issue actions",
+                        i18n::t(i18n::MAC_ISSUES_ISSUE_ACTIONS),
                         crate::keymap::shortcut_in("IssueDetail", "issue::OpenIssueMenu"),
                     )
                     .child(ui::anchor_probe("issue-more"))
@@ -42,7 +43,11 @@ impl Tracklet {
                     .relative()
                     .child(ui::anchor_probe("issue-agent"))
                     .tooltip_with_shortcut(
-                        format!("Start {} on this issue", tool.name()),
+                        i18n::fill(
+                            i18n::t(i18n::MAC_ISSUES_START_ON_ISSUE),
+                            "tool",
+                            tool.name(),
+                        ),
                         crate::keymap::shortcut_in("IssueDetail", "tracklet::StartAgent"),
                     )
                     .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
@@ -66,9 +71,12 @@ impl Tracklet {
                     .bg(t.colors.control)
                     .text_size(t.text.small)
                     .text_color(t.colors.warn)
-                    .tooltip_with_shortcut("Blocked by an unfinished issue", None)
+                    .tooltip_with_shortcut(
+                        i18n::t(i18n::MAC_ISSUES_BLOCKED_BY_AN_UNFINISHED_ISSUE),
+                        None,
+                    )
                     .child(icon("relation-blocks", 12., t.colors.warn))
-                    .child("Blocked")
+                    .child(i18n::t(i18n::MAC_ISSUES_BLOCKED))
                     .into_any_element(),
             );
         }
@@ -127,11 +135,18 @@ impl Tracklet {
                         .child(format!("/ {total}")),
                 )
                 .into_any_element(),
-            nav_btn("next-issue", "arrow-down", "Next issue", Some("⌥↓"), 1, cx),
+            nav_btn(
+                "next-issue",
+                "arrow-down",
+                i18n::t(i18n::MAC_ISSUES_NEXT_ISSUE),
+                Some("⌥↓"),
+                1,
+                cx,
+            ),
             nav_btn(
                 "prev-issue",
                 "arrow-up",
-                "Previous issue",
+                i18n::t(i18n::MAC_ISSUES_PREVIOUS_ISSUE),
                 Some("⌥↑"),
                 -1,
                 cx,
