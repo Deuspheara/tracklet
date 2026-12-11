@@ -3,6 +3,7 @@
 //! Owns: `render_drafts`. Entry points: `View::Drafts` (sidebar, command menu).
 //! Depends on: `app/actions/drafts.rs`.
 use super::*;
+use crate::i18n;
 use crate::screens::empty_states::{Art, empty_block};
 use ui::HoverRowExt as _;
 
@@ -13,8 +14,8 @@ impl Tracklet {
         if drafts.is_empty() {
             return empty_block(
                 Art::Issues,
-                "No drafts",
-                Some("Save an issue you are writing as a draft to finish it later.".into()),
+                i18n::t(i18n::MAC_PAGES_NO_DRAFTS),
+                Some(i18n::t(i18n::MAC_PAGES_SAVE_AN_ISSUE_YOU_ARE_WRITING).into()),
                 vec![],
                 false,
                 cx,
@@ -23,7 +24,7 @@ impl Tracklet {
         let mut rows = vec![];
         for (i, (id, data, at)) in drafts.into_iter().enumerate() {
             let title = match data.title.trim() {
-                "" => "Untitled draft".to_string(),
+                "" => i18n::t(i18n::MAC_PAGES_UNTITLED_DRAFT).to_string(),
                 t => t.to_string(),
             };
             let team = self
@@ -61,7 +62,7 @@ impl Tracklet {
                     this.open_draft(id, window, cx)
                 }));
             let delete = ui::icon_btn(("draft-delete", i), "trash-2", cx)
-                .accessibility_label("Delete draft")
+                .accessibility_label(i18n::t(i18n::MAC_PAGES_DELETE_DRAFT))
                 .on_click(
                     cx.listener(move |this, _: &ClickEvent, _, cx| this.delete_draft(id, cx)),
                 );

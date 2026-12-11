@@ -9,8 +9,9 @@ mod state;
 mod tests;
 
 use super::*;
-use gpui::{Entity, SharedString, actions};
+use gpui::{Entity, actions};
 pub(crate) use rows_from_keymap::{live_shortcuts, matches};
+use state::group_title;
 pub(crate) use state::{GROUPS, Shortcut};
 pub use state::{HelpPage, HelpUi};
 use ui::input::{TextInput, TextInputEvent};

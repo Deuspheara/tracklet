@@ -1,0 +1,16 @@
+{
+  "mac.pages.today": "Aujourd’hui",
+  "mac.pages.yesterday": "Hier",
+  "mac.pages.noUpdatesYet": "Aucun point pour le moment",
+  "mac.pages.statusUpdatesPostedOnProjectsAnd": "Les points publiés sur les projets et les initiatives sont réunis ici.",
+  "mac.pages.itemName": "{author} sur {name}",
+  "mac.pages.noDrafts": "Aucun brouillon",
+  "mac.pages.saveAnIssueYouAreWriting": "Enregistrez en brouillon un ticket en cours de rédaction pour le terminer plus tard.",
+  "mac.pages.untitledDraft": "Brouillon sans titre",
+  "mac.pages.deleteDraft": "Supprimer le brouillon",
+  "mac.pages.undo": "Annuler",
+  "mac.pages.allUpdates": "Tous les points",
+  "mac.pages.projects": "Projets",
+  "mac.pages.initiatives": "Initiatives",
+  "mac.pages.then": "puis"
+}
