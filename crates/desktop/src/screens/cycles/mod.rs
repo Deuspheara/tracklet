@@ -23,6 +23,7 @@ gpui::actions!(
 
 use super::projects::{Dlg, iso_day, parse_day};
 use super::*;
+use crate::i18n;
 use model::Entity as _;
 use protocol::Op;
 pub(crate) use state::{CRow, CycleStatus};
@@ -42,13 +43,18 @@ impl Tracklet {
             .filter(|r| sel.is_none_or(|t| t == r.team))
             .collect();
         let mut tabs = ui::tab_row(cx).child(
-            tab_button("cyc-all", "All teams", sel.is_none(), cx)
-                .when(ui::probes_enabled(), |d| {
-                    d.child(ui::probe("cyc-all".to_string()))
-                })
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.set_view(View::Cycles, window, cx)
-                })),
+            tab_button(
+                "cyc-all",
+                i18n::t(i18n::MAC_CYCLES_ALL_TEAMS),
+                sel.is_none(),
+                cx,
+            )
+            .when(ui::probes_enabled(), |d| {
+                d.child(ui::probe("cyc-all".to_string()))
+            })
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.set_view(View::Cycles, window, cx)
+            })),
         );
         if teams.len() > 1 {
             for (i, tm) in teams.iter().enumerate() {
@@ -66,15 +72,20 @@ impl Tracklet {
         }
         let top = self.render_view_bar(Some(tabs.into_any_element()), vec![], cx);
         let body = if rows.is_empty() {
-            let add = empty_states::cta("empty-new-cycle", "Create cycle", None, cx)
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.open_cycle_dialog(None, window, cx)
-                }))
-                .into_any_element();
+            let add = empty_states::cta(
+                "empty-new-cycle",
+                i18n::t(i18n::MAC_CYCLES_CREATE_ACYCLE),
+                None,
+                cx,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.open_cycle_dialog(None, window, cx)
+            }))
+            .into_any_element();
             empty_states::empty_block(
                 empty_states::Art::Cycle,
-                "No cycles",
-                Some("Cycles are fixed time boxes that keep a team moving.".into()),
+                i18n::t(i18n::MAC_CYCLES_NO_CYCLES),
+                Some(i18n::t(i18n::MAC_CYCLES_CYCLES_HINT).into()),
                 vec![add],
                 false,
                 cx,
@@ -82,9 +93,17 @@ impl Tracklet {
         } else {
             let mut out: Vec<AnyElement> = vec![];
             for (key, label, st) in [
-                ("current", "Current", CycleStatus::Current),
-                ("upcoming", "Upcoming", CycleStatus::Upcoming),
-                ("past", "Past", CycleStatus::Past),
+                (
+                    "current",
+                    i18n::t(i18n::MAC_CYCLES_CURRENT),
+                    CycleStatus::Current,
+                ),
+                (
+                    "upcoming",
+                    i18n::t(i18n::MAC_CYCLES_UPCOMING),
+                    CycleStatus::Upcoming,
+                ),
+                ("past", i18n::t(i18n::MAC_CYCLES_PAST), CycleStatus::Past),
             ] {
                 let mut group: Vec<&CRow> = rows.iter().filter(|r| r.status == st).collect();
                 if group.is_empty() {
@@ -218,7 +237,7 @@ impl Tracklet {
         let starred = self.nav.favorites.contains(FavKind::Cycle, cid);
         let edit = menu_row("cm-edit", false, cx)
             .child(icon("settings", 14., t.colors.text_tertiary))
-            .child("Edit cycle");
+            .child(i18n::t(i18n::MAC_CYCLES_EDIT_CYCLE));
         let edit = ui::NavItem::new(
             edit,
             shared::popover::dismiss_with(cx, move |this, window, cx| {
@@ -226,9 +245,9 @@ impl Tracklet {
             }),
         );
         let fav_label = if starred {
-            "Remove from favorites"
+            i18n::t(i18n::MAC_CYCLES_REMOVE_FROM_FAVORITES)
         } else {
-            "Add to favorites"
+            i18n::t(i18n::MAC_CYCLES_ADD_TO_FAVORITES)
         };
         let fav = menu_row("cm-favorite", false, cx)
             .child(icon(
@@ -250,7 +269,7 @@ impl Tracklet {
         );
         let roll = menu_row("cm-roll", false, cx)
             .child(icon("arrow-right", 14., t.colors.text_tertiary))
-            .child("Roll over incomplete issues");
+            .child(i18n::t(i18n::MAC_CYCLES_ROLL_MENU));
         let roll = ui::NavItem::new(
             roll,
             shared::popover::dismiss_with(cx, move |this, _, cx| {
@@ -271,7 +290,7 @@ impl Tracklet {
                 d.relative().child(ui::probe("menu:cm-archive".to_string()))
             })
             .child(icon("archive", 14., t.colors.text_tertiary))
-            .child("Archive cycle");
+            .child(i18n::t(i18n::MAC_CYCLES_ARCHIVE_CYCLE));
         let archive = ui::NavItem::new(
             archive,
             shared::popover::dismiss_with(cx, move |this, _, cx| {
@@ -284,14 +303,14 @@ impl Tracklet {
         Some(
             ui::nav_menu(
                 "cycle-menu",
-                "Cycle actions",
+                i18n::t(i18n::MAC_CYCLES_CYCLE_ACTIONS),
                 anchor,
                 popover_shell(220., cx),
             )
-            .item(edit.label("Edit cycle"))
+            .item(edit.label(i18n::t(i18n::MAC_CYCLES_EDIT_CYCLE)))
             .item(fav.label(fav_label))
-            .item(roll.label("Roll over incomplete issues"))
-            .item(archive.label("Archive cycle"))
+            .item(roll.label(i18n::t(i18n::MAC_CYCLES_ROLL_MENU)))
+            .item(archive.label(i18n::t(i18n::MAC_CYCLES_ARCHIVE_CYCLE)))
             .align(ui::Align::End)
             .exit(shared::popover::exit_dur())
             .on_close(shared::popover::dismiss_with(cx, |this, _, cx| {
@@ -310,22 +329,32 @@ impl Tracklet {
         let mut out = vec![];
         if let Some(tid) = rule_team {
             out.push(
-                ui::bare_text_button("cycle-automation", "Automation", Some("refresh-cw"), cx)
-                    .tooltip_with_shortcut("Cadence, cooldown, rollover", None)
-                    .child(ui::trigger_bounds("cycle-automation"))
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.open_cycle_rule_dialog(tid, cx)
-                    }))
-                    .into_any_element(),
+                ui::bare_text_button(
+                    "cycle-automation",
+                    i18n::t(i18n::MAC_CYCLES_AUTOMATION),
+                    Some("refresh-cw"),
+                    cx,
+                )
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_CYCLES_AUTOMATION_TIP), None)
+                .child(ui::trigger_bounds("cycle-automation"))
+                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    this.open_cycle_rule_dialog(tid, cx)
+                }))
+                .into_any_element(),
             );
         }
         out.push(
-            ui::bare_text_button("new-cycle", "New cycle", Some("plus"), cx)
-                .child(ui::trigger_bounds("new-cycle"))
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.open_cycle_dialog(None, window, cx)
-                }))
-                .into_any_element(),
+            ui::bare_text_button(
+                "new-cycle",
+                i18n::t(i18n::MAC_CYCLES_NEW_CYCLE),
+                Some("plus"),
+                cx,
+            )
+            .child(ui::trigger_bounds("new-cycle"))
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.open_cycle_dialog(None, window, cx)
+            }))
+            .into_any_element(),
         );
         out
     }
