@@ -335,5 +335,6 @@
   "mac.settings.kindTodo": "À faire",
   "mac.settings.kindInProgress": "En cours",
   "mac.settings.kindDone": "Terminé",
-  "mac.settings.kindCanceled": "Annulé"
+  "mac.settings.kindCanceled": "Annulé",
+  "mac.settings.scaleLinear": "Linéaire"
 }

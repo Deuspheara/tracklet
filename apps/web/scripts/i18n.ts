@@ -1,7 +1,7 @@
 /**
  * Writes the files the apps read from the translations in `i18n/` at the repository's root:
  * `src/i18n/messages.gen.ts` for the web app, `crates/desktop/src/i18n/messages_gen.rs` for the
- * Mac app, `crates/server/src/i18n/messages_gen.rs` for the server's mails and the phone apps'
+ * Mac app (`crates/ui/src/i18n/messages_gen.rs` for `mac-ui.json`, its shared controls), `crates/server/src/i18n/messages_gen.rs` for the server's mails and the phone apps'
  * files (i18n_phone.ts). Files named `mac-*.json`, `server-*.json` or `phone-*.json` hold words
  * only that one says. Fails when a language lacks a
  * key or has other placeholders than English; `--check` also fails when a file is out of date.
@@ -18,6 +18,7 @@ const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.u
 const root = path("../../../i18n/");
 const output = path("../src/i18n/messages.gen.ts");
 const rustOutput = path("../../../crates/desktop/src/i18n/messages_gen.rs");
+const uiOutput = path("../../../crates/ui/src/i18n/messages_gen.rs");
 const serverOutput = path("../../../crates/server/src/i18n/messages_gen.rs");
 
 const languages = readdirSync(root, { withFileTypes: true })
@@ -55,7 +56,10 @@ const keysOf = (wanted: (name: string) => boolean) =>
 const macOnly = keysOf((name) => name.startsWith("mac-"));
 const phoneOnly = keysOf((name) => name.startsWith("phone-"));
 // The shared files the Mac app reads too. The others stay out, so web work leaves its file alone.
-const macReads = keysOf((name) => name.startsWith("mac-") || name === "auth.json");
+const macReads = keysOf(
+  (name) => (name.startsWith("mac-") && name !== "mac-ui.json") || name === "auth.json",
+);
+const uiOnly = keysOf((name) => name === "mac-ui.json");
 const serverOnly = keysOf((name) => name.startsWith("server-"));
 const tables = languages.map((language) => (language === "en" ? english : read(language)));
 const problems: string[] = [];
@@ -99,6 +103,7 @@ const only = (keys: Set<string>) =>
 const outputs: [string, string][] = [
   [output, generated],
   [rustOutput, rustMessages(languages, only(macReads))],
+  [uiOutput, rustMessages(languages, only(uiOnly))],
   [serverOutput, rustMessages(languages, only(serverOnly))],
   ...phoneOutputs(path("../../mobile/"), languages, tables, {
     screens: new Map(

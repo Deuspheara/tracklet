@@ -8,7 +8,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `chart_theme.rs` (117) - Chart colour tokens: the series colours of data marks, one set per theme.
 - `font_smoothing.rs` (37) - macOS font smoothing, off by default: it thickens glyphs, so that light text on a dark page
 - `foundation.rs` (93) - The behaviour layer under our components: GPUI Kit's `gpui-base` (unstyled interaction, focus,
-- `lib.rs` (53) - Tracklet component library on top of GPUI: theme tokens, motion, embedded assets, components,
+- `lib.rs` (54) - Tracklet component library on top of GPUI: theme tokens, motion, embedded assets, components,
 - `modality.rs` (127) - Input modality (keyboard vs pointer), shared by every component and screen.
 - `right_click.rs` (26) - Who answers a right click: an app menu, or the browser's own. The browser build asks after
 - `theme.rs` (600) - Design tokens. Tracklet's identity: a quiet graphite surface with a single teal accent,
@@ -17,20 +17,20 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `components/a11y_tests.rs` (208) - What the controls built on the foundation tell assistive technology, and how they answer the
 - `components/anchored_popover.rs` (591) - The one popover primitive: a panel anchored to a trigger (or a point) that floats above the page,
 - `components/anchors.rs` (148) - Window-space bounds probes so pickers/popovers anchor to elements; capture probes; onboarding marker.
-- `components/attachment_card.rs` (168) - 48 px attachment strip card and the file card (icon, name, size, progress, actions); `fmt_size`.
+- `components/attachment_card.rs` (177) - 48 px attachment strip card and the file card (icon, name, size, progress, actions); `fmt_size`.
 - `components/avatar.rs` (198) - Companion avatar (TRK-270): a small drawn character on a tinted tile, round for people,
 - `components/badge.rs` (22) - Tiny accent-soft text badge.
 - `components/button.rs` (104) - 28 px pill button with kinds (primary, secondary, ghost, danger); focus ring, disabled.
-- `components/calendar.rs` (122) - Month grid of a date picker: Monday-first weekday header and a 7-column grid of day cells.
+- `components/calendar.rs` (135) - Month grid of a date picker: Monday-first weekday header and a 7-column grid of day cells.
 - `components/checkbox.rs` (114) - 14 px checkboxes: row hover checkbox, form check box, picker checkbox. The form `check_box` is
-- `components/chip.rs` (149) - Pills and chips: small chip, 24 px row pill, label pill, large chip, property chip.
+- `components/chip.rs` (156) - Pills and chips: small chip, 24 px row pill, label pill, large chip, property chip.
 - `components/column_chart.rs` (476) - Column chart: stacked or side-by-side columns on one baseline over hairline gridlines, with a
 - `components/dialog_card.rs` (98) - Centered dialog card (title row, body, footer); caller adds the scrim and the focus trap.
 - `components/diamond.rs` (42) - Canvas-drawn diamond marker (milestone, start / target dates).
 - `components/disclosure.rs` (37) - Disclosure caret of a section or folder: a chevron that turns when it opens.
 - `components/empty_state.rs` (40) - Line-drawn globe for empty states.
 - `components/focus.rs` (405) - Keyboard focus: focus-visible ring, tab stops, arrow-key roving, focus trap with restore.
-- `components/health.rs` (78) - Project health enum with glyph and pill.
+- `components/health.rs` (79) - Project health enum with glyph and pill.
 - `components/hollow_switch.rs` (36) - 24x14 switch whose off knob is a hollow ring (the display popover).
 - `components/hover_fade.rs` (205) - Hover / pressed fill that fades in at the `fast` token (gpui's `.hover` is instant).
 - `components/icon.rs` (15) - Lucide / own icon by name, tinted.
@@ -39,14 +39,14 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `components/kbd.rs` (44) - Keycap chips (`kbd`, `shortcut_chip`).
 - `components/list_semantics.rs` (102) - What assistive technology is told about lists of choices that a screen draws itself (pickers,
 - `components/loading.rs` (74) - Loading placeholders: skeleton block with shimmer and the spinner.
-- `components/markdown.rs` (554) - Markdown as a reading column: what a chat answer looks like. Blocks stand apart, code sits in
+- `components/markdown.rs` (555) - Markdown as a reading column: what a chat answer looks like. Blocks stand apart, code sits in
 - `components/menu.rs` (63) - 32 px menu entry for popover menus.
 - `components/mod.rs` (164) - Presentational components (props in, elements out; no Tracklet entities). One file per
 - `components/overlay_motion.rs` (40) - Overlay enter animation and scrim (honours reduced motion).
 - `components/pointer_aim.rs` (57) - Pointer safety for a submenu: a pointer crossing sibling rows on its way into the submenu must
 - `components/popover.rs` (30) - Popover panel shell and anchor-below helper. Floating, entering and leaving are
 - `components/priority_icon.rs` (38) - Priority glyph (none, urgent, high, medium, low).
-- `components/progress_ring.rs` (124) - Donut progress ring and thin progress bar.
+- `components/progress_ring.rs` (125) - Donut progress ring and thin progress bar.
 - `components/rail_card.rs` (22) - A floating card of a side rail: the rail itself draws nothing, its cards do.
 - `components/reaction_chip.rs` (86) - Reaction chip: one emoji and how many people reacted with it, 24 px pill.
 - `components/read_text.rs` (294) - Text that cannot be edited but can be selected and copied: comments, descriptions and updates
@@ -56,7 +56,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `components/segmented_control.rs` (75) - Segmented control container and segments, the foundation's `Tabs` and `Tab`: announced as a tab
 - `components/select.rs` (57) - Select-style trigger button (label + chevron).
 - `components/status_icon.rs` (43) - Workflow status glyph (backlog, todo, started, done, canceled).
-- `components/swatch.rs` (35) - Round colour swatch for pickers.
+- `components/swatch.rs` (36) - Round colour swatch for pickers.
 - `components/tab_pill.rs` (85) - 28 px round header tab whose active fill slides between tabs.
 - `components/table_row.rs` (65) - Table header cell, hoverable row and group band.
 - `components/tests.rs` (89) - Keyboard focus flows on GPUI's `TestAppContext`: Tab order through component tab stops, focus
@@ -66,29 +66,31 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `components/tooltip.rs` (218) - Tooltips: label plus optional `kbd` shortcut chip, delayed first show, instant swap between
 - `components/view_bar.rs` (111) - The bar under a page's location bar: its tabs on the left, the controls of what it shows on
 - `components/window_drag.rs` (102) - The parts of a window that stand where the system title bar stood: dragging them moves the
-- `components/emoji_picker/data.rs` (263) - The picker catalog: categories of (emoji, "name|extra keywords"), lowercase.
+- `components/emoji_picker/data.rs` (264) - The picker catalog: categories of (emoji, "name|extra keywords"), lowercase.
 - `components/emoji_picker/grid.rs` (69) - Cursor movement over the picker's grid: sections of rows of up to `COLUMNS` cells.
-- `components/emoji_picker/mod.rs` (347) - Searchable emoji picker: the body of an `anchored_popover` (host wraps it in
-- `components/emoji_picker/search.rs` (141) - Emoji lookup over the catalog and the sections the picker shows for a query.
+- `components/emoji_picker/mod.rs` (348) - Searchable emoji picker: the body of an `anchored_popover` (host wraps it in
+- `components/emoji_picker/search.rs` (142) - Emoji lookup over the catalog and the sections the picker shows for a query.
 - `components/nav_menu/mod.rs` (390) - Keyboard-navigable popover menu: an `anchored_popover` whose rows share one cursor driven by
 - `components/nav_menu/state.rs` (250) - State and key handling of an open `nav_menu`: the cursor, focus hand-over and restore, and
+- `i18n/messages_gen.rs` (66) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/mod.rs` (93) - Words in the user's language, or else English. Translations live in `i18n/` at the
 - `input/mod.rs` (210) - Text input module: single- or multi-line, wrapped, grapheme-aware, IME-capable `TextInput`
 - `input/tests.rs` (414) - Text input behaviour on GPUI's `TestAppContext`: typing, cursor movement, selection, clipboard, events.
-- `input/rich/art.rs` (246) - Painting what blocks show besides their text: section chevrons, images, link cards, table
+- `input/rich/art.rs` (247) - Painting what blocks show besides their text: section chevrons, images, link cards, table
 - `input/rich/blocks.rs` (150) - What blocks other than plain text need while they are shaped: a line's neighbours (sections,
 - `input/rich/decorations.rs` (245) - Rich-text per-line decorations: inline runs from marks, selection rectangles, block decorations
 - `input/rich/geometry.rs` (129) - Where the bytes of one shaped line sit, and the reverse. A table row holds one shaped text
 - `input/rich/interact.rs` (227) - What can be done to the drawn parts of blocks: folding a section, opening a column's menu,
 - `input/rich/marks.rs` (129) - Rich-text inline marks and blocks: toggling bold / italic / code / strike / link and block kinds,
 - `input/rich/media.rs` (28) - The pictures editors and rich text can show. The app hands them over by attachment id as it
-- `input/rich/menu.rs` (390) - Rich-text slash and mention menus: query tracking, filtering, keyboard navigation, applying
-- `input/rich/mod.rs` (285) - Rich-text support for [`TextInput`](super::TextInput): per-line shaping with block metrics,
+- `input/rich/menu.rs` (394) - Rich-text slash and mention menus: query tracking, filtering, keyboard navigation, applying
+- `input/rich/mod.rs` (326) - Rich-text support for [`TextInput`](super::TextInput): per-line shaping with block metrics,
 - `input/rich/presence.rs` (55) - Rich-text presence: painting of remote collaborators' cursors and selections.
-- `input/rich/read.rs` (489) - Read-only rendering of a stored rich value (comment bodies): text blocks, tables, images,
+- `input/rich/read.rs` (495) - Read-only rendering of a stored rich value (comment bodies): text blocks, tables, images,
 - `input/rich/render.rs` (273) - Shaping the lines of an editor with their block metrics (`shape_lines`). Not allowed:
 - `input/rich/setters.rs` (104) - Rich-text configuration and queries on `TextInput` (enable rich mode, styles, content, remote
 - `input/rich/shortcuts.rs` (175) - Rich-text keyboard shortcuts: markdown-style typing triggers (`- `, `1. `, `**`), Enter /
-- `input/rich/tables.rs` (274) - Editing tables, which are lines of tab-separated cells: moving between cells, Enter and
+- `input/rich/tables.rs` (279) - Editing tables, which are lines of tab-separated cells: moving between cells, Enter and
 - `input/text_input/a11y.rs` (68) - What assistive technology is told about a field: a text field (single or multi line) called by
 - `input/text_input/a11y_text.rs` (270) - A field's text as AccessKit text runs: what a screen reader needs to read the text, the caret
 - `input/text_input/blink.rs` (45) - The caret blinks while its field has the keyboard and stays lit while the text or the caret
@@ -180,7 +182,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/state/nav.rs` (504) - Navigation state: back/forward history, per-route memory, sidebar layout, workspace switcher.
 - `app/state/overlay.rs` (12) - Which overlay is open.
 - `app/state/palette.rs` (144) - Command palette data: `PaletteCmd`, `PaletteItem`.
-- `app/state/picker.rs` (340) - Picker popover state: `PickerKind`, `Opt`, `Picker`.
+- `app/state/picker.rs` (342) - Picker popover state: `PickerKind`, `Opt`, `Picker`.
 - `app/state/route_key.rs` (150) - Stable strings for views: what the per-route memory, the persisted last route and the pinned
 - `app/state/tabs.rs` (222) - The tabs of the window, each with its own back / forward history. The history of the tab
 - `app/state/toast_clock.rs` (134) - Toast ages, which stand still while the pointer is on a toast, and which toasts have been
@@ -197,7 +199,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/filter_cases.rs` (48) - The filter cases the server runs too (`crates/rules/cases/filter.json`). Where the two answer
 - `data/filter_match.rs` (208) - Which issues a clause holds for, and the values of the relation and date filters.
 - `data/filter_set.rs` (294) - The filter of a list: its clauses and nested groups, the single-valued keys the tab pills
-- `data/format.rs` (182) - Display formatting helpers: names for kinds/priorities, update health, wall clock, day and
+- `data/format.rs` (201) - Display formatting helpers: names for kinds/priorities, update health, wall clock, day and
 - `data/inbox_priority.rs` (25) - The inbox's tabs. What the Priority tab holds is `rules::PriorityRule`.
 - `data/initiative_tree.rs` (153) - How initiatives sit under one another: who is under whom, where one may be moved, and the
 - `data/initiatives.rs` (239) - Initiatives read from the pool: rows, project memberships in both directions, posted updates
@@ -224,7 +226,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/insights/facts.rs` (117) - One compact record per issue of the analysed view, read from the object pool.
 - `data/insights/mod.rs` (210) - Insights data: what can be measured and sliced, as pure data over the issues of a view.
 - `data/insights/tests.rs` (294) - Unit tests of the insights data: grouping, ordering, medians, history dates and the series.
-- `data/insights/trend.rs` (157) - Created vs completed over time, in days, weeks or months depending on the span.
+- `data/insights/trend.rs` (156) - Created vs completed over time, in days, weeks or months depending on the span.
 - `harness/frames.rs` (50) - Frame-time ring buffer: the last `CAP` frame durations (ms), shown in the debug panel and
 - `harness/mod.rs` (16) - Dev/test harness: offscreen capture, clip recording, scroll bench, frame stats, fixtures.
 - `harness/bench/mod.rs` (237) - `--bench-scroll <out.json>`: auto-scrolls a 10k-issue list offscreen and records frame times
@@ -264,8 +266,8 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2669) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
-- `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
+- `i18n/messages_gen.rs` (2684) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/mod.rs` (11) - The app's words in the user's language, or else English. `messages_gen` is written from `i18n/`
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
 - `platform/web.rs` (537) - The browser side of `platform`: files in `localStorage`, requests on the page's event loop,
@@ -449,7 +451,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/palette/pages.rs` (91) - Onboarding page wrapping the real palette panel ("Meet the command menu").
 - `screens/palette/rows.rs` (155) - Palette rows: command group/icon metadata, keycap hints and the right-aligned row hint.
 - `screens/peek/mod.rs` (316) - Space peek: a quick-look card of the issue under the cursor. Space or Esc closes, Enter opens
-- `screens/pickers/date.rs` (248) - Date picker body: type-to-parse input, parsed preview, month grid with keyboard cursor, presets.
+- `screens/pickers/date.rs` (249) - Date picker body: type-to-parse input, parsed preview, month grid with keyboard cursor, presets.
 - `screens/pickers/mod.rs` (21) - Property picker overlay (assignee, status, priority, label, project, ...).
 - `screens/pickers/popover.rs` (212) - Anchored popover variant of the picker (opened from a chip or the properties rail).
 - `screens/pickers/rows.rs` (187) - Option rows of the property picker (status, priority, assignee, label, ...).

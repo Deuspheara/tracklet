@@ -6,7 +6,8 @@
 //! Keys: Up/Down move a week, Left/Right a day (when the input is empty), PageUp/PageDown a month,
 //! Enter applies the typed date or the cursor day, Esc closes.
 use super::*;
-use crate::app::date_parse::{days_from_civil, month_name, month_of, parse_date};
+use crate::app::date_parse::{days_from_civil, month_of, parse_date};
+use crate::data::month_long;
 use crate::i18n;
 use crate::screens::menus::keys::{DateLeft, DateNextMonth, DatePrevMonth, DateRight};
 use crate::screens::shared::due::{DueTone, due_label, due_tone};
@@ -55,7 +56,7 @@ impl Tracklet {
                     .text_size(t.text.body)
                     .font_weight(FontWeight(500.))
                     .text_color(t.colors.text)
-                    .child(format!("{} {y}", month_name(m))),
+                    .child(format!("{} {y}", month_long(m))),
             )
             .child(
                 nav("date-prev", "chevron-left", -1, cx).tooltip_with_shortcut(
@@ -73,7 +74,7 @@ impl Tracklet {
         let this = cx.entity();
         let grid = calendar_grid(
             CalendarMonth {
-                title: format!("{} {y}", month_name(m)).into(),
+                title: format!("{} {y}", month_long(m)).into(),
                 lead_blanks: lead,
                 days,
                 today: in_month(ty, tm).then_some(tday),

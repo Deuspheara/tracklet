@@ -56,8 +56,7 @@ impl Unit {
             Unit::Week => i18n::fill(i18n::t(i18n::MAC_INSIGHTS_WEEK_OF), "date", fmt_day(day)),
             Unit::Month => {
                 let (y, m, _) = civil_from_days(day);
-                let name = crate::app::date_parse::month_name(m);
-                format!("{} {y}", &name[..3])
+                format!("{} {y}", crate::data::month_short(m as usize))
             }
         }
     }

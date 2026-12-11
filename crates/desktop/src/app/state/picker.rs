@@ -230,7 +230,9 @@ impl EstimateScale {
     pub fn name(self) -> &'static str {
         match self {
             EstimateScale::Fibonacci => "Fibonacci",
-            EstimateScale::Linear => "Linear",
+            // English keeps the name in code: the words kept out of `i18n/` include it.
+            EstimateScale::Linear if i18n::code() == "en" => "Linear",
+            EstimateScale::Linear => i18n::t(i18n::MAC_SETTINGS_SCALE_LINEAR),
             EstimateScale::TShirt => "T-shirt",
         }
     }
@@ -286,8 +288,8 @@ impl EstimateScale {
     pub fn long(self, v: i64) -> String {
         match self {
             EstimateScale::TShirt => self.short(v),
-            _ if v == 1 => "1 point".into(),
-            _ => format!("{v} points"),
+            _ if v == 1 => i18n::t(i18n::MAC_ISSUES_POINT_ONE).into(),
+            _ => i18n::fill(i18n::t(i18n::MAC_ISSUES_POINT_MANY), "n", v),
         }
     }
 }

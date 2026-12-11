@@ -148,5 +148,7 @@
   "mac.issues.duplicatedBy": "Duplicated by",
   "mac.issues.issueTitle": "Issue title",
   "mac.issues.addDescription": "Add description…",
-  "mac.issues.leaveComment": "Leave a comment…  (⌘↵ to send)"
+  "mac.issues.leaveComment": "Leave a comment…  (⌘↵ to send)",
+  "mac.issues.pointOne": "1 point",
+  "mac.issues.pointMany": "{n} points"
 }

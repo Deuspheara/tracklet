@@ -3,6 +3,7 @@
 //! Owns: `rich_read`. Not allowed: mutating the document.
 use super::*;
 use crate::Pressable as _;
+use crate::i18n;
 use gpui::{ElementId, Global, canvas, img};
 use model::embed::{link_card, parse_image_url};
 use model::richtext::RichLayout;
@@ -276,7 +277,12 @@ impl Reader<'_> {
 
     fn summary(&self, line: &Line, open: bool) -> AnyElement {
         let (key, n) = (self.key.clone(), line.n);
-        let label = format!("{}, {}", line.text, if open { "open" } else { "closed" });
+        let said = if open {
+            i18n::MAC_UI_SECTION_OPEN
+        } else {
+            i18n::MAC_UI_SECTION_CLOSED
+        };
+        let label = i18n::fill(i18n::t(said), "text", line.text);
         div()
             .id(ElementId::NamedInteger(
                 format!("{}-section", self.key).into(),

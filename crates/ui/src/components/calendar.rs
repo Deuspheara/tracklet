@@ -6,6 +6,7 @@
 //! States: rest, hover (row_hover), today (accent text), selected (accent fill), cursor (focus ring), tone (overdue / soon text).
 //! Entry points: `calendar_grid`, `CalendarMonth`.
 use super::dialog_card::Observed;
+use crate::i18n;
 use crate::theme::*;
 use gpui::prelude::*;
 use gpui::{App, Div, Hsla, Role, SharedString, Stateful, Window, div, px};
@@ -27,7 +28,15 @@ pub struct CalendarMonth {
     pub tone: Rc<dyn Fn(u32) -> Option<Hsla>>,
 }
 
-const WEEK: [&str; 7] = ["M", "T", "W", "T", "F", "S", "S"];
+const WEEK: [i18n::Msg; 7] = [
+    i18n::MAC_UI_WEEK_MON,
+    i18n::MAC_UI_WEEK_TUE,
+    i18n::MAC_UI_WEEK_WED,
+    i18n::MAC_UI_WEEK_THU,
+    i18n::MAC_UI_WEEK_FRI,
+    i18n::MAC_UI_WEEK_SAT,
+    i18n::MAC_UI_WEEK_SUN,
+];
 
 /// Weekday header plus the day cells; `on_pick(day)` fires on click.
 pub fn calendar_grid(
@@ -49,7 +58,7 @@ pub fn calendar_grid(
             .child(label)
     };
     let header = div().flex().children(WEEK.iter().map(|w| {
-        cell((*w).into())
+        cell(i18n::t(*w).into())
             .size(px(30.))
             .h(px(24.))
             .text_color(t.colors.text_quaternary)
@@ -73,14 +82,18 @@ pub fn calendar_grid(
             );
             let tone = (m.tone)(day);
             if cur {
-                let when = if today { ", today" } else { "" };
+                let when = if today {
+                    i18n::t(i18n::MAC_UI_COMMA_TODAY)
+                } else {
+                    ""
+                };
                 crate::announce_choice("calendar", &format!("{day} {}{when}", m.title));
             }
             let pick = on_pick.clone();
             let said = match (today, cur) {
-                (true, true) => Some("Today, cursor"),
-                (true, false) => Some("Today"),
-                (false, true) => Some("Cursor"),
+                (true, true) => Some(i18n::t(i18n::MAC_UI_TODAY_CURSOR)),
+                (true, false) => Some(i18n::t(i18n::MAC_UI_TODAY)),
+                (false, true) => Some(i18n::t(i18n::MAC_UI_CURSOR)),
                 (false, false) => None,
             };
             let button = cell(day.to_string().into())
