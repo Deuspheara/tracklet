@@ -2,6 +2,7 @@
  * What one stretch of edits did to the description (TRK-209): the server's hunks against the
  * version before. An admin may delete the version; the server refuses anyone else.
  */
+
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import { useState } from "react";
@@ -11,6 +12,7 @@ import { remove, useWrite } from "@/api/records";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
 import { ADMIN } from "@/lib/roles";
 import { numberLines } from "./description-diff";
@@ -36,22 +38,22 @@ export function DescriptionHistoryDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent showCloseButton={false} className="gap-3 p-5 sm:max-w-3xl">
-        <DialogTitle>Description, version {version.number}</DialogTitle>
+        <DialogTitle>{t("history.title", { number: version.number })}</DialogTitle>
         <p className="text-fg-tertiary">
           {version.author_name} · {ago(version.updated_at)} ·{" "}
           <span className="text-ok">+{version.added}</span>{" "}
           <span className="text-danger">−{version.removed}</span>
         </p>
         <section
-          aria-label="Changes"
+          aria-label={t("history.changes")}
           className="max-h-[60vh] overflow-auto rounded-lg border border-subtle font-mono text-xs"
         >
           {query.isPending ? (
-            <p className="p-4 font-sans text-fg-tertiary">Loading...</p>
+            <p className="p-4 font-sans text-fg-tertiary">{t("common.loading")}</p>
           ) : query.isError ? (
-            <p className="p-4 font-sans text-danger">This version could not be read.</p>
+            <p className="p-4 font-sans text-danger">{t("history.unreadable")}</p>
           ) : hunks.length === 0 ? (
-            <p className="p-4 font-sans text-fg-tertiary">No change in the text.</p>
+            <p className="p-4 font-sans text-fg-tertiary">{t("history.same")}</p>
           ) : (
             hunks.map((hunk) => (
               <table
@@ -80,7 +82,9 @@ export function DescriptionHistoryDialog({
                           line.change === "added" && "text-ok",
                           line.change === "removed" && "text-danger",
                         )}
-                        aria-label={line.change === "kept" ? undefined : line.change}
+                        aria-label={
+                          line.change === "kept" ? undefined : t(`history.${line.change}`)
+                        }
                       >
                         {line.change === "added" ? "+" : line.change === "removed" ? "−" : ""}
                       </td>
@@ -96,11 +100,9 @@ export function DescriptionHistoryDialog({
           {admin &&
             (confirming ? (
               <>
-                <span className="mr-auto text-fg-secondary">
-                  Delete this version for everyone? This can't be undone.
-                </span>
+                <span className="mr-auto text-fg-secondary">{t("history.confirm")}</span>
                 <Button variant="outline" onClick={() => setConfirming(false)}>
-                  Keep
+                  {t("history.keep")}
                 </Button>
                 <Button
                   variant="destructive"
@@ -109,17 +111,17 @@ export function DescriptionHistoryDialog({
                     void write(remove("issue_description_version", version.id)).then(onClose)
                   }
                 >
-                  Delete version
+                  {t("history.deleteVersion")}
                 </Button>
               </>
             ) : (
               <Button variant="ghost" className="mr-auto" onClick={() => setConfirming(true)}>
-                Delete this version…
+                {t("history.delete")}
               </Button>
             ))}
           {!confirming && (
             <Button variant="outline" onClick={onClose}>
-              Close
+              {t("common.close")}
             </Button>
           )}
         </div>

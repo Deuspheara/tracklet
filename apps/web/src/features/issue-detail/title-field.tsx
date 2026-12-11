@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "@/i18n";
 
 /** The title, edited in place. Enter or leaving saves; Escape puts the old one back. */
 export function TitleField({ title, onSave }: { title: string; onSave: (title: string) => void }) {
@@ -10,7 +11,7 @@ export function TitleField({ title, onSave }: { title: string; onSave: (title: s
   };
   return (
     <textarea
-      aria-label="Title"
+      aria-label={t("issue.title")}
       rows={1}
       value={draft ?? title}
       onChange={(e) => setDraft(e.target.value.replace(/\n/g, " "))}

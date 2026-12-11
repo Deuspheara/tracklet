@@ -8,6 +8,7 @@ import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { StatusIcon } from "@/components/tracklet/status-icon";
 import { ProjectIcon } from "@/features/avatars/icons";
 import { labelsFor } from "@/features/workspace/lookups";
+import { t } from "@/i18n";
 import { PRIORITIES } from "@/lib/priority";
 import type { Option } from "./picker";
 
@@ -32,7 +33,7 @@ const person = (u: Directory["users"][number]): Option => ({
 
 /** An issue is assigned to a person; an agent is its delegate, as on the desktop. */
 export const assigneeOptions = (directory: Directory): Option[] => [
-  { id: NONE, label: "No assignee", icon: <NoAvatar size={16} /> },
+  { id: NONE, label: t("pick.noAssignee"), icon: <NoAvatar size={16} /> },
   ...directory.users
     .filter((u) => !u.is_agent && u.role !== null && u.role !== undefined)
     .map(person),
@@ -45,7 +46,7 @@ export const assigneeOptions = (directory: Directory): Option[] => [
 export const delegateOptions = (directory: Directory): Option[] => {
   const agents = directory.users.filter((u) => u.is_agent).map(person);
   if (agents.length === 0) return [];
-  return [{ id: NONE, label: "No agent", icon: <NoAvatar size={16} /> }, ...agents];
+  return [{ id: NONE, label: t("pick.noAgent"), icon: <NoAvatar size={16} /> }, ...agents];
 };
 
 export const labelOptions = (directory: Directory, teamId: string): Option[] =>
@@ -63,15 +64,19 @@ export const workspaceLabelOptions = (directory: Directory): Option[] =>
 
 /** The kinds a status may be of. */
 export const statusKindOptions: Option[] = [
-  "Backlog",
-  "Todo",
-  "In Progress",
-  "Done",
-  "Canceled",
+  t("status.backlog"),
+  t("kind.todo"),
+  t("kind.inProgress"),
+  t("kind.done"),
+  t("status.canceled"),
 ].map((label, kind) => ({ id: String(kind), label, icon: <StatusIcon kind={kind} /> }));
 
 export const projectOptions = (directory: Directory): Option[] => [
-  { id: NONE, label: "No project", icon: <CircleDashed size={14} className="text-fg-tertiary" /> },
+  {
+    id: NONE,
+    label: t("pick.noProject"),
+    icon: <CircleDashed size={14} className="text-fg-tertiary" />,
+  },
   ...directory.projects.map((p) => ({
     id: p.id,
     label: p.name,
@@ -80,12 +85,16 @@ export const projectOptions = (directory: Directory): Option[] => [
 ];
 
 export const cycleOptions = (directory: Directory, teamId: string): Option[] => [
-  { id: NONE, label: "No cycle", icon: <CircleDashed size={14} className="text-fg-tertiary" /> },
+  {
+    id: NONE,
+    label: t("pick.noCycle"),
+    icon: <CircleDashed size={14} className="text-fg-tertiary" />,
+  },
   ...directory.cycles
     .filter((c) => c.team_id === teamId)
     .map((c) => ({
       id: c.id,
-      label: c.name || `Cycle ${c.number}`,
+      label: c.name || t("issue.cycleNumber", { number: c.number }),
       icon: <RefreshCw size={14} className="text-fg-tertiary" />,
     })),
 ];

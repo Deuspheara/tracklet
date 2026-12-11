@@ -4,8 +4,9 @@ import { CalendarDays, Target } from "lucide-react";
 import { useRecords } from "@/api/records";
 import { DateInput } from "@/components/tracklet/date-input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { t } from "@/i18n";
 import { formatDay } from "@/lib/dates";
-import { estimateChoices, estimateLabel, FIBONACCI } from "@/lib/estimates";
+import { estimateChoices, estimateLabel, estimateShort, FIBONACCI } from "@/lib/estimates";
 import { Value } from "./property-row";
 
 export function EstimateProperty({
@@ -23,8 +24,12 @@ export function EstimateProperty({
     <Popover>
       <PopoverTrigger
         render={
-          <Value aria-label="Estimate" empty={value === null} icon={<Target size={15} />}>
-            {value === null ? "Set estimate" : estimateLabel(value, scale)}
+          <Value
+            aria-label={t("issue.estimate")}
+            empty={value === null}
+            icon={<Target size={15} />}
+          >
+            {value === null ? t("issue.setEstimate") : estimateLabel(value, scale)}
           </Value>
         }
       />
@@ -37,7 +42,7 @@ export function EstimateProperty({
             onClick={() => onChange(choice)}
             className="h-7 min-w-9 rounded-md border border-subtle px-2 text-fg-secondary hover:bg-popover-hover aria-pressed:border-brand aria-pressed:bg-brand-soft"
           >
-            {choice === null ? "None" : estimateLabel(choice, scale).replace(/ points?$/, "")}
+            {choice === null ? t("issue.noneOption") : estimateShort(choice, scale)}
           </button>
         ))}
       </PopoverContent>
@@ -57,20 +62,24 @@ export function DueDateProperty({
     <Popover>
       <PopoverTrigger
         render={
-          <Value aria-label="Due date" empty={value === null} icon={<CalendarDays size={15} />}>
-            {value !== null ? formatDay(value) : "Set due date"}
+          <Value
+            aria-label={t("issue.dueDate")}
+            empty={value === null}
+            icon={<CalendarDays size={15} />}
+          >
+            {value !== null ? formatDay(value) : t("issue.setDueDate")}
           </Value>
         }
       />
       <PopoverContent align="start" className="w-52">
-        <DateInput aria-label="Due date" value={value} onSave={onChange} />
+        <DateInput aria-label={t("issue.dueDate")} value={value} onSave={onChange} />
         {value !== null && (
           <button
             type="button"
             className="self-start text-fg-tertiary hover:text-fg"
             onClick={() => onChange(null)}
           >
-            Remove due date
+            {t("issue.removeDueDate")}
           </button>
         )}
       </PopoverContent>
