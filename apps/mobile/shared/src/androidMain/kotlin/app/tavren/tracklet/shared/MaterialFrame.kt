@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -42,6 +43,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,7 +70,7 @@ private val IconButtonSize = 40.dp
 internal fun MaterialRail(places: List<AppTab>, here: Here, unread: Int, actions: FrameActions) {
     val colors = Tracklet.colors
     Column(
-        Modifier.width(RailWidth).fillMaxHeight().background(colors.window).padding(vertical = 12.dp),
+        Modifier.width(railWidth(RailWidth)).fillMaxHeight().background(colors.window).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         MenuButton(actions.onSwitch)
@@ -92,7 +94,7 @@ private fun RailItem(tab: AppTab, selected: Boolean, count: Int, onClick: () -> 
     val tones = materialTones()
     Column(
         Modifier
-            .width(RailWidth)
+            .width(railWidth(RailWidth))
             .heightIn(min = ItemHeight)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .clearAndSetSemantics {
@@ -107,8 +109,8 @@ private fun RailItem(tab: AppTab, selected: Boolean, count: Int, onClick: () -> 
             Modifier
                 .padding(top = 4.dp)
                 .size(width = Indicator, height = IndicatorHeight)
-                .clip(CircleShape)
-                .then(if (selected) Modifier.background(tones.secondary) else Modifier),
+                // Shaped, not clipped: the count hangs over the edge and grows with the text.
+                .then(if (selected) Modifier.background(tones.secondary, CircleShape) else Modifier),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -123,7 +125,9 @@ private fun RailItem(tab: AppTab, selected: Boolean, count: Int, onClick: () -> 
             if (tab == AppTab.Pinned) SharedWords.navPinnedShort else tab.title,
             style = Tracklet.type.caption.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
             color = if (selected) colors.text else colors.textMeta,
-            maxLines = 1,
+            // Two lines: "Boîte de réception" does not fit the rail on one.
+            maxLines = 2,
+            textAlign = TextAlign.Center,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(bottom = 4.dp, start = 2.dp, end = 2.dp)
         )
@@ -135,7 +139,8 @@ private fun RailItem(tab: AppTab, selected: Boolean, count: Int, onClick: () -> 
 private fun Badge(count: Int, modifier: Modifier) {
     Box(
         modifier
-            .height(16.dp)
+            // At least: a fixed height cuts the number at large text.
+            .heightIn(min = 16.dp)
             .widthIn(min = 16.dp)
             .background(Tracklet.colors.danger, CircleShape)
             .padding(horizontal = 4.dp),
