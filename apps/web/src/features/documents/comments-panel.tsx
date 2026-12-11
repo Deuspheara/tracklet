@@ -1,4 +1,5 @@
 /** Comments on passages of a document: each thread quotes the words it is about. */
+
 import { useState } from "react";
 import { insert, remove, update, useRecords, useWrite } from "@/api/records";
 import type { DocumentCommentRecord, DocumentRecord } from "@/api/records.gen";
@@ -7,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
+import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
 
 export interface Passage {
@@ -45,14 +47,16 @@ export function CommentsPanel({
   return (
     <div className="flex flex-col gap-3 p-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-xs font-medium text-fg-tertiary">Comments</h2>
+        <h2 className="text-xs font-medium text-fg-tertiary">{t("documents.comments")}</h2>
         {resolved > 0 && (
           <button
             type="button"
             className="text-xs text-fg-tertiary hover:text-fg"
             onClick={() => setSettled(!settled)}
           >
-            {settled ? "Hide resolved" : `Show ${resolved} resolved`}
+            {settled
+              ? t("documents.hideResolved")
+              : t("documents.showResolved", { count: resolved })}
           </button>
         )}
       </div>
@@ -61,7 +65,8 @@ export function CommentsPanel({
           <Quote>{passage.quote}</Quote>
           <Reply
             autoFocus
-            label="Comment on the passage"
+            label={t("documents.passageComment")}
+            placeholder={t("documents.passageCommentHint")}
             onSend={(body) => {
               say(body, passage, null);
               onDone();
@@ -70,9 +75,7 @@ export function CommentsPanel({
           />
         </div>
       ) : (
-        threads.length === 0 && (
-          <p className="text-fg-tertiary">Select words in the text to comment on them.</p>
-        )
+        threads.length === 0 && <p className="text-fg-tertiary">{t("documents.selectToComment")}</p>
       )}
       {threads
         .filter((t) => settled || t.resolved_at === null)
@@ -97,11 +100,12 @@ export function CommentsPanel({
                   )
                 }
               >
-                {thread.resolved_at === null ? "Resolve" : "Reopen"}
+                {thread.resolved_at === null ? t("documents.resolve") : t("documents.reopen")}
               </button>
             </div>
             <Reply
-              label="Reply"
+              label={t("comment.reply")}
+              placeholder={t("documents.replyHint")}
               onSend={(body) => say(body, { quote: "", offset: thread.offset }, thread.id)}
             />
           </article>
@@ -131,11 +135,11 @@ function Comment({ comment }: { comment: DocumentCommentRecord }) {
         {(comment.author_id === me || directory.me.role >= 2) && (
           <button
             type="button"
-            aria-label={`Delete the comment by ${name}`}
+            aria-label={t("documents.deleteComment", { name })}
             className="ml-auto text-xs text-fg-tertiary hover:text-fg"
             onClick={() => send(remove("document_comment", comment.id))}
           >
-            Delete
+            {t("common.delete")}
           </button>
         )}
       </header>
@@ -146,11 +150,13 @@ function Comment({ comment }: { comment: DocumentCommentRecord }) {
 
 function Reply({
   label,
+  placeholder,
   autoFocus,
   onSend,
   onCancel,
 }: {
   label: string;
+  placeholder: string;
   autoFocus?: boolean;
   onSend: (body: string) => void;
   onCancel?: () => void;
@@ -168,7 +174,7 @@ function Reply({
     >
       <Textarea
         aria-label={label}
-        placeholder={`${label}...`}
+        placeholder={placeholder}
         autoFocus={autoFocus}
         className="min-h-9"
         value={body}
@@ -181,11 +187,11 @@ function Reply({
         <div className="flex justify-end gap-2">
           {onCancel && (
             <Button type="button" size="xs" variant="ghost" onClick={onCancel}>
-              Cancel
+              {t("common.cancel")}
             </Button>
           )}
           <Button type="submit" size="xs" disabled={!body.trim()}>
-            Send
+            {t("documents.send")}
           </Button>
         </div>
       )}

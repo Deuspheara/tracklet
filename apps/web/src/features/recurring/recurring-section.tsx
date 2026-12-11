@@ -1,9 +1,11 @@
 /** The issues a team files again and again. */
+
 import { Trash2 } from "lucide-react";
 import { remove, useRecords, useWrite } from "@/api/records";
 import { ConfirmButton } from "@/components/tracklet/form";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { List, Row, Section } from "@/components/tracklet/page";
+import { t } from "@/i18n";
 import { formatDay, today } from "@/lib/dates";
 import { cadence, nextOccurrence } from "@/lib/recurrence";
 
@@ -11,38 +13,37 @@ export function RecurringSection({ teamId, editable }: { teamId: string; editabl
   const rules = useRecords("recurring_issue", { field: "team_id", value: teamId });
   const { send } = useWrite();
   return (
-    <Section title="Recurring issues">
-      <List
-        empty={
-          rules.isPending
-            ? "Loading..."
-            : 'None. Set "Repeat" on a new issue to file it again by itself.'
-        }
-      >
+    <Section title={t("more.recurring.title")}>
+      <List empty={rules.isPending ? t("common.loading") : t("more.recurring.none")}>
         {(rules.data ?? []).map((rule) => (
           <Row key={rule.id}>
             <div className="mr-auto min-w-0">
               <p className="truncate font-medium text-fg">{rule.title}</p>
               <p className="text-xs text-fg-tertiary">
-                {cadence(rule.unit, rule.every)} · next{" "}
-                {formatDay(
-                  nextOccurrence(
-                    rule.anchor,
-                    rule.unit,
-                    rule.every,
-                    Math.max(rule.last_due, today() - 1),
+                {t("more.recurring.next", {
+                  cadence: cadence(rule.unit, rule.every),
+                  day: formatDay(
+                    nextOccurrence(
+                      rule.anchor,
+                      rule.unit,
+                      rule.every,
+                      Math.max(rule.last_due, today() - 1),
+                    ),
                   ),
-                )}
+                })}
               </p>
             </div>
             {editable && (
               <ConfirmButton
-                title={`Stop repeating “${rule.title}”?`}
-                description="Issues already filed stay."
-                confirm="Stop repeating"
+                title={t("more.recurring.stopTitle", { title: rule.title })}
+                description={t("more.recurring.stopNote")}
+                confirm={t("more.recurring.stop")}
                 onConfirm={() => send(remove("recurring_issue", rule.id))}
                 trigger={(open) => (
-                  <IconButton label={`Stop repeating ${rule.title}`} onClick={open}>
+                  <IconButton
+                    label={t("more.recurring.stopName", { title: rule.title })}
+                    onClick={open}
+                  >
                     <Trash2 size={14} />
                   </IconButton>
                 )}

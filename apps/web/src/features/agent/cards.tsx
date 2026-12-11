@@ -1,4 +1,5 @@
 /** What the agent found or did, shown as the app shows it elsewhere. */
+
 import { Link } from "@tanstack/react-router";
 import { Box } from "lucide-react";
 import { useState } from "react";
@@ -8,10 +9,19 @@ import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { ProgressBar } from "@/components/tracklet/progress";
 import { StatusIcon } from "@/components/tracklet/status-icon";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { type Card, type Issue, stateKind, stateName } from "./results";
 
 /** Issues shown before asking for the rest. */
 const FIRST = 6;
+
+const PROJECT_STATUS: Record<string, string> = {
+  backlog: t("agent.project.backlog"),
+  planned: t("agent.project.planned"),
+  in_progress: t("agent.project.inProgress"),
+  completed: t("agent.project.completed"),
+  canceled: t("agent.project.canceled"),
+};
 
 const FRAME = "overflow-hidden rounded-2xl border border-subtle bg-raised";
 
@@ -44,7 +54,7 @@ function IssueRow({ issue }: { issue: Issue }) {
 function IssueList({ issues, total }: { issues: Issue[]; total: number }) {
   const [all, setAll] = useState(false);
   if (!issues.length) {
-    return <p className={`${FRAME} px-3.5 py-2.5 text-fg-tertiary`}>No issue matches</p>;
+    return <p className={`${FRAME} px-3.5 py-2.5 text-fg-tertiary`}>{t("agent.noMatch")}</p>;
   }
   const shown = all ? issues : issues.slice(0, FIRST);
   const rest = issues.length - shown.length;
@@ -57,16 +67,14 @@ function IssueList({ issues, total }: { issues: Issue[]; total: number }) {
       </ul>
       {(rest > 0 || total > issues.length) && (
         <div className="flex items-center justify-between gap-3 border-t border-subtle px-3.5 py-2 text-xs text-fg-tertiary">
-          <span>
-            {shown.length} of {total}
-          </span>
+          <span>{t("agent.shownOf", { shown: shown.length, total })}</span>
           {rest > 0 && (
             <button
               type="button"
               className="font-medium hover:text-fg"
               onClick={() => setAll(true)}
             >
-              Show {rest} more
+              {t("agent.showMore", { count: rest })}
             </button>
           )}
         </div>
@@ -119,7 +127,9 @@ export function ResultCard({ card }: { card: Card }) {
           </li>
         ))}
         {card.names.length > 20 && (
-          <li className="px-1 py-1 text-xs text-fg-tertiary">and {card.names.length - 20} more</li>
+          <li className="px-1 py-1 text-xs text-fg-tertiary">
+            {t("agent.andMore", { count: card.names.length - 20 })}
+          </li>
         )}
       </ul>
     );
@@ -130,7 +140,9 @@ export function ResultCard({ card }: { card: Card }) {
         <li key={project.name} className="flex min-h-10 items-center gap-2.5 px-3.5">
           <Box size={14} aria-hidden className="text-fg-tertiary" />
           <span className="min-w-0 flex-1 truncate text-fg">{project.name}</span>
-          <span className="text-xs text-fg-tertiary">{project.status?.replace("_", " ")}</span>
+          <span className="text-xs text-fg-tertiary">
+            {project.status && (PROJECT_STATUS[project.status] ?? project.status.replace("_", " "))}
+          </span>
           {!!project.issues && (
             <ProgressBar percent={Math.round((100 * (project.done ?? 0)) / project.issues)} />
           )}

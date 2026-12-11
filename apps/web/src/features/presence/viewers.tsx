@@ -1,8 +1,10 @@
 /** The others who have this issue open. */
+
 import { useSyncExternalStore } from "react";
 import { Avatar } from "@/components/tracklet/avatar";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
+import { t } from "@/i18n";
 import { subscribe, viewersOf } from "./store";
 
 export function Viewers({ issueId }: { issueId: string }) {
@@ -10,10 +12,10 @@ export function Viewers({ issueId }: { issueId: string }) {
   const viewers = useSyncExternalStore(subscribe, () => viewersOf(ws, issueId));
   if (viewers.length === 0) return null;
   return (
-    <ul aria-label="Also here" className="mr-1 flex items-center gap-1.5">
+    <ul aria-label={t("chrome.alsoHere")} className="mr-1 flex items-center gap-1.5">
       {viewers.map((viewer) => {
         const name = userName(lookups, viewer.userId);
-        const said = viewer.typing ? `${name} is typing…` : name;
+        const said = viewer.typing ? t("chrome.typing", { name }) : name;
         return (
           <li
             key={viewer.userId}

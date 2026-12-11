@@ -1,5 +1,6 @@
 /** Bringing a Jira project in (ADR 0031): admins start a run with an API token or Jira's CSV
  * export, then follow it here. The token goes to the server for that run only and is not kept. */
+
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { z } from "zod";
@@ -9,6 +10,7 @@ import { Field, TextInput } from "@/components/tracklet/form";
 import { List, Row, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
 
 const run = z.object({
@@ -54,19 +56,16 @@ export function JiraImport() {
     setRefused("");
     if (!file) return;
     if (file.size > MOST_BYTES) {
-      setRefused("The file is larger than 20 MB.");
+      setRefused(t("import.jira.tooLarge"));
       return;
     }
     start.mutate({ project, csv: await file.text() });
   };
 
   return (
-    <Section
-      title="From Jira"
-      description="A Jira project becomes a team with its statuses, labels, issues and comments. People come in as members without accounts unless their email matches a member. Importing again adds only what is new."
-    >
+    <Section title={t("import.jira.title")} description={t("import.jira.description")}>
       <div className="flex flex-col gap-3">
-        <Field label="Project key" hint="The key in front of its issues, such as ENG.">
+        <Field label={t("import.jira.key")} hint={t("import.jira.keyHint")}>
           {(id) => (
             <TextInput
               id={id}
@@ -76,10 +75,7 @@ export function JiraImport() {
             />
           )}
         </Field>
-        <Field
-          label="Jira site"
-          hint="Jira Cloud or Data Center, such as https://acme.atlassian.net"
-        >
+        <Field label={t("import.jira.site")} hint={t("import.jira.siteHint")}>
           {(id) => (
             <TextInput
               id={id}
@@ -90,7 +86,7 @@ export function JiraImport() {
             />
           )}
         </Field>
-        <Field label="Email" hint="Jira Cloud only. Leave empty for a Data Center access token.">
+        <Field label={t("import.jira.email")} hint={t("import.jira.emailHint")}>
           {(id) => (
             <TextInput
               id={id}
@@ -101,7 +97,7 @@ export function JiraImport() {
             />
           )}
         </Field>
-        <Field label="API token" hint="Used for this import only, never kept.">
+        <Field label={t("import.jira.token")} hint={t("import.jira.tokenHint")}>
           {(id) => (
             <TextInput
               id={id}
@@ -118,10 +114,10 @@ export function JiraImport() {
             disabled={!project || !site || !token || running || start.isPending}
             onClick={() => start.mutate({ project, site, email: email || undefined, token })}
           >
-            Import from Jira
+            {t("import.jira.start")}
           </Button>
-          <span className="text-fg-tertiary">or</span>
-          <Field label="Jira's CSV export (all fields)">
+          <span className="text-fg-tertiary">{t("import.jira.or")}</span>
+          <Field label={t("import.jira.csv")}>
             {(id) => (
               <input
                 id={id}
@@ -140,7 +136,7 @@ export function JiraImport() {
           </p>
         )}
         {(runs.data?.runs.length ?? 0) > 0 && (
-          <List empty="No imports yet">
+          <List empty={t("import.jira.none")}>
             {(runs.data?.runs ?? []).map((r) => (
               <RunRow key={r.id} run={r} />
             ))}
@@ -152,9 +148,9 @@ export function JiraImport() {
 }
 
 const WORDS: Record<ImportRun["state"], string> = {
-  running: "Importing…",
-  done: "Imported",
-  failed: "Failed",
+  running: t("import.jira.running"),
+  done: t("import.jira.done"),
+  failed: t("import.jira.failed"),
 };
 
 function RunRow({ run }: { run: ImportRun }) {
@@ -169,7 +165,7 @@ function RunRow({ run }: { run: ImportRun }) {
         className={run.state === "failed" ? "ml-auto text-danger" : "ml-auto text-fg-secondary"}
       >
         {WORDS[run.state]}
-        {run.issues > 0 && ` · ${run.issues} issues`}
+        {run.issues > 0 && ` · ${t("import.jira.issues", { count: run.issues })}`}
       </span>
       {run.state !== "running" && run.report.length > 0 && (
         <ul className="w-full pb-1 font-mono text-xs text-fg-tertiary">

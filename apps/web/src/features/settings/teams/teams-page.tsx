@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/features/workspace/context";
 import { invalidate } from "@/features/workspace/live";
 import { teamColor } from "@/features/workspace/lookups";
+import { t } from "@/i18n";
 import { ADMIN } from "@/lib/roles";
 import { SettingsPage } from "../settings-page";
 import { suggestKey } from "./team-key";
@@ -17,10 +18,10 @@ import { suggestKey } from "./team-key";
 export function TeamsPage() {
   const { slug, directory } = useWorkspace();
   return (
-    <SettingsPage title="Teams" description="Each team has its own issues, statuses and cycles.">
+    <SettingsPage title={t("nav.teams")} description={t("admin.teams.description")}>
       {directory.me.role >= ADMIN && <NewTeam />}
-      <Section title="All teams">
-        <List empty="No teams">
+      <Section title={t("admin.teams.all")}>
+        <List empty={t("admin.teams.empty")}>
           {directory.teams.map((team) => (
             <li key={team.id}>
               <Link
@@ -32,7 +33,7 @@ export function TeamsPage() {
                 <span className="font-medium text-fg">{team.name}</span>
                 <span className="font-mono text-xs text-fg-meta">{team.key}</span>
                 <span className="ml-auto text-xs text-fg-tertiary">
-                  {team.member_ids.length} members
+                  {t("admin.teams.members", { count: team.member_ids.length })}
                 </span>
                 <ChevronRight size={14} className="text-fg-quaternary" />
               </Link>
@@ -70,22 +71,22 @@ function NewTeam() {
       }}
     >
       <TextInput
-        aria-label="Name of the new team"
-        placeholder="New team name..."
+        aria-label={t("admin.teams.new.name")}
+        placeholder={t("admin.teams.new.placeholder")}
         className="flex-1"
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
       <TextInput
-        aria-label="Key of the new team"
-        placeholder="KEY"
+        aria-label={t("admin.teams.new.key")}
+        placeholder={t("admin.teams.new.keyPlaceholder")}
         className="w-24 font-mono uppercase"
         maxLength={6}
         value={chosen}
         onChange={(e) => setKey(e.target.value.toUpperCase())}
       />
       <Button type="submit" disabled={!name.trim() || chosen.length < 2 || create.isPending}>
-        Create team
+        {t("admin.teams.create")}
       </Button>
     </form>
   );

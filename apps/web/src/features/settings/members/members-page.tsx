@@ -8,10 +8,12 @@ import { IconButton } from "@/components/tracklet/icon-button";
 import { List, Row, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/features/workspace/context";
-import { ADMIN, OWNER, ROLES } from "@/lib/roles";
+import { t } from "@/i18n";
+import { ADMIN, OWNER } from "@/lib/roles";
 import { SettingsPage } from "../settings-page";
 import { InviteDialog } from "./invite-dialog";
 import { PendingInvitations } from "./pending-invitations";
+import { ROLE_NAMES } from "./role-names";
 
 export function MembersPage() {
   const { directory, me } = useWorkspace();
@@ -39,17 +41,19 @@ export function MembersPage() {
 
   return (
     <SettingsPage
-      title="Members"
-      actions={admin && <Button onClick={() => setInviting(true)}>Invite</Button>}
+      title={t("nav.members")}
+      actions={
+        admin && <Button onClick={() => setInviting(true)}>{t("admin.members.invite")}</Button>
+      }
     >
       <TextInput
-        aria-label="Search members"
-        placeholder="Search by name or email"
+        aria-label={t("admin.members.search")}
+        placeholder={t("admin.members.searchPlaceholder")}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
-      <Section title={`Active ${members.length}`}>
-        <List empty={memberships.isPending ? "Loading..." : "Nobody matches"}>
+      <Section title={t("admin.members.active", { count: members.length })}>
+        <List empty={memberships.isPending ? t("common.loading") : t("admin.members.noMatch")}>
           {members.map((user) => {
             const row = seat(user.id);
             // Only owners touch owners; nobody changes their own role by accident.
@@ -61,36 +65,39 @@ export function MembersPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-fg">{user.name}</p>
                   <p className="truncate text-xs text-fg-tertiary">
-                    {user.is_agent ? "Agent" : user.email}
+                    {user.is_agent ? t("nav.agent") : user.email}
                   </p>
                 </div>
                 {editable ? (
                   <Select
-                    aria-label={`Role of ${user.name}`}
+                    aria-label={t("admin.members.roleOf", { name: user.name })}
                     value={user.role ?? 0}
                     onChange={(e) =>
                       send(update("membership", row.id, { role: Number(e.target.value) }))
                     }
                   >
-                    {ROLES.slice(0, owner ? OWNER + 1 : OWNER).map((name, value) => (
+                    {ROLE_NAMES.slice(0, owner ? OWNER + 1 : OWNER).map((name, value) => (
                       <option key={name} value={value}>
                         {name}
                       </option>
                     ))}
                   </Select>
                 ) : (
-                  <span className="text-fg-secondary">{ROLES[user.role ?? 0]}</span>
+                  <span className="text-fg-secondary">{ROLE_NAMES[user.role ?? 0]}</span>
                 )}
                 {editable && (
                   <ConfirmButton
-                    title={`Remove ${user.name}?`}
-                    description="They lose access to this workspace. What they wrote stays."
-                    confirm="Remove member"
+                    title={t("admin.members.remove.title", { name: user.name })}
+                    description={t("admin.members.remove.description")}
+                    confirm={t("admin.members.remove.confirm")}
                     onConfirm={() =>
                       send(...everything(user.id).map((m) => remove("membership", m.id)))
                     }
                     trigger={(open) => (
-                      <IconButton label={`Remove ${user.name}`} onClick={open}>
+                      <IconButton
+                        label={t("common.removeName", { name: user.name })}
+                        onClick={open}
+                      >
                         <UserMinus size={14} />
                       </IconButton>
                     )}

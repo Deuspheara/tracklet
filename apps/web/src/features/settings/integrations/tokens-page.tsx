@@ -8,6 +8,7 @@ import { List, Row, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { ago, formatDate } from "@/lib/dates";
 import { adminQueries, done, newToken, useAdminAction } from "../admin-api";
 import { SettingsPage } from "../settings-page";
@@ -27,25 +28,30 @@ function AutomationKey({ ws }: { ws: string }) {
     setKey(made.token);
   });
   return (
-    <Section title="Key for an automation tool">
-      <p className="text-fg-secondary">
-        For n8n or a script that listens for changes. It acts as you, reads and changes issues, and
-        may subscribe to events. Zapier and Make connect with “Connect” instead of a key.
-      </p>
-      <Field label="Name">
+    <Section title={t("integrations.tokens.automation.title")}>
+      <p className="text-fg-secondary">{t("integrations.tokens.automation.description")}</p>
+      <Field label={t("common.name")}>
         {(id) => (
           <Input id={id} className="w-56" value={name} onChange={(e) => setName(e.target.value)} />
         )}
       </Field>
       <div>
         <Button disabled={make.isPending} onClick={() => make.mutate(undefined)}>
-          {make.isPending ? "Creating..." : key ? "Create another" : "Create key"}
+          {make.isPending
+            ? t("integrations.tokens.creating")
+            : key
+              ? t("integrations.tokens.createAnother")
+              : t("integrations.tokens.createKey")}
         </Button>
       </div>
       {key && (
         <>
-          <CopyBlock label="Automation key" value={key} shown={`${key.slice(0, 8)}…`} />
-          <p className="text-xs text-fg-tertiary">Copy it now: the key is not shown again.</p>
+          <CopyBlock
+            label={t("integrations.tokens.automation.key")}
+            value={key}
+            shown={`${key.slice(0, 8)}…`}
+          />
+          <p className="text-xs text-fg-tertiary">{t("integrations.tokens.copyNow")}</p>
         </>
       )}
     </Section>
@@ -61,36 +67,49 @@ export function TokensPage() {
   const tokens = query.data?.tokens ?? [];
   return (
     <SettingsPage
-      title="API tokens"
-      description="Keys that scripts and agents use to reach this workspace."
+      title={t("settings.apiTokens")}
+      description={t("integrations.tokens.description")}
       actions={
-        <Button render={<Link to="/$slug/settings/connect" params={{ slug }} />}>New key</Button>
+        <Button render={<Link to="/$slug/settings/connect" params={{ slug }} />}>
+          {t("integrations.tokens.newKey")}
+        </Button>
       }
     >
-      <Section title="Keys">
+      <Section title={t("integrations.tokens.keys")}>
         <List
           empty={
-            query.error ? errorMessage(query.error) : query.isPending ? "Loading..." : "No keys yet"
+            query.error
+              ? errorMessage(query.error)
+              : query.isPending
+                ? t("common.loading")
+                : t("integrations.tokens.none")
           }
         >
-          {tokens.map((t) => (
-            <Row key={t.id}>
+          {tokens.map((token) => (
+            <Row key={token.id}>
               <div className="mr-auto min-w-0">
-                <p className="truncate font-medium text-fg">{t.name || "Unnamed"}</p>
+                <p className="truncate font-medium text-fg">
+                  {token.name || t("integrations.tokens.unnamed")}
+                </p>
                 <p className="text-xs text-fg-tertiary">
-                  {t.kind === "agent" ? "Agent" : "Personal"} · {t.agent_name ?? t.owner} ·{" "}
-                  {t.scopes} · made {formatDate(t.created_at)} ·{" "}
-                  {t.last_used_at ? `used ${ago(t.last_used_at)}` : "never used"}
+                  {token.kind === "agent"
+                    ? t("integrations.tokens.agent")
+                    : t("integrations.tokens.personal")}{" "}
+                  · {token.agent_name ?? token.owner} · {token.scopes} ·{" "}
+                  {t("integrations.tokens.made", { date: formatDate(token.created_at) })} ·{" "}
+                  {token.last_used_at
+                    ? t("integrations.tokens.used", { time: ago(token.last_used_at) })
+                    : t("integrations.tokens.neverUsed")}
                 </p>
               </div>
               <ConfirmButton
-                title={`Revoke “${t.name}”?`}
-                description="Whatever uses this key stops working at once."
-                confirm="Revoke key"
-                onConfirm={() => revoke.mutate(t.id)}
+                title={t("integrations.tokens.revoke.title", { name: token.name })}
+                description={t("integrations.tokens.revoke.description")}
+                confirm={t("integrations.tokens.revoke.confirm")}
+                onConfirm={() => revoke.mutate(token.id)}
                 trigger={(open) => (
                   <Button variant="ghost" size="sm" onClick={open}>
-                    Revoke
+                    {t("integrations.tokens.revoke")}
                   </Button>
                 )}
               />

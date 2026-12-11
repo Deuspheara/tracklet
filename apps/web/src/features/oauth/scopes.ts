@@ -1,10 +1,11 @@
 /** What an app asks for, said in words a person can agree to. */
+import { t } from "@/i18n";
 
 const WORDS: Record<string, string> = {
-  read: "Read issues, projects and comments you can see",
-  comment: "Comment as you",
-  write: "Create and change issues and projects as you",
-  webhooks: "Be told when issues, comments or projects change",
+  read: t("oauth.scope.read"),
+  comment: t("oauth.scope.comment"),
+  write: t("oauth.scope.write"),
+  webhooks: t("oauth.scope.webhooks"),
 };
 
 /** One line per scope, in a fixed order; what `write` implies is not repeated. */
@@ -18,5 +19,5 @@ export function scopeLines(scopes: readonly string[]): string[] {
 
 /** Who stands behind an app: where its answer goes, or that it runs on this device. */
 export function appOrigin(domain: string | null | undefined): string {
-  return domain ?? "an app on this device";
+  return domain ?? t("oauth.onThisDevice");
 }

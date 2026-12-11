@@ -2,8 +2,10 @@
  * The charts of a dashboard, in the JSON the desktop stores. A tile this build cannot read
  * (written by a newer one) is not drawn, and editing the others keeps it. Pure.
  */
+
 import { z } from "zod";
 import type { Grouping } from "@/features/issues/display/model";
+import { t } from "@/i18n";
 
 export const DIMENSIONS = [
   "status",
@@ -27,9 +29,9 @@ export const GROUPING_OF: Record<Dimension, Grouping> = {
 };
 
 export const KINDS = [
-  ["columns", "Breakdown"],
-  ["trend", "Over time"],
-  ["number", "Number"],
+  ["columns", t("dashboards.kind.columns")],
+  ["trend", t("dashboards.kind.trend")],
+  ["number", t("dashboards.kind.number")],
 ] as const;
 
 const scope = z.union([

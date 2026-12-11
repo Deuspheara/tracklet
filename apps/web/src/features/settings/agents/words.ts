@@ -1,5 +1,7 @@
 /** How what agents ask and do is said. */
+
 import type { z } from "zod";
+import { locale, t } from "@/i18n";
 import { until } from "@/lib/dates";
 import type { agentRunDetail, agents } from "../admin-api";
 import { cost, dollars } from "./limits";
@@ -11,17 +13,17 @@ export type Call = Agents["calls"][number];
 export type Run = Agents["runs"][number];
 
 const WHY: Record<string, string> = {
-  external: "It leaves Tracklet",
-  destructive: "It removes or closes things",
-  every_write: "Every change needs approval here",
-  limit: "It passes a write limit",
-  changed: "What it touches changed since it was asked",
+  external: t("agentSettings.why.external"),
+  destructive: t("agentSettings.why.destructive"),
+  every_write: t("agentSettings.why.every_write"),
+  limit: t("agentSettings.why.limit"),
+  changed: t("agentSettings.why.changed"),
 };
 
 /** Why a person is asked, and until when. */
 export function reason(approval: Approval, now = Date.now()): string {
-  const why = WHY[approval.why] ?? "It needs approval";
-  return `${why} · expires ${until(approval.expires_at, now)}`;
+  const why = WHY[approval.why] ?? t("agentSettings.why.other");
+  return `${why} · ${t("agentSettings.expires", { time: until(approval.expires_at, now) })}`;
 }
 
 /** Rows a batch offers to cover, where the workspace lets it cover that many. */
@@ -32,27 +34,27 @@ export const canBatch = (approval: Approval) =>
   approval.run_id !== null && approval.effect === "write";
 
 const STATUS: Record<string, string> = {
-  proposed: "Being checked",
-  waiting: "Waiting for approval",
-  allowed: "Being done",
-  done: "Done",
-  refused: "Refused",
-  rejected: "Rejected",
-  expired: "Expired",
-  failed: "Failed",
-  undone: "Undone",
-  queued: "Queued",
-  running: "Running",
-  cancelled: "Cancelled",
+  proposed: t("agentSettings.status.proposed"),
+  waiting: t("agentSettings.status.waiting"),
+  allowed: t("agentSettings.status.allowed"),
+  done: t("agentSettings.status.done"),
+  refused: t("agentSettings.status.refused"),
+  rejected: t("agentSettings.status.rejected"),
+  expired: t("agentSettings.status.expired"),
+  failed: t("agentSettings.status.failed"),
+  undone: t("agentSettings.status.undone"),
+  queued: t("agentSettings.status.queued"),
+  running: t("agentSettings.status.running"),
+  cancelled: t("agentSettings.status.cancelled"),
 };
 
 export const statusWord = (status: string) => STATUS[status] ?? status;
 
 /** What a tool does, for a call that never came to describe itself (it failed before). */
 const TOOL: Record<string, string> = {
-  get_issue: "Read an issue",
-  get_pull_request: "Read a pull request",
-  link_pr_to_issue: "Link a pull request to an issue",
+  get_issue: t("agentSettings.tool.get_issue"),
+  get_pull_request: t("agentSettings.tool.get_pull_request"),
+  link_pr_to_issue: t("agentSettings.tool.link_pr_to_issue"),
 };
 
 export const callTitle = (call: Pick<Call, "summary" | "tool">) =>
@@ -66,11 +68,11 @@ export const going = (run: Pick<Run, "status">) =>
   ["queued", "running", "waiting"].includes(run.status);
 
 const STOPPED: Record<string, string> = {
-  run_turns: "Stopped at the turn limit",
-  run_tokens: "Stopped at the token limit",
-  run_cost_cents: "Stopped at the money limit",
-  run_minutes: "Stopped at the time limit",
-  day_tokens: "Stopped at the day's token limit",
+  run_turns: t("agentSettings.stopped.run_turns"),
+  run_tokens: t("agentSettings.stopped.run_tokens"),
+  run_cost_cents: t("agentSettings.stopped.run_cost_cents"),
+  run_minutes: t("agentSettings.stopped.run_minutes"),
+  day_tokens: t("agentSettings.stopped.day_tokens"),
 };
 
 /** Where a run stands: a run a limit ended says so rather than "Failed". */
@@ -79,16 +81,35 @@ export const runWord = (run: Pick<Run, "status" | "stopped_by">) =>
 
 /** What a run has used, in one line; of its limits while it can still reach them. */
 export function usage(run: RunDetail): string {
-  const of = (used: string, limit: string) => (going(run) ? `${used} of ${limit}` : used);
-  const count = (n: number) => n.toLocaleString("en-US");
+  const live = going(run);
+  const of = (used: string, limit: string) =>
+    live ? t("agentSettings.usage.of", { used, limit }) : used;
+  const count = (n: number) => n.toLocaleString(locale());
   const minutes = Math.floor(run.working_ms / 60_000);
   const seconds = Math.floor(run.working_ms / 1000) % 60;
-  const worked = minutes ? `${minutes} min ${seconds}s` : `${seconds}s`;
+  const worked = minutes
+    ? t("agentSettings.usage.minutesSeconds", { minutes, seconds })
+    : t("agentSettings.usage.seconds", { seconds });
+  // `count` picks the plural: of the limit where one is said.
+  const turns = {
+    count: live ? run.limits.run_turns : run.turns,
+    used: count(run.turns),
+    limit: count(run.limits.run_turns),
+  };
+  const tokens = {
+    count: live ? run.limits.run_tokens : run.tokens,
+    used: count(run.tokens),
+    limit: count(run.limits.run_tokens),
+  };
+  const time = {
+    used: worked,
+    limit: t("agentSettings.usage.minutes", { minutes: run.limits.run_minutes }),
+  };
   return [
     run.model,
-    `${of(count(run.turns), count(run.limits.run_turns))} turns`,
-    `${of(count(run.tokens), count(run.limits.run_tokens))} tokens`,
+    live ? t("agentSettings.usage.turnsOf", turns) : t("agentSettings.usage.turns", turns),
+    live ? t("agentSettings.usage.tokensOf", tokens) : t("agentSettings.usage.tokens", tokens),
     of(cost(run.cost_micro_usd), dollars(run.limits.run_cost_cents)),
-    `${of(worked, `${run.limits.run_minutes} min`)} worked`,
+    live ? t("agentSettings.usage.workedOf", time) : t("agentSettings.usage.worked", time),
   ].join(" · ");
 }

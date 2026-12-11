@@ -12,6 +12,7 @@ import { Picker } from "@/features/issues/pickers/picker";
 import { HealthLabel } from "@/features/projects/health-label";
 import { percent } from "@/features/projects/status";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 
 export function ProjectsSection({
   initiativeId,
@@ -35,12 +36,12 @@ export function ProjectsSection({
 
   return (
     <Section
-      title="Projects"
+      title={t("projects.title")}
       action={
         <Picker
           multiple
-          label="Projects"
-          placeholder="Add projects..."
+          label={t("projects.title")}
+          placeholder={t("initiatives.addProjectsHint")}
           options={projects.map((p) => ({
             id: p.id,
             label: p.name,
@@ -49,7 +50,7 @@ export function ProjectsSection({
           selected={[...linked.keys()]}
           onSelect={toggle}
           trigger={
-            <IconButton label="Add projects">
+            <IconButton label={t("initiatives.addProjects")}>
               <Plus size={14} />
             </IconButton>
           }
@@ -73,7 +74,10 @@ export function ProjectsSection({
                 </span>
                 <ProgressBar percent={percent(p.progress.done, p.progress.total)} />
               </Link>
-              <IconButton label={`Remove ${p.name}`} onClick={() => toggle(p.id)}>
+              <IconButton
+                label={t("common.removeName", { name: p.name })}
+                onClick={() => toggle(p.id)}
+              >
                 <X size={14} />
               </IconButton>
             </li>

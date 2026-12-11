@@ -1,4 +1,5 @@
 /** The admin's rules: whether agents act, who reaches pull requests, and the limits. */
+
 import { useState } from "react";
 import { z } from "zod";
 import { core } from "@/api/core";
@@ -8,6 +9,7 @@ import { List, Section, Setting } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { type agents, pullAccess, useAdminAction } from "../admin-api";
 import { explain, type Group, LIMITS, type Limit, read, typed } from "./limits";
 
@@ -44,24 +46,31 @@ export function Rules({ settings }: { settings: Settings }) {
   const save = useSave(settings);
   return (
     <>
-      <Section title="Rules" description="What agents may do in this workspace.">
+      <Section
+        title={t("agentSettings.rules.title")}
+        description={t("agentSettings.rules.description")}
+      >
         <Problem of={save.error ? errorMessage(save.error) : null} />
         <List empty="">
           {[
-            <Setting key="on" title="Agents may act" description="Off: every action is refused.">
+            <Setting
+              key="on"
+              title={t("agentSettings.rules.mayAct")}
+              description={t("agentSettings.rules.mayAct.description")}
+            >
               <Switch
-                aria-label="Agents may act"
+                aria-label={t("agentSettings.rules.mayAct")}
                 checked={settings.enabled}
                 onCheckedChange={(enabled) => save.mutate({ enabled })}
               />
             </Setting>,
             <Setting
               key="confirm"
-              title="Approve every change"
-              description="Even a single one waits for a person."
+              title={t("agentSettings.rules.confirm")}
+              description={t("agentSettings.rules.confirm.description")}
             >
               <Switch
-                aria-label="Approve every change"
+                aria-label={t("agentSettings.rules.confirm")}
                 checked={settings.confirm_writes}
                 onCheckedChange={(confirm_writes) => save.mutate({ confirm_writes })}
               />
@@ -71,15 +80,15 @@ export function Rules({ settings }: { settings: Settings }) {
               : [
                   <Setting
                     key="unasked"
-                    title="Link pull requests without approval"
+                    title={t("agentSettings.rules.link")}
                     description={
                       settings.confirm_writes
-                        ? "Has no effect while every change is approved."
-                        : "Links, and the comment posted with them, go ahead until the hourly limit. A comment cannot be undone."
+                        ? t("agentSettings.rules.link.noEffect")
+                        : t("agentSettings.rules.link.description")
                     }
                   >
                     <Switch
-                      aria-label="Link pull requests without approval"
+                      aria-label={t("agentSettings.rules.link")}
                       checked={settings.link_without_approval}
                       disabled={settings.confirm_writes}
                       onCheckedChange={(link_without_approval) =>
@@ -90,19 +99,19 @@ export function Rules({ settings }: { settings: Settings }) {
                 ]),
             <Setting
               key="pulls"
-              title="Pull requests through agents"
-              description="Who may have an agent read, link or comment on a pull request of a connected repository. Admins always may, guests never."
+              title={t("agentSettings.rules.pulls")}
+              description={t("agentSettings.rules.pulls.description")}
             >
               <Select
-                aria-label="Pull requests through agents"
+                aria-label={t("agentSettings.rules.pulls")}
                 value={settings.pull_request_access}
                 onChange={(e) =>
                   save.mutate({ pull_request_access: pullAccess.parse(e.target.value) })
                 }
               >
-                <option value="github_teams">Teams that use GitHub</option>
-                <option value="members">Every member</option>
-                <option value="admins">Admins only</option>
+                <option value="github_teams">{t("agentSettings.rules.pulls.githubTeams")}</option>
+                <option value="members">{t("agentSettings.rules.pulls.members")}</option>
+                <option value="admins">{t("agentSettings.rules.pulls.admins")}</option>
               </Select>
             </Setting>,
           ]}
@@ -111,17 +120,17 @@ export function Rules({ settings }: { settings: Settings }) {
       <Limits
         settings={settings}
         group="run"
-        title="Run limits"
-        description="A run that reaches one stops and says which."
+        title={t("agentSettings.rules.runLimits")}
+        description={t("agentSettings.rules.runLimits.description")}
       />
       <Limits
         settings={settings}
         group="approval"
-        title="Without approval"
+        title={t("agentSettings.rules.withoutApproval")}
         description={
           settings.link_without_approval
-            ? "Past these, a person is asked. Apart from pull request links, what leaves Tracklet is always asked."
-            : "Past these, a person is asked. What leaves Tracklet is always asked."
+            ? t("agentSettings.rules.withoutApproval.linking")
+            : t("agentSettings.rules.withoutApproval.description")
         }
       />
     </>
@@ -153,13 +162,13 @@ function Limits({
             <Button
               variant="ghost"
               size="sm"
-              aria-label={`${kind.title}: back to the default`}
+              aria-label={t("agentSettings.rules.resetLabel", { title: kind.title })}
               onClick={() => {
                 setWrong(null);
                 set(null);
               }}
             >
-              Reset
+              {t("agentSettings.rules.reset")}
             </Button>
           )}
           <EditableText

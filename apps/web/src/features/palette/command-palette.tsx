@@ -1,4 +1,5 @@
 /** ⌘K: go somewhere, do something, or find an issue. */
+
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Command as CommandPrimitive } from "cmdk";
@@ -23,6 +24,7 @@ import { RECENT_FIRST } from "@/features/issues/display/model";
 import { matches } from "@/features/search/matches";
 import { useShell } from "@/features/shell/shell-state";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 
 export function CommandPalette({
   open,
@@ -37,7 +39,7 @@ export function CommandPalette({
         showCloseButton={false}
         className="top-[18vh] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-(--size-palette-w)"
       >
-        <DialogTitle className="sr-only">Command menu</DialogTitle>
+        <DialogTitle className="sr-only">{t("commands.menu")}</DialogTitle>
         {open && <Palette close={() => onOpenChange(false)} />}
       </DialogContent>
     </Dialog>
@@ -76,24 +78,24 @@ function Palette({ close }: { close: () => void }) {
 
   return (
     // The server finds the issues and `matches` the actions, so cmdk filters nothing itself.
-    <Command shouldFilter={false} className="p-0" label="Command menu">
+    <Command shouldFilter={false} className="p-0" label={t("commands.menu")}>
       <CommandPrimitive.Input
         autoFocus
         value={query}
         onValueChange={setQuery}
-        placeholder="Type a command or search..."
+        placeholder={t("commands.palette.placeholder")}
         className="h-14 w-full border-b border-subtle bg-transparent px-5 text-title outline-none placeholder:text-fg-quaternary"
       />
       <CommandList className="max-h-[50vh] p-1">
         <CommandEmpty className="py-8 text-center text-fg-tertiary">
-          {search.isFetching ? "Searching..." : "Nothing found"}
+          {search.isFetching ? t("pick.searching") : t("pick.nothing")}
         </CommandEmpty>
         {about.length > 0 && (
           <CommandGroup
             heading={
               subject?.issues.length === 1
                 ? `${first?.identifier} ${first?.title}`
-                : `${subject?.issues.length} issues`
+                : t("cmd.issueCount", { count: subject?.issues.length ?? 0 })
             }
           >
             {about.map((command) => (
@@ -111,7 +113,7 @@ function Palette({ close }: { close: () => void }) {
           </CommandGroup>
         )}
         {issues.length > 0 && (
-          <CommandGroup heading="Issues">
+          <CommandGroup heading={t("nav.issues")}>
             {issues.map((issue) => (
               <CommandItem
                 key={issue.id}
@@ -135,7 +137,7 @@ function Palette({ close }: { close: () => void }) {
           </CommandGroup>
         )}
         {here.length > 0 && (
-          <CommandGroup heading="This page">
+          <CommandGroup heading={t("commands.palette.thisPage")}>
             {here.map((command) => (
               <Row key={command.id} command={command} onSelect={() => run(command.run)} />
             ))}

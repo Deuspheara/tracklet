@@ -9,6 +9,7 @@ import { List, Row, Section, Setting } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
 import {
   adminQueries,
@@ -24,9 +25,9 @@ import { GithubAppSection } from "./github-app-section";
 type Team = z.infer<typeof github>["teams"][number];
 
 const MOVES = [
-  { field: "on_start", label: "Branch or draft" },
-  { field: "on_review", label: "Review" },
-  { field: "on_merge", label: "Merged" },
+  { field: "on_start", label: t("integrations.github.move.start") },
+  { field: "on_review", label: t("integrations.github.move.review") },
+  { field: "on_merge", label: t("integrations.github.move.merged") },
 ] as const;
 
 export function GithubPage({
@@ -50,10 +51,7 @@ export function GithubPage({
   const teams = status?.connected ? status.teams : (app?.teams ?? []);
 
   return (
-    <SettingsPage
-      title="GitHub"
-      description="Branches, pull requests and commits show on the issues they name, and move them."
-    >
+    <SettingsPage title={t("settings.github")} description={t("integrations.github.description")}>
       {query.error && (
         <p role="alert" className="text-danger">
           {errorMessage(query.error)}
@@ -61,7 +59,7 @@ export function GithubPage({
       )}
       {returned?.connected && (
         <p role="status" className="text-fg-secondary">
-          Connected {returned.connected}. Enable the teams GitHub may move.
+          {t("integrations.github.connected", { name: returned.connected })}
         </p>
       )}
       {returned?.problem && (
@@ -72,19 +70,19 @@ export function GithubPage({
       <GithubAppSection />
       {teams.length > 0 && (
         <Section
-          title="Teams"
-          description="Which teams GitHub may move, and where to. It covers every connected repository."
+          title={t("integrations.teams")}
+          description={t("integrations.github.teams.description")}
           actions={
             <Link
               to="/$slug/settings/agents"
               params={{ slug }}
               className="text-xs text-fg-tertiary underline underline-offset-2 hover:text-fg"
             >
-              Who reaches pull requests through agents
+              {t("integrations.github.throughAgents")}
             </Link>
           }
         >
-          <List empty="No teams">
+          <List empty={t("integrations.noTeams")}>
             {teams.map((team) => (
               <TeamRule key={team.id} team={team} />
             ))}
@@ -92,14 +90,12 @@ export function GithubPage({
         </Section>
       )}
       {status && !status.configured && (
-        <p className="text-fg-tertiary">
-          The server has no secret key, so webhooks are turned off.
-        </p>
+        <p className="text-fg-tertiary">{t("integrations.github.noSecretKey")}</p>
       )}
       {status?.configured && !status.connected && (
         <Section
-          title="Repository webhook"
-          description="One repository tells Tracklet of its branches, pull requests and commits."
+          title={t("integrations.github.repositoryWebhook")}
+          description={t("integrations.github.repositoryWebhook.description")}
         >
           <div>
             <Button
@@ -107,7 +103,7 @@ export function GithubPage({
               disabled={connect.isPending}
               onClick={() => connect.mutate(undefined, { onSuccess: (c) => setSecret(c.secret) })}
             >
-              Add a webhook
+              {t("integrations.github.addWebhook")}
             </Button>
           </div>
         </Section>
@@ -115,26 +111,33 @@ export function GithubPage({
       {status?.connected && (
         <>
           <Section
-            title="Webhook"
-            description="Add this in the repository's settings, content type application/json, with the secret."
+            title={t("integrations.github.webhook")}
+            description={t("integrations.github.webhook.description")}
           >
-            <CopyBlock label="Webhook address" value={status.webhook_url ?? ""} />
-            {secret && <CopyBlock label="Secret" value={secret} />}
+            <CopyBlock
+              label={t("integrations.github.webhook.address")}
+              value={status.webhook_url ?? ""}
+            />
+            {secret && <CopyBlock label={t("integrations.github.secret")} value={secret} />}
             {status.local_only && (
-              <p className="text-xs text-warn">This address cannot be reached from the internet.</p>
+              <p className="text-xs text-warn">{t("integrations.github.localOnly")}</p>
             )}
             <List empty="">
               {[
                 <Setting
                   key="last"
-                  title="Last delivery"
-                  description={status.last_delivery ?? "Nothing received yet"}
+                  title={t("integrations.github.lastDelivery")}
+                  description={status.last_delivery ?? t("integrations.github.nothingReceived")}
                 >
                   <span className="text-xs text-fg-tertiary">
                     {status.last_delivery_at ? ago(status.last_delivery_at) : ""}
                   </span>
                 </Setting>,
-                <Setting key="secret" title="Secret" description="A new one replaces the old.">
+                <Setting
+                  key="secret"
+                  title={t("integrations.github.secret")}
+                  description={t("integrations.github.secret.description")}
+                >
                   <Button
                     variant="outline"
                     size="sm"
@@ -142,7 +145,7 @@ export function GithubPage({
                       rotate.mutate(undefined, { onSuccess: (r) => setSecret(r.secret) })
                     }
                   >
-                    New secret
+                    {t("integrations.github.newSecret")}
                   </Button>
                 </Setting>,
               ]}
@@ -150,13 +153,13 @@ export function GithubPage({
           </Section>
           <div>
             <ConfirmButton
-              title="Remove the webhook?"
-              description="Deliveries are refused from now on. Links already on issues stay."
-              confirm="Remove"
+              title={t("integrations.github.remove.title")}
+              description={t("integrations.github.remove.description")}
+              confirm={t("common.remove")}
               onConfirm={() => disconnect.mutate(undefined)}
               trigger={(open) => (
                 <Button variant="destructive" onClick={open}>
-                  Remove the webhook
+                  {t("integrations.github.remove")}
                 </Button>
               )}
             />
@@ -177,7 +180,7 @@ export function TeamRule({ team }: { team: Team }) {
     <Row>
       <span className="mr-auto font-medium text-fg">{team.name}</span>
       <Switch
-        aria-label={`GitHub for ${team.name}`}
+        aria-label={t("integrations.github.switch", { team: team.name })}
         checked={team.enabled}
         onCheckedChange={(enabled) => change.mutate({ enabled })}
       />
@@ -191,7 +194,7 @@ export function TeamRule({ team }: { team: Team }) {
                 value={team[move.field] ?? ""}
                 onChange={(e) => change.mutate({ [move.field]: e.target.value || null })}
               >
-                <option value="">Leave as is</option>
+                <option value="">{t("integrations.github.leave")}</option>
                 {team.states
                   .filter((s) => s.kind !== 4)
                   .map((s) => (

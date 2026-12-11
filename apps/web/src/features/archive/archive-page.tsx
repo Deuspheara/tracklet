@@ -1,4 +1,5 @@
 /** What a team has deleted or archived, each with a way back. */
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
 import { invalidate } from "@/features/workspace/live";
+import { t } from "@/i18n";
 import { formatDate } from "@/lib/dates";
 
 const DAY_MS = 86_400_000;
@@ -21,7 +23,7 @@ export function ArchivePage({ teamKey }: { teamKey: string }) {
     return (
       <>
         <PageHeader crumbs={[teamKey]} />
-        <EmptyState title="Team not found" />
+        <EmptyState title={t("team.notFound")} />
       </>
     );
   }
@@ -57,33 +59,39 @@ function Contents({ teamId, name }: { teamId: string; name: string }) {
 
   return (
     <>
-      <PageHeader title={`${name} Archive`} crumbs={[name, "Archive"]} />
+      <PageHeader
+        title={t("archive.teamTitle", { team: name })}
+        crumbs={[name, t("team.archive")]}
+      />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {query.error && (
-          <EmptyState title="The archive could not be loaded">
-            {errorMessage(query.error)}
-          </EmptyState>
+          <EmptyState title={t("archive.loadFailed")}>{errorMessage(query.error)}</EmptyState>
         )}
         {empty && (
-          <EmptyState title="Nothing archived">
-            Deleted issues are kept {data.kept_days} days, then removed for good.
+          <EmptyState title={t("archive.empty")}>
+            {t("archive.kept", { count: data.kept_days })}
           </EmptyState>
         )}
         {data && (
           <>
-            <Section title="Recently deleted">
+            <Section title={t("archive.deleted")}>
               {data.deleted.map(({ issue: i, at }) => (
                 <Row
                   key={i.id}
                   name={i.identifier}
-                  note={`${Math.max(1, Math.ceil((at + data.kept_days * DAY_MS - Date.now()) / DAY_MS))} days left`}
+                  note={t("archive.daysLeft", {
+                    count: Math.max(
+                      1,
+                      Math.ceil((at + data.kept_days * DAY_MS - Date.now()) / DAY_MS),
+                    ),
+                  })}
                   onRestore={() => restore.mutate({ path: { ws, issue: i.id } })}
                 >
                   {issue(i.identifier, i.title)}
                 </Row>
               ))}
             </Section>
-            <Section title="Archived issues">
+            <Section title={t("archive.issues")}>
               {data.issues.map(({ issue: i, at }) => (
                 <Row
                   key={i.id}
@@ -95,7 +103,7 @@ function Contents({ teamId, name }: { teamId: string; name: string }) {
                 </Row>
               ))}
             </Section>
-            <Section title="Archived projects">
+            <Section title={t("archive.projects")}>
               {data.projects.map((p) => (
                 <Row
                   key={p.id}
@@ -107,7 +115,7 @@ function Contents({ teamId, name }: { teamId: string; name: string }) {
                 </Row>
               ))}
             </Section>
-            <Section title="Archived cycles">
+            <Section title={t("archive.cycles")}>
               {data.cycles.map((c) => (
                 <Row
                   key={c.id}
@@ -157,8 +165,13 @@ function Row({
     <li className="flex h-11 items-center gap-3 border-b border-subtle px-5">
       {children}
       <span className="shrink-0 text-xs text-fg-tertiary">{note}</span>
-      <Button size="xs" variant="outline" aria-label={`Restore ${name}`} onClick={onRestore}>
-        Restore
+      <Button
+        size="xs"
+        variant="outline"
+        aria-label={t("archive.restoreName", { name })}
+        onClick={onRestore}
+      >
+        {t("issue.restore")}
       </Button>
     </li>
   );

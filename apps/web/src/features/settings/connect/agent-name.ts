@@ -3,6 +3,8 @@
  * agents share a name, so the page suggests one nobody uses yet, as the desktop's does. Pure.
  */
 
+import { t } from "@/i18n";
+
 /** The longest name the server takes. */
 export const AGENT_NAME_MAX = 60;
 
@@ -19,7 +21,7 @@ export function freeName(base: string, taken: Iterable<string>): string {
 /** Why the server would refuse `name`, or null. */
 export function nameProblem(name: string): string | null {
   const trimmed = name.trim();
-  if (!trimmed) return "Give it a name.";
-  if (trimmed.length > AGENT_NAME_MAX) return `At most ${AGENT_NAME_MAX} characters.`;
+  if (!trimmed) return t("connect.name.empty");
+  if (trimmed.length > AGENT_NAME_MAX) return t("connect.name.long", { count: AGENT_NAME_MAX });
   return null;
 }

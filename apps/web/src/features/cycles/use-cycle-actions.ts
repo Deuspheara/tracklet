@@ -1,4 +1,5 @@
 /** Starting a cycle early and moving what is left of one into the next. */
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { Cycle } from "@/api/generated";
@@ -9,6 +10,7 @@ import {
 import { useWorkspace } from "@/features/workspace/context";
 import { staleReads } from "@/features/workspace/invalidation";
 import { invalidate } from "@/features/workspace/live";
+import { t } from "@/i18n";
 import { today } from "@/lib/dates";
 
 export function useCycleActions(cycle: Cycle) {
@@ -19,13 +21,12 @@ export function useCycleActions(cycle: Cycle) {
   const path = { ws, cycle: cycle.id };
   const start = useMutation({
     ...startCycleMutation(),
-    onSuccess: () => toast.success(`${cycle.name} started`),
+    onSuccess: () => toast.success(t("cycles.startedToast", { name: cycle.name })),
     onSettled,
   });
   const rollOver = useMutation({
     ...rollOverCycleMutation(),
-    onSuccess: ({ moved, name }) =>
-      toast.success(`Rolled ${moved} issue${moved === 1 ? "" : "s"} over to ${name}`),
+    onSuccess: ({ moved, name }) => toast.success(t("cycles.rolledOver", { count: moved, name })),
     onSettled,
   });
   return {

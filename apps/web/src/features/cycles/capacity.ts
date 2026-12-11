@@ -1,5 +1,7 @@
 /** What the last cycles say fits in one, worded as the desktop words it. Pure. */
+
 import type { Cycle } from "@/api/generated";
+import { t } from "@/i18n";
 import { cycleStatus } from "./dates";
 
 /** Cycles the capacity is averaged over. */
@@ -18,8 +20,12 @@ export function capacityText(cycles: Cycle[], cycle: Cycle, today: number): stri
   const done = past.reduce((sum, c) => sum + (points ? c.points : c.progress).done, 0);
   const amount = done / past.length;
   const planned = (points ? cycle.points : cycle.progress).total;
-  if (amount <= 0) return `Nothing completed in the last cycles · ${planned} planned`;
+  if (amount <= 0) return t("cycles.capacityNone", { planned });
   const about = Math.round(amount * 10) / 10;
   const share = Math.round((planned / amount) * 100);
-  return `Capacity about ${about} ${points ? "points" : "issues"} · ${planned} planned (${share}%)`;
+  return t(points ? "cycles.capacityPoints" : "cycles.capacityIssues", {
+    count: about,
+    planned,
+    share,
+  });
 }

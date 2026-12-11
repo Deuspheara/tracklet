@@ -1,5 +1,6 @@
 import { Star } from "lucide-react";
 import { IconButton } from "@/components/tracklet/icon-button";
+import { t } from "@/i18n";
 import { type Favorite, useFavorites, useToggleFavorite } from "./store";
 
 export function FavoriteButton({ kind, id, label }: Favorite) {
@@ -7,7 +8,7 @@ export function FavoriteButton({ kind, id, label }: Favorite) {
   const toggle = useToggleFavorite();
   return (
     <IconButton
-      label={starred ? "Remove from favorites" : "Add to favorites"}
+      label={starred ? t("chrome.favorite.remove") : t("chrome.favorite.add")}
       aria-pressed={starred}
       onClick={() => toggle({ kind, id, label })}
     >

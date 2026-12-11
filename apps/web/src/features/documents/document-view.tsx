@@ -1,4 +1,5 @@
 /** A document being read and written, with the comments on it beside. */
+
 import { MessageSquarePlus } from "lucide-react";
 import { useState } from "react";
 import { update, useWrite } from "@/api/records";
@@ -7,6 +8,7 @@ import { EditableText } from "@/components/tracklet/form";
 import { Button } from "@/components/ui/button";
 import { SavedText } from "@/features/editor/saved-text";
 import { useRecordText } from "@/features/editor/use-record-text";
+import { t } from "@/i18n";
 import { CommentsPanel, type Passage } from "./comments-panel";
 
 export function DocumentView({ document }: { document: DocumentRecord }) {
@@ -20,8 +22,8 @@ export function DocumentView({ document }: { document: DocumentRecord }) {
       <div className="min-w-0 flex-1 lg:overflow-y-auto">
         <article className="mx-auto w-full max-w-[808px] px-6 pt-8 pb-16">
           <EditableText
-            aria-label="Document title"
-            placeholder="Untitled"
+            aria-label={t("documents.title")}
+            placeholder={t("documents.untitled")}
             required={false}
             className="mb-3 h-10 w-full border-transparent px-0 text-heading font-semibold"
             value={document.title}
@@ -31,8 +33,8 @@ export function DocumentView({ document }: { document: DocumentRecord }) {
             text={document.content}
             save={save}
             what="document"
-            label="Document"
-            placeholder="Write..."
+            label={t("documents.document")}
+            placeholder={t("documents.write")}
             className="min-h-64"
             onSelect={(quote, offset) => setSelected(quote.trim() ? { quote, offset } : null)}
           />
@@ -45,13 +47,13 @@ export function DocumentView({ document }: { document: DocumentRecord }) {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setCommenting(selected)}
             >
-              <MessageSquarePlus /> Comment on selection
+              <MessageSquarePlus /> {t("documents.commentSelection")}
             </Button>
           )}
         </article>
       </div>
       <aside
-        aria-label="Comments"
+        aria-label={t("documents.comments")}
         className="shrink-0 border-t border-subtle lg:w-[300px] lg:overflow-y-auto lg:border-t-0 lg:border-l"
       >
         <CommentsPanel

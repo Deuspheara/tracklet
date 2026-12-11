@@ -1,4 +1,5 @@
 /** An initiative's goal, projects and updates, with its properties beside. */
+
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { update, useWrite } from "@/api/records";
@@ -11,6 +12,7 @@ import { percent } from "@/features/projects/status";
 import { PageHeader } from "@/features/shell/page-header";
 import { Updates } from "@/features/updates/updates";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { ProjectsSection } from "./projects-section";
 import { InitiativeProperties } from "./properties";
 import { type Initiative, useInitiatives } from "./queries";
@@ -27,9 +29,9 @@ export function InitiativePage({ initiativeId }: { initiativeId: string }) {
       <PageHeader
         crumbs={[
           <Link key="all" to="/$slug/initiatives" params={{ slug }}>
-            Initiatives
+            {t("nav.initiatives")}
           </Link>,
-          initiative?.name ?? "Initiative",
+          initiative?.name ?? t("initiatives.initiative"),
         ]}
         actions={
           initiative && (
@@ -50,14 +52,14 @@ export function InitiativePage({ initiativeId }: { initiativeId: string }) {
             </article>
           </div>
           <aside
-            aria-label="Properties"
+            aria-label={t("projects.properties")}
             className="shrink-0 border-t border-subtle lg:w-[260px] lg:overflow-y-auto lg:border-t-0 lg:border-l lg:bg-raised"
           >
             <InitiativeProperties initiative={initiative} all={initiatives} onArchived={list} />
           </aside>
         </div>
       ) : (
-        !isPending && <EmptyState title="Initiative not found" />
+        !isPending && <EmptyState title={t("initiatives.notFound")} />
       )}
     </>
   );
@@ -72,22 +74,22 @@ function Goal({ initiative }: { initiative: Initiative }) {
   return (
     <>
       <EditableText
-        aria-label="Initiative name"
+        aria-label={t("initiatives.name")}
         className="h-10 w-full border-transparent px-0 text-heading font-semibold"
         value={initiative.name}
         onSave={(name) => change({ name })}
       />
       <EditableText
-        aria-label="Summary"
-        placeholder="Add a short summary..."
+        aria-label={t("projects.summary")}
+        placeholder={t("projects.summaryHint")}
         required={false}
         className="w-full border-transparent px-0"
         value={initiative.summary}
         onSave={(summary) => change({ summary })}
       />
       <Textarea
-        aria-label="Description"
-        placeholder="What is the goal, and how will you know it is reached?"
+        aria-label={t("issue.description")}
+        placeholder={t("initiatives.goalHint")}
         className="mt-3 min-h-24"
         value={description ?? initiative.description}
         onChange={(e) => setDescription(e.target.value)}
@@ -99,7 +101,7 @@ function Goal({ initiative }: { initiative: Initiative }) {
         }}
       />
       <p className="mt-3 text-fg-secondary">
-        {done} of {total} issues done · {percent(done, total)}%
+        {t("initiatives.progress", { done, total, percent: percent(done, total) })}
       </p>
     </>
   );

@@ -1,5 +1,7 @@
 /** The list under the cursor that `@` and `/` open. Arrows move, Enter or Tab chooses. */
+
 import { type ReactNode, type Ref, useImperativeHandle, useState } from "react";
+import { t } from "@/i18n";
 
 export interface MenuItem {
   id: string;
@@ -44,7 +46,7 @@ export function SuggestionList<T extends MenuItem>({
   return (
     <div
       role="listbox"
-      aria-label="Suggestions"
+      aria-label={t("editor.suggestions")}
       className="max-h-72 w-64 overflow-y-auto rounded-lg border border-subtle bg-popover p-1 shadow-lg"
     >
       {items.map((item, i) => (

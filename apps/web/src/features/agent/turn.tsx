@@ -1,9 +1,11 @@
 /** One message of the person's and everything the agent did and said in answer. */
+
 import { CircleAlert, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { cost } from "@/features/settings/agents/limits";
 import { runWord, sentence } from "@/features/settings/agents/words";
+import { t } from "@/i18n";
 import { type Block, isGoing, type Turn } from "./api";
 import { Markdown } from "./markdown";
 import { Calling, Step, Thinking } from "./steps";
@@ -44,7 +46,7 @@ export function TurnView({ turn, batch }: { turn: Turn; batch: number }) {
         {quiet && (
           <p role="status" className="flex h-6 items-center gap-2 text-fg-tertiary">
             <span aria-hidden className="size-2 animate-pulse rounded-full bg-brand" />
-            Working…
+            {t("agent.working")}
           </p>
         )}
         {turn.problem && !going && (
@@ -57,9 +59,9 @@ export function TurnView({ turn, batch }: { turn: Turn; batch: number }) {
         {!going && words && (
           <div className="-ml-1.5 flex items-center gap-2 text-xs text-fg-tertiary">
             <IconButton
-              label="Copy answer"
+              label={t("agent.copyAnswer")}
               onClick={() =>
-                void navigator.clipboard.writeText(words).then(() => toast("Answer copied"))
+                void navigator.clipboard.writeText(words).then(() => toast(t("agent.answerCopied")))
               }
             >
               <Copy size={14} />
