@@ -91,7 +91,8 @@ data class IssueQuery(
                     narrowed.statuses.map { it.name }.sorted(),
                     narrowed.priorities.map { it.name }.sorted(),
                     narrowed.labelIds.sorted(),
-                    narrowed.projectIds.sorted()
+                    narrowed.projectIds.sorted(),
+                    narrowed.assigneeIds.sorted()
                 ).joinToString(";", prefix = "filter=") { it.joinToString(",") }
             }
         ).joinToString("&")

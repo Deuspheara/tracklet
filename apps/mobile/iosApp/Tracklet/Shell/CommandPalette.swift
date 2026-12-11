@@ -275,6 +275,14 @@ struct CommandPalette: View {
             go(.projects, .goProjects, "cube"),
             go(.views, .goViews, "square.stack.3d.up"),
             go(.search, .openSearch, "magnifyingglass"),
+            Item(
+                id: "go-triage", group: "Go to", title: "Go to Triage",
+                icon: glyph("tray.and.arrow.down"), keys: "", run: { router.spot = .triage }
+            ),
+            Item(
+                id: "go-archive", group: "Go to", title: "Go to Archive",
+                icon: glyph("archivebox"), keys: "", run: { router.spot = .archive }
+            ),
             other("new", Shared.Command.createIssue.title, "square.and.pencil", keys(.createIssue, .list)) {
                 router.compose()
             },

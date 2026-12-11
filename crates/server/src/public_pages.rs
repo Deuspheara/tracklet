@@ -28,6 +28,10 @@ do and what was said back, which is deleted after 90 days.</li>";
 const AGENT_SENT: &str = "<li>If a member asks the agent to do something, the request and what the \
 agent reads to do it (issues, and the titles and descriptions of pull requests) are sent to \
 Anthropic, which runs the model.</li>";
+/// Said only where something is sold.
+const PAYING: &str = "<li>If you pay for the plan or for credits, you do so on pages of \
+Stripe, which takes your payment details; this server never sees them. It keeps Stripe\u{2019}s \
+reference to you, what you pay for and what you have left.</li>";
 const STYLE: &str = "body{font:16px/1.6 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;\
 margin:0;padding:32px 20px 64px;background:#fff;color:#1c1d21}main{max-width:640px;margin:0 auto}\
 h1{font-size:26px;line-height:1.25}h2{font-size:18px;margin-top:32px}\
@@ -124,6 +128,11 @@ them.</li>",
     } else {
         ("", "")
     };
+    let paying = if matches!(cfg.billing, crate::billing::BillingConfig::Stripe(_)) {
+        PAYING
+    } else {
+        ""
+    };
     format!(
         "<p>Tracklet is a tool for planning work. This policy covers the Tracklet server at \
 {host} and the desktop, browser and phone apps when they are signed in to it. {name} decides what \
@@ -155,7 +164,7 @@ uses.</li>\
 built with notifications includes Firebase Messaging, which registers the installation with \
 Google.</li>\
 <li>A workspace's administrators may connect it to other services (such as GitHub or a web \
-address of theirs), which then receive what the connection sends.</li>{sent}{copies}</ul>\
+address of theirs), which then receive what the connection sends.</li>{sent}{paying}{copies}</ul>\
 <h2>Crash reports from the official apps</h2><p>The official iPhone and Android apps send crash \
 reports to Tracklet's makers through Sentry, unless you turn off \u{201c}Send crash reports\u{201d} \
 in the app's settings. A report says what failed in the app and on which kind of phone and system; \

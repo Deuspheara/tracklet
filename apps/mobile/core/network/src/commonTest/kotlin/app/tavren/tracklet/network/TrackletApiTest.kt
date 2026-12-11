@@ -402,7 +402,12 @@ class TrackletApiTest {
     fun aListIsAskedForAsItIsLaidOutAndNarrowed() = runTest {
         val api = api { json("""{"items":[],"groups":[],"total":0}""") }
         val view = ListView(Grouping.Priority, Ordering.Updated, Completed.Week, subIssues = false)
-        val filter = IssueFilter(setOf(StateKind.Started, StateKind.Todo), setOf(Priority.Urgent), setOf("l"))
+        val filter = IssueFilter(
+            setOf(StateKind.Started, StateKind.Todo),
+            setOf(Priority.Urgent),
+            setOf("l"),
+            assigneeIds = setOf(IssueFilter.UNASSIGNED, "a")
+        )
 
         api.issues("w", IssueQuery(assignee = "a", view = view, filter = filter), cursor = null)
 
@@ -413,7 +418,7 @@ class TrackletApiTest {
         )
         assertEquals(
             """{"clauses":[{"f":"status","o":"is","v":[1,2]},{"f":"priority","o":"is","v":[1]},""" +
-                """{"f":"label","o":"is","v":["l"]}]}""",
+                """{"f":"label","o":"is","v":["l"]},{"f":"assignee","o":"is","v":["a","none"]}]}""",
             asked["filter"]
         )
     }
@@ -425,6 +430,7 @@ class TrackletApiTest {
         api.setArchived("w", "i", archived = true, key = "k1")
         api.setMilestone("w", "i", milestoneId = null, key = "k2")
         api.setReminder("w", "u", "i", at = 5, key = "k3")
+        api.setSubscription("w", "u", "i", subscribed = false, at = 6, key = "k4")
 
         assertEquals(
             listOf(
@@ -432,11 +438,13 @@ class TrackletApiTest {
                 """{"writes":[{"action":"put","model":"issue_milestone",""" +
                     """"fields":{"issue_id":"i","milestone_id":null}}]}""",
                 """{"writes":[{"action":"put","model":"reminder",""" +
-                    """"fields":{"user_id":"u","issue_id":"i","queue_id":"w","due_at":5}}]}"""
+                    """"fields":{"user_id":"u","issue_id":"i","queue_id":"w","due_at":5}}]}""",
+                """{"writes":[{"action":"put","model":"issue_subscription",""" +
+                    """"fields":{"user_id":"u","issue_id":"i","subscribed":false,"updated_at":6}}]}"""
             ),
             requests.map { it.body.toByteArray().decodeToString() }
         )
-        assertEquals(listOf("k1", "k2", "k3"), requests.map { it.headers["Idempotency-Key"] })
+        assertEquals(listOf("k1", "k2", "k3", "k4"), requests.map { it.headers["Idempotency-Key"] })
     }
 
     @Test

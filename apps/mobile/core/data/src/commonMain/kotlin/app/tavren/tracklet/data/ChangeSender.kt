@@ -54,6 +54,8 @@ class ChangeSender(private val api: TrackletApi, private val watched: Watched, p
 
             is Change.ForgetReminder -> api.forgetReminder(workspace, change.reminderId, key)
 
+            is Change.Subscribe -> subscribe(place, change, pending.at, key, onScreen)
+
             is Change.CreateIssue -> {
                 store.saveIssues(listOf(api.createIssue(workspace, change.draft, key)))
                 // Fetched while the draft still shows, so that the row does not blink out.
@@ -106,6 +108,14 @@ class ChangeSender(private val api: TrackletApi, private val watched: Watched, p
 
             is NoticeChange -> tell(place, change, key)
         }
+    }
+
+    /** The write answers nothing: the page is asked for, and My issues has its Subscribed list. */
+    private suspend fun subscribe(place: Place, change: Change.Subscribe, at: Long, key: String, onScreen: Boolean) {
+        val workspace = place.workspace
+        api.setSubscription(workspace, place.account, change.issueId, change.subscribed, at, key)
+        place.store.saveDetail(api.issue(workspace, change.issueId), fetches.time())
+        moved(place, onScreen)
     }
 
     /** Tell the server what is kept at hand, and keep it as now chosen: the answer does not say. */

@@ -8,6 +8,7 @@ use protocol::*;
 use serde_json::{Value as J, json};
 use server::{
     AppState,
+    billing::{BillingConfig, STORAGE_FULL},
     config::{Config, S3Config},
     router, state_from_pool,
 };
@@ -33,6 +34,10 @@ fn s3_cfg() -> S3Config {
 }
 
 async fn start(pool: PgPool) -> Option<Srv> {
+    start_with(pool, |_| {}).await
+}
+
+async fn start_with(pool: PgPool, tweak: impl FnOnce(&mut Config)) -> Option<Srv> {
     let s3 = s3_cfg();
     let addr = s3.endpoint.trim_start_matches("http://").to_string();
     if tokio::net::TcpStream::connect(&addr).await.is_err() {
@@ -43,6 +48,7 @@ async fn start(pool: PgPool) -> Option<Srv> {
     cfg.dev_auth = true;
     cfg.s3 = Some(s3);
     cfg.rate_limit_per_sec = 10_000.0;
+    tweak(&mut cfg);
     let st = state_from_pool(cfg, pool, Arc::new(MemoryBus::new()), None).unwrap();
     let app = router(st.clone());
     let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -661,4 +667,70 @@ async fn a_link_allows_exactly_what_was_signed(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(srv.fetch(&link).await.0, 404);
+}
+
+/// With billing on, an account stores what its quota allows and no more.
+#[sqlx::test(migrations = "../../migrations")]
+async fn uploads_stop_at_the_storage_quota(pool: PgPool) {
+    let tweak = |c: &mut Config| {
+        c.billing = BillingConfig::Mock { accounts: vec![] };
+        c.quotas.free_storage_mb = 1;
+    };
+    let Some(srv) = start_with(pool.clone(), tweak).await else {
+        return;
+    };
+    let (alice, _) = srv.login("alice@example.com").await;
+    let (s, ws) = srv
+        .post(
+            "/workspaces",
+            Some(&alice),
+            json!({"name": "Acme", "slug": "acme-quota", "team_name": "Engineering", "team_key": "ENG"}),
+        )
+        .await;
+    assert_eq!(s, 200, "{ws}");
+    let ws_id: Uuid = ws["id"].as_str().unwrap().parse().unwrap();
+    let (s, issue) = srv
+        .post(
+            "/api/v1/issues",
+            Some(&alice),
+            json!({"workspace": ws_id, "team": "ENG", "title": "Has files"}),
+        )
+        .await;
+    assert_eq!(s, 200, "{issue}");
+    let issue_id: Uuid = issue["id"].as_str().unwrap().parse().unwrap();
+
+    const SIZE: usize = 600 * 1024;
+    let ask = |name: &str| presign_body(ws_id, issue_id, name, SIZE as i64, "image/png");
+    // Two links are given while there is room for one file: the second upload is refused.
+    let mut links = vec![];
+    for name in ["a.png", "b.png"] {
+        let (s, link) = srv
+            .post("/api/attachments/presign", Some(&alice), ask(name))
+            .await;
+        assert_eq!(s, 200, "{link}");
+        links.push(link["url"].as_str().unwrap().to_string());
+    }
+    let put = |url: String| {
+        srv.http
+            .put(url)
+            .header("content-type", "image/png")
+            .body(vec![0u8; SIZE])
+            .send()
+    };
+    assert_eq!(put(links[0].clone()).await.unwrap().status(), 200);
+    // The same link again counts once.
+    assert_eq!(put(links[0].clone()).await.unwrap().status(), 200);
+    let refused = put(links[1].clone()).await.unwrap();
+    assert_eq!(refused.status(), 413);
+    let refused: J = refused.json().await.unwrap();
+    assert_eq!(refused["error"], STORAGE_FULL);
+    let (s, j) = srv
+        .post("/api/attachments/presign", Some(&alice), ask("c.png"))
+        .await;
+    assert_eq!((s, j["error"].as_str()), (413, Some(STORAGE_FULL)));
+    let stored: i64 = sqlx::query_scalar("SELECT sum(size)::bigint FROM storage_files")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(stored, SIZE as i64);
 }
