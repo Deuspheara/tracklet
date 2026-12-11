@@ -6,6 +6,7 @@
 //! Not allowed: rendering or mutation.
 use super::insights::{Config, Dimension, Measure};
 use super::{Filter, Lookup};
+use crate::i18n;
 use model::*;
 use serde::{Deserialize, Serialize};
 use serde_json::Value as J;
@@ -28,9 +29,9 @@ impl TileKind {
     pub const ALL: [TileKind; 3] = [TileKind::Columns, TileKind::Trend, TileKind::Number];
     pub fn name(self) -> &'static str {
         match self {
-            TileKind::Columns => "Columns",
-            TileKind::Trend => "Over time",
-            TileKind::Number => "Number",
+            TileKind::Columns => i18n::t(i18n::MAC_DASHBOARDS_COLUMNS),
+            TileKind::Trend => i18n::t(i18n::MAC_DASHBOARDS_OVER_TIME),
+            TileKind::Number => i18n::t(i18n::MAC_DASHBOARDS_NUMBER),
         }
     }
 }
@@ -48,9 +49,9 @@ pub enum TileScope {
 
 impl TileScope {
     pub fn name(self, l: &Lookup) -> String {
-        let gone = || "Something removed".to_string();
+        let gone = || i18n::t(i18n::MAC_DASHBOARDS_SOMETHING_REMOVED).to_string();
         match self {
-            TileScope::All => "All issues".into(),
+            TileScope::All => i18n::t(i18n::MAC_DASHBOARDS_ALL_ISSUES).into(),
             TileScope::Team(t) => l.team(t).map_or_else(gone, |t| t.name.clone()),
             TileScope::Project(p) => l
                 .projects
@@ -102,12 +103,16 @@ impl Tile {
     pub fn title(&self, l: &Lookup) -> String {
         let scope = self.scope.name(l);
         let what = match self.kind {
-            TileKind::Columns => format!(
-                "{} by {}",
-                self.measure.name(),
-                self.slice.name().to_lowercase()
+            TileKind::Columns => i18n::fill(
+                &i18n::fill(
+                    i18n::t(i18n::MAC_DASHBOARDS_TITLE_BY),
+                    "measure",
+                    self.measure.name(),
+                ),
+                "dimension",
+                self.slice.name().to_lowercase(),
             ),
-            TileKind::Trend => "Created and completed".into(),
+            TileKind::Trend => i18n::t(i18n::MAC_DASHBOARDS_CREATED_AND_COMPLETED).into(),
             TileKind::Number => self.measure.name().into(),
         };
         format!("{what} \u{b7} {scope}")

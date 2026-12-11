@@ -8,6 +8,7 @@ use crate::app::Tracklet;
 use crate::data::{
     DashboardRow, Tile, View, dashboard_row, dashboard_rows, default_tiles, display_now_ms,
 };
+use crate::i18n;
 use gpui::{Context, Window};
 use model::Entity as _;
 use model::*;
@@ -77,7 +78,11 @@ impl Tracklet {
             model: ModelKind::Dashboard,
             id,
         };
-        self.mutate_with_undo_toast(vec![op], format!("Deleted {}", d.name), cx);
+        self.mutate_with_undo_toast(
+            vec![op],
+            i18n::fill(i18n::t(i18n::MAC_DASHBOARDS_DELETED), "name", &d.name),
+            cx,
+        );
         if self.view == View::Dashboard(id) {
             self.set_view(View::Dashboards, window, cx);
         }
@@ -93,7 +98,7 @@ impl Tracklet {
         }
         let text = J::Array(tiles).to_string();
         if text.len() > MAX_DASHBOARD_BYTES {
-            let why = "This dashboard cannot hold more charts";
+            let why = i18n::t(i18n::MAC_DASHBOARDS_THIS_DASHBOARD_CANNOT_HOLD_MORE_CHARTS);
             self.toasts.push((why.into(), Instant::now()));
             return cx.notify();
         }
