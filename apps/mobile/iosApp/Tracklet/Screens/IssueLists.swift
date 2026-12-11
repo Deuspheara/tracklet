@@ -159,15 +159,41 @@ struct IssueList<Top: View>: View {
     @Environment(\.pane) private var pane
     @Environment(\.wide) private var wide
 
+    @Environment(\.reportBoard) private var reportBoard
+    /// A board is for a wide window, which has the room for columns.
+    private var onBoard: Bool {
+        wide && state.choice.view.layout == .board && !state.sections.isEmpty
+    }
+
     var body: some View {
-        ScrollViewReader { scroller in
-            rows
-                // The keyboard's row stays in sight.
-                .onChange(of: state.cursor) { _, cursor in
-                    if let cursor { withAnimation { scroller.scrollTo(cursor) } }
+        Group {
+            if onBoard {
+                IssueBoard(state: state, model: model, assignees: assignees) {
+                    router.open(.issue($0), from: pane)
+                } top: {
+                    VStack(spacing: 8) {
+                        top
+                        narrowed.padding(.horizontal, 16)
+                    }
                 }
+            } else {
+                ScrollViewReader { scroller in
+                    rows
+                        // The keyboard's row stays in sight.
+                        .onChange(of: state.cursor) { _, cursor in
+                            if let cursor { withAnimation { scroller.scrollTo(cursor) } }
+                        }
+                }
+            }
         }
-        .answeringKeys([.listRows, .allRows, .rows]) { command in
+        .sheet(isPresented: overlayShown) {
+            ListSheet(state: state, model: model, layouts: wide)
+        }
+        .onAppear { reportBoard?(onBoard) }
+        .onChange(of: onBoard) { _, shown in reportBoard?(shown) }
+        .onDisappear { reportBoard?(false) }
+        // A board's arrows go between its columns, and ranges of rows are a list's.
+        .answeringKeys(onBoard ? [.rows, .allRows, .board] : [.listRows, .allRows, .rows]) { command in
             answer(command)
         }
     }
@@ -201,9 +227,6 @@ struct IssueList<Top: View>: View {
         .listSectionSpacing(0)
         .overlay { empty }
         .refreshable { await pulled(model.state, busy: \.refreshing) { model.refresh() } }
-        .sheet(isPresented: overlayShown) {
-            ListSheet(state: state, model: model)
-        }
     }
 
     private var overlayShown: Binding<Bool> {
