@@ -9,6 +9,7 @@
 //! Depends on: `services::api_chats`, `services::api_ai`.
 use super::*;
 use crate::app::Destination;
+use crate::i18n;
 use crate::services::api_chats::{Chat, Turn};
 use crate::services::deep_link::DeepLink;
 use gpui::{ClipboardItem, SharedString};
@@ -209,7 +210,7 @@ impl Tracklet {
         }
         if was_going && self.agent.going().is_none() {
             // The reply is whole: say so once, and the list's dot goes out.
-            ui::announce("The agent answered");
+            ui::announce(i18n::t(i18n::MAC_AGENT_ANSWERED));
             if !self.agent.chats.loading {
                 self.load_agent_chats(cx);
             }
@@ -269,7 +270,7 @@ impl Tracklet {
         let field = self.agent.prompt.clone();
         let prompt = field.read(cx).text().trim().to_string();
         if prompt.len() > LONGEST {
-            self.agent_trouble("That is longer than the 8,000 characters it takes.".into());
+            self.agent_trouble(i18n::t(i18n::MAC_AGENT_TOO_LONG).into());
             return cx.notify();
         }
         let from = self.agent.shown;
@@ -382,18 +383,18 @@ impl Tracklet {
     ) {
         let fut = self.chat_api().ai_decide(approval, approve, batch);
         self.chat_request(approval, fut, cx, |changed| {
-            changed.then_some("It changed since it was shown: look again.")
+            changed.then_some(i18n::t(i18n::MAC_AGENT_CHANGED))
         });
     }
 
     pub(super) fn undo_in_chat(&mut self, call: Uuid, cx: &mut Context<Self>) {
         let fut = self.chat_api().ai_undo(call);
-        self.chat_request(call, fut, cx, |()| Some("Undone"));
+        self.chat_request(call, fut, cx, |()| Some(i18n::t(i18n::MAC_AGENT_UNDONE)));
     }
 
     pub(super) fn copy_answer(&mut self, words: String, cx: &mut Context<Self>) {
         cx.write_to_clipboard(ClipboardItem::new_string(words));
-        self.settings_toast("Answer copied");
+        self.settings_toast(i18n::t(i18n::MAC_AGENT_ANSWER_COPIED));
         cx.notify();
     }
 

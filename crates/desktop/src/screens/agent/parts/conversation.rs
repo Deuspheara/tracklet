@@ -3,6 +3,7 @@
 //!
 //! Owns: `render_agent_conversation`, `Counters`. Probes: `agent-latest`.
 use super::super::*;
+use crate::i18n;
 
 /// The width of the reading column.
 pub(super) const COLUMN: f32 = 720.;
@@ -47,7 +48,7 @@ impl Tracklet {
                 div()
                     .text_center()
                     .text_color(t.colors.danger)
-                    .child(format!("Could not load this chat: {e}")),
+                    .child(i18n::fill(i18n::t(i18n::MAC_AGENT_CHAT_FAILED), "error", e)),
             );
         }
         match &chat {
@@ -81,7 +82,7 @@ impl Tracklet {
             .with_scrollbar_for(&self.agent.scroll);
         let latest = (chat.is_some() && !self.agent_at_end()).then(|| {
             let button = ui::bar_button("agent-latest", "arrow-down", false, cx)
-                .tooltip_with_shortcut("Go to the latest", None)
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_AGENT_LATEST), None)
                 .when(ui::probes_enabled(), |d| {
                     d.child(ui::probe("agent-latest".to_string()))
                 })

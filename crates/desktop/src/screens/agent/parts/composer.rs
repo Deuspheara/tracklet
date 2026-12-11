@@ -4,18 +4,19 @@
 //! Owns: `render_agent_composer`. Probes: `agent-prompt`, `agent-send`, `agent-stop`.
 //! Depends on: `shared::agent_words`.
 use super::super::*;
+use crate::i18n;
 
 /// The tallest the box grows before it scrolls.
 const TALLEST: f32 = 200.;
 
-const ACTS: &str = "It acts with your rights. What it removes or sends outside waits for you.";
+const ACTS: i18n::Msg = i18n::MAC_AGENT_RIGHTS;
 
 impl Tracklet {
     pub(super) fn render_agent_composer(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let t = theme(cx);
         let placeholder = match self.agent.shown {
-            Some(_) => "Reply\u{2026}",
-            None => "Ask about your work, or ask for a change",
+            Some(_) => i18n::t(i18n::MAC_AGENT_REPLY),
+            None => i18n::t(i18n::MAC_AGENT_ASK),
         };
         let field = self.agent.prompt.clone();
         field.update(cx, |input, cx| input.set_placeholder(placeholder, cx));
@@ -44,7 +45,7 @@ impl Tracklet {
             Some(run) => ui::send_button(
                 "agent-stop",
                 "stop",
-                "Stop",
+                i18n::t(i18n::MAC_AGENT_STOP),
                 self.agent.pending.contains(&run),
                 cx,
             )
@@ -52,7 +53,7 @@ impl Tracklet {
             None => ui::send_button(
                 "agent-send",
                 "arrow-up",
-                "Send",
+                i18n::t(i18n::MAC_AGENT_SEND),
                 !self.agent_can_send(cx),
                 cx,
             )
@@ -82,7 +83,7 @@ impl Tracklet {
             .agent
             .unavailable()
             .filter(|_| self.agent.shown.is_some())
-            .map(|why| format!("The agent is off: {why}."));
+            .map(|why| i18n::fill(i18n::t(i18n::MAC_AGENT_OFF), "why", why));
         let problem = self.agent.problem.clone().or(off).map(|e| {
             div()
                 .id("agent-problem")
@@ -107,7 +108,7 @@ impl Tracklet {
                     .text_size(t.text.small)
                     .line_height(px(17.))
                     .text_color(t.colors.text_tertiary)
-                    .child(format!("{ACTS} {bounds}").trim().to_string()),
+                    .child(format!("{} {bounds}", i18n::t(ACTS)).trim().to_string()),
             )
             .into_any_element()
     }

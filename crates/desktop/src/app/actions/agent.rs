@@ -5,6 +5,7 @@
 //! Not allowed: rendering.
 use crate::api_client::{ApiClient, rt};
 use crate::app::Tracklet;
+use crate::i18n;
 use crate::services::agent::{self, Brief, Linked, Tool};
 use gpui::{AppContext as _, Context, PathPromptOptions, Window};
 use model::*;
@@ -45,7 +46,7 @@ impl Tracklet {
             return;
         };
         let Some(tool) = tool.or_else(|| self.default_agent()) else {
-            self.say("Switch on a coding agent in Settings > Preferences", cx);
+            self.say(i18n::t(i18n::MAC_AGENT_NO_CODING_AGENT), cx);
             return;
         };
         let Some(team) = self.sync.read(|c| {
@@ -69,12 +70,15 @@ impl Tracklet {
         then: Option<(Uuid, Tool)>,
         cx: &mut Context<Self>,
     ) {
-        let name = self.lookup.team(team).map_or("this team", |t| &t.name);
+        let name = self
+            .lookup
+            .team(team)
+            .map_or(i18n::t(i18n::MAC_AGENT_THIS_TEAM), |t| &t.name);
         let asked = cx.prompt_for_paths(PathPromptOptions {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some(format!("Choose the repository folder of {name}").into()),
+            prompt: Some(i18n::fill(i18n::t(i18n::MAC_AGENT_CHOOSE_FOLDER), "team", name).into()),
         });
         cx.spawn(async move |this, cx| {
             let Ok(Ok(Some(paths))) = asked.await else {
@@ -217,9 +221,17 @@ impl Tracklet {
                     Ok(script) => {
                         this.agent_started = Some(script);
                         let ident = this.identifier_of(issue);
-                        format!("Started {} on {ident}", tool.name())
+                        i18n::fill(
+                            &i18n::fill(i18n::t(i18n::MAC_AGENT_STARTED), "tool", tool.name()),
+                            "issue",
+                            ident,
+                        )
                     }
-                    Err(e) => format!("Could not start {}: {e}", tool.name()),
+                    Err(e) => i18n::fill(
+                        &i18n::fill(i18n::t(i18n::MAC_AGENT_START_FAILED), "tool", tool.name()),
+                        "error",
+                        e,
+                    ),
                 };
                 this.say(said, cx);
             })

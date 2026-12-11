@@ -10,6 +10,7 @@ use super::super::words;
 use super::super::*;
 use super::conversation::Counters;
 use super::turn::spoken;
+use crate::i18n;
 use crate::screens::shared::approval::ApprovalLook;
 use crate::services::api_chats::Step;
 use gpui::SharedString;
@@ -138,9 +139,9 @@ impl Tracklet {
             },
         );
         let label = if live {
-            "Thinking\u{2026}"
+            i18n::t(i18n::MAC_AGENT_THINKING)
         } else {
-            "Thought process"
+            i18n::t(i18n::MAC_AGENT_THOUGHT)
         };
         self.render_agent_disclosure(
             format!("agent-thought-{n}").into(),
@@ -200,7 +201,7 @@ impl Tracklet {
             .flatten()
             .collect();
             let said = match said.is_empty() {
-                true => "Nothing more to show.".to_string(),
+                true => i18n::t(i18n::MAC_AGENT_NOTHING_MORE).to_string(),
                 false => said.join("\n"),
             };
             let line = div()
@@ -253,7 +254,7 @@ impl Tracklet {
                     "agent-undo-{}",
                     Counters::next(&mut counters.undos)
                 )),
-                "Undo",
+                i18n::t(i18n::MAC_AGENT_UNDO),
                 BtnKind::Secondary,
                 self.agent.pending.contains(&call),
                 cx,
