@@ -829,5 +829,35 @@
   "phone.documents.threadNotChanged": "The thread was not changed",
   "phone.documents.versionNotRestored": "The version was not restored",
   "phone.documents.notMade": "The document was not made",
-  "phone.documents.notArchived": "The document was not archived"
+  "phone.documents.notArchived": "The document was not archived",
+  "phone.cycles.new": "New cycle",
+  "phone.cycles.edit": "Edit cycle",
+  "phone.cycles.create": "Create",
+  "phone.cycles.save": "Save",
+  "phone.cycles.cancel": "Cancel",
+  "phone.cycles.name": "Name (optional)",
+  "phone.cycles.description": "Description (optional)",
+  "phone.cycles.team": "Team",
+  "phone.cycles.starts": "Starts",
+  "phone.cycles.length": "Duration",
+  "phone.cycles.weeks": {
+    "one": "{count} week",
+    "other": "{count} weeks"
+  },
+  "phone.cycles.ends": "Ends {day}",
+  "phone.cycles.overlaps": "Overlaps {name} ({from} – {to})",
+  "phone.cycles.startNow": "Start now",
+  "phone.cycles.rollOver": "Roll over unfinished issues",
+  "phone.cycles.created": "Cycle created",
+  "phone.cycles.notCreated": "The cycle was not created",
+  "phone.cycles.saved": "Cycle saved",
+  "phone.cycles.notSaved": "The cycle was not saved",
+  "phone.cycles.startedNow": "Cycle started",
+  "phone.cycles.notStarted": "The cycle was not started",
+  "phone.cycles.notRolled": "Nothing was rolled over",
+  "phone.cycles.moved": {
+    "one": "{count} issue moved",
+    "other": "{count} issues moved"
+  },
+  "phone.cycles.movedTo": "{moved} to {name}"
 }

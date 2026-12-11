@@ -14,12 +14,14 @@ import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Reminder
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -51,6 +53,11 @@ internal fun rowWrite(
             }
         )
     }
+}
+
+/** Several changes sent as one: all of them or none. */
+internal fun together(changes: List<JsonObject>) = buildJsonObject {
+    put("writes", JsonArray(changes.flatMap { it.getValue("writes").jsonArray }))
 }
 
 /** Several rows made together: all of them or none. */

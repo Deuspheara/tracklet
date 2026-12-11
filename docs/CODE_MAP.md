@@ -737,7 +737,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · ChangeSender.kt` (197) - Tells the server one change, and keeps what it answers.
 - `core:data · commonMain · CrashSwitch.kt` (28) - "Send crash reports": on until the person turns it off. It belongs to the phone, like
 - `core:data · commonMain · CsvFiles.kt` (28) - A CSV file the person chose, as words.
-- `core:data · commonMain · CyclesRepository.kt` (58) - Cycles, which the server counts and changes in several rows at once: they need it now.
+- `core:data · commonMain · CyclesRepository.kt` (77) - Cycles, which the server counts and changes in several rows at once: they need it now.
 - `core:data · commonMain · DashboardsRepository.kt` (62) - Dashboards, asked of the server when they are shown and changed there at once.
 - `core:data · commonMain · DataModule.kt` (55) - The repositories, with what they are made of: the app includes this and gives a `Vault`.
 - `core:data · commonMain · DirectoryRepository.kt` (66) - The names of the workspace: teams, statuses, people, labels and plans.
@@ -854,7 +854,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Live.kt` (27) - Rows that changed on the server, as far as it can list them.
 - `core:model · commonMain · Media.kt` (66) - A step of a project that issues are grouped towards.
 - `core:model · commonMain · Moderation.kt` (13) - Why something is reported to whoever runs the server.
-- `core:model · commonMain · New.kt` (40) - A project to make. Days are counted since 1970-01-01.
+- `core:model · commonMain · New.kt` (43) - A project to make. Days are counted since 1970-01-01.
 - `core:model · commonMain · Push.kt` (41) - Notifications pushed to the phone.
 - `core:model · commonMain · Settings.kt` (40) - What a person chooses for themself.
 - `core:model · commonMain · SharedContent.kt` (28) - What another app hands to Tracklet to make an issue of.
@@ -865,13 +865,13 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Vault.kt` (12) - Where the platform keeps small secrets for the app: the iOS Keychain, or preferences encrypted
 - `core:model · iosMain · DeviceLanguages.ios.kt` (7)
 - `core:network · androidMain · Platform.android.kt` (10)
-- `core:network · commonMain · KtorTrackletApi.kt` (1351) - Marks requests as the app's own; the server refuses writes without it.
+- `core:network · commonMain · KtorTrackletApi.kt` (1367) - Marks requests as the app's own; the server refuses writes without it.
 - `core:network · commonMain · NetworkModule.kt` (7)
 - `core:network · commonMain · Platform.kt` (10) - This phone's system as the server names it.
-- `core:network · commonMain · TrackletApi.kt` (512) - The server's web API as the app uses it. Failures are `TrackletException`.
+- `core:network · commonMain · TrackletApi.kt` (516) - The server's web API as the app uses it. Failures are `TrackletException`.
 - `core:network · commonMain · Wire.kt` (174) - The JSON of `/api/web` (`apps/web/openapi.json`) and its translation to the app's types.
 - `core:network · commonMain · WireAccount.kt` (79) - Deleting one's own account as `/api/web/account/deletion` writes it.
-- `core:network · commonMain · WireActions.kt` (177) - What is done to an issue as a whole, and what a text shows that is not in it.
+- `core:network · commonMain · WireActions.kt` (184) - What is done to an issue as a whole, and what a text shows that is not in it.
 - `core:network · commonMain · WireAgent.kt` (83) - The agent's chats as `/workspaces/{id}/ai` gives them.
 - `core:network · commonMain · WireAgentResult.kt` (75) - What the agent's tools answered, read for showing: which card fits it.
 - `core:network · commonMain · WireBrowse.kt` (111) - Projects, saved views and updates as `/api/web` writes them.
@@ -901,10 +901,10 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · IssueSections.kt` (161) - Issues under their headings, as every list of the apps shows them.
 - `core:presentation · commonMain · ListLabels.kt` (121) - How the choices and kinds of lists, projects and notifications are called.
 - `core:presentation · commonMain · MarkupEditing.kt` (54) - What the editor does to the words being typed.
-- `core:presentation · commonMain · NewCycles.kt` (19) - Where a team's next cycle would start: after its last one, and not before today.
+- `core:presentation · commonMain · NewCycles.kt` (32) - Where a team's next cycle would start: after its last one, and not before today.
 - `core:presentation · commonMain · PageWords.kt` (102) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
-- `core:presentation · commonMain · SharedWords.kt` (3968) - What the code both phone apps share says, in the device's language.
+- `core:presentation · commonMain · SharedWords.kt` (4102) - What the code both phone apps share says, in the device's language.
 - `core:presentation · commonMain · Spoken.kt` (17) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
 - `core:presentation · commonMain · TextBlocks.kt` (88) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
@@ -986,7 +986,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · commonMain · ArchiveViewModel.kt` (98) - Nothing has arrived yet.
 - `feature:issues · commonMain · ImportViewModel.kt` (153) - Where an import stands.
 - `feature:issues · commonMain · CycleCourseViewModel.kt` (30) - The days of the cycle being looked at; empty until they arrive, and when they cannot be read.
-- `feature:issues · commonMain · CyclesViewModel.kt` (188) - A cycle in the list, with the team it is of.
+- `feature:issues · commonMain · CyclesViewModel.kt` (228) - A cycle in the list, with the team it is of.
 - `feature:issues · commonMain · DashboardsViewModel.kt` (228) - What one tile of the open dashboard has got.
 - `feature:issues · commonMain · DescriptionViewModel.kt` (188) - Null while the text is being opened.
 - `feature:issues · commonMain · DocumentsViewModel.kt` (334) - A document being rewritten.
@@ -1035,7 +1035,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/Archive.swift` (102) - What a team deleted or archived, with a way to bring an issue back.
 - `iosApp/Tracklet/Screens/Board.swift` (367) - The iPad's board of a list: a column for each of its headings, side by side and scrolled
 - `iosApp/Tracklet/Screens/Browse.swift` (107) - One of the switcher's lists: favorites, projects, views or teams.
-- `iosApp/Tracklet/Screens/Cycles.swift` (354) - The cycles of the teams the person is in: the running ones, those to come, then the past.
+- `iosApp/Tracklet/Screens/CycleForm.swift` (132) - A cycle to make, or one to change: its name, what it is for, its first day and how many weeks
+- `iosApp/Tracklet/Screens/Cycles.swift` (395) - The cycles of the teams the person is in: the running ones, those to come, then the past.
 - `iosApp/Tracklet/Screens/DeleteAccount.swift` (130) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
 - `iosApp/Tracklet/Screens/DescriptionEditor.swift` (124) - The editor of an issue's description, over its page.
 - `iosApp/Tracklet/Screens/Entry.swift` (117) - Everything before someone is signed in: the kept session being taken up, why it could not be,

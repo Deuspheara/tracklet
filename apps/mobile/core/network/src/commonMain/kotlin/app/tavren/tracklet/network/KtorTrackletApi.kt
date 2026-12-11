@@ -6,6 +6,7 @@ import app.tavren.tracklet.model.AgentStart
 import app.tavren.tracklet.model.AppInfo
 import app.tavren.tracklet.model.AvatarLook
 import app.tavren.tracklet.model.BlockedPerson
+import app.tavren.tracklet.model.CycleEdit
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.Dashboard
 import app.tavren.tracklet.model.DeletionAnswer
@@ -384,6 +385,21 @@ class KtorTrackletApi(
             put("description", cycle.description)
         }
         records(workspace, key, if (cycle.description.isEmpty()) insertRows(row) else insertRows(row, note))
+    }
+
+    override suspend fun updateCycle(workspace: String, cycleId: String, edit: CycleEdit, key: String) {
+        val cycle = rowWrite("update", "cycle", cycleId) {
+            put("name", edit.name)
+            put("starts_at", edit.startsOn)
+            put("ends_at", edit.endsOn)
+        }
+        val note = edit.description?.let {
+            rowWrite("put", "cycle_note") {
+                put("cycle_id", cycleId)
+                put("description", it)
+            }
+        }
+        records(workspace, key, together(listOfNotNull(cycle, note)))
     }
 
     /** The server's number for a project's state. */
