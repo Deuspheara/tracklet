@@ -142,7 +142,7 @@ impl Tracklet {
             PickerKind::Priority => {
                 for p in 0..5 {
                     all.push(Opt {
-                        label: priority_name(p).into(),
+                        label: priority_label(p).into(),
                         value: Value::Int(p),
                         kind: p,
                         color: None,
