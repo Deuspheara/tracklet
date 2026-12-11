@@ -418,6 +418,121 @@
         }
       }
     },
+    "/api/web/billing": {
+      "get": {
+        "summary": "Your AI credits and storage.",
+        "operationId": "billingStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/billing/checkout": {
+      "post": {
+        "summary": "Start paying for the plan or a pack of credits, on the provider's page.",
+        "operationId": "billingCheckout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Checkout"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/billing/portal": {
+      "post": {
+        "summary": "Change or cancel what you pay for, on the provider's page.",
+        "operationId": "billingPortal",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/web/connected-apps": {
       "get": {
         "summary": "The apps you connected, in every workspace, newest first.",
@@ -4718,6 +4833,51 @@
           }
         }
       },
+      "BillingStatus": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "sells",
+          "plan",
+          "credits_left",
+          "monthly_credits",
+          "storage_used_bytes"
+        ],
+        "properties": {
+          "credits_left": {
+            "type": "integer",
+            "format": "int64",
+            "description": "AI credits that may still be spent, and the monthly allowance."
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Off: nothing is limited and nothing is sold, and the other fields say nothing."
+          },
+          "monthly_credits": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "plan": {
+            "type": "boolean"
+          },
+          "sells": {
+            "type": "boolean",
+            "description": "Whether this server can take a payment."
+          },
+          "storage_limit_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Absent: no limit."
+          },
+          "storage_used_bytes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "Blocked": {
         "type": "object",
         "required": [
@@ -4865,6 +5025,17 @@
           "provider": {
             "type": "string",
             "description": "`slack`."
+          }
+        }
+      },
+      "Checkout": {
+        "type": "object",
+        "required": [
+          "product"
+        ],
+        "properties": {
+          "product": {
+            "$ref": "#/components/schemas/Product"
           }
         }
       },
@@ -7338,6 +7509,18 @@
           }
         }
       },
+      "PaymentPage": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Where to send the browser."
+          }
+        }
+      },
       "Period": {
         "type": "object",
         "required": [
@@ -7523,6 +7706,13 @@
             "minimum": 0
           }
         }
+      },
+      "Product": {
+        "type": "string",
+        "enum": [
+          "plan",
+          "credits"
+        ]
       },
       "Progress": {
         "type": "object",

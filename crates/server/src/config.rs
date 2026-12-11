@@ -215,8 +215,10 @@ pub struct Config {
     pub model: Option<ModelConfig>,
     /// `AI_MAX_*`: the most a workspace can set each limit of its agents to (`ai::limits`).
     pub ai_ceilings: crate::ai::limits::Ceilings,
-    /// `BILLING`, `BILLING_MOCK_ACCOUNTS`: who may start agent runs (`billing`).
+    /// `BILLING` and what it needs: who may start agent runs and store files (`billing`).
     pub billing: crate::billing::BillingConfig,
+    /// What the plan and its absence give, while billing is on.
+    pub quotas: crate::billing::Quotas,
     /// `OPERATOR_ALERT_EMAIL`: who is mailed when background work stops moving.
     pub alert_email: Option<String>,
     /// `WEBHOOK_PERIOD_MS`: how often outgoing webhooks are looked for (5 s). The connectors'
@@ -858,10 +860,11 @@ impl Config {
                 model: var("AI_MODEL").unwrap_or_else(|| DEFAULT_MODEL.into()),
             }),
             ai_ceilings: crate::ai::limits::Ceilings::from_vars(&var),
-            billing: crate::billing::BillingConfig::read(
-                var("BILLING"),
-                var("BILLING_MOCK_ACCOUNTS"),
-            ),
+            billing: match crate::billing::Quotas::from_vars(&var) {
+                Ok(_) => crate::billing::BillingConfig::from_vars(&var),
+                Err(why) => crate::billing::BillingConfig::Invalid(why),
+            },
+            quotas: crate::billing::Quotas::from_vars(&var).unwrap_or_default(),
             alert_email: var("OPERATOR_ALERT_EMAIL").map(|v| v.trim().to_string()),
             webhook_period: std::time::Duration::from_millis(
                 var("WEBHOOK_PERIOD_MS")
