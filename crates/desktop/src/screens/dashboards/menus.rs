@@ -7,6 +7,7 @@ use super::tile::tile_key;
 use super::*;
 use crate::data::insights::{Dimension, Measure};
 use crate::data::{DashboardRow, Tile, TileKind, TileScope};
+use crate::i18n;
 use crate::screens::projects::menu_heading;
 
 /// One choice of a tile's menu: its label, whether it is chosen, and the tile it makes.
@@ -42,38 +43,42 @@ impl Tracklet {
                 .into_iter()
                 .map(|d| choice(None, d.name().into(), &|t| t.slice = d))
                 .collect(),
-            TilePick::Segment => {
-                std::iter::once(choice(None, "No split".into(), &|t| t.segment = None))
-                    .chain(
-                        Dimension::ALL
-                            .into_iter()
-                            .filter(|d| *d != tile.slice)
-                            .map(|d| choice(None, d.name().into(), &|t| t.segment = Some(d))),
-                    )
-                    .collect()
-            }
+            TilePick::Segment => std::iter::once(choice(
+                None,
+                i18n::t(i18n::MAC_DASHBOARDS_NO_SPLIT).into(),
+                &|t| t.segment = None,
+            ))
+            .chain(
+                Dimension::ALL
+                    .into_iter()
+                    .filter(|d| *d != tile.slice)
+                    .map(|d| choice(None, d.name().into(), &|t| t.segment = Some(d))),
+            )
+            .collect(),
             TilePick::Scope => {
                 let l = &self.lookup;
-                let mut v = vec![choice(None, "All issues".into(), &|t| {
-                    t.scope = TileScope::All
-                })];
+                let mut v = vec![choice(
+                    None,
+                    i18n::t(i18n::MAC_DASHBOARDS_ALL_ISSUES).into(),
+                    &|t| t.scope = TileScope::All,
+                )];
                 let groups: [(&str, Vec<(TileScope, String)>); 3] = [
                     (
-                        "Teams",
+                        i18n::t(i18n::MAC_DASHBOARDS_TEAMS),
                         l.teams
                             .iter()
                             .map(|t| (TileScope::Team(t.id), t.name.clone()))
                             .collect(),
                     ),
                     (
-                        "Projects",
+                        i18n::t(i18n::MAC_DASHBOARDS_PROJECTS),
                         l.projects
                             .iter()
                             .map(|p| (TileScope::Project(p.id), p.name.clone()))
                             .collect(),
                     ),
                     (
-                        "Saved views",
+                        i18n::t(i18n::MAC_DASHBOARDS_SAVED_VIEWS),
                         l.views
                             .iter()
                             .map(|v| (TileScope::View(v.0), v.1.clone()))
@@ -100,8 +105,14 @@ impl Tracklet {
         let menu = self.dash.menu?;
         let id = d.id;
         let (key, name) = match menu {
-            DashMenu::Tile(i, pick) => (tile_key(i, pick), "Chart options"),
-            DashMenu::Page(_) => ("dash-more".to_string(), "Dashboard actions"),
+            DashMenu::Tile(i, pick) => (
+                tile_key(i, pick),
+                i18n::t(i18n::MAC_DASHBOARDS_CHART_OPTIONS),
+            ),
+            DashMenu::Page(_) => (
+                "dash-more".to_string(),
+                i18n::t(i18n::MAC_DASHBOARDS_DASHBOARD_ACTIONS),
+            ),
         };
         let anchor = shared::popover::trigger(cx, &key)?;
         let mut pop = ui::nav_menu("dash-menu", name, anchor, popover_shell(220., cx));
@@ -109,7 +120,7 @@ impl Tracklet {
             DashMenu::Page(_) => {
                 pop = pop.item(self.dashboard_action(
                     "dash-delete",
-                    "Delete dashboard",
+                    i18n::t(i18n::MAC_DASHBOARDS_DELETE_DASHBOARD),
                     true,
                     move |this, window, cx| this.delete_dashboard(id, window, cx),
                     cx,
@@ -120,8 +131,18 @@ impl Tracklet {
                 let (at, tile) = tiles.get(i)?.clone();
                 if pick == TilePick::More {
                     for (show, key, label, by) in [
-                        (i > 0, "dash-earlier", "Move earlier", -1isize),
-                        (i + 1 < tiles.len(), "dash-later", "Move later", 1),
+                        (
+                            i > 0,
+                            "dash-earlier",
+                            i18n::t(i18n::MAC_DASHBOARDS_MOVE_EARLIER),
+                            -1isize,
+                        ),
+                        (
+                            i + 1 < tiles.len(),
+                            "dash-later",
+                            i18n::t(i18n::MAC_DASHBOARDS_MOVE_LATER),
+                            1,
+                        ),
                     ] {
                         if show {
                             // Past any tile this build cannot draw.
@@ -138,7 +159,7 @@ impl Tracklet {
                     }
                     pop = pop.item(self.dashboard_action(
                         "dash-remove",
-                        "Remove chart",
+                        i18n::t(i18n::MAC_DASHBOARDS_REMOVE_CHART),
                         true,
                         move |this, _, cx| this.remove_tile(id, at, cx),
                         cx,
