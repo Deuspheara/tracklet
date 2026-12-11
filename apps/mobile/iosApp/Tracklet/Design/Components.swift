@@ -93,9 +93,11 @@ struct ChoiceRow<Leading: View>: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 leading.frame(width: leadingWidth).accessibilityHidden(true)
-                Text(title)
-                Spacer()
-                if let detail { Text(detail).font(.subheadline).foregroundStyle(.secondary) }
+                Paired {
+                    Text(title)
+                } second: {
+                    if let detail { Text(detail).font(.subheadline).foregroundStyle(.secondary) }
+                }
                 if selected {
                     Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Palette.accent)
                 }
@@ -104,6 +106,30 @@ struct ChoiceRow<Leading: View>: View {
         }
         .tint(.primary)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// The two ends of a row, or one under the other at the accessibility text sizes, where side by
+/// side they would break words.
+struct Paired<First: View, Second: View>: View {
+    @Environment(\.dynamicTypeSize) private var textSize
+    @ViewBuilder var first: First
+    @ViewBuilder var second: Second
+
+    var body: some View {
+        if textSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 2) {
+                first
+                second
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack {
+                first
+                Spacer()
+                second
+            }
+        }
     }
 }
 

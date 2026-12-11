@@ -80,6 +80,7 @@ private struct FailureLine: View {
 private struct MainPage: View {
     let state: SettingsState
     let model: SettingsViewModel
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         let signed = state.signed
@@ -89,14 +90,20 @@ private struct MainPage: View {
                     Button {
                         model.go(page: .avatar)
                     } label: {
-                        HStack(spacing: 12) {
+                        // The picture goes above at the largest sizes, so the address keeps the width.
+                        let layout = textSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                            : AnyLayout(HStackLayout(spacing: 12))
+                        layout {
                             Avatar(person: me, size: 44)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(signed.name).fontWeight(.semibold)
                                 Text(signed.email).font(.subheadline).foregroundStyle(.secondary)
                             }
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                            if !textSize.isAccessibilitySize {
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                            }
                         }
                     }
                     .tint(.primary)
@@ -111,7 +118,11 @@ private struct MainPage: View {
                         ForEach(signed.workspaces) { Text($0.name).tag($0.id) }
                     }
                 } else {
-                    LabeledContent(String(localized: "phone.settings.workspace"), value: signed.workspace?.name ?? "")
+                    Paired {
+                        Text(String(localized: "phone.settings.workspace"))
+                    } second: {
+                        Text(signed.workspace?.name ?? "").foregroundStyle(.secondary)
+                    }
                 }
             }
             Section {
@@ -210,9 +221,11 @@ private struct MainPage: View {
 
     private func deeper(_ title: String, value: String = "") -> some View {
         HStack {
-            Text(title).foregroundStyle(.primary)
-            Spacer()
-            Text(value).foregroundStyle(.secondary)
+            Paired {
+                Text(title).foregroundStyle(.primary)
+            } second: {
+                if !value.isEmpty { Text(value).foregroundStyle(.secondary) }
+            }
             Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
         }
         .contentShape(Rectangle())
