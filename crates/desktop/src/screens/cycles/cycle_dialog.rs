@@ -2,6 +2,7 @@
 //! Owns: `render_cycle_dialog`, `render_rollover_dialog`.
 //! Depends on: `projects::project_dialog` (shared dialog chrome), `actions` for submit.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Create / edit cycle dialog body.
@@ -19,7 +20,11 @@ impl Tracklet {
             durations = durations.child(
                 segment(
                     ("weeks", w as usize),
-                    format!("{w} week{}", if w == 1 { "" } else { "s" }),
+                    if w == 1 {
+                        i18n::t(i18n::MAC_CYCLES_ONE_WEEK).to_string()
+                    } else {
+                        i18n::fill(i18n::t(i18n::MAC_CYCLES_N_WEEKS), "n", w)
+                    },
                     weeks == w,
                     cx,
                 )
@@ -46,9 +51,9 @@ impl Tracklet {
         dialog_card(
             480.,
             if id.is_some() {
-                "Edit cycle"
+                i18n::t(i18n::MAC_CYCLES_EDIT_CYCLE)
             } else {
-                "New cycle"
+                i18n::t(i18n::MAC_CYCLES_NEW_CYCLE)
             },
             self.dlg_close_button(cx),
             cx,
@@ -58,9 +63,10 @@ impl Tracklet {
                 .p(px(20.))
                 .pt(px(6.))
                 .when(l.teams.len() > 1, |d| {
-                    d.child(self.dlg_label("Team", cx)).child(teams)
+                    d.child(self.dlg_label(i18n::t(i18n::MAC_CYCLES_TEAM), cx))
+                        .child(teams)
                 })
-                .child(self.dlg_label("Name (optional)", cx))
+                .child(self.dlg_label(i18n::t(i18n::MAC_CYCLES_NAME_OPTIONAL), cx))
                 .child(text_field(
                     "cycle-name",
                     self.proj.focused[0],
@@ -71,7 +77,7 @@ impl Tracklet {
                     None,
                     cx,
                 ))
-                .child(self.dlg_label("Description (optional)", cx))
+                .child(self.dlg_label(i18n::t(i18n::MAC_CYCLES_DESCRIPTION_OPTIONAL), cx))
                 .child(text_field(
                     "cycle-about",
                     self.proj.focused[1],
@@ -82,7 +88,7 @@ impl Tracklet {
                     None,
                     cx,
                 ))
-                .child(self.dlg_label("Starts", cx))
+                .child(self.dlg_label(i18n::t(i18n::MAC_CYCLES_STARTS), cx))
                 .child(text_field(
                     "cycle-start",
                     self.proj.focused[2],
@@ -96,12 +102,16 @@ impl Tracklet {
                     None,
                     cx,
                 ))
-                .child(self.dlg_label("Duration", cx))
+                .child(self.dlg_label(i18n::t(i18n::MAC_CYCLES_DURATION), cx))
                 .child(durations)
                 .children(err.map(|e| field_error(e, cx)))
                 .child(self.dlg_footer(
                     None,
-                    if id.is_some() { "Save" } else { "Create cycle" },
+                    if id.is_some() {
+                        i18n::t(i18n::MAC_CYCLES_SAVE)
+                    } else {
+                        i18n::t(i18n::MAC_CYCLES_CREATE_CYCLE)
+                    },
                     BtnKind::Primary,
                     false,
                     cx,
@@ -131,7 +141,7 @@ impl Tracklet {
             .unwrap_or_default();
         dialog_card(
             440.,
-            "Roll over incomplete issues",
+            i18n::t(i18n::MAC_CYCLES_ROLL_OVER_INCOMPLETE_ISSUES),
             self.dlg_close_button(cx),
             cx,
         )
@@ -140,18 +150,26 @@ impl Tracklet {
                 .p(px(20.))
                 .text_size(t.text.body)
                 .text_color(t.colors.text_secondary)
-                .child(format!(
-                    "Move {n} incomplete issue{} from {name} to {to_name} ({} - {}){}.",
-                    if n == 1 { "" } else { "s" },
-                    fmt_day(a),
-                    fmt_day(b),
-                    if created {
-                        ", which will be created"
-                    } else {
-                        ""
-                    }
-                ))
-                .child(self.dlg_footer(None, "Roll over", BtnKind::Primary, n == 0, cx)),
+                .child({
+                    let key = match (n == 1, created) {
+                        (true, false) => i18n::MAC_CYCLES_MOVE_ONE,
+                        (false, false) => i18n::MAC_CYCLES_MOVE_MANY,
+                        (true, true) => i18n::MAC_CYCLES_MOVE_NEW_ONE,
+                        (false, true) => i18n::MAC_CYCLES_MOVE_NEW_MANY,
+                    };
+                    let text = i18n::fill(i18n::t(key), "n", n);
+                    let text = i18n::fill(&text, "from", &name);
+                    let text = i18n::fill(&text, "to", &to_name);
+                    let text = i18n::fill(&text, "start", fmt_day(a));
+                    i18n::fill(&text, "end", fmt_day(b))
+                })
+                .child(self.dlg_footer(
+                    None,
+                    i18n::t(i18n::MAC_CYCLES_ROLL_OVER),
+                    BtnKind::Primary,
+                    n == 0,
+                    cx,
+                )),
         )
         .into_any_element()
     }
