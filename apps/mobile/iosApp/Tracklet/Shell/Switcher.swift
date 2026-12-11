@@ -33,14 +33,14 @@ struct SwitcherSheet: View {
                         }
                     }
                     Section {
-                        place("Inbox", "tray", .inbox)
-                        place("My issues", "dot.viewfinder", .myIssues)
-                        place("Favorites", "star", .behind(.favorites))
-                        place("Projects", "cube", .behind(.projects))
-                        place("Views", "square.stack.3d.up", .behind(.views))
-                        place("Teams", "person.2", .behind(.teams))
-                        place("Triage", "tray.and.arrow.down", .behind(.triage))
-                        place("Archive", "archivebox", .behind(.archive))
+                        place(SharedWords.shared.navInbox, "tray", .inbox)
+                        place(SharedWords.shared.navMyIssues, "dot.viewfinder", .myIssues)
+                        place(SharedWords.shared.navFavorites, "star", .behind(.favorites))
+                        place(SharedWords.shared.navProjects, "cube", .behind(.projects))
+                        place(SharedWords.shared.navViews, "square.stack.3d.up", .behind(.views))
+                        place(SharedWords.shared.navTeams, "person.2", .behind(.teams))
+                        place(SharedWords.shared.navTriage, "tray.and.arrow.down", .behind(.triage))
+                        place(SharedWords.shared.navArchive, "archivebox", .behind(.archive))
                     }
                 }
             }
@@ -48,7 +48,7 @@ struct SwitcherSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Settings", systemImage: "gearshape", action: onSettings).tint(.primary)
+                    Button(SharedWords.shared.navSettings, systemImage: "gearshape", action: onSettings).tint(.primary)
                 }
             }
         }
@@ -76,7 +76,7 @@ struct SwitcherSheet: View {
                 try await session.switchTo(workspace: workspace.id)
                 refused = nil
             } catch {
-                refused = "\(workspace.name) could not be opened."
+                refused = SharedWords.shared.navNotOpened(name: workspace.name)
             }
         }
     }

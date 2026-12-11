@@ -38,6 +38,7 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.message
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -84,7 +85,7 @@ fun SwitcherMenu(current: AppTab, onChoose: (AppTab) -> Unit, onSettings: () -> 
                 color = Tracklet.colors.text,
                 modifier = Modifier.weight(1f).padding(Space.md).semantics { heading() }
             )
-            GlyphButton(TrackletIcons.Settings, "Settings", onSettings)
+            GlyphButton(TrackletIcons.Settings, SharedWords.navSettings, onSettings)
         }
         if (here != null && here.workspaces.size > 1) {
             here.workspaces.forEach { workspace ->
@@ -96,7 +97,7 @@ fun SwitcherMenu(current: AppTab, onChoose: (AppTab) -> Unit, onSettings: () -> 
                             session.switchTo(workspace.id)
                             null
                         } catch (failed: TrackletException) {
-                            "${workspace.name} could not be opened. ${failed.failure.message()}"
+                            "${SharedWords.navNotOpened(workspace.name)} ${failed.failure.message()}"
                         }
                     }
                 }

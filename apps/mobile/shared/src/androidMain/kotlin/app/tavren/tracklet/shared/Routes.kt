@@ -11,6 +11,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.savedstate.serialization.SavedStateConfiguration
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.layout.OpenPage
 import app.tavren.tracklet.presentation.layout.Pane
 import app.tavren.tracklet.presentation.layout.Panes
@@ -22,31 +23,53 @@ import kotlinx.serialization.modules.polymorphic
  * The places of the app. The bar shows the first two, then the favorites or the project pinned in
  * their place, and search on its own; the switcher's menu leads to the others.
  */
-enum class AppTab(val title: String) {
-    Inbox("Inbox"),
-    MyIssues("My issues"),
-    Favorites("Favorites"),
+enum class AppTab {
+    Inbox,
+    MyIssues,
+    Favorites,
 
     /** The project given the favorites' place in the bar. */
-    Pinned("Pinned project"),
-    Projects("Projects"),
-    Views("Views"),
-    Teams("Teams"),
+    Pinned,
+    Projects,
+    Views,
+    Teams,
 
     /** A wide window's: phones do not have it. */
-    Cycles("Cycles"),
-    Initiatives("Initiatives"),
-    Documents("Documents"),
-    Agent("Agent"),
-    Triage("Triage"),
-    Archive("Archive"),
-    Drafts("Drafts"),
-    Import("Import issues"),
-    Dashboards("Dashboards"),
-    Timeline("Timeline"),
+    Cycles,
+    Initiatives,
+    Documents,
+    Agent,
+    Triage,
+    Archive,
+    Drafts,
+    Import,
+    Dashboards,
+    Timeline,
 
     /** Stands apart from the others, in its own circle. */
-    Search("Search")
+    Search;
+
+    val title: String
+        get() = when (this) {
+            Inbox -> SharedWords.navInbox
+            MyIssues -> SharedWords.navMyIssues
+            Favorites -> SharedWords.navFavorites
+            Pinned -> SharedWords.navPinned
+            Projects -> SharedWords.navProjects
+            Views -> SharedWords.navViews
+            Teams -> SharedWords.navTeams
+            Cycles -> SharedWords.navCycles
+            Initiatives -> SharedWords.navInitiatives
+            Documents -> SharedWords.navDocuments
+            Agent -> SharedWords.navAgent
+            Triage -> SharedWords.navTriage
+            Archive -> SharedWords.navArchive
+            Drafts -> SharedWords.navDrafts
+            Import -> SharedWords.navImport
+            Dashboards -> SharedWords.navDashboards
+            Timeline -> SharedWords.navTimeline
+            Search -> SharedWords.navSearch
+        }
 }
 
 /** The places of the bar before the switcher's button; `pinned` when a project has been pinned. */
