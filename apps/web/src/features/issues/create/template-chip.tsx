@@ -1,10 +1,12 @@
 /** Start the new issue from a template: what it says replaces what was not typed. */
+
 import { LayoutTemplate } from "lucide-react";
 import { useRef, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { useRecords } from "@/api/records";
 import type { IssueTemplateRecord } from "@/api/records.gen";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { Picker } from "../pickers/picker";
 import { Chip } from "./chip";
 import { type NewIssueForm, useValues } from "./form";
@@ -28,7 +30,7 @@ export function TemplateChip({
   /** The title the last template wrote, which the next may replace. */
   const written = useRef("");
   const offered = (templates.data ?? [])
-    .filter((t) => !t.team_id || t.team_id === teamId)
+    .filter((item) => !item.team_id || item.team_id === teamId)
     .sort((a, b) => a.name.localeCompare(b.name));
   if (offered.length === 0) return null;
 
@@ -62,17 +64,17 @@ export function TemplateChip({
     <Picker
       open={open}
       onOpenChange={setOpen}
-      label="Template"
-      placeholder="Start from..."
-      options={offered.map((t) => ({ id: t.id, label: t.name }))}
+      label={t("new.template")}
+      placeholder={t("new.templateHint")}
+      options={offered.map((item) => ({ id: item.id, label: item.name }))}
       selected={applied ? [applied] : []}
       onSelect={(id) => {
-        const template = offered.find((t) => t.id === id);
+        const template = offered.find((item) => item.id === id);
         if (template) apply(template);
       }}
       trigger={
-        <Chip aria-label="Template" icon={<LayoutTemplate size={14} />}>
-          {offered.find((t) => t.id === applied)?.name}
+        <Chip aria-label={t("new.template")} icon={<LayoutTemplate size={14} />}>
+          {offered.find((item) => item.id === applied)?.name}
         </Chip>
       }
     />
