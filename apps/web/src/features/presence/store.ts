@@ -24,6 +24,9 @@ interface Heard extends Viewer {
 const heard = new Map<string, Heard>();
 const listeners = new Set<() => void>();
 const arrivals = new Set<(ws: string, issueId: string) => void>();
+/** The workspaces whose event stream is being heard, and who waits for one to be. */
+const streams = new Set<string>();
+const openings = new Set<(ws: string) => void>();
 const NOBODY: Viewer[] = [];
 /** The viewers of each issue asked about, rebuilt only when something changes. */
 let known = new Map<string, Viewer[]>();
@@ -66,6 +69,26 @@ export function hear(ws: string, event: PresenceEvent) {
   if (event.issue_id && event.issue_id !== before) {
     for (const listener of arrivals) listener(ws, event.issue_id);
   }
+}
+
+/** The event stream of `ws` started or stopped. */
+export function listening(ws: string, on: boolean) {
+  if (!on) {
+    streams.delete(ws);
+    return;
+  }
+  streams.add(ws);
+  for (const listener of openings) listener(ws);
+}
+
+/** Do `then` now if the others of `ws` can be heard, and each time its stream starts. */
+export function onListening(ws: string, then: () => void) {
+  const listener = (there: string) => there === ws && then();
+  openings.add(listener);
+  if (streams.has(ws)) then();
+  return () => {
+    openings.delete(listener);
+  };
 }
 
 /** Hear of someone not known to be on an issue who now is. */
