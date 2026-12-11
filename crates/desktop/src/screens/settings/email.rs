@@ -70,9 +70,12 @@ impl Tracklet {
         ];
         if prefs.enabled {
             let mut bar = segmented_bar("seg-email-delivery", cx);
-            for (i, (label, digest)) in [("As they come", false), ("Digest", true)]
-                .into_iter()
-                .enumerate()
+            for (i, (label, digest)) in [
+                (i18n::t(i18n::MAC_MENU_AS_THEY_COME), false),
+                (i18n::t(i18n::MAC_MENU_DIGEST), true),
+            ]
+            .into_iter()
+            .enumerate()
             {
                 let choice = segment(("email-delivery", i), label, prefs.digest == digest, cx)
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {

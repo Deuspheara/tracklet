@@ -92,11 +92,7 @@ impl Tracklet {
         empty_states::empty_block(
             empty_states::Art::Filter,
             title,
-            Some(
-                "A view is a saved filter you can come back to: create one here, or filter a list \
-                 and save it."
-                    .into(),
-            ),
+            Some(i18n::t(i18n::MAC_MENU_VIEWS_EMPTY).into()),
             vec![add],
             false,
             cx,

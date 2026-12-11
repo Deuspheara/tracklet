@@ -183,7 +183,7 @@ impl Tracklet {
             .child(switch);
         let row = setting_row(
             i18n::t(i18n::MAC_SETTINGS_SEND_CRASH_REPORTS),
-            Some(CRASH_REPORTS_TEXT),
+            Some(i18n::t(CRASH_REPORTS_TEXT)),
             control.into_any_element(),
             cx,
         );
@@ -205,9 +205,7 @@ impl Tracklet {
 }
 
 /// The privacy line under "Send crash reports" (docs/sentry.md, "What leaves a device").
-pub(crate) const CRASH_REPORTS_TEXT: &str = "When Tracklet crashes, send a technical report to its \
-     developers: where in the code it stopped and on which macOS. Text you typed is masked, and \
-     nothing about you or your workspace is sent.";
+pub(crate) const CRASH_REPORTS_TEXT: i18n::Msg = i18n::MAC_MENU_CRASH_REPORTS;
 
 /// Whether crash reports are sent, as last chosen (read when reporting starts, and again by the
 /// crash reporter before it sends).
