@@ -18,7 +18,8 @@ struct QuietScreen<Actions: View>: View {
                 Text(title).font(.body).foregroundStyle(.secondary)
             }
         } description: {
-            if let detail { Text(detail) }
+            // The system sets this larger than the quiet title above it.
+            if let detail { Text(detail).font(.subheadline) }
         } actions: {
             actions
         }
@@ -32,6 +33,14 @@ extension QuietScreen where Actions == EmptyView {
     }
 }
 
+extension View {
+    /// Reads `words` out when they appear or change: a failure drawn on the page is otherwise silent.
+    func readOut(_ words: String) -> some View {
+        onAppear { UIAccessibility.post(notification: .announcement, argument: words) }
+            .onChange(of: words) { _, now in UIAccessibility.post(notification: .announcement, argument: now) }
+    }
+}
+
 /// A failure under a list that still shows what it kept.
 struct FailureRow: View {
     let failure: any Failure
@@ -39,7 +48,7 @@ struct FailureRow: View {
 
     var body: some View {
         HStack {
-            Text(failure.words).font(.subheadline).foregroundStyle(Palette.danger)
+            Text(failure.words).font(.subheadline).foregroundStyle(Palette.danger).readOut(failure.words)
             Spacer()
             if let retry { Button(SharedWords.shared.listRetry, action: retry).font(.subheadline) }
         }
@@ -47,6 +56,11 @@ struct FailureRow: View {
 }
 
 extension View {
+    /// A control drawn smaller than 44 points takes touches around it too: `extra` on each side.
+    func widerTouch(_ extra: CGFloat) -> some View {
+        contentShape([.interaction, .accessibility], Rectangle().inset(by: -extra))
+    }
+
     /// A field that grows with its words keeps its height when the text size is lowered: this
     /// makes it anew at each size, so that it is measured again.
     func remeasuredWithTextSize() -> some View { modifier(Remeasured()) }
