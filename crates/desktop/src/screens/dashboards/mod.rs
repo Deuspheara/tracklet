@@ -11,6 +11,7 @@ mod state;
 mod tile;
 
 use super::*;
+use crate::i18n;
 use crate::screens::empty_states::{Art, cta, empty_block};
 use state::DashMenu;
 pub use state::DashUi;
@@ -25,27 +26,33 @@ const TILE_BASIS: f32 = 440.;
 
 impl Tracklet {
     pub(crate) fn dashboard_name(&self, id: Uuid) -> String {
-        self.dashboard(id)
-            .map_or_else(|| "Dashboard".to_string(), |d| d.name)
+        self.dashboard(id).map_or_else(
+            || i18n::t(i18n::MAC_DASHBOARDS_DASHBOARD).to_string(),
+            |d| d.name,
+        )
     }
 
     pub(crate) fn render_dashboards(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let t = theme(cx);
         let all = self.dashboards();
         if all.is_empty() {
-            let new =
-                cta("empty-new-dashboard", "New dashboard", None, cx)
-                    .when(ui::probes_enabled(), |d| {
-                        d.child(ui::probe("empty-new-dashboard".to_string()))
-                    })
-                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.create_dashboard(window, cx)
-                    }))
-                    .into_any_element();
+            let new = cta(
+                "empty-new-dashboard",
+                i18n::t(i18n::MAC_DASHBOARDS_NEW_DASHBOARD),
+                None,
+                cx,
+            )
+            .when(ui::probes_enabled(), |d| {
+                d.child(ui::probe("empty-new-dashboard".to_string()))
+            })
+            .on_click(
+                cx.listener(|this, _: &ClickEvent, window, cx| this.create_dashboard(window, cx)),
+            )
+            .into_any_element();
             return empty_block(
                 Art::Issues,
-                "No dashboards yet",
-                Some("Keep several charts together, for the whole workspace to see.".into()),
+                i18n::t(i18n::MAC_DASHBOARDS_NO_DASHBOARDS_YET),
+                Some(i18n::t(i18n::MAC_DASHBOARDS_KEEP_SEVERAL_CHARTS_TOGETHER_FOR_THE).into()),
                 vec![new],
                 false,
                 cx,
@@ -57,8 +64,8 @@ impl Tracklet {
             .map(|(i, d)| {
                 let id = d.id;
                 let charts = match d.tiles().len() {
-                    1 => "1 chart".to_string(),
-                    n => format!("{n} charts"),
+                    1 => i18n::t(i18n::MAC_DASHBOARDS_1_CHART).to_string(),
+                    n => i18n::fill(i18n::t(i18n::MAC_DASHBOARDS_CHARTS), "count", n),
                 };
                 let by = self.lookup.user_name(d.creator);
                 div()
@@ -123,15 +130,19 @@ impl Tracklet {
     pub(crate) fn render_dashboard(&mut self, id: Uuid, cx: &mut Context<Self>) -> AnyElement {
         let t = theme(cx);
         let Some(d) = self.dashboard(id) else {
-            let back = empty_states::secondary("dash-back", "All dashboards", cx)
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.set_view(View::Dashboards, window, cx)
-                }))
-                .into_any_element();
+            let back = empty_states::secondary(
+                "dash-back",
+                i18n::t(i18n::MAC_DASHBOARDS_ALL_DASHBOARDS),
+                cx,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.set_view(View::Dashboards, window, cx)
+            }))
+            .into_any_element();
             return empty_block(
                 Art::Issues,
-                "Dashboard not found",
-                Some("It no longer exists.".into()),
+                i18n::t(i18n::MAC_DASHBOARDS_DASHBOARD_NOT_FOUND),
+                Some(i18n::t(i18n::MAC_DASHBOARDS_IT_NO_LONGER_EXISTS).into()),
                 vec![back],
                 false,
                 cx,
@@ -216,14 +227,17 @@ impl Tracklet {
             return vec![];
         }
         vec![
-            ui::bare_text_button("dash-new", "New dashboard", Some("plus"), cx)
-                .child(ui::trigger_bounds("dash-new"))
-                .on_click(
-                    cx.listener(|this, _: &ClickEvent, window, cx| {
-                        this.create_dashboard(window, cx)
-                    }),
-                )
-                .into_any_element(),
+            ui::bare_text_button(
+                "dash-new",
+                i18n::t(i18n::MAC_DASHBOARDS_NEW_DASHBOARD),
+                Some("plus"),
+                cx,
+            )
+            .child(ui::trigger_bounds("dash-new"))
+            .on_click(
+                cx.listener(|this, _: &ClickEvent, window, cx| this.create_dashboard(window, cx)),
+            )
+            .into_any_element(),
         ]
     }
 
@@ -237,14 +251,19 @@ impl Tracklet {
             return vec![];
         }
         let more = ui::icon_btn("dash-more", "ellipsis", cx)
-            .accessibility_label("Dashboard actions")
+            .accessibility_label(i18n::t(i18n::MAC_DASHBOARDS_DASHBOARD_ACTIONS))
             .child(ui::trigger_bounds("dash-more"))
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 this.toggle_dashboard_menu(DashMenu::Page(id), cx)
             }));
-        let add = ui::bare_text_button("dash-add", "Add chart", Some("plus"), cx)
-            .child(ui::trigger_bounds("dash-add"))
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.add_tile(id, cx)));
+        let add = ui::bare_text_button(
+            "dash-add",
+            i18n::t(i18n::MAC_DASHBOARDS_ADD_CHART),
+            Some("plus"),
+            cx,
+        )
+        .child(ui::trigger_bounds("dash-add"))
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.add_tile(id, cx)));
         vec![more.into_any_element(), add.into_any_element()]
     }
 }

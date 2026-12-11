@@ -99,7 +99,8 @@ pub struct DashUi {
 
 impl DashUi {
     pub fn new(cx: &mut Context<Tracklet>) -> DashUi {
-        let name = cx.new(|cx| TextInput::new(cx, "Dashboard name", false));
+        let name =
+            cx.new(|cx| TextInput::new(cx, i18n::t(i18n::MAC_DASHBOARDS_DASHBOARD_NAME), false));
         let sub = cx.subscribe(
             &name,
             |this: &mut Tracklet, _, ev: &TextInputEvent, cx| match ev {
