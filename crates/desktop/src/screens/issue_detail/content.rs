@@ -4,6 +4,7 @@
 //! Entry points: `render_issue_content`.
 //! Depends on: `sub_issues`, `activity`, `reactions`.
 use super::*;
+use crate::i18n;
 use crate::screens::shared::layout_probe::{lq_block, lq_container};
 use gpui::Div;
 
@@ -142,7 +143,10 @@ impl Tracklet {
                                             .on_click(cx.listener(move |this, _, _w, cx| {
                                                 this.pick_files(id, cx)
                                             }))
-                                            .tooltip_with_shortcut("Attach file", None),
+                                            .tooltip_with_shortcut(
+                                                i18n::t(i18n::MAC_ISSUES_ATTACH_FILE),
+                                                None,
+                                            ),
                                     )
                                     .child(
                                         icon_btn("add-relation-row", "link", cx)
@@ -154,7 +158,7 @@ impl Tracklet {
                                                 )
                                             }))
                                             .tooltip_with_shortcut(
-                                                "Add relation",
+                                                i18n::t(i18n::MAC_ISSUES_ADD_RELATION),
                                                 crate::keymap::shortcut_in(
                                                     "IssueDetail",
                                                     "issue::AddRelation",
@@ -170,7 +174,10 @@ impl Tracklet {
                                                 };
                                                 this.create_document(home, None, window, cx)
                                             }))
-                                            .tooltip_with_shortcut("New document", None),
+                                            .tooltip_with_shortcut(
+                                                i18n::t(i18n::MAC_ISSUES_NEW_DOCUMENT),
+                                                None,
+                                            ),
                                     ),
                             ),
                     )

@@ -4,6 +4,7 @@
 //! Entry points: `render_sub_issues`.
 //! Depends on: `state::SubRow`, `DragIssue` (reorder by drop; dropping a foreign issue makes it a sub-issue).
 use super::*;
+use crate::i18n;
 use gpui::{Div, MouseDownEvent, Stateful};
 
 impl Tracklet {
@@ -32,7 +33,7 @@ impl Tracklet {
             .font_weight(FontWeight(500.))
             .text_color(t.colors.text_tertiary)
             .child(icon("chevron-down", 12., t.colors.text_quaternary))
-            .child("Sub-issues")
+            .child(i18n::t(i18n::MAC_ISSUES_SUB_ISSUES))
             .when(n_subs > 0, |d| {
                 d.child(progress_ring(
                     "sub-progress",
@@ -53,7 +54,7 @@ impl Tracklet {
             .child(
                 icon_btn("add-sub", "plus", cx)
                     .tooltip_with_shortcut(
-                        "Add sub-issue",
+                        i18n::t(i18n::MAC_ISSUES_ADD_SUB_ISSUE),
                         crate::keymap::shortcut_in("IssueDetail", "issue::AddSubIssue"),
                     )
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
@@ -165,12 +166,12 @@ impl Tracklet {
                         .flex_none()
                         .text_size(t.text.small)
                         .text_color(t.colors.text_quaternary)
-                        .child("↵ add · esc done"),
+                        .child(i18n::t(i18n::MAC_ISSUES_ADD_DONE_HINT)),
                 )
                 .into_any_element()
         } else {
             section_btn(div().id("add-sub-inline"))
-                .pressable("Add sub-issue")
+                .pressable(i18n::t(i18n::MAC_ISSUES_ADD_SUB_ISSUE))
                 .opacity(0.)
                 .group_hover("subs", |s| s.opacity(1.))
                 .h(px(28.))
@@ -182,7 +183,7 @@ impl Tracklet {
                 .text_size(t.text.body)
                 .text_color(t.colors.text_tertiary)
                 .child(icon("plus", 14., t.colors.text_tertiary))
-                .child("Add sub-issue")
+                .child(i18n::t(i18n::MAC_ISSUES_ADD_SUB_ISSUE))
                 .on_drop(cx.listener(move |this, d: &DragIssue, _w, cx| {
                     this.drop_on_sub_issue(id, d.0, None, cx)
                 }))
@@ -220,7 +221,7 @@ fn add_first(cx: &App) -> Stateful<Div> {
     let t = theme(cx);
     div()
         .id("add-sub")
-        .pressable("Add sub-issue")
+        .pressable(i18n::t(i18n::MAC_ISSUES_ADD_SUB_ISSUE))
         .relative()
         .child(ui::trigger_bounds("add-sub"))
         .h(px(28.))
@@ -234,9 +235,9 @@ fn add_first(cx: &App) -> Stateful<Div> {
         .text_size(t.text.body)
         .text_color(t.colors.text_tertiary)
         .tooltip_with_shortcut(
-            "Add sub-issue",
+            i18n::t(i18n::MAC_ISSUES_ADD_SUB_ISSUE),
             crate::keymap::shortcut_in("IssueDetail", "issue::AddSubIssue"),
         )
         .child(icon("plus", 14., t.colors.text_tertiary))
-        .child("Add sub-issues")
+        .child(i18n::t(i18n::MAC_ISSUES_ADD_SUB_ISSUES))
 }

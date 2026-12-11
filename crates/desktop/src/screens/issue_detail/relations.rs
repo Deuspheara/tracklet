@@ -4,6 +4,7 @@
 //! Entry points: `render_relations` (called from `issue_detail::render_issue_detail`).
 //! Depends on: `app::relations_of` (reverse display), `PickerKind::RelationType`.
 use super::*;
+use crate::i18n;
 use gpui::{Div, MouseDownEvent};
 
 /// One relation as shown on the open issue.
@@ -59,13 +60,13 @@ impl Tracklet {
             .font_weight(FontWeight(500.))
             .text_color(t.colors.text_tertiary)
             .child(icon("chevron-down", 12., t.colors.text_quaternary))
-            .child("Relations")
+            .child(i18n::t(i18n::MAC_ISSUES_RELATIONS))
             .child(div().flex_1())
             .child(
                 icon_btn("add-relation", "plus", cx)
                     .child(ui::trigger_bounds("add-relation"))
                     .tooltip_with_shortcut(
-                        "Add relation",
+                        i18n::t(i18n::MAC_ISSUES_ADD_RELATION),
                         crate::keymap::shortcut_in("IssueDetail", "issue::AddRelation"),
                     )
                     .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
@@ -77,7 +78,7 @@ impl Tracklet {
             let group: gpui::SharedString = format!("rel-{i}").into();
             div()
                 .id(("rel-row", i))
-                .pressable(format!("{} {} {}", r.kind.label(), r.ident, r.title))
+                .pressable(format!("{} {} {}", r.kind.shown_label(), r.ident, r.title))
                 .group(group.clone())
                 .h(px(metrics::SUB_ROW_H))
                 .pl(px(32.))
@@ -113,7 +114,7 @@ impl Tracklet {
                             t.colors.text_tertiary
                         })
                         .child(icon(r.kind.icon(), 14., t.colors.text_tertiary))
-                        .child(r.kind.label()),
+                        .child(r.kind.shown_label()),
                 )
                 .child(status_pop(("rel", r.rel_id), r.state_kind, r.color, 14.))
                 .child(
@@ -137,7 +138,7 @@ impl Tracklet {
                     icon_btn(("rel-remove", i), "x", cx)
                         .opacity(0.)
                         .group_hover(group, |s| s.opacity(1.))
-                        .tooltip_with_shortcut("Remove relation", None)
+                        .tooltip_with_shortcut(i18n::t(i18n::MAC_ISSUES_REMOVE_RELATION), None)
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                             cx.stop_propagation();
                             this.remove_relation(rel_id, cx)

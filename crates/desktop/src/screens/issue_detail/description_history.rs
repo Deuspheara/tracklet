@@ -12,6 +12,7 @@ use super::activity::ago_long;
 use super::git_links::actor_lead;
 use super::*;
 use crate::data::{DescVersion, description_versions};
+use crate::i18n;
 use crate::screens::projects::Dlg;
 use model::text_diff::{Change, hunks};
 
@@ -49,13 +50,18 @@ impl Tracklet {
                     .flex()
                     .items_center()
                     .gap(px(4.))
-                    .child("edited the description")
+                    .child(i18n::t(i18n::MAC_ISSUES_EDITED_THE_DESCRIPTION))
                     .child(
                         div()
                             .id(("desc-version", i))
-                            .pressable(format!(
-                                "Show the change: {} lines added, {} removed",
-                                v.added, v.removed
+                            .pressable(i18n::fill(
+                                &i18n::fill(
+                                    i18n::t(i18n::MAC_ISSUES_SHOW_CHANGE_LINES),
+                                    "added",
+                                    v.added,
+                                ),
+                                "removed",
+                                v.removed,
                             ))
                             .when(ui::probes_enabled(), |d| {
                                 d.child(ui::probe(format!("desc-version-{i}")))
@@ -66,7 +72,7 @@ impl Tracklet {
                             .rounded(t.radii.sm)
                             .cursor_pointer()
                             .hover_bg(t.colors.row_hover, t.radii.sm)
-                            .tooltip_with_shortcut("Show the change", None)
+                            .tooltip_with_shortcut(i18n::t(i18n::MAC_ISSUES_SHOW_THE_CHANGE), None)
                             .children(plus.map(|p| div().text_color(t.colors.ok).child(p)))
                             .children(minus.map(|m| div().text_color(t.colors.danger).child(m)))
                             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -119,7 +125,7 @@ impl Tracklet {
         };
         self.mutate(vec![gone], cx);
         self.close_project_dialog(cx);
-        self.settings_toast("Version deleted");
+        self.settings_toast(i18n::t(i18n::MAC_ISSUES_VERSION_DELETED));
         cx.notify();
     }
 
@@ -139,7 +145,12 @@ impl Tracklet {
                 .find(|v| v.id == version)
         });
         let admin = self.settings_my_role() >= ROLE_ADMIN;
-        let card = dialog_card(640., "Description change", self.dlg_close_button(cx), cx);
+        let card = dialog_card(
+            640.,
+            i18n::t(i18n::MAC_ISSUES_DESCRIPTION_CHANGE),
+            self.dlg_close_button(cx),
+            cx,
+        );
         let Some(v) = v else {
             return card
                 .child(
@@ -148,7 +159,7 @@ impl Tracklet {
                         .pt(px(6.))
                         .text_size(t.text.body)
                         .text_color(t.colors.text_tertiary)
-                        .child("This version is no longer kept."),
+                        .child(i18n::t(i18n::MAC_ISSUES_THIS_VERSION_IS_NO_LONGER_KEPT)),
                 )
                 .into_any_element();
         };
@@ -163,15 +174,23 @@ impl Tracklet {
             .text_color(t.colors.text_tertiary)
             .child(avatar(&name, agent, 16.))
             .child(div().text_color(t.colors.text).child(name))
-            .child(format!("edited the description · {}", ago_long(v.at)))
+            .child(i18n::fill(
+                i18n::t(i18n::MAC_ISSUES_EDITED_AT),
+                "when",
+                ago_long(v.at),
+            ))
             .children(plus.map(|p| div().text_color(t.colors.ok).child(p)))
             .children(minus.map(|m| div().text_color(t.colors.danger).child(m)));
         let mut lines: Vec<AnyElement> = vec![];
         for (k, h) in hunks(&v.old, &v.new, CONTEXT).into_iter().enumerate() {
             let at = if h.new_lines == 0 {
-                format!("Removed at line {}", h.new_start.max(1))
+                i18n::fill(
+                    i18n::t(i18n::MAC_ISSUES_REMOVED_AT_LINE),
+                    "n",
+                    h.new_start.max(1),
+                )
             } else {
-                format!("Line {}", h.new_start)
+                i18n::fill(i18n::t(i18n::MAC_ISSUES_LINE_N), "n", h.new_start)
             };
             lines.push(
                 div()
@@ -217,12 +236,12 @@ impl Tracklet {
                         .flex_1()
                         .text_size(t.text.small)
                         .text_color(t.colors.text_secondary)
-                        .child("Delete this version for everyone? This can't be undone."),
+                        .child(i18n::t(i18n::MAC_ISSUES_DELETE_VERSION_CONFIRM)),
                 )
                 .child(
                     button(
                         "desc-delete-cancel",
-                        "Cancel",
+                        i18n::t(i18n::MAC_ISSUES_CANCEL),
                         BtnKind::Secondary,
                         false,
                         cx,
@@ -234,11 +253,18 @@ impl Tracklet {
                     )),
                 )
                 .child(
-                    button("desc-delete-ok", "Delete", BtnKind::Danger, false, cx).on_click(
-                        cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    button(
+                        "desc-delete-ok",
+                        i18n::t(i18n::MAC_ISSUES_DELETE),
+                        BtnKind::Danger,
+                        false,
+                        cx,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
                             this.delete_description_version(version, cx)
-                        }),
-                    ),
+                        },
+                    )),
                 )
         } else {
             div()
@@ -247,20 +273,35 @@ impl Tracklet {
                 .gap(px(8.))
                 .when(admin, |d| {
                     d.child(
-                        button("desc-delete", "Delete version", BtnKind::Ghost, false, cx)
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        button(
+                            "desc-delete",
+                            i18n::t(i18n::MAC_ISSUES_DELETE_VERSION),
+                            BtnKind::Ghost,
+                            false,
+                            cx,
+                        )
+                        .on_click(cx.listener(
+                            move |this, _: &ClickEvent, _, cx| {
                                 this.proj.dlg = Some(Dlg::DescriptionVersion {
                                     issue,
                                     version,
                                     deleting: true,
                                 });
                                 cx.notify();
-                            })),
+                            },
+                        )),
                     )
                 })
                 .child(div().flex_1())
                 .child(
-                    button("desc-close", "Close", BtnKind::Secondary, false, cx).on_click(
+                    button(
+                        "desc-close",
+                        i18n::t(i18n::MAC_ISSUES_CLOSE),
+                        BtnKind::Secondary,
+                        false,
+                        cx,
+                    )
+                    .on_click(
                         cx.listener(|this, _: &ClickEvent, _, cx| this.close_project_dialog(cx)),
                     ),
                 )

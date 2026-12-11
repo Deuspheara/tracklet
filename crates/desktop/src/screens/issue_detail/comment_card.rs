@@ -5,6 +5,7 @@
 //! Depends on: `state::Act`, `shared::reactions`, `shared::comment_anchor`. Replies are indented under their root; own comments can be edited
 //! (inline editor) and deleted (undoable); reaction chips sit under the body.
 use super::*;
+use crate::i18n;
 use gpui::SharedString;
 
 /// How a comment sits in its thread and what the viewer may do with it.
@@ -39,7 +40,9 @@ impl Tracklet {
         let author = r.id_field("author_id").unwrap_or_default();
         let mine = author == v.me;
         let u = l.users.get(&author);
-        let name = u.map_or("Someone".to_string(), |u| u.name.clone());
+        let name = u.map_or(i18n::t(i18n::MAC_ISSUES_SOMEONE).to_string(), |u| {
+            u.name.clone()
+        });
         let body = match r.get("body") {
             Some(Value::Bytes(b)) => crate::data::shown(b),
             _ => Default::default(),
@@ -78,7 +81,7 @@ impl Tracklet {
                     div()
                         .text_size(t.text.small)
                         .text_color(t.colors.text_quaternary)
-                        .child("⌘↵ save · esc cancel"),
+                        .child(i18n::t(i18n::MAC_ISSUES_SAVE_CANCEL_HINT)),
                 )
                 .into_any_element(),
             None => div()
@@ -96,19 +99,13 @@ impl Tracklet {
                 .into_any_element(),
         };
         let thread_toggle = (v.depth == 0 && v.replies > 0).then(|| {
-            let label = if v.folded {
-                format!(
-                    "Show {} {}",
-                    v.replies,
-                    if v.replies == 1 { "reply" } else { "replies" }
-                )
-            } else {
-                format!(
-                    "Hide {} {}",
-                    v.replies,
-                    if v.replies == 1 { "reply" } else { "replies" }
-                )
+            let msg = match (v.folded, v.replies == 1) {
+                (true, true) => i18n::MAC_ISSUES_SHOW_REPLY,
+                (true, false) => i18n::MAC_ISSUES_SHOW_REPLIES,
+                (false, true) => i18n::MAC_ISSUES_HIDE_REPLY,
+                (false, false) => i18n::MAC_ISSUES_HIDE_REPLIES,
             };
+            let label = i18n::fill(i18n::t(msg), "n", v.replies);
             div()
                 .id(("thread-toggle", n))
                 .pressable(label.clone())
@@ -208,33 +205,55 @@ impl Tracklet {
                                     .child(ago(r.int("created_at"))),
                             )
                             .child(div().flex_1())
-                            .child(hover_btn("link-comment", "link", "Copy link", cx).on_click(
-                                cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.copy_comment_link(cid, cx)
-                                }),
-                            ))
                             .child(
-                                hover_btn("reply", "reply", "Reply", cx).on_click(cx.listener(
-                                    move |this, _: &ClickEvent, window, cx| {
-                                        this.start_reply(cid, window, cx)
+                                hover_btn(
+                                    "link-comment",
+                                    "link",
+                                    i18n::t(i18n::MAC_ISSUES_COPY_LINK),
+                                    cx,
+                                )
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, _, cx| {
+                                        this.copy_comment_link(cid, cx)
                                     },
                                 )),
                             )
+                            .child(
+                                hover_btn("reply", "reply", i18n::t(i18n::MAC_ISSUES_REPLY), cx)
+                                    .on_click(cx.listener(
+                                        move |this, _: &ClickEvent, window, cx| {
+                                            this.start_reply(cid, window, cx)
+                                        },
+                                    )),
+                            )
                             .when(mine, |d| {
-                                d.child(hover_btn("edit-comment", "pencil", "Edit", cx).on_click(
-                                    cx.listener(move |this, _: &ClickEvent, window, cx| {
-                                        this.start_comment_edit(cid, window, cx)
-                                    }),
-                                ))
+                                d.child(
+                                    hover_btn(
+                                        "edit-comment",
+                                        "pencil",
+                                        i18n::t(i18n::MAC_ISSUES_EDIT),
+                                        cx,
+                                    )
+                                    .on_click(cx.listener(
+                                        move |this, _: &ClickEvent, window, cx| {
+                                            this.start_comment_edit(cid, window, cx)
+                                        },
+                                    )),
+                                )
                                 .child(
-                                    hover_btn("delete-comment", "trash-2", "Delete comment", cx)
-                                        .on_click(cx.listener(
-                                            move |this, _: &ClickEvent, window, cx| {
-                                                this.delete_comment(cid, cx);
-                                                // The button leaves with the card: keep ⌘Z live.
-                                                window.focus(&this.focus, cx);
-                                            },
-                                        )),
+                                    hover_btn(
+                                        "delete-comment",
+                                        "trash-2",
+                                        i18n::t(i18n::MAC_ISSUES_DELETE_COMMENT),
+                                        cx,
+                                    )
+                                    .on_click(cx.listener(
+                                        move |this, _: &ClickEvent, window, cx| {
+                                            this.delete_comment(cid, cx);
+                                            // The button leaves with the card: keep ⌘Z live.
+                                            window.focus(&this.focus, cx);
+                                        },
+                                    )),
                                 )
                             })
                             .child(react),

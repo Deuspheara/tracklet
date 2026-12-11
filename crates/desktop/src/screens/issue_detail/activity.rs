@@ -6,16 +6,17 @@
 use super::git_links::{actor_lead, branch_rows, git_event_text, git_rows, reads_on};
 use super::*;
 use crate::data::group_reactions;
+use crate::i18n;
 use gpui::Div;
 
 /// "20h ago" / "3min ago" style relative time used on activity lines.
 pub(crate) fn ago_long(ms: i64) -> String {
     let d = (display_now_ms() - ms).max(0) / 1000;
     match d {
-        0..=59 => "just now".to_string(),
-        60..=3599 => format!("{}min ago", (d + 30) / 60),
-        3600..=86_399 => format!("{}h ago", d / 3600),
-        _ => format!("{}d ago", d / 86_400),
+        0..=59 => i18n::t(i18n::MAC_ISSUES_JUST_NOW).to_string(),
+        60..=3599 => i18n::fill(i18n::t(i18n::MAC_ISSUES_MIN_AGO), "n", (d + 30) / 60),
+        3600..=86_399 => i18n::fill(i18n::t(i18n::MAC_ISSUES_H_AGO), "n", d / 3600),
+        _ => i18n::fill(i18n::t(i18n::MAC_ISSUES_D_AGO), "n", d / 86_400),
     }
 }
 
@@ -211,7 +212,7 @@ impl Tracklet {
                                         .text_color(t.colors.text)
                                         .child(name),
                                 )
-                                .child("resolved the thread"),
+                                .child(i18n::t(i18n::MAC_ISSUES_RESOLVED_THREAD)),
                         )
                         .child(icon("chevrons-up-down", 14., t.colors.text_tertiary))
                         .into_any_element(),
@@ -221,7 +222,9 @@ impl Tracklet {
         let from_v = r.get("from_value").and_then(Value::as_str);
         let to_v = r.get("to_value").and_then(Value::as_str);
         let show = |v: Option<&str>| -> String {
-            let Some(v) = v else { return "none".into() };
+            let Some(v) = v else {
+                return i18n::t(i18n::MAC_ISSUES_NONE).into();
+            };
             let uid = Uuid::parse_str(v).ok();
             match field.as_str() {
                 "state_id" => uid
@@ -238,7 +241,7 @@ impl Tracklet {
                     .map_or(v.to_string(), |lb| lb.name.clone()),
                 "priority" => v
                     .parse()
-                    .map(|p: i64| priority_name(p).to_string())
+                    .map(|p: i64| priority_label(p).to_string())
                     .unwrap_or_else(|_| v.to_string()),
                 _ => v.to_string(),
             }
@@ -266,23 +269,37 @@ impl Tracklet {
                     None => icon("box", 16., tertiary).into_any_element(),
                 };
                 match to_v {
-                    Some(_) => (lead, plain(format!("added to project {}", show(to_v)))),
-                    None => (lead, plain("removed from project".to_string())),
+                    Some(_) => (
+                        lead,
+                        plain(i18n::fill(
+                            i18n::t(i18n::MAC_ISSUES_ADDED_TO_PROJECT),
+                            "name",
+                            show(to_v),
+                        )),
+                    ),
+                    None => (
+                        lead,
+                        plain(i18n::t(i18n::MAC_ISSUES_REMOVED_FROM_PROJECT).to_string()),
+                    ),
                 }
             }
             "assignee_id" => (
                 lead_avatar,
                 match (to_v, to_v == Some(&actor.to_string())) {
-                    (None, _) => plain("removed the assignee".into()),
-                    (Some(_), true) => plain("self-assigned the issue".into()),
-                    (Some(_), false) => plain(format!("assigned the issue to {}", show(to_v))),
+                    (None, _) => plain(i18n::t(i18n::MAC_ISSUES_REMOVED_THE_ASSIGNEE).into()),
+                    (Some(_), true) => plain(i18n::t(i18n::MAC_ISSUES_SELF_ASSIGNED).into()),
+                    (Some(_), false) => plain(i18n::fill(
+                        i18n::t(i18n::MAC_ISSUES_ASSIGNED_TO),
+                        "name",
+                        show(to_v),
+                    )),
                 },
             ),
             "label_ids" => {
                 let (verb, v) = if to_v.is_some() {
-                    ("added label", to_v)
+                    (i18n::t(i18n::MAC_ISSUES_ADDED_LABEL), to_v)
                 } else {
-                    ("removed label", from_v)
+                    (i18n::t(i18n::MAC_ISSUES_REMOVED_LABEL), from_v)
                 };
                 let dot = label_color(v).unwrap_or(tertiary);
                 (
@@ -316,7 +333,7 @@ impl Tracklet {
             ev: Some(Ev {
                 actor,
                 name: if is_agent {
-                    format!("{name} (agent)")
+                    i18n::fill(i18n::t(i18n::MAC_ISSUES_AGENT_SUFFIX), "name", &name)
                 } else {
                     name
                 },
@@ -361,7 +378,7 @@ impl Tracklet {
                             .items_center()
                             .gap(px(4.))
                             .child(prev)
-                            .child("and")
+                            .child(i18n::t(i18n::MAC_ISSUES_AND))
                             .child(ev.what)
                             .into_any_element();
                         *at = a.at;
@@ -382,7 +399,9 @@ impl Tracklet {
             .min(first_activity.unwrap_or(i64::MAX));
         let creator_name = creator
             .as_ref()
-            .map_or("Someone".to_string(), |u| u.name.clone());
+            .map_or(i18n::t(i18n::MAC_ISSUES_SOMEONE).to_string(), |u| {
+                u.name.clone()
+            });
         let created_line = Self::render_event_line(
             avatar(
                 &creator_name,
@@ -391,7 +410,9 @@ impl Tracklet {
             )
             .into_any_element(),
             creator_name.clone(),
-            div().child("created the issue").into_any_element(),
+            div()
+                .child(i18n::t(i18n::MAC_ISSUES_CREATED_THE_ISSUE))
+                .into_any_element(),
             created_at,
             &t,
         );
@@ -412,12 +433,12 @@ impl Tracklet {
             .text_size(px(15.))
             .font_weight(FontWeight(500.))
             .text_color(t.colors.text)
-            .child("Activity")
+            .child(i18n::t(i18n::MAC_ISSUES_ACTIVITY))
             .child(div().flex_1())
             .child(
                 div()
                     .id("unsubscribe")
-                    .pressable_toggled("Subscribed", subscribed)
+                    .pressable_toggled(i18n::t(i18n::MAC_ISSUES_SUBSCRIBED), subscribed)
                     .mr(px(10.))
                     .px(px(8.))
                     .h(px(24.))
@@ -431,9 +452,9 @@ impl Tracklet {
                     .text_color(t.colors.text_tertiary)
                     .tooltip_with_shortcut(
                         if subscribed {
-                            "Unsubscribe from notifications"
+                            i18n::t(i18n::MAC_ISSUES_UNSUBSCRIBE_FROM_NOTIFICATIONS)
                         } else {
-                            "Subscribe to notifications"
+                            i18n::t(i18n::MAC_ISSUES_SUBSCRIBE_TO_NOTIFICATIONS)
                         },
                         crate::keymap::shortcut_in("IssueDetail", "issue::ToggleSubscribe"),
                     )
@@ -441,9 +462,9 @@ impl Tracklet {
                         this.toggle_subscription(&[issue_id], cx)
                     }))
                     .child(if subscribed {
-                        "Unsubscribe"
+                        i18n::t(i18n::MAC_ISSUES_UNSUBSCRIBE)
                     } else {
-                        "Subscribe"
+                        i18n::t(i18n::MAC_ISSUES_SUBSCRIBE)
                     }),
             )
             .child(

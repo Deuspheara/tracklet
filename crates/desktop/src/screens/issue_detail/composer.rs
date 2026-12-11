@@ -4,6 +4,7 @@
 //! Entry points: `render_comment_composer`.
 //! Depends on: `ui::TextInput` comment editor.
 use super::*;
+use crate::i18n;
 use gpui::Div;
 
 use ui::TextInput;
@@ -51,10 +52,17 @@ impl Tracklet {
                     .text_size(t.text.small)
                     .text_color(t.colors.text_tertiary)
                     .child(icon("reply", 14., t.colors.text_tertiary))
-                    .child(format!("Replying to {name}"))
+                    .child(i18n::fill(
+                        i18n::t(i18n::MAC_ISSUES_REPLYING_TO),
+                        "name",
+                        name,
+                    ))
                     .child(
                         icon_btn("cancel-reply", "x", cx)
-                            .tooltip_with_shortcut("Cancel reply", Some("Esc"))
+                            .tooltip_with_shortcut(
+                                i18n::t(i18n::MAC_ISSUES_CANCEL_REPLY),
+                                Some("Esc"),
+                            )
                             .on_click(cx.listener(|this, _, _, cx| this.cancel_reply(cx))),
                     )
             }))
@@ -67,7 +75,10 @@ impl Tracklet {
                     .gap(px(8.))
                     .child(
                         icon_btn("attach-comment", "paperclip", cx)
-                            .tooltip_with_shortcut("Attach a file to the issue", None)
+                            .tooltip_with_shortcut(
+                                i18n::t(i18n::MAC_ISSUES_ATTACH_AFILE_TO_THE_ISSUE),
+                                None,
+                            )
                             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                                 if let Some(id) = this.detail.as_ref().map(|d| d.id) {
                                     this.pick_files(id, cx)
@@ -77,7 +88,7 @@ impl Tracklet {
                     .child(
                         div()
                             .id("send-comment")
-                            .pressable("Send comment")
+                            .pressable(i18n::t(i18n::MAC_ISSUES_SEND_COMMENT))
                             .shadow_sm()
                             .size(px(28.))
                             .rounded_full()
@@ -91,7 +102,7 @@ impl Tracklet {
                             })
                             .cursor_pointer()
                             .hover(|d| d.opacity(0.85))
-                            .tooltip_with_shortcut("Send", Some("⌘↵"))
+                            .tooltip_with_shortcut(i18n::t(i18n::MAC_ISSUES_SEND), Some("⌘↵"))
                             .on_click(cx.listener(move |this, _: &ClickEvent, _w, cx| {
                                 let _ = &comment_for_send;
                                 this.submit_comment(cx);
