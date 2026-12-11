@@ -1,0 +1,42 @@
+# Files over the size limit, each with the most lines it may have. The list only shrinks:
+# a file that fits again must leave it, and no file may grow past its number or join it.
+# Split a file by subject (docs/CODE_STRUCTURE.md, Server), then lower or remove its line.
+crates/connectors/src/fake/gitlab.rs 793
+crates/connectors/src/sentry.rs 826
+crates/mcp/src/lib.rs 1058
+crates/mcp/src/tests.rs 890
+crates/model/src/entities.rs 712
+crates/model/src/richtext.rs 867
+crates/server/src/ai/link.rs 660
+crates/server/src/ai/read.rs 635
+crates/server/src/ai/runs.rs 604
+crates/server/src/api.rs 1068
+crates/server/src/auth.rs 648
+crates/server/src/billing_stripe.rs 639
+crates/server/src/import/jira.rs 699
+crates/server/src/inbound/mod.rs 799
+crates/server/src/integrations/connect.rs 679
+crates/server/src/integrations/sentry.rs 1150
+crates/server/tests/it/account_deletion.rs 680
+crates/server/tests/it/admin.rs 767
+crates/server/tests/it/ai.rs 1010
+crates/server/tests/it/attachments.rs 748
+crates/server/tests/it/connectors.rs 848
+crates/server/tests/it/e2e.rs 710
+crates/server/tests/it/github.rs 806
+crates/server/tests/it/gitlab.rs 853
+crates/server/tests/it/mcp_planning.rs 657
+crates/server/tests/it/oauth.rs 820
+crates/server/tests/it/sentry.rs 656
+crates/server/tests/it/signin.rs 634
+crates/server/tests/it/slack.rs 655
+crates/server/tests/it/web/issues.rs 699
+crates/server/tests/it/workspace_deletion.rs 647
+crates/sync_client/src/core.rs 915
+crates/sync_client/src/runtime.rs 701
+crates/sync_server/src/engine.rs 1617
+crates/sync_server/src/pg.rs 788
+crates/sync_server/tests/it/pipeline.rs 603
+crates/sync_server/tests/it/reactions.rs 697
+crates/telemetry/src/errors.rs 698
+crates/worker/tests/agent.rs 628
