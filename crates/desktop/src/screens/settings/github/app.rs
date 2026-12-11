@@ -7,52 +7,64 @@
 //! Depends on: `services::api_github_app`, `widgets`.
 use super::super::*;
 use super::probed;
+use crate::i18n;
 use crate::services::api_github_app::{Connection, GithubApp, Health};
 use gpui::Div;
-
-const ABOUT: &str = "Pull requests are read from the repositories you choose, even when a \
-                     delivery is lost.";
 
 /// What a connection is doing, the worst thing first, and whether that is trouble.
 pub(crate) fn standing(c: &Connection) -> (&'static str, bool) {
     if c.revoked {
-        ("Access removed", true)
+        (i18n::t(i18n::MAC_INTEGRATIONS_ACCESS_REMOVED), true)
     } else if c.problem.is_some() {
-        ("Sync failing", true)
+        (i18n::t(i18n::MAC_INTEGRATIONS_SYNC_FAILING), true)
     } else {
         match c.health {
-            Health::Failing => ("Deliveries missed", true),
-            Health::Healthy => ("Receiving deliveries", false),
-            Health::Unproven => ("No deliveries lately", false),
+            Health::Failing => (i18n::t(i18n::MAC_INTEGRATIONS_DELIVERIES_MISSED), true),
+            Health::Healthy => (i18n::t(i18n::MAC_INTEGRATIONS_RECEIVING_DELIVERIES), false),
+            Health::Unproven => (i18n::t(i18n::MAC_INTEGRATIONS_NO_DELIVERIES_LATELY), false),
         }
     }
 }
 
 pub(crate) fn ago(at_ms: i64) -> String {
     match crate::data::ago(at_ms).as_str() {
-        "now" => "just now".into(),
-        a => format!("{a} ago"),
+        "now" => i18n::t(i18n::MAC_INTEGRATIONS_JUST_NOW).into(),
+        a => i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_AGO), "time", a),
     }
 }
 
 /// The line under a connection: what it reads and when.
 fn summary(c: &Connection, now_ms: i64) -> String {
-    summary_in(c, now_ms, ("repository", "repositories"))
+    summary_in(
+        c,
+        now_ms,
+        (
+            i18n::t(i18n::MAC_INTEGRATIONS_REPOSITORY),
+            i18n::t(i18n::MAC_INTEGRATIONS_REPOSITORIES),
+        ),
+    )
 }
 
 /// The same, in a connector's words for what it reads: (one, several).
 pub(crate) fn summary_in(c: &Connection, now_ms: i64, words: (&str, &str)) -> String {
     if c.revoked {
-        return "Connect again to give Tracklet access.".into();
+        return i18n::t(i18n::MAC_INTEGRATIONS_CONNECT_AGAIN_TO_GIVE_TRACKLET_ACCESS).into();
     }
     let Some(synced) = c.synced_at else {
-        return "Not read yet.".into();
+        return i18n::t(i18n::MAC_INTEGRATIONS_NOT_READ_YET).into();
     };
     let count = c.repositories.len();
     let unit = if count == 1 { words.0 } else { words.1 };
-    let mut parts = vec![format!("{count} {unit}"), format!("read {}", ago(synced))];
+    let mut parts = vec![
+        format!("{count} {unit}"),
+        i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_READ_AT), "time", ago(synced)),
+    ];
     if let Some(changed) = c.changed_at {
-        parts.push(format!("last change {}", ago(changed)));
+        parts.push(i18n::fill(
+            i18n::t(i18n::MAC_INTEGRATIONS_LAST_CHANGE),
+            "time",
+            ago(changed),
+        ));
     }
     if let Some(next) = c.next_sync_at {
         parts.push(format!(
@@ -75,13 +87,16 @@ impl Tracklet {
                 .child(text)
         };
         let label = if app.connections.is_empty() {
-            "Connect an account"
+            i18n::t(i18n::MAC_INTEGRATIONS_CONNECT_AN_ACCOUNT)
         } else {
-            "Connect another account"
+            i18n::t(i18n::MAC_INTEGRATIONS_CONNECT_ANOTHER_ACCOUNT)
         };
         let connect = app.configured.then(|| {
             button("gh-app-connect", label, BtnKind::Primary, false, cx)
-                .tooltip_with_shortcut("Opens the web app in your browser", None)
+                .tooltip_with_shortcut(
+                    i18n::t(i18n::MAC_INTEGRATIONS_OPENS_THE_WEB_APP_IN_YOUR),
+                    None,
+                )
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.connect_github_app(cx)))
         });
         let rows: Vec<AnyElement> = app
@@ -92,8 +107,10 @@ impl Tracklet {
             .collect();
         let list = if rows.is_empty() {
             let none = setting_row(
-                "No account is connected",
-                Some("Connecting installs the app on a GitHub account or organization."),
+                i18n::t(i18n::MAC_INTEGRATIONS_NO_ACCOUNT_IS_CONNECTED),
+                Some(i18n::t(
+                    i18n::MAC_INTEGRATIONS_CONNECTING_INSTALLS_THE_APP_ON_A,
+                )),
                 div().into_any_element(),
                 cx,
             );
@@ -102,14 +119,21 @@ impl Tracklet {
             card(rows, cx)
         };
         div()
-            .child(section_head("GitHub App", Some(ABOUT), cx))
+            .child(section_head(
+                i18n::t(i18n::MAC_INTEGRATIONS_GITHUB_APP),
+                Some(i18n::t(i18n::MAC_INTEGRATIONS_PULLS_READ)),
+                cx,
+            ))
             .children((!app.background).then(|| {
-                warn("This server runs no background work, so connections do not sync.".into())
+                warn(i18n::t(i18n::MAC_INTEGRATIONS_THIS_SERVER_RUNS_NO_BACKGROUND_WORK).into())
             }))
-            .children(
-                app.delayed_since
-                    .map(|since| warn(format!("Integrations are delayed since {}.", ago(since)))),
-            )
+            .children(app.delayed_since.map(|since| {
+                warn(i18n::fill(
+                    i18n::t(i18n::MAC_INTEGRATIONS_INTEGRATIONS_DELAYED),
+                    "since",
+                    ago(since),
+                ))
+            }))
             .children(connect.map(|b| div().mb(px(12.)).flex().child(b)))
             .child(list)
     }
@@ -157,7 +181,7 @@ impl Tracklet {
             configured.then(|| {
                 button(
                     SharedString::from(format!("gh-app-again-{i}")),
-                    "Connect again",
+                    i18n::t(i18n::MAC_INTEGRATIONS_CONNECT_AGAIN),
                     BtnKind::Secondary,
                     false,
                     cx,
@@ -169,7 +193,7 @@ impl Tracklet {
             Some(
                 button(
                     SharedString::from(format!("gh-app-sync-{i}")),
-                    "Sync now",
+                    i18n::t(i18n::MAC_INTEGRATIONS_SYNC_NOW),
                     BtnKind::Secondary,
                     busy,
                     cx,
@@ -182,7 +206,7 @@ impl Tracklet {
         let account = c.account.clone();
         let disconnect = button(
             SharedString::from(format!("gh-app-remove-{i}")),
-            "Disconnect\u{2026}",
+            i18n::t(i18n::MAC_INTEGRATIONS_DISCONNECT2),
             BtnKind::Ghost,
             false,
             cx,
@@ -193,9 +217,9 @@ impl Tracklet {
         }));
         let toggle = (!c.repositories.is_empty()).then(|| {
             let label = if listed {
-                "Hide repositories"
+                i18n::t(i18n::MAC_INTEGRATIONS_HIDE_REPOSITORIES)
             } else {
-                "Show repositories"
+                i18n::t(i18n::MAC_INTEGRATIONS_SHOW_REPOSITORIES)
             };
             let toggle = button(
                 SharedString::from(format!("gh-app-repos-{i}")),

@@ -5,6 +5,7 @@
 //! Depends on: `services::api_ai`, `words`.
 use super::super::*;
 use super::{meta, nothing, prose, since, trouble};
+use crate::i18n;
 use crate::screens::shared::agent_words as words;
 use crate::screens::shared::approval::ApprovalLook;
 use crate::services::api_ai::{AgentOverview, Approval, Call};
@@ -23,9 +24,13 @@ impl Tracklet {
             .map(|(i, a)| self.render_agent_approval(i, a, page.rules.batch, cx))
             .collect();
         div()
-            .child(section_head("Waiting for approval", None, cx))
+            .child(section_head(
+                i18n::t(i18n::MAC_INTEGRATIONS_WAITING_FOR_APPROVAL),
+                None,
+                cx,
+            ))
             .child(if rows.is_empty() {
-                nothing("Nothing is waiting", cx)
+                nothing(i18n::t(i18n::MAC_INTEGRATIONS_NOTHING_IS_WAITING), cx)
             } else {
                 card(rows, cx)
             })
@@ -63,12 +68,14 @@ impl Tracklet {
             .collect();
         div()
             .child(section_head(
-                "Changes",
-                Some("Made through agents, newest first."),
+                i18n::t(i18n::MAC_INTEGRATIONS_CHANGES),
+                Some(i18n::t(
+                    i18n::MAC_INTEGRATIONS_MADE_THROUGH_AGENTS_NEWEST_FIRST,
+                )),
                 cx,
             ))
             .child(if rows.is_empty() {
-                nothing("Nothing yet", cx)
+                nothing(i18n::t(i18n::MAC_INTEGRATIONS_NOTHING_YET), cx)
             } else {
                 card(rows, cx)
             })
@@ -90,7 +97,7 @@ impl Tracklet {
             let busy = self.settings.agents.pending.contains(&id);
             button(
                 SharedString::from(format!("agent-undo-{i}")),
-                "Undo",
+                i18n::t(i18n::MAC_INTEGRATIONS_UNDO),
                 BtnKind::Secondary,
                 busy,
                 cx,

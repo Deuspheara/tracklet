@@ -7,6 +7,7 @@
 //! Entry points: `settings_load_remote` (page entry) and the page's controls.
 //! Depends on: `services::api_webhooks`.
 use super::super::*;
+use crate::i18n;
 use crate::services::api_webhooks::WebhookSecret;
 use std::future::Future;
 
@@ -75,9 +76,9 @@ impl Tracklet {
         let input = &self.settings.webhook_url.input;
         let url = input.read(cx).text().trim().to_string();
         let problem = if url.is_empty() {
-            Some("Enter the address to send to")
+            Some(i18n::t(i18n::MAC_INTEGRATIONS_ENTER_THE_ADDRESS_TO_SEND_TO))
         } else if events == [false; 3] {
-            Some("Choose at least one kind of event")
+            Some(i18n::t(i18n::MAC_INTEGRATIONS_CHOOSE_AT_LEAST_ONE_KIND_OF))
         } else {
             None
         };
@@ -132,9 +133,9 @@ impl Tracklet {
             self.settings.menu = None;
             self.settings.dialog = Some(Dialog::WebhookSecret(secret));
         } else {
-            self.settings_toast(
-                "Webhook secret created. Open Settings, Webhooks and make a new one to see it.",
-            );
+            self.settings_toast(i18n::t(
+                i18n::MAC_INTEGRATIONS_WEBHOOK_SECRET_CREATED_OPEN_SETTINGS_WEBHOOKS,
+            ));
         }
         cx.notify();
     }
@@ -154,14 +155,16 @@ impl Tracklet {
         let fut = self.webhooks_api().webhook_remove(id);
         self.webhook_request(fut, cx, |t, (), cx| {
             t.close_settings_dialog(cx);
-            t.settings_toast("Webhook deleted");
+            t.settings_toast(i18n::t(i18n::MAC_INTEGRATIONS_WEBHOOK_DELETED));
         });
     }
 
     pub(crate) fn test_webhook(&mut self, id: Uuid, cx: &mut Context<Self>) {
         let fut = self.webhooks_api().webhook_test(id);
         self.webhook_request(fut, cx, |t, (), _| {
-            t.settings_toast("Test delivery queued: it leaves within a few seconds");
+            t.settings_toast(i18n::t(
+                i18n::MAC_INTEGRATIONS_TEST_DELIVERY_QUEUED_IT_LEAVES_WITHIN,
+            ));
         });
     }
 
@@ -181,7 +184,11 @@ impl Tracklet {
             let res = fut.await;
             let _ = this.update(cx, |t, cx| {
                 if let Err(e) = res {
-                    t.settings_toast(format!("Not saved: {e}"));
+                    t.settings_toast(i18n::fill(
+                        i18n::t(i18n::MAC_INTEGRATIONS_NOT_SAVED),
+                        "error",
+                        e,
+                    ));
                 }
                 t.load_webhooks(cx);
             });

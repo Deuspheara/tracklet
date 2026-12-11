@@ -6,6 +6,7 @@
 //! Entry points: `settings_load_remote` (page entry) and the pages' controls.
 //! Depends on: `services::api_connectors`.
 use super::super::*;
+use crate::i18n;
 use crate::services::api_connectors::ConnectorInfo;
 use std::time::Duration;
 
@@ -128,7 +129,7 @@ impl Tracklet {
     pub(crate) fn connect_connector(&mut self, info: &ConnectorInfo, cx: &mut Context<Self>) {
         let address = self.connector_web_address(info);
         cx.open_url(&address);
-        self.settings_toast("Continue in your browser");
+        self.settings_toast(i18n::t(i18n::MAC_INTEGRATIONS_CONTINUE_IN_YOUR_BROWSER));
         cx.notify();
     }
 
@@ -146,7 +147,7 @@ impl Tracklet {
             let _ = this.update(cx, |t, cx| {
                 t.settings.connections.pending.remove(&connection);
                 match res {
-                    Ok(()) => t.settings_toast("Sync asked for"),
+                    Ok(()) => t.settings_toast(i18n::t(i18n::MAC_INTEGRATIONS_SYNC_ASKED_FOR)),
                     Err(e) => t.settings_toast(e),
                 }
                 t.refresh_connector(cx);
@@ -179,7 +180,7 @@ impl Tracklet {
                 match res {
                     Ok(()) => {
                         t.close_settings_dialog(cx);
-                        t.settings_toast("Account disconnected");
+                        t.settings_toast(i18n::t(i18n::MAC_INTEGRATIONS_ACCOUNT_DISCONNECTED));
                         t.refresh_connector(cx);
                     }
                     Err(e) if t.settings.dialog.is_some() => t.settings.error = Some(e),

@@ -5,11 +5,10 @@
 //! Depends on: `services::api_ai`, `words`.
 use super::super::*;
 use super::{meta, nothing, prose, since, trouble};
+use crate::i18n;
 use crate::screens::shared::agent_words as words;
 use crate::services::api_ai::{AgentOverview, Run};
 use gpui::Div;
-
-const ABOUT: &str = "It acts with your rights. It waits for you where approval is needed.";
 
 impl Tracklet {
     pub(super) fn render_agent_runs(
@@ -17,14 +16,25 @@ impl Tracklet {
         page: &AgentOverview,
         cx: &mut Context<Self>,
     ) -> Div {
-        let about = format!("{ABOUT} {}", words::bounds(&page.rules.limits));
-        let mut section = div().child(section_head("Ask the agent", Some(about.trim()), cx));
+        let about = format!(
+            "{} {}",
+            i18n::t(i18n::MAC_INTEGRATIONS_RUNS_ABOUT),
+            words::bounds(&page.rules.limits)
+        );
+        let mut section = div().child(section_head(
+            i18n::t(i18n::MAC_INTEGRATIONS_ASK_THE_AGENT),
+            Some(about.trim()),
+            cx,
+        ));
         section = match &page.runs_unavailable {
             Some(why) => section.child(card(
                 vec![
                     div()
                         .p(px(12.))
-                        .child(meta(format!("Agent runs are off: {why}."), cx))
+                        .child(meta(
+                            i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_RUNS_OFF), "why", why),
+                            cx,
+                        ))
                         .into_any_element(),
                 ],
                 cx,
@@ -40,7 +50,8 @@ impl Tracklet {
         if rows.is_empty() {
             return match &page.runs_unavailable {
                 Some(_) => section,
-                None => section.child(nothing("No runs yet", cx).mt(px(12.))),
+                None => section
+                    .child(nothing(i18n::t(i18n::MAC_INTEGRATIONS_NO_RUNS_YET), cx).mt(px(12.))),
             };
         }
         section.child(card(rows, cx).mt(px(12.)))
@@ -75,9 +86,9 @@ impl Tracklet {
             d.child(ui::probe("agent-prompt".to_string()))
         });
         let label = if starting {
-            "Starting\u{2026}"
+            i18n::t(i18n::MAC_INTEGRATIONS_STARTING)
         } else {
-            "Start"
+            i18n::t(i18n::MAC_INTEGRATIONS_START)
         };
         let start = button(
             "agent-start",
@@ -109,7 +120,11 @@ impl Tracklet {
         }
         let details = button(
             SharedString::from(format!("agent-run-{i}")),
-            if open { "Hide" } else { "Details" },
+            if open {
+                i18n::t(i18n::MAC_INTEGRATIONS_HIDE)
+            } else {
+                i18n::t(i18n::MAC_INTEGRATIONS_DETAILS)
+            },
             BtnKind::Ghost,
             false,
             cx,
@@ -119,7 +134,7 @@ impl Tracklet {
             let busy = self.settings.agents.pending.contains(&id);
             button(
                 SharedString::from(format!("agent-stop-{i}")),
-                "Stop",
+                i18n::t(i18n::MAC_INTEGRATIONS_STOP),
                 BtnKind::Secondary,
                 busy,
                 cx,
@@ -176,11 +191,15 @@ impl Tracklet {
         let Some(run) = detail.items.first().filter(|d| Some(d.id) == open) else {
             return match &detail.error {
                 Some(e) => block.child(trouble(e.clone(), cx)),
-                None => block.child(meta("Loading\u{2026}", cx)),
+                None => block.child(meta(i18n::t(i18n::MAC_INTEGRATIONS_LOADING), cx)),
             };
         };
         let said = run.said.iter().map(|(role, text)| {
-            let who = if role == "user" { "You" } else { "Agent" };
+            let who = if role == "user" {
+                i18n::t(i18n::MAC_INTEGRATIONS_YOU)
+            } else {
+                i18n::t(i18n::MAC_INTEGRATIONS_AGENT)
+            };
             meta(format!("{who}: {text}"), cx).text_color(t.colors.text_secondary)
         });
         block.child(meta(words::usage(run), cx)).children(said)

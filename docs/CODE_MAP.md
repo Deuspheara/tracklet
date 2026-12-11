@@ -264,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (657) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (938) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -491,11 +491,11 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/search/state.rs` (93) - Search screen state: tabs, hits (with the words of matching comments) and the `SearchUi` input
 - `screens/search/tests.rs` (21) - Unit tests for the search query parser.
 - `screens/settings/actions.rs` (328) - Settings mutations shared by all pages: navigation, seeding, prefs, submit/confirm, workspace/profile saves.
-- `screens/settings/agent_rename.rs` (126) - Renaming an agent from the API tokens page (TRK-201): its comments, history, the member list
-- `screens/settings/agents.rs` (89) - The "Coding agents" part of Preferences: which tools, their standing instructions and each
+- `screens/settings/agent_rename.rs` (128) - Renaming an agent from the API tokens page (TRK-201): its comments, history, the member list
+- `screens/settings/agents.rs` (96) - The i18n::t(i18n::MAC_INTEGRATIONS_CODING_AGENTS) part of Preferences: which tools, their standing instructions and each
 - `screens/settings/avatar.rs` (148) - The avatar picker of the profile page: character, face and colour (TRK-270).
 - `screens/settings/capture.rs` (256) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
-- `screens/settings/connected_apps.rs` (260) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
+- `screens/settings/connected_apps.rs` (280) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
 - `screens/settings/dialogs.rs` (330) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
 - `screens/settings/email.rs` (131) - The email part of the Notifications page: on or off, as they come or gathered, and which
 - `screens/settings/mod.rs` (125) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks) and the dialogs they share.
@@ -504,37 +504,37 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/preferences.rs` (226) - Preferences settings page (appearance, behaviour toggles).
 - `screens/settings/prefs.rs` (187) - Local per-user preferences persisted to a JSON file (theme, notification toggles, sidebar).
 - `screens/settings/profile.rs` (160) - Profile settings page (name, avatar, account deletion).
-- `screens/settings/remote.rs` (195) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
-- `screens/settings/slack.rs` (137) - The Slack part of the Notifications page (ADR 0032): link your own Slack account in the
+- `screens/settings/remote.rs` (211) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
+- `screens/settings/slack.rs` (154) - The Slack part of the Notifications page (ADR 0032): link your own Slack account in the
 - `screens/settings/state.rs` (369) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
 - `screens/settings/templates.rs` (240) - Issue templates page: the workspace's templates and each team's, to write, use, duplicate
 - `screens/settings/tokens.rs` (519) - API tokens settings page with the create-token and secret dialogs. An agent token's row names
 - `screens/settings/widgets.rs` (155) - Shared form helpers for settings pages.
 - `screens/settings/workspace.rs` (186) - Workspace settings page (name, URL, danger zone).
-- `screens/settings/agent_actions/actions.rs` (307) - What the agent actions page does: load and look again while open, decide, undo, start and
-- `screens/settings/agent_actions/approvals.rs` (123) - What waits for a person's decision, and what agents changed, with its undo.
+- `screens/settings/agent_actions/actions.rs` (316) - What the agent actions page does: load and look again while open, decide, undo, start and
+- `screens/settings/agent_actions/approvals.rs` (130) - What waits for a person's decision, and what agents changed, with its undo.
 - `screens/settings/agent_actions/capture.rs` (165) - Capture-only server answers and open states of the agent actions page
-- `screens/settings/agent_actions/mod.rs` (92) - The agent actions settings page: what waits for a person, runs, what agents changed (and
-- `screens/settings/agent_actions/rules.rs` (260) - The admin's rules: whether agents act, who reaches pull requests, the limits, and the
-- `screens/settings/agent_actions/runs.rs` (188) - Asking the agent for something, and what each run said, used and came to.
+- `screens/settings/agent_actions/mod.rs` (102) - The agent actions settings page: what waits for a person, runs, what agents changed (and
+- `screens/settings/agent_actions/rules.rs` (283) - The admin's rules: whether agents act, who reaches pull requests, the limits, and the
+- `screens/settings/agent_actions/runs.rs` (207) - Asking the agent for something, and what each run said, used and came to.
 - `screens/settings/agent_actions/state.rs` (43) - State of the agent actions page: what the server last answered, the run opened, and the
-- `screens/settings/connect/actions.rs` (242) - What the "Connect agents" page does: choose, make a key, copy the setup, open the tool.
-- `screens/settings/connect/mod.rs` (271) - Settings, Connect agents: make a key, then paste or click what each coding tool needs to reach
+- `screens/settings/connect/actions.rs` (248) - What the "Connect agents" page does: choose, make a key, copy the setup, open the tool.
+- `screens/settings/connect/mod.rs` (318) - Settings, Connect agents: make a key, then paste or click what each coding tool needs to reach
 - `screens/settings/connect/state.rs` (40) - State of the "Connect agents" page: the tool shown, what the key may do and the key just made.
-- `screens/settings/connections/account.rs` (236) - The accounts of the open connector: connect another, and one row per connection with its
-- `screens/settings/connections/actions.rs` (227) - What the connections pages do: load the list, open a connector, connect it in the browser,
+- `screens/settings/connections/account.rs` (249) - The accounts of the open connector: connect another, and one row per connection with its
+- `screens/settings/connections/actions.rs` (228) - What the connections pages do: load the list, open a connector, connect it in the browser,
 - `screens/settings/connections/capture.rs` (199) - Capture-only seeding of the connections pages: the list, and the stand-in's, GitLab's and
-- `screens/settings/connections/mod.rs` (246) - The connections pages (ADR 0030): every connector the server knows, and one connector's
+- `screens/settings/connections/mod.rs` (286) - The connections pages (ADR 0030): every connector the server knows, and one connector's
 - `screens/settings/connections/state.rs` (42) - State of the connections pages: the list of connectors, which one is open, and what the
-- `screens/settings/connections/teams.rs` (139) - Which of the open connector's resources each team takes: all of them (the default), or the
-- `screens/settings/github/actions.rs` (266) - What the GitHub page does: load, connect, a new secret, disconnect and the team rules, and
-- `screens/settings/github/app.rs` (307) - The GitHub App on the GitHub page: connect an account, how each connection is doing, the
+- `screens/settings/connections/teams.rs` (173) - Which of the open connector's resources each team takes: all of them (the default), or the
+- `screens/settings/github/actions.rs` (271) - What the GitHub page does: load, connect, a new secret, disconnect and the team rules, and
+- `screens/settings/github/app.rs` (331) - The GitHub App on the GitHub page: connect an account, how each connection is doing, the
 - `screens/settings/github/capture.rs` (138) - Capture-only server answers and open states of the GitHub page
-- `screens/settings/github/dialog.rs` (91) - The dialog that shows a new webhook's address and secret, once.
-- `screens/settings/github/mod.rs` (117) - The GitHub settings page: the GitHub App's connections, which teams may be linked and moved,
-- `screens/settings/github/setup.rs` (352) - The parts of the GitHub page about the connection itself: what is missing, connecting, the
+- `screens/settings/github/dialog.rs` (119) - The dialog that shows a new webhook's address and secret, once.
+- `screens/settings/github/mod.rs` (120) - The GitHub settings page: the GitHub App's connections, which teams may be linked and moved,
+- `screens/settings/github/setup.rs` (376) - The parts of the GitHub page about the connection itself: what is missing, connecting, the
 - `screens/settings/github/state.rs` (49) - State of the GitHub settings page: what the server last answered of the webhook and of the
-- `screens/settings/github/teams.rs` (148) - Which teams the integration may link and move, and where each move goes.
+- `screens/settings/github/teams.rs` (163) - Which teams the integration may link and move, and where each move goes.
 - `screens/settings/labels/actions.rs` (139) - Label mutations: save, relabel issues, delete, merge. Writes go through `Tracklet::mutate`.
 - `screens/settings/labels/dialogs.rs` (221) - Create/edit label dialog, colour grid and merge dialog.
 - `screens/settings/labels/mod.rs` (314) - Issue labels page: filterable tree (labels named `Group/Name` nest under `Group`).
@@ -554,10 +554,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/teams/recurring.rs` (233) - A team's recurring issues: what repeats, how often and when next, with editing and
 - `screens/settings/teams/triage.rs` (53) - Whether a team has a triage queue (synced `TeamTriage` row, admins only).
 - `screens/settings/teams/workflow_states.rs` (396) - Workflow-state editor (add / rename / reorder / recolour / delete). Order is the fractional `position` key; each change is one optimistic op.
-- `screens/settings/webhooks/actions.rs` (191) - What the webhooks page does: load, add and edit through the dialog, turn off and on, test, a
+- `screens/settings/webhooks/actions.rs` (198) - What the webhooks page does: load, add and edit through the dialog, turn off and on, test, a
 - `screens/settings/webhooks/capture.rs` (69) - Capture-only server answers and open states of the webhooks page
-- `screens/settings/webhooks/dialog.rs` (151) - The webhook dialogs: the address and events of one, and the signing secret, shown once.
-- `screens/settings/webhooks/mod.rs` (301) - The webhooks settings page: the registered addresses with their switch, what they hear and
+- `screens/settings/webhooks/dialog.rs` (174) - The webhook dialogs: the address and events of one, and the signing secret, shown once.
+- `screens/settings/webhooks/mod.rs` (337) - The webhooks settings page: the registered addresses with their switch, what they hear and
 - `screens/settings/webhooks/state.rs` (28) - State of the webhooks settings page: what the server last answered.
 - `screens/shared/agent_words.rs` (410) - How what agents ask, do and may use is said and typed: the same words as the web app
 - `screens/shared/approval.rs` (101) - One thing an agent waits to do: what exactly, why a person is asked, yes or no. The agent

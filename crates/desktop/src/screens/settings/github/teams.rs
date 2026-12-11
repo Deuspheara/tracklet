@@ -5,16 +5,24 @@
 //! Depends on: `services::api_github`, `widgets` (`settings_menu`).
 use super::super::*;
 use super::probed;
+use crate::i18n;
 use crate::services::api_github::{GithubTeam, RuleSlot};
 use gpui::Div;
 
-const STAY: &str = "Don\u{2019}t move";
-
 fn describe(slot: RuleSlot) -> (&'static str, &'static str) {
     match slot {
-        RuleSlot::Start => ("Work starts", "A branch is pushed or a draft is opened"),
-        RuleSlot::Review => ("In review", "A pull request is ready for review"),
-        RuleSlot::Merge => ("Merged", "Everything that closes the issue is merged"),
+        RuleSlot::Start => (
+            i18n::t(i18n::MAC_INTEGRATIONS_WORK_STARTS),
+            i18n::t(i18n::MAC_INTEGRATIONS_A_BRANCH_IS_PUSHED_OR_A),
+        ),
+        RuleSlot::Review => (
+            i18n::t(i18n::MAC_INTEGRATIONS_IN_REVIEW),
+            i18n::t(i18n::MAC_INTEGRATIONS_A_PULL_REQUEST_IS_READY_FOR),
+        ),
+        RuleSlot::Merge => (
+            i18n::t(i18n::MAC_INTEGRATIONS_MERGED),
+            i18n::t(i18n::MAC_INTEGRATIONS_EVERYTHING_THAT_CLOSES_THE_ISSUE_IS),
+        ),
     }
 }
 
@@ -40,9 +48,9 @@ impl Tracklet {
             .collect();
         let none = teams.iter().all(|t| !t.enabled);
         let hint = if none {
-            "Nothing is linked or moved until you turn a team on."
+            i18n::t(i18n::MAC_INTEGRATIONS_NOTHING_IS_LINKED_OR_MOVED_UNTIL)
         } else {
-            "Statuses only move forward, never out of a done or canceled status."
+            i18n::t(i18n::MAC_INTEGRATIONS_STATUSES_ONLY_MOVE_FORWARD_NEVER_OUT)
         };
         let menu = match self.settings.menu.clone() {
             Some(Menu::GithubMove(team, slot)) => teams
@@ -52,7 +60,11 @@ impl Tracklet {
             _ => None,
         };
         div()
-            .child(section_head("Teams", Some(hint), cx))
+            .child(section_head(
+                i18n::t(i18n::MAC_INTEGRATIONS_TEAMS),
+                Some(hint),
+                cx,
+            ))
             .children(cards)
             .children(menu)
     }
@@ -65,9 +77,9 @@ impl Tracklet {
                 this.set_github_team(id, !on, None, cx)
             }));
         let state = if on {
-            "Issues of this team are linked and moved"
+            i18n::t(i18n::MAC_INTEGRATIONS_ISSUES_OF_THIS_TEAM_ARE_LINKED)
         } else {
-            "Off: its issues are never touched"
+            i18n::t(i18n::MAC_INTEGRATIONS_OFF_ITS_ISSUES_ARE_NEVER_TOUCHED)
         };
         let mut rows = vec![
             setting_row(
@@ -98,7 +110,9 @@ impl Tracklet {
         let key = trigger_key(team, slot);
         let label = team
             .target(slot)
-            .map_or(STAY.to_string(), |s| s.name.clone());
+            .map_or(i18n::t(i18n::MAC_INTEGRATIONS_DONT_MOVE).to_string(), |s| {
+                s.name.clone()
+            });
         let id = SharedString::from(key.clone());
         let select = select_button(id, label, Some(180.), open, cx)
             .child(ui::trigger_bounds(key))
@@ -117,12 +131,13 @@ impl Tracklet {
     ) -> Option<AnyElement> {
         let current = team.target(slot).map(|s| s.id);
         let id = team.id;
-        let choices = std::iter::once((None, STAY.to_string())).chain(
-            team.states
-                .iter()
-                .filter(|s| s.kind != STATE_CANCELED)
-                .map(|s| (Some(s.id), s.name.clone())),
-        );
+        let choices =
+            std::iter::once((None, i18n::t(i18n::MAC_INTEGRATIONS_DONT_MOVE).to_string())).chain(
+                team.states
+                    .iter()
+                    .filter(|s| s.kind != STATE_CANCELED)
+                    .map(|s| (Some(s.id), s.name.clone())),
+            );
         let items = choices
             .enumerate()
             .map(|(i, (state, name))| {
@@ -137,7 +152,7 @@ impl Tracklet {
             })
             .collect();
         settings_menu(
-            "Workflow state",
+            i18n::t(i18n::MAC_INTEGRATIONS_WORKFLOW_STATE),
             &trigger_key(team, slot),
             200.,
             true,

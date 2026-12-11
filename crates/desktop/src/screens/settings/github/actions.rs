@@ -7,6 +7,7 @@
 //! Entry points: `settings_load_remote` (page entry) and the page's controls.
 //! Depends on: `services::api_github`.
 use super::super::*;
+use crate::i18n;
 use crate::services::api_github::{GithubTeam, GithubWebhook, RuleSlot};
 use std::time::Duration;
 
@@ -72,9 +73,9 @@ impl Tracklet {
                 self.settings.dialog = Some(Dialog::GithubSecret(webhook));
                 self.load_github(cx);
             }
-            Ok(_) => self.settings_toast(
-                "GitHub secret created. Open Settings, GitHub and make a new one to see it.",
-            ),
+            Ok(_) => self.settings_toast(i18n::t(
+                i18n::MAC_INTEGRATIONS_GITHUB_SECRET_CREATED_OPEN_SETTINGS_GITHUB,
+            )),
             Err(e) if self.settings.dialog.is_some() => self.settings.error = Some(e),
             Err(e) => {
                 self.settings_toast(e);
@@ -99,7 +100,7 @@ impl Tracklet {
                 match res {
                     Ok(()) => {
                         t.close_settings_dialog(cx);
-                        t.settings_toast("GitHub disconnected");
+                        t.settings_toast(i18n::t(i18n::MAC_INTEGRATIONS_GITHUB_DISCONNECTED));
                         t.load_github(cx);
                     }
                     Err(e) if t.settings.dialog.is_some() => t.settings.error = Some(e),
@@ -143,7 +144,11 @@ impl Tracklet {
             let res = fut.await;
             let _ = this.update(cx, |t, cx| {
                 if let Err(e) = res {
-                    t.settings_toast(format!("Not saved: {e}"));
+                    t.settings_toast(i18n::fill(
+                        i18n::t(i18n::MAC_INTEGRATIONS_NOT_SAVED),
+                        "error",
+                        e,
+                    ));
                 }
                 // The server's rule is the truth (it picks a new team's statuses).
                 t.load_github(cx);
@@ -210,7 +215,7 @@ impl Tracklet {
     pub(crate) fn connect_github_app(&mut self, cx: &mut Context<Self>) {
         let address = self.github_web_address();
         cx.open_url(&address);
-        self.settings_toast("Continue in your browser");
+        self.settings_toast(i18n::t(i18n::MAC_INTEGRATIONS_CONTINUE_IN_YOUR_BROWSER));
         cx.notify();
     }
 
@@ -225,7 +230,7 @@ impl Tracklet {
             let _ = this.update(cx, |t, cx| {
                 t.settings.github.pending.remove(&connection);
                 match res {
-                    Ok(()) => t.settings_toast("Sync asked for"),
+                    Ok(()) => t.settings_toast(i18n::t(i18n::MAC_INTEGRATIONS_SYNC_ASKED_FOR)),
                     Err(e) => t.settings_toast(e),
                 }
                 t.refresh_github_app(cx);
@@ -251,7 +256,7 @@ impl Tracklet {
                 match res {
                     Ok(()) => {
                         t.close_settings_dialog(cx);
-                        t.settings_toast("Account disconnected");
+                        t.settings_toast(i18n::t(i18n::MAC_INTEGRATIONS_ACCOUNT_DISCONNECTED));
                         t.refresh_github_app(cx);
                     }
                     Err(e) if t.settings.dialog.is_some() => t.settings.error = Some(e),
