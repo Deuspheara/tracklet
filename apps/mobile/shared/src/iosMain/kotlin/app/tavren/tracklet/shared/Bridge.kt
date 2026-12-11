@@ -24,12 +24,14 @@ import app.tavren.tracklet.feature.browse.BrowseSection
 import app.tavren.tracklet.feature.browse.BrowseViewModel
 import app.tavren.tracklet.feature.compose.NewIssueViewModel
 import app.tavren.tracklet.feature.inbox.InboxViewModel
+import app.tavren.tracklet.feature.issues.archive.ArchiveViewModel
 import app.tavren.tracklet.feature.issues.describe.DescriptionViewModel
 import app.tavren.tracklet.feature.issues.list.IssueListViewModel
 import app.tavren.tracklet.feature.issues.list.ListSubject
 import app.tavren.tracklet.feature.issues.page.IssuePageViewModel
 import app.tavren.tracklet.feature.issues.page.describe
 import app.tavren.tracklet.feature.issues.project.ProjectViewModel
+import app.tavren.tracklet.feature.issues.triage.TriageViewModel
 import app.tavren.tracklet.feature.search.SearchViewModel
 import app.tavren.tracklet.feature.settings.SettingsViewModel
 import app.tavren.tracklet.model.Activity
@@ -120,6 +122,10 @@ class ScreenModels : ViewModelStoreOwner {
 
     fun browse(section: BrowseSection): BrowseViewModel =
         held("browse.${section.name}") { KoinPlatform.getKoin().get { parametersOf(section) } }
+
+    fun triage(): TriageViewModel = held("triage") { KoinPlatform.getKoin().get() }
+
+    fun archive(): ArchiveViewModel = held("archive") { KoinPlatform.getKoin().get() }
 
     fun composer(): NewIssueViewModel = held("new-issue") { KoinPlatform.getKoin().get() }
 

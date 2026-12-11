@@ -39,6 +39,8 @@ struct SwitcherSheet: View {
                         place("Projects", "cube", .behind(.projects))
                         place("Views", "square.stack.3d.up", .behind(.views))
                         place("Teams", "person.2", .behind(.teams))
+                        place("Triage", "tray.and.arrow.down", .behind(.triage))
+                        place("Archive", "archivebox", .behind(.archive))
                     }
                 }
             }

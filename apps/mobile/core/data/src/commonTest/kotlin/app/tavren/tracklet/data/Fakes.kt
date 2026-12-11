@@ -413,7 +413,7 @@ internal class FakeApi : TrackletApi {
 
     override suspend fun issue(workspace: String, name: String): IssueDetail {
         answer("page $name")
-        return IssueDetail(listed.first { it.id == name })
+        return IssueDetail(listed.first { it.id == name }, subscribed = name in followed)
     }
 
     override suspend fun createIssue(workspace: String, issue: NewIssue, key: String): Issue {
@@ -526,6 +526,21 @@ internal class FakeApi : TrackletApi {
 
     override suspend fun forgetReminder(workspace: String, reminderId: String, key: String) {
         answer("forget $reminderId")
+    }
+
+    /** The issues you chose to follow. */
+    var followed = emptySet<String>()
+
+    override suspend fun setSubscription(
+        workspace: String,
+        userId: String,
+        issueId: String,
+        subscribed: Boolean,
+        at: Long,
+        key: String
+    ) {
+        answer("subscribe $issueId $subscribed")
+        followed = if (subscribed) followed + issueId else followed - issueId
     }
 
     override suspend fun attachmentLink(workspace: String, attachmentId: String): String {

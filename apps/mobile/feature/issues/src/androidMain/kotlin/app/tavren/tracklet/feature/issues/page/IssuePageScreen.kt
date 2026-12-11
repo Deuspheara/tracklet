@@ -202,6 +202,7 @@ private fun menu(
     val refresh = ScreenAction("Refresh", actions::refresh, TrackletIcons.Cycle, startsGroup = true)
     val issue = page?.issue?.takeIf { it.identifier.isNotEmpty() && !page.deleted } ?: return listOf(refresh)
     val keep = if (favorite) "Remove from favorites" else "Favorite"
+    val follow = if (page.subscribed) "Unsubscribe" else "Subscribe"
     val copyLink = {
         actions.webAddress()?.let {
             copy(it)
@@ -219,7 +220,8 @@ private fun menu(
         ScreenAction("Add sub-issue", { actions.open(Overlay.SubIssue()) }, TrackletIcons.SubIssue),
         ScreenAction("Add relation", { actions.open(Overlay.RelationKinds) }, TrackletIcons.Link),
         ScreenAction("Remind me", { actions.open(Overlay.Remind) }, TrackletIcons.Bell),
-        ScreenAction(keep, actions::toggleFavorite, TrackletIcons.Star, startsGroup = true),
+        ScreenAction(follow, actions::toggleSubscription, TrackletIcons.Inbox, startsGroup = true),
+        ScreenAction(keep, actions::toggleFavorite, TrackletIcons.Star),
         ScreenAction("Copy link", copyLink, TrackletIcons.Link),
         ScreenAction("Copy ID", copyId, TrackletIcons.Label),
         ScreenAction("Duplicate", actions::duplicate, TrackletIcons.Plus, startsGroup = true),
@@ -406,6 +408,7 @@ internal fun pageKey(command: Command, state: IssuePageState, routes: IssuePageR
         property != null -> true.also { actions.open(Overlay.Property(property)) }
         command == Command.AddRelation -> true.also { actions.open(Overlay.RelationKinds) }
         command == Command.AddSubIssue -> true.also { actions.open(Overlay.SubIssue()) }
+        command == Command.ToggleSubscribe -> true.also { actions.toggleSubscription() }
         else -> false
     }
 }

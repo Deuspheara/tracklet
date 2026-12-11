@@ -9,6 +9,7 @@ mod rows;
 
 use super::shared::modal::Tick;
 use super::*;
+use crate::i18n;
 use gpui::relative;
 
 use rows::*;
@@ -108,7 +109,11 @@ impl Tracklet {
                     .justify_center()
                     .text_size(t.text.body)
                     .text_color(t.colors.text_tertiary)
-                    .child(format!("No results for \"{q}\""))
+                    .child(i18n::fill(
+                        i18n::t(i18n::MAC_SHELL_NO_RESULTS_FOR),
+                        "query",
+                        &q,
+                    ))
                     .into_any_element(),
             );
         }
@@ -159,7 +164,7 @@ impl Tracklet {
                 // The gap after the last row is not drawn; the padding is.
                 list_h - LIST_GAP + if onboarding { 6. } else { 12. },
                 LIST_MAX_H,
-                ui::list_box(div().id("palette-list"), "Commands")
+                ui::list_box(div().id("palette-list"), i18n::t(i18n::MAC_SHELL_COMMANDS))
                     .p(px(6.))
                     .when(onboarding, |d| d.pb_0())
                     .min_h_0()
@@ -175,7 +180,7 @@ impl Tracklet {
         }
         self.render_modal(
             cx,
-            "Command menu",
+            i18n::t(i18n::MAC_SHELL_COMMAND_MENU),
             metrics::PALETTE_W,
             relative(0.258),
             body,

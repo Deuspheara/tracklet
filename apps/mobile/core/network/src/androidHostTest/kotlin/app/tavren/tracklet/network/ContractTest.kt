@@ -406,6 +406,7 @@ private val calls = listOf(
     Call("reminder") { reminder("w", "i") },
     Call("setReminder") { setReminder("w", "u", "i", 5, "k") },
     Call("forgetReminder") { forgetReminder("w", "r", "k") },
+    Call("setSubscription") { setSubscription("w", "u", "i", true, 5, "k") },
     Call("restoreNotice") { restoreNotice("w", "u", "n", "k") },
     Call("attachmentLink") { attachmentLink("w", "a") },
     Call("attach") { attach("w", NewAttachment("a", "i", "a.png", "image/png", 1), byteArrayOf(1), "k") },

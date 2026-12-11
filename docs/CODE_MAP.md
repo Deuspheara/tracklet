@@ -118,7 +118,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `main.rs` (130) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
 - `tests.rs` (407) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
-- `app/mod.rs` (221) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
+- `app/mod.rs` (223) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
 - `app/actions/agent.rs` (277) - "Start an agent on this issue": which tool, in which folder, with what it is told.
 - `app/actions/comments.rs` (231) - Comments: submit the composer, reply threads, edit and delete own comments, fold threads.
 - `app/actions/copy.rs` (124) - Copy helpers for issues: identifier, URL, git branch name (configurable pattern), title.
@@ -133,7 +133,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/drafts.rs` (198) - Saved drafts of new issues: closing the composer offers to keep what was written, the
 - `app/actions/email_prefs.rs` (50) - Which notifications reach me by email (my synced `EmailPrefs` row; the server sends them).
 - `app/actions/export.rs` (184) - CSV export: what is listed, what is selected or a whole team, to a file the user names.
-- `app/actions/favorites.rs` (115) - Favourites: star/unstar the current issue, project, view or cycle, reorder, open from the sidebar.
+- `app/actions/favorites.rs` (116) - Favourites: star/unstar the current issue, project, view or cycle, reorder, open from the sidebar.
 - `app/actions/import.rs` (460) - CSV import: map a file's columns, dry run, write the issues in batches, report them and
 - `app/actions/import_file.rs` (175) - CSV import, the file: choose it (the system's panel, or the browser's picker), read and parse
 - `app/actions/inbox.rs` (36) - Inbox: mark notifications read.
@@ -141,14 +141,15 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/initiatives.rs` (293) - Initiative mutations and the reads several screens share: create and edit, delete (archive)
 - `app/actions/issue_ops.rs` (566) - Whole-issue operations: insert from a draft, sub-issues and parenting, duplicate, delete, move to team.
 - `app/actions/issues.rs` (260) - Issue mutations: set fields, create, move between states, labels, archive.
-- `app/actions/links.rs` (282) - Deep links and copy actions: `tracklet://issue/ENG-12`, open link from clipboard, copy link / branch.
-- `app/actions/mod.rs` (53) - App-level mutations on `Tracklet`, one file per concern (all are `impl Tracklet` blocks).
-- `app/actions/navigation.rs` (372) - Navigation: current view/team/targets, back/forward history, route memory, selection movement, closing overlays.
+- `app/actions/links.rs` (287) - Deep links and copy actions: `tracklet://issue/ENG-12`, open link from clipboard, copy link / branch.
+- `app/actions/mod.rs` (54) - App-level mutations on `Tracklet`, one file per concern (all are `impl Tracklet` blocks).
+- `app/actions/navigation.rs` (393) - Navigation: current view/team/targets, back/forward history, route memory, selection movement, closing overlays.
 - `app/actions/new_issue_links.rs` (169) - Pre-filled new issue links: opening the composer from one, and writing the link of what is
 - `app/actions/open.rs` (279) - Requests from outside the window (OS `tracklet://` URLs, notification clicks): wait until the
 - `app/actions/order.rs` (78) - Placing issues: move them to a column or group and give them fractional sort keys at an exact
-- `app/actions/palette.rs` (486) - Command palette: open, filter items, run commands.
-- `app/actions/picker.rs` (599) - Property picker popover: open, filter, apply, close.
+- `app/actions/palette.rs` (507) - Command palette: open, filter items, run commands.
+- `app/actions/palette_places.rs` (170) - Palette entries made from the workspace: pages, initiatives, imports and exports.
+- `app/actions/picker.rs` (575) - Property picker popover: open, filter, apply, close.
 - `app/actions/picker_anchor.rs` (86) - Where a property picker hangs: its chip in the create modal, its row of the detail rail, or
 - `app/actions/picker_extra.rs` (234) - Pickers beyond plain option lists: issue search (parent, relations), relation type step, date picker.
 - `app/actions/picker_milestone.rs` (45) - Milestone picker: options for an issue's project and applying the choice.
@@ -179,7 +180,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/state/nav.rs` (504) - Navigation state: back/forward history, per-route memory, sidebar layout, workspace switcher.
 - `app/state/overlay.rs` (12) - Which overlay is open.
 - `app/state/palette.rs` (141) - Command palette data: `PaletteCmd`, `PaletteItem`.
-- `app/state/picker.rs` (294) - Picker popover state: `PickerKind`, `Opt`, `Picker`.
+- `app/state/picker.rs` (330) - Picker popover state: `PickerKind`, `Opt`, `Picker`.
 - `app/state/route_key.rs` (150) - Stable strings for views: what the per-route memory, the persisted last route and the pinned
 - `app/state/tabs.rs` (222) - The tabs of the window, each with its own back / forward history. The history of the tab
 - `app/state/toast_clock.rs` (134) - Toast ages, which stand still while the pointer is on a toast, and which toasts have been
@@ -196,7 +197,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/filter_cases.rs` (48) - The filter cases the server runs too (`crates/rules/cases/filter.json`). Where the two answer
 - `data/filter_match.rs` (207) - Which issues a clause holds for, and the values of the relation and date filters.
 - `data/filter_set.rs` (291) - The filter of a list: its clauses and nested groups, the single-valued keys the tab pills
-- `data/format.rs` (111) - Display formatting helpers: names for kinds/priorities, update health, wall clock, day and
+- `data/format.rs` (137) - Display formatting helpers: names for kinds/priorities, update health, wall clock, day and
 - `data/inbox_priority.rs` (24) - The inbox's tabs. What the Priority tab holds is `rules::PriorityRule`.
 - `data/initiative_tree.rs` (153) - How initiatives sit under one another: who is under whom, where one may be moved, and the
 - `data/initiatives.rs` (232) - Initiatives read from the pool: rows, project memberships in both directions, posted updates
@@ -243,7 +244,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/capture/save.rs` (89) - Saving and validating captures: window-id screen capture fallback, rescale, blank detection.
 - `harness/capture/states.rs` (357) - Per-route capture states: inbox (`selected`, `read-all`, ...), my-issues tabs, filter/menu
 - `harness/capture/templates.rs` (103) - `--route templates [--state new|edit|create|pick|palette]`: the templates settings page, the
-- `harness/capture/window.rs` (179) - Offscreen window lifecycle for a capture: background-only app, window creation, settle, render,
+- `harness/capture/window.rs` (181) - Offscreen window lifecycle for a capture: background-only app, window creation, settle, render,
 - `harness/fixtures/board.rs` (122) - Scenes `board-ref`, `board-light-4col`: a board with four columns.
 - `harness/fixtures/builders.rs` (64) - Shared fixture building blocks: fixed clock, `Fixture` handle, id helper, `Ids` bundle, row setters.
 - `harness/fixtures/create.rs` (74) - Scenes `create-dark`, `create-ref`, `picker-status*`: the new-issue dialog and its pickers.
@@ -263,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (64) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (320) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -298,7 +299,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/agent/parts/turn.rs` (165) - One message of the person's and everything the agent did and said in answer: the bubble, the
 - `screens/archive/mod.rs` (299) - A team's archive: recently deleted issues (restorable for 30 days), archived issues,
 - `screens/auth/actions.rs` (463) - Auth form behaviour: construction, answers from `root`, navigation, submit, keys. The email
-- `screens/auth/capture_steps.rs` (160) - Capture-only entry points for the auth routes (no shell, no fixture workspace).
+- `screens/auth/capture_steps.rs` (158) - Capture-only entry points for the auth routes (no shell, no fixture workspace).
 - `screens/auth/code.rs` (91) - Auth/onboarding screen bodies: code.
 - `screens/auth/email.rs` (83) - Auth/onboarding screen bodies: email.
 - `screens/auth/landing.rs` (78) - Auth/onboarding screen bodies: landing.
@@ -433,9 +434,9 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/issue_detail/state.rs` (131) - Data gathered once per frame for the issue detail: facts about the issue plus activity, sub-issues and attachments.
 - `screens/issue_detail/sub_issues.rs` (242) - Sub-issues section of the issue detail: header with progress ring, draggable rows, inline composer.
 - `screens/issue_detail/top_bar.rs` (141) - What the location bar shows for an open issue: beside its identifier the blocked badge, the
-- `screens/menus/actions.rs` (123) - Context menu actions: run a picked `CtxAct` on the target issues, clipboard copies, delete.
-- `screens/menus/confirm.rs` (112) - Delete confirmation dialog shown by the context menu.
-- `screens/menus/items.rs` (286) - Context menu content: which entries (and submenu pages) the menu shows for the target issues.
+- `screens/menus/actions.rs` (124) - Context menu actions: run a picked `CtxAct` on the target issues, clipboard copies, delete.
+- `screens/menus/confirm.rs` (125) - Delete confirmation dialog shown by the context menu.
+- `screens/menus/items.rs` (358) - Context menu content: which entries (and submenu pages) the menu shows for the target issues.
 - `screens/menus/keys.rs` (89) - Issue-feature keyboard actions (due date, estimate, relations, sub-issue, duplicate, delete, subscribe, copy id).
 - `screens/menus/mod.rs` (111) - Issue context menu (right click on rows and board cards) and the actions it runs; the bulk bar reuses its pages.
 - `screens/my_issues/activity.rs` (198) - My issues Activity tab: timeline of `IssueHistory` changes and comments on my issues.
@@ -443,9 +444,9 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/my_issues/state.rs` (42) - My issues state: the selected tab and its helpers.
 - `screens/my_issues/tabs.rs` (39) - My issues tab switching, tab pills and subscription query.
 - `screens/palette/input.rs` (56) - Palette input header: the context pill showing what the palette acts on.
-- `screens/palette/mod.rs` (184) - Command palette overlay (Cmd+K): input, grouped rows, footer.
-- `screens/palette/pages.rs` (90) - Onboarding page wrapping the real palette panel ("Meet the command menu").
-- `screens/palette/rows.rs` (122) - Palette rows: command group/icon metadata, keycap hints and the right-aligned row hint.
+- `screens/palette/mod.rs` (189) - Command palette overlay (Cmd+K): input, grouped rows, footer.
+- `screens/palette/pages.rs` (91) - Onboarding page wrapping the real palette panel ("Meet the command menu").
+- `screens/palette/rows.rs` (155) - Palette rows: command group/icon metadata, keycap hints and the right-aligned row hint.
 - `screens/peek/mod.rs` (305) - Space peek: a quick-look card of the issue under the cursor. Space or Esc closes, Enter opens
 - `screens/pickers/date.rs` (234) - Date picker body: type-to-parse input, parsed preview, month grid with keyboard cursor, presets.
 - `screens/pickers/mod.rs` (21) - Property picker overlay (assignee, status, priority, label, project, ...).
@@ -584,22 +585,22 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/shared/titles.rs` (265) - Window/pane title of the current view.
 - `screens/shell/active.rs` (130) - Which sidebar row stands for the page showing: exactly one row is lit on every route.
 - `screens/shell/capture.rs` (136) - Capture-only states of the shell (`just capture <route> <theme> <state>`): collapsed / resizing
-- `screens/shell/entity_menu.rs` (169) - Context menu of a saved view (sidebar row) or a project (list row): favourite star plus the
-- `screens/shell/favorites.rs` (191) - Sidebar FAVORITES section: starred issues, projects, views and cycles with drag-to-reorder.
-- `screens/shell/footer.rs` (73) - Sidebar footer: help button and the connection indicator.
+- `screens/shell/entity_menu.rs` (170) - Context menu of a saved view (sidebar row) or a project (list row): favourite star plus the
+- `screens/shell/favorites.rs` (194) - Sidebar FAVORITES section: starred issues, projects, views and cycles with drag-to-reorder.
+- `screens/shell/footer.rs` (74) - Sidebar footer: help button and the connection indicator.
 - `screens/shell/frame.rs` (99) - Sidebar frame: animated width (collapse/expand over `motion::SLOW`) and the drag-to-resize handle.
 - `screens/shell/mod.rs` (33) - Shell: the strip across the top of the window, the app sidebar (navigation, favourites, teams, workspace switcher), its frame (resize, collapse) and the nav bar.
-- `screens/shell/more_menu.rs` (136) - The "More" row of the sidebar and its menu: the workspace pages without a row of their own.
-- `screens/shell/nav_bar.rs` (292) - The location bar at the top of the page, the same on every page: clickable breadcrumbs (the
+- `screens/shell/more_menu.rs` (157) - The i18n::t(i18n::MAC_SHELL_MORE) row of the sidebar and its menu: the workspace pages without a row of their own.
+- `screens/shell/nav_bar.rs` (305) - The location bar at the top of the page, the same on every page: clickable breadcrumbs (the
 - `screens/shell/nav_item.rs` (274) - Sidebar building blocks: nav rows, section labels and the small icon buttons. Rows rest in
 - `screens/shell/page_actions.rs` (46) - What each page puts in the location bar: the menus and states that belong to its name (left),
 - `screens/shell/rail.rs` (91) - The properties rail of the issue, project and cycle pages: its width, dragged from its left
-- `screens/shell/sidebar.rs` (254) - The left sidebar: workspace header, inbox, my issues, agent, workspace pages, favorites, saved
-- `screens/shell/switcher.rs` (181) - Workspace switcher: dropdown under the sidebar header listing the account's workspaces,
-- `screens/shell/tab_strip.rs` (216) - The tabs of the window, in the title bar once a second tab or a pinned one is there.
-- `screens/shell/team_folder.rs` (141) - A team folder in the sidebar: header row with caret (click collapses) and its Issues / Cycles /
-- `screens/shell/title_bar.rs` (109) - The strip across the top of the window, where the system title bar stood: room for the macOS
-- `screens/shell/views_section.rs` (76) - Sidebar VIEWS section: saved views (workspace, team, personal) with active highlight, an
+- `screens/shell/sidebar.rs` (263) - The left sidebar: workspace header, inbox, my issues, agent, workspace pages, favorites, saved
+- `screens/shell/switcher.rs` (199) - Workspace switcher: dropdown under the sidebar header listing the account's workspaces,
+- `screens/shell/tab_strip.rs` (231) - The tabs of the window, in the title bar once a second tab or a pinned one is there.
+- `screens/shell/team_folder.rs` (142) - A team folder in the sidebar: header row with caret (click collapses) and its Issues / Cycles /
+- `screens/shell/title_bar.rs` (110) - The strip across the top of the window, where the system title bar stood: room for the macOS
+- `screens/shell/views_section.rs` (77) - Sidebar VIEWS section: saved views (workspace, team, personal) with active highlight, an
 - `screens/team_list/actions.rs` (408) - Collapsible groups and the list cursor: fold / unfold with their animations, arrow movement over
 - `screens/team_list/capture.rs` (30) - Capture-only states of the list and board (`just capture <route> <theme> <state>`): collapsed
 - `screens/team_list/fold.rs` (36) - Row motion of collapsing and expanding groups: slots shrink shut or grow back over `BASE`.
@@ -731,7 +732,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · Appearance.kt` (26) - How the app looks. It belongs to the phone, not to an account: the sign-in screen wears it too,
 - `core:data · commonMain · ArchiveRepository.kt` (36) - What a team put away, asked of the server when it is shown.
 - `core:data · commonMain · BrowseRepository.kt` (222) - Projects, saved views and what is written about projects, kept like the rest, what the person
-- `core:data · commonMain · ChangeSender.kt` (187) - Tells the server one change, and keeps what it answers.
+- `core:data · commonMain · ChangeSender.kt` (197) - Tells the server one change, and keeps what it answers.
 - `core:data · commonMain · CrashSwitch.kt` (28) - "Send crash reports": on until the person turns it off. It belongs to the phone, like
 - `core:data · commonMain · CsvFiles.kt` (28) - A CSV file the person chose, as words.
 - `core:data · commonMain · CyclesRepository.kt` (58) - Cycles, which the server counts and changes in several rows at once: they need it now.
@@ -746,15 +747,15 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · InboxRepository.kt` (81) - The person's notifications. What is done to them waits for the server when it is away.
 - `core:data · commonMain · InitiativesRepository.kt` (61) - Initiatives, asked of the server when they are shown and changed there at once.
 - `core:data · commonMain · InsightsRepository.kt` (28) - Figures about a list's issues. The server makes them from all the issues, not from the pages kept here.
-- `core:data · commonMain · IssueActions.kt` (114) - What is done to an issue as a whole. The changes are kept at once and sent when they can be;
+- `core:data · commonMain · IssueActions.kt` (119) - What is done to an issue as a whole. The changes are kept at once and sent when they can be;
 - `core:data · commonMain · IssueRepository.kt` (213) - Issues of the current workspace. The flows give what the phone keeps, with unsent changes
 - `core:data · commonMain · LinkInbox.kt` (45) - The link the system handed to the app, held until the screen that answers it is there: a link
 - `core:data · commonMain · Live.kt` (219) - What keeps the app current while it is in front. The platform says when it is.
 - `core:data · commonMain · Media.kt` (118) - What texts and issues show that is not in them: attached files, drawn diagrams, link previews.
 - `core:data · commonMain · ModerationRepository.kt` (48) - Reporting and blocking. Both need the server now: nothing waits in the outbox, so that nobody
 - `core:data · commonMain · Outbox.kt` (176) - A change the server would not take, which is therefore undone on the phone.
-- `core:data · commonMain · Overlay.kt` (120) - What the phone shows: the server's last answers with the changes still waiting to be sent laid
-- `core:data · commonMain · PageOverlay.kt` (131) - An issue's page with the changes still waiting to be sent laid over it.
+- `core:data · commonMain · Overlay.kt` (121) - What the phone shows: the server's last answers with the changes still waiting to be sent laid
+- `core:data · commonMain · PageOverlay.kt` (133) - An issue's page with the changes still waiting to be sent laid over it.
 - `core:data · commonMain · Places.kt` (74) - The signed-in person in one workspace, and what the phone keeps of it.
 - `core:data · commonMain · PushDevice.kt` (45) - What the phone says of itself and push.
 - `core:data · commonMain · PushRepository.kt` (133) - Push notifications: asking for them, registering the phone, and choosing which.
@@ -797,7 +798,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · HoverRow.kt` (53) - A laptop's one-line list row, whose actions appear under the pointer.
 - `core:designsystem · androidMain · IssueRows.kt` (353) - Issues in a list, as every list of the app shows them.
 - `core:designsystem · androidMain · Keyboard.kt` (19) - What the system may offer to fill a field with.
-- `core:designsystem · androidMain · Keys.kt` (269) - A hardware keyboard's keys as the shared commands (`presentation.commands`): Control stands for
+- `core:designsystem · androidMain · Keys.kt` (270) - A hardware keyboard's keys as the shared commands (`presentation.commands`): Control stands for
 - `core:designsystem · androidMain · LinkPreviews.kt` (170) - Compact cards under a text for its links to Figma, Loom, YouTube, Vimeo or Miro, as the web app
 - `core:designsystem · androidMain · ListKit.kt` (94) - A laptop's tables: a head naming the columns, bands over groups and one-line rows.
 - `core:designsystem · androidMain · Loading.kt` (116) - Something is on its way: Material's expressive indicator, whose shape turns into others. A
@@ -830,7 +831,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · AppLink.kt` (93) - An address the app opens: what the server mails (`https://server/auth/app#…`, `…/open#ENG-12`),
 - `core:model · commonMain · Attaching.kt` (41) - A file to be attached to an issue.
 - `core:model · commonMain · Browse.kt` (101) - What is browsed beside issues: projects, saved views and what the person keeps at hand.
-- `core:model · commonMain · Change.kt` (220) - One property of an issue, set to a new value. A null clears it.
+- `core:model · commonMain · Change.kt` (225) - One property of an issue, set to a new value. A null clears it.
 - `core:model · commonMain · Companions.kt` (59) - What a person's avatar is drawn from: a character and a face, on their colour. The words are the
 - `core:model · commonMain · CycleSummary.kt` (25) - A cycle with how far along it is, as the server counts it. Days are counted since 1970-01-01.
 - `core:model · commonMain · Dashboard.kt` (56) - What a tile draws.
@@ -842,11 +843,11 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Inbox.kt` (40) - Why someone was told.
 - `core:model · commonMain · Initiative.kt` (29) - How an initiative stands. The order is the server's numbering.
 - `core:model · commonMain · Insights.kt` (52) - What the figures count of the issues.
-- `core:model · commonMain · Issue.kt` (131) - The order is the server's numbering.
-- `core:model · commonMain · IssueDetail.kt` (132) - Everything an issue's page shows.
+- `core:model · commonMain · Issue.kt` (132) - The order is the server's numbering.
+- `core:model · commonMain · IssueDetail.kt` (134) - Everything an issue's page shows.
 - `core:model · commonMain · Licences.kt` (25) - Something the app ships with: a library, or what comes inside one.
 - `core:model · commonMain · LinkPreviews.kt` (61) - Which links of a text get a preview card, as the web app picks them
-- `core:model · commonMain · ListView.kt` (62) - What a list's headings are.
+- `core:model · commonMain · ListView.kt` (70) - What a list's headings are.
 - `core:model · commonMain · Live.kt` (27) - Rows that changed on the server, as far as it can list them.
 - `core:model · commonMain · Media.kt` (66) - A step of a project that issues are grouped towards.
 - `core:model · commonMain · Moderation.kt` (13) - Why something is reported to whoever runs the server.
@@ -861,10 +862,10 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Vault.kt` (12) - Where the platform keeps small secrets for the app: the iOS Keychain, or preferences encrypted
 - `core:model · iosMain · DeviceLanguages.ios.kt` (7)
 - `core:network · androidMain · Platform.android.kt` (10)
-- `core:network · commonMain · KtorTrackletApi.kt` (1304) - Marks requests as the app's own; the server refuses writes without it.
+- `core:network · commonMain · KtorTrackletApi.kt` (1321) - Marks requests as the app's own; the server refuses writes without it.
 - `core:network · commonMain · NetworkModule.kt` (7)
 - `core:network · commonMain · Platform.kt` (10) - This phone's system as the server names it.
-- `core:network · commonMain · TrackletApi.kt` (486) - The server's web API as the app uses it. Failures are `TrackletException`.
+- `core:network · commonMain · TrackletApi.kt` (496) - The server's web API as the app uses it. Failures are `TrackletException`.
 - `core:network · commonMain · Wire.kt` (174) - The JSON of `/api/web` (`apps/web/openapi.json`) and its translation to the app's types.
 - `core:network · commonMain · WireAccount.kt` (79) - Deleting one's own account as `/api/web/account/deletion` writes it.
 - `core:network · commonMain · WireActions.kt` (177) - What is done to an issue as a whole, and what a text shows that is not in it.
@@ -878,12 +879,12 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:network · commonMain · WireImport.kt` (33) - A CSV import's report as the server writes it.
 - `core:network · commonMain · WireInbox.kt` (48) - The inbox as `/api/web` writes it.
 - `core:network · commonMain · WireInitiatives.kt` (60) - Initiatives as `/api/web/records` writes them.
-- `core:network · commonMain · WireIssues.kt` (442) - Issues, their pages and their text as `/api/web` writes them.
+- `core:network · commonMain · WireIssues.kt` (447) - Issues, their pages and their text as `/api/web` writes them.
 - `core:network · commonMain · WireProgress.kt` (18)
 - `core:network · commonMain · WirePush.kt` (44) - Push registration and preferences as `/api/web` writes them.
 - `core:network · commonMain · WireShortcuts.kt` (37) - What a person keeps at hand, as the server's `favorite` rows.
 - `core:network · commonMain · WireTriage.kt` (63) - A team's triage queue and archive as the server writes them.
-- `core:network · commonMain · WireViews.kt` (60) - How a list is laid out and narrowed, in the JSON `/api/web` shares with saved views.
+- `core:network · commonMain · WireViews.kt` (61) - How a list is laid out and narrowed, in the JSON `/api/web` shares with saved views.
 - `core:network · iosMain · Platform.ios.kt` (18)
 - `core:presentation · commonMain · Board.kt` (224) - The columns and lanes of a board, made of the sections of a list.
 - `core:presentation · commonMain · CycleFigures.kt` (116) - Where a cycle stands in time.
@@ -963,13 +964,13 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · Activity.kt` (274) - A recorded change, on the line that joins the changes.
 - `feature:issues · androidMain · CommentBar.kt` (148) - The comment bar: a floating field, with the send button once there is something to send.
 - `feature:issues · androidMain · Head.kt` (238) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
-- `feature:issues · androidMain · IssuePageScreen.kt` (411) - What the page can lead to.
+- `feature:issues · androidMain · IssuePageScreen.kt` (414) - What the page can lead to.
 - `feature:issues · androidMain · Moderation.kt` (150) - What can be done with a comment someone else wrote.
 - `feature:issues · androidMain · Overlays.kt` (159) - The card over the page, when one is open.
 - `feature:issues · androidMain · Sections.kt` (213) - A quiet card of related things under a heading.
 - `feature:issues · androidMain · Versions.kt` (77) - What one version of the description changed, line by line, as the server drew it.
-- `feature:issues · androidMain · ListPopovers.kt` (340) - What narrows and lays out a list, on a wide window: popovers under its buttons and a bar of chips.
-- `feature:issues · androidMain · ListSheets.kt` (147) - The cards over a list: how it is laid out, what narrows it, and what to do to one issue.
+- `feature:issues · androidMain · ListPopovers.kt` (388) - What narrows and lays out a list, on a wide window: popovers under its buttons and a bar of chips.
+- `feature:issues · androidMain · ListSheets.kt` (169) - The cards over a list: how it is laid out, what narrows it, and what to do to one issue.
 - `feature:issues · androidMain · RowMenu.kt` (142) - The menu of a row on a wide window: the desktop's, where the person pressed.
 - `feature:issues · androidMain · ViewCard.kt` (138) - Keeping a list as a view, and changing one: its name and who sees it.
 - `feature:issues · androidMain · MarkPicker.kt` (105) - The choice of a project's icon and colour.
@@ -991,7 +992,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · commonMain · IssueListViewModel.kt` (832) - What lies over the list.
 - `feature:issues · commonMain · ListSubject.kt` (55) - What a list of issues is of.
 - `feature:issues · commonMain · Feed.kt` (88) - One entry of an issue's activity.
-- `feature:issues · commonMain · IssuePageViewModel.kt` (595) - What lies over the page.
+- `feature:issues · commonMain · IssuePageViewModel.kt` (603) - What lies over the page.
 - `feature:issues · commonMain · PageSources.kt` (22) - What an issue's page is made from.
 - `feature:issues · commonMain · ProjectViewModel.kt` (171) - `#rrggbb`, or empty.
 - `feature:issues · commonMain · TimelineViewModel.kt` (113) - The day it is, counted since 1970-01-01.
@@ -1028,6 +1029,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Design/WideBars.swift` (202) - The iPad's bars, as in the TRK-228 prototype (style v2): Liquid Glass for what floats over the
 - `iosApp/Tracklet/Generated/LayoutTokens.swift` (20) - Where a window's layout changes (Google's window size classes) and the panes' widths (the desktop app's), in points.
 - `iosApp/Tracklet/Generated/Palette.swift` (50) - The desktop theme's colour roles, each in the light or dark of where it is drawn.
+- `iosApp/Tracklet/Screens/Archive.swift` (102) - What a team deleted or archived, with a way to bring an issue back.
 - `iosApp/Tracklet/Screens/Browse.swift` (107) - One of the switcher's lists: favorites, projects, views or teams.
 - `iosApp/Tracklet/Screens/DeleteAccount.swift` (129) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
 - `iosApp/Tracklet/Screens/DescriptionEditor.swift` (124) - The editor of an issue's description, over its page.
@@ -1036,10 +1038,10 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/IssueActivity.swift` (276) - An issue's activity: recorded changes, comments, reactions and the comment bar.
 - `iosApp/Tracklet/Screens/IssueLists.swift` (455) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
 - `iosApp/Tracklet/Screens/IssueOverlays.swift` (257) - What lies over the page when something is open: a sheet, the editor of the description, or
-- `iosApp/Tracklet/Screens/IssuePage.swift` (489) - The page of the issue `name`, an id or an identifier.
+- `iosApp/Tracklet/Screens/IssuePage.swift` (494) - The page of the issue `name`, an id or an identifier.
 - `iosApp/Tracklet/Screens/IssueSections.swift` (178) - The cards of an issue's page: sub-issues, relations, files and links.
 - `iosApp/Tracklet/Screens/IssueVersions.swift` (54) - What one version of an issue's description changed, line by line, as the server drew it.
-- `iosApp/Tracklet/Screens/ListSheets.swift` (293) - The sheets of a list: display options, filter and the choices of a property.
+- `iosApp/Tracklet/Screens/ListSheets.swift` (317) - The sheets of a list: display options, filter and the choices of a property.
 - `iosApp/Tracklet/Screens/Moderation.swift` (96) - Why, and what to add; once sent, whether to block the author too.
 - `iosApp/Tracklet/Screens/NewIssue.swift` (234) - The new issue sheet: close, team and create over a title and a description.
 - `iosApp/Tracklet/Screens/Project.swift` (234) - A project: how it stands, what was written about it, and its issues.
@@ -1048,15 +1050,16 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/Settings.swift` (525) - The settings, in the system's sheet.
 - `iosApp/Tracklet/Screens/ShortcutHelp.swift` (89) - The keyboard shortcuts (`?` or ⌘/), read from the shared registry so that they cannot drift
 - `iosApp/Tracklet/Screens/SignIn.swift` (292) - Signing in: a welcome, the address, the code from the mail, and the question about a link
-- `iosApp/Tracklet/Shell/CommandPalette.swift` (429) - The iPad's command palette (⌘K), as in the TRK-228 prototype (style v2) and the desktop app's
-- `iosApp/Tracklet/Shell/GlassSidebar.swift` (264) - The iPad's sidebar, as in the TRK-228 prototype (style v2): a glass panel floating 8 pt from
+- `iosApp/Tracklet/Screens/Triage.swift` (179) - The issues waiting in a team's triage queue: accept, decline or put off each.
+- `iosApp/Tracklet/Shell/CommandPalette.swift` (437) - The iPad's command palette (⌘K), as in the TRK-228 prototype (style v2) and the desktop app's
+- `iosApp/Tracklet/Shell/GlassSidebar.swift` (266) - The iPad's sidebar, as in the TRK-228 prototype (style v2): a glass panel floating 8 pt from
 - `iosApp/Tracklet/Shell/Keyboard.swift` (341) - A hardware keyboard, as on the desktop: the shared registry's keys (`Shortcuts`), sequences such
-- `iosApp/Tracklet/Shell/MainTabs.swift` (227) - The system tab bar: three places, the switcher, and search on its own.
+- `iosApp/Tracklet/Shell/MainTabs.swift` (237) - The system tab bar: three places, the switcher, and search on its own.
 - `iosApp/Tracklet/Shell/MenuBar.swift` (84) - The iPad's menu bar, and the list a held Command key shows: the registry's commands with their
 - `iosApp/Tracklet/Shell/Messages.swift` (75) - What is said over whatever screen is shown: that the server would not take a change, which has
-- `iosApp/Tracklet/Shell/Router.swift` (274) - The places of the tab bar.
-- `iosApp/Tracklet/Shell/Switcher.swift` (81) - A place the switcher's menu leads to.
-- `iosApp/Tracklet/Shell/WideShell.swift` (440) - The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
+- `iosApp/Tracklet/Shell/Router.swift` (276) - The places of the tab bar.
+- `iosApp/Tracklet/Shell/Switcher.swift` (83) - A place the switcher's menu leads to.
+- `iosApp/Tracklet/Shell/WideShell.swift` (448) - The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
 - `iosApp/UITests/AccessibilityAudit.swift` (215) - Apple's accessibility audit over the screens people use, at the usual text size and at the
 - `iosApp/UITests/KeyboardAndPointer.swift` (196) - The iPad with a keyboard and a pointer (TRK-221): the registry's keys on a list and an issue,
 - `iosApp/UITests/LargeScreens.swift` (164) - Pictures of the shell on the device it runs on (TRK-220): the iPad's sidebar, its list and
@@ -1083,7 +1086,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `shared · commonMain · CrashReports.kt` (100) - Crash reports from the phone to Sentry (docs/sentry.md): errors only, from official builds,
 - `shared · commonMain · Scrub.kt` (256) - The `before_send` rules every Tracklet reporter shares (docs/sentry.md, "What leaves a device"),
 - `shared · commonMain · Throttle.kt` (66) - Events of one kind per window. The server's and the Mac app's throttle has the same numbers.
-- `shared · iosMain · Bridge.kt` (185) - What the SwiftUI app asks the shared code for.
+- `shared · iosMain · Bridge.kt` (191) - What the SwiftUI app asks the shared code for.
 - `shared · iosMain · SharedFolder.kt` (80) - What the share extension left for the app: one folder for each share in the app group's
 - `shared · iosMain · IosReporter.kt` (153) - Crash reports on iOS: Sentry Cocoa, set up to send crashes and errors and nothing else. The
 

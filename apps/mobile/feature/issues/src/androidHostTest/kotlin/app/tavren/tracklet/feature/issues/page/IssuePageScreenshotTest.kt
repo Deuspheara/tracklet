@@ -73,6 +73,7 @@ internal object NoActions : PageActions {
     override fun openFile(attachmentId: String) = Unit
     override fun attach(filename: String, bytes: ByteArray) = Unit
     override fun announce(words: String) = Unit
+    override fun toggleSubscription() = Unit
     override fun toggleFavorite() = Unit
     override fun webAddress(): String? = null
 }

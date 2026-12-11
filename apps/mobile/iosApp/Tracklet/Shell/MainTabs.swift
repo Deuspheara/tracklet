@@ -45,7 +45,15 @@ struct MainTabs: View {
                 outlined(pinned == nil ? "star" : "cube", pinned == nil ? "Favorites" : "Pinned project")
             }
             Tab(value: Place.switcher) {
-                stack(.switcher) { BrowseScreen(section: router.behind.section).id(router.behind) }
+                stack(.switcher) {
+                    if let section = router.behind.section {
+                        BrowseScreen(section: section).id(router.behind)
+                    } else if router.behind == .triage {
+                        TriageScreen()
+                    } else {
+                        ArchiveScreen()
+                    }
+                }
             } label: {
                 if router.selected == .switcher {
                     outlined(symbol(of: router.behind), "Switch view, in \(router.behind.title)")
@@ -205,6 +213,8 @@ struct MainTabs: View {
         case .teams: "person.2"
         case .favorites: "star"
         case .projects: "cube"
+        case .triage: "tray.and.arrow.down"
+        case .archive: "archivebox"
         }
     }
 

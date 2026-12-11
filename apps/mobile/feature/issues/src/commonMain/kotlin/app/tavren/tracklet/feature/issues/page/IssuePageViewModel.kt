@@ -213,6 +213,9 @@ interface PageActions :
     /** Keep the issue at hand, or let it go. */
     fun toggleFavorite()
 
+    /** Follow the issue, or stop following it. */
+    fun toggleSubscription()
+
     /** The address of the issue in the browser app, or null while it has none. */
     fun webAddress(): String?
 }
@@ -530,6 +533,11 @@ class IssuePageViewModel(private val name: String, private val from: PageSources
         // The identifier first and a space after it, as the browser app writes and reads it.
         val name = "${issue.identifier} ${issue.title}"
         from.browse.toggleFavorite(Favorite(FavoriteKind.Issue, issue.id, name))
+    }
+
+    override fun toggleSubscription() {
+        val page = state.value.page ?: return
+        act { from.actions.subscribe(it.id, !page.subscribed) }
     }
 
     override fun webAddress(): String? {
