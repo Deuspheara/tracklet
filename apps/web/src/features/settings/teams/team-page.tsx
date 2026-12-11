@@ -5,6 +5,7 @@ import { EditableText } from "@/components/tracklet/form";
 import { List, Section, Setting } from "@/components/tracklet/page";
 import { RecurringSection } from "@/features/recurring/recurring-section";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { ADMIN } from "@/lib/roles";
 import { SettingsPage } from "../settings-page";
 import { StatusesSection } from "./statuses-section";
@@ -17,9 +18,9 @@ export function TeamSettingsPage({ teamKey }: { teamKey: string }) {
   const team = lookups.teamsByKey.get(teamKey.toUpperCase());
   if (!team) {
     return (
-      <EmptyState title="Team not found">
+      <EmptyState title={t("admin.team.notFound")}>
         <Link to="/$slug/settings/teams" params={{ slug }} className="text-link underline">
-          All teams
+          {t("admin.teams.all")}
         </Link>
       </EmptyState>
     );
@@ -27,20 +28,24 @@ export function TeamSettingsPage({ teamKey }: { teamKey: string }) {
   const admin = directory.me.role >= ADMIN;
   const member = directory.me.role >= 1;
   return (
-    <SettingsPage key={team.id} title={team.name} crumbs={["Teams"]}>
-      <Section title="General">
+    <SettingsPage key={team.id} title={team.name} crumbs={[t("nav.teams")]}>
+      <Section title={t("admin.general")}>
         <List empty="">
           {[
-            <Setting key="name" title="Name">
+            <Setting key="name" title={t("common.name")}>
               <EditableText
-                aria-label="Team name"
+                aria-label={t("admin.team.name")}
                 className="w-64"
                 disabled={!admin}
                 value={team.name}
                 onSave={(name) => send(update("team", team.id, { name }))}
               />
             </Setting>,
-            <Setting key="key" title="Key" description="The prefix of its issue identifiers.">
+            <Setting
+              key="key"
+              title={t("admin.team.key")}
+              description={t("admin.team.key.description")}
+            >
               <span className="font-mono text-xs text-fg-secondary">{team.key}</span>
             </Setting>,
           ]}

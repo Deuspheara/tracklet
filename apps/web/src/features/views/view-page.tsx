@@ -1,4 +1,5 @@
 /** One saved view: its issues, as saved until the filter or display is changed. */
+
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { MoreHorizontal } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -20,6 +21,7 @@ import { type Filter, parseFilter } from "@/features/issues/filter/model";
 import { FilteredIssueList } from "@/features/issues/filtered-list";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { readView, scopeFields, scopeOf, viewJson } from "./model";
 import { ViewDialog } from "./view-dialog";
 
@@ -29,10 +31,8 @@ export function ViewPage({ viewId }: { viewId: string }) {
   if (view) return <Saved key={view.id} view={view} />;
   return (
     <>
-      <PageHeader crumbs={["View"]} />
-      {!views.isPending && (
-        <EmptyState title="View not found">It may have been deleted or made private.</EmptyState>
-      )}
+      <PageHeader crumbs={[t("views.view")]} />
+      {!views.isPending && <EmptyState title={t("views.notFound")}>{t("views.gone")}</EmptyState>}
     </>
   );
 }
@@ -67,7 +67,7 @@ function Shown({ view, saved }: { view: ViewRecord; saved: Filter }) {
       <PageHeader
         crumbs={[
           <Link key="all" to="/$slug/views" params={{ slug }}>
-            Views
+            {t("nav.views")}
           </Link>,
           view.name,
         ]}
@@ -76,14 +76,14 @@ function Shown({ view, saved }: { view: ViewRecord; saved: Filter }) {
             <SiblingKeys kind="view" id={view.id} />
             <FavoriteButton kind="view" id={view.id} label={view.name} />
             <ConfirmButton
-              title="Delete this view?"
-              description="The issues it shows stay."
-              confirm="Delete"
+              title={t("views.deleteTitle")}
+              description={t("views.deleteNote")}
+              confirm={t("common.delete")}
               onConfirm={() => void write(remove("view", view.id)).then(leave)}
               trigger={(confirm) => (
                 <DropdownMenu>
                   <DropdownMenuTrigger
-                    aria-label="View actions"
+                    aria-label={t("views.actions")}
                     className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
                   >
                     <MoreHorizontal size={16} />
@@ -91,7 +91,7 @@ function Shown({ view, saved }: { view: ViewRecord; saved: Filter }) {
                   <DropdownMenuContent align="end" className="w-44">
                     {mine && (
                       <DropdownMenuItem onClick={() => setRenaming(true)}>
-                        Rename or share...
+                        {t("views.renameOrShareMenu")}
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem
@@ -107,11 +107,11 @@ function Shown({ view, saved }: { view: ViewRecord; saved: Filter }) {
                         );
                       }}
                     >
-                      Duplicate view
+                      {t("views.duplicate")}
                     </DropdownMenuItem>
                     {mine && (
                       <DropdownMenuItem variant="destructive" onClick={confirm}>
-                        Delete view
+                        {t("views.delete")}
                       </DropdownMenuItem>
                     )}
                   </DropdownMenuContent>
@@ -126,7 +126,7 @@ function Shown({ view, saved }: { view: ViewRecord; saved: Filter }) {
         // A team's view lists that team's issues, whatever its conditions say.
         base={teamId ? { team: teamId } : {}}
         saved={saved}
-        empty="No issue matches this view"
+        empty={t("views.noMatch")}
         actions={
           changed && (
             <>
@@ -139,11 +139,11 @@ function Shown({ view, saved }: { view: ViewRecord; saved: Filter }) {
                     )
                   }
                 >
-                  Save changes
+                  {t("views.saveChanges")}
                 </Button>
               )}
               <Button size="xs" variant="ghost" onClick={clear}>
-                Discard
+                {t("views.discard")}
               </Button>
             </>
           )
@@ -151,7 +151,7 @@ function Shown({ view, saved }: { view: ViewRecord; saved: Filter }) {
       />
       {renaming && (
         <ViewDialog
-          title="Rename or share"
+          title={t("views.renameOrShare")}
           initial={{ name: view.name, scope: scopeOf(view), teamId: view.team_id }}
           onSave={async ({ name, scope, teamId }) =>
             send(update("view", view.id, { name, ...scopeFields(scope, teamId) }))

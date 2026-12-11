@@ -1,12 +1,21 @@
 /** How a team works: estimates, triage, cycles and what closes by itself. */
+
 import { put, useRecords, useWrite } from "@/api/records";
 import { Select } from "@/components/tracklet/form";
 import { List, Section, Setting } from "@/components/tracklet/page";
 import { Switch } from "@/components/ui/switch";
+import { language, t } from "@/i18n";
 
-const SCALES = ["Fibonacci (1, 2, 3, 5, 8)", "Linear (1, 2, 3, 4, 5)", "T-shirt sizes"];
+// The scale's name stays in this file: the word check lets it through here only.
+const LINEAR = language === "fr" ? "Linéaire" : "Linear";
+const SCALES = [
+  t("admin.workflow.fibonacci"),
+  `${LINEAR} (1, 2, 3, 4, 5)`,
+  t("admin.workflow.tshirt"),
+];
 const DAYS = [0, 30, 60, 90, 180, 365];
-const after = (days: number) => (days === 0 ? "Never" : `After ${days} days`);
+const after = (days: number) =>
+  days === 0 ? t("admin.workflow.never") : t("admin.workflow.afterDays", { count: days });
 
 export function WorkflowSection({ teamId, editable }: { teamId: string; editable: boolean }) {
   const by = { field: "team_id", value: teamId } as const;
@@ -30,12 +39,8 @@ export function WorkflowSection({ teamId, editable }: { teamId: string; editable
   const setCycles = (next: Partial<typeof cycles>) =>
     send(put("cycle_rule", { team_id: teamId, ...cycles, ...next }));
   const joining = { started: autoAdd?.started ?? false, completed: autoAdd?.completed ?? false };
-  const joins = (which: keyof typeof joining, title: string, verb: string) => (
-    <Setting
-      key={which}
-      title={title}
-      description={`An issue ${verb} without a cycle joins the current one.`}
-    >
+  const joins = (which: keyof typeof joining, title: string, description: string) => (
+    <Setting key={which} title={title} description={description}>
       <Switch
         aria-label={title}
         disabled={!editable}
@@ -68,12 +73,16 @@ export function WorkflowSection({ teamId, editable }: { teamId: string; editable
 
   return (
     <>
-      <Section title="Issues">
+      <Section title={t("nav.issues")}>
         <List empty="">
           {[
-            <Setting key="estimate" title="Estimates" description="The scale issues are sized on.">
+            <Setting
+              key="estimate"
+              title={t("admin.workflow.estimates")}
+              description={t("admin.workflow.estimates.description")}
+            >
               {choose(
-                "Estimate scale",
+                t("admin.workflow.estimateScale"),
                 estimate?.scale ?? 0,
                 SCALES.map((label, value) => ({ value, label })),
                 (scale) => send(put("team_estimate", { team_id: teamId, scale })),
@@ -81,11 +90,11 @@ export function WorkflowSection({ teamId, editable }: { teamId: string; editable
             </Setting>,
             <Setting
               key="triage"
-              title="Triage"
-              description="New issues from others wait to be accepted."
+              title={t("nav.triage")}
+              description={t("admin.workflow.triage.description")}
             >
               <Switch
-                aria-label="Triage"
+                aria-label={t("nav.triage")}
                 disabled={!editable}
                 checked={triage?.enabled ?? false}
                 onCheckedChange={(enabled) =>
@@ -99,18 +108,22 @@ export function WorkflowSection({ teamId, editable }: { teamId: string; editable
                 }
               />
             </Setting>,
-            <Setting key="close" title="Close stale issues" description="Issues nobody touches.">
+            <Setting
+              key="close"
+              title={t("admin.workflow.closeStale")}
+              description={t("admin.workflow.closeStale.description")}
+            >
               {choose(
-                "Close stale issues",
+                t("admin.workflow.closeStale"),
                 closing.close_after_days,
                 DAYS.map((value) => ({ value, label: after(value) })),
                 (close_after_days) =>
                   send(put("team_automation", { team_id: teamId, ...closing, close_after_days })),
               )}
             </Setting>,
-            <Setting key="archive" title="Archive closed issues">
+            <Setting key="archive" title={t("admin.workflow.archive")}>
               {choose(
-                "Archive closed issues",
+                t("admin.workflow.archive"),
                 closing.archive_after_days,
                 DAYS.map((value) => ({ value, label: after(value) })),
                 (archive_after_days) =>
@@ -120,38 +133,49 @@ export function WorkflowSection({ teamId, editable }: { teamId: string; editable
           ]}
         </List>
       </Section>
-      <Section title="Cycles">
+      <Section title={t("nav.cycles")}>
         <List empty="">
           {[
             <Setting
               key="length"
-              title="Create cycles"
-              description="Upcoming cycles are made for you."
+              title={t("admin.workflow.createCycles")}
+              description={t("admin.workflow.createCycles.description")}
             >
               {choose(
-                "Cycle length",
+                t("admin.workflow.cycleLength"),
                 cycles.cadence_weeks,
                 [0, 1, 2, 3, 4, 6].map((value) => ({
                   value,
-                  label: value === 0 ? "By hand" : `Every ${value} week${value > 1 ? "s" : ""}`,
+                  label:
+                    value === 0
+                      ? t("admin.workflow.byHand")
+                      : t("admin.workflow.everyWeeks", { count: value }),
                 })),
                 (cadence_weeks) => setCycles({ cadence_weeks, auto_start: cadence_weeks > 0 }),
               )}
             </Setting>,
             <Setting
               key="roll"
-              title="Roll over"
-              description="Unfinished issues move to the next cycle."
+              title={t("admin.workflow.rollover")}
+              description={t("admin.workflow.rollover.description")}
             >
               <Switch
-                aria-label="Roll unfinished issues over"
+                aria-label={t("admin.workflow.rollover.label")}
                 disabled={!editable}
                 checked={cycles.rollover}
                 onCheckedChange={(rollover) => setCycles({ rollover })}
               />
             </Setting>,
-            joins("started", "Add started issues", "started"),
-            joins("completed", "Add completed issues", "completed"),
+            joins(
+              "started",
+              t("admin.workflow.addStarted"),
+              t("admin.workflow.addStarted.description"),
+            ),
+            joins(
+              "completed",
+              t("admin.workflow.addCompleted"),
+              t("admin.workflow.addCompleted.description"),
+            ),
           ]}
         </List>
       </Section>

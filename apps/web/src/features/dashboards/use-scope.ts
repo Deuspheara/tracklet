@@ -1,9 +1,11 @@
 /** Which issues a tile counts, as names to choose from and as a query. */
+
 import { useRecords } from "@/api/records";
 import { isEmpty } from "@/features/issues/filter/model";
 import type { IssueFilters } from "@/features/issues/queries";
 import { readView } from "@/features/views/model";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { today } from "@/lib/dates";
 import type { Scope } from "./tiles";
 
@@ -17,9 +19,9 @@ export function useScopes() {
   };
 
   const name = (scope: Scope) => {
-    if (scope === "all") return "All issues";
+    if (scope === "all") return t("dashboards.allIssues");
     const [of, id] = Object.entries(scope)[0] as [keyof typeof choices, string];
-    return choices[of].find((c) => c.id === id)?.name ?? "Something removed";
+    return choices[of].find((c) => c.id === id)?.name ?? t("dashboards.removed");
   };
 
   /** `null` for a view that is gone: its tile counts nothing. */

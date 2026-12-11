@@ -1,4 +1,5 @@
 /** The cycles of one team or of all: those running, those planned and those gone by. */
+
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Copy, Plus, RefreshCw, Settings2 } from "lucide-react";
@@ -14,14 +15,15 @@ import { type Tab, TabBar } from "@/features/issues/tab-bar";
 import { percent } from "@/features/projects/status";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { formatDay, today } from "@/lib/dates";
 import { CycleDialog } from "./cycle-dialog";
 import { type CycleStatus, cycleStatus } from "./dates";
 
 const SECTIONS: [CycleStatus, string, string][] = [
-  ["current", "Current", "Current"],
-  ["upcoming", "Upcoming", "Upcoming"],
-  ["past", "Past", "Done"],
+  ["current", t("cycles.current"), t("cycles.current")],
+  ["upcoming", t("cycles.upcoming"), t("cycles.upcoming")],
+  ["past", t("cycles.past"), t("cycles.done")],
 ];
 
 export function CyclesPage({ teamKey }: { teamKey?: string }) {
@@ -31,7 +33,7 @@ export function CyclesPage({ teamKey }: { teamKey?: string }) {
     return (
       <>
         <PageHeader crumbs={[teamKey]} />
-        <EmptyState title="Team not found" />
+        <EmptyState title={t("team.notFound")} />
       </>
     );
   }
@@ -55,8 +57,8 @@ function Cycles({ team, teams }: { team?: DirectoryTeam; teams: DirectoryTeam[] 
   return (
     <>
       <PageHeader
-        title={team ? `${team.name} Cycles` : "Cycles"}
-        crumbs={team ? [team.name, "Cycles"] : ["Cycles"]}
+        title={team ? t("cycles.teamTitle", { team: team.name }) : t("cycles.title")}
+        crumbs={team ? [team.name, t("nav.cycles")] : [t("nav.cycles")]}
         actions={
           <>
             {team && directory.me.role >= 2 && (
@@ -65,12 +67,12 @@ function Cycles({ team, teams }: { team?: DirectoryTeam; teams: DirectoryTeam[] 
                 params={{ slug, key: team.key }}
                 className="flex h-7 items-center gap-1.5 rounded-md px-2.5 font-medium text-fg-tertiary hover:bg-popover-hover hover:text-fg"
               >
-                <Settings2 size={14} /> Automation
+                <Settings2 size={14} /> {t("cycles.automation")}
               </Link>
             )}
             {planned && (
               <Button size="sm" variant="outline" onClick={() => setPlanning(true)}>
-                <Plus /> New cycle
+                <Plus /> {t("cycles.new")}
               </Button>
             )}
           </>
@@ -79,7 +81,7 @@ function Cycles({ team, teams }: { team?: DirectoryTeam; teams: DirectoryTeam[] 
       <TabBar
         tabs={[
           {
-            label: "All teams",
+            label: t("cycles.allTeams"),
             icon: <RefreshCw size={13} />,
             selected: !team,
             link: { to: "/$slug/cycles", params: { slug } },
@@ -95,11 +97,9 @@ function Cycles({ team, teams }: { team?: DirectoryTeam; teams: DirectoryTeam[] 
         ]}
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {error && (
-          <EmptyState title="The cycles could not be loaded">{errorMessage(error)}</EmptyState>
-        )}
+        {error && <EmptyState title={t("cycles.loadFailed")}>{errorMessage(error)}</EmptyState>}
         {loaded && !error && cycles.length === 0 && (
-          <EmptyState title="No cycles">Plan one to work in short, dated stretches.</EmptyState>
+          <EmptyState title={t("cycles.none")}>{t("cycles.noneHint")}</EmptyState>
         )}
         {SECTIONS.map(([status, title, pill]) => {
           const found = cycles
@@ -170,7 +170,7 @@ function CycleRow({
           <ProgressBar percent={percent(done, total)} />
         </span>
         <span className="w-20 shrink-0 text-right text-xs text-fg-tertiary max-sm:hidden">
-          {total} {total === 1 ? "issue" : "issues"}
+          {t("cmd.issueCount", { count: total })}
         </span>
       </Link>
       {open && (
@@ -178,10 +178,10 @@ function CycleRow({
           <dl className="flex shrink-0 flex-col gap-2 text-xs">
             {(
               [
-                ["Complete", `${percent(done, total)}%`],
-                ["Scope", total],
-                ["Started", cycle.started],
-                ["Completed", done],
+                [t("cycles.complete"), `${percent(done, total)}%`],
+                [t("cycles.scope"), total],
+                [t("cycles.started"), cycle.started],
+                [t("cycles.completed"), done],
               ] as const
             ).map(([label, value]) => (
               <div key={label} className="flex w-32 justify-between">

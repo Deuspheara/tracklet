@@ -1,4 +1,5 @@
 /** One cycle: what it is for, how far along it is, and its issues. */
+
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, MoreHorizontal, PanelRight, Plus } from "lucide-react";
 import { useState } from "react";
@@ -22,6 +23,7 @@ import { useUpdateIssue } from "@/features/issues/mutations";
 import { IssueSearchDialog } from "@/features/issues/pickers/issue-search";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { formatDay, today } from "@/lib/dates";
 import { capacityText } from "./capacity";
 import { CycleDialog } from "./cycle-dialog";
@@ -40,8 +42,8 @@ export function CyclePage({ cycleId }: { cycleId: string }) {
 function Missing() {
   return (
     <>
-      <PageHeader crumbs={["Cycle"]} />
-      <EmptyState title="Cycle not found">It may have been archived or deleted.</EmptyState>
+      <PageHeader crumbs={[t("issue.cycle")]} />
+      <EmptyState title={t("cycles.notFound")}>{t("cycles.notFoundHint")}</EmptyState>
     </>
   );
 }
@@ -53,7 +55,11 @@ function Found(props: { teamId: string; cycleId: string }) {
   return <Shown key={cycle.id} cycle={cycle} cycles={query.data ?? []} />;
 }
 
-const STATUS = { current: "Current", upcoming: "Upcoming", past: "Done" };
+const STATUS = {
+  current: t("cycles.current"),
+  upcoming: t("cycles.upcoming"),
+  past: t("cycles.done"),
+};
 
 function Shown({ cycle, cycles }: { cycle: Cycle; cycles: Cycle[] }) {
   const { slug, lookups } = useWorkspace();
@@ -73,7 +79,7 @@ function Shown({ cycle, cycles }: { cycle: Cycle; cycles: Cycle[] }) {
       ? [
           {
             id: "roll-over",
-            label: "Roll over unfinished cycle issues",
+            label: t("cycles.rollOverCommand"),
             icon: ArrowRight,
             run: actions.rollOver,
           },
@@ -92,7 +98,7 @@ function Shown({ cycle, cycles }: { cycle: Cycle; cycles: Cycle[] }) {
         title={team ? `${team.name} · ${cycle.name}` : cycle.name}
         crumbs={[
           <Link key="cycles" to="/$slug/team/$key/cycles" params={{ slug, key: team?.key ?? "" }}>
-            Cycles
+            {t("nav.cycles")}
           </Link>,
           <span key="cycle" className="flex items-center gap-2">
             {team?.name} · {cycle.name}
@@ -110,33 +116,33 @@ function Shown({ cycle, cycles }: { cycle: Cycle; cycles: Cycle[] }) {
             <FavoriteButton kind="cycle" id={cycle.id} label={cycle.name} />
             {done < total && (
               <Button size="sm" variant="outline" onClick={actions.rollOver}>
-                <ArrowRight /> Roll over
+                <ArrowRight /> {t("cycles.rollOver")}
               </Button>
             )}
             {cycleStatus(cycle, now) === "upcoming" && (
               <Button size="sm" variant="outline" onClick={actions.start}>
-                Start now
+                {t("cycles.startNow")}
               </Button>
             )}
-            <IconButton label="Add issues" onClick={() => setDialog("add")}>
+            <IconButton label={t("cycles.addIssues")} onClick={() => setDialog("add")}>
               <Plus size={15} />
             </IconButton>
             <ConfirmButton
-              title="Delete this cycle?"
-              description="Its issues stay, without a cycle. This cannot be undone."
-              confirm="Delete"
+              title={t("cycles.deleteTitle")}
+              description={t("cycles.deleteNote")}
+              confirm={t("common.delete")}
               onConfirm={() => void write(remove("cycle", cycle.id)).then(leave)}
               trigger={(confirm) => (
                 <DropdownMenu>
                   <DropdownMenuTrigger
-                    aria-label="Cycle actions"
+                    aria-label={t("cycles.actions")}
                     className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
                   >
                     <MoreHorizontal size={16} />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-44">
                     <DropdownMenuItem onClick={() => setDialog("edit")}>
-                      Edit cycle
+                      {t("cycles.edit")}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() =>
@@ -145,17 +151,17 @@ function Shown({ cycle, cycles }: { cycle: Cycle; cycles: Cycle[] }) {
                         ).then(leave)
                       }
                     >
-                      Archive cycle
+                      {t("cycles.archive")}
                     </DropdownMenuItem>
                     <DropdownMenuItem variant="destructive" onClick={confirm}>
-                      Delete cycle
+                      {t("cycles.delete")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
             />
             <IconButton
-              label="Cycle progress"
+              label={t("cycles.progress")}
               aria-pressed={panel}
               className="aria-pressed:bg-control-active"
               onClick={() => setPanel(!panel)}
@@ -170,7 +176,7 @@ function Shown({ cycle, cycles }: { cycle: Cycle; cycles: Cycle[] }) {
           <FilteredIssueList
             teamId={cycle.team_id}
             base={{ team: cycle.team_id, cycle: cycle.id }}
-            empty="No issues in this cycle yet"
+            empty={t("cycles.noIssues")}
           />
         </div>
         {panel && <CyclePanel cycle={cycle} capacity={capacity} />}
@@ -180,7 +186,7 @@ function Shown({ cycle, cycles }: { cycle: Cycle; cycles: Cycle[] }) {
       )}
       {dialog === "add" && (
         <IssueSearchDialog
-          title="Add to the cycle"
+          title={t("cycles.addToCycle")}
           teamId={cycle.team_id}
           exclude={[]}
           onPick={(issue) => updateIssue(issue.id, { cycle_id: cycle.id })}

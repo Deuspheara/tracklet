@@ -2,7 +2,9 @@
  * Series over the same moments as lines, with a legend, a crosshair that reads every series at
  * once, and the same figures as a table.
  */
+
 import { useCallback, useState } from "react";
+import { t } from "@/i18n";
 import { short, ticks } from "./scale";
 
 export interface Series {
@@ -68,7 +70,7 @@ export function LineChart({
           onClick={() => setTable(!table)}
           className="text-xs text-fg-tertiary hover:text-fg"
         >
-          {table ? "Chart" : "Table"}
+          {table ? t("chrome.chart.chart") : t("chrome.chart.table")}
         </button>
       </figcaption>
       {table ? (
@@ -76,7 +78,7 @@ export function LineChart({
           <table className="w-full text-xs">
             <thead>
               <tr className="text-left text-fg-tertiary">
-                <th className="font-medium">Date</th>
+                <th className="font-medium">{t("chrome.chart.date")}</th>
                 {series.map((s) => (
                   <th key={s.label} className="text-right font-medium">
                     {s.label}

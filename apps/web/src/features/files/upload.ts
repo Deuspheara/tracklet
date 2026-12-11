@@ -28,7 +28,7 @@ export function refused(name: string, error: unknown): string {
   // 413 is also a file over the size limit, which the server words itself.
   if (errorStatus(error) === 413 && errorMessage(error) === STORAGE_FULL)
     return t("billing.storageFull", { name });
-  return `${name} was not attached: ${errorMessage(error)}`;
+  return t("chrome.upload.notAttached", { name, why: errorMessage(error) });
 }
 
 export function useUpload(issueId: string) {
@@ -52,7 +52,7 @@ export function useUpload(issueId: string) {
     });
     // The server counts the bytes again as they arrive, and can refuse them then.
     if (sent.status === 413) throw ApiError.from(await sent.json().catch(() => null), 413);
-    if (!sent.ok) throw new Error("the file did not arrive");
+    if (!sent.ok) throw new Error(t("chrome.upload.notArrived"));
     const [id = ""] = await write(
       insert("attachment", { ...about, content_type, s3_key: slot.s3_key }),
     );

@@ -13,6 +13,7 @@ import { titleOf, useDocuments } from "@/features/documents/queries";
 import { RECENT_FIRST } from "@/features/issues/display/model";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { matches } from "./matches";
 import { recentSearches, rememberSearch } from "./recent";
 
@@ -38,15 +39,15 @@ export function SearchPage({ words = "" }: { words?: string }) {
 
   return (
     <>
-      <PageHeader crumbs={["Search"]} />
+      <PageHeader crumbs={[t("search.title")]} />
       <div className="flex shrink-0 items-center gap-3 border-b border-subtle px-6">
         <Search size={16} className="text-fg-tertiary" aria-hidden />
         <input
           type="search"
-          aria-label="Search"
+          aria-label={t("nav.search")}
           // biome-ignore lint/a11y/noAutofocus: the page is for typing in this
           autoFocus
-          placeholder="Search issues, projects, documents..."
+          placeholder={t("search.hint")}
           value={query}
           onChange={(e) => change(e.target.value)}
           onKeyDown={(e) => {
@@ -69,11 +70,11 @@ export function SearchPage({ words = "" }: { words?: string }) {
 function Recent({ onPick }: { onPick: (words: string) => void }) {
   const recent = recentSearches();
   if (recent.length === 0) {
-    return <EmptyState title="Type to search" icon={<Search size={32} strokeWidth={1.25} />} />;
+    return <EmptyState title={t("search.type")} icon={<Search size={32} strokeWidth={1.25} />} />;
   }
   return (
-    <section aria-label="Recent searches">
-      <Heading>Recent searches</Heading>
+    <section aria-label={t("search.recent")}>
+      <Heading>{t("search.recent")}</Heading>
       <ul>
         {recent.map((words) => (
           <li key={words}>
@@ -111,14 +112,14 @@ function Results({ words, onOpen }: { words: string; onOpen: () => void }) {
   );
   const found = issues.data?.items ?? [];
   const nothing = !found.length && !projects.length && !goals.length && !written.length;
-  if (nothing && !issues.isFetching) return <EmptyState title="Nothing found" />;
+  if (nothing && !issues.isFetching) return <EmptyState title={t("pick.nothing")} />;
 
   return (
     // Following any result keeps the words among the recent ones.
     // biome-ignore lint/a11y/useKeyWithClickEvents: the links inside take the keyboard
     // biome-ignore lint/a11y/noStaticElementInteractions: see above
     <div onClick={(e) => (e.target as Element).closest("a") && onOpen()}>
-      <Found title="Issues" count={issues.data?.total ?? 0}>
+      <Found title={t("nav.issues")} count={issues.data?.total ?? 0}>
         {found.map((issue) => (
           <li key={issue.id}>
             <Link
@@ -133,7 +134,7 @@ function Results({ words, onOpen }: { words: string; onOpen: () => void }) {
           </li>
         ))}
       </Found>
-      <Found title="Projects" count={projects.length}>
+      <Found title={t("projects.title")} count={projects.length}>
         {projects.map((p) => (
           <li key={p.id}>
             <Link to="/$slug/project/$id/overview" params={{ slug, id: p.id }} className={ROW}>
@@ -143,7 +144,7 @@ function Results({ words, onOpen }: { words: string; onOpen: () => void }) {
           </li>
         ))}
       </Found>
-      <Found title="Initiatives" count={goals.length}>
+      <Found title={t("nav.initiatives")} count={goals.length}>
         {goals.map((i) => (
           <li key={i.id}>
             <Link to="/$slug/initiative/$id" params={{ slug, id: i.id }} className={ROW}>
@@ -153,7 +154,7 @@ function Results({ words, onOpen }: { words: string; onOpen: () => void }) {
           </li>
         ))}
       </Found>
-      <Found title="Documents" count={written.length}>
+      <Found title={t("doc.title")} count={written.length}>
         {written.map((d) => (
           <li key={d.id}>
             <Link to="/$slug/document/$id" params={{ slug, id: d.id }} className={ROW}>

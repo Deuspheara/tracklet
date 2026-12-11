@@ -5,10 +5,11 @@ import { copyText } from "@/components/tracklet/form";
 import { List, Row, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { formatDate } from "@/lib/dates";
-import { ROLES } from "@/lib/roles";
 import { adminQueries, done, useAdminAction } from "../admin-api";
 import { inviteLink } from "./invite-link";
+import { ROLE_NAMES } from "./role-names";
 
 export function PendingInvitations() {
   const { id: ws } = useWorkspace();
@@ -21,15 +22,21 @@ export function PendingInvitations() {
   );
   const pending = query.data?.invitations ?? [];
   return (
-    <Section title="Pending invitations">
-      <List empty={query.isPending ? "Loading..." : "No invitation is waiting"}>
+    <Section title={t("admin.invitations.title")}>
+      <List empty={query.isPending ? t("common.loading") : t("admin.invitations.empty")}>
         {pending.map((i) => (
           <Row key={i.id}>
             <div className="mr-auto min-w-0">
               <p className="truncate font-medium text-fg">{i.email}</p>
               <p className="text-xs text-fg-tertiary">
-                {ROLES[i.role]} · expires {formatDate(i.expires_at)}
-                {i.invited_by && ` · invited by ${i.invited_by}`}
+                {t(
+                  i.invited_by ? "admin.invitations.expiresInvitedBy" : "admin.invitations.expires",
+                  {
+                    role: ROLE_NAMES[i.role] ?? "",
+                    date: formatDate(i.expires_at),
+                    name: i.invited_by ?? "",
+                  },
+                )}
               </p>
             </div>
             <Button
@@ -37,14 +44,15 @@ export function PendingInvitations() {
               size="sm"
               onClick={() =>
                 link.mutate(i.id, {
-                  onSuccess: ({ token }) => copyText(inviteLink(token), "New link copied"),
+                  onSuccess: ({ token }) =>
+                    copyText(inviteLink(token), t("admin.invitations.copied")),
                 })
               }
             >
-              Copy new link
+              {t("admin.invitations.copy")}
             </Button>
             <Button variant="ghost" size="sm" onClick={() => revoke.mutate(i.id)}>
-              Revoke
+              {t("admin.invitations.revoke")}
             </Button>
           </Row>
         ))}

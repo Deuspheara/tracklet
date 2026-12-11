@@ -1,4 +1,5 @@
 /** Reading a CSV file into a team: a report first, then the filing, which can be undone. */
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -7,6 +8,7 @@ import { type Column, type ImportReport, trashIssue } from "@/api/generated";
 import { importIssuesMutation } from "@/api/generated/@tanstack/react-query.gen";
 import { useWorkspace } from "@/features/workspace/context";
 import { invalidate } from "@/features/workspace/live";
+import { t } from "@/i18n";
 
 export function useImport() {
   const { id: ws } = useWorkspace();
@@ -45,7 +47,7 @@ export function useImport() {
       for (const issue of report?.created ?? []) {
         await trashIssue({ path: { ws, issue }, throwOnError: true });
       }
-      toast.success("Import undone");
+      toast.success(t("import.undone"));
       setReport(null);
     } catch (error) {
       toast.error(errorMessage(error));

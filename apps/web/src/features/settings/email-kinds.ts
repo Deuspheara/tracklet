@@ -1,12 +1,30 @@
+import { t } from "@/i18n";
+
 /** Which notifications can arrive by email: bit `kind` of `EmailPrefs.kinds`. */
 export const EMAIL_KINDS = [
-  { kind: 0, title: "Assignments", description: "An issue is assigned to you." },
-  { kind: 1, title: "Mentions", description: "Someone writes @you." },
-  { kind: 2, title: "Status changes", description: "An issue you follow moves." },
-  { kind: 3, title: "Comments", description: "Someone comments on an issue you follow." },
-  { kind: 4, title: "Reminders", description: "A reminder you asked for." },
-  { kind: 6, title: "Reactions", description: "Someone reacts to what you wrote." },
-  { kind: 7, title: "Documents", description: "A document you follow changes." },
+  {
+    kind: 0,
+    title: t("admin.kinds.assignments"),
+    description: t("admin.kinds.assignments.description"),
+  },
+  { kind: 1, title: t("admin.kinds.mentions"), description: t("admin.kinds.mentions.description") },
+  { kind: 2, title: t("admin.kinds.status"), description: t("admin.kinds.status.description") },
+  { kind: 3, title: t("admin.kinds.comments"), description: t("admin.kinds.comments.description") },
+  {
+    kind: 4,
+    title: t("admin.kinds.reminders"),
+    description: t("admin.kinds.reminders.description"),
+  },
+  {
+    kind: 6,
+    title: t("admin.kinds.reactions"),
+    description: t("admin.kinds.reactions.description"),
+  },
+  {
+    kind: 7,
+    title: t("admin.kinds.documents"),
+    description: t("admin.kinds.documents.description"),
+  },
 ] as const;
 
 /** Assignments, mentions and reminders, the server's own default. */

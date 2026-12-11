@@ -15,6 +15,7 @@ import { Picker } from "@/features/issues/pickers/picker";
 import { AssigneePicker, PriorityPicker } from "@/features/issues/pickers/property-pickers";
 import { LabelsProperty } from "@/features/labels/labels-property";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { PRIORITIES } from "@/lib/priority";
 import { canNest, STATUSES, statusOf } from "./model";
 import type { Initiative } from "./queries";
@@ -43,8 +44,8 @@ export function InitiativeProperties({
     <div className="flex flex-col px-5 pt-4 pb-8">
       <div className="flex flex-col gap-1">
         <Picker
-          label="Initiative status"
-          placeholder="Change status..."
+          label={t("initiatives.statusLabel")}
+          placeholder={t("projects.changeStatus")}
           options={STATUSES.map((s) => ({
             id: String(s.stored),
             label: s.label,
@@ -53,7 +54,10 @@ export function InitiativeProperties({
           selected={[String(initiative.status)]}
           onSelect={(picked) => change({ status: Number(picked) })}
           trigger={
-            <Value aria-label={`Status: ${status.label}`} icon={<StatusIcon kind={status.kind} />}>
+            <Value
+              aria-label={t("field.statusValue", { value: status.label })}
+              icon={<StatusIcon kind={status.kind} />}
+            >
               {status.label}
             </Value>
           }
@@ -63,11 +67,13 @@ export function InitiativeProperties({
           onChange={(priority) => plan({ priority })}
           trigger={
             <Value
-              aria-label={`Priority: ${PRIORITIES[initiative.priority]}`}
+              aria-label={t("field.priorityValue", {
+                value: PRIORITIES[initiative.priority] ?? "",
+              })}
               empty={initiative.priority === 0}
               icon={<PriorityIcon priority={initiative.priority} />}
             >
-              {initiative.priority === 0 ? "Set priority" : PRIORITIES[initiative.priority]}
+              {initiative.priority === 0 ? t("field.setPriority") : PRIORITIES[initiative.priority]}
             </Value>
           }
         />
@@ -76,60 +82,60 @@ export function InitiativeProperties({
           onChange={(owner_id) => change({ owner_id })}
           trigger={
             <Value
-              aria-label={`Owner: ${owner?.name ?? "none"}`}
+              aria-label={t("initiatives.ownerValue", { name: owner?.name ?? t("common.none") })}
               empty={!owner}
               icon={owner ? <Avatar name={owner.name} size={18} /> : <NoAvatar size={16} />}
             >
-              {owner?.name ?? "Set owner"}
+              {owner?.name ?? t("initiatives.setOwner")}
             </Value>
           }
         />
       </div>
       <LabelsProperty value={initiative.labelIds} onChange={(label_ids) => plan({ label_ids })} />
-      <Group title="Part of">
+      <Group title={t("initiatives.partOf")}>
         <Picker
-          label="Parent initiative"
-          placeholder="Put under..."
+          label={t("initiatives.parent")}
+          placeholder={t("initiatives.putUnder")}
           options={[
-            { id: NONE, label: "No parent" },
+            { id: NONE, label: t("group.noParent") },
             ...all.filter((i) => canNest(all, id, i.id)).map((i) => ({ id: i.id, label: i.name })),
           ]}
           selected={[initiative.parent ?? NONE]}
           onSelect={(picked) => plan({ parent_id: picked === NONE ? null : picked })}
           trigger={
             <Value
-              aria-label={`Parent: ${parent?.name ?? "none"}`}
+              aria-label={t("initiatives.parentValue", { name: parent?.name ?? t("common.none") })}
               empty={!parent}
               icon={<CornerLeftUp size={15} />}
             >
-              {parent?.name ?? "Set parent"}
+              {parent?.name ?? t("issue.setParent")}
             </Value>
           }
         />
       </Group>
-      <Group title="Target date">
+      <Group title={t("projects.targetDate")}>
         <DateInput
-          aria-label="Target date"
+          aria-label={t("projects.targetDate")}
           value={initiative.target_date}
           onSave={(target_date) => change({ target_date })}
         />
       </Group>
-      <Group title="Colour">
+      <Group title={t("initiatives.colour")}>
         <ColorPicker
-          label="Initiative colour"
+          label={t("initiatives.colourLabel")}
           value={initiative.color}
           onChange={(color) => change({ color })}
         />
       </Group>
       <div className="mt-6">
         <ConfirmButton
-          title="Delete this initiative?"
-          description="Its projects stay. The desktop app can restore it."
-          confirm="Delete"
+          title={t("initiatives.deleteTitle")}
+          description={t("initiatives.deleteNote")}
+          confirm={t("common.delete")}
           onConfirm={() => void write(archive("initiative", id)).then(onArchived)}
           trigger={(open) => (
             <Button variant="outline" size="sm" onClick={open}>
-              <Archive /> Delete initiative
+              <Archive /> {t("initiatives.delete")}
             </Button>
           )}
         />

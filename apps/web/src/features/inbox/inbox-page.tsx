@@ -1,7 +1,7 @@
 const TABS: [Tab, string][] = [
-  ["all", "All"],
-  ["priority", "Priority"],
-  ["other", "Other"],
+  ["all", t("inbox.tab.all")],
+  ["priority", t("inbox.tab.priority")],
+  ["other", t("inbox.tab.other")],
 ];
 
 import { useNavigate } from "@tanstack/react-router";
@@ -37,6 +37,7 @@ import { EmbeddedHeader } from "@/features/shell/page-header";
 import { useShell } from "@/features/shell/shell-state";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
+import { t } from "@/i18n";
 import { ago, formatDate } from "@/lib/dates";
 import { useTitle } from "@/lib/use-title";
 import { describeNotification } from "./describe";
@@ -54,7 +55,7 @@ export function InboxPage({
   /** The notification being read. */
   selected?: string;
 }) {
-  useTitle("Inbox");
+  useTitle(t("nav.inbox"));
   const { slug } = useWorkspace();
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("all");
@@ -104,7 +105,7 @@ export function InboxPage({
   useScreenCommands([
     {
       id: "inbox-filter",
-      label: "Filter notifications…",
+      label: t("inbox.filter.command"),
       icon: ListFilter,
       ...shortcut("list", "fx::OpenFilter"),
       run: () => setFiltering(true),
@@ -113,21 +114,21 @@ export function InboxPage({
       ? [
           {
             id: "inbox-unread",
-            label: current.read ? "Mark as unread" : "Mark as read",
+            label: current.read ? t("inbox.markUnread") : t("inbox.markRead"),
             icon: Mail,
             ...shortcut("inbox", "tracklet::InboxToggleUnread"),
             run: () => inbox.markRead(current.id, !current.read),
           },
           {
             id: "inbox-snooze",
-            label: "Snooze notification…",
+            label: t("inbox.snoozeCommand"),
             icon: Clock,
             ...shortcut("inbox", "tracklet::InboxSnooze"),
             run: () => setSnoozing(current.id),
           },
           {
             id: "inbox-delete",
-            label: "Delete notification",
+            label: t("inbox.delete"),
             icon: Trash2,
             ...shortcut("inbox", "tracklet::InboxDelete"),
             run: () => remove(current),
@@ -139,28 +140,32 @@ export function InboxPage({
   return (
     <div className="flex min-h-0 flex-1">
       <section
-        aria-label="Notifications"
+        aria-label={t("inbox.notifications")}
         className={`flex min-w-0 flex-col border-r border-subtle md:w-(--size-inbox-col-w) md:shrink-0 ${current ? "max-md:hidden" : "max-md:flex-1"}`}
       >
         <div className="flex h-(--size-header-h) shrink-0 items-center justify-between border-b border-subtle pr-2 pl-3.5">
           <span className="flex items-center gap-1">
             {/* The issue pane has the toggle in its header; a narrow window shows only the list. */}
-            <IconButton label="Toggle sidebar" className="md:hidden" onClick={toggleSidebar}>
+            <IconButton
+              label={t("header.toggleSidebar")}
+              className="md:hidden"
+              onClick={toggleSidebar}
+            >
               <PanelLeft size={16} />
             </IconButton>
-            <h1 className="font-medium text-fg">Inbox</h1>
+            <h1 className="font-medium text-fg">{t("nav.inbox")}</h1>
           </span>
           <span className="flex items-center">
             <DropdownMenu>
               <DropdownMenuTrigger
-                aria-label="Notification actions"
+                aria-label={t("inbox.actions")}
                 className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
               >
                 <MoreHorizontal size={16} />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuItem disabled={!inbox.query.data?.unread} onClick={inbox.markAllRead}>
-                  <CheckCheck size={14} /> Mark all as read
+                  <CheckCheck size={14} /> {t("inbox.markAllRead")}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   disabled={read.length === 0}
@@ -169,7 +174,7 @@ export function InboxPage({
                     select(undefined);
                   }}
                 >
-                  <Trash2 size={14} /> Delete all read
+                  <Trash2 size={14} /> {t("inbox.deleteRead")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -195,7 +200,7 @@ export function InboxPage({
           </span>
         </div>
         <fieldset className="flex shrink-0 gap-1 px-3 pt-2">
-          <legend className="sr-only">Inbox tab</legend>
+          <legend className="sr-only">{t("inbox.tabs")}</legend>
           {TABS.map(([id, label]) => (
             <button
               key={id}
@@ -211,12 +216,10 @@ export function InboxPage({
         <InboxFilterChips value={filter} onChange={setFilter} />
         <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
           {inbox.query.error ? (
-            <EmptyState title="The inbox could not be loaded">
-              {errorMessage(inbox.query.error)}
-            </EmptyState>
+            <EmptyState title={t("inbox.loadFailed")}>{errorMessage(inbox.query.error)}</EmptyState>
           ) : !inbox.query.isPending && items.length === 0 ? (
             <EmptyState
-              title={all.length === 0 ? "Your inbox is empty" : "Nothing here"}
+              title={all.length === 0 ? t("inbox.empty") : t("inbox.nothingHere")}
               icon={<InboxIcon size={32} strokeWidth={1.25} />}
             />
           ) : (
@@ -263,9 +266,7 @@ export function InboxPage({
 }
 
 const unreadText = (unread: number) =>
-  unread === 0
-    ? "No unread notifications"
-    : `${unread} unread notification${unread === 1 ? "" : "s"}`;
+  unread === 0 ? t("inbox.noUnread") : t("inbox.unreadCount", { count: unread });
 
 function Row({
   item,
@@ -309,7 +310,7 @@ function Row({
             {!item.read && (
               <span
                 role="img"
-                aria-label="Unread"
+                aria-label={t("inbox.unread")}
                 className="size-2 shrink-0 rounded-full bg-brand"
               />
             )}
@@ -320,7 +321,7 @@ function Row({
           </span>
           <span className="truncate text-fg-tertiary">
             {item.snoozed_until != null
-              ? `Snoozed until ${formatDate(item.snoozed_until)}`
+              ? t("inbox.snoozedUntil", { date: formatDate(item.snoozed_until) })
               : describeNotification(item.kind, who)}
           </span>
         </span>
@@ -334,14 +335,16 @@ function Row({
       <div className="absolute top-1 right-8 flex rounded-md bg-popover opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-data-popup-open:opacity-100">
         <DropdownMenu open={snoozing} onOpenChange={onSnoozing}>
           <DropdownMenuTrigger
-            aria-label="Snooze notification"
+            aria-label={t("inbox.snooze")}
             className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
           >
             <Clock size={13} />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-40">
             {item.snoozed_until != null && (
-              <DropdownMenuItem onClick={() => onSnooze(null)}>Bring back now</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onSnooze(null)}>
+                {t("inbox.bringBack")}
+              </DropdownMenuItem>
             )}
             {snoozeChoices(Date.now()).map((choice) => (
               <DropdownMenuItem key={choice.label} onClick={() => onSnooze(choice.at)}>
@@ -351,11 +354,11 @@ function Row({
           </DropdownMenuContent>
         </DropdownMenu>
         {item.read && (
-          <IconButton label="Mark as unread" onClick={onUnread}>
+          <IconButton label={t("inbox.markUnread")} onClick={onUnread}>
             <Mail size={13} />
           </IconButton>
         )}
-        <IconButton label="Archive notification" onClick={onArchive}>
+        <IconButton label={t("inbox.archive")} onClick={onArchive}>
           <Trash2 size={13} />
         </IconButton>
       </div>

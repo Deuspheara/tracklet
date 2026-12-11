@@ -1,13 +1,15 @@
 /** Rows and columns of the table the cursor is in. */
+
 import type { ChainedCommands, Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
+import { t } from "@/i18n";
 
 const ACTIONS: [string, (c: ChainedCommands) => ChainedCommands][] = [
-  ["Add row", (c) => c.addRowAfter()],
-  ["Add column", (c) => c.addColumnAfter()],
-  ["Delete row", (c) => c.deleteRow()],
-  ["Delete column", (c) => c.deleteColumn()],
-  ["Delete table", (c) => c.deleteTable()],
+  [t("editor.table.addRow"), (c) => c.addRowAfter()],
+  [t("editor.table.addColumn"), (c) => c.addColumnAfter()],
+  [t("editor.table.deleteRow"), (c) => c.deleteRow()],
+  [t("editor.table.deleteColumn"), (c) => c.deleteColumn()],
+  [t("editor.table.deleteTable"), (c) => c.deleteTable()],
 ];
 
 export function TableTools({ editor }: { editor: Editor }) {
@@ -19,7 +21,7 @@ export function TableTools({ editor }: { editor: Editor }) {
   return (
     <div
       role="toolbar"
-      aria-label="Table"
+      aria-label={t("editor.table.label")}
       className="sticky bottom-2 z-10 flex w-fit flex-wrap gap-1 rounded-md border border-strong bg-popover p-1 shadow-md"
     >
       {ACTIONS.map(([label, run]) => (

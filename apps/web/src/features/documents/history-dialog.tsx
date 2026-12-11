@@ -1,4 +1,5 @@
 /** What the document held after each stretch of editing, and a way back to any of them. */
+
 import { useState } from "react";
 import { text, update, useRecords, useWrite } from "@/api/records";
 import { Button } from "@/components/ui/button";
@@ -6,6 +7,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { RichTextEditor } from "@/features/editor/rich-text-editor";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
+import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
 import { titleOf } from "./queries";
 
@@ -26,12 +28,14 @@ export function HistoryDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent showCloseButton={false} className="gap-3 p-5 sm:max-w-3xl">
-        <DialogTitle>Version history</DialogTitle>
+        <DialogTitle>{t("documents.history")}</DialogTitle>
         {versions.length === 0 ? (
-          <p className="text-fg-tertiary">{rows.isPending ? "Loading..." : "No versions yet."}</p>
+          <p className="text-fg-tertiary">
+            {rows.isPending ? t("common.loading") : t("documents.noVersions")}
+          </p>
         ) : (
           <div className="flex max-h-[60vh] gap-4">
-            <ul aria-label="Versions" className="w-48 shrink-0 overflow-y-auto">
+            <ul aria-label={t("documents.versions")} className="w-48 shrink-0 overflow-y-auto">
               {versions.map((v) => (
                 <li key={v.id}>
                   <button
@@ -62,7 +66,7 @@ export function HistoryDialog({
         )}
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>
-            Close
+            {t("common.close")}
           </Button>
           <Button
             disabled={!shown}
@@ -74,7 +78,7 @@ export function HistoryDialog({
               ).then(onClose);
             }}
           >
-            Restore this version
+            {t("documents.restore")}
           </Button>
         </div>
       </DialogContent>
