@@ -6,6 +6,7 @@
 use super::breakdown::headline;
 use super::table::{figure, table_head};
 use super::*;
+use crate::i18n;
 use ui::{Column, Mark, TipLine, column_chart, series_key};
 
 /// Plot height (px).
@@ -18,16 +19,17 @@ fn notes(trend: &crate::data::insights::Trend) -> Vec<String> {
     let mut v = vec![];
     if trend.undated > 0 {
         v.push(match trend.undated {
-            1 => "1 done issue has no recorded completion date.".into(),
-            n => format!("{n} done issues have no recorded completion date."),
+            1 => i18n::t(i18n::MAC_INSIGHTS_ONE_UNDATED).into(),
+            n => i18n::fill(i18n::t(i18n::MAC_INSIGHTS_MANY_UNDATED), "count", n),
         });
     }
     if trend.earlier > 0 {
-        v.push(format!(
-            "Older activity ({}) falls before the first {} shown.",
+        let text = i18n::fill(
+            i18n::t(i18n::MAC_INSIGHTS_OLDER_ACTIVITY),
+            "count",
             trend.earlier,
-            trend.unit.name()
-        ));
+        );
+        v.push(i18n::fill(&text, "unit", trend.unit.name()));
     }
     v
 }
@@ -45,7 +47,11 @@ impl Tracklet {
         let unit = trend.unit;
         let top = headline(
             format!("{} / {}", trend.created, trend.completed),
-            format!("created / completed, by {}", unit.name()),
+            i18n::fill(
+                i18n::t(i18n::MAC_INSIGHTS_CREATED_COMPLETED_BY),
+                "unit",
+                unit.name(),
+            ),
             cx,
         );
         let n = trend.periods.len();
@@ -72,8 +78,8 @@ impl Tracklet {
                     ],
                     title: unit.label(p.start).into(),
                     tip: vec![
-                        line(made, "Created", p.created),
-                        line(closed, "Completed", p.completed),
+                        line(made, i18n::t(i18n::MAC_INSIGHTS_CREATED), p.created),
+                        line(closed, i18n::t(i18n::MAC_INSIGHTS_COMPLETED), p.completed),
                     ],
                     glyph: None,
                     selected: false,
@@ -107,12 +113,19 @@ impl Tracklet {
             .gap(px(12.))
             .px(px(PAD))
             .pb(px(8.))
-            .child(series_key("Created", made, cx))
-            .child(series_key("Completed", closed, cx));
+            .child(series_key(i18n::t(i18n::MAC_INSIGHTS_CREATED), made, cx))
+            .child(series_key(
+                i18n::t(i18n::MAC_INSIGHTS_COMPLETED),
+                closed,
+                cx,
+            ));
         let captions = table_head(
             0.,
-            "Period",
-            &[("Created".into(), FIGURE_W), ("Completed".into(), FIGURE_W)],
+            i18n::t(i18n::MAC_INSIGHTS_PERIOD),
+            &[
+                (i18n::t(i18n::MAC_INSIGHTS_CREATED).into(), FIGURE_W),
+                (i18n::t(i18n::MAC_INSIGHTS_COMPLETED).into(), FIGURE_W),
+            ],
             cx,
         );
         let mut head = vec![top, graph.into_any_element(), legend.into_any_element()];
@@ -140,11 +153,6 @@ impl Tracklet {
                     .into_any_element()
             })
             .collect();
-        self.table_frame(
-            head,
-            rows,
-            "\u{2191}\u{2193} move \u{b7} T breakdown \u{b7} Esc closes",
-            cx,
-        )
+        self.table_frame(head, rows, i18n::t(i18n::MAC_INSIGHTS_HINT_TREND), cx)
     }
 }

@@ -7,6 +7,7 @@
 use super::look::Look;
 use super::*;
 use crate::data::insights::{Bucket, Key, Measure, Report};
+use crate::i18n;
 use ui::{Column, Mark, TipLine, column_chart, series_key};
 
 /// Most columns drawn.
@@ -56,17 +57,22 @@ fn summary(measure: Measure, r: &Report) -> (String, String) {
     let value = r.total.map_or("\u{2014}".into(), |v| measure.format(v));
     let missing = r.issues - r.samples;
     let caption = match measure {
-        Measure::Count if r.issues == 1 => "issue".into(),
-        Measure::Count => "issues".into(),
-        Measure::Estimate if missing == 0 => "points".into(),
-        Measure::Estimate => format!("points \u{b7} {missing} without an estimate"),
-        _ if r.samples == 0 => "no completed issue has recorded dates".into(),
-        m => format!(
-            "median {} \u{b7} {} of {} issues",
-            m.name().to_lowercase(),
-            r.samples,
-            r.issues
-        ),
+        Measure::Count if r.issues == 1 => i18n::t(i18n::MAC_INSIGHTS_ISSUE_UNIT).into(),
+        Measure::Count => i18n::t(i18n::MAC_INSIGHTS_ISSUES_UNIT).into(),
+        Measure::Estimate if missing == 0 => i18n::t(i18n::MAC_INSIGHTS_POINTS_UNIT).into(),
+        Measure::Estimate => {
+            i18n::fill(i18n::t(i18n::MAC_INSIGHTS_POINTS_MISSING), "count", missing)
+        }
+        _ if r.samples == 0 => i18n::t(i18n::MAC_INSIGHTS_NO_DATES).into(),
+        m => {
+            let text = i18n::fill(
+                i18n::t(i18n::MAC_INSIGHTS_MEDIAN_OF),
+                "measure",
+                m.name().to_lowercase(),
+            );
+            let text = i18n::fill(&text, "count", r.samples);
+            i18n::fill(&text, "total", r.issues)
+        }
     };
     (value, caption)
 }
@@ -105,7 +111,11 @@ impl Tracklet {
                 }
             }
             if other {
-                row = row.child(series_key("Other", look.other(), cx));
+                row = row.child(series_key(
+                    i18n::t(i18n::MAC_INSIGHTS_OTHER),
+                    look.other(),
+                    cx,
+                ));
             }
             row.into_any_element()
         });
@@ -139,7 +149,11 @@ impl Tracklet {
             let folded = i >= shown;
             let first = group[0];
             let title = if folded {
-                format!("{} more", group.len())
+                i18n::fill(
+                    i18n::t(i18n::MAC_INSIGHTS_FOLDED_MORE),
+                    "count",
+                    group.len(),
+                )
             } else {
                 first.key.label(slice, &self.lookup)
             };
@@ -163,9 +177,12 @@ impl Tracklet {
                     total.map_or("\u{2014}".into(), |v| measure.format(v)),
                 ));
             }
-            tip.push(line("Issues", issues.to_string()));
+            tip.push(line(i18n::t(i18n::MAC_INSIGHTS_ISSUES), issues.to_string()));
             if measure.is_duration() && !folded {
-                tip.push(line("With dates", samples.to_string()));
+                tip.push(line(
+                    i18n::t(i18n::MAC_INSIGHTS_WITH_DATES),
+                    samples.to_string(),
+                ));
             }
             let (mut marks, mut keys) = (vec![], vec![]);
             if let Some(seg) = segment {
@@ -202,7 +219,7 @@ impl Tracklet {
                     keys.push(None);
                     tip.push(TipLine {
                         color: Some(look.other()),
-                        label: "Other".into(),
+                        label: i18n::t(i18n::MAC_INSIGHTS_OTHER).into(),
                         value: measure.format(other).into(),
                     });
                 }

@@ -4,6 +4,7 @@
 //! Owns: `render_insights_panel`.
 //! Depends on: sibling parts.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// The whole panel at `width`.
@@ -31,23 +32,23 @@ impl Tracklet {
                     .text_size(t.text.body)
                     .font_weight(FontWeight(500.))
                     .text_color(t.colors.text)
-                    .child("Insights"),
+                    .child(i18n::t(i18n::MAC_INSIGHTS_INSIGHTS)),
             )
             .children(count.map(|n| {
                 div()
                     .text_size(t.text.small)
                     .text_color(t.colors.text_tertiary)
                     .child(if n == 1 {
-                        "1 issue".to_string()
+                        i18n::t(i18n::MAC_INSIGHTS_ONE_ISSUE).to_string()
                     } else {
-                        format!("{n} issues")
+                        i18n::fill(i18n::t(i18n::MAC_INSIGHTS_MANY_ISSUES), "count", n)
                     })
             }))
             .child(div().flex_1())
             .child(
                 icon_btn("ins-close", "x", cx)
                     .tooltip_with_shortcut(
-                        "Close insights",
+                        i18n::t(i18n::MAC_INSIGHTS_CLOSE_INSIGHTS),
                         crate::keymap::shortcut_for("insights::ToggleInsights"),
                     )
                     .when(ui::probes_enabled(), |d| {
@@ -78,7 +79,7 @@ impl Tracklet {
         );
         let panel = div()
             .id("insights-panel")
-            .key_context("Insights")
+            .key_context(i18n::t(i18n::MAC_INSIGHTS_INSIGHTS))
             .track_focus(&self.insights.panel)
             .w(px(width))
             .flex_none()
@@ -135,7 +136,7 @@ impl Tracklet {
                     .text_size(t.text.body)
                     .font_weight(FontWeight(500.))
                     .text_color(t.colors.text)
-                    .child("No issues to analyse"),
+                    .child(i18n::t(i18n::MAC_INSIGHTS_NO_ISSUES_TO_ANALYSE)),
             )
             .child(
                 div()
@@ -143,9 +144,9 @@ impl Tracklet {
                     .text_color(t.colors.text_tertiary)
                     .text_center()
                     .child(if filtered {
-                        "No issue matches the filters of this view."
+                        i18n::t(i18n::MAC_INSIGHTS_NO_ISSUE_MATCHES_THE_FILTERS_OF)
                     } else {
-                        "Charts appear when this view lists issues."
+                        i18n::t(i18n::MAC_INSIGHTS_CHARTS_APPEAR_WHEN_THIS_VIEW_LISTS)
                     }),
             )
             .when(filtered, |d| {
@@ -154,10 +155,16 @@ impl Tracklet {
                         .mt(px(4.))
                         .relative()
                         .child(
-                            button("ins-clear", "Clear filters", BtnKind::Secondary, false, cx)
-                                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                    this.clear_filters(cx)
-                                })),
+                            button(
+                                "ins-clear",
+                                i18n::t(i18n::MAC_INSIGHTS_CLEAR_FILTERS),
+                                BtnKind::Secondary,
+                                false,
+                                cx,
+                            )
+                            .on_click(
+                                cx.listener(|this, _: &ClickEvent, _, cx| this.clear_filters(cx)),
+                            ),
                         )
                         .when(ui::probes_enabled(), |d| {
                             d.child(ui::probe("ins-clear".to_string()))

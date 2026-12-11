@@ -9,6 +9,7 @@ mod mapping;
 mod report;
 
 use super::*;
+use crate::i18n;
 use gpui::Div;
 use ui::{BtnKind, button};
 
@@ -26,18 +27,33 @@ impl Tracklet {
         let (title, content): (&str, Div) = match &state.stage {
             ImportStage::Pick { error } => {
                 let error = error.clone();
-                ("Import issues from CSV", self.render_import_pick(error, cx))
+                (
+                    i18n::t(i18n::MAC_IMPORT_IMPORT_ISSUES_FROM_CSV),
+                    self.render_import_pick(error, cx),
+                )
             }
             ImportStage::Reading { file } => {
-                let line = format!("Reading {file}\u{2026}");
-                ("Import issues from CSV", render_waiting(line, cx))
+                let line = i18n::fill(i18n::t(i18n::MAC_IMPORT_READING), "file", file);
+                (
+                    i18n::t(i18n::MAC_IMPORT_IMPORT_ISSUES_FROM_CSV),
+                    render_waiting(line, cx),
+                )
             }
-            ImportStage::Mapping(_) => ("Import issues from CSV", self.render_import_mapping(cx)),
+            ImportStage::Mapping(_) => (
+                i18n::t(i18n::MAC_IMPORT_IMPORT_ISSUES_FROM_CSV),
+                self.render_import_mapping(cx),
+            ),
             ImportStage::Running(p) => {
                 let p = *p;
-                ("Importing", self.render_import_progress(p, cx))
+                (
+                    i18n::t(i18n::MAC_IMPORT_IMPORTING),
+                    self.render_import_progress(p, cx),
+                )
             }
-            ImportStage::Report(_) => ("Import report", self.render_import_report(cx)),
+            ImportStage::Report(_) => (
+                i18n::t(i18n::MAC_IMPORT_IMPORT_REPORT),
+                self.render_import_report(cx),
+            ),
         };
         let header = div()
             .h(px(44.))
@@ -54,7 +70,7 @@ impl Tracklet {
             .child(title)
             .child(
                 icon_btn("import-close", "x", cx)
-                    .accessibility_label("Close")
+                    .accessibility_label(i18n::t(i18n::MAC_IMPORT_CLOSE))
                     .when(ui::probes_enabled(), |d| {
                         d.child(ui::probe("import-close".to_string()))
                     })
@@ -85,7 +101,13 @@ impl Tracklet {
             .text_color(t.colors.text)
             .child(header)
             .child(content);
-        self.render_modal(cx, "Import issues", WIDTH, px(80.), body)
+        self.render_modal(
+            cx,
+            i18n::t(i18n::MAC_IMPORT_IMPORT_ISSUES),
+            WIDTH,
+            px(80.),
+            body,
+        )
     }
 
     /// A stage change replaces the focused button: give the keyboard back to the dialog first.
@@ -126,14 +148,14 @@ impl Tracklet {
                  Priority, Estimate, Assignee, Labels, Project, Due Date, Created, ID, Parent \
                  issue) are matched for you, and you can change them before anything is created.",
             ))
-            .child(muted("UTF-8 CSV, up to 20,000 rows and 20 MB."))
+            .child(muted(i18n::t(i18n::MAC_IMPORT_CSV_LIMITS)))
             .child(team)
             .children(error.map(|e| ui::field_error(e, cx)))
             .child(
                 footer().child(div().flex_1()).child(
                     button(
                         "import-choose",
-                        "Choose file\u{2026}",
+                        i18n::t(i18n::MAC_IMPORT_CHOOSE_FILE),
                         BtnKind::Primary,
                         false,
                         cx,
@@ -156,11 +178,11 @@ impl Tracklet {
             .flex()
             .flex_col()
             .gap(px(12.))
-            .child(
-                div()
-                    .text_size(t.text.body)
-                    .child(format!("{} of {} issues", p.done, p.total)),
-            )
+            .child(div().text_size(t.text.body).child(i18n::fill(
+                &i18n::fill(i18n::t(i18n::MAC_IMPORT_PROGRESS_OF), "done", p.done),
+                "total",
+                p.total,
+            )))
             .child(ui::progress_bar(
                 "import-progress",
                 part,
@@ -172,13 +194,17 @@ impl Tracklet {
                 div()
                     .text_size(t.text.small)
                     .text_color(t.colors.text_tertiary)
-                    .child("You can close this dialog: the import carries on."),
+                    .child(i18n::t(i18n::MAC_IMPORT_YOU_CAN_CLOSE_THIS_DIALOG_THE)),
             )
             .child(
                 footer().child(div().flex_1()).child(
                     button(
                         "import-stop",
-                        if p.stop { "Stopping\u{2026}" } else { "Stop" },
+                        if p.stop {
+                            i18n::t(i18n::MAC_IMPORT_STOPPING)
+                        } else {
+                            i18n::t(i18n::MAC_IMPORT_STOP)
+                        },
                         BtnKind::Secondary,
                         p.stop,
                         cx,
