@@ -3,8 +3,8 @@ import SwiftUI
 import UserNotifications
 
 /// The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
-/// (`crates/desktop/src/screens/shell/sidebar.rs`) in a floating glass sidebar (`GlassSidebar`),
-/// open from the large width and a rail of symbols under it; each place shows its list and, where
+/// (`crates/desktop/src/screens/shell/sidebar.rs`) in the system's sidebar (a tab view's, which floats
+/// in glass and folds into a bar along the top); each place shows its list and, where
 /// there is room, what was chosen in it beside it (`PlacePanes`), under glass bars; the command palette
 /// and the toasts float over them. A compact window (a narrow Split View) has the system's tab bar
 /// and one stack instead. The phone keeps `MainTabs`.
@@ -27,13 +27,7 @@ struct WideShell: View {
     }
 
     var body: some View {
-        GeometryReader { window in
-            if sizeClass == .compact {
-                tabs
-            } else {
-                glass(width: window.size.width)
-            }
-        }
+        shell
         .environment(router)
         .focusedSceneValue(\.router, router)
         // The palette's issue actions run as their keys do, through the screen in front.
@@ -83,52 +77,18 @@ struct WideShell: View {
         }
     }
 
-    /// The glass sidebar, the place in front, and what floats over them.
-    private func glass(width: CGFloat) -> some View {
-        let open = router.sidebarOpen ?? (width >= LayoutTokens.large)
-        let toggle = { withAnimation(.snappy) { router.sidebarOpen = !open } }
-        return ZStack {
-            HStack(spacing: 0) {
-                GlassSidebar(
-                    open: open,
-                    unread: unread,
-                    waiting: waiting,
-                    workspace: workspace,
-                    favorites: favorites,
-                    teams: teams,
-                    refused: refused,
-                    toggle: toggle,
-                    switchTo: switchTo
-                )
-                .padding(.leading, 8)
-                .padding(.vertical, 8)
-                place(router.spot)
-            }
-            if router.paletteShown {
-                CommandPalette(sidebarOpen: open, toggleSidebar: toggle)
+    /// The system's sidebar (the tab bar's, from the large width; a bar along the top under it) and
+    /// the place in front; the command palette floats over them.
+    private var shell: some View {
+        ZStack {
+            tabs
+            if router.paletteShown, sizeClass != .compact {
+                CommandPalette()
                     .transition(.opacity)
             }
         }
         .animation(.snappy(duration: 0.2), value: router.paletteShown)
-        .background { backdrop }
-        .overlay(alignment: .bottomTrailing) { ToastView(messages: messages, wide: true) }
-        .environment(\.wide, true)
-        // Turning the iPad, or resizing its window across the large width, leaves the sidebar to it.
-        .onChange(of: width >= LayoutTokens.large) { router.sidebarOpen = nil }
-    }
-
-    /// The canvas, lit from the corner the sidebar stands in, for its glass to show.
-    private var backdrop: some View {
-        ZStack {
-            Palette.canvas
-            RadialGradient(
-                colors: [Palette.accent.opacity(0.14), .clear],
-                center: .topLeading,
-                startRadius: 0,
-                endRadius: 900
-            )
-        }
-        .ignoresSafeArea()
+        .environment(\.wide, sizeClass != .compact)
     }
 
     @ViewBuilder
@@ -216,11 +176,14 @@ struct WideShell: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabViewSidebarHeader { header }
+        .tabViewSidebarBottomBar { footer }
         .tint(.primary)
-        .overlay(alignment: .bottom) { ToastView(messages: messages) }
+        .overlay(alignment: sizeClass == .compact ? .bottom : .bottomTrailing) {
+            ToastView(messages: messages, wide: sizeClass != .compact)
+        }
     }
 
-    /// The desktop's sidebar header: the workspace, which opens the switcher, and New issue.
+    /// The sidebar header: the workspace, which opens the switcher, and the command palette. New issue is the plus of every list.
     private var header: some View {
         HStack(spacing: 8) {
             Menu {
@@ -252,21 +215,39 @@ struct WideShell: View {
                     Text(workspace.isEmpty ? "Tracklet" : workspace)
                         .font(.headline)
                         .foregroundStyle(.primary)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                     Image(systemName: "chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .accessibilityLabel(SharedWords.shared.navSwitchWorkspaceIn(name: workspace.isEmpty ? "Tracklet" : workspace))
+            .layoutPriority(1)
             Spacer(minLength: 0)
-            Button(SharedWords.shared.navNewIssue, systemImage: "square.and.pencil") { router.compose() }
-                .labelStyle(.iconOnly)
-                .frame(minWidth: 44, minHeight: 44)
+            if sizeClass != .compact {
+                Button(SharedWords.shared.menuPalette, systemImage: "magnifyingglass") { router.paletteShown = true }
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
         }
         .overlay(alignment: .bottomLeading) {
             if let refused { Text(refused).font(.caption).foregroundStyle(Palette.danger).offset(y: 18) }
         }
+    }
+
+    /// Whether every change made here has reached the server, at the sidebar's foot.
+    private var footer: some View {
+        let words = waiting == 0 ? SharedWords.shared.navSynced : SharedWords.shared.navToSend(count: Int32(waiting))
+        return HStack(spacing: 6) {
+            Circle().fill(waiting == 0 ? Palette.ok : Palette.warn).frame(width: 8, height: 8)
+            Text(words).font(.caption).foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
     }
 
     /// A favorite opens on its own: an issue alone, a list or a project with its details beside.

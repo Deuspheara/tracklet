@@ -13,8 +13,6 @@ import SwiftUI
 /// The issue's actions run as their keys do, through the screen in front (`\.runCommand`); while
 /// nothing answers commands, they are left out.
 struct CommandPalette: View {
-    let sidebarOpen: Bool
-    let toggleSidebar: () -> Void
     @Environment(Router.self) private var router
     @Environment(\.runCommand) private var runCommand
     @State private var owner = ScreenOwner()
@@ -290,13 +288,6 @@ struct CommandPalette: View {
             other("new", Shared.Command.createIssue.title, "square.and.pencil", keys(.createIssue, .list)) {
                 router.compose()
             },
-            other(
-                "sidebar",
-                sidebarOpen ? SharedWords.shared.menuHideSidebar : SharedWords.shared.menuShowSidebar,
-                "sidebar.left",
-                keys(.toggleSidebar, .app),
-                toggleSidebar
-            ),
             other("settings", Shared.Command.openSettings.title, "gearshape", keys(.openSettings, .global)) {
                 router.configuring = true
             },
