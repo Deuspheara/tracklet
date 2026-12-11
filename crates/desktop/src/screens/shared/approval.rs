@@ -6,6 +6,7 @@
 //! Depends on: `services::api_ai`, `agent_words`.
 //! Not allowed: deciding anything itself: the caller sends the verdict.
 use super::*;
+use crate::i18n;
 use crate::services::api_ai::Approval;
 use gpui::{Div, SharedString};
 
@@ -35,7 +36,12 @@ impl Tracklet {
         if approval.requested_for != self.me
             && let Some(name) = &approval.requested_name
         {
-            why.push_str(&format!(" \u{b7} for {name}"));
+            why.push_str(" \u{b7} ");
+            why.push_str(&i18n::fill(
+                i18n::t(i18n::MAC_AGENT_REQUESTED_FOR),
+                "name",
+                name,
+            ));
         }
         let mut buttons = div().mt(px(8.)).flex().flex_wrap().gap(px(8.));
         // Nobody approves what they cannot read; refusing it is allowed.
@@ -43,7 +49,7 @@ impl Tracklet {
             let decide = decide.clone();
             let yes = button(
                 SharedString::from(format!("agent-approve-{index}")),
-                "Approve",
+                i18n::t(i18n::MAC_AGENT_APPROVE),
                 BtnKind::Primary,
                 busy,
                 cx,
@@ -55,13 +61,13 @@ impl Tracklet {
             let decide = decide.clone();
             let more = button(
                 SharedString::from(format!("agent-batch-{index}")),
-                format!("Approve, and up to {rows} more like it"),
+                i18n::fill(i18n::t(i18n::MAC_AGENT_APPROVE_BATCH), "count", rows),
                 BtnKind::Secondary,
                 busy,
                 cx,
             )
             .tooltip_with_shortcut(
-                format!("Also allow up to {rows} more rows of this kind in this run, for an hour"),
+                i18n::fill(i18n::t(i18n::MAC_AGENT_APPROVE_BATCH_HINT), "count", rows),
                 None,
             )
             .on_click(
@@ -71,7 +77,7 @@ impl Tracklet {
         }
         let no = button(
             SharedString::from(format!("agent-reject-{index}")),
-            "Reject",
+            i18n::t(i18n::MAC_AGENT_REJECT),
             BtnKind::Ghost,
             busy,
             cx,

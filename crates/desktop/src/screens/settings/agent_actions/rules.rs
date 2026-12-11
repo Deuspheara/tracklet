@@ -184,7 +184,7 @@ impl Tracklet {
             &i18n::fill(
                 i18n::t(i18n::MAC_INTEGRATIONS_CHANGE_VALUE),
                 "title",
-                kind.title,
+                i18n::t(kind.title),
             ),
             "value",
             &value,
@@ -193,7 +193,7 @@ impl Tracklet {
             this.open_agent_limit(key, window, cx)
         }));
         setting_row(
-            kind.title,
+            i18n::t(kind.title),
             Some(&words::explain(kind, limit)),
             change.into_any_element(),
             cx,
@@ -209,8 +209,8 @@ impl Tracklet {
         let t = theme(cx);
         let rules = self.settings.agents.current().map(|o| o.rules.clone());
         let found = words::limit_kind(key).zip(rules.as_ref().and_then(|r| r.limit(key)));
-        let title =
-            words::limit_kind(key).map_or(i18n::t(i18n::MAC_INTEGRATIONS_LIMIT), |k| k.title);
+        let title = words::limit_kind(key)
+            .map_or(i18n::t(i18n::MAC_INTEGRATIONS_LIMIT), |k| i18n::t(k.title));
         let about = found.map(|(kind, limit)| words::explain(kind, limit));
         let changed = found.is_some_and(|(_, limit)| limit.own.is_some());
         let error = self.settings.error.clone();

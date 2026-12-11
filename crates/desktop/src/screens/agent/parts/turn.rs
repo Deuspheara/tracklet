@@ -7,6 +7,7 @@
 use super::super::answer;
 use super::super::*;
 use super::conversation::Counters;
+use crate::i18n;
 use crate::services::api_chats::{Block, Turn};
 use gpui::SharedString;
 
@@ -60,7 +61,7 @@ impl Tracklet {
         );
         let bubble = spoken(
             format!("agent-asked-said-{n}").into(),
-            format!("You: {}", turn.prompt),
+            i18n::fill(i18n::t(i18n::MAC_AGENT_YOU), "text", &turn.prompt),
             bubble,
         );
         let mut answered = div().w_full().flex().flex_col().gap(px(12.));
@@ -106,7 +107,7 @@ impl Tracklet {
                     .gap(px(8.))
                     .text_color(t.colors.text_tertiary)
                     .child(ui::spinner(14., t.colors.accent))
-                    .child("Working\u{2026}"),
+                    .child(i18n::t(i18n::MAC_AGENT_WORKING)),
             );
         }
         if let Some(problem) = turn.problem.as_ref().filter(|_| !going) {
@@ -134,7 +135,7 @@ impl Tracklet {
         if !going && !words.is_empty() {
             let id = SharedString::from(format!("agent-copy-{n}"));
             let copy = ui::icon_btn(id.clone(), "copy", cx)
-                .tooltip_with_shortcut("Copy answer", None)
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_AGENT_COPY_ANSWER), None)
                 .when(ui::probes_enabled(), |d| d.child(ui::probe(id.to_string())))
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.copy_answer(words.clone(), cx)

@@ -3,58 +3,111 @@
 //!
 //! Owns: `calling`, `step`, `icon_of`, `list_groups`.
 //! Not allowed: gpui, state access.
+use crate::i18n;
 use crate::services::api_chats::Step;
 
 /// While it is done, then once it is.
-const WORDS: [(&str, &str, &str); 20] = [
-    ("search_issues", "Searching issues", "Searched issues"),
-    ("get_issue", "Reading an issue", "Read an issue"),
-    ("list_teams", "Looking at teams", "Looked at teams"),
-    ("list_labels", "Looking at labels", "Looked at labels"),
-    ("list_members", "Looking at members", "Looked at members"),
-    ("list_projects", "Looking at projects", "Looked at projects"),
+const WORDS: [(&str, i18n::Msg, i18n::Msg); 20] = [
+    (
+        "search_issues",
+        i18n::MAC_AGENT_SEARCH_ISSUES_DOING,
+        i18n::MAC_AGENT_SEARCH_ISSUES_DONE,
+    ),
+    (
+        "get_issue",
+        i18n::MAC_AGENT_GET_ISSUE_DOING,
+        i18n::MAC_AGENT_GET_ISSUE_DONE,
+    ),
+    (
+        "list_teams",
+        i18n::MAC_AGENT_LIST_TEAMS_DOING,
+        i18n::MAC_AGENT_LIST_TEAMS_DONE,
+    ),
+    (
+        "list_labels",
+        i18n::MAC_AGENT_LIST_LABELS_DOING,
+        i18n::MAC_AGENT_LIST_LABELS_DONE,
+    ),
+    (
+        "list_members",
+        i18n::MAC_AGENT_LIST_MEMBERS_DOING,
+        i18n::MAC_AGENT_LIST_MEMBERS_DONE,
+    ),
+    (
+        "list_projects",
+        i18n::MAC_AGENT_LIST_PROJECTS_DOING,
+        i18n::MAC_AGENT_LIST_PROJECTS_DONE,
+    ),
     (
         "list_project_updates",
-        "Reading project updates",
-        "Read project updates",
+        i18n::MAC_AGENT_PROJECT_UPDATES_DOING,
+        i18n::MAC_AGENT_PROJECT_UPDATES_DONE,
     ),
-    ("list_cycles", "Looking at cycles", "Looked at cycles"),
+    (
+        "list_cycles",
+        i18n::MAC_AGENT_LIST_CYCLES_DOING,
+        i18n::MAC_AGENT_LIST_CYCLES_DONE,
+    ),
     (
         "list_initiatives",
-        "Looking at initiatives",
-        "Looked at initiatives",
+        i18n::MAC_AGENT_LIST_INITIATIVES_DOING,
+        i18n::MAC_AGENT_LIST_INITIATIVES_DONE,
     ),
     (
         "list_initiative_updates",
-        "Reading initiative updates",
-        "Read initiative updates",
+        i18n::MAC_AGENT_INITIATIVE_UPDATES_DOING,
+        i18n::MAC_AGENT_INITIATIVE_UPDATES_DONE,
     ),
-    ("list_views", "Looking at views", "Looked at views"),
+    (
+        "list_views",
+        i18n::MAC_AGENT_LIST_VIEWS_DOING,
+        i18n::MAC_AGENT_LIST_VIEWS_DONE,
+    ),
     (
         "list_dashboards",
-        "Looking at dashboards",
-        "Looked at dashboards",
+        i18n::MAC_AGENT_LIST_DASHBOARDS_DOING,
+        i18n::MAC_AGENT_LIST_DASHBOARDS_DONE,
     ),
     (
         "list_documents",
-        "Looking at documents",
-        "Looked at documents",
+        i18n::MAC_AGENT_LIST_DOCUMENTS_DOING,
+        i18n::MAC_AGENT_LIST_DOCUMENTS_DONE,
     ),
-    ("get_document", "Reading a document", "Read a document"),
+    (
+        "get_document",
+        i18n::MAC_AGENT_GET_DOCUMENT_DOING,
+        i18n::MAC_AGENT_GET_DOCUMENT_DONE,
+    ),
     (
         "get_pull_request",
-        "Reading a pull request",
-        "Read a pull request",
+        i18n::MAC_AGENT_GET_PULL_DOING,
+        i18n::MAC_AGENT_GET_PULL_DONE,
     ),
     (
         "link_pr_to_issue",
-        "Linking a pull request",
-        "Linked a pull request",
+        i18n::MAC_AGENT_LINK_PULL_DOING,
+        i18n::MAC_AGENT_LINK_PULL_DONE,
     ),
-    ("create_issue", "Creating an issue", "Created an issue"),
-    ("update_issue", "Changing an issue", "Changed an issue"),
-    ("move_state", "Moving an issue", "Moved an issue"),
-    ("comment", "Commenting", "Commented"),
+    (
+        "create_issue",
+        i18n::MAC_AGENT_CREATE_ISSUE_DOING,
+        i18n::MAC_AGENT_CREATE_ISSUE_DONE,
+    ),
+    (
+        "update_issue",
+        i18n::MAC_AGENT_UPDATE_ISSUE_DOING,
+        i18n::MAC_AGENT_UPDATE_ISSUE_DONE,
+    ),
+    (
+        "move_state",
+        i18n::MAC_AGENT_MOVE_ISSUE_DOING,
+        i18n::MAC_AGENT_MOVE_ISSUE_DONE,
+    ),
+    (
+        "comment",
+        i18n::MAC_AGENT_COMMENT_DOING,
+        i18n::MAC_AGENT_COMMENT_DONE,
+    ),
 ];
 
 /// A tool without words of its own is named by its name.
@@ -66,7 +119,7 @@ fn known(name: &str) -> Option<(&'static str, &'static str)> {
     WORDS
         .iter()
         .find(|(n, ..)| *n == name)
-        .map(|(_, doing, done)| (*doing, *done))
+        .map(|(_, doing, done)| (i18n::t(*doing), i18n::t(*done)))
 }
 
 /// While a tool is being used, or asked for.
@@ -77,16 +130,24 @@ pub fn calling(name: &str) -> String {
 /// The one line a step is listed with.
 pub fn step(step: &Step) -> String {
     let not_done = match step.status.as_str() {
-        "waiting" => Some("waiting for your approval"),
-        "rejected" => Some("you declined this"),
-        "expired" => Some("nobody approved this in time"),
-        "refused" => Some("refused"),
-        "failed" => Some("did not work"),
-        "undone" => Some("undone"),
+        "waiting" => Some(i18n::t(i18n::MAC_AGENT_STEP_WAITING)),
+        "rejected" => Some(i18n::t(i18n::MAC_AGENT_STEP_REJECTED)),
+        "expired" => Some(i18n::t(i18n::MAC_AGENT_STEP_EXPIRED)),
+        "refused" => Some(i18n::t(i18n::MAC_AGENT_STEP_REFUSED)),
+        "failed" => Some(i18n::t(i18n::MAC_AGENT_STEP_FAILED)),
+        "undone" => Some(i18n::t(i18n::MAC_AGENT_STEP_UNDONE)),
         _ => None,
     };
     if let Some(why) = not_done {
-        return format!("{}: {why}", plain(&step.name));
+        return i18n::fill(
+            &i18n::fill(
+                i18n::t(i18n::MAC_AGENT_STEP_SAID),
+                "tool",
+                plain(&step.name),
+            ),
+            "why",
+            why,
+        );
     }
     if step.status != "done" {
         return calling(&step.name);
@@ -98,10 +159,21 @@ pub fn step(step: &Step) -> String {
         .find_map(|field| step.input.get(*field).filter(|v| !v.is_null()))
         .and_then(|v| v.as_str());
     if let Some(about) = about.filter(|a| !a.is_empty()) {
-        line.push_str(&format!(" \u{201c}{about}\u{201d}"));
+        line.push(' ');
+        line.push_str(&i18n::fill(
+            i18n::t(i18n::MAC_AGENT_STEP_ABOUT),
+            "text",
+            about,
+        ));
     }
     if let Some(total) = step.result["total"].as_i64() {
-        line.push_str(&format!(" \u{b7} {total} found"));
+        let found = if total == 1 {
+            i18n::MAC_AGENT_ONE_FOUND
+        } else {
+            i18n::MAC_AGENT_MANY_FOUND
+        };
+        line.push_str(" \u{b7} ");
+        line.push_str(&i18n::fill(i18n::t(found), "count", total));
     }
     line
 }
@@ -131,9 +203,9 @@ const DAY_MS: i64 = 86_400_000;
 /// The heading chats last used at `used_at` stand under, seen at `now`; newest first.
 pub fn age_group(used_at: i64, now: i64) -> &'static str {
     match now.div_euclid(DAY_MS) - used_at.div_euclid(DAY_MS) {
-        ..=0 => "Today",
-        1..=6 => "Last 7 days",
-        _ => "Earlier",
+        ..=0 => i18n::t(i18n::MAC_AGENT_TODAY),
+        1..=6 => i18n::t(i18n::MAC_AGENT_LAST_WEEK),
+        _ => i18n::t(i18n::MAC_AGENT_EARLIER),
     }
 }
 
