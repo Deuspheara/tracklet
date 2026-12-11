@@ -8,6 +8,7 @@ use super::state::{DashMenu, TileData, TilePick};
 use super::*;
 use crate::data::insights::{Key, Report, Trend};
 use crate::data::{Tile, TileKind};
+use crate::i18n;
 use crate::screens::insights::Look;
 use gpui::SharedString;
 use ui::{Column, Mark, TipLine, column_chart, series_key};
@@ -44,7 +45,7 @@ impl Tracklet {
         let l = self.lookup.clone();
         let more_key = tile_key(i, TilePick::More);
         let more = ui::icon_btn(SharedString::from(more_key.clone()), "ellipsis", cx)
-            .accessibility_label("Chart actions")
+            .accessibility_label(i18n::t(i18n::MAC_DASHBOARDS_CHART_ACTIONS))
             .relative()
             .child(ui::trigger_bounds(more_key.clone()))
             .when(ui::probes_enabled(), |d| d.child(ui::probe(more_key)))
@@ -57,11 +58,16 @@ impl Tracklet {
             selects.push((TilePick::Measure, tile.measure.name().into()));
         }
         if tile.kind == TileKind::Columns {
-            selects.push((TilePick::Slice, format!("By {}", tile.slice.name())));
+            selects.push((
+                TilePick::Slice,
+                i18n::fill(i18n::t(i18n::MAC_DASHBOARDS_BY), "name", tile.slice.name()),
+            ));
             // Medians do not stack.
             if !tile.measure.is_duration() {
                 let split = tile.config().effective_segment();
-                let label = split.map_or("No split".into(), |s| format!("Split: {}", s.name()));
+                let label = split.map_or(i18n::t(i18n::MAC_DASHBOARDS_NO_SPLIT).into(), |s| {
+                    i18n::fill(i18n::t(i18n::MAC_DASHBOARDS_SPLIT), "name", s.name())
+                });
                 selects.push((TilePick::Segment, label));
             }
         }
@@ -92,7 +98,7 @@ impl Tracklet {
                 .justify_center()
                 .text_size(t.text.small)
                 .text_color(t.colors.text_tertiary)
-                .child("No issues to chart")
+                .child(i18n::t(i18n::MAC_DASHBOARDS_NO_ISSUES_TO_CHART))
                 .into_any_element(),
         };
         div()
@@ -237,7 +243,10 @@ impl Tracklet {
                         .into_iter()
                         .map(|(k, c)| series_key(k.label(seg, &self.lookup), c, cx)),
                 )
-                .children(other.then(|| series_key("Other", look.other(), cx)))
+                .children(
+                    other
+                        .then(|| series_key(i18n::t(i18n::MAC_DASHBOARDS_OTHER), look.other(), cx)),
+                )
         });
         let chart = column_chart("dash-columns", columns)
             .height(PLOT_H)
@@ -259,11 +268,15 @@ fn dashboard_figure(tile: &Tile, report: &Report, cx: &mut Context<Tracklet>) ->
         .total
         .map_or("\u{2014}".into(), |v| tile.measure.format(v));
     let over = match report.issues {
-        1 => "over 1 issue".to_string(),
-        n => format!("over {n} issues"),
+        1 => i18n::t(i18n::MAC_DASHBOARDS_OVER1_ISSUE).to_string(),
+        n => i18n::fill(i18n::t(i18n::MAC_DASHBOARDS_OVER_ISSUES), "count", n),
     };
     let caption = if tile.measure.is_duration() {
-        format!("median {over}, {} with dates", report.samples)
+        i18n::fill(
+            &i18n::fill(i18n::t(i18n::MAC_DASHBOARDS_MEDIAN_CAPTION), "over", over),
+            "count",
+            report.samples,
+        )
     } else {
         over
     };
@@ -318,8 +331,8 @@ fn dashboard_trend(trend: &Trend, cx: &mut Context<Tracklet>) -> AnyElement {
             ],
             title: unit.label(p.start).into(),
             tip: vec![
-                line(made, "Created", p.created),
-                line(closed, "Completed", p.completed),
+                line(made, i18n::t(i18n::MAC_DASHBOARDS_CREATED), p.created),
+                line(closed, i18n::t(i18n::MAC_DASHBOARDS_COMPLETED), p.completed),
             ],
             glyph: None,
             selected: false,

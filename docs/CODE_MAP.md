@@ -125,7 +125,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/create.rs` (229) - Create-issue modal: open, submit, picker results for the draft.
 - `app/actions/cycle_extras.rs` (220) - More about cycles: starting one early, its description, the capacity expected from the last
 - `app/actions/cycles.rs` (14) - Cycles: manual "roll over" command (palette) on top of the automation job.
-- `app/actions/dashboards.rs` (141) - Dashboard mutations: make, rename, delete, and the charts of one.
+- `app/actions/dashboards.rs` (146) - Dashboard mutations: make, rename, delete, and the charts of one.
 - `app/actions/data_sync.rs` (519) - Data sync: react to pool changes, rebuild the live query, flat list items and inbox.
 - `app/actions/detail.rs` (237) - Issue detail pane: open/close, title flush, sync from pool.
 - `app/actions/document_comments.rs` (141) - Comments on a passage of the open document: quoting the selection, replying, resolving.
@@ -187,7 +187,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/activity.rs` (183) - When each issue last changed and how long it has had its status, from the server's
 - `data/avatars.rs` (141) - How people and projects look (TRK-270): what a row chose, else the shared default.
 - `data/csv_export.rs` (163) - Issues as a CSV file, under the column names the CSV import recognises first.
-- `data/dashboards.rs` (239) - Dashboards and their charts as data: the stored tiles, and the issues each one counts.
+- `data/dashboards.rs` (244) - Dashboards and their charts as data: the stored tiles, and the issues each one counts.
 - `data/description_versions.rs` (60) - The kept versions of an issue's description (TRK-209), each with what changed from the one
 - `data/display.rs` (458) - List display options (grouping, ordering, visible properties) and the flat list `Item` rows.
 - `data/documents.rs` (136) - Documents as the screens read them.
@@ -264,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2033) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2073) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -345,10 +345,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/cycles/state.rs` (38) - Cycle row data: status and the derived `CRow` summary.
 - `screens/dashboards/capture.rs` (59) - Capture-only states of Pulse and the dashboards (`--route pulse|dashboards|dashboard
 - `screens/dashboards/data.rs` (62) - Computing the charts of the dashboard on screen, only when what they count may have changed.
-- `screens/dashboards/menus.rs` (204) - The menus of a dashboard page: the choices of a chart, its actions and the page's.
-- `screens/dashboards/mod.rs` (250) - Dashboards: the list of them, and the page of one with its charts in two columns.
-- `screens/dashboards/state.rs` (126) - State of the dashboard pages and of Pulse: the open menu, the name being edited, the charts
-- `screens/dashboards/tile.rs` (354) - One chart card of a dashboard: its title, the selects that choose what it counts and how,
+- `screens/dashboards/menus.rs` (225) - The menus of a dashboard page: the choices of a chart, its actions and the page's.
+- `screens/dashboards/mod.rs` (269) - Dashboards: the list of them, and the page of one with its charts in two columns.
+- `screens/dashboards/state.rs` (127) - State of the dashboard pages and of Pulse: the open menu, the name being edited, the charts
+- `screens/dashboards/tile.rs` (367) - One chart card of a dashboard: its title, the selects that choose what it counts and how,
 - `screens/documents/mod.rs` (280) - The documents list (workspace or one team) and the "Documents" section other pages show.
 - `screens/documents/page.rs` (275) - One document: its title, where it belongs, and its text (or the kept version being looked
 - `screens/documents/panel.rs` (292) - The side panel of a document: comment threads on its passages, and the kept versions.
