@@ -3,8 +3,10 @@
 //! Every web route that touches a workspace takes a `Workspace`. Reads go through it, so no
 //! handler can see a row the caller may not; writes go through the engine, which checks
 //! permissions again and puts the change in the sync log like any other client's.
-//! Owns: `Workspace`. Depends on: `cache` (rows), `session` (who), the engine (writes).
+//! Owns: `Workspace`. Depends on: `cache` (rows), `session` (who), `blocked` (what the caller
+//! chose not to see), the engine (writes).
 //! Not allowed: knowing about any one feature.
+use super::blocked::Hidden;
 use super::cache::{Entry, Key, Snapshot, Times};
 use super::etag::{Question, Trace};
 use super::retry::Retry;
@@ -32,6 +34,7 @@ pub struct Workspace {
     ctx: AuthCtx,
     principal: Principal,
     snapshot: Arc<Snapshot>,
+    hidden: Hidden,
     retry: Retry,
     trace: Arc<Trace>,
     answered: Option<Answer>,
@@ -134,7 +137,9 @@ impl Workspace {
         if principal.role.is_none() {
             return Err(not_a_member());
         }
+        let hidden = Hidden::of(auth.account_id, &snapshot);
         Ok(Workspace {
+            hidden,
             st,
             ctx,
             principal,
@@ -150,6 +155,8 @@ impl Workspace {
     fn compare(&self, parts: &Parts) -> ApiResult<()> {
         // What the caller may read comes from their memberships, whatever else is read.
         self.trace.rows(ModelKind::Membership);
+        // And what they see of it from whom they blocked.
+        self.trace.rows(ModelKind::UserBlock);
         let Some(Answer(said)) = &self.answered else {
             return Ok(());
         };
@@ -205,6 +212,7 @@ impl Workspace {
         self.snapshot
             .entries(model)
             .filter(|e| authz::can_read(&self.principal, &e.row.groups))
+            .filter_map(|e| self.hidden.through(e))
     }
 
     pub fn rows(&self, model: ModelKind) -> impl Iterator<Item = &Row> {
@@ -227,6 +235,7 @@ impl Workspace {
         self.snapshot
             .matching(model, field, key)
             .filter(|e| authz::can_read(&self.principal, &e.row.groups))
+            .filter_map(|e| self.hidden.through(e))
     }
 
     /// The rows of `model` whose `field` points at `id`.
@@ -265,6 +274,22 @@ impl Workspace {
         self.snapshot
             .entry(model, id)
             .filter(|e| authz::can_read(&self.principal, &e.row.groups))
+            .and_then(|e| self.hidden.through(e))
+    }
+
+    /// One row as it is kept, whoever the caller blocked: only for writing it again elsewhere,
+    /// where a placeholder would replace the text for everyone. Never part of an answer.
+    pub fn stored(&self, model: ModelKind, id: Uuid) -> Option<&Row> {
+        self.trace.rows(model);
+        self.snapshot
+            .entry(model, id)
+            .filter(|e| authz::can_read(&self.principal, &e.row.groups))
+            .map(|e| &e.row)
+    }
+
+    /// Whether the row is hidden from the caller, or shown without its text, by a block.
+    pub fn hides(&self, model: ModelKind, id: Uuid) -> bool {
+        self.hidden.covers(model, id)
     }
 
     /// When issues changed: look up only those the caller was given.
@@ -284,6 +309,12 @@ impl Workspace {
         if ops.is_empty() {
             return Ok(());
         }
+        if ops.iter().any(|op| self.hidden.unwritable(op)) {
+            return Err(ApiError(
+                StatusCode::CONFLICT,
+                "unblock the person who wrote this before changing its text".into(),
+            ));
+        }
         let tx = transaction_as(self.retry.tx_id(), ops);
         match self.st.engine.mutate(&self.ctx, tx).await? {
             ServerMsg::Ack { .. } => {}
@@ -293,6 +324,7 @@ impl Workspace {
             _ => return Err(ApiError::internal("unexpected reply")),
         }
         self.snapshot = self.st.web.cache.current(&self.st.store, self.id()).await?;
+        self.hidden = Hidden::of(self.ctx.user_id, &self.snapshot);
         self.say_cursor();
         Ok(())
     }

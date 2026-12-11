@@ -106,6 +106,11 @@ pub fn validate_fields(
     if kind == ModelKind::ProjectIcon && unknown("icon", &PROJECT_ICONS) {
         return rule("unknown project icon");
     }
+    if kind == ModelKind::UserBlock
+        && matches!((fields.get("user_id"), fields.get("blocked_id")), (Some(a), Some(b)) if a == b)
+    {
+        return rule("you cannot block yourself");
+    }
     if kind == ModelKind::Dashboard
         && matches!(fields.get("tiles"), Some(Value::Str(t)) if t.len() > MAX_DASHBOARD_BYTES)
     {

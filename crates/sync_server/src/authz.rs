@@ -187,6 +187,7 @@ pub fn can_write(
             | ModelKind::DocumentSubscription
             | ModelKind::IssueSubscription
             | ModelKind::UserAvatar
+            | ModelKind::UserBlock
     );
     if is_comment {
         if !(p.scopes.has(Scope::Write) || p.scopes.has(Scope::Comment)) {
@@ -344,6 +345,7 @@ pub fn can_write(
         | ModelKind::DocumentSubscription
         | ModelKind::IssueSubscription
         | ModelKind::UserAvatar
+        | ModelKind::UserBlock
         | ModelKind::SavedDraft
         | ModelKind::Favorite => {
             let mine = if kind == Kind::Insert {

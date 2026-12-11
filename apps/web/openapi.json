@@ -1068,6 +1068,120 @@
         }
       }
     },
+    "/api/web/workspaces/{ws}/blocks": {
+      "get": {
+        "summary": "The people you blocked in this workspace, newest first.",
+        "operationId": "listBlocks",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Blocked"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/workspaces/{ws}/blocks/{user_id}": {
+      "put": {
+        "summary": "Block someone: what they write is hidden from you and notifies you of nothing. They are not\ntold. Blocking again changes nothing.",
+        "operationId": "blockUser",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Unblock someone.",
+        "operationId": "unblockUser",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {}
+        }
+      }
+    },
     "/api/web/workspaces/{ws}/changes": {
       "get": {
         "summary": "What changed after a point, for an app that was away.",
@@ -4132,6 +4246,71 @@
         }
       }
     },
+    "/api/web/workspaces/{ws}/reports": {
+      "post": {
+        "summary": "Report an issue or a comment to whoever runs the server.",
+        "operationId": "reportContent",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reported"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/web/workspaces/{ws}/shell": {
       "get": {
         "summary": "The counts and names the frame of the app shows.",
@@ -4536,6 +4715,27 @@
             "type": "number",
             "format": "double",
             "description": "The measure over its issues; days for the durations."
+          }
+        }
+      },
+      "Blocked": {
+        "type": "object",
+        "required": [
+          "user_id",
+          "name",
+          "blocked_at"
+        ],
+        "properties": {
+          "blocked_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -7059,6 +7259,38 @@
           }
         }
       },
+      "NewReport": {
+        "type": "object",
+        "required": [
+          "issue_id",
+          "reason"
+        ],
+        "properties": {
+          "comment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The comment reported; without it the report is about the issue."
+          },
+          "issue_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The issue reported, or the one the reported comment is on."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the reporter wants to add, at most 1000 characters."
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ReportReason"
+          }
+        }
+      },
       "NewTeam": {
         "type": "object",
         "required": [
@@ -7137,12 +7369,17 @@
           "email",
           "color",
           "avatar",
-          "is_agent"
+          "is_agent",
+          "blocked"
         ],
         "properties": {
           "avatar": {
             "$ref": "#/components/schemas/Avatar",
             "description": "The companion they wear; the default for their id when they chose none."
+          },
+          "blocked": {
+            "type": "boolean",
+            "description": "You blocked this person: what they write is hidden from you."
           },
           "color": {
             "type": "string"
@@ -7708,6 +7945,27 @@
             "type": "integer",
             "format": "int64",
             "description": "0 day, 1 week, 2 month, 3 year."
+          }
+        }
+      },
+      "ReportReason": {
+        "type": "string",
+        "enum": [
+          "abuse",
+          "spam",
+          "illegal",
+          "other"
+        ]
+      },
+      "Reported": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

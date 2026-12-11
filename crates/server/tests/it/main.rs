@@ -26,6 +26,7 @@ mod jobs;
 mod last_owner;
 mod mcp;
 mod mcp_planning;
+mod moderation;
 mod notify_mail;
 mod oauth;
 mod operator;

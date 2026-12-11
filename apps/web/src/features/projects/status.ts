@@ -1,24 +1,26 @@
 /** How a project's status and health read, and how they are stored. */
+
 import type { Health, ProjectStatus } from "@/api/generated";
+import { t } from "@/i18n";
 
 export const PROJECT_STATUS: Record<
   ProjectStatus,
   { label: string; kind: number; stored: number }
 > = {
-  backlog: { label: "Backlog", kind: 0, stored: 4 },
-  planned: { label: "Planned", kind: 1, stored: 0 },
-  in_progress: { label: "In progress", kind: 2, stored: 1 },
-  completed: { label: "Completed", kind: 3, stored: 2 },
-  canceled: { label: "Canceled", kind: 4, stored: 3 },
+  backlog: { label: t("status.backlog"), kind: 0, stored: 4 },
+  planned: { label: t("status.planned"), kind: 1, stored: 0 },
+  in_progress: { label: t("status.inProgress"), kind: 2, stored: 1 },
+  completed: { label: t("status.completed"), kind: 3, stored: 2 },
+  canceled: { label: t("status.canceled"), kind: 4, stored: 3 },
 };
 
 /** In the order a project goes through them. */
 export const PROJECT_STATUSES = Object.keys(PROJECT_STATUS) as ProjectStatus[];
 
 export const HEALTH: Record<Health, { label: string; color: string; stored: number }> = {
-  on_track: { label: "On track", color: "var(--t-ok)", stored: 0 },
-  at_risk: { label: "At risk", color: "var(--t-warn)", stored: 1 },
-  off_track: { label: "Off track", color: "var(--t-danger)", stored: 2 },
+  on_track: { label: t("health.onTrack"), color: "var(--t-ok)", stored: 0 },
+  at_risk: { label: t("health.atRisk"), color: "var(--t-warn)", stored: 1 },
+  off_track: { label: t("health.offTrack"), color: "var(--t-danger)", stored: 2 },
 };
 
 export const HEALTHS = Object.keys(HEALTH) as Health[];

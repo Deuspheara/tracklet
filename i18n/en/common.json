@@ -1,0 +1,19 @@
+{
+  "priority.none": "No priority",
+  "priority.urgent": "Urgent",
+  "priority.high": "High",
+  "priority.medium": "Medium",
+  "priority.low": "Low",
+  "common.cancel": "Cancel",
+  "common.clear": "Clear",
+  "common.delete": "Delete",
+  "common.deleteName": "Delete {name}",
+  "common.name": "Name",
+  "common.none": "none",
+  "field.status": "Status",
+  "field.priority": "Priority",
+  "field.label": "Label",
+  "field.priorityValue": "Priority: {value}",
+  "field.statusValue": "Status: {value}",
+  "field.setPriority": "Set priority"
+}
