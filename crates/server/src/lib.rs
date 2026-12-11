@@ -23,6 +23,7 @@ pub mod billing;
 pub mod billing_stripe;
 pub mod change_origins;
 pub mod cli;
+pub mod clock;
 pub mod config;
 pub mod erase;
 pub mod erase_workspace;

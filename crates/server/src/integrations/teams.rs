@@ -17,6 +17,7 @@
 //! Not allowed: acting for a Teams user (people are not linked yet), posting a description or a
 //! comment, sending the bot's token anywhere but a checked `serviceUrl`.
 use super::slack::{self, fine, later, say::Shown};
+use crate::clock::now_secs;
 use crate::state::AppState;
 use crate::throttle::ClientIp;
 use axum::{
@@ -53,12 +54,6 @@ struct Linked {
 /// A refusal before the token held: the only errors Teams is ever answered.
 fn refuse(status: StatusCode, why: &str) -> Response {
     (status, why.to_string()).into_response()
-}
-
-fn now_secs() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as i64)
 }
 
 async fn messages(
