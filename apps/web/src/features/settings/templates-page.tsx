@@ -1,4 +1,5 @@
 /** Starting points for new issues. */
+
 import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { insert, remove, update, useRecords, useWrite } from "@/api/records";
@@ -9,6 +10,7 @@ import { List, Row, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { PRIORITIES } from "@/lib/priority";
 import { SettingsPage } from "./settings-page";
 
@@ -20,31 +22,39 @@ export function TemplatesPage() {
   const [editing, setEditing] = useState<Partial<IssueTemplateRecord> | null>(null);
   return (
     <SettingsPage
-      title="Templates"
-      description="Starting points for new issues."
-      actions={<Button onClick={() => setEditing({})}>New template</Button>}
+      title={t("settings.templates")}
+      description={t("admin.templates.description")}
+      actions={<Button onClick={() => setEditing({})}>{t("admin.templates.new")}</Button>}
     >
-      <Section title="All templates">
-        <List empty={templates.isPending ? "Loading..." : "No templates yet"}>
-          {(templates.data ?? []).map((t) => (
-            <Row key={t.id}>
+      <Section title={t("admin.templates.all")}>
+        <List empty={templates.isPending ? t("common.loading") : t("admin.templates.empty")}>
+          {(templates.data ?? []).map((template) => (
+            <Row key={template.id}>
               <div className="mr-auto min-w-0">
-                <p className="truncate font-medium text-fg">{t.name}</p>
+                <p className="truncate font-medium text-fg">{template.name}</p>
                 <p className="truncate text-xs text-fg-tertiary">
-                  {t.team_id ? lookups.teams.get(t.team_id)?.name : "Whole workspace"}
-                  {t.title && ` · ${t.title}`}
+                  {template.team_id
+                    ? lookups.teams.get(template.team_id)?.name
+                    : t("admin.wholeWorkspace")}
+                  {template.title && ` · ${template.title}`}
                 </p>
               </div>
-              <IconButton label={`Edit ${t.name}`} onClick={() => setEditing(t)}>
+              <IconButton
+                label={t("admin.templates.edit", { name: template.name })}
+                onClick={() => setEditing(template)}
+              >
                 <Pencil size={14} />
               </IconButton>
               <ConfirmButton
-                title={`Delete the template “${t.name}”?`}
-                description="Issues made from it stay."
-                confirm="Delete template"
-                onConfirm={() => send(remove("issue_template", t.id))}
+                title={t("admin.templates.delete.title", { name: template.name })}
+                description={t("admin.templates.delete.description")}
+                confirm={t("admin.templates.delete.confirm")}
+                onConfirm={() => send(remove("issue_template", template.id))}
                 trigger={(open) => (
-                  <IconButton label={`Delete ${t.name}`} onClick={open}>
+                  <IconButton
+                    label={t("common.deleteName", { name: template.name })}
+                    onClick={open}
+                  >
                     <Trash2 size={14} />
                   </IconButton>
                 )}
@@ -55,7 +65,9 @@ export function TemplatesPage() {
       </Section>
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="gap-3 p-5 sm:max-w-lg">
-          <DialogTitle>{editing?.id ? "Edit template" : "New template"}</DialogTitle>
+          <DialogTitle>
+            {t(editing?.id ? "admin.templates.editTitle" : "admin.templates.new")}
+          </DialogTitle>
           {editing && <TemplateForm template={editing} onDone={() => setEditing(null)} />}
         </DialogContent>
       </Dialog>
@@ -94,35 +106,35 @@ function TemplateForm({
         write(change).then(onDone, () => {});
       }}
     >
-      <Field label="Name">
+      <Field label={t("common.name")}>
         {(id) => (
           <TextInput id={id} value={form.name} onChange={(e) => set({ name: e.target.value })} />
         )}
       </Field>
       {!template.id && (
-        <Field label="Team">
+        <Field label={t("projects.team")}>
           {(id) => (
             <Select
               id={id}
               value={form.team_id ?? ""}
               onChange={(e) => set({ team_id: e.target.value || null })}
             >
-              <option value="">Whole workspace</option>
-              {directory.teams.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
+              <option value="">{t("admin.wholeWorkspace")}</option>
+              {directory.teams.map((each) => (
+                <option key={each.id} value={each.id}>
+                  {each.name}
                 </option>
               ))}
             </Select>
           )}
         </Field>
       )}
-      <Field label="Issue title">
+      <Field label={t("admin.templates.issueTitle")}>
         {(id) => (
           <TextInput id={id} value={form.title} onChange={(e) => set({ title: e.target.value })} />
         )}
       </Field>
-      <Field label="Description">
+      <Field label={t("issue.description")}>
         {(id) => (
           <textarea
             id={id}
@@ -133,7 +145,7 @@ function TemplateForm({
           />
         )}
       </Field>
-      <Field label="Priority">
+      <Field label={t("field.priority")}>
         {(id) => (
           <Select
             id={id}
@@ -148,7 +160,7 @@ function TemplateForm({
           </Select>
         )}
       </Field>
-      <Field label="Sub-issues" hint="One title per line.">
+      <Field label={t("admin.templates.subIssues")} hint={t("admin.templates.subIssues.hint")}>
         {(id) => (
           <textarea
             id={id}
@@ -160,7 +172,7 @@ function TemplateForm({
         )}
       </Field>
       <Button type="submit" disabled={!form.name.trim() || isPending}>
-        Save template
+        {t("admin.templates.save")}
       </Button>
     </form>
   );

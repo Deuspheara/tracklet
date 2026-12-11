@@ -1,4 +1,5 @@
 /** The pickers of a person's character and a project's icon, as in the style A mockup. */
+
 import { cn } from "cn";
 import { Shuffle } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
@@ -7,16 +8,52 @@ import { update, useWrite } from "@/api/records";
 import { Avatar, avatarOf } from "@/components/tracklet/avatar";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { t } from "@/i18n";
 import {
   type AvatarChoice,
   CHARACTERS,
+  type Character,
   FACES,
+  type Face,
   PROJECT_ICONS,
   type ProjectIconName,
   SWATCHES,
 } from "@/lib/avatar";
 import { Glyph256, iconOf, ProjectIcon } from "./icons";
 import { putAvatar, putProjectIcon } from "./write";
+
+const CHARACTER_NAMES: Record<Character, string> = {
+  cat: t("chrome.character.cat"),
+  blob: t("chrome.character.blob"),
+  peach: t("chrome.character.peach"),
+  sprout: t("chrome.character.sprout"),
+  robot: t("chrome.character.robot"),
+  ghost: t("chrome.character.ghost"),
+};
+
+const FACE_NAMES: Record<Face, string> = {
+  wink: t("chrome.face.wink"),
+  smile: t("chrome.face.smile"),
+  happy: t("chrome.face.happy"),
+  owl: t("chrome.face.owl"),
+  visor: t("chrome.face.visor"),
+  wow: t("chrome.face.wow"),
+};
+
+const ICON_NAMES: Record<ProjectIconName, string> = {
+  "device-mobile": t("chrome.symbol.mobile"),
+  bug: t("chrome.symbol.bug"),
+  "rocket-launch": t("chrome.symbol.rocket"),
+  globe: t("chrome.symbol.globe"),
+  palette: t("chrome.symbol.palette"),
+  "hard-drives": t("chrome.symbol.drives"),
+  lightbulb: t("chrome.symbol.lightbulb"),
+  image: t("chrome.symbol.image"),
+  lock: t("chrome.symbol.lock"),
+  "chat-circle": t("chrome.symbol.chat"),
+  megaphone: t("chrome.symbol.megaphone"),
+  star: t("chrome.symbol.star"),
+};
 
 const pick = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)] as T;
 
@@ -106,7 +143,7 @@ export function AvatarPicker({ user }: { user: Person }) {
   return (
     <Popover>
       <PopoverTrigger
-        aria-label="Change your avatar"
+        aria-label={t("chrome.avatar.change")}
         className="flex rounded-full hover:ring-2 hover:ring-brand/40"
       >
         <Avatar name={user.name} size={32} user={user} choice={choice} color={color} />
@@ -114,7 +151,7 @@ export function AvatarPicker({ user }: { user: Person }) {
       <PopoverContent align="end" className="w-80 gap-1.5 p-3">
         <div className="flex items-center gap-3">
           <Avatar name={user.name} size={48} user={user} choice={choice} color={color} />
-          <b className="flex-1 text-fg">Your avatar</b>
+          <b className="flex-1 text-fg">{t("chrome.avatar.yours")}</b>
           <Button
             size="sm"
             variant="outline"
@@ -123,15 +160,15 @@ export function AvatarPicker({ user }: { user: Person }) {
               changeColor(pick(SWATCHES));
             }}
           >
-            <Shuffle /> Surprise me
+            <Shuffle /> {t("chrome.avatar.surprise")}
           </Button>
         </div>
-        <Heading>Character</Heading>
+        <Heading>{t("chrome.avatar.character")}</Heading>
         <div className="grid grid-cols-6 gap-1.5">
           {CHARACTERS.map((character) => (
             <Tile
               key={character}
-              label={character}
+              label={CHARACTER_NAMES[character]}
               selected={choice.character === character}
               onClick={() => changeChoice({ ...choice, character })}
             >
@@ -145,12 +182,12 @@ export function AvatarPicker({ user }: { user: Person }) {
             </Tile>
           ))}
         </div>
-        <Heading>Face</Heading>
+        <Heading>{t("chrome.avatar.face")}</Heading>
         <div className="grid grid-cols-6 gap-1.5">
           {FACES.map((face) => (
             <Tile
               key={face}
-              label={face}
+              label={FACE_NAMES[face]}
               selected={choice.face === face}
               onClick={() => changeChoice({ ...choice, face })}
             >
@@ -164,8 +201,8 @@ export function AvatarPicker({ user }: { user: Person }) {
             </Tile>
           ))}
         </div>
-        <Heading>Colour</Heading>
-        <Swatches label="Avatar colour" value={color} onChange={changeColor} />
+        <Heading>{t("chrome.avatar.colour")}</Heading>
+        <Swatches label={t("chrome.avatar.avatarColour")} value={color} onChange={changeColor} />
       </PopoverContent>
     </Popover>
   );
@@ -193,7 +230,7 @@ export function ProjectIconPicker({
   return (
     <Popover>
       <PopoverTrigger
-        aria-label="Change the project icon"
+        aria-label={t("chrome.icon.change")}
         className="flex rounded-lg hover:ring-2 hover:ring-brand/40"
       >
         <ProjectIcon project={project} size={28} icon={icon as ProjectIconName} color={color} />
@@ -201,7 +238,7 @@ export function ProjectIconPicker({
       <PopoverContent align="end" className="w-80 gap-1.5 p-3">
         <div className="flex items-center gap-3">
           <ProjectIcon project={project} size={48} icon={icon as ProjectIconName} color={color} />
-          <b className="flex-1 text-fg">Project icon</b>
+          <b className="flex-1 text-fg">{t("chrome.icon.title")}</b>
           <Button
             size="sm"
             variant="outline"
@@ -210,15 +247,15 @@ export function ProjectIconPicker({
               changeColor(pick(SWATCHES));
             }}
           >
-            <Shuffle /> Surprise me
+            <Shuffle /> {t("chrome.avatar.surprise")}
           </Button>
         </div>
-        <Heading>Symbol</Heading>
+        <Heading>{t("chrome.icon.symbol")}</Heading>
         <div className="grid grid-cols-6 gap-1.5">
           {PROJECT_ICONS.map((name) => (
             <Tile
               key={name}
-              label={name.replaceAll("-", " ")}
+              label={ICON_NAMES[name]}
               selected={icon === name}
               onClick={() => changeIcon(name)}
             >
@@ -226,8 +263,8 @@ export function ProjectIconPicker({
             </Tile>
           ))}
         </div>
-        <Heading>Colour</Heading>
-        <Swatches label="Project colour" value={color} onChange={changeColor} />
+        <Heading>{t("chrome.avatar.colour")}</Heading>
+        <Swatches label={t("chrome.icon.colour")} value={color} onChange={changeColor} />
       </PopoverContent>
     </Popover>
   );

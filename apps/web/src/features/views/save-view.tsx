@@ -1,9 +1,11 @@
 /** "Save view" beside a list's filter: keeps what is shown under a name. */
+
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { insert, useWrite } from "@/api/records";
 import { useListDisplay } from "@/features/issues/display/use-display";
 import { emptyFilter, isEmpty, parseFilter } from "@/features/issues/filter/model";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { scopeFields, viewJson } from "./model";
 import { ViewDialog, type ViewNaming } from "./view-dialog";
 
@@ -43,11 +45,11 @@ export function SaveView({
         onClick={() => onOpenChange(true)}
         className="flex h-6 items-center rounded-md border border-strong px-2 text-xs font-medium text-fg-secondary hover:bg-popover-hover"
       >
-        Save view
+        {t("views.save")}
       </button>
       {open && (
         <ViewDialog
-          title="New view"
+          title={t("views.new")}
           initial={{ name: "", scope: teamId ? "team" : "personal", teamId: teamId ?? null }}
           onSave={save}
           onClose={() => onOpenChange(false)}

@@ -1,4 +1,5 @@
 /** "Filter notifications by": a property, then its value; the choices in force sit beside it. */
+
 import { Bell, Box, CircleDot, ListFilter, SignalHigh, Users, X } from "lucide-react";
 import { useState } from "react";
 import { IconButton } from "@/components/tracklet/icon-button";
@@ -9,6 +10,7 @@ import {
 } from "@/features/issues/pickers/options";
 import { type Option, Picker } from "@/features/issues/pickers/picker";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { AGENTS, DIMENSIONS, type Dimension, type InboxFilter, PEOPLE, picked } from "./filter";
 import { KINDS } from "./priority";
 
@@ -28,8 +30,8 @@ export function useFilterChoices(): Record<Dimension, Option[]> {
     priority: priorityOptions,
     status: statusKindOptions,
     from: [
-      { id: PEOPLE, label: "Any person" },
-      { id: AGENTS, label: "Any agent" },
+      { id: PEOPLE, label: t("inbox.anyPerson") },
+      { id: AGENTS, label: t("inbox.anyAgent") },
       ...directory.users.map((u) => ({ id: u.id, label: u.name })),
     ],
   };
@@ -55,8 +57,12 @@ export function InboxFilterMenu({
   return (
     <Picker
       multiple
-      label={dimension ? DIMENSIONS[dimension] : "Filter notifications by"}
-      placeholder={dimension ? `${DIMENSIONS[dimension]}...` : "Filter notifications by..."}
+      label={dimension ? DIMENSIONS[dimension] : t("inbox.filter.by")}
+      placeholder={
+        dimension
+          ? t("inbox.filter.propertyHint", { property: DIMENSIONS[dimension] })
+          : t("inbox.filter.byHint")
+      }
       options={dimension ? choices[dimension] : properties}
       selected={dimension && value[dimension] !== undefined ? [value[dimension]] : []}
       onSelect={(id) => {
@@ -75,7 +81,7 @@ export function InboxFilterMenu({
       trigger={
         <button
           type="button"
-          aria-label="Filter notifications"
+          aria-label={t("inbox.filter.button")}
           className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
         >
           <ListFilter size={15} />
@@ -96,17 +102,17 @@ export function InboxFilterChips({
   const chosen = Object.entries(value) as [Dimension, string][];
   if (chosen.length === 0) return null;
   return (
-    <ul aria-label="Filters" className="flex flex-wrap gap-1 px-3 pt-2">
+    <ul aria-label={t("inbox.filter.list")} className="flex flex-wrap gap-1 px-3 pt-2">
       {chosen.map(([dimension, id]) => {
-        const name = choices[dimension].find((c) => c.id === id)?.label ?? "Unknown";
+        const name = choices[dimension].find((c) => c.id === id)?.label ?? t("filter.unknown");
         return (
           <li
             key={dimension}
             className="flex h-6 items-center gap-1 rounded-md border border-strong pl-2 text-xs text-fg-secondary"
           >
-            {DIMENSIONS[dimension]}: {name}
+            {t("inbox.filter.chip", { property: DIMENSIONS[dimension], value: name })}
             <IconButton
-              label={`Remove the ${DIMENSIONS[dimension].toLowerCase()} filter`}
+              label={t("inbox.filter.remove", { property: DIMENSIONS[dimension].toLowerCase() })}
               className="size-6"
               onClick={() => onChange(picked(value, dimension, id))}
             >

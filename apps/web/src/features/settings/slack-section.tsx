@@ -3,6 +3,7 @@
  * to Slack, then choose which of your notifications Slack sends you. Shown once Slack is connected
  * to the workspace.
  */
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { errorMessage } from "@/api/errors";
 import {
@@ -16,6 +17,7 @@ import { List, Section, Setting } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { EMAIL_KINDS, hasKind, toggleKind } from "./email-kinds";
 
 /** Every kind listed here; what the server calls "all" is wider than a number here can hold. */
@@ -28,7 +30,7 @@ export const slackKinds = (kinds: number) => (kinds < 0 || kinds > 0xffff ? LIST
 function outcome(): string | null {
   const q = new URLSearchParams(window.location.search);
   const linked = q.get("slack_linked");
-  if (linked) return `Linked to ${linked}.`;
+  if (linked) return t("admin.slack.linkedTo", { name: linked });
   return q.get("slack_problem");
 }
 
@@ -63,19 +65,14 @@ export function SlackSection() {
   return (
     <Section
       title="Slack"
-      description={
-        failure
-          ? errorMessage(failure)
-          : (said ??
-            "Link your Slack account to be told of your notifications in Slack, and to use /tracklet.")
-      }
+      description={failure ? errorMessage(failure) : (said ?? t("admin.slack.description"))}
     >
       <List empty="">
         {[
           <Setting
             key="account"
-            title={slack.linked ? (slack.account ?? "Slack account") : "Slack account"}
-            description={slack.linked ? "Linked" : "Not linked"}
+            title={(slack.linked && slack.account) || t("admin.slack.account")}
+            description={t(slack.linked ? "admin.slack.linked" : "admin.slack.notLinked")}
           >
             {slack.linked ? (
               <Button
@@ -84,7 +81,7 @@ export function SlackSection() {
                 disabled={unlink.isPending}
                 onClick={() => unlink.mutate({ path: { ws, provider: "slack" } })}
               >
-                Unlink
+                {t("admin.slack.unlink")}
               </Button>
             ) : (
               <Button
@@ -92,7 +89,7 @@ export function SlackSection() {
                 disabled={start.isPending}
                 onClick={() => start.mutate({ path: { ws, provider: "slack" } })}
               >
-                Link Slack account
+                {t("admin.slack.link")}
               </Button>
             )}
           </Setting>,
@@ -100,7 +97,7 @@ export function SlackSection() {
             ? EMAIL_KINDS.map((k) => (
                 <Setting key={k.kind} title={k.title} description={k.description}>
                   <Switch
-                    aria-label={`${k.title} in Slack`}
+                    aria-label={t("admin.slack.kind", { kind: k.title })}
                     checked={hasKind(kinds, k.kind)}
                     disabled={save.isPending}
                     onCheckedChange={() => change(toggleKind(kinds, k.kind))}

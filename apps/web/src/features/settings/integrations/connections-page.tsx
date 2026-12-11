@@ -1,10 +1,12 @@
 /** Settings → Connections: every connector the server knows, drawn from its description. */
+
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { errorMessage } from "@/api/errors";
 import { List, Row } from "@/components/tracklet/page";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { adminQueries } from "../admin-api";
 import { SettingsPage } from "../settings-page";
 
@@ -14,9 +16,9 @@ export function standingLine(c: {
   connections: number;
   revoked: number;
 }): string {
-  if (c.revoked > 0) return `${c.revoked} lost access`;
-  if (c.connections > 0) return c.connections === 1 ? "Connected" : `${c.connections} connected`;
-  return c.configured ? "Not connected" : "Not set up on this server";
+  if (c.revoked > 0) return t("integrations.standing.lost", { count: c.revoked });
+  if (c.connections > 0) return t("integrations.standing.connected", { count: c.connections });
+  return c.configured ? t("integrations.standing.none") : t("integrations.standing.notSetUp");
 }
 
 export function ConnectionsPage() {
@@ -25,8 +27,8 @@ export function ConnectionsPage() {
   const list = query.data;
   return (
     <SettingsPage
-      title="Connections"
-      description="Products this workspace reads from and writes to. Each has its own settings."
+      title={t("settings.connections")}
+      description={t("integrations.connections.description")}
     >
       {query.error && (
         <p role="alert" className="text-danger">
@@ -34,12 +36,10 @@ export function ConnectionsPage() {
         </p>
       )}
       {list && !list.background && (
-        <p className="text-xs text-warn">
-          This server runs no background work, so connections do not sync.
-        </p>
+        <p className="text-xs text-warn">{t("integrations.noBackground")}</p>
       )}
       {list && (
-        <List empty="This server offers no connections">
+        <List empty={t("integrations.connections.empty")}>
           {list.connectors.map((c) => (
             <Row key={c.connector.id} className="p-0">
               <Link

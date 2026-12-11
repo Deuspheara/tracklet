@@ -1,4 +1,5 @@
 /** Numbers as places on a chart's axis. Pure. */
+import { locale } from "@/i18n";
 
 /** A round top for an axis reaching `most`, and the ticks up to it. */
 export function ticks(most: number, count = 4): number[] {
@@ -12,6 +13,12 @@ export function ticks(most: number, count = 4): number[] {
   return Array.from({ length: top / whole + 1 }, (_, i) => i * whole);
 }
 
+const tenths = new Intl.NumberFormat(locale(), {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+  useGrouping: false,
+});
+
 /** "4", "4.5" — never a long tail of digits. */
 export const short = (value: number) =>
-  Number.isInteger(value) ? String(value) : value.toFixed(1);
+  Number.isInteger(value) ? String(value) : tenths.format(value);

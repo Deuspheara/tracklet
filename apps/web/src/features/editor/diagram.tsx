@@ -1,7 +1,9 @@
 /** A flowchart written in Mermaid, laid out by the server as the desktop lays it out. */
+
 import { useQuery } from "@tanstack/react-query";
 import { useDeferredValue } from "react";
 import { layoutDiagram } from "@/api/generated";
+import { t } from "@/i18n";
 
 /** What the desktop draws; anything else stays as its code. */
 export const isFlowchart = (source: string) => /^\s*(graph|flowchart)\s/.test(source);
@@ -18,14 +20,18 @@ export function Diagram({ source }: { source: string }) {
     meta: { quiet: true },
   });
   if (query.error) {
-    return <p className="text-xs text-fg-tertiary">Not drawn: {query.error.message}</p>;
+    return (
+      <p className="text-xs text-fg-tertiary">
+        {t("editor.notDrawn", { why: query.error.message })}
+      </p>
+    );
   }
   const chart = query.data;
   if (!chart) return null;
   return (
     <svg
       role="img"
-      aria-label={`Diagram: ${chart.boxes.map((b) => b.label).join(", ")}`}
+      aria-label={t("editor.diagram", { labels: chart.boxes.map((b) => b.label).join(", ") })}
       viewBox={`-2 -2 ${chart.width + 4} ${chart.height + 4}`}
       width={chart.width + 4}
       className="max-w-full text-[13px]"

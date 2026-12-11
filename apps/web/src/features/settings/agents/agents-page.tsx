@@ -1,9 +1,11 @@
 /** Agent actions: what waits for a decision, runs, what was done (and undone), and the rules. */
+
 import { useQuery } from "@tanstack/react-query";
 import { errorMessage } from "@/api/errors";
 import { List, Row, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
 import { ADMIN } from "@/lib/roles";
 import { adminQueries, done, useAdminAction } from "../admin-api";
@@ -19,10 +21,7 @@ export function AgentsPage() {
   const query = useQuery(adminQueries.agents(ws));
   const data = query.data;
   return (
-    <SettingsPage
-      title="Agent actions"
-      description="What agents ask to do for you, and everything they changed."
-    >
+    <SettingsPage title={t("settings.agentActions")} description={t("agentSettings.description")}>
       {query.error && (
         <p role="alert" className="text-danger">
           {errorMessage(query.error)}
@@ -30,8 +29,8 @@ export function AgentsPage() {
       )}
       {data && (
         <>
-          <Section title="Waiting for approval">
-            <List empty="Nothing is waiting">
+          <Section title={t("agentSettings.waiting")}>
+            <List empty={t("agentSettings.nothingWaiting")}>
               {data.approvals.map((approval) => (
                 <ApprovalCard key={approval.id} approval={approval} batch={data.settings.batch} />
               ))}
@@ -42,8 +41,11 @@ export function AgentsPage() {
             unavailable={data.runs_unavailable}
             bounds={bounds(data.settings.limits)}
           />
-          <Section title="Changes" description="Made through agents, newest first.">
-            <List empty="Nothing yet">
+          <Section
+            title={t("agentSettings.changes")}
+            description={t("agentSettings.changes.description")}
+          >
+            <List empty={t("agentSettings.nothingYet")}>
               {data.calls.map((call) => (
                 <CallRow key={call.id} call={call} />
               ))}
@@ -61,7 +63,7 @@ function CallRow({ call }: { call: Call }) {
   const undo = useAdminAction(ws, () => done("POST", `/workspaces/${ws}/ai/calls/${call.id}/undo`));
   const who =
     call.on_behalf_of !== directory.me.user_id && call.on_behalf_name
-      ? ` · for ${call.on_behalf_name}`
+      ? ` · ${t("agentSettings.for", { name: call.on_behalf_name })}`
       : "";
   return (
     <Row>
@@ -87,7 +89,7 @@ function CallRow({ call }: { call: Call }) {
           disabled={undo.isPending}
           onClick={() => undo.mutate(undefined)}
         >
-          Undo
+          {t("common.undo")}
         </Button>
       )}
     </Row>

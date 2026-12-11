@@ -1,4 +1,5 @@
 /** One chart of a dashboard: the selects that say what it counts and how, and the drawing. */
+
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { MoreHorizontal } from "lucide-react";
 import { getInsightsOptions } from "@/api/generated/@tanstack/react-query.gen";
@@ -15,6 +16,7 @@ import { isDuration, MEASURES, type Measure, measureName } from "@/features/insi
 import { TrendChart } from "@/features/insights/trend-chart";
 import { GROUPING_NAMES } from "@/features/issues/display/model";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import {
   DIMENSIONS,
   type Dimension,
@@ -50,8 +52,11 @@ export function TileCard({
   const segment =
     tile.kind === "columns" && !days && tile.segment !== tile.slice ? tile.segment : null;
   const what = {
-    columns: `${measureName(tile.measure)} by ${dimensionName(tile.slice)}`,
-    trend: "Created and completed",
+    columns: t("insights.measureBy", {
+      measure: measureName(tile.measure),
+      dimension: dimensionName(tile.slice),
+    }),
+    trend: t("insights.createdAndCompleted"),
     number: measureName(tile.measure),
   }[tile.kind];
   const title = `${what} · ${scopes.name(tile.scope)}`;
@@ -80,27 +85,27 @@ export function TileCard({
         <h2 className="min-w-0 flex-1 truncate font-semibold text-fg">{title}</h2>
         <DropdownMenu>
           <DropdownMenuTrigger
-            aria-label="Chart actions"
+            aria-label={t("dashboards.chartActions")}
             className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
           >
             <MoreHorizontal size={16} />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
             <DropdownMenuItem disabled={busy || !onMove.earlier} onClick={onMove.earlier}>
-              Move earlier
+              {t("dashboards.moveEarlier")}
             </DropdownMenuItem>
             <DropdownMenuItem disabled={busy || !onMove.later} onClick={onMove.later}>
-              Move later
+              {t("dashboards.moveLater")}
             </DropdownMenuItem>
             <DropdownMenuItem variant="destructive" disabled={busy} onClick={onRemove}>
-              Remove chart
+              {t("dashboards.removeChart")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
       <div className="flex flex-wrap gap-1.5">
         <Select
-          aria-label="Chart"
+          aria-label={t("dashboards.chart")}
           className={select}
           disabled={busy}
           value={tile.kind}
@@ -113,18 +118,18 @@ export function TileCard({
           ))}
         </Select>
         <Select
-          aria-label="Issues counted"
+          aria-label={t("dashboards.counted")}
           className={`${select} max-w-48`}
           disabled={busy}
           value={scopeValue(tile.scope)}
           onChange={(e) => onChange({ ...tile, scope: scopeOfValue(e.target.value) })}
         >
-          <option value="all">All issues</option>
+          <option value="all">{t("dashboards.allIssues")}</option>
           {(
             [
-              ["team", "Teams"],
-              ["project", "Projects"],
-              ["view", "Views"],
+              ["team", t("dashboards.teams")],
+              ["project", t("dashboards.projects")],
+              ["view", t("dashboards.views")],
             ] as const
           ).map(([of, label]) => (
             <optgroup key={of} label={label}>
@@ -138,7 +143,7 @@ export function TileCard({
         </Select>
         {tile.kind !== "trend" && (
           <Select
-            aria-label="Measure"
+            aria-label={t("insights.measure")}
             className={select}
             disabled={busy}
             value={tile.measure}
@@ -153,7 +158,7 @@ export function TileCard({
         )}
         {tile.kind === "columns" && (
           <Select
-            aria-label="Split by"
+            aria-label={t("insights.splitBy")}
             className={select}
             disabled={busy}
             value={tile.slice}
@@ -161,14 +166,14 @@ export function TileCard({
           >
             {DIMENSIONS.map((d) => (
               <option key={d} value={d}>
-                By {dimensionName(d)}
+                {t("insights.by", { dimension: dimensionName(d) })}
               </option>
             ))}
           </Select>
         )}
         {tile.kind === "columns" && !days && (
           <Select
-            aria-label="Stack by"
+            aria-label={t("insights.stackBy")}
             className={select}
             disabled={busy}
             value={segment ?? ""}
@@ -176,10 +181,10 @@ export function TileCard({
               onChange({ ...tile, segment: (e.target.value || null) as Dimension | null })
             }
           >
-            <option value="">Not stacked</option>
+            <option value="">{t("insights.notStacked")}</option>
             {DIMENSIONS.filter((d) => d !== tile.slice).map((d) => (
               <option key={d} value={d}>
-                Stacked by {dimensionName(d)}
+                {t("insights.stackedBy", { dimension: dimensionName(d) })}
               </option>
             ))}
           </Select>
@@ -188,7 +193,9 @@ export function TileCard({
       <div className="max-h-72 min-h-52 overflow-y-auto">
         {!data || data.issues === 0 ? (
           <p className="flex h-52 items-center justify-center text-xs text-fg-tertiary">
-            {query.isFetching || scopes.loading ? "Counting..." : "No issues to chart"}
+            {query.isFetching || scopes.loading
+              ? t("dashboards.counting")
+              : t("dashboards.nothing")}
           </p>
         ) : tile.kind === "columns" ? (
           <Breakdown title={what} data={data} measure={tile.measure} />
@@ -197,11 +204,14 @@ export function TileCard({
         ) : (
           <p className="flex h-52 flex-col items-center justify-center">
             <span className="text-4xl font-semibold text-fg">
-              {short(data.value)}
-              {days ? " days" : ""}
+              {days
+                ? t("insights.days", { count: data.value, value: short(data.value) })
+                : short(data.value)}
             </span>
             <span className="text-xs text-fg-tertiary">
-              {days ? "Median of those done" : `${data.issues} issues`}
+              {days
+                ? t("dashboards.medianDone")
+                : t("dashboards.issueCount", { count: data.issues })}
             </span>
           </p>
         )}

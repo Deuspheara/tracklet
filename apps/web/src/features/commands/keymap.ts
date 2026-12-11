@@ -2,6 +2,7 @@
  * The desktop's keys in the two ways the web app writes them: for tinykeys and as keycaps.
  * Names and order of commands are the web's own; only the keys come from the desktop.
  */
+import { t } from "@/i18n";
 import { KEYMAP } from "./keymap.gen";
 
 type Scope = keyof typeof KEYMAP;
@@ -16,8 +17,8 @@ const NAMED: Record<string, [bind: string, cap: string]> = {
   left: ["ArrowLeft", "←"],
   right: ["ArrowRight", "→"],
   enter: ["Enter", "↵"],
-  space: ["Space", "Space"],
-  escape: ["Escape", "Esc"],
+  space: ["Space", t("commands.key.space")],
+  escape: ["Escape", t("commands.key.escape")],
   backspace: ["Backspace", "⌫"],
 };
 

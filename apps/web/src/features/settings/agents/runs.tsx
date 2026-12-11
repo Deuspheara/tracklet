@@ -1,4 +1,5 @@
 /** Asking the agent for something, and what each run said and came to. */
+
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { errorMessage } from "@/api/errors";
@@ -6,6 +7,7 @@ import { List, Row, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
 import { adminQueries, done, useAdminAction } from "../admin-api";
 import { cost } from "./limits";
@@ -28,11 +30,11 @@ export function Runs({
   );
   return (
     <Section
-      title="Ask the agent"
-      description={`It acts with your rights. It waits for you where approval is needed. ${bounds}`.trim()}
+      title={t("agentSettings.runs.ask")}
+      description={`${t("agentSettings.runs.description")} ${bounds}`.trim()}
     >
       {unavailable ? (
-        <p className="text-fg-tertiary">Agent runs are off: {unavailable}.</p>
+        <p className="text-fg-tertiary">{t("agentSettings.runs.off", { why: unavailable })}</p>
       ) : (
         <form
           className="flex flex-col items-start gap-2"
@@ -42,8 +44,8 @@ export function Runs({
           }}
         >
           <Textarea
-            aria-label="What the agent should do"
-            placeholder="Link pull request owner/repository#12 to ENG-4"
+            aria-label={t("agentSettings.runs.prompt")}
+            placeholder={t("agentSettings.runs.placeholder")}
             maxLength={8000}
             value={prompt}
             onChange={(event) => setPrompt(event.target.value)}
@@ -54,12 +56,12 @@ export function Runs({
             </p>
           )}
           <Button type="submit" disabled={start.isPending || !prompt.trim()}>
-            Start
+            {t("agentSettings.runs.start")}
           </Button>
         </form>
       )}
       {runs.length > 0 && (
-        <List empty="No runs">
+        <List empty={t("agentSettings.runs.none")}>
           {runs.map((run) => (
             <RunRow key={run.id} run={run} />
           ))}
@@ -94,7 +96,7 @@ export function RunRow({ run }: { run: Run }) {
         )}
       </div>
       <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
-        Details
+        {t("agentSettings.runs.details")}
       </Button>
       {going(run) && (
         <Button
@@ -103,7 +105,7 @@ export function RunRow({ run }: { run: Run }) {
           disabled={cancel.isPending}
           onClick={() => cancel.mutate(undefined)}
         >
-          Stop
+          {t("agentSettings.runs.stop")}
         </Button>
       )}
       {open && <RunDetail id={run.id} />}
@@ -130,7 +132,9 @@ function RunDetail({ id }: { id: string }) {
         {said.map((line, at) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: lines are only ever added at the end
           <li key={at} className="whitespace-pre-wrap break-words text-fg-secondary">
-            <span className="text-fg-meta">{line.role === "user" ? "You" : "Agent"}: </span>
+            <span className="text-fg-meta">
+              {line.role === "user" ? t("agentSettings.runs.you") : t("agentSettings.runs.agent")}
+            </span>
             {line.text}
           </li>
         ))}

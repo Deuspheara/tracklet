@@ -1,0 +1,80 @@
+{
+  "cycles.title": "Cycles",
+  "cycles.teamTitle": "{team} Cycles",
+  "cycles.current": "Current",
+  "cycles.upcoming": "Upcoming",
+  "cycles.past": "Past",
+  "cycles.done": "Done",
+  "cycles.automation": "Automation",
+  "cycles.new": "New cycle",
+  "cycles.edit": "Edit cycle",
+  "cycles.allTeams": "All teams",
+  "cycles.loadFailed": "The cycles could not be loaded",
+  "cycles.none": "No cycles",
+  "cycles.noneHint": "Plan one to work in short, dated stretches.",
+  "cycles.complete": "Complete",
+  "cycles.scope": "Scope",
+  "cycles.started": "Started",
+  "cycles.completed": "Completed",
+  "cycles.nameHint": "Left empty, the cycle is called by its number.",
+  "cycles.starts": "Starts",
+  "cycles.length": "Length",
+  "cycles.weeks": {
+    "one": "{count} week",
+    "other": "{count} weeks"
+  },
+  "cycles.overlaps": "Overlaps {name} ({from} – {to})",
+  "cycles.save": "Save cycle",
+  "cycles.create": "Create cycle",
+  "cycles.notFound": "Cycle not found",
+  "cycles.notFoundHint": "It may have been archived or deleted.",
+  "cycles.rollOverCommand": "Roll over unfinished cycle issues",
+  "cycles.rollOver": "Roll over",
+  "cycles.startNow": "Start now",
+  "cycles.addIssues": "Add issues",
+  "cycles.deleteTitle": "Delete this cycle?",
+  "cycles.deleteNote": "Its issues stay, without a cycle. This cannot be undone.",
+  "cycles.actions": "Cycle actions",
+  "cycles.archive": "Archive cycle",
+  "cycles.delete": "Delete cycle",
+  "cycles.progress": "Cycle progress",
+  "cycles.noIssues": "No issues in this cycle yet",
+  "cycles.addToCycle": "Add to the cycle",
+  "cycles.description": "Cycle description",
+  "cycles.descriptionHint": "What is this cycle for?",
+  "cycles.summary": {
+    "one": "{count} of {total} done · {started} in progress",
+    "other": "{count} of {total} done · {started} in progress"
+  },
+  "cycles.assignees": "Assignees",
+  "cycles.capacityNone": "Nothing completed in the last cycles · {planned} planned",
+  "cycles.capacityPoints": {
+    "one": "Capacity about {count} points · {planned} planned ({share}%)",
+    "other": "Capacity about {count} points · {planned} planned ({share}%)"
+  },
+  "cycles.capacityIssues": {
+    "one": "Capacity about {count} issues · {planned} planned ({share}%)",
+    "other": "Capacity about {count} issues · {planned} planned ({share}%)"
+  },
+  "cycles.startedToast": "{name} started",
+  "cycles.rolledOver": {
+    "one": "Rolled {count} issue over to {name}",
+    "other": "Rolled {count} issues over to {name}"
+  },
+  "archive.teamTitle": "{team} Archive",
+  "archive.loadFailed": "The archive could not be loaded",
+  "archive.empty": "Nothing archived",
+  "archive.kept": {
+    "one": "Deleted issues are kept {count} days, then removed for good.",
+    "other": "Deleted issues are kept {count} days, then removed for good."
+  },
+  "archive.deleted": "Recently deleted",
+  "archive.daysLeft": {
+    "one": "{count} days left",
+    "other": "{count} days left"
+  },
+  "archive.issues": "Archived issues",
+  "archive.projects": "Archived projects",
+  "archive.cycles": "Archived cycles",
+  "archive.restoreName": "Restore {name}"
+}

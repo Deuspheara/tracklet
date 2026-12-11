@@ -1,4 +1,5 @@
 /** One dashboard: its name and its charts, kept together for the whole workspace. */
+
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +12,7 @@ import { IconButton } from "@/components/tracklet/icon-button";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { TileCard } from "./tile-card";
 import {
   MAX_BYTES,
@@ -28,12 +30,12 @@ export function DashboardPage({ id }: { id: string }) {
   if (found) return <Shown dashboard={found} />;
   return (
     <>
-      <PageHeader crumbs={["Dashboard"]} />
+      <PageHeader crumbs={[t("dashboards.dashboard")]} />
       {!dashboards.isPending && (
         <EmptyState
-          title={dashboards.error ? "The dashboard could not be loaded" : "Dashboard not found"}
+          title={dashboards.error ? t("dashboards.loadFailed") : t("dashboards.notFound")}
         >
-          {dashboards.error ? errorMessage(dashboards.error) : "It may have been deleted."}
+          {dashboards.error ? errorMessage(dashboards.error) : t("dashboards.gone")}
         </EmptyState>
       )}
     </>
@@ -49,7 +51,7 @@ function Shown({ dashboard }: { dashboard: DashboardRecord }) {
   const keep = (next: unknown[]) => {
     const text = JSON.stringify(next);
     if (new Blob([text]).size > MAX_BYTES) {
-      toast.error("This dashboard cannot hold more charts");
+      toast.error(t("dashboards.full"));
       return;
     }
     send(update("dashboard", dashboard.id, { tiles: text }));
@@ -60,7 +62,7 @@ function Shown({ dashboard }: { dashboard: DashboardRecord }) {
       <PageHeader
         crumbs={[
           <Link key="all" to="/$slug/dashboards" params={{ slug }}>
-            Dashboards
+            {t("nav.dashboards")}
           </Link>,
           dashboard.name,
         ]}
@@ -72,19 +74,19 @@ function Shown({ dashboard }: { dashboard: DashboardRecord }) {
               disabled={isPending}
               onClick={() => keep([...stored, NEW_TILE])}
             >
-              <Plus /> Add chart
+              <Plus /> {t("dashboards.addChart")}
             </Button>
             <ConfirmButton
-              title="Delete this dashboard?"
-              description="Everyone loses it. The issues it counts stay as they are."
-              confirm="Delete"
+              title={t("dashboards.deleteTitle")}
+              description={t("dashboards.deleteNote")}
+              confirm={t("common.delete")}
               onConfirm={() =>
                 void write(remove("dashboard", dashboard.id)).then(() =>
                   navigate({ to: "/$slug/dashboards", params: { slug } }),
                 )
               }
               trigger={(open) => (
-                <IconButton label="Delete dashboard" onClick={open}>
+                <IconButton label={t("dashboards.delete")} onClick={open}>
                   <Trash2 size={15} />
                 </IconButton>
               )}
@@ -94,13 +96,15 @@ function Shown({ dashboard }: { dashboard: DashboardRecord }) {
       />
       <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-6">
         <EditableText
-          aria-label="Dashboard name"
+          aria-label={t("dashboards.name")}
           maxLength={80}
           className="mb-4 h-9 w-full max-w-md border-transparent px-1 text-title font-semibold"
           value={dashboard.name}
           onSave={(name) => send(update("dashboard", dashboard.id, { name }))}
         />
-        {tiles.length === 0 && <EmptyState title="No charts">Add one above.</EmptyState>}
+        {tiles.length === 0 && (
+          <EmptyState title={t("dashboards.noCharts")}>{t("dashboards.addAbove")}</EmptyState>
+        )}
         <div className="grid gap-4 xl:grid-cols-2">
           {tiles.map(({ at, tile }, i) => {
             const before = tiles[i - 1]?.at;

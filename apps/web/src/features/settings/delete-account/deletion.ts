@@ -10,6 +10,7 @@ import type {
   Refusal,
   WorkspaceOutcome,
 } from "@/api/generated";
+import { language, t } from "@/i18n";
 
 export type Blocker =
   /** A workspace needs another owner first. */
@@ -33,40 +34,35 @@ export const soloWorkspaces = (preview: DeletionPreview): WorkspaceOutcome[] =>
   preview.workspaces.filter((w) => w.outcome === "deleted_with_you");
 
 export const BLOCKER_TEXT: Record<Blocker, string> = {
-  handover: "Make another member owner of the workspaces marked below first.",
-  workspace_deletion:
-    "You are the only member of a workspace below. It cannot be deleted with your account yet: write to the server’s operator to have both deleted.",
-  unticked: "Tick each workspace that is deleted with your account.",
+  handover: t("admin.delete.blocker.handover"),
+  workspace_deletion: t("admin.delete.blocker.workspace"),
+  unticked: t("admin.delete.blocker.unticked"),
 };
 
 /** What the account's deletion does to one workspace. */
 export function outcomeText(w: WorkspaceOutcome): string {
   switch (w.outcome) {
     case "leave":
-      return "You leave it. What you wrote stays.";
+      return t("admin.delete.outcome.leave");
     case "handover_needed":
-      return `You are its only owner and ${others(w.other_members)} in it: make one of them owner first.`;
+      return t("admin.delete.outcome.handover", { count: w.other_members });
     case "deleted_with_you":
-      return "You are its only member: it is deleted with your account.";
+      return t("admin.delete.outcome.deleted");
   }
 }
 
-const others = (n: number) => (n === 1 ? "1 other person is" : `${n} other people are`);
-
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** `a, b and c`: British English, for no comma before the "and". */
+const list = new Intl.ListFormat(language === "en" ? "en-GB" : language);
 
 /** The signed-in places and keys that go, as a sentence; null when there are none. */
 export function goesText(goes: Goes): string | null {
   const parts = [
-    goes.sessions > 0 &&
-      count(goes.sessions, "signed-in browser or app", "signed-in browsers and apps"),
-    goes.api_keys > 0 && count(goes.api_keys, "API key", "API keys"),
-    goes.connected_apps > 0 && count(goes.connected_apps, "connected app", "connected apps"),
-    goes.devices > 0 && count(goes.devices, "registered phone", "registered phones"),
+    goes.sessions > 0 && t("admin.delete.sessions", { count: goes.sessions }),
+    goes.api_keys > 0 && t("admin.delete.apiKeys", { count: goes.api_keys }),
+    goes.connected_apps > 0 && t("admin.delete.connectedApps", { count: goes.connected_apps }),
+    goes.devices > 0 && t("admin.delete.phones", { count: goes.devices }),
   ].filter((p): p is string => typeof p === "string");
-  if (parts.length === 0) return null;
-  const last = parts.pop();
-  return parts.length ? `${parts.join(", ")} and ${last}` : (last ?? null);
+  return parts.length ? list.format(parts) : null;
 }
 
 /** What a refused or failed deletion says, and the fresh preview a refusal brings. */
@@ -77,24 +73,22 @@ export interface Failure {
 
 const REFUSALS: Record<Refusal, string> = {
   handover_needed: BLOCKER_TEXT.handover,
-  preview_changed: "What would be deleted has changed. Look at it again below.",
+  preview_changed: t("admin.delete.refused.changed"),
   workspace_deletion_unsupported: BLOCKER_TEXT.workspace_deletion,
-  in_progress: "This account is already being deleted.",
+  in_progress: t("admin.delete.refused.inProgress"),
 };
 
 const isRefusal = (body: unknown): body is DeletionRefused =>
   typeof body === "object" && body !== null && "reason" in body && "preview" in body;
 
 export function failureOf(error: unknown): Failure {
-  if (!(error instanceof ApiError)) return { message: "Something went wrong" };
+  if (!(error instanceof ApiError)) return { message: t("admin.delete.failed") };
   if (error.status === 409 && isRefusal(error.body)) {
     return { message: REFUSALS[error.body.reason] ?? error.message, preview: error.body.preview };
   }
   if (error.status === 400) {
-    return {
-      message: "That code is wrong or has expired. Check the latest mail, or send a new code.",
-    };
+    return { message: t("admin.delete.badCode") };
   }
-  if (error.status === 429) return { message: "Too many tries. Wait a while, then try again." };
+  if (error.status === 429) return { message: t("admin.delete.tooMany") };
   return { message: error.message };
 }

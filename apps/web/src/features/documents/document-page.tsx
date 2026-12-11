@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { DocumentView } from "./document-view";
 import { HistoryDialog } from "./history-dialog";
 import { titleOf, useDocuments } from "./queries";
@@ -24,10 +25,8 @@ export function DocumentPage({ documentId }: { documentId: string }) {
   if (document) return <Found key={document.id} document={document} />;
   return (
     <>
-      <PageHeader crumbs={["Document"]} />
-      {!isPending && (
-        <EmptyState title="Document not found">It may have been archived or deleted.</EmptyState>
-      )}
+      <PageHeader crumbs={[t("documents.document")]} />
+      {!isPending && <EmptyState title={t("documents.notFound")}>{t("documents.gone")}</EmptyState>}
     </>
   );
 }
@@ -40,14 +39,14 @@ function Found({ document }: { document: DocumentRecord }) {
       <PageHeader
         crumbs={[
           <Link key="all" to="/$slug/documents" params={{ slug }}>
-            Documents
+            {t("doc.title")}
           </Link>,
           titleOf(document),
         ]}
         actions={
           <>
             <FollowButton documentId={document.id} />
-            <IconButton label="Version history" onClick={() => setHistory(true)}>
+            <IconButton label={t("documents.history")} onClick={() => setHistory(true)}>
               <History size={15} />
             </IconButton>
             <Menu document={document} />
@@ -69,7 +68,7 @@ function FollowButton({ documentId }: { documentId: string }) {
   const current = mine.data?.[0];
   return (
     <IconButton
-      label={current ? "Stop following" : "Follow document"}
+      label={current ? t("documents.unfollow") : t("documents.follow")}
       aria-pressed={!!current}
       onClick={() =>
         send(
@@ -90,15 +89,18 @@ function Menu({ document }: { document: DocumentRecord }) {
   const navigate = useNavigate();
   const putAway = () =>
     void write(archive("document", document.id)).then(() => {
-      toast("Document archived", {
-        action: { label: "Undo", onClick: () => send(unarchive("document", document.id)) },
+      toast(t("documents.archived"), {
+        action: {
+          label: t("common.undo"),
+          onClick: () => send(unarchive("document", document.id)),
+        },
       });
       void navigate({ to: "/$slug/documents", params: { slug } });
     });
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label="Document actions"
+        aria-label={t("documents.actions")}
         className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
       >
         <MoreHorizontal size={16} />
@@ -109,10 +111,10 @@ function Menu({ document }: { document: DocumentRecord }) {
             send(update("document", document.id, { is_template: !document.is_template }))
           }
         >
-          {document.is_template ? "Make an ordinary document" : "Use as a template"}
+          {document.is_template ? t("documents.makeOrdinary") : t("documents.useAsTemplate")}
         </DropdownMenuItem>
         <DropdownMenuItem variant="destructive" onClick={putAway}>
-          Archive document
+          {t("documents.archive")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

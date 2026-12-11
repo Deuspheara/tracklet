@@ -2,6 +2,7 @@ import { put, useRecords, useWrite } from "@/api/records";
 import { List, Section, Setting } from "@/components/tracklet/page";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { DEFAULT_KINDS, EMAIL_KINDS, hasKind, toggleKind } from "./email-kinds";
 import { SettingsPage } from "./settings-page";
 import { SlackSection } from "./slack-section";
@@ -21,15 +22,19 @@ export function NotificationsPage() {
 
   return (
     <SettingsPage
-      title="Notifications"
-      description="Everything arrives in your inbox. Choose what is also mailed to you."
+      title={t("settings.notifications")}
+      description={t("admin.notifications.description")}
     >
-      <Section title="Email">
+      <Section title={t("profile.email")}>
         <List empty="">
           {[
-            <Setting key="on" title="Email notifications" description={session.account.email}>
+            <Setting
+              key="on"
+              title={t("admin.notifications.email")}
+              description={session.account.email}
+            >
               <Switch
-                aria-label="Email notifications"
+                aria-label={t("admin.notifications.email")}
                 checked={prefs.enabled}
                 disabled={rows.isPending}
                 onCheckedChange={(enabled) => change({ enabled })}
@@ -37,11 +42,11 @@ export function NotificationsPage() {
             </Setting>,
             <Setting
               key="digest"
-              title="Gather into digests"
-              description="Fewer mails, sent after a while; the less urgent wait longer."
+              title={t("admin.notifications.digest")}
+              description={t("admin.notifications.digest.description")}
             >
               <Switch
-                aria-label="Gather into digests"
+                aria-label={t("admin.notifications.digest")}
                 checked={prefs.digest}
                 disabled={!prefs.enabled}
                 onCheckedChange={(digest) => change({ digest })}
@@ -50,7 +55,7 @@ export function NotificationsPage() {
           ]}
         </List>
       </Section>
-      <Section title="What to mail">
+      <Section title={t("admin.notifications.what")}>
         <List empty="">
           {EMAIL_KINDS.map((k) => (
             <Setting key={k.kind} title={k.title} description={k.description}>

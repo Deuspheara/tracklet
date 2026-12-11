@@ -1,5 +1,7 @@
 /** One measure over named things: a row each, its bar and its figure. */
+
 import type { ReactNode } from "react";
+import { t } from "@/i18n";
 import { short } from "./scale";
 
 export interface BarPart {
@@ -44,7 +46,7 @@ export function BarList({
   return (
     <div className="flex flex-col gap-2">
       {legend && legend.length > 0 && (
-        <ul aria-label="Legend" className="flex flex-wrap gap-x-3 gap-y-1">
+        <ul aria-label={t("chrome.chart.legend")} className="flex flex-wrap gap-x-3 gap-y-1">
           {legend.map((entry) => (
             <li key={entry.key} className="flex items-center gap-1.5 text-xs text-fg-secondary">
               <span className={`size-2.5 rounded-sm ${entry.color}`} aria-hidden />

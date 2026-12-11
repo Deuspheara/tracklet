@@ -10,13 +10,14 @@ import { errorMessage } from "@/api/errors";
 import { EmptyState } from "@/components/tracklet/empty-state";
 import { Button } from "@/components/ui/button";
 import { reportError } from "@/features/error-reporting/report";
+import { t } from "@/i18n";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   component: Outlet,
   notFoundComponent: () => (
-    <EmptyState title="There is no such page">
+    <EmptyState title={t("chrome.noPage")}>
       <Link to="/" className="text-link underline">
-        Go to your issues
+        {t("chrome.goToIssues")}
       </Link>
     </EmptyState>
   ),
@@ -27,10 +28,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function ScreenError({ error, reset }: ErrorComponentProps) {
   useEffect(() => reportError(error, false), [error]);
   return (
-    <EmptyState title="Something went wrong">
+    <EmptyState title={t("chrome.wentWrong")}>
       <p className="mb-3">{errorMessage(error)}</p>
       <Button variant="outline" onClick={() => window.location.reload() ?? reset()}>
-        Reload
+        {t("chrome.reload")}
       </Button>
     </EmptyState>
   );

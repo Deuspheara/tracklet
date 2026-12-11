@@ -1,4 +1,5 @@
 /** Every saved view you can see, by who sees it. */
+
 import { Link } from "@tanstack/react-router";
 import { LayoutGrid, List } from "lucide-react";
 import { errorMessage } from "@/api/errors";
@@ -8,6 +9,7 @@ import { FavoriteButton } from "@/features/favorites/favorite-button";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
+import { t } from "@/i18n";
 import { readView, SCOPES, type Scope, scopeOf } from "./model";
 
 const ORDER: Scope[] = ["workspace", "team", "personal"];
@@ -21,17 +23,15 @@ export function ViewsPage({ teamKey }: { teamKey?: string }) {
   return (
     <>
       <PageHeader
-        title={team ? `${team.name} Views` : "Views"}
-        crumbs={team ? [team.name, "Views"] : ["Views"]}
+        title={team ? t("views.teamTitle", { team: team.name }) : t("nav.views")}
+        crumbs={team ? [team.name, t("nav.views")] : [t("nav.views")]}
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {views.error && (
-          <EmptyState title="The views could not be loaded">{errorMessage(views.error)}</EmptyState>
+          <EmptyState title={t("views.loadFailed")}>{errorMessage(views.error)}</EmptyState>
         )}
         {views.data && sorted.length === 0 && (
-          <EmptyState title="No saved views">
-            Filter a list of issues and choose "Save view".
-          </EmptyState>
+          <EmptyState title={t("views.empty")}>{t("views.emptyNote")}</EmptyState>
         )}
         {ORDER.map((scope) => {
           const found = sorted.filter((v) => scopeOf(v) === scope);

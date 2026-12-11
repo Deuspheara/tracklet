@@ -1,5 +1,6 @@
 /** One connection of any connector: its standing, what it reads, what it skipped, sync now, connect
  * again, remove. */
+
 import { cn } from "cn";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
@@ -8,9 +9,17 @@ import { ConfirmButton } from "@/components/tracklet/form";
 import { Row } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
 import { done, useAdminAction } from "../admin-api";
-import { type Connection, standing, summary, type Tone, type Words } from "./github-app-status";
+import {
+  type Connection,
+  resourceMany,
+  standing,
+  summary,
+  type Tone,
+  type Words,
+} from "./github-app-status";
 
 const TONES: Record<Tone, string> = {
   good: "text-fg-secondary",
@@ -57,6 +66,7 @@ export function ConnectionRow({
   const failed = sync.error ?? disconnect.error;
   const resources = connection.repositories;
   const skipped = connection.skipped;
+  const many = capital(resourceMany(shown.words));
   return (
     <Row>
       <div className="min-w-0 flex-1 basis-64">
@@ -72,7 +82,7 @@ export function ConnectionRow({
             className="-ml-1 flex items-center gap-1 rounded-md px-1 text-xs text-fg-tertiary hover:bg-row-hover hover:text-fg"
           >
             <ChevronRight size={12} className={cn(listed && "rotate-90")} aria-hidden />
-            {capital(shown.words.many)}
+            {many}
           </button>
         )}
         {skipped.length > 0 && (
@@ -83,7 +93,7 @@ export function ConnectionRow({
             className="-ml-1 flex items-center gap-1 rounded-md px-1 text-xs text-warn hover:bg-row-hover"
           >
             <ChevronRight size={12} className={cn(seeSkipped && "rotate-90")} aria-hidden />
-            {skipped.length === 1 ? "1 skipped" : `${skipped.length} skipped`}
+            {t("integrations.row.skipped", { count: skipped.length })}
           </button>
         )}
         {connection.problem && <p className="text-xs text-danger">{connection.problem}</p>}
@@ -96,7 +106,7 @@ export function ConnectionRow({
       {connection.revoked
         ? reconnect && (
             <Button variant="outline" size="sm" disabled={connecting} onClick={reconnect}>
-              Connect again
+              {t("integrations.row.connectAgain")}
             </Button>
           )
         : shown.syncs && (
@@ -106,23 +116,23 @@ export function ConnectionRow({
               disabled={sync.isPending}
               onClick={() => sync.mutate(undefined)}
             >
-              Sync now
+              {t("integrations.row.syncNow")}
             </Button>
           )}
       <ConfirmButton
-        title={`Disconnect ${connection.account}?`}
-        description={`The app is removed from the account on ${shown.name}. Links already on issues stay.`}
-        confirm="Disconnect"
+        title={t("integrations.row.disconnectTitle", { account: connection.account })}
+        description={t("integrations.row.disconnectDescription", { name: shown.name })}
+        confirm={t("integrations.row.disconnect")}
         onConfirm={() => disconnect.mutate(undefined)}
         trigger={(open) => (
           <Button variant="destructive" size="sm" onClick={open}>
-            Disconnect
+            {t("integrations.row.disconnect")}
           </Button>
         )}
       />
       {seeSkipped && skipped.length > 0 && (
         <ul
-          aria-label={`Skipped by ${connection.account}`}
+          aria-label={t("integrations.row.skippedBy", { account: connection.account })}
           className="flex w-full flex-col border-t border-subtle pt-1"
         >
           {skipped.map((item) => (
@@ -136,7 +146,7 @@ export function ConnectionRow({
       )}
       {listed && (
         <ul
-          aria-label={`${capital(shown.words.many)} of ${connection.account}`}
+          aria-label={t("integrations.row.resourcesOf", { many, account: connection.account })}
           className="flex w-full flex-col border-t border-subtle pt-1"
         >
           {resources.map((resource) => (

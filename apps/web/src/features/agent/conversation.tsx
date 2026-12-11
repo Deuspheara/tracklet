@@ -1,10 +1,12 @@
 /** The open chat, following what is written unless the person has scrolled up to read. */
+
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { errorMessage } from "@/api/errors";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { agentQueries } from "./api";
 import { TurnView } from "./turn";
 
@@ -52,7 +54,7 @@ export function Conversation({ chat }: { chat: string }) {
         <Button
           variant="outline"
           size="icon"
-          aria-label="Go to the latest"
+          aria-label={t("agent.latest")}
           className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-popover"
           onClick={() => setFollowing(true)}
         >
