@@ -101,7 +101,15 @@ const outputs: [string, string][] = [
   [rustOutput, rustMessages(languages, only(macReads))],
   [serverOutput, rustMessages(languages, only(serverOnly))],
   ...phoneOutputs(path("../../mobile/"), languages, tables, {
-    screens: keysOf((name) => name === "phone-auth.json"),
+    screens: new Map(
+      readdirSync(`${root}en`)
+        // Sorted: Linux and macOS list a folder in different orders, which would move the lines.
+        .sort()
+        .map((name) => /^phone-(?!shared\.)(.+)\.json$/.exec(name))
+        .flatMap((found) =>
+          found ? [[found[1]!, keysOf((name) => name === found[0])] as const] : [],
+        ),
+    ),
     shared: keysOf((name) => name === "phone-shared.json"),
   }),
 ];

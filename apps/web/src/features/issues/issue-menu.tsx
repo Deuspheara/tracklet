@@ -1,4 +1,5 @@
 /** The right-click menu of an issue, or of the ticked issues when it is one of them. */
+
 import { Clipboard } from "lucide-react";
 import { Fragment, type ReactElement } from "react";
 import type { IssueSummary } from "@/api/generated";
@@ -18,6 +19,7 @@ import { useIssueCommands } from "@/features/issue-commands/commands";
 import { copyCommands, menuGroups } from "@/features/issue-commands/menu";
 import { openPick } from "@/features/issue-commands/pick-store";
 import { isSearchPick, type ListPick, type Subject } from "@/features/issue-commands/types";
+import { t } from "@/i18n";
 
 export function IssueMenu({
   issues,
@@ -44,7 +46,11 @@ function Items({ subject }: { subject: Subject }) {
   const { length } = subject.issues;
   return (
     <>
-      {length > 1 && <p className="px-2 py-1 text-xs text-fg-tertiary">{length} issues selected</p>}
+      {length > 1 && (
+        <p className="px-2 py-1 text-xs text-fg-tertiary">
+          {t("bulk.issuesSelected", { count: length })}
+        </p>
+      )}
       {menuGroups(commands).map((group, i) => (
         <Fragment key={group[0]?.id}>
           {i > 0 && <ContextMenuSeparator />}
@@ -55,7 +61,7 @@ function Items({ subject }: { subject: Subject }) {
                 <ContextMenuSub key="copy">
                   <ContextMenuSubTrigger>
                     <Clipboard size={14} />
-                    Copy
+                    {t("common.copy")}
                   </ContextMenuSubTrigger>
                   <ContextMenuSubContent className="w-60">
                     {copyCommands(commands).map((c) => (
@@ -112,21 +118,23 @@ function Submenu({ pick, issues }: { pick: ListPick; issues: IssueSummary[] }) {
   return (
     <>
       {choices.options.length === 0 && (
-        <ContextMenuItem disabled>Nothing to choose</ContextMenuItem>
+        <ContextMenuItem disabled>{t("menu.nothing")}</ContextMenuItem>
       )}
       {choices.options.map((option) => (
         <ContextMenuItem key={option.id} onClick={() => void choices.choose(option.id)}>
           {option.icon}
           <span className="truncate">{option.label}</span>
           {choices.selected.includes(option.id) && (
-            <span className="ml-auto text-fg-tertiary" role="img" aria-label="chosen">
+            <span className="ml-auto text-fg-tertiary" role="img" aria-label={t("menu.chosen")}>
               ✓
             </span>
           )}
         </ContextMenuItem>
       ))}
       {pick === "due" && (
-        <ContextMenuItem onClick={() => openPick("due", issues)}>Another date…</ContextMenuItem>
+        <ContextMenuItem onClick={() => openPick("due", issues)}>
+          {t("menu.anotherDate")}
+        </ContextMenuItem>
       )}
     </>
   );

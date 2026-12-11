@@ -7,6 +7,7 @@ import app.tavren.tracklet.feature.issues.FakeBrowse
 import app.tavren.tracklet.feature.issues.FakeDirectory
 import app.tavren.tracklet.feature.issues.FakeIssues
 import app.tavren.tracklet.feature.issues.FakeMedia
+import app.tavren.tracklet.feature.issues.FakeModeration
 import app.tavren.tracklet.feature.issues.FakeSession
 import app.tavren.tracklet.feature.issues.issue
 import app.tavren.tracklet.model.Activity
@@ -22,9 +23,11 @@ import app.tavren.tracklet.model.IssueEdit
 import app.tavren.tracklet.model.Line
 import app.tavren.tracklet.model.LineKind
 import app.tavren.tracklet.model.Person
+import app.tavren.tracklet.model.REPORT_NOTE_LIMIT
 import app.tavren.tracklet.model.Reaction
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Reminder
+import app.tavren.tracklet.model.ReportReason
 import app.tavren.tracklet.model.Span
 import app.tavren.tracklet.model.paragraphs
 import kotlin.test.AfterTest
@@ -49,6 +52,7 @@ class IssuePageTest {
     private val actions = FakeActions()
     private val media = FakeMedia()
     private val announcements = Announcements()
+    private val moderation = FakeModeration()
     private val first = Comment("c1", "me", createdAt = 20, lines = emptyList())
     private val answer = Comment("c2", "me", createdAt = 40, lines = emptyList(), parentId = "c1")
     private val page = IssueDetail(
@@ -68,7 +72,7 @@ class IssuePageTest {
         issues.pages.value = mapOf("1" to page)
         val model = IssuePageViewModel(
             "1",
-            PageSources(issues, FakeDirectory(), actions, media, announcements, FakeSession(), FakeBrowse())
+            PageSources(issues, FakeDirectory(), actions, media, announcements, FakeSession(), FakeBrowse(), moderation)
         )
         model.state.launchIn(backgroundScope)
         body(model)
@@ -303,5 +307,45 @@ class IssuePageTest {
 
         assertEquals(listOf("c1"), issues.deleted)
         assertEquals("", model.state.value.doing.comment)
+    }
+
+    @Test
+    fun aReportNeedsAReasonThenSaysItWasSent() = test { model ->
+        model.open(Overlay.Report("c1", "g"))
+        model.sendReport()
+        assertEquals(emptyList(), moderation.reports)
+
+        model.writeReport(ReportReason.Spam, "adverts")
+        model.sendReport()
+
+        assertEquals(listOf("1 c1 Spam adverts"), moderation.reports)
+        assertEquals(true, (model.state.value.doing.overlay as Overlay.Report).sent)
+    }
+
+    @Test
+    fun aRefusedReportStaysWithWhatWasWritten() = test { model ->
+        moderation.failure = Failure.Unreachable
+        model.open(Overlay.Report(null, "g"))
+        model.writeReport(ReportReason.Abuse, "x".repeat(REPORT_NOTE_LIMIT + 5))
+        model.sendReport()
+
+        val report = model.state.value.doing.overlay as Overlay.Report
+        assertEquals(Failure.Unreachable, report.failure)
+        assertEquals(false, report.sent)
+        assertEquals(REPORT_NOTE_LIMIT, report.note.length)
+    }
+
+    @Test
+    fun blockingClosesTheQuestionAndAFailureKeepsIt() = test { model ->
+        moderation.failure = Failure.Unreachable
+        model.open(Overlay.Block("g"))
+        model.block()
+        assertEquals(Failure.Unreachable, (model.state.value.doing.overlay as Overlay.Block).failure)
+
+        moderation.failure = null
+        model.block()
+
+        assertEquals(listOf("g"), moderation.blockedNow)
+        assertNull(model.state.value.doing.overlay)
     }
 }

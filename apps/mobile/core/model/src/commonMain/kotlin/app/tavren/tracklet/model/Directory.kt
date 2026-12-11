@@ -22,6 +22,13 @@ data class Directory(
 
     fun person(id: String?): Person? = id?.let(peopleById::get)
 
+    /** Whether what `authorId` wrote can be reported: anything but one's own. */
+    fun mayReport(authorId: String): Boolean = authorId.isNotEmpty() && authorId != myId
+
+    /** `authorId` as someone to block: another person, not blocked yet. Agents cannot be. */
+    fun blockable(authorId: String): Person? =
+        person(authorId)?.takeIf { mayReport(authorId) && !it.isAgent && !it.blocked }
+
     fun team(id: String?): Team? = id?.let(teamsById::get)
 
     fun state(id: String): WorkflowState? = statesById[id]
@@ -70,7 +77,9 @@ data class Person(
     val color: String,
     val isAgent: Boolean,
     /** What it is drawn with; the server's default until the person chooses. */
-    val look: AvatarLook = Companions.look(id, isAgent)
+    val look: AvatarLook = Companions.look(id, isAgent),
+    /** Blocked by the signed-in person: what they write is hidden. */
+    val blocked: Boolean = false
 )
 
 /** A label of one team, or of the whole workspace when `teamId` is null. */

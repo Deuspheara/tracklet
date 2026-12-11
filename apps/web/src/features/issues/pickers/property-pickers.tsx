@@ -2,8 +2,10 @@
  * One picker per issue property. Each takes the current value and reports the new one, so lists,
  * the issue page and the new-issue form share them. `null` means "cleared".
  */
+
 import type { ReactElement } from "react";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import {
   assigneeOptions,
   cycleOptions,
@@ -38,8 +40,8 @@ export function StatusPicker({
   const team = useWorkspace().lookups.teams.get(teamId);
   return (
     <Picker
-      label="Status"
-      placeholder="Change status..."
+      label={t("field.status")}
+      placeholder={t("projects.changeStatus")}
       options={team ? statusOptions(team) : []}
       selected={value ? [value] : []}
       onSelect={onChange}
@@ -58,8 +60,8 @@ export function PriorityPicker({
 }) {
   return (
     <Picker
-      label="Priority"
-      placeholder="Set priority..."
+      label={t("field.priority")}
+      placeholder={t("pick.setPriority")}
       options={priorityOptions}
       selected={[String(value)]}
       onSelect={(id) => onChange(Number(id))}
@@ -79,8 +81,8 @@ export function AssigneePicker({
   const { directory } = useWorkspace();
   return (
     <Picker
-      label="Assignee"
-      placeholder="Assign to..."
+      label={t("issue.assignee")}
+      placeholder={t("pick.assignTo")}
       options={assigneeOptions(directory)}
       selected={[value ?? NONE]}
       onSelect={(id) => onChange(orNull(id))}
@@ -100,8 +102,8 @@ export function DelegatePicker({
   const { directory } = useWorkspace();
   return (
     <Picker
-      label="Delegate"
-      placeholder="Delegate to agent..."
+      label={t("issue.delegate")}
+      placeholder={t("pick.delegate")}
       options={delegateOptions(directory)}
       selected={[value ?? NONE]}
       onSelect={(id) => onChange(orNull(id))}
@@ -124,8 +126,8 @@ export function LabelPicker({
   return (
     <Picker
       multiple
-      label="Labels"
-      placeholder="Add labels..."
+      label={t("issue.labels")}
+      placeholder={t("pick.addLabels")}
       options={labelOptions(directory, teamId)}
       selected={value}
       onSelect={(id) => onChange(toggled(value, id))}
@@ -145,8 +147,8 @@ export function ProjectPicker({
   const { directory } = useWorkspace();
   return (
     <Picker
-      label="Project"
-      placeholder="Set project..."
+      label={t("projects.project")}
+      placeholder={t("pick.setProject")}
       options={projectOptions(directory)}
       selected={[value ?? NONE]}
       onSelect={(id) => onChange(orNull(id))}
@@ -168,8 +170,8 @@ export function CyclePicker({
   const { directory } = useWorkspace();
   return (
     <Picker
-      label="Cycle"
-      placeholder="Set cycle..."
+      label={t("issue.cycle")}
+      placeholder={t("pick.setCycle")}
       options={cycleOptions(directory, teamId)}
       selected={[value ?? NONE]}
       onSelect={(id) => onChange(orNull(id))}

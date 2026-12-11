@@ -1,7 +1,9 @@
 /** The documents of one project or issue, with a way to start one. */
+
 import { Plus } from "lucide-react";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { Section } from "@/features/issue-detail/section";
+import { t } from "@/i18n";
 import { DocumentList } from "./documents-page";
 import { type NewDocument, useDocuments, useNewDocument } from "./queries";
 
@@ -24,14 +26,14 @@ export function LinkedDocuments({
   if (quiet && linked.length === 0) return null;
   return (
     <Section
-      title="Documents"
+      title={t("doc.title")}
       action={
-        <IconButton label="New document" onClick={() => void create(about)}>
+        <IconButton label={t("doc.new")} onClick={() => void create(about)}>
           <Plus size={14} />
         </IconButton>
       }
     >
-      <DocumentList label="Documents" documents={linked} />
+      <DocumentList label={t("doc.title")} documents={linked} />
     </Section>
   );
 }

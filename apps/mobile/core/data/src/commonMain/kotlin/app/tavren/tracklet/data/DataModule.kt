@@ -36,6 +36,7 @@ val dataModule = module {
     single<TriageRepository> { DefaultTriageRepository(get(), get(), get()) }
     single<ArchiveRepository> { DefaultArchiveRepository(get(), get(), get()) }
     single<ProjectsRepository> { DefaultProjectsRepository(get(), get(), get(), get()) }
+    single<ModerationRepository> { DefaultModerationRepository(get(), get(), get(), get()) }
     single<TimelineRepository> { DefaultTimelineRepository(get(), get(), get(), get()) }
     single<Media> { DefaultMedia(get(), get(), get()) }
     single<BrowseRepository> { DefaultBrowseRepository(get(), get(), get(), get(), get()) }

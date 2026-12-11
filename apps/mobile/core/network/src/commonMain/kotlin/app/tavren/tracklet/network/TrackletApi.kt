@@ -4,6 +4,7 @@ import app.tavren.tracklet.model.AgentChat
 import app.tavren.tracklet.model.AgentChats
 import app.tavren.tracklet.model.AgentStart
 import app.tavren.tracklet.model.AvatarLook
+import app.tavren.tracklet.model.BlockedPerson
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.Dashboard
 import app.tavren.tracklet.model.DeletionAnswer
@@ -50,6 +51,7 @@ import app.tavren.tracklet.model.PushPlatform
 import app.tavren.tracklet.model.PushPrefs
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Reminder
+import app.tavren.tracklet.model.ReportReason
 import app.tavren.tracklet.model.RolledOver
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.Session
@@ -131,7 +133,8 @@ interface WorkspaceApi :
     MakeApi,
     AgentApi,
     ChoicesApi,
-    MediaApi {
+    MediaApi,
+    ModerationApi {
     /**
      * What happens in the workspace, from the point `after` if the server still knows it. The flow
      * ends when the server closes the stream, and fails when it cannot be had.
@@ -139,6 +142,24 @@ interface WorkspaceApi :
     fun events(workspace: String, after: Long?): Flow<LiveEvent>
 
     suspend fun directory(workspace: String): Directory
+}
+
+/** Reporting what someone wrote, and blocking people. The server does the hiding. */
+interface ModerationApi {
+    /** Report an issue, or with `commentId` one of its comments. */
+    suspend fun report(
+        workspace: String,
+        issueId: String,
+        commentId: String?,
+        reason: ReportReason,
+        note: String,
+        key: String
+    )
+
+    /** The people blocked, newest first. */
+    suspend fun blocks(workspace: String): List<BlockedPerson>
+
+    suspend fun setBlocked(workspace: String, userId: String, blocked: Boolean, key: String)
 }
 
 /** Issues, their pages and what is written on them. */

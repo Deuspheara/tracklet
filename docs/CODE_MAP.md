@@ -737,7 +737,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · CsvFiles.kt` (28) - A CSV file the person chose, as words.
 - `core:data · commonMain · CyclesRepository.kt` (58) - Cycles, which the server counts and changes in several rows at once: they need it now.
 - `core:data · commonMain · DashboardsRepository.kt` (62) - Dashboards, asked of the server when they are shown and changed there at once.
-- `core:data · commonMain · DataModule.kt` (54) - The repositories, with what they are made of: the app includes this and gives a `Vault`.
+- `core:data · commonMain · DataModule.kt` (55) - The repositories, with what they are made of: the app includes this and gives a `Vault`.
 - `core:data · commonMain · DirectoryRepository.kt` (66) - The names of the workspace: teams, statuses, people, labels and plans.
 - `core:data · commonMain · DocumentsRepository.kt` (93) - Documents, asked of the server when they are shown and changed there at once.
 - `core:data · commonMain · Drafts.kt` (52) - Words being written, kept on the phone until they are sent, each under a name.
@@ -750,8 +750,9 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · IssueActions.kt` (119) - What is done to an issue as a whole. The changes are kept at once and sent when they can be;
 - `core:data · commonMain · IssueRepository.kt` (213) - Issues of the current workspace. The flows give what the phone keeps, with unsent changes
 - `core:data · commonMain · LinkInbox.kt` (45) - The link the system handed to the app, held until the screen that answers it is there: a link
-- `core:data · commonMain · Live.kt` (217) - What keeps the app current while it is in front. The platform says when it is.
+- `core:data · commonMain · Live.kt` (219) - What keeps the app current while it is in front. The platform says when it is.
 - `core:data · commonMain · Media.kt` (118) - What texts and issues show that is not in them: attached files, drawn diagrams, link previews.
+- `core:data · commonMain · ModerationRepository.kt` (48) - Reporting and blocking. Both need the server now: nothing waits in the outbox, so that nobody
 - `core:data · commonMain · Outbox.kt` (176) - A change the server would not take, which is therefore undone on the phone.
 - `core:data · commonMain · Overlay.kt` (121) - What the phone shows: the server's last answers with the changes still waiting to be sent laid
 - `core:data · commonMain · PageOverlay.kt` (133) - An issue's page with the changes still waiting to be sent laid over it.
@@ -836,7 +837,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · CycleSummary.kt` (25) - A cycle with how far along it is, as the server counts it. Days are counted since 1970-01-01.
 - `core:model · commonMain · Dashboard.kt` (56) - What a tile draws.
 - `core:model · commonMain · DeviceLanguages.kt` (7) - The languages the device asks for, the preferred one first, as codes such as `fr`: what the app
-- `core:model · commonMain · Directory.kt` (101) - What every screen needs to name things: teams and their statuses, people, labels and plans.
+- `core:model · commonMain · Directory.kt` (110) - What every screen needs to name things: teams and their statuses, people, labels and plans.
 - `core:model · commonMain · Document.kt` (38) - A page of text of the workspace, a team, a project or an issue. Days and moments are in milliseconds.
 - `core:model · commonMain · Failure.kt` (27) - Why a request did not succeed, in terms a screen can act on.
 - `core:model · commonMain · Import.kt` (37) - What a column of a CSV file can become in an issue.
@@ -850,6 +851,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · ListView.kt` (70) - What a list's headings are.
 - `core:model · commonMain · Live.kt` (27) - Rows that changed on the server, as far as it can list them.
 - `core:model · commonMain · Media.kt` (66) - A step of a project that issues are grouped towards.
+- `core:model · commonMain · Moderation.kt` (13) - Why something is reported to whoever runs the server.
 - `core:model · commonMain · New.kt` (40) - A project to make. Days are counted since 1970-01-01.
 - `core:model · commonMain · Push.kt` (41) - Notifications pushed to the phone.
 - `core:model · commonMain · Settings.kt` (40) - What a person chooses for themself.
@@ -861,11 +863,11 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Vault.kt` (12) - Where the platform keeps small secrets for the app: the iOS Keychain, or preferences encrypted
 - `core:model · iosMain · DeviceLanguages.ios.kt` (7)
 - `core:network · androidMain · Platform.android.kt` (10)
-- `core:network · commonMain · KtorTrackletApi.kt` (1317) - Marks requests as the app's own; the server refuses writes without it.
+- `core:network · commonMain · KtorTrackletApi.kt` (1351) - Marks requests as the app's own; the server refuses writes without it.
 - `core:network · commonMain · NetworkModule.kt` (7)
 - `core:network · commonMain · Platform.kt` (10) - This phone's system as the server names it.
-- `core:network · commonMain · TrackletApi.kt` (491) - The server's web API as the app uses it. Failures are `TrackletException`.
-- `core:network · commonMain · Wire.kt` (168) - The JSON of `/api/web` (`apps/web/openapi.json`) and its translation to the app's types.
+- `core:network · commonMain · TrackletApi.kt` (512) - The server's web API as the app uses it. Failures are `TrackletException`.
+- `core:network · commonMain · Wire.kt` (174) - The JSON of `/api/web` (`apps/web/openapi.json`) and its translation to the app's types.
 - `core:network · commonMain · WireAccount.kt` (79) - Deleting one's own account as `/api/web/account/deletion` writes it.
 - `core:network · commonMain · WireActions.kt` (177) - What is done to an issue as a whole, and what a text shows that is not in it.
 - `core:network · commonMain · WireAgent.kt` (83) - The agent's chats as `/workspaces/{id}/ai` gives them.
@@ -918,11 +920,11 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:testing · androidMain · ScreenshotSuite.kt` (5) - A phone's screen in points.
 - `feature:auth · androidMain · EntryScreen.kt` (121) - Everything before someone is signed in: the kept session being taken up, why it could not be,
 - `feature:auth · androidMain · Page.kt` (94) - The widest a form grows on a tablet.
-- `feature:auth · androidMain · SignInPages.kt` (290) - The welcome page: the icon on a faint grid of dots, and one way on.
+- `feature:auth · androidMain · SignInPages.kt` (313) - The welcome page: the icon on a faint grid of dots, and one way on.
 - `feature:auth · androidMain · SignInScreen.kt` (57) - The pages of sign-in, in the order they are walked.
 - `feature:auth · commonMain · AuthModule.kt` (9)
 - `feature:auth · commonMain · EntryViewModel.kt` (24) - What can be done about a kept session that could not be taken up.
-- `feature:auth · commonMain · SignInViewModel.kt` (270) - A link nobody asked for on this phone, waiting for a yes.
+- `feature:auth · commonMain · SignInViewModel.kt` (279) - A link nobody asked for on this phone, waiting for a yes.
 - `feature:browse · androidMain · BrowseScreen.kt` (400) - One of the switcher's lists. `onOpen` shows what a row is of.
 - `feature:browse · androidMain · NewDialogs.kt` (102)
 - `feature:browse · androidMain · ProjectMenus.kt` (200) - What narrows and lays out a laptop's table of projects: two menus and the chips of what is chosen.
@@ -963,8 +965,9 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · Activity.kt` (274) - A recorded change, on the line that joins the changes.
 - `feature:issues · androidMain · CommentBar.kt` (148) - The comment bar: a floating field, with the send button once there is something to send.
 - `feature:issues · androidMain · Head.kt` (238) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
-- `feature:issues · androidMain · IssuePageScreen.kt` (388) - What the page can lead to.
-- `feature:issues · androidMain · Overlays.kt` (151) - The card over the page, when one is open.
+- `feature:issues · androidMain · IssuePageScreen.kt` (414) - What the page can lead to.
+- `feature:issues · androidMain · Moderation.kt` (150) - What can be done with a comment someone else wrote.
+- `feature:issues · androidMain · Overlays.kt` (159) - The card over the page, when one is open.
 - `feature:issues · androidMain · Sections.kt` (213) - A quiet card of related things under a heading.
 - `feature:issues · androidMain · Versions.kt` (77) - What one version of the description changed, line by line, as the server drew it.
 - `feature:issues · androidMain · ListPopovers.kt` (388) - What narrows and lays out a list, on a wide window: popovers under its buttons and a bar of chips.
@@ -990,8 +993,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · commonMain · IssueListViewModel.kt` (832) - What lies over the list.
 - `feature:issues · commonMain · ListSubject.kt` (55) - What a list of issues is of.
 - `feature:issues · commonMain · Feed.kt` (88) - One entry of an issue's activity.
-- `feature:issues · commonMain · IssuePageViewModel.kt` (520) - What lies over the page.
-- `feature:issues · commonMain · PageSources.kt` (20) - What an issue's page is made from.
+- `feature:issues · commonMain · IssuePageViewModel.kt` (603) - What lies over the page.
+- `feature:issues · commonMain · PageSources.kt` (22) - What an issue's page is made from.
 - `feature:issues · commonMain · ProjectViewModel.kt` (239) - `#rrggbb`, or empty.
 - `feature:issues · commonMain · TimelineViewModel.kt` (113) - The day it is, counted since 1970-01-01.
 - `feature:issues · commonMain · TriageViewModel.kt` (118) - A team of the person's: its id and name.
@@ -1000,13 +1003,13 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:search · commonMain · SearchViewModel.kt` (189) - How long typing must pause before the server is asked.
 - `feature:settings · androidMain · AvatarPage.kt` (132) - The page where a person chooses the character, the face and the colour they are drawn with.
 - `feature:settings · androidMain · DeletePage.kt` (198) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
-- `feature:settings · androidMain · Pages.kt` (284) - What each page of the settings lists.
-- `feature:settings · androidMain · Rows.kt` (177) - The kinds of line the settings are made of.
-- `feature:settings · androidMain · SettingsScreen.kt` (189) - Everything the settings can ask for.
+- `feature:settings · androidMain · Pages.kt` (310) - What each page of the settings lists.
+- `feature:settings · androidMain · Rows.kt` (190) - The kinds of line the settings are made of.
+- `feature:settings · androidMain · SettingsScreen.kt` (200) - Everything the settings can ask for.
 - `feature:settings · commonMain · CrashWords.kt` (8) - What the settings say about crash reports, the same on both phones (docs/sentry.md).
 - `feature:settings · commonMain · DeletionWords.kt` (66) - What the page that deletes the account says, the same on both phones.
 - `feature:settings · commonMain · SettingsModule.kt` (8)
-- `feature:settings · commonMain · SettingsViewModel.kt` (355) - The pages of the settings.
+- `feature:settings · commonMain · SettingsViewModel.kt` (374) - The pages of the settings.
 - `iosApp/ShareExtension/ShareViewController.swift` (153) - The group the app and this extension both belong to.
 - `iosApp/Tracklet/KeychainVault.swift` (43) - The shared code's vault in the Keychain. Values stay on this device and are readable after its
 - `iosApp/Tracklet/Push.swift` (98) - iOS's part of push: the permission, the device's token, and what pressing a notification opens.
@@ -1033,21 +1036,22 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/DescriptionEditor.swift` (124) - The editor of an issue's description, over its page.
 - `iosApp/Tracklet/Screens/Entry.swift` (117) - Everything before someone is signed in: the kept session being taken up, why it could not be,
 - `iosApp/Tracklet/Screens/Inbox.swift` (408) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.
-- `iosApp/Tracklet/Screens/IssueActivity.swift` (260) - An issue's activity: recorded changes, comments, reactions and the comment bar.
+- `iosApp/Tracklet/Screens/IssueActivity.swift` (276) - An issue's activity: recorded changes, comments, reactions and the comment bar.
 - `iosApp/Tracklet/Screens/IssueLists.swift` (455) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
-- `iosApp/Tracklet/Screens/IssueOverlays.swift` (248) - What lies over the page when something is open: a sheet, the editor of the description, or
-- `iosApp/Tracklet/Screens/IssuePage.swift` (476) - The page of the issue `name`, an id or an identifier.
+- `iosApp/Tracklet/Screens/IssueOverlays.swift` (257) - What lies over the page when something is open: a sheet, the editor of the description, or
+- `iosApp/Tracklet/Screens/IssuePage.swift` (494) - The page of the issue `name`, an id or an identifier.
 - `iosApp/Tracklet/Screens/IssueSections.swift` (178) - The cards of an issue's page: sub-issues, relations, files and links.
 - `iosApp/Tracklet/Screens/IssueVersions.swift` (54) - What one version of an issue's description changed, line by line, as the server drew it.
 - `iosApp/Tracklet/Screens/ListSheets.swift` (317) - The sheets of a list: display options, filter and the choices of a property.
+- `iosApp/Tracklet/Screens/Moderation.swift` (96) - Why, and what to add; once sent, whether to block the author too.
 - `iosApp/Tracklet/Screens/NewIssue.swift` (234) - The new issue sheet: close, team and create over a title and a description.
 - `iosApp/Tracklet/Screens/Project.swift` (265) - A project: how it stands, what was written about it, and its issues.
 - `iosApp/Tracklet/Screens/ProjectEdits.swift` (125) - Which of a project's two days is being picked on the calendar.
 - `iosApp/Tracklet/Screens/ProjectMark.swift` (64) - The choice of a project's icon and colour.
 - `iosApp/Tracklet/Screens/Search.swift` (107) - Issues by their identifier or their words; projects, views and teams by their names.
-- `iosApp/Tracklet/Screens/Settings.swift` (484) - The settings, in the system's sheet.
+- `iosApp/Tracklet/Screens/Settings.swift` (525) - The settings, in the system's sheet.
 - `iosApp/Tracklet/Screens/ShortcutHelp.swift` (89) - The keyboard shortcuts (`?` or ⌘/), read from the shared registry so that they cannot drift
-- `iosApp/Tracklet/Screens/SignIn.swift` (276) - Signing in: a welcome, the address, the code from the mail, and the question about a link
+- `iosApp/Tracklet/Screens/SignIn.swift` (292) - Signing in: a welcome, the address, the code from the mail, and the question about a link
 - `iosApp/Tracklet/Screens/Triage.swift` (179) - The issues waiting in a team's triage queue: accept, decline or put off each.
 - `iosApp/Tracklet/Shell/CommandPalette.swift` (437) - The iPad's command palette (⌘K), as in the TRK-228 prototype (style v2) and the desktop app's
 - `iosApp/Tracklet/Shell/GlassSidebar.swift` (266) - The iPad's sidebar, as in the TRK-228 prototype (style v2): a glass panel floating 8 pt from

@@ -1,4 +1,5 @@
 /** The new-issue form. */
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -21,6 +22,7 @@ import type { IssueDraft } from "@/features/shell/shell-state";
 import { useWorkspace } from "@/features/workspace/context";
 import { invalidate } from "@/features/workspace/live";
 import { teamColor } from "@/features/workspace/lookups";
+import { t } from "@/i18n";
 import { Picker } from "../pickers/picker";
 import { Chip } from "./chip";
 import {
@@ -65,9 +67,9 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
     void invalidate(client, ws, new Set(["listIssues", "getIssue", "listProjects"]));
     drafts.discard();
     const identifier = issue.identifier;
-    toast.success(`${identifier} created`, {
+    toast.success(t("new.created", { identifier }), {
       action: {
-        label: "View issue",
+        label: t("new.view"),
         onClick: () =>
           void navigate({ to: "/$slug/issue/$identifier", params: { slug, identifier } }),
       },
@@ -89,13 +91,13 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
     >
       <div className="flex items-center gap-2 px-5 pt-4">
         <Picker
-          label="Team"
-          placeholder="Choose team..."
+          label={t("projects.team")}
+          placeholder={t("new.teamHint")}
           selected={[values.teamId]}
-          options={directory.teams.map((t) => ({
-            id: t.id,
-            label: t.name,
-            icon: <TeamMark name={t.name} color={teamColor(t)} size={16} />,
+          options={directory.teams.map((item) => ({
+            id: item.id,
+            label: item.name,
+            icon: <TeamMark name={item.name} color={teamColor(item)} size={16} />,
           }))}
           onSelect={(teamId) => {
             // A status and labels belong to a team.
@@ -105,7 +107,7 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
           }}
           trigger={
             <Chip
-              aria-label={`Team: ${team?.name}`}
+              aria-label={t("new.teamValue", { name: team?.name ?? "" })}
               icon={team && <TeamMark name={team.name} color={teamColor(team)} size={14} />}
             >
               {team?.key}
@@ -114,9 +116,9 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
         />
         <ChevronRight size={12} className="text-fg-quaternary" aria-hidden />
         <DialogTitle className="text-sm font-medium text-fg">
-          {draft.parentId ? "New sub-issue" : "New issue"}
+          {draft.parentId ? t("new.subTitle") : t("new.title")}
         </DialogTitle>
-        <IconButton label="Close" className="ml-auto" onClick={onClose}>
+        <IconButton label={t("common.close")} className="ml-auto" onClick={onClose}>
           <X size={16} />
         </IconButton>
       </div>
@@ -124,9 +126,9 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
         <input
           // biome-ignore lint/a11y/noAutofocus: the dialog exists to type this
           autoFocus
-          aria-label="Issue title"
+          aria-label={t("new.issueTitle")}
           aria-invalid={!!form.formState.errors.title}
-          placeholder="Issue title"
+          placeholder={t("new.issueTitle")}
           autoComplete="off"
           className="w-full bg-transparent text-title font-semibold text-fg outline-none placeholder:text-fg-quaternary"
           {...form.register("title")}
@@ -138,8 +140,8 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
         )}
         <div className="mt-3 max-h-60 overflow-y-auto">
           <RichTextEditor
-            label="Description"
-            placeholder="Add description..."
+            label={t("new.description")}
+            placeholder={t("new.descriptionHint")}
             className="min-h-16"
             content={text.shown}
             revision={text.revision}
@@ -149,8 +151,8 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
         </div>
         {(values.subIssues || adding) && (
           <Textarea
-            aria-label="Sub-issues"
-            placeholder="Sub-issues, one title per line"
+            aria-label={t("new.subIssues")}
+            placeholder={t("new.subHint")}
             className="mt-2 min-h-16"
             {...form.register("subIssues")}
           />
@@ -160,7 +162,7 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
         <TemplateChip form={form} onApply={text.showMarkdown} choosing={draft.template} />
         {!values.subIssues && !adding && (
           <Chip
-            aria-label="Add sub-issues"
+            aria-label={t("new.addSubs")}
             icon={<ListTree size={14} />}
             onClick={() => setAdding(true)}
           />
@@ -170,7 +172,7 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
         {/* biome-ignore lint/a11y/noLabelWithoutControl: the Switch inside is the control */}
         <label className="flex items-center gap-2 text-fg-secondary">
           <Switch size="sm" checked={more} onCheckedChange={setMore} />
-          Create more
+          {t("new.more")}
         </label>
         {hasText(values, text.lines) && (
           <Button
@@ -179,11 +181,11 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
             disabled={drafts.isSaving}
             onClick={() => void drafts.save(form.getValues(), text.lines).then(onClose)}
           >
-            Save draft
+            {t("new.saveDraft")}
           </Button>
         )}
         <Button type="submit" disabled={create.isPending}>
-          {create.isPending ? "Creating..." : "Create issue"}
+          {create.isPending ? t("new.creating") : t("new.create")}
         </Button>
       </div>
     </form>

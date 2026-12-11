@@ -15,5 +15,12 @@
   "field.label": "Étiquette",
   "field.priorityValue": "Priorité : {value}",
   "field.statusValue": "Statut : {value}",
-  "field.setPriority": "Définir la priorité"
+  "field.setPriority": "Définir la priorité",
+  "common.loading": "Chargement...",
+  "common.close": "Fermer",
+  "common.remove": "Retirer",
+  "common.removeName": "Retirer {name}",
+  "common.copy": "Copier",
+  "common.retry": "Réessayer",
+  "common.undo": "Annuler"
 }

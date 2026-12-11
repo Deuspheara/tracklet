@@ -3,6 +3,7 @@ package app.tavren.tracklet.feature.settings
 import app.tavren.tracklet.data.Appearance
 import app.tavren.tracklet.data.CrashSwitch
 import app.tavren.tracklet.data.DirectoryRepository
+import app.tavren.tracklet.data.ModerationRepository
 import app.tavren.tracklet.data.PendingSignIn
 import app.tavren.tracklet.data.PushRepository
 import app.tavren.tracklet.data.Refusal
@@ -13,6 +14,7 @@ import app.tavren.tracklet.data.Sync
 import app.tavren.tracklet.model.Account
 import app.tavren.tracklet.model.AppInfo
 import app.tavren.tracklet.model.AvatarLook
+import app.tavren.tracklet.model.BlockedPerson
 import app.tavren.tracklet.model.CrashReportsBuild
 import app.tavren.tracklet.model.DeletionAnswer
 import app.tavren.tracklet.model.DeletionPreview
@@ -27,6 +29,7 @@ import app.tavren.tracklet.model.NoticeKind
 import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.model.PushPrefs
 import app.tavren.tracklet.model.PushStatus
+import app.tavren.tracklet.model.ReportReason
 import app.tavren.tracklet.model.SignInOptions
 import app.tavren.tracklet.model.ThemeChoice
 import app.tavren.tracklet.model.TrackletException
@@ -163,6 +166,18 @@ private class FakePeople : DirectoryRepository {
     }
 }
 
+private class FakeModeration : ModerationRepository {
+    val blocked = mutableListOf(BlockedPerson("u1", "Grace"), BlockedPerson("u2", "Linus"))
+
+    override suspend fun report(issueId: String, commentId: String?, reason: ReportReason, note: String) = Unit
+
+    override suspend fun blocked() = blocked.toList()
+
+    override suspend fun setBlocked(userId: String, blocked: Boolean) {
+        if (!blocked) this.blocked.removeAll { it.id == userId }
+    }
+}
+
 private class FakePush : PushRepository {
     override val status = MutableStateFlow(PushStatus.On)
     override val offered = MutableStateFlow(false)
@@ -196,6 +211,7 @@ class SettingsViewModelTest {
     )
     private val push = FakePush()
     private val people = FakePeople()
+    private val moderation = FakeModeration()
     private val sync = object : Sync {
         override val waiting = MutableStateFlow(2)
         override val refusals = MutableSharedFlow<Refusal>()
@@ -226,6 +242,16 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun someone_blocked_is_listed_and_leaves_the_list_once_unblocked() = runTest {
+        val model = watching()
+        model.go(SettingsPage.Blocked)
+        assertEquals(listOf("Grace", "Linus"), model.state.value.blocked?.map { it.name })
+        model.unblock(BlockedPerson("u1", "Grace"))
+        assertEquals(listOf("Linus"), model.state.value.blocked?.map { it.name })
+        assertEquals(listOf("u2"), moderation.blocked.map { it.id })
+    }
+
+    @Test
     fun an_avatar_is_chosen_and_given_back() = runTest {
         val model = watching()
         model.avatar(AvatarLook("ghost", "wow"))
@@ -236,7 +262,15 @@ class SettingsViewModelTest {
     }
 
     private fun TestScope.watching(app: AppInfo = AppInfo("1.2.0", "Ada's phone")): SettingsViewModel {
-        val model = SettingsViewModel(session, settings, appearance, push, sync, app, CrashSwitch(vault, app), people)
+        val model =
+            SettingsViewModel(
+                session, settings, appearance, push, sync, app,
+                CrashSwitch(
+                    vault,
+                    app
+                ),
+                people, moderation
+            )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.state.collect {} }
         return model
     }

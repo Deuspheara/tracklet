@@ -1,4 +1,5 @@
 /** The workspace labels of a project or an initiative, in the rail beside it. */
+
 import { Plus } from "lucide-react";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { Dot, Pill } from "@/components/tracklet/pill";
@@ -6,6 +7,7 @@ import { Group } from "@/features/issue-detail/property-row";
 import { toggled, workspaceLabelOptions } from "@/features/issues/pickers/options";
 import { Picker } from "@/features/issues/pickers/picker";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 
 export function LabelsProperty({
   value,
@@ -16,7 +18,7 @@ export function LabelsProperty({
 }) {
   const { directory, lookups } = useWorkspace();
   return (
-    <Group title="Labels">
+    <Group title={t("issue.labels")}>
       <div className="flex flex-wrap items-center gap-1.5">
         {value.flatMap((id) => {
           const label = lookups.labels.get(id);
@@ -30,13 +32,13 @@ export function LabelsProperty({
         })}
         <Picker
           multiple
-          label="Labels"
-          placeholder="Add labels..."
+          label={t("issue.labels")}
+          placeholder={t("pick.addLabels")}
           options={workspaceLabelOptions(directory)}
           selected={value}
           onSelect={(id) => onChange(toggled(value, id))}
           trigger={
-            <IconButton label="Add labels">
+            <IconButton label={t("issue.addLabels")}>
               <Plus size={14} />
             </IconButton>
           }
