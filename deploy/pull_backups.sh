@@ -18,7 +18,8 @@ chmod 700 "$dir"
 remote=()
 if [ -n "${RSYNC_REMOTE:-}" ]; then remote=(--rsync-path="$RSYNC_REMOTE"); fi
 # -H: unchanged stored files are hard links from one backup to the next.
-rsync -aH ${remote[@]+"${remote[@]}"} "$source/backups/" "$dir/backups/"
+# Not the work files, which come and go.
+rsync -aH --exclude='.*' ${remote[@]+"${remote[@]}"} "$source/backups/" "$dir/backups/"
 rsync -a ${remote[@]+"${remote[@]}"} "$source/.env" "$dir/env"
 chmod 600 "$dir/env"
 

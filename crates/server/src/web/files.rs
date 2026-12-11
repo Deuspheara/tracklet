@@ -6,6 +6,7 @@ use super::common::ErrorBody;
 use super::workspace::Workspace;
 use crate::{attachments, error::*, state::AppState};
 use axum::{extract::Path, http::HeaderMap, response::Redirect};
+use model::ModelKind;
 use serde::Deserialize;
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
@@ -28,6 +29,9 @@ async fn download(
     headers: HeaderMap,
     Path(p): Path<FilePath>,
 ) -> ApiResult<Redirect> {
+    if ws.hides(ModelKind::Attachment, p.attachment) {
+        return Err(ApiError::not_found("attachment not found"));
+    }
     let link =
         attachments::signed_download(ws.state(), &ws.auth, ws.id(), p.attachment, &headers).await?;
     Ok(Redirect::temporary(&link.url))

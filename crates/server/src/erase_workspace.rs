@@ -33,7 +33,7 @@ const BATCH: i64 = 10_000;
 /// Every table naming a workspace in `workspace_id`, in the order their rows go, but for
 /// `workspace_members` and `workspaces_index`, which go last. A new such table must be added here:
 /// a test reads the schema.
-pub const TABLES: [&str; 38] = [
+pub const TABLES: [&str; 39] = [
     // Sync data.
     "sync_actions",
     "entity_refs",
@@ -54,6 +54,7 @@ pub const TABLES: [&str; 38] = [
     "inbound_addresses",
     "inbound_reply_tokens",
     "inbound_mails",
+    "content_reports",
     "chat_prefs",
     "push_prefs",
     // Integrations (connections take their streams, events, tokens, effects and dead letters).

@@ -66,7 +66,7 @@ pub struct Entry {
 }
 
 impl Entry {
-    fn new(row: Row) -> Arc<Entry> {
+    pub(super) fn new(row: Row) -> Arc<Entry> {
         Arc::new(Entry {
             row,
             plain: OnceLock::new(),

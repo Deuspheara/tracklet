@@ -158,6 +158,9 @@ async fn reminders(st: AppState) {
             Err(e) => tracing::warn!(?e, %ws, "notification mails failed"),
         }
     }
+    if let Err(e) = crate::reports::run(&st).await {
+        tracing::warn!(?e, "content reports could not be mailed");
+    }
 }
 
 async fn push(st: AppState, senders: Arc<Senders>) {

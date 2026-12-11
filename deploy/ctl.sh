@@ -17,6 +17,7 @@
 # TEMPORAL=1 in .env: Temporal and the worker, for integrations and agents (compose.temporal.yml).
 # MONITORING=1 in .env: metrics, logs, traces, Grafana and alerts (compose.monitoring.yml; needs
 # TEMPORAL=1 and GRAFANA_DOMAIN; see ../docs/monitoring.md).
+# OFFSITE_S3_ENDPOINT in .env: the backups are also sent, encrypted, elsewhere (compose.offsite.yml).
 # TRACKLET_ENV_FILE, TRACKLET_PROJECT and TRACKLET_COMPOSE_EXTRA override the settings file,
 # the compose project name and add compose files, separated by ":" (used by test/drill.py).
 set -euo pipefail
@@ -43,6 +44,10 @@ compose() {
     local -x MONITORING_CONFIG_HASH
     MONITORING_CONFIG_HASH=$(config_hash)
   fi
+  if offsite; then
+    files+=(-f "$dir/compose.offsite.yml")
+    local -x OFFSITE_ENV_FILE=$env_file
+  fi
   local extra
   if [ -n "${TRACKLET_COMPOSE_EXTRA:-}" ]; then
     IFS=: read -r -a extra <<<"$TRACKLET_COMPOSE_EXTRA"
@@ -58,6 +63,22 @@ compose() {
 setting() { sed -n "s/^$1=//p" "$env_file" | tail -n 1; }
 
 monitoring() { [ "$(setting MONITORING)" = 1 ]; }
+
+offsite() { [ -n "$(setting OFFSITE_S3_ENDPOINT)" ]; }
+
+# With an off-site copy: say what is missing before anything is built or stopped.
+ensure_offsite() {
+  offsite || return 0
+  local key
+  for key in OFFSITE_S3_BUCKET OFFSITE_S3_REGION OFFSITE_S3_ACCESS_KEY OFFSITE_S3_SECRET_KEY \
+    OFFSITE_AGE_RECIPIENT; do
+    [ -n "$(setting $key)" ] || die "OFFSITE_S3_ENDPOINT needs $key in $env_file"
+  done
+  case $(setting OFFSITE_AGE_RECIPIENT | tr -d "\"'") in
+    age1*) ;;
+    *) die "OFFSITE_AGE_RECIPIENT must be an age public key (age1...), never the private key" ;;
+  esac
+}
 
 # A sum of every configuration file the monitoring services and Caddy read from this checkout.
 config_hash() {
@@ -155,22 +176,38 @@ core_services() {
   )
 }
 
+# The services `up` waits for. With an off-site copy the backups' health also says whether the
+# upload works, which must not make an upgrade look failed.
+waited() { if offsite; then grep -vx backup; else cat; fi; }
+
 start() {
   if monitoring; then
     # Tracklet first and on its own: trouble in monitoring must not look like a failed
     # upgrade, whose answer is restoring a backup.
     local core
-    core=$(core_services) || return 1
+    core=$(core_services | waited) || return 1
     # shellcheck disable=SC2086
     compose up -d --wait --wait-timeout 300 $core || return 1
+  elif offsite; then
+    local rest
+    rest=$(compose config --services | waited) || return 1
+    # shellcheck disable=SC2086
+    compose up -d --wait --wait-timeout 300 --remove-orphans $rest || return 1
   else
     compose up -d --wait --wait-timeout 300 --remove-orphans || return 1
   fi
   [ "$(setting TEMPORAL)" != 1 ] || set_setting TEMPORAL_VERSION "$(temporal_pinned)"
   echo "running version $(setting TRACKLET_VERSION)"
   if monitoring; then
-    compose up -d --wait --wait-timeout 300 --remove-orphans ||
+    local all
+    all=$(compose config --services | waited) || return 1
+    # shellcheck disable=SC2086
+    compose up -d --wait --wait-timeout 300 --remove-orphans $all ||
       echo "ctl: warning: Tracklet runs, but monitoring did not become healthy: ctl.sh status" >&2
+  fi
+  # Anew each time: the settings file is replaced, not rewritten, and the container holds one.
+  if offsite; then
+    compose up -d --no-deps --force-recreate backup || return 1
   fi
 }
 
@@ -196,6 +233,7 @@ case "$cmd" in
     ensure_secret_key
     ensure_temporal
     ensure_monitoring
+    ensure_offsite
     set_setting TRACKLET_VERSION "$(checkout_version)"
     TRACKLET_BUILD=$(checkout_build) compose build server storage-init
     start
@@ -205,6 +243,7 @@ case "$cmd" in
     new=$(checkout_version)
     ensure_temporal
     ensure_monitoring
+    ensure_offsite
     # Build first: a failing build changes nothing.
     TRACKLET_VERSION=$new TRACKLET_BUILD=$(checkout_build) compose build server storage-init
     saved=$(take_backup | tail -n 1)
@@ -222,7 +261,13 @@ case "$cmd" in
     compose run --rm --no-deps -T server --send-test-email "$1"
     ;;
   test-error) compose run --rm --no-deps -T server --send-test-error ;;
-  backup) take_backup ;;
+  backup)
+    take_backup
+    if offsite; then
+      compose run --rm --no-deps -T backup tracklet-offsite upload ||
+        die "the backup is here, but its off-site copy failed"
+    fi
+    ;;
   backups)
     compose run --rm --no-deps -T backup bash -c \
       'for m in /backups/[0-9]*/manifest.txt; do if [ -f "$m" ]; then paste -sd " " "$m"; fi; done'
