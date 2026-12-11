@@ -10,6 +10,7 @@
 //! Not allowed: opening any address that is not a plain `https://` page (GitHub's only on
 //! `github.com`).
 use super::*;
+use crate::i18n;
 use gpui::{Div, SharedString, Stateful};
 use sync_client::Pool;
 
@@ -43,15 +44,15 @@ impl GitRow {
 
     fn state_label(&self) -> &'static str {
         match (self.kind, self.state) {
-            (EXTERNAL_ISSUE, GIT_CLOSED) => "Resolved",
-            (EXTERNAL_ISSUE, _) => "Unresolved",
-            (GIT_PULL_REQUEST, GIT_DRAFT) => "Draft",
-            (GIT_PULL_REQUEST, GIT_MERGED) => "Merged",
-            (GIT_PULL_REQUEST, GIT_CLOSED) => "Closed",
-            (GIT_PULL_REQUEST, _) => "Open",
-            (GIT_COMMIT, GIT_MERGED) => "Merged",
-            (GIT_COMMIT, _) => "Pushed",
-            _ => "Branch",
+            (EXTERNAL_ISSUE, GIT_CLOSED) => i18n::t(i18n::MAC_ISSUES_RESOLVED),
+            (EXTERNAL_ISSUE, _) => i18n::t(i18n::MAC_ISSUES_UNRESOLVED),
+            (GIT_PULL_REQUEST, GIT_DRAFT) => i18n::t(i18n::MAC_ISSUES_DRAFT),
+            (GIT_PULL_REQUEST, GIT_MERGED) => i18n::t(i18n::MAC_ISSUES_MERGED),
+            (GIT_PULL_REQUEST, GIT_CLOSED) => i18n::t(i18n::MAC_ISSUES_CLOSED),
+            (GIT_PULL_REQUEST, _) => i18n::t(i18n::MAC_ISSUES_OPEN),
+            (GIT_COMMIT, GIT_MERGED) => i18n::t(i18n::MAC_ISSUES_MERGED),
+            (GIT_COMMIT, _) => i18n::t(i18n::MAC_ISSUES_PUSHED),
+            _ => i18n::t(i18n::MAC_ISSUES_BRANCH),
         }
     }
 
@@ -208,7 +209,7 @@ fn provider_name(provider: &str) -> &'static str {
     match provider {
         "github" => "GitHub",
         "gitlab" => "GitLab",
-        _ => "the provider",
+        _ => i18n::t(i18n::MAC_ISSUES_THE_PROVIDER),
     }
 }
 
@@ -222,13 +223,15 @@ pub(crate) fn reads_on(actor: Uuid, next: &Ev, github: Uuid, after: i64) -> bool
 pub(crate) fn git_event_text(event: Option<&str>, link: Option<&str>) -> String {
     let link = link.unwrap_or_default();
     match event.unwrap_or_default() {
-        "merged" if link.starts_with("commit ") => format!("saw {link} reach the default branch"),
-        "merged" => format!("saw {link} merged"),
-        "closed" => format!("saw {link} closed"),
-        "reopened" => format!("saw {link} reopened"),
-        "ready" => format!("saw {link} marked ready for review"),
-        "draft" => format!("saw {link} turned into a draft"),
-        _ => format!("linked {link}"),
+        "merged" if link.starts_with("commit ") => {
+            i18n::fill(i18n::t(i18n::MAC_ISSUES_SAW_DEFAULT), "link", link)
+        }
+        "merged" => i18n::fill(i18n::t(i18n::MAC_ISSUES_SAW_MERGED), "link", link),
+        "closed" => i18n::fill(i18n::t(i18n::MAC_ISSUES_SAW_CLOSED), "link", link),
+        "reopened" => i18n::fill(i18n::t(i18n::MAC_ISSUES_SAW_REOPENED), "link", link),
+        "ready" => i18n::fill(i18n::t(i18n::MAC_ISSUES_SAW_READY), "link", link),
+        "draft" => i18n::fill(i18n::t(i18n::MAC_ISSUES_SAW_DRAFT), "link", link),
+        _ => i18n::fill(i18n::t(i18n::MAC_ISSUES_LINKED), "link", link),
     }
 }
 
@@ -250,7 +253,7 @@ impl Tracklet {
             cx.open_url(url);
         } else {
             self.toasts.push((
-                "Not opened: this is not a plain web address".into(),
+                i18n::t(i18n::MAC_ISSUES_NOT_PLAIN_ADDRESS).into(),
                 web_time::Instant::now(),
             ));
             cx.notify();
@@ -273,7 +276,7 @@ impl Tracklet {
         let one = branches.is_empty() && rows.iter().all(|r| r.provider == rows[0].provider);
         let (mark, title) = match rows.first().map(|r| r.provider.as_str()) {
             Some(p @ ("github" | "gitlab")) if one => (p, provider_name(p)),
-            _ => ("git-merge", "Code"),
+            _ => ("git-merge", i18n::t(i18n::MAC_ISSUES_CODE)),
         };
         let count = rows.len() + branches.len();
         let header = div()
@@ -305,9 +308,21 @@ impl Tracklet {
             let (url, copied) = (r.url.clone(), r.url.clone());
             let provider = r.provider.clone();
             let tone = r.tone(&t);
-            let tip: SharedString =
-                format!("Open on {}: {}", provider_name(&r.provider), r.repo).into();
-            let copied_words = format!("{} link copied", provider_name(&r.provider));
+            let tip: SharedString = i18n::fill(
+                &i18n::fill(
+                    i18n::t(i18n::MAC_ISSUES_OPEN_ON_REPO),
+                    "provider",
+                    provider_name(&r.provider),
+                ),
+                "repo",
+                &r.repo,
+            )
+            .into();
+            let copied_words = i18n::fill(
+                i18n::t(i18n::MAC_ISSUES_LINK_COPIED),
+                "provider",
+                provider_name(&r.provider),
+            );
             div()
                 .id(("git-row", i))
                 .pressable(r.title.clone())
@@ -361,7 +376,7 @@ impl Tracklet {
                         })
                         .opacity(0.)
                         .group_hover(group, |s| s.opacity(1.))
-                        .tooltip_with_shortcut("Copy link", None)
+                        .tooltip_with_shortcut(i18n::t(i18n::MAC_ISSUES_COPY_LINK), None)
                         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                             cx.stop_propagation();
                             cx.write_to_clipboard(gpui::ClipboardItem::new_string(copied.clone()));
@@ -403,8 +418,13 @@ impl Tracklet {
         let tone = b.tone(&t);
         let (name, copied) = (b.branch.clone(), b.branch.clone());
         let tip: SharedString = match &b.link {
-            Some((provider, _)) => format!("Open on {}", provider_name(provider)).into(),
-            None => "Copy branch name".into(),
+            Some((provider, _)) => i18n::fill(
+                i18n::t(i18n::MAC_ISSUES_OPEN_ON),
+                "provider",
+                provider_name(provider),
+            )
+            .into(),
+            None => i18n::t(i18n::MAC_ISSUES_COPY_BRANCH_NAME).into(),
         };
         let link = b.link.clone();
         let by: SharedString = if b.repo.is_empty() {
@@ -414,7 +434,11 @@ impl Tracklet {
         };
         div()
             .id(("branch-row", i))
-            .pressable(format!("Branch {}", b.branch))
+            .pressable(i18n::fill(
+                i18n::t(i18n::MAC_ISSUES_BRANCH_NAMED),
+                "name",
+                &b.branch,
+            ))
             .group(group.clone())
             .when(ui::probes_enabled(), |d| {
                 d.child(ui::probe(format!("branch-row-{i}")))
@@ -437,7 +461,7 @@ impl Tracklet {
                 Some((provider, url)) => this.open_code_link(provider, url, cx),
                 None => {
                     cx.write_to_clipboard(gpui::ClipboardItem::new_string(name.clone()));
-                    this.settings_toast("Branch name copied".to_string());
+                    this.settings_toast(i18n::t(i18n::MAC_ISSUES_BRANCH_NAME_COPIED).to_string());
                     cx.notify();
                 }
             }))
@@ -479,11 +503,13 @@ impl Tracklet {
                     })
                     .opacity(0.)
                     .group_hover(group, |s| s.opacity(1.))
-                    .tooltip_with_shortcut("Copy branch name", None)
+                    .tooltip_with_shortcut(i18n::t(i18n::MAC_ISSUES_COPY_BRANCH_NAME), None)
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                         cx.stop_propagation();
                         cx.write_to_clipboard(gpui::ClipboardItem::new_string(copied.clone()));
-                        this.settings_toast("Branch name copied".to_string());
+                        this.settings_toast(
+                            i18n::t(i18n::MAC_ISSUES_BRANCH_NAME_COPIED).to_string(),
+                        );
                         cx.notify();
                     })),
             )

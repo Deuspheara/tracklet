@@ -216,7 +216,11 @@ impl Tracklet {
                                     .text_color(t.colors.text_secondary)
                                     .child(format!(
                                         "{n} {}",
-                                        if n == 1 { "issue" } else { "issues" }
+                                        i18n::t(if n == 1 {
+                                            i18n::MAC_LISTS_ISSUE_ONE
+                                        } else {
+                                            i18n::MAC_LISTS_ISSUE_MANY
+                                        })
                                     )),
                             )
                             .child(i18n::t(i18n::MAC_LISTS_HIDDEN_BY_FILTERS)),

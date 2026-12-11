@@ -122,12 +122,12 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/agent.rs` (277) - "Start an agent on this issue": which tool, in which folder, with what it is told.
 - `app/actions/comments.rs` (231) - Comments: submit the composer, reply threads, edit and delete own comments, fold threads.
 - `app/actions/copy.rs` (124) - Copy helpers for issues: identifier, URL, git branch name (configurable pattern), title.
-- `app/actions/create.rs` (225) - Create-issue modal: open, submit, picker results for the draft.
+- `app/actions/create.rs` (229) - Create-issue modal: open, submit, picker results for the draft.
 - `app/actions/cycle_extras.rs` (220) - More about cycles: starting one early, its description, the capacity expected from the last
 - `app/actions/cycles.rs` (14) - Cycles: manual "roll over" command (palette) on top of the automation job.
 - `app/actions/dashboards.rs` (141) - Dashboard mutations: make, rename, delete, and the charts of one.
 - `app/actions/data_sync.rs` (519) - Data sync: react to pool changes, rebuild the live query, flat list items and inbox.
-- `app/actions/detail.rs` (236) - Issue detail pane: open/close, title flush, sync from pool.
+- `app/actions/detail.rs` (237) - Issue detail pane: open/close, title flush, sync from pool.
 - `app/actions/document_comments.rs` (141) - Comments on a passage of the open document: quoting the selection, replying, resolving.
 - `app/actions/documents.rs` (446) - Documents: creating (blank or from a template), opening and keeping the open one in step,
 - `app/actions/drafts.rs` (198) - Saved drafts of new issues: closing the composer offers to keep what was written, the
@@ -149,7 +149,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/order.rs` (78) - Placing issues: move them to a column or group and give them fractional sort keys at an exact
 - `app/actions/palette.rs` (507) - Command palette: open, filter items, run commands.
 - `app/actions/palette_places.rs` (170) - Palette entries made from the workspace: pages, initiatives, imports and exports.
-- `app/actions/picker.rs` (575) - Property picker popover: open, filter, apply, close.
+- `app/actions/picker.rs` (578) - Property picker popover: open, filter, apply, close.
 - `app/actions/picker_anchor.rs` (86) - Where a property picker hangs: its chip in the create modal, its row of the detail rail, or
 - `app/actions/picker_extra.rs` (234) - Pickers beyond plain option lists: issue search (parent, relations), relation type step, date picker.
 - `app/actions/picker_milestone.rs` (45) - Milestone picker: options for an issue's project and applying the choice.
@@ -180,7 +180,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/state/nav.rs` (504) - Navigation state: back/forward history, per-route memory, sidebar layout, workspace switcher.
 - `app/state/overlay.rs` (12) - Which overlay is open.
 - `app/state/palette.rs` (141) - Command palette data: `PaletteCmd`, `PaletteItem`.
-- `app/state/picker.rs` (330) - Picker popover state: `PickerKind`, `Opt`, `Picker`.
+- `app/state/picker.rs` (340) - Picker popover state: `PickerKind`, `Opt`, `Picker`.
 - `app/state/route_key.rs` (150) - Stable strings for views: what the per-route memory, the persisted last route and the pinned
 - `app/state/tabs.rs` (222) - The tabs of the window, each with its own back / forward history. The history of the tab
 - `app/state/toast_clock.rs` (134) - Toast ages, which stand still while the pointer is on a toast, and which toasts have been
@@ -189,11 +189,11 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/csv_export.rs` (163) - Issues as a CSV file, under the column names the CSV import recognises first.
 - `data/dashboards.rs` (239) - Dashboards and their charts as data: the stored tiles, and the issues each one counts.
 - `data/description_versions.rs` (60) - The kept versions of an issue's description (TRK-209), each with what changed from the one
-- `data/display.rs` (459) - List display options (grouping, ordering, visible properties) and the flat list `Item` rows.
+- `data/display.rs` (458) - List display options (grouping, ordering, visible properties) and the flat list `Item` rows.
 - `data/documents.rs` (136) - Documents as the screens read them.
 - `data/drafts.rs` (33) - A saved draft of a new issue, as the composer writes and reads it.
 - `data/facts.rs` (162) - What some filters need to know about an issue that is not on its row: its milestone,
-- `data/filter.rs` (353) - Filter vocabulary: fields, operators, values and the single clause a filter chip shows.
+- `data/filter.rs` (352) - Filter vocabulary: fields, operators, values and the single clause a filter chip shows.
 - `data/filter_cases.rs` (48) - The filter cases the server runs too (`crates/rules/cases/filter.json`). Where the two answer
 - `data/filter_match.rs` (208) - Which issues a clause holds for, and the values of the relation and date filters.
 - `data/filter_set.rs` (291) - The filter of a list: its clauses and nested groups, the single-valued keys the tab pills
@@ -264,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (1284) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (1472) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -328,10 +328,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/board/slot.rs` (77) - Drag motion of the board: the dashed drop placeholder opening in a column, the gap closing where
 - `screens/board/state.rs` (36) - Board screen state: scroll positions of the column row and of each column, the keyboard cursor,
 - `screens/bulk_bar/mod.rs` (208) - Floating bulk action bar shown while issues are multi-selected: count, status / assignee /
-- `screens/create_issue/draft.rs` (60) - The composer's draft controls: "Save as draft", and the question asked on closing.
-- `screens/create_issue/empty_scene.rs` (105) - Empty Active-tab scene painted behind the create modal when the list is empty.
-- `screens/create_issue/mod.rs` (490) - Create-issue modal: title, description, sub-issues, property chips and footer. It doubles as
-- `screens/create_issue/template.rs` (171) - What templates add to the create modal: the template chip, the editor's scope chip and name
+- `screens/create_issue/draft.rs` (82) - The composer's draft controls: "Save as draft", and the question asked on closing.
+- `screens/create_issue/empty_scene.rs` (106) - Empty Active-tab scene painted behind the create modal when the list is empty.
+- `screens/create_issue/mod.rs` (501) - Create-issue modal: title, description, sub-issues, property chips and footer. It doubles as
+- `screens/create_issue/template.rs` (174) - What templates add to the create modal: the template chip, the editor's scope chip and name
 - `screens/cycles/actions.rs` (220) - Cycle mutations: open dialog, save, rollover incomplete issues.
 - `screens/cycles/add_issues.rs` (208) - "Add issues to cycle" multi-picker: search the team's open issues, tick several, add them at once.
 - `screens/cycles/automation.rs` (217) - Cycle automation rules as pure planning code: create the next cycles and roll unfinished issues over.
@@ -362,7 +362,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/filters/display_controls.rs` (251) - Display popover controls and keyboard: selects, rows, toggles and the dropdown choice enum.
 - `screens/filters/display_popover.rs` (503) - The display options popover: List or Board across the top, then grouping (on a board its
 - `screens/filters/entry.rs` (146) - Menu rows: `Entry` (+ builder), `Lead`, `Hint`, `Act`, row metrics.
-- `screens/filters/filter_bar.rs` (244) - The filter bar under the view bar, there only while something filters the list, and the
+- `screens/filters/filter_bar.rs` (248) - The filter bar under the view bar, there only while something filters the list, and the
 - `screens/filters/filter_menu.rs` (314) - Filter menu logic: entries per level, submenu opening, activation and hover.
 - `screens/filters/groups.rs` (192) - Filter groups in the filter bar: each is a bordered run of chips matching "any of" or "all of",
 - `screens/filters/keymap_bindings.rs` (196) - Keyboard and action wiring of the filter/display menus.
@@ -384,14 +384,14 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/import/report.rs` (250) - The report stage: what was created, what was not, and Undo.
 - `screens/inbox/actions.rs` (292) - Inbox mutations: select, move, archive, delete, snooze, mark read, undo.
 - `screens/inbox/document_preview.rs` (57) - The preview of a notification about a document: its text, and a way to open it.
-- `screens/inbox/filter.rs` (284) - Inbox filters as data: which notifications pass the type / project / priority / status type
+- `screens/inbox/filter.rs` (294) - Inbox filters as data: which notifications pass the type / project / priority / status type
 - `screens/inbox/list.rs` (484) - Inbox list pane: visible-notification query and the scrolling list.
 - `screens/inbox/menus.rs` (407) - Inbox menus: ellipsis, display options, type filter and snooze presets, all `ui::nav_menu`s.
 - `screens/inbox/mod.rs` (204) - Inbox: two panes (notification list + embedded issue preview).
 - `screens/inbox/persist.rs` (89) - Persisted triage state of notifications (snooze / archive) as `NotificationState` rows.
 - `screens/inbox/preview_actions.rs` (144) - Buttons of the inbox preview header and chip row: issue menu, favourite, subscribe, copy, and
 - `screens/inbox/preview_comment.rs` (109) - One comment of the inbox preview: author, time, text and its reaction chips.
-- `screens/inbox/preview_pane.rs` (564) - Inbox preview pane: embedded issue view for the selected notification.
+- `screens/inbox/preview_pane.rs` (567) - Inbox preview pane: embedded issue view for the selected notification.
 - `screens/inbox/priority.rs` (128) - The inbox tabs (All, Priority, Other) and the menu that says what Priority holds.
 - `screens/inbox/row.rs` (239) - Inbox list row and its label helpers.
 - `screens/inbox/state.rs` (128) - Inbox screen state: menus, undo, local snooze / archive sets and the `NRow` view model.
@@ -422,21 +422,21 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/insights/parts/panel.rs` (182) - The panel's frame: header with the issue count and close button, tabs, selectors, and the
 - `screens/insights/parts/table.rs` (288) - The values of the breakdown as a table: one row per value, its segments when expanded.
 - `screens/insights/parts/trend.rs` (150) - The time series: created vs completed per day, week or month, as grouped columns and a
-- `screens/issue_detail/activity.rs` (509) - Activity feed: collects comments, history events, sub-issues and attachments, merges consecutive events and renders the feed.
-- `screens/issue_detail/comment_card.rs` (249) - One comment of the activity feed: author header with hover actions, rich body, reply thread controls.
-- `screens/issue_detail/composer.rs` (111) - Comment composer at the end of the issue's activity.
-- `screens/issue_detail/content.rs` (187) - Scrolling content column of the issue detail: title, description, attachments, sub-issues, activity.
-- `screens/issue_detail/description_history.rs` (304) - The history of an issue's description (TRK-209): one activity entry per kept version ("edited
-- `screens/issue_detail/git_links.rs` (532) - Code section of the issue detail: the branch each person or agent works on (TRK-208), with a
-- `screens/issue_detail/mod.rs` (152) - Issue detail pane: orchestrates the content column, composer and properties rail (its bar is
-- `screens/issue_detail/properties_panel.rs` (588) - Properties rail of the issue detail (status, priority, assignee, labels, project, cycle, due date).
-- `screens/issue_detail/relations.rs` (151) - Relations section of the issue detail: blocks / blocked by / related / duplicate rows with remove.
-- `screens/issue_detail/state.rs` (131) - Data gathered once per frame for the issue detail: facts about the issue plus activity, sub-issues and attachments.
-- `screens/issue_detail/sub_issues.rs` (242) - Sub-issues section of the issue detail: header with progress ring, draggable rows, inline composer.
-- `screens/issue_detail/top_bar.rs` (141) - What the location bar shows for an open issue: beside its identifier the blocked badge, the
+- `screens/issue_detail/activity.rs` (530) - Activity feed: collects comments, history events, sub-issues and attachments, merges consecutive events and renders the feed.
+- `screens/issue_detail/comment_card.rs` (268) - One comment of the activity feed: author header with hover actions, rich body, reply thread controls.
+- `screens/issue_detail/composer.rs` (122) - Comment composer at the end of the issue's activity.
+- `screens/issue_detail/content.rs` (194) - Scrolling content column of the issue detail: title, description, attachments, sub-issues, activity.
+- `screens/issue_detail/description_history.rs` (345) - The history of an issue's description (TRK-209): one activity entry per kept version ("edited
+- `screens/issue_detail/git_links.rs` (558) - Code section of the issue detail: the branch each person or agent works on (TRK-208), with a
+- `screens/issue_detail/mod.rs` (160) - Issue detail pane: orchestrates the content column, composer and properties rail (its bar is
+- `screens/issue_detail/properties_panel.rs` (597) - Properties rail of the issue detail (status, priority, assignee, labels, project, cycle, due date).
+- `screens/issue_detail/relations.rs` (152) - Relations section of the issue detail: blocks / blocked by / related / duplicate rows with remove.
+- `screens/issue_detail/state.rs` (136) - Data gathered once per frame for the issue detail: facts about the issue plus activity, sub-issues and attachments.
+- `screens/issue_detail/sub_issues.rs` (243) - Sub-issues section of the issue detail: header with progress ring, draggable rows, inline composer.
+- `screens/issue_detail/top_bar.rs` (156) - What the location bar shows for an open issue: beside its identifier the blocked badge, the
 - `screens/menus/actions.rs` (124) - Context menu actions: run a picked `CtxAct` on the target issues, clipboard copies, delete.
 - `screens/menus/confirm.rs` (125) - Delete confirmation dialog shown by the context menu.
-- `screens/menus/items.rs` (358) - Context menu content: which entries (and submenu pages) the menu shows for the target issues.
+- `screens/menus/items.rs` (361) - Context menu content: which entries (and submenu pages) the menu shows for the target issues.
 - `screens/menus/keys.rs` (89) - Issue-feature keyboard actions (due date, estimate, relations, sub-issue, duplicate, delete, subscribe, copy id).
 - `screens/menus/mod.rs` (111) - Issue context menu (right click on rows and board cards) and the actions it runs; the bulk bar reuses its pages.
 - `screens/my_issues/activity.rs` (199) - My issues Activity tab: timeline of `IssueHistory` changes and comments on my issues.
@@ -582,7 +582,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/shared/row_flash.rs` (59) - Row feedback overlay: a short dip-and-return on the destination row, optionally with a highlight.
 - `screens/shared/status_time.rs` (67) - The hover on a status: how long the issue has had each status it has been in.
 - `screens/shared/team_badge.rs` (36) - The mark of a team: its icon, or its initial, in its colour on nothing.
-- `screens/shared/titles.rs` (265) - Window/pane title of the current view.
+- `screens/shared/titles.rs` (350) - Window/pane title of the current view.
 - `screens/shell/active.rs` (130) - Which sidebar row stands for the page showing: exactly one row is lit on every route.
 - `screens/shell/capture.rs` (136) - Capture-only states of the shell (`just capture <route> <theme> <state>`): collapsed / resizing
 - `screens/shell/entity_menu.rs` (170) - Context menu of a saved view (sidebar row) or a project (list row): favourite star plus the

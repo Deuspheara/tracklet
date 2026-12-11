@@ -4,7 +4,6 @@
 //! Entry points: `GroupKey::of`, `order_cmp`, `view_json`, `view_display`.
 use super::activity::Activity;
 use super::filter_set::Filter;
-use super::format::{kind_name, priority_name};
 use super::lookup::Lookup;
 use crate::i18n;
 use model::*;
@@ -373,27 +372,27 @@ impl GroupKey {
     }
     pub fn name(&self, l: &Lookup) -> String {
         match self {
-            GroupKey::Status(k) => kind_name(*k).into(),
-            GroupKey::Priority(p) => priority_name(*p).into(),
+            GroupKey::Status(k) => crate::data::kind_label(*k).into(),
+            GroupKey::Priority(p) => crate::data::priority_label(*p).into(),
             GroupKey::Assignee(Some(u)) => l.user_name(*u),
-            GroupKey::Assignee(None) => "No assignee".into(),
+            GroupKey::Assignee(None) => i18n::t(i18n::MAC_LISTS_NO_ASSIGNEE).into(),
             GroupKey::Project(Some(u)) => l
                 .projects
                 .iter()
                 .find(|p| p.id == *u)
                 .map_or(i18n::t(i18n::MAC_LISTS_PROJECT).into(), |p| p.name.clone()),
-            GroupKey::Project(None) => "No project".into(),
+            GroupKey::Project(None) => i18n::t(i18n::MAC_LISTS_NO_PROJECT).into(),
             GroupKey::Cycle(Some(u)) => l
                 .cycles
                 .iter()
                 .find(|c| c.id == *u)
                 .map_or(i18n::t(i18n::MAC_LISTS_CYCLE).into(), |c| c.name.clone()),
-            GroupKey::Cycle(None) => "No cycle".into(),
+            GroupKey::Cycle(None) => i18n::t(i18n::MAC_LISTS_NO_CYCLE).into(),
             GroupKey::Label(Some(u)) => l
                 .labels
                 .get(u)
                 .map_or(i18n::t(i18n::MAC_LISTS_LABEL).into(), |x| x.name.clone()),
-            GroupKey::Label(None) => "No label".into(),
+            GroupKey::Label(None) => i18n::t(i18n::MAC_LISTS_NO_LABEL).into(),
             GroupKey::Parent(Some(u)) => l.parent_title(*u),
             GroupKey::Parent(None) => "No parent".into(),
             GroupKey::Team(o) => o

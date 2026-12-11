@@ -5,6 +5,7 @@
 //! render_sub_issue_field}`.
 //! Depends on: `create_issue`, `app::actions::templates`.
 use super::*;
+use crate::i18n;
 use gpui::SharedString;
 
 impl Tracklet {
@@ -21,11 +22,13 @@ impl Tracklet {
             return None;
         }
         let name = applied.and_then(|id| found.iter().find(|x| x.id == id));
-        let label: SharedString = name.map_or("Template".into(), |x| x.name.clone().into());
+        let label: SharedString = name.map_or(i18n::t(i18n::MAC_ISSUES_TEMPLATE).into(), |x| {
+            x.name.clone().into()
+        });
         Some(
             div()
                 .id("create-template")
-                .pressable("Template")
+                .pressable(i18n::t(i18n::MAC_ISSUES_TEMPLATE))
                 .relative()
                 .h(px(24.))
                 .max_w(px(240.))
@@ -48,7 +51,7 @@ impl Tracklet {
                 .child(div().min_w_0().truncate().child(label))
                 .child(ui::anchor_probe("chip-template"))
                 .tooltip_with_shortcut(
-                    "Create from a template",
+                    i18n::t(i18n::MAC_ISSUES_CREATE_FROM_ATEMPLATE),
                     crate::keymap::shortcut_for("create::PickTemplate"),
                 )
                 .on_click(cx.listener(|this, _: &ClickEvent, w, cx| {
@@ -68,11 +71,11 @@ impl Tracklet {
         let t = theme(cx);
         let label: SharedString = match self.lookup.team(team) {
             Some(team) => team.key.clone().into(),
-            None => "Workspace".into(),
+            None => i18n::t(i18n::MAC_ISSUES_WORKSPACE).into(),
         };
         div()
             .id("create-scope")
-            .pressable("Template scope")
+            .pressable(i18n::t(i18n::MAC_ISSUES_TEMPLATE_SCOPE))
             .relative()
             .h(px(24.))
             .px(px(8.))
@@ -132,8 +135,8 @@ impl Tracklet {
         let t = theme(cx);
         let n = model::sub_issue_titles(input.read(cx).text()).count();
         let heading = match n {
-            0 => "Sub-issues".to_string(),
-            n => format!("Sub-issues ({n})"),
+            0 => i18n::t(i18n::MAC_ISSUES_SUB_ISSUES).to_string(),
+            n => i18n::fill(i18n::t(i18n::MAC_ISSUES_SUB_ISSUES_N), "n", n),
         };
         div()
             .mx(px(20.))

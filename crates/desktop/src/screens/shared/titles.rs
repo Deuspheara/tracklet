@@ -4,6 +4,7 @@
 //! Entry points: `view_title`, `breadcrumbs`.
 //! Depends on: `data::View`.
 use super::*;
+use crate::i18n;
 
 /// Where clicking a breadcrumb segment goes.
 #[derive(Clone, Debug, PartialEq)]
@@ -29,26 +30,27 @@ pub(crate) struct Crumb {
 
 fn settings_page_name(p: SettingsPage) -> &'static str {
     match p {
-        SettingsPage::Preferences => "Preferences",
-        SettingsPage::Profile => "Profile",
-        SettingsPage::Notifications => "Notifications",
-        SettingsPage::Labels => "Labels",
-        SettingsPage::Templates => "Templates",
-        SettingsPage::Workspace => "Workspace",
-        SettingsPage::Teams => "Teams",
-        SettingsPage::Members => "Members",
-        SettingsPage::Tokens => "API tokens",
-        SettingsPage::Connect => "Connect agents",
-        SettingsPage::AgentActions => "Agent actions",
-        SettingsPage::Connections => "Connections",
-        SettingsPage::Github => "GitHub",
-        SettingsPage::Webhooks => "Webhooks",
-        SettingsPage::ConnectedApps => "Connected apps",
+        SettingsPage::Preferences => i18n::t(i18n::MAC_LISTS_PREFERENCES),
+        SettingsPage::Profile => i18n::t(i18n::MAC_LISTS_PROFILE),
+        SettingsPage::Notifications => i18n::t(i18n::MAC_LISTS_NOTIFICATIONS),
+        SettingsPage::Labels => i18n::t(i18n::MAC_LISTS_LABELS),
+        SettingsPage::Templates => i18n::t(i18n::MAC_LISTS_TEMPLATES),
+        SettingsPage::Workspace => i18n::t(i18n::MAC_LISTS_WORKSPACE),
+        SettingsPage::Teams => i18n::t(i18n::MAC_LISTS_TEAMS),
+        SettingsPage::Members => i18n::t(i18n::MAC_LISTS_MEMBERS),
+        SettingsPage::Tokens => i18n::t(i18n::MAC_LISTS_API_TOKENS),
+        SettingsPage::Connect => i18n::t(i18n::MAC_LISTS_CONNECT_AGENTS),
+        SettingsPage::AgentActions => i18n::t(i18n::MAC_LISTS_AGENT_ACTIONS),
+        SettingsPage::Connections => i18n::t(i18n::MAC_LISTS_CONNECTIONS),
+        SettingsPage::Github => i18n::t(i18n::MAC_LISTS_GITHUB),
+        SettingsPage::Webhooks => i18n::t(i18n::MAC_LISTS_WEBHOOKS),
+        SettingsPage::ConnectedApps => i18n::t(i18n::MAC_LISTS_CONNECTED_APPS),
     }
 }
 
 fn team_name(l: &Lookup, t: Uuid) -> &str {
-    l.team(t).map_or("Team", |t| t.name.as_str())
+    l.team(t)
+        .map_or(i18n::t(i18n::MAC_LISTS_TEAM), |t| t.name.as_str())
 }
 
 impl Tracklet {
@@ -61,52 +63,74 @@ impl Tracklet {
     pub(crate) fn view_title(&self) -> String {
         let l = &self.lookup;
         match &self.view {
-            View::MyIssues => "My issues".into(),
-            View::Inbox => "Inbox".into(),
-            View::Team(t) => format!("{} · Issues", team_name(l, *t)),
-            View::Board(t) => format!("{} · Board", team_name(l, *t)),
-            View::Projects => "Projects".into(),
-            View::Initiatives => "Initiatives".into(),
+            View::MyIssues => i18n::t(i18n::MAC_LISTS_MY_ISSUES).into(),
+            View::Inbox => i18n::t(i18n::MAC_LISTS_INBOX).into(),
+            View::Team(t) => format!("{} · {}", team_name(l, *t), i18n::t(i18n::MAC_LISTS_ISSUES)),
+            View::Board(t) => format!("{} · {}", team_name(l, *t), i18n::t(i18n::MAC_LISTS_BOARD)),
+            View::Projects => i18n::t(i18n::MAC_LISTS_PROJECTS).into(),
+            View::Initiatives => i18n::t(i18n::MAC_LISTS_INITIATIVES).into(),
             View::Initiative(id) => format!(
-                "Initiative · {}",
+                "{} · {}",
+                i18n::t(i18n::MAC_LISTS_INITIATIVE),
                 self.initiative(*id).map(|i| i.name).unwrap_or_default()
             ),
-            View::Cycles => "Cycles".into(),
-            View::Views => "Views".into(),
-            View::TeamProjects(t) => format!("{} · Projects", team_name(l, *t)),
-            View::TeamCycles(t) => format!("{} · Cycles", team_name(l, *t)),
-            View::TeamViews(t) => format!("{} · Views", team_name(l, *t)),
-            View::Gallery => "Components".into(),
-            View::Settings(_) => "Settings".into(),
-            View::Search => "Search".into(),
-            View::Archive(t) => format!("{} · Archive", team_name(l, *t)),
-            View::Drafts => "Drafts".into(),
+            View::Cycles => i18n::t(i18n::MAC_LISTS_CYCLES).into(),
+            View::Views => i18n::t(i18n::MAC_LISTS_VIEWS).into(),
+            View::TeamProjects(t) => format!(
+                "{} · {}",
+                team_name(l, *t),
+                i18n::t(i18n::MAC_LISTS_PROJECTS)
+            ),
+            View::TeamCycles(t) => {
+                format!("{} · {}", team_name(l, *t), i18n::t(i18n::MAC_LISTS_CYCLES))
+            }
+            View::TeamViews(t) => {
+                format!("{} · {}", team_name(l, *t), i18n::t(i18n::MAC_LISTS_VIEWS))
+            }
+            View::Gallery => i18n::t(i18n::MAC_LISTS_COMPONENTS).into(),
+            View::Settings(_) => i18n::t(i18n::MAC_LISTS_SETTINGS).into(),
+            View::Search => i18n::t(i18n::MAC_LISTS_SEARCH2).into(),
+            View::Archive(t) => format!(
+                "{} · {}",
+                team_name(l, *t),
+                i18n::t(i18n::MAC_LISTS_ARCHIVES_TITLE)
+            ),
+            View::Drafts => i18n::t(i18n::MAC_LISTS_DRAFTS).into(),
             View::Agent(chat) => self
                 .agent_chat_title(*chat)
-                .unwrap_or_else(|| "Agent".into()),
-            View::Pulse => "Pulse".into(),
-            View::Dashboards => "Dashboards".into(),
+                .unwrap_or_else(|| i18n::t(i18n::MAC_LISTS_AGENT).into()),
+            View::Pulse => i18n::t(i18n::MAC_LISTS_PULSE).into(),
+            View::Dashboards => i18n::t(i18n::MAC_LISTS_DASHBOARDS_TITLE).into(),
             View::Dashboard(d) => self.dashboard_name(*d),
-            View::Documents(None) => "Documents".into(),
-            View::Documents(Some(t)) => format!("{} · Documents", team_name(l, *t)),
+            View::Documents(None) => i18n::t(i18n::MAC_LISTS_DOCUMENTS).into(),
+            View::Documents(Some(t)) => format!(
+                "{} · {}",
+                team_name(l, *t),
+                i18n::t(i18n::MAC_LISTS_DOCUMENTS)
+            ),
             View::Document(d) => self.document_name(*d),
-            View::Triage(t) => format!("{} · Triage", team_name(l, *t)),
+            View::Triage(t) => {
+                format!("{} · {}", team_name(l, *t), i18n::t(i18n::MAC_LISTS_TRIAGE))
+            }
             View::Project(p) => format!(
-                "Project · {}",
+                "{} · {}",
+                i18n::t(i18n::MAC_LISTS_PROJECT),
                 l.projects
                     .iter()
                     .find(|x| x.id == *p)
                     .map_or("", |x| x.name.as_str())
             ),
             View::Cycle(c) => format!(
-                "Cycle · {}",
+                "{} · {}",
+                i18n::t(i18n::MAC_LISTS_CYCLE),
                 l.cycles
                     .iter()
                     .find(|x| x.id == *c)
                     .map_or("", |x| x.name.as_str())
             ),
             View::Saved(v) => format!(
-                "View · {}",
+                "{} · {}",
+                i18n::t(i18n::MAC_LISTS_VIEW),
                 l.views
                     .iter()
                     .find(|x| x.0 == *v)
@@ -127,70 +151,116 @@ impl Tracklet {
         // The team segment in front of every team page.
         let of_team = |t: Uuid| c(&team(t), CrumbGo::View(self.team_issues_view(t)));
         let mut v = match &self.view {
-            View::MyIssues => vec![c("My issues", CrumbGo::Here)],
-            View::Inbox => vec![c("Inbox", CrumbGo::Here)],
-            View::Search => vec![c("Search", CrumbGo::Here)],
-            View::Gallery => vec![c("Components", CrumbGo::Here)],
-            View::Projects => vec![c("Projects", CrumbGo::Here)],
-            View::Initiatives => vec![c("Initiatives", CrumbGo::Here)],
+            View::MyIssues => vec![c(i18n::t(i18n::MAC_LISTS_MY_ISSUES), CrumbGo::Here)],
+            View::Inbox => vec![c(i18n::t(i18n::MAC_LISTS_INBOX), CrumbGo::Here)],
+            View::Search => vec![c(i18n::t(i18n::MAC_LISTS_SEARCH2), CrumbGo::Here)],
+            View::Gallery => vec![c(i18n::t(i18n::MAC_LISTS_COMPONENTS), CrumbGo::Here)],
+            View::Projects => vec![c(i18n::t(i18n::MAC_LISTS_PROJECTS), CrumbGo::Here)],
+            View::Initiatives => vec![c(i18n::t(i18n::MAC_LISTS_INITIATIVES), CrumbGo::Here)],
             View::Initiative(id) => {
-                let name = self
-                    .initiative(*id)
-                    .map_or_else(|| "Initiative".to_string(), |i| i.name);
+                let name = self.initiative(*id).map_or_else(
+                    || i18n::t(i18n::MAC_LISTS_INITIATIVE).to_string(),
+                    |i| i.name,
+                );
                 vec![
-                    c("Initiatives", CrumbGo::View(View::Initiatives)),
+                    c(
+                        i18n::t(i18n::MAC_LISTS_INITIATIVES),
+                        CrumbGo::View(View::Initiatives),
+                    ),
                     c(&name, CrumbGo::Switch(GoKind::Initiative)),
                 ]
             }
-            View::Cycles => vec![c("Cycles", CrumbGo::Here)],
-            View::Views => vec![c("Views", CrumbGo::Here)],
-            View::Team(t) => vec![of_team(*t), c("Issues", CrumbGo::Here)],
-            View::Board(t) => vec![of_team(*t), c("Board", CrumbGo::Here)],
-            View::TeamProjects(t) => vec![of_team(*t), c("Projects", CrumbGo::Here)],
-            View::TeamCycles(t) => vec![of_team(*t), c("Cycles", CrumbGo::Here)],
-            View::TeamViews(t) => vec![of_team(*t), c("Views", CrumbGo::Here)],
-            View::Archive(t) => vec![of_team(*t), c("Archive", CrumbGo::Here)],
-            View::Drafts => vec![c("Drafts", CrumbGo::Here)],
+            View::Cycles => vec![c(i18n::t(i18n::MAC_LISTS_CYCLES), CrumbGo::Here)],
+            View::Views => vec![c(i18n::t(i18n::MAC_LISTS_VIEWS), CrumbGo::Here)],
+            View::Team(t) => vec![
+                of_team(*t),
+                c(i18n::t(i18n::MAC_LISTS_ISSUES), CrumbGo::Here),
+            ],
+            View::Board(t) => vec![
+                of_team(*t),
+                c(i18n::t(i18n::MAC_LISTS_BOARD), CrumbGo::Here),
+            ],
+            View::TeamProjects(t) => vec![
+                of_team(*t),
+                c(i18n::t(i18n::MAC_LISTS_PROJECTS), CrumbGo::Here),
+            ],
+            View::TeamCycles(t) => vec![
+                of_team(*t),
+                c(i18n::t(i18n::MAC_LISTS_CYCLES), CrumbGo::Here),
+            ],
+            View::TeamViews(t) => vec![
+                of_team(*t),
+                c(i18n::t(i18n::MAC_LISTS_VIEWS), CrumbGo::Here),
+            ],
+            View::Archive(t) => vec![
+                of_team(*t),
+                c(i18n::t(i18n::MAC_LISTS_ARCHIVES_TITLE), CrumbGo::Here),
+            ],
+            View::Drafts => vec![c(i18n::t(i18n::MAC_LISTS_DRAFTS), CrumbGo::Here)],
             View::Agent(chat) => match self.agent_chat_title(*chat) {
                 Some(title) => vec![
-                    c("Agent", CrumbGo::View(View::Agent(None))),
+                    c(
+                        i18n::t(i18n::MAC_LISTS_AGENT),
+                        CrumbGo::View(View::Agent(None)),
+                    ),
                     c(&title, CrumbGo::Here),
                 ],
-                None => vec![c("Agent", CrumbGo::Here)],
+                None => vec![c(i18n::t(i18n::MAC_LISTS_AGENT), CrumbGo::Here)],
             },
-            View::Pulse => vec![c("Pulse", CrumbGo::Here)],
-            View::Dashboards => vec![c("Dashboards", CrumbGo::Here)],
+            View::Pulse => vec![c(i18n::t(i18n::MAC_LISTS_PULSE), CrumbGo::Here)],
+            View::Dashboards => vec![c(i18n::t(i18n::MAC_LISTS_DASHBOARDS_TITLE), CrumbGo::Here)],
             View::Dashboard(d) => vec![
-                c("Dashboards", CrumbGo::View(View::Dashboards)),
+                c(
+                    i18n::t(i18n::MAC_LISTS_DASHBOARDS_TITLE),
+                    CrumbGo::View(View::Dashboards),
+                ),
                 c(&self.dashboard_name(*d), CrumbGo::Here),
             ],
-            View::Documents(None) => vec![c("Documents", CrumbGo::Here)],
-            View::Documents(Some(t)) => vec![of_team(*t), c("Documents", CrumbGo::Here)],
+            View::Documents(None) => vec![c(i18n::t(i18n::MAC_LISTS_DOCUMENTS), CrumbGo::Here)],
+            View::Documents(Some(t)) => vec![
+                of_team(*t),
+                c(i18n::t(i18n::MAC_LISTS_DOCUMENTS), CrumbGo::Here),
+            ],
             View::Document(d) => vec![
-                c("Documents", CrumbGo::View(View::Documents(None))),
+                c(
+                    i18n::t(i18n::MAC_LISTS_DOCUMENTS),
+                    CrumbGo::View(View::Documents(None)),
+                ),
                 c(&self.document_name(*d), CrumbGo::Here),
             ],
-            View::Triage(t) => vec![of_team(*t), c("Triage", CrumbGo::Here)],
+            View::Triage(t) => vec![
+                of_team(*t),
+                c(i18n::t(i18n::MAC_LISTS_TRIAGE), CrumbGo::Here),
+            ],
             View::Project(p) => {
                 // Browsed from a team's projects: the path goes back there.
                 let from = self.project_path(*p).and_then(|i| self.initiative(i));
                 let mut v = match (from, self.nav.projects_scope) {
                     // Browsed from an initiative: the path goes back to it.
                     (Some(i), _) => vec![
-                        c("Initiatives", CrumbGo::View(View::Initiatives)),
+                        c(
+                            i18n::t(i18n::MAC_LISTS_INITIATIVES),
+                            CrumbGo::View(View::Initiatives),
+                        ),
                         c(&i.name, CrumbGo::View(View::Initiative(i.id))),
                     ],
                     (None, Some(t)) => vec![
                         of_team(t),
-                        c("Projects", CrumbGo::View(View::TeamProjects(t))),
+                        c(
+                            i18n::t(i18n::MAC_LISTS_PROJECTS),
+                            CrumbGo::View(View::TeamProjects(t)),
+                        ),
                     ],
-                    (None, None) => vec![c("Projects", CrumbGo::View(View::Projects))],
+                    (None, None) => vec![c(
+                        i18n::t(i18n::MAC_LISTS_PROJECTS),
+                        CrumbGo::View(View::Projects),
+                    )],
                 };
                 let name = l
                     .projects
                     .iter()
                     .find(|x| x.id == *p)
-                    .map_or("Project", |x| x.name.as_str());
+                    .map_or(i18n::t(i18n::MAC_LISTS_PROJECT), |x| x.name.as_str());
                 v.push(c(name, CrumbGo::Switch(GoKind::Project)));
                 v
             }
@@ -199,11 +269,17 @@ impl Tracklet {
                 let mut v = match cycle {
                     Some(x) => vec![
                         of_team(x.team),
-                        c("Cycles", CrumbGo::View(View::TeamCycles(x.team))),
+                        c(
+                            i18n::t(i18n::MAC_LISTS_CYCLES),
+                            CrumbGo::View(View::TeamCycles(x.team)),
+                        ),
                     ],
-                    None => vec![c("Cycles", CrumbGo::View(View::Cycles))],
+                    None => vec![c(
+                        i18n::t(i18n::MAC_LISTS_CYCLES),
+                        CrumbGo::View(View::Cycles),
+                    )],
                 };
-                let name = cycle.map_or("Cycle", |x| x.name.as_str());
+                let name = cycle.map_or(i18n::t(i18n::MAC_LISTS_CYCLE), |x| x.name.as_str());
                 v.push(c(name, CrumbGo::Switch(GoKind::Cycle)));
                 v
             }
@@ -211,21 +287,30 @@ impl Tracklet {
                 // A team's view starts at that team.
                 let owner = self.view_team(*id).filter(|t| l.team(*t).is_some());
                 let mut v = match owner {
-                    Some(t) => vec![of_team(t), c("Views", CrumbGo::View(View::TeamViews(t)))],
-                    None => vec![c("Views", CrumbGo::View(View::Views))],
+                    Some(t) => vec![
+                        of_team(t),
+                        c(
+                            i18n::t(i18n::MAC_LISTS_VIEWS),
+                            CrumbGo::View(View::TeamViews(t)),
+                        ),
+                    ],
+                    None => vec![c(
+                        i18n::t(i18n::MAC_LISTS_VIEWS),
+                        CrumbGo::View(View::Views),
+                    )],
                 };
                 let name = l
                     .views
                     .iter()
                     .find(|x| x.0 == *id)
-                    .map_or("View", |x| x.1.as_str());
+                    .map_or(i18n::t(i18n::MAC_LISTS_VIEW), |x| x.1.as_str());
                 v.push(c(name, CrumbGo::Switch(GoKind::View)));
                 v
             }
             View::Settings(p) => {
                 let mut v = vec![
                     c(
-                        "Settings",
+                        i18n::t(i18n::MAC_LISTS_SETTINGS),
                         CrumbGo::View(View::Settings(SettingsPage::Preferences)),
                     ),
                     c(settings_page_name(*p), CrumbGo::Here),

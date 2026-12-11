@@ -153,10 +153,20 @@ impl FilterDim {
             .collect(),
             // Urgent first, "No priority" last.
             FilterDim::Priority => [1, 2, 3, 4, 0]
-                .map(|p| (FilterValue::Priority(p), priority_name(p).to_string()))
+                .map(|p| {
+                    (
+                        FilterValue::Priority(p),
+                        crate::data::priority_label(p).to_string(),
+                    )
+                })
                 .to_vec(),
             FilterDim::Status => (model::STATE_BACKLOG..=model::STATE_CANCELED)
-                .map(|k| (FilterValue::Status(k), kind_name(k).to_string()))
+                .map(|k| {
+                    (
+                        FilterValue::Status(k),
+                        crate::data::kind_label(k).to_string(),
+                    )
+                })
                 .collect(),
         }
     }

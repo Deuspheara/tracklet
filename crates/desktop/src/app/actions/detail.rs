@@ -1,6 +1,7 @@
 //! Issue detail pane: open/close, title flush, sync from pool.
 //! Owns: `impl Tracklet` methods for this concern. Entry points: open_detail, close_detail, flush_title.
 use crate::app::{Detail, Tracklet};
+use crate::i18n;
 use gpui::{AppContext as _, Context, Window};
 use model::richtext::RichDoc;
 use model::*;
@@ -36,7 +37,7 @@ impl Tracklet {
         let unformatted = model::markdown::unformatted(&lay).is_some();
         let cands = self.mention_candidates();
         let title = cx.new(|cx| {
-            let mut t = TextInput::new(cx, "Issue title", false).wrapping();
+            let mut t = TextInput::new(cx, i18n::t(i18n::MAC_ISSUES_ISSUE_TITLE), false).wrapping();
             t.set_text(&title_text, cx);
             t
         });
@@ -47,7 +48,7 @@ impl Tracklet {
             t
         });
         let comment = cx.new(|cx| {
-            let mut t = TextInput::new_rich(cx, "Leave a comment…  (⌘↵ to send)");
+            let mut t = TextInput::new_rich(cx, i18n::t(i18n::MAC_ISSUES_LEAVE_COMMENT));
             t.set_mention_candidates(cands.clone());
             t
         });

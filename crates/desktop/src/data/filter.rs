@@ -3,7 +3,6 @@
 //! matches is in `filter_match`; the whole filter (groups, legacy keys, saved JSON) in `filter_set`.
 //! Entry points: `Clause::describe`, `Val::label`.
 use super::filter_match::{date_label, relation_label};
-use super::format::{kind_name, priority_name};
 use super::lookup::Lookup;
 use crate::i18n;
 use uuid::Uuid;
@@ -255,11 +254,11 @@ impl Val {
                 _ => i18n::t(i18n::MAC_LISTS_NONE).into(),
             },
             Val::Int(i) => match field {
-                FilterField::Status => kind_name(*i).into(),
+                FilterField::Status => crate::data::kind_label(*i).into(),
                 FilterField::Estimate => i.to_string(),
                 FilterField::TimeInStatus if *i == 1 => i18n::t(i18n::MAC_LISTS_ONE_DAY).into(),
                 FilterField::TimeInStatus => i18n::fill(i18n::t(i18n::MAC_LISTS_N_DAYS), "n", i),
-                _ => priority_name(*i).into(),
+                _ => crate::data::priority_label(*i).into(),
             },
             Val::Text(t) => match (field, t.as_str()) {
                 (FilterField::Triage, _) => i18n::t(i18n::MAC_LISTS_IN_TRIAGE).into(),

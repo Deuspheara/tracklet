@@ -110,7 +110,7 @@ impl Tracklet {
             .into_any_element(),
             prop_chip(
                 priority_pop(("peek", id), rd.priority, cx),
-                Some(priority_name(rd.priority).into()),
+                Some(crate::data::priority_label(rd.priority).into()),
                 rd.priority > 0,
                 cx,
             )

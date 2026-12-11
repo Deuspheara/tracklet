@@ -107,7 +107,7 @@ impl Tracklet {
             let cursor = i == sel && active;
             let said = match &e.hint {
                 Hint::Count(1) => Some(i18n::t(i18n::MAC_LISTS_ONE_ISSUE).to_string()),
-                Hint::Count(n) => Some(format!("{n} issues")),
+                Hint::Count(n) => Some(i18n::fill(i18n::t(i18n::MAC_LISTS_N_ISSUES), "n", n)),
                 _ if e.mark => Some(i18n::t(i18n::MAC_LISTS_CURRENT).into()),
                 _ if e.caret => Some(i18n::t(i18n::MAC_LISTS_SUBMENU).into()),
                 _ => None,

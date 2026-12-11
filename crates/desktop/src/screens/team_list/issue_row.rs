@@ -156,7 +156,7 @@ impl Tracklet {
                         .map_or_else(|| vec![drag.0], |a| a.read(cx).drag_ids(drag.0));
                     let label = match ids.len() {
                         1 => drag.1.clone(),
-                        n => format!("{n} issues"),
+                        n => i18n::fill(i18n::t(i18n::MAC_LISTS_N_ISSUES), "n", n),
                     };
                     *cx.default_global::<ListDrag>() = ListDrag {
                         grabbed: drag.0,

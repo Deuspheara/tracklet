@@ -4,6 +4,7 @@ use crate::app::{
     DateUi, Opt, Overlay, Picker, PickerKind, RelKind, Tracklet, focus_input, number_hint,
 };
 use crate::data::*;
+use crate::i18n;
 use gpui::{App, AppContext as _, Context, Window};
 use model::*;
 use ui::{TextInput, TextInputEvent};
@@ -48,8 +49,10 @@ impl Tracklet {
         // Templates start a new issue: nothing needs to be selected.
         let standalone = matches!(kind, PickerKind::Template);
         if (targets.is_empty() || (hidden && self.cursor_hidden())) && !for_create && !standalone {
-            self.toasts
-                .push(("Select an issue first".into(), Instant::now()));
+            self.toasts.push((
+                i18n::t(i18n::MAC_LISTS_SELECT_AN_ISSUE_FIRST).into(),
+                Instant::now(),
+            ));
             cx.notify();
             return;
         }
@@ -102,10 +105,8 @@ impl Tracklet {
             PickerKind::Template => {
                 all = self.template_opts(for_create);
                 if all.is_empty() {
-                    self.toasts.push((
-                        "No templates yet: create one in Settings > Templates".into(),
-                        Instant::now(),
-                    ));
+                    self.toasts
+                        .push((i18n::t(i18n::MAC_LISTS_NO_TEMPLATES).into(), Instant::now()));
                     cx.notify();
                     return;
                 }
@@ -115,7 +116,7 @@ impl Tracklet {
                 // A template may leave the status to the team.
                 if for_create && self.create.as_ref().is_some_and(|c| c.template.is_some()) {
                     all.push(Opt {
-                        label: "Default status".into(),
+                        label: i18n::t(i18n::MAC_LISTS_DEFAULT_STATUS).into(),
                         value: Value::Null,
                         kind: -1,
                         color: None,
@@ -160,9 +161,9 @@ impl Tracklet {
                 };
                 all.push(Opt {
                     label: if delegate {
-                        "No agent".into()
+                        i18n::t(i18n::MAC_LISTS_NO_AGENT).into()
                     } else {
-                        "No assignee".into()
+                        i18n::t(i18n::MAC_LISTS_NO_ASSIGNEE).into()
                     },
                     value: Value::Null,
                     kind: -1,
@@ -182,7 +183,7 @@ impl Tracklet {
                 for u in users {
                     all.push(Opt {
                         label: if u.id == self.me {
-                            format!("{} (you)", u.name)
+                            i18n::fill(i18n::t(i18n::MAC_LISTS_NAME_YOU), "name", &u.name)
                         } else {
                             u.name.clone()
                         },
@@ -215,7 +216,7 @@ impl Tracklet {
             }
             PickerKind::Project => {
                 all.push(Opt {
-                    label: "No project".into(),
+                    label: i18n::t(i18n::MAC_LISTS_NO_PROJECT).into(),
                     value: Value::Null,
                     kind: -1,
                     color: None,
@@ -235,7 +236,7 @@ impl Tracklet {
             }
             PickerKind::Cycle => {
                 all.push(Opt {
-                    label: "No cycle".into(),
+                    label: i18n::t(i18n::MAC_LISTS_NO_CYCLE).into(),
                     value: Value::Null,
                     kind: -1,
                     color: None,
@@ -290,7 +291,7 @@ impl Tracklet {
                 let scale = self.estimate_scale(team);
                 let cur_e = cur.get("estimate").and_then(Value::as_int);
                 all.push(Opt {
-                    label: "No estimate".into(),
+                    label: i18n::t(i18n::MAC_LISTS_NO_ESTIMATE).into(),
                     value: Value::Null,
                     kind: -1,
                     color: None,
@@ -317,8 +318,10 @@ impl Tracklet {
                 all = self
                     .milestone_picker_opts(targets.first().copied().unwrap_or_default(), project);
                 if all.is_empty() {
-                    self.toasts
-                        .push(("Add the issue to a project first".into(), Instant::now()));
+                    self.toasts.push((
+                        i18n::t(i18n::MAC_LISTS_ADD_THE_ISSUE_TO_APROJECT).into(),
+                        Instant::now(),
+                    ));
                     cx.notify();
                     return;
                 }
@@ -326,7 +329,7 @@ impl Tracklet {
             PickerKind::RelationType => {
                 for (i, k) in RelKind::ALL.into_iter().enumerate() {
                     all.push(Opt {
-                        label: k.label().into(),
+                        label: k.shown_label().into(),
                         value: Value::Int(i as i64),
                         kind: -7,
                         color: None,
@@ -419,7 +422,7 @@ impl Tracklet {
         {
             let name = p.input.read(cx).text().trim().to_string();
             p.shown.push(Opt {
-                label: format!("Create label \"{name}\""),
+                label: i18n::fill(i18n::t(i18n::MAC_LISTS_CREATE_LABEL), "name", &name),
                 value: Value::Str(name),
                 kind: -5,
                 color: None,

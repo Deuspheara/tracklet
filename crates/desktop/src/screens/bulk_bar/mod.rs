@@ -128,7 +128,7 @@ impl Tracklet {
                     .text_size(t.text.body)
                     .font_weight(FontWeight(500.))
                     .text_color(t.colors.text)
-                    .child(format!("{n} selected")),
+                    .child(i18n::fill(i18n::t(i18n::MAC_LISTS_N_SELECTED), "n", n)),
             ))
             .child(divider())
             .child(

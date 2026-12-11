@@ -116,7 +116,7 @@ impl Tracklet {
         };
         let folded = self.group_folded(key);
         let name = match key {
-            GroupKey::Status(kind) => kind_name(kind).to_string(),
+            GroupKey::Status(kind) => crate::data::kind_label(kind).to_string(),
             _ => key.name(&self.lookup),
         };
         let slug = key.slug();

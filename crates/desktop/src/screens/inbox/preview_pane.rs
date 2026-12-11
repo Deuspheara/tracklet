@@ -316,7 +316,7 @@ impl Tracklet {
             })
             .child(pchip(
                 priority_pop(("preview", issue_id), prio, cx),
-                priority_name(prio).to_string(),
+                crate::data::priority_label(prio).to_string(),
             ))
             .when_some(assignee, |d, u| {
                 d.child(pchip(
@@ -355,7 +355,10 @@ impl Tracklet {
                 creator.as_ref().is_some_and(|u| u.is_agent),
                 16.,
             ))
-            .child(format!("{creator_name} created the issue"))
+            .child(format!(
+                "{creator_name} {}",
+                i18n::t(i18n::MAC_ISSUES_CREATED_THE_ISSUE)
+            ))
             .child(
                 div()
                     .text_color(t.colors.text_tertiary)
