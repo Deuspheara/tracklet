@@ -55,7 +55,7 @@ private struct Draft: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if let failure = state.failure {
-                    Text(failure.words).font(.subheadline).foregroundStyle(Palette.danger)
+                    Text(failure.words).font(.subheadline).foregroundStyle(Palette.danger).readOut(failure.words)
                 }
                 TextField(SharedWords.shared.pageTitle, text: $title, axis: .vertical)
                     .font(.title2.weight(.semibold))
@@ -78,22 +78,24 @@ private struct Draft: View {
                     HStack {
                         SwiftUI.Label(file.name, systemImage: "paperclip").font(.subheadline).lineLimit(1)
                         Spacer()
-                        Button(SharedWords.shared.composeRemoveFile(name: file.name), systemImage: "xmark") {
+                        Button {
                             model.on(event: NewIssueEventFileRemoved(id: file.id))
+                        } label: {
+                            Image(systemName: "xmark").frame(width: 44, height: 44).contentShape(Rectangle())
                         }
-                        .labelStyle(.iconOnly)
                         .tint(.secondary)
+                        .accessibilityLabel(SharedWords.shared.composeRemoveFile(name: file.name))
                     }
-                    .frame(minHeight: 36)
+                    .frame(minHeight: 44)
                 }
                 Button(SharedWords.shared.composeAddSubIssue, systemImage: "plus") { model.on(event: NewIssueEventSubIssueAdded.shared) }
                     .tint(.secondary)
-                    .frame(minHeight: 36)
+                    .frame(minHeight: 44)
                 if state.written {
                     Button(SharedWords.shared.composeDiscardDraft, role: .destructive) {
                         model.on(event: NewIssueEventDiscard.shared)
                     }
-                    .frame(minHeight: 36)
+                    .frame(minHeight: 44)
                 }
             }
             .padding(20)
@@ -226,12 +228,14 @@ private struct SubIssueField: View {
                 .typed($words, kept: kept) {
                     model.on(event: NewIssueEventSubIssueChanged(index: Int32(index), title: $0))
                 }
-            Button(SharedWords.shared.composeRemoveSubIssue(number: Int32(index + 1)), systemImage: "xmark") {
+            Button {
                 model.on(event: NewIssueEventSubIssueRemoved(index: Int32(index)))
+            } label: {
+                Image(systemName: "xmark").frame(width: 44, height: 44).contentShape(Rectangle())
             }
-            .labelStyle(.iconOnly)
             .tint(.secondary)
+            .accessibilityLabel(SharedWords.shared.composeRemoveSubIssue(number: Int32(index + 1)))
         }
-        .frame(minHeight: 36)
+        .frame(minHeight: 44)
     }
 }
