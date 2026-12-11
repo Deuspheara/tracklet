@@ -17,6 +17,7 @@
 //! Not allowed: taking a status, a host or an address from a body.
 use crate::api::{self, NewIssue};
 use crate::state::AppState;
+use crate::throttle::ClientIp;
 use axum::{
     Json, Router,
     body::Body,
@@ -107,6 +108,7 @@ async fn installed(st: &AppState, installation: &str) -> Option<Installed> {
 #[allow(clippy::result_large_err)]
 async fn verified(
     st: &AppState,
+    address: &str,
     headers: &HeaderMap,
     body: Body,
 ) -> Result<(Arc<Sentry>, Value), Response> {
@@ -131,7 +133,7 @@ async fn verified(
     let Some(sent) = text("sentry-app-signature") else {
         return Err(say(StatusCode::UNAUTHORIZED, "not signed"));
     };
-    let Some(_slot) = st.webhooks.slot() else {
+    let Some(mut slot) = st.webhooks.slot(Some(address)) else {
         return Err(say(StatusCode::SERVICE_UNAVAILABLE, "busy, try again"));
     };
     let bytes = match tokio::time::timeout(READ_TIMEOUT, axum::body::to_bytes(body, MAX_BODY)).await
@@ -147,6 +149,7 @@ async fn verified(
             "the signature does not match",
         ));
     }
+    slot.proven();
     let v = serde_json::from_slice(&bytes).map_err(|_| say(StatusCode::BAD_REQUEST, "not JSON"))?;
     Ok((sentry, v))
 }
@@ -250,8 +253,13 @@ async fn read(sentry: &Sentry, at: &Installed, issue: &str) -> Option<connectors
         .ok()
 }
 
-async fn create(State(st): State<AppState>, headers: HeaderMap, body: Body) -> Response {
-    let (sentry, v) = match verified(&st, &headers, body).await {
+async fn create(
+    State(st): State<AppState>,
+    ClientIp(address): ClientIp,
+    headers: HeaderMap,
+    body: Body,
+) -> Response {
+    let (sentry, v) = match verified(&st, &address, &headers, body).await {
         Ok(x) => x,
         Err(r) => return r,
     };
@@ -352,8 +360,13 @@ async fn create(State(st): State<AppState>, headers: HeaderMap, body: Body) -> R
     finish(&st, &sentry, &a, team, id).await
 }
 
-async fn link(State(st): State<AppState>, headers: HeaderMap, body: Body) -> Response {
-    let (sentry, v) = match verified(&st, &headers, body).await {
+async fn link(
+    State(st): State<AppState>,
+    ClientIp(address): ClientIp,
+    headers: HeaderMap,
+    body: Body,
+) -> Response {
+    let (sentry, v) = match verified(&st, &address, &headers, body).await {
         Ok(x) => x,
         Err(r) => return r,
     };
@@ -500,8 +513,13 @@ fn action_of(
 /// A rule with the action "Create a Tracklet issue" is being saved: its settings are checked now,
 /// so that a mistake shows in Sentry rather than when the alert fires. Nothing is kept: Sentry
 /// sends the settings again with each alert, and they are checked again then.
-async fn alert_settings(State(st): State<AppState>, headers: HeaderMap, body: Body) -> Response {
-    let (_, v) = match verified(&st, &headers, body).await {
+async fn alert_settings(
+    State(st): State<AppState>,
+    ClientIp(address): ClientIp,
+    headers: HeaderMap,
+    body: Body,
+) -> Response {
+    let (_, v) = match verified(&st, &address, &headers, body).await {
         Ok(x) => x,
         Err(r) => return r,
     };

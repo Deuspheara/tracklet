@@ -7,6 +7,7 @@
 //! Not allowed: fetching a document from a private address (whatever `WEBHOOK_ALLOW_PRIVATE`
 //! says); a client that names its own grant kind.
 use crate::state::{AppState, GrantKind, hash_token, new_token};
+use crate::throttle;
 use serde::Deserialize;
 use std::time::Duration;
 use url::{Host, Url};
@@ -15,6 +16,9 @@ use url::{Host, Url};
 const DOCUMENT_HOURS: i32 = 24;
 /// Largest metadata document read.
 const DOCUMENT_BYTES: usize = 64 * 1024;
+/// Documents the server fetches for one asker in an hour: asking costs them nothing, and each
+/// new address is a request sent out and a row kept (TRK-285).
+const FETCHES: u32 = 20;
 const FETCH_TIMEOUT: Duration = Duration::from_secs(5);
 /// Most redirect addresses one client may list.
 const MOST_REDIRECTS: usize = 10;
@@ -231,7 +235,7 @@ pub enum Unknown {
 
 /// The client `id`, fetching its metadata document when `id` is an address and the kept copy
 /// is older than a day.
-pub async fn find(st: &AppState, id: &str) -> Result<Client, Unknown> {
+pub async fn find(st: &AppState, id: &str, asker: &str) -> Result<Client, Unknown> {
     let kept = stored(st, id).await.map_err(|_| Unknown::Unavailable)?;
     let is_document = id.starts_with("https://");
     match kept {
@@ -240,6 +244,9 @@ pub async fn find(st: &AppState, id: &str) -> Result<Client, Unknown> {
         None if !is_document => return Err(Unknown::NoSuchClient),
         _ => {}
     }
+    throttle::allow_per(st, &format!("oauth:fetch:{asker}"), FETCHES, 3600)
+        .await
+        .map_err(|_| Unknown::Unavailable)?;
     let fetched = fetch_document(st, id).await;
     let failed = fetched.is_err();
     let (name, redirects) = fetched.unwrap_or_default();

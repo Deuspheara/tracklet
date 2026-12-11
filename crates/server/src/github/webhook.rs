@@ -29,6 +29,9 @@ pub const MAX_BODY: usize = 5 << 20;
 const READ_TIMEOUT: Duration = Duration::from_secs(15);
 /// Deliveries held in memory or being applied at once.
 const AT_ONCE: usize = 12;
+/// Deliveries one address may have in memory before their signature has been checked, so that
+/// one stranger sending slowly cannot hold every slot (TRK-285).
+const UNPROVEN_PER_ADDRESS: usize = 4;
 /// Requests per second from one address (bursts of twice that).
 const PER_ADDRESS: f64 = 30.0;
 /// Correctly signed deliveries per second of one hook (bursts of twice that).
@@ -40,12 +43,46 @@ const PER_SHARED_ADDRESS: f64 = 1000.0;
 /// Limits shared by all deliveries of this process.
 pub struct Guard {
     slots: Arc<Semaphore>,
+    unproven: Unproven,
     addresses: RateLimiter,
     shared_addresses: RateLimiter,
     hooks: RateLimiter,
     /// One delivery per workspace at a time in this process, so that waiting ones hold no
     /// database connection.
     turns: Mutex<HashMap<Uuid, Arc<tokio::sync::Mutex<()>>>>,
+}
+
+type Unproven = Arc<Mutex<HashMap<String, usize>>>;
+
+/// Room for one delivery, held while this lives.
+pub(crate) struct Slot {
+    _permit: tokio::sync::OwnedSemaphorePermit,
+    share: Option<Share>,
+}
+
+impl Slot {
+    /// The sender is who it says: the delivery no longer counts against its address.
+    pub(crate) fn proven(&mut self) {
+        self.share = None;
+    }
+}
+
+/// One of an address's unproven deliveries, given back when dropped.
+struct Share {
+    counts: Unproven,
+    address: String,
+}
+
+impl Drop for Share {
+    fn drop(&mut self) {
+        let mut counts = self.counts.lock();
+        if let Some(n) = counts.get_mut(&self.address) {
+            *n -= 1;
+            if *n == 0 {
+                counts.remove(&self.address);
+            }
+        }
+    }
 }
 
 impl Guard {
@@ -63,9 +100,26 @@ impl Guard {
         self.hooks.allow(key)
     }
 
-    /// Room to hold one more delivery in memory, while the answer lives.
-    pub(crate) fn slot(&self) -> Option<tokio::sync::OwnedSemaphorePermit> {
-        self.slots.clone().try_acquire_owned().ok()
+    /// Room to hold one more delivery in memory. `unproven`: the sender's address while
+    /// nothing has shown who it is.
+    pub(crate) fn slot(&self, unproven: Option<&str>) -> Option<Slot> {
+        let share = match unproven {
+            Some(address) => {
+                let mut counts = self.unproven.lock();
+                let n = counts.entry(address.to_string()).or_default();
+                if *n >= UNPROVEN_PER_ADDRESS {
+                    return None;
+                }
+                *n += 1;
+                Some(Share {
+                    counts: self.unproven.clone(),
+                    address: address.to_string(),
+                })
+            }
+            None => None,
+        };
+        let _permit = self.slots.clone().try_acquire_owned().ok()?;
+        Some(Slot { _permit, share })
     }
 
     /// The turn of workspace `ws` (as many entries as there are connected workspaces).
@@ -78,6 +132,7 @@ impl Default for Guard {
     fn default() -> Self {
         Guard {
             slots: Arc::new(Semaphore::new(AT_ONCE)),
+            unproven: Default::default(),
             addresses: RateLimiter::new(PER_ADDRESS),
             shared_addresses: RateLimiter::new(PER_SHARED_ADDRESS),
             hooks: RateLimiter::new(PER_HOOK),
@@ -155,12 +210,10 @@ async fn receive(
     if declared.is_some_and(|l| l > MAX_BODY) {
         return Err(large());
     }
-    let _slot = st
+    let mut slot = st
         .webhooks
-        .slots
-        .clone()
-        .try_acquire_owned()
-        .map_err(|_| refuse(StatusCode::SERVICE_UNAVAILABLE, "busy, deliver again"))?;
+        .slot(Some(&address))
+        .ok_or_else(|| refuse(StatusCode::SERVICE_UNAVAILABLE, "busy, deliver again"))?;
     let bytes = tokio::time::timeout(READ_TIMEOUT, axum::body::to_bytes(body, MAX_BODY))
         .await
         .map_err(|_| {
@@ -186,6 +239,7 @@ async fn receive(
             "the signature does not match the webhook's secret",
         ));
     }
+    slot.proven();
     if !st.webhooks.hooks.allow(hook.as_bytes()) {
         return Err(too_many());
     }
@@ -238,5 +292,31 @@ async fn receive(
                 json!({ "ok": true, "linked": done.linked, "moved": done.moved }),
             ))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_unproven_address_cannot_hold_every_slot() {
+        let guard = Guard::default();
+        let mut held: Vec<Slot> = (0..UNPROVEN_PER_ADDRESS)
+            .map(|_| guard.slot(Some("192.0.2.1")).expect("room"))
+            .collect();
+        assert!(guard.slot(Some("192.0.2.1")).is_none());
+        assert!(guard.slot(Some("192.0.2.2")).is_some());
+        // Once the signature holds, the delivery is no longer the address's to answer for.
+        held[0].proven();
+        held.push(guard.slot(Some("192.0.2.1")).expect("room again"));
+        // The total stays bounded whoever asks, and a refusal gives its share back.
+        while held.len() < AT_ONCE {
+            held.push(guard.slot(None).expect("room"));
+        }
+        assert!(guard.slot(Some("192.0.2.3")).is_none());
+        assert!(guard.unproven.lock().get("192.0.2.3").is_none());
+        drop(held);
+        assert!(guard.unproven.lock().is_empty());
     }
 }

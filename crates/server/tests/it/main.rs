@@ -43,6 +43,7 @@ mod sentry;
 mod signin;
 mod skipped;
 mod slack;
+mod stored_json;
 mod subscription;
 mod teams;
 mod web;

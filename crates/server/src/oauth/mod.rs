@@ -226,8 +226,8 @@ pub async fn revoke_grant(st: &AppState, account: Uuid, id: Uuid) -> sqlx::Resul
     Ok(gone.rows_affected() > 0)
 }
 
-/// Forget what has expired: requests, codes, refresh tokens, and self-registered clients that
-/// never got a grant within a day.
+/// Forget what has expired: requests, codes, refresh tokens, and clients that registered
+/// themselves or were read from their document and never got a grant within a day.
 pub async fn prune(pg: &sqlx::PgPool) -> sqlx::Result<()> {
     sqlx::query("DELETE FROM oauth_requests WHERE expires_at < now() - interval '1 hour'")
         .execute(pg)
@@ -242,6 +242,16 @@ pub async fn prune(pg: &sqlx::PgPool) -> sqlx::Result<()> {
         "DELETE FROM oauth_clients c WHERE c.registration = 'dynamic'
            AND c.created_at < now() - interval '1 day'
            AND NOT EXISTS (SELECT 1 FROM oauth_grants g WHERE g.client_id = c.client_id)",
+    )
+    .execute(pg)
+    .await?;
+    // A document read again is fresh again, and a request still open keeps its client.
+    sqlx::query(
+        "DELETE FROM oauth_clients c WHERE c.registration = 'metadata'
+           AND c.fetched_at < now() - interval '1 day'
+           AND NOT EXISTS (SELECT 1 FROM oauth_grants g WHERE g.client_id = c.client_id)
+           AND NOT EXISTS (SELECT 1 FROM oauth_requests r
+                           WHERE r.client_id = c.client_id AND r.expires_at > now())",
     )
     .execute(pg)
     .await?;
