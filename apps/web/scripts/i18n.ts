@@ -104,7 +104,9 @@ const outputs: [string, string][] = [
     screens: new Map(
       readdirSync(`${root}en`)
         .map((name) => /^phone-(?!shared\.)(.+)\.json$/.exec(name))
-        .flatMap((found) => (found ? [[found[1]!, keysOf((name) => name === found[0])] as const] : [])),
+        .flatMap((found) =>
+          found ? [[found[1]!, keysOf((name) => name === found[0])] as const] : [],
+        ),
     ),
     shared: keysOf((name) => name === "phone-shared.json"),
   }),
