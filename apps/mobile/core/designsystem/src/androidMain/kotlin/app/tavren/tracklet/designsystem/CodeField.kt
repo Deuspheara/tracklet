@@ -35,7 +35,8 @@ import androidx.compose.ui.unit.dp
 
 /**
  * A mailed code of [length] digits, one box each. One real field lies under the boxes, so that
- * pasting, autofill and screen readers work on the whole code. [refused] outlines the boxes.
+ * pasting, autofill and screen readers work on the whole code. [refused] outlines the boxes; [name] is what a
+ * screen reader calls the field.
  */
 @Composable
 fun CodeField(
@@ -44,7 +45,8 @@ fun CodeField(
     focus: FocusRequester,
     refused: Boolean = false,
     enabled: Boolean = true,
-    length: Int = 6
+    length: Int = 6,
+    name: String = "Sign-in code"
 ) {
     val colors = Tracklet.colors
     val interaction = remember { MutableInteractionSource() }
@@ -60,7 +62,7 @@ fun CodeField(
             .fillMaxWidth()
             .focusRequester(focus)
             .semantics {
-                contentDescription = "Sign-in code"
+                contentDescription = name
                 contentType = contentTypeOf(Autofill.EmailCode)
             },
         enabled = enabled,

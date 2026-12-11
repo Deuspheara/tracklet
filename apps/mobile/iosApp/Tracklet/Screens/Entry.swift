@@ -11,9 +11,9 @@ struct EntryView: View {
         Observed(model.state) { state in
             switch onEnum(of: state) {
             case .stalled(let stalled):
-                Halt(title: "Tracklet could not start", words: stalled.failure.words) {
-                    MainButton(title: "Try again") { model.retry() }
-                    Button("Log out") { model.logOut() }
+                Halt(title: String(localized: "phone.stalled.title"), words: stalled.failure.words) {
+                    MainButton(title: String(localized: "phone.stalled.retry")) { model.retry() }
+                    Button(String(localized: "phone.stalled.logOut")) { model.logOut() }
                 }
             case .signedOut:
                 SignInView()
@@ -32,11 +32,10 @@ struct UpdateRequiredView: View {
 
     var body: some View {
         Halt(
-            title: "Update Tracklet",
-            words: "This version is too old for the server. Install the latest one to go on; "
-                + "nothing waiting to be sent is lost."
+            title: String(localized: "phone.outdated.title"),
+            words: String(localized: "phone.outdated.detail")
         ) {
-            MainButton(title: "Try again") { owner.models.entry().checkAgain() }
+            MainButton(title: String(localized: "phone.stalled.retry")) { owner.models.entry().checkAgain() }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.canvas)

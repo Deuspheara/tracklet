@@ -6,6 +6,7 @@ import app.tavren.tracklet.testing.LargeText
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
+import org.robolectric.RuntimeEnvironment
 
 /** Every state of sign-in. */
 class SignInScreenshotTest : ScreenshotSuite() {
@@ -78,5 +79,23 @@ class SignInScreenshotTest : ScreenshotSuite() {
         LargeText {
             TrackletTheme(dark = false) { SignInContent(email, {}, onOpenMail = {}) }
         }
+    }
+
+    @Test
+    fun emailInFrench() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        capture("email-fr", email.copy(failure = Failure.Unreachable))
+    }
+
+    @Test
+    fun codeInFrench() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        capture("code-fr", code)
+    }
+
+    @Test
+    fun updateRequiredInFrench() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        screenshot("update-required-fr") { TrackletTheme(dark = false) { UpdateRequired(onRetry = {}) } }
     }
 }

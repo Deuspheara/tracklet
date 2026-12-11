@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -77,17 +78,17 @@ fun UpdateRequiredScreen(model: EntryViewModel = koinViewModel()) {
 
 @Composable
 internal fun UpdateRequired(onRetry: () -> Unit) = Halt(
-    "Update Tracklet",
-    "This version is too old for the server. Install the latest one to go on; nothing waiting to be sent is lost."
+    stringResource(R.string.phone_outdated_title),
+    stringResource(R.string.phone_outdated_detail)
 ) {
-    PrimaryButton("Try again", onRetry)
+    PrimaryButton(stringResource(R.string.phone_stalled_retry), onRetry)
 }
 
 @Composable
 internal fun Stalled(failure: Failure, onRetry: () -> Unit, onLogOut: () -> Unit) =
-    Halt("Tracklet could not start", failure.message()) {
-        PrimaryButton("Try again", onRetry)
-        WordButton("Log out", onLogOut)
+    Halt(stringResource(R.string.phone_stalled_title), failure.message()) {
+        PrimaryButton(stringResource(R.string.phone_stalled_retry), onRetry)
+        WordButton(stringResource(R.string.phone_stalled_logOut), onLogOut)
     }
 
 /** The app cannot go on: what happened, and what can be done about it. */

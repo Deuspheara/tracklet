@@ -7,6 +7,7 @@ import app.tavren.tracklet.data.SessionState
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.SignInOptions
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.presentation.SharedWords
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -159,7 +160,7 @@ class SignInViewModelTest {
 
         assertEquals(emptyList(), session.asked)
         assertEquals(SERVER, model.state.value.server)
-        assertEquals(Failure.Refused("This link belongs to another server."), model.state.value.failure)
+        assertEquals(Failure.Refused(SharedWords.failureOtherServer), model.state.value.failure)
     }
 }
 

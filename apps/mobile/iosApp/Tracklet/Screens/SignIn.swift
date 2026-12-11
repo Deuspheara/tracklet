@@ -15,7 +15,7 @@ struct SignInView: View {
                     .toolbar {
                         if state.confirm == nil, state.step != .welcome {
                             ToolbarItem(placement: .topBarLeading) {
-                                Button("Back", systemImage: "chevron.backward") {
+                                Button(String(localized: "phone.back"), systemImage: "chevron.backward") {
                                     model.on(event: SignInEventBack.shared)
                                 }
                             }
@@ -83,7 +83,7 @@ private struct WelcomePage: View {
     var body: some View {
         SignInPage(centred: true) {
             AppMark(size: 128)
-            Text("Welcome to").foregroundStyle(.secondary).padding(.top, 24)
+            Text(String(localized: "phone.welcome.greeting")).foregroundStyle(.secondary).padding(.top, 24)
             Text("Tracklet").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
             // What happened before sign-in, such as the account being deleted.
             if let notice = state.notice {
@@ -92,7 +92,7 @@ private struct WelcomePage: View {
             }
             Problem(state: state)
         } footer: {
-            MainButton(title: "Get started", busy: state.busy) { model.on(event: SignInEventContinue.shared) }
+            MainButton(title: String(localized: "phone.welcome.start"), busy: state.busy) { model.on(event: SignInEventContinue.shared) }
         }
     }
 }
@@ -107,11 +107,11 @@ private struct EmailPage: View {
     var body: some View {
         SignInPage {
             AppMark(size: 64)
-            Text("What’s your email address?")
+            Text(String(localized: "auth.email.title"))
                 .font(.title2.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
-            Text("We’ll mail you a code to sign in with.").font(.subheadline).foregroundStyle(.secondary)
-            TextField("Email address", text: $email)
+            Text(String(localized: "phone.email.detail")).font(.subheadline).foregroundStyle(.secondary)
+            TextField(String(localized: "auth.email.label"), text: $email)
                 .textContentType(.emailAddress)
                 .keyboardType(.emailAddress)
                 .textInputAutocapitalization(.never)
@@ -125,12 +125,12 @@ private struct EmailPage: View {
                 .fieldLook()
                 .padding(.top, 8)
             Problem(state: state)
-            MainButton(title: "Continue with email", busy: state.busy) {
+            MainButton(title: String(localized: "auth.email.submit"), busy: state.busy) {
                 model.on(event: SignInEventContinue.shared)
             }
             .disabled(!state.canContinue)
             if state.devSignIn {
-                Button("Sign in without a code") { model.on(event: SignInEventSignInWithoutCode.shared) }
+                Button(String(localized: "phone.email.noCode")) { model.on(event: SignInEventSignInWithoutCode.shared) }
                     .disabled(!state.canContinue || state.busy)
             }
         } footer: {
@@ -147,7 +147,7 @@ private struct EmailPage: View {
     @ViewBuilder
     private var serverChoice: some View {
         if state.changingServer {
-            TextField("Server address", text: $server)
+            TextField(String(localized: "phone.server.label"), text: $server)
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -156,7 +156,8 @@ private struct EmailPage: View {
                 }
                 .fieldLook()
         } else {
-            Button("Server: \(state.server.split(separator: "://").last.map(String.init) ?? state.server)") {
+            let host = state.server.split(separator: "://").last.map(String.init) ?? state.server
+            Button(String(format: String(localized: "phone.server.chosen"), host)) {
                 server = state.server
                 model.on(event: SignInEventChangeServer.shared)
             }
@@ -175,19 +176,20 @@ private struct CodePage: View {
     var body: some View {
         SignInPage {
             AppMark(size: 64)
-            Text("Check your email").font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
-            Text("Enter the code we sent to\n**\(state.email)**")
+            Text(String(localized: "auth.code.title")).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            let words = String(localized: "phone.code.sentTo")
+            Text("\(words)\n\(Text(verbatim: state.email).bold())")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             field.padding(.top, 8)
             Problem(state: state)
             if !state.digitCodes {
-                MainButton(title: "Log in", busy: state.busy) { model.on(event: SignInEventContinue.shared) }
+                MainButton(title: String(localized: "phone.code.submit"), busy: state.busy) { model.on(event: SignInEventContinue.shared) }
                     .disabled(!state.canContinue)
             }
             resend.frame(minHeight: 44)
         } footer: {
-            Button("Open mail app") {
+            Button(String(localized: "phone.code.openMail")) {
                 // Mail's own scheme: it opens the inbox.
                 if let mail = URL(string: "message://") { UIApplication.shared.open(mail) }
             }
@@ -204,7 +206,10 @@ private struct CodePage: View {
     }
 
     private var field: some View {
-        TextField(state.digitCodes ? "6-digit code" : "Login code", text: $code)
+        TextField(
+            state.digitCodes ? String(localized: "phone.code.digits") : String(localized: "phone.code.label"),
+            text: $code
+        )
             .textContentType(.oneTimeCode)
             .keyboardType(state.digitCodes ? .numberPad : .asciiCapable)
             .textInputAutocapitalization(.never)
@@ -226,14 +231,14 @@ private struct CodePage: View {
         if state.busy && state.digitCodes {
             HStack(spacing: 8) {
                 ProgressView()
-                Text("Signing in…").font(.subheadline).foregroundStyle(.secondary)
+                Text(String(localized: "phone.code.signingInNow")).font(.subheadline).foregroundStyle(.secondary)
             }
         } else if state.resendIn > 0 {
-            Text("Resend code in 0:\(String(format: "%02d", state.resendIn))")
+            Text(String(format: String(localized: "phone.code.resendIn"), String(format: "%02d", state.resendIn)))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         } else {
-            Button("Resend code") { model.on(event: SignInEventResend.shared) }.disabled(state.busy)
+            Button(String(localized: "phone.code.resend")) { model.on(event: SignInEventResend.shared) }.disabled(state.busy)
         }
     }
 }
@@ -246,15 +251,15 @@ private struct ConfirmPage: View {
     var body: some View {
         SignInPage(centred: true) {
             AppMark(size: 96)
-            Text("Sign in as").font(.title2.weight(.semibold)).padding(.top, 16)
+            Text(String(localized: "phone.confirm.title")).font(.title2.weight(.semibold)).padding(.top, 16)
             Text(asked.email).fontWeight(.semibold)
-            Text("You opened a sign-in link that was not asked for here. Continue only if this address is yours.")
+            Text(String(localized: "phone.confirm.warning"))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Problem(state: state)
         } footer: {
-            MainButton(title: "Sign in", busy: state.busy) { model.on(event: SignInEventConfirmLink.shared) }
-            Button("Cancel") { model.on(event: SignInEventBack.shared) }
+            MainButton(title: String(localized: "auth.signIn"), busy: state.busy) { model.on(event: SignInEventConfirmLink.shared) }
+            Button(String(localized: "phone.confirm.cancel")) { model.on(event: SignInEventBack.shared) }
                 .disabled(state.busy)
                 .frame(minHeight: 44)
         }
