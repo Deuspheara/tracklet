@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -33,10 +34,12 @@ private fun Glyph(image: ImageVector) {
 @Composable
 internal fun ActionsCard(row: NoticeRow, actions: InboxActions) {
     val clock = LocalWallClock.current
-    PickerCard(row.notice.issue?.identifier ?: "Notification", { actions.actOn(null) }) {
+    PickerCard(row.notice.issue?.identifier ?: stringResource(R.string.phone_inbox_notification), {
+        actions.actOn(null)
+    }) {
         item(key = "read") {
             PickerRow(
-                if (row.notice.read) "Mark as unread" else "Mark as read",
+                stringResource(if (row.notice.read) R.string.phone_inbox_markUnread else R.string.phone_inbox_markRead),
                 false,
                 { actions.setRead(row, !row.notice.read) },
                 { Glyph(TrackletIcons.Inbox) }
@@ -44,12 +47,22 @@ internal fun ActionsCard(row: NoticeRow, actions: InboxActions) {
         }
         if (row.notice.snoozedUntil != null) {
             item(key = "unsnooze") {
-                PickerRow("Unsnooze", false, { actions.unsnooze(row) }, { Glyph(TrackletIcons.Bell) })
+                PickerRow(stringResource(R.string.phone_inbox_unsnooze), false, {
+                    actions.unsnooze(row)
+                }, { Glyph(TrackletIcons.Bell) })
             }
         }
         item(key = "snooze") {
             Text(
-                if (row.notice.snoozedUntil == null) "Snooze" else "Snooze again",
+                stringResource(
+                    if (row.notice.snoozedUntil ==
+                        null
+                    ) {
+                        R.string.phone_inbox_snooze
+                    } else {
+                        R.string.phone_inbox_snoozeAgain
+                    }
+                ),
                 style = Tracklet.type.caption,
                 color = Tracklet.colors.textTertiary,
                 modifier = Modifier
@@ -67,7 +80,9 @@ internal fun ActionsCard(row: NoticeRow, actions: InboxActions) {
             )
         }
         item(key = "delete") {
-            PickerRow("Delete notification", false, { actions.archive(row) }, { Glyph(TrackletIcons.Trash) })
+            PickerRow(stringResource(R.string.phone_inbox_delete), false, {
+                actions.archive(row)
+            }, { Glyph(TrackletIcons.Trash) })
         }
     }
 }
@@ -75,9 +90,13 @@ internal fun ActionsCard(row: NoticeRow, actions: InboxActions) {
 /** Which kinds of notification to see: any number of them, none meaning all. */
 @Composable
 internal fun KindsCard(view: InboxView, onChange: (InboxView) -> Unit, onClose: () -> Unit) {
-    PickerCard("Filter", onClose) {
+    PickerCard(stringResource(R.string.phone_inbox_filter), onClose) {
         if (view.kinds.isNotEmpty()) {
-            item(key = "clear") { PickerRow("Clear filters", false, { onChange(view.copy(kinds = emptySet())) }) }
+            item(key = "clear") {
+                PickerRow(stringResource(R.string.phone_inbox_clearFilters), false, {
+                    onChange(view.copy(kinds = emptySet()))
+                })
+            }
         }
         items(NoticeKind.entries, key = { it.name }) { kind ->
             val chosen = kind in view.kinds

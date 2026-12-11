@@ -15,6 +15,7 @@ import app.tavren.tracklet.model.Notice
 import app.tavren.tracklet.model.NoticeKind
 import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.selection.moveCursor
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,16 +33,16 @@ data class NoticeRow(val notice: Notice, val actor: Person?) {
 
     val reason: String
         get() {
-            val who = actor?.name ?: "Someone"
+            val who = actor?.name ?: SharedWords.noticeSomeone
             return when (notice.kind) {
-                NoticeKind.Assigned -> "$who assigned it to you"
-                NoticeKind.Mentioned -> "$who mentioned you"
-                NoticeKind.Status -> "$who changed its status"
-                NoticeKind.Comment -> "$who commented"
-                NoticeKind.Reminder -> "You asked to be reminded"
-                NoticeKind.Reaction -> "$who reacted"
-                NoticeKind.Document -> "$who changed a document"
-                NoticeKind.Other -> "$who updated it"
+                NoticeKind.Assigned -> SharedWords.noticeAssigned(who)
+                NoticeKind.Mentioned -> SharedWords.noticeMentioned(who)
+                NoticeKind.Status -> SharedWords.noticeStatus(who)
+                NoticeKind.Comment -> SharedWords.noticeComment(who)
+                NoticeKind.Reminder -> SharedWords.noticeReminder
+                NoticeKind.Reaction -> SharedWords.noticeReaction(who)
+                NoticeKind.Document -> SharedWords.noticeDocument(who)
+                NoticeKind.Other -> SharedWords.noticeUpdated(who)
             }
         }
 }
@@ -200,13 +201,17 @@ class InboxViewModel(
 
     fun archive(row: NoticeRow) = change {
         inbox.archive(row.notice.id)
-        announcements.say(Announcement("Notification deleted", "Undo") { inbox.restore(row.notice) })
+        announcements.say(Announcement(SharedWords.noticeDeleted, SharedWords.noticeUndo) { inbox.restore(row.notice) })
     }
 
     fun snooze(row: NoticeRow, until: Long) = change {
         inbox.snooze(row.notice.id, until)
         val before = row.notice.snoozedUntil
-        announcements.say(Announcement("Notification snoozed", "Undo") { inbox.snooze(row.notice.id, before) })
+        announcements.say(
+            Announcement(SharedWords.noticeSnoozed, SharedWords.noticeUndo) {
+                inbox.snooze(row.notice.id, before)
+            }
+        )
     }
 
     fun unsnooze(row: NoticeRow) = change { inbox.snooze(row.notice.id, null) }

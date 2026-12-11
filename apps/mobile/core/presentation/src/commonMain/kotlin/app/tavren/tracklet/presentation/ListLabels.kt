@@ -2,6 +2,7 @@
 package app.tavren.tracklet.presentation
 
 import app.tavren.tracklet.model.Completed
+import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.Grouping
 import app.tavren.tracklet.model.Health
 import app.tavren.tracklet.model.NoticeKind
@@ -38,14 +39,22 @@ val quickProperties = listOf(
 )
 
 fun NoticeKind.label(): String = when (this) {
-    NoticeKind.Assigned -> "Assignments"
-    NoticeKind.Mentioned -> "Mentions"
-    NoticeKind.Status -> "Status changes"
-    NoticeKind.Comment -> "Comments and replies"
-    NoticeKind.Reminder -> "Reminders"
-    NoticeKind.Reaction -> "Reactions"
-    NoticeKind.Document -> "Document changes"
-    NoticeKind.Other -> "Other"
+    NoticeKind.Assigned -> SharedWords.kindAssigned
+    NoticeKind.Mentioned -> SharedWords.kindMentioned
+    NoticeKind.Status -> SharedWords.kindStatus
+    NoticeKind.Comment -> SharedWords.kindComment
+    NoticeKind.Reminder -> SharedWords.kindReminder
+    NoticeKind.Reaction -> SharedWords.kindReaction
+    NoticeKind.Document -> SharedWords.kindDocument
+    NoticeKind.Other -> SharedWords.kindOther
+}
+
+/** What one thing that can be opened is, in a word. */
+fun FavoriteKind.label(): String = when (this) {
+    FavoriteKind.Project -> SharedWords.foundProject
+    FavoriteKind.View -> SharedWords.foundView
+    FavoriteKind.Team -> SharedWords.foundTeam
+    FavoriteKind.Issue -> SharedWords.foundIssue
 }
 
 fun ProjectStatus.label(): String = if (this == ProjectStatus.InProgress) "In Progress" else name

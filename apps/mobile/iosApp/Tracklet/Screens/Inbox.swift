@@ -10,7 +10,7 @@ struct InboxScreen: View {
         Observed(model.state) { state in
             InboxList(state: state, model: model)
         }
-        .navigationTitle("Inbox")
+        .navigationTitle(String(localized: "phone.inbox.title"))
         .askingAgain { model.shown() }
     }
 }
@@ -52,7 +52,8 @@ private struct InboxList: View {
                 // The iPad's: the filter and the rest in one glass capsule, as the desktop's inbox.
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button(
-                        state.view.kinds.isEmpty ? "Filter" : "Filter, on",
+                        state.view.kinds.isEmpty
+                            ? String(localized: "phone.inbox.filter") : String(localized: "phone.inbox.filterOn"),
                         systemImage: state.view.kinds.isEmpty
                             ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill"
                     ) { model.filter(open: true) }
@@ -62,7 +63,7 @@ private struct InboxList: View {
                 // While some are left out, the way back to the filter is in sight.
                 if !state.view.kinds.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Filter, on", systemImage: "line.3.horizontal.decrease.circle.fill") {
+                        Button(String(localized: "phone.inbox.filterOn"), systemImage: "line.3.horizontal.decrease.circle.fill") {
                             model.filter(open: true)
                         }
                     }
@@ -73,7 +74,7 @@ private struct InboxList: View {
                 }
             }
         }
-        .wideTitle("Inbox", symbol: "tray", wide: wide)
+        .wideTitle(String(localized: "phone.inbox.title"), symbol: "tray", wide: wide)
         .sheet(isPresented: Binding(get: { state.filtering }, set: { if !$0 { model.filter(open: false) } })) {
             KindsSheet(view: state.view, model: model)
         }
@@ -85,16 +86,16 @@ private struct InboxList: View {
     }
 
     private var menu: some View {
-        Menu("More options", systemImage: "ellipsis") {
-            Button("Filter", systemImage: "line.3.horizontal.decrease") { model.filter(open: true) }
+        Menu(String(localized: "phone.inbox.moreOptions"), systemImage: "ellipsis") {
+            Button(String(localized: "phone.inbox.filter"), systemImage: "line.3.horizontal.decrease") { model.filter(open: true) }
             Section {
-                Toggle("Show snoozed", isOn: choice(\.showSnoozed) { view(showSnoozed: $0) })
-                Toggle("Show read", isOn: choice(\.showRead) { view(showRead: $0) })
-                Toggle("Show unread first", isOn: choice(\.unreadFirst) { view(unreadFirst: $0) })
+                Toggle(String(localized: "phone.inbox.showSnoozed"), isOn: choice(\.showSnoozed) { view(showSnoozed: $0) })
+                Toggle(String(localized: "phone.inbox.showRead"), isOn: choice(\.showRead) { view(showRead: $0) })
+                Toggle(String(localized: "phone.inbox.unreadFirst"), isOn: choice(\.unreadFirst) { view(unreadFirst: $0) })
             }
             Section {
-                Button("Mark all as read", systemImage: "checkmark.circle") { model.readAll() }
-                Button("Refresh", systemImage: "arrow.clockwise") { model.refresh() }
+                Button(String(localized: "phone.inbox.readAll"), systemImage: "checkmark.circle") { model.readAll() }
+                Button(String(localized: "phone.inbox.refresh"), systemImage: "arrow.clockwise") { model.refresh() }
             }
         }
     }
@@ -135,33 +136,36 @@ private struct InboxList: View {
         )
         .listRowSeparator(.hidden)
         .swipeActions(edge: .trailing) {
-            Button("Delete", systemImage: "trash", role: .destructive) { model.archive(row: row) }
-            Button("Snooze", systemImage: "clock") { model.actOn(row: row) }
+            Button(String(localized: "phone.inbox.swipeDelete"), systemImage: "trash", role: .destructive) { model.archive(row: row) }
+            Button(String(localized: "phone.inbox.snooze"), systemImage: "clock") { model.actOn(row: row) }
                 .tint(Palette.warn)
         }
         .swipeActions(edge: .leading) {
             Button(
-                row.notice.read ? "Mark as unread" : "Mark as read",
+                row.notice.read ? String(localized: "phone.inbox.markUnread") : String(localized: "phone.inbox.markRead"),
                 systemImage: row.notice.read ? "envelope.badge" : "envelope.open"
             ) { model.setRead(row: row, read: !row.notice.read) }
             .tint(Palette.accent)
         }
         .contextMenu {
             Button(
-                row.notice.read ? "Mark as unread" : "Mark as read",
+                row.notice.read ? String(localized: "phone.inbox.markUnread") : String(localized: "phone.inbox.markRead"),
                 systemImage: row.notice.read ? "envelope.badge" : "envelope.open"
             ) { model.setRead(row: row, read: !row.notice.read) }
             if row.notice.snoozedUntil != nil {
-                Button("Unsnooze", systemImage: "bell") { model.unsnooze(row: row) }
+                Button(String(localized: "phone.inbox.unsnooze"), systemImage: "bell") { model.unsnooze(row: row) }
             }
-            Menu(row.notice.snoozedUntil == nil ? "Snooze" : "Snooze again", systemImage: "clock") {
+            Menu(
+                row.notice.snoozedUntil == nil ? String(localized: "phone.inbox.snooze") : String(localized: "phone.inbox.snoozeAgain"),
+                systemImage: "clock"
+            ) {
                 ForEach(Times.shared.snoozes(), id: \.name) { choice in
                     Button("\(choice.name), \(Times.shared.moment(at: choice.at))") {
                         model.snooze(row: row, until: choice.at)
                     }
                 }
             }
-            Button("Delete notification", systemImage: "trash", role: .destructive) { model.archive(row: row) }
+            Button(String(localized: "phone.inbox.delete"), systemImage: "trash", role: .destructive) { model.archive(row: row) }
         }
     }
 
@@ -201,13 +205,13 @@ private struct InboxList: View {
 
     private var pushOffer: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Get a notification when something needs you").fontWeight(.medium)
-            Text("Assignments, mentions and replies, as they happen.")
+            Text(String(localized: "phone.inbox.pushTitle")).fontWeight(.medium)
+            Text(String(localized: "phone.inbox.pushDetail"))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             HStack(spacing: 16) {
-                Button("Turn on notifications") { model.turnOnPush() }.buttonStyle(.borderedProminent)
-                Button("Not now") { model.declinePush() }.buttonStyle(.borderless)
+                Button(String(localized: "phone.inbox.pushTurnOnLong")) { model.turnOnPush() }.buttonStyle(.borderedProminent)
+                Button(String(localized: "phone.inbox.pushNotNow")) { model.declinePush() }.buttonStyle(.borderless)
             }
         }
         .padding(16)
@@ -218,14 +222,10 @@ private struct InboxList: View {
 
     private var filteredOut: some View {
         VStack(spacing: 8) {
-            Text(
-                state.filteredOut == 1
-                    ? "1 notification hidden by filters"
-                    : "\(state.filteredOut) notifications hidden by filters"
-            )
+            Text(SharedWords.shared.noticeHidden(count: state.filteredOut))
             .font(.footnote)
             .foregroundStyle(.secondary)
-            Button("Clear filters") { model.choose(view: view(kinds: [])) }.buttonStyle(.bordered)
+            Button(String(localized: "phone.inbox.clearFilters")) { model.choose(view: view(kinds: [])) }.buttonStyle(.bordered)
         }
         .frame(maxWidth: .infinity)
         .listRowBackground(Color.clear)
@@ -248,16 +248,17 @@ private struct InboxList: View {
                 title: emptyWords,
                 symbol: !state.loading && state.failure == nil ? "tray" : nil
             ) {
-                if state.failure != nil { Button("Try again") { model.refresh() } }
+                if state.failure != nil { Button(String(localized: "phone.inbox.retry")) { model.refresh() } }
             }
             .allowsHitTesting(state.failure != nil)
         }
     }
 
     private var emptyWords: String {
-        if state.loading { return "Loading…" }
+        if state.loading { return String(localized: "phone.inbox.loading") }
         if let failure = state.failure { return failure.words }
-        return state.view.showRead ? "No notifications" : "No unread notifications"
+        return state.view.showRead
+            ? String(localized: "phone.inbox.empty") : String(localized: "phone.inbox.emptyUnread")
     }
 }
 
@@ -287,7 +288,7 @@ private struct NoticeLine: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     if !row.notice.read {
-                        Circle().fill(Palette.accent).frame(width: 8, height: 8).accessibilityLabel("Unread")
+                        Circle().fill(Palette.accent).frame(width: 8, height: 8).accessibilityLabel(String(localized: "phone.inbox.unread"))
                     }
                     Text(row.heading)
                         .font(dense ? .subheadline : .body)
@@ -310,7 +311,8 @@ private struct NoticeLine: View {
     /// How long ago it happened, or until when it is hidden.
     private var when: String {
         guard let until = row.notice.snoozedUntil else { return Times.shared.ago(at: row.notice.createdAt) }
-        return "snoozed until \(Times.shared.moment(at: until.int64Value))"
+        let moment = Times.shared.moment(at: until.int64Value)
+        return String(format: String(localized: "phone.inbox.snoozedUntil"), moment)
     }
 
     /// The person it came from, badged with the reason; a reminder has no sender.
@@ -341,18 +343,18 @@ private struct NoticeSheet: View {
     let model: InboxViewModel
 
     var body: some View {
-        SheetFrame(title: row.notice.issue?.identifier ?? "Notification", onClose: { model.actOn(row: nil) }) {
+        SheetFrame(title: row.notice.issue?.identifier ?? String(localized: "phone.inbox.notification"), onClose: { model.actOn(row: nil) }) {
             List {
                 Section {
                     Button(
-                        row.notice.read ? "Mark as unread" : "Mark as read",
+                        row.notice.read ? String(localized: "phone.inbox.markUnread") : String(localized: "phone.inbox.markRead"),
                         systemImage: "envelope.open"
                     ) { model.setRead(row: row, read: !row.notice.read) }
                     if row.notice.snoozedUntil != nil {
-                        Button("Unsnooze", systemImage: "bell") { model.unsnooze(row: row) }
+                        Button(String(localized: "phone.inbox.unsnooze"), systemImage: "bell") { model.unsnooze(row: row) }
                     }
                 }
-                Section(row.notice.snoozedUntil == nil ? "Snooze" : "Snooze again") {
+                Section(row.notice.snoozedUntil == nil ? String(localized: "phone.inbox.snooze") : String(localized: "phone.inbox.snoozeAgain")) {
                     ForEach(Times.shared.snoozes(), id: \.name) { choice in
                         ChoiceRow(
                             title: choice.name,
@@ -366,7 +368,7 @@ private struct NoticeSheet: View {
                     }
                 }
                 Section {
-                    Button("Delete notification", systemImage: "trash", role: .destructive) {
+                    Button(String(localized: "phone.inbox.delete"), systemImage: "trash", role: .destructive) {
                         model.archive(row: row)
                     }
                 }
@@ -381,10 +383,10 @@ private struct KindsSheet: View {
     let model: InboxViewModel
 
     var body: some View {
-        SheetFrame(title: "Filter", onClose: { model.filter(open: false) }) {
+        SheetFrame(title: String(localized: "phone.inbox.filter"), onClose: { model.filter(open: false) }) {
             List {
                 if !view.kinds.isEmpty {
-                    Button("Clear filters") { choose([]) }
+                    Button(String(localized: "phone.inbox.clearFilters")) { choose([]) }
                 }
                 ForEach(NoticeKind.allCases, id: \.self) { kind in
                     ChoiceRow(title: kind.label(), selected: view.kinds.contains(kind)) {

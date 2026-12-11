@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -113,6 +114,8 @@ private fun Line(
     val colors = Tracklet.colors
     val read = row.notice.read
     val interactions = remember { MutableInteractionSource() }
+    val unread = stringResource(R.string.phone_inbox_unread)
+    val delete = stringResource(R.string.phone_inbox_swipeDelete)
     // On a tablet or a laptop the row is inset and rounded, as the large-screen design draws it.
     val dense = LocalLook.current != Look.Phone
     val shape = if (dense) DenseShape else RectangleShape
@@ -125,14 +128,14 @@ private fun Line(
                 interactionSource = interactions,
                 indication = markedIndication(),
                 onLongClick = onActions,
-                onLongClickLabel = "Actions",
+                onLongClickLabel = stringResource(R.string.phone_inbox_actions),
                 onClick = onClick
             )
             .semantics {
-                if (!read) contentDescription = "Unread"
+                if (!read) contentDescription = unread
                 // A swipe cannot be made with a screen reader.
                 customActions = listOf(
-                    CustomAccessibilityAction("Delete") {
+                    CustomAccessibilityAction(delete) {
                         onArchive()
                         true
                     }
@@ -202,7 +205,7 @@ private fun Line(
 private fun whenSaid(row: NoticeRow): String {
     val clock = LocalWallClock.current
     val until = row.notice.snoozedUntil ?: return ago(row.notice.createdAt, clock.now())
-    return "snoozed until ${formatMoment(until, clock.zone(), clock.today())}"
+    return stringResource(R.string.phone_inbox_snoozedUntil, formatMoment(until, clock.zone(), clock.today()))
 }
 
 /** The person it came from, badged with the reason; a reminder has no sender. */

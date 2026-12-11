@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by apps/web/scripts/i18n.ts from i18n/. Do not edit. -->
+<resources>
+    <string name="phone_inbox_title">Boîte de réception</string>
+    <string name="phone_inbox_notification">Notification</string>
+    <string name="phone_inbox_markRead">Marquer comme lue</string>
+    <string name="phone_inbox_markUnread">Marquer comme non lue</string>
+    <string name="phone_inbox_unsnooze">Annuler le report</string>
+    <string name="phone_inbox_snooze">Reporter</string>
+    <string name="phone_inbox_snoozeAgain">Reporter à nouveau</string>
+    <string name="phone_inbox_snoozedUntil">reportée au %1$s</string>
+    <string name="phone_inbox_delete">Supprimer la notification</string>
+    <string name="phone_inbox_swipeDelete">Supprimer</string>
+    <string name="phone_inbox_filter">Filtrer</string>
+    <string name="phone_inbox_filterOn">Filtre actif</string>
+    <string name="phone_inbox_clearFilters">Effacer les filtres</string>
+    <string name="phone_inbox_showSnoozed">Afficher les reportées</string>
+    <string name="phone_inbox_showRead">Afficher les lues</string>
+    <string name="phone_inbox_unreadFirst">Non lues en premier</string>
+    <string name="phone_inbox_readAll">Tout marquer comme lu</string>
+    <string name="phone_inbox_refresh">Actualiser</string>
+    <string name="phone_inbox_moreOptions">Plus d’options</string>
+    <string name="phone_inbox_newIssue">Nouveau ticket</string>
+    <string name="phone_inbox_loading">Chargement…</string>
+    <string name="phone_inbox_empty">Aucune notification</string>
+    <string name="phone_inbox_emptyUnread">Aucune notification non lue</string>
+    <string name="phone_inbox_retry">Réessayer</string>
+    <string name="phone_inbox_unread">Non lue</string>
+    <string name="phone_inbox_actions">Actions</string>
+    <string name="phone_inbox_pushTitle">Soyez averti quand on a besoin de vous</string>
+    <string name="phone_inbox_pushDetail">Attributions, mentions et réponses, dès qu’elles arrivent.</string>
+    <string name="phone_inbox_pushOffer">Soyez averti quand quelqu’un vous mentionne ou vous attribue un ticket.</string>
+    <string name="phone_inbox_pushTurnOnLong">Activer les notifications</string>
+    <string name="phone_inbox_pushTurnOn">Activer</string>
+    <string name="phone_inbox_pushNotNow">Pas maintenant</string>
+</resources>
