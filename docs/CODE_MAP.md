@@ -200,7 +200,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/format.rs` (137) - Display formatting helpers: names for kinds/priorities, update health, wall clock, day and
 - `data/inbox_priority.rs` (25) - The inbox's tabs. What the Priority tab holds is `rules::PriorityRule`.
 - `data/initiative_tree.rs` (153) - How initiatives sit under one another: who is under whom, where one may be moved, and the
-- `data/initiatives.rs` (232) - Initiatives read from the pool: rows, project memberships in both directions, posted updates
+- `data/initiatives.rs` (239) - Initiatives read from the pool: rows, project memberships in both directions, posted updates
 - `data/lookup.rs` (416) - Lookup tables derived from the object pool (states, users, teams, labels, projects, cycles,
 - `data/mcp_setup.rs` (222) - What to type or click so a coding tool reaches this server over MCP: the address, one snippet
 - `data/mod.rs` (72) - Derived data for the UI: lookup tables, views, filters and display items. Built from the
@@ -264,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (1707) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (1843) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -352,10 +352,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/documents/mod.rs` (267) - The documents list (workspace or one team) and the "Documents" section other pages show.
 - `screens/documents/page.rs` (244) - One document: its title, where it belongs, and its text (or the kept version being looked
 - `screens/documents/panel.rs` (275) - The side panel of a document: comment threads on its passages, and the kept versions.
-- `screens/empty_states/block.rs` (151) - The shared empty-state block (illustration, title, body, actions) and its buttons.
+- `screens/empty_states/block.rs` (158) - The shared empty-state block (illustration, title, body, actions) and its buttons.
 - `screens/empty_states/capture_routes.rs` (113) - Capture-only routes for the empty / offline / search / help states (`just capture --route ...`).
-- `screens/empty_states/connection.rs` (241) - Connection model (`ConnState`), the sidebar-footer pill and the offline banner.
-- `screens/empty_states/copy.rs` (93) - Copy and actions of the empty list states (team, saved view, project) per tab and filter.
+- `screens/empty_states/connection.rs` (254) - Connection model (`ConnState`), the sidebar-footer pill and the offline banner.
+- `screens/empty_states/copy.rs` (103) - Copy and actions of the empty list states (team, saved view, project) per tab and filter.
 - `screens/empty_states/illustrations.rs` (43) - Own 64 px line illustrations used by empty states.
 - `screens/empty_states/mod.rs` (19) - Empty, offline and connection states.
 - `screens/filters/chips.rs` (239) - Filter bar pieces: the value glyph, one filter chip and the bar buttons.
@@ -395,22 +395,22 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/inbox/priority.rs` (128) - The inbox tabs (All, Priority, Other) and the menu that says what Priority holds.
 - `screens/inbox/row.rs` (239) - Inbox list row and its label helpers.
 - `screens/inbox/state.rs` (128) - Inbox screen state: menus, undo, local snooze / archive sets and the `NRow` view model.
-- `screens/initiatives/actions.rs` (311) - Initiative screen behaviour: navigation, the keyboard cursor, menus, the create / edit and
+- `screens/initiatives/actions.rs` (312) - Initiative screen behaviour: navigation, the keyboard cursor, menus, the create / edit and
 - `screens/initiatives/arrange.rs` (103) - Which initiatives the list shows and how: the tab and the filter choose them, the grouping
 - `screens/initiatives/capture.rs` (113) - Capture-only states of the initiative screens (`--route initiatives|initiative --state ...`).
-- `screens/initiatives/detail.rs` (496) - The page of one initiative: header actions, title, summary, property chips, description,
-- `screens/initiatives/list.rs` (247) - The initiatives list: status tabs, the initiatives grouped by status with their owner,
+- `screens/initiatives/detail.rs` (526) - The page of one initiative: header actions, title, summary, property chips, description,
+- `screens/initiatives/list.rs` (262) - The initiatives list: status tabs, the initiatives grouped by status with their owner,
 - `screens/initiatives/mod.rs` (19) - Initiatives screens: the list of initiatives and the page of one (its projects, rolled-up
-- `screens/initiatives/state.rs` (218) - Initiative screens state: the list tab, the keyboard cursor, the open menu and the fields of
-- `screens/initiatives/parts/dialogs.rs` (264) - The initiative dialogs, in the shared dialog frame of the planning screens: create / edit,
-- `screens/initiatives/parts/list_menus.rs` (122) - The menus of the initiatives list: grouping, and the filter by status, priority and label.
-- `screens/initiatives/parts/menus.rs` (324) - The menus of the initiative screens, all `ui::nav_menu`s: status, owner, add / remove
+- `screens/initiatives/state.rs` (219) - Initiative screens state: the list tab, the keyboard cursor, the open menu and the fields of
+- `screens/initiatives/parts/dialogs.rs` (289) - The initiative dialogs, in the shared dialog frame of the planning screens: create / edit,
+- `screens/initiatives/parts/list_menus.rs` (123) - The menus of the initiatives list: grouping, and the filter by status, priority and label.
+- `screens/initiatives/parts/menus.rs` (328) - The menus of the initiative screens, all `ui::nav_menu`s: status, owner, add / remove
 - `screens/initiatives/parts/mod.rs` (12) - Render helpers of the initiative screens: the list row, the project rows and updates of a
-- `screens/initiatives/parts/plan_menus.rs` (177) - The menus for where an initiative sits: its priority, labels, parent and sub-initiatives.
-- `screens/initiatives/parts/projects.rs` (209) - The projects of an initiative page: heading with "Add projects", one row per project (health,
-- `screens/initiatives/parts/row.rs` (229) - One row of the initiatives list.
-- `screens/initiatives/parts/subs.rs` (114) - The sub-initiatives of an initiative page: heading with "Add sub-initiatives" and one row
-- `screens/initiatives/parts/updates.rs` (119) - Status updates of an initiative page: heading with "Post update", newest first, each with
+- `screens/initiatives/parts/plan_menus.rs` (185) - The menus for where an initiative sits: its priority, labels, parent and sub-initiatives.
+- `screens/initiatives/parts/projects.rs` (224) - The projects of an initiative page: heading with "Add projects", one row per project (health,
+- `screens/initiatives/parts/row.rs` (235) - One row of the initiatives list.
+- `screens/initiatives/parts/subs.rs` (119) - The sub-initiatives of an initiative page: heading with "Add sub-initiatives" and one row
+- `screens/initiatives/parts/updates.rs` (133) - Status updates of an initiative page: heading with "Post update", newest first, each with
 - `screens/insights/actions.rs` (373) - Insights mutations: open and close, choose what to analyse, keep the facts current, drive the
 - `screens/insights/keys.rs` (81) - Keyboard of the insights panel: gpui actions (bound in `keymap.default.json` under the
 - `screens/insights/mod.rs` (64) - Insights: a side panel of charts over the issues the current list or board shows (filters

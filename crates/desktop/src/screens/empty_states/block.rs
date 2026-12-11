@@ -4,6 +4,7 @@
 //! Entry points: `empty_block` (used by every list-like screen).
 //! Depends on: `illustrations::Art`, `ui::button`.
 use super::*;
+use crate::i18n;
 use gpui::SharedString;
 use ui::{BtnKind, button};
 
@@ -111,7 +112,7 @@ pub(crate) fn column_empty(dragging: bool, cx: &App) -> AnyElement {
                 .text_color(t.colors.text_tertiary)
         })
         .when(!dragging, |d| d.text_color(t.colors.text_quaternary))
-        .child("No issues")
+        .child(i18n::t(i18n::MAC_EMPTY_NO_ISSUES))
         .into_any_element()
 }
 
@@ -119,11 +120,11 @@ impl Tracklet {
     /// Offline cold start / error blocks, available to any screen that cannot load.
     #[allow(dead_code)]
     pub(crate) fn render_offline_block(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let retry = secondary("empty-retry", "Retry", cx).into_any_element();
+        let retry = secondary("empty-retry", i18n::t(i18n::MAC_EMPTY_RETRY), cx).into_any_element();
         empty_block(
             Art::CloudOff,
-            "You are offline",
-            Some("Showing data from this device.".into()),
+            i18n::t(i18n::MAC_EMPTY_YOU_ARE_OFFLINE),
+            Some(i18n::t(i18n::MAC_EMPTY_DEVICE_DATA).into()),
             vec![retry],
             true,
             cx,
@@ -137,11 +138,17 @@ impl Tracklet {
         summary: &str,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let again = secondary("empty-try-again", "Try again", cx).into_any_element();
-        let copy = secondary("empty-copy-details", "Copy details", cx).into_any_element();
+        let again =
+            secondary("empty-try-again", i18n::t(i18n::MAC_EMPTY_TRY_AGAIN), cx).into_any_element();
+        let copy = secondary(
+            "empty-copy-details",
+            i18n::t(i18n::MAC_EMPTY_COPY_DETAILS),
+            cx,
+        )
+        .into_any_element();
         empty_block(
             Art::Alert,
-            "Something went wrong",
+            i18n::t(i18n::MAC_EMPTY_SOMETHING_WENT_WRONG),
             Some(summary.to_string().into()),
             vec![again, copy],
             true,

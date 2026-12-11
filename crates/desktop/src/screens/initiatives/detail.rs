@@ -6,6 +6,7 @@
 //! Depends on: `actions` (menus, dialogs, restore), `parts`.
 use super::*;
 use crate::data::{health_from_i64, initiative_status};
+use crate::i18n;
 use crate::screens::projects::label_dot;
 use gpui::Div;
 
@@ -107,7 +108,11 @@ impl Tracklet {
                     .child(
                         div()
                             .id("init-name")
-                            .pressable(format!("{}, edit", r.name))
+                            .pressable(i18n::fill(
+                                i18n::t(i18n::MAC_INITIATIVES_EDIT_NAMED),
+                                "name",
+                                &r.name,
+                            ))
                             .relative()
                             .when(ui::probes_enabled(), |d| {
                                 d.child(ui::probe("init-name".to_string()))
@@ -129,7 +134,7 @@ impl Tracklet {
             .child(
                 div()
                     .id("init-summary")
-                    .pressable("Edit summary")
+                    .pressable(i18n::t(i18n::MAC_INITIATIVES_EDIT_SUMMARY))
                     .mt(px(8.))
                     .cursor_pointer()
                     .rounded(t.radii.md)
@@ -141,7 +146,7 @@ impl Tracklet {
                         t.colors.text_tertiary
                     })
                     .child(if r.summary.is_empty() {
-                        "Add a short summary…".to_string()
+                        i18n::t(i18n::MAC_INITIATIVES_ADD_ASHORT_SUMMARY).to_string()
                     } else {
                         r.summary.clone()
                     })
@@ -215,7 +220,9 @@ impl Tracklet {
                         icon("circle-user-round", 16., t.colors.text_quaternary).into_any_element()
                     }
                 },
-                owner.clone().unwrap_or_else(|| "No owner".into()),
+                owner
+                    .clone()
+                    .unwrap_or_else(|| i18n::t(i18n::MAC_INITIATIVES_NO_OWNER).into()),
                 self.init_ui.menu == Some(InitMenu::Owner(id)),
                 cx,
             )
@@ -226,7 +233,8 @@ impl Tracklet {
             .initiative_chip(
                 "init-target",
                 icon("calendar", 14., t.colors.text_tertiary).into_any_element(),
-                r.target.map_or("Target date".into(), fmt_day),
+                r.target
+                    .map_or(i18n::t(i18n::MAC_INITIATIVES_TARGET_DATE).into(), fmt_day),
                 false,
                 cx,
             )
@@ -270,25 +278,28 @@ impl Tracklet {
         let (label_lead, label_text) = match labels.as_slice() {
             [] => (
                 icon("tag", 14., t.colors.text_tertiary).into_any_element(),
-                "Labels".to_string(),
+                i18n::t(i18n::MAC_INITIATIVES_LABELS).to_string(),
             ),
             [one] => (label_dot(one.color), one.name.clone()),
-            many => (label_dot(many[0].color), format!("{} labels", many.len())),
+            many => (
+                label_dot(many[0].color),
+                i18n::fill(i18n::t(i18n::MAC_INITIATIVES_N_LABELS), "n", many.len()),
+            ),
         };
         let parent = r.parent.and_then(|p| self.initiative(p));
         let (parent_lead, parent_text) = match &parent {
             Some(p) => (
                 self.initiative_glyph(p.color, 14.),
-                format!("Under {}", p.name),
+                i18n::fill(i18n::t(i18n::MAC_INITIATIVES_UNDER_NAMED), "name", &p.name),
             ),
             None => (
                 icon("corner-down-right", 14., t.colors.text_tertiary).into_any_element(),
-                "Parent initiative".to_string(),
+                i18n::t(i18n::MAC_INITIATIVES_PARENT_INITIATIVE).to_string(),
             ),
         };
         let priority = match r.priority {
-            0 => "Priority".to_string(),
-            n => priority_name(n).to_string(),
+            0 => i18n::t(i18n::MAC_INITIATIVES_PRIORITY).to_string(),
+            n => crate::data::priority_label(n).to_string(),
         };
         let chips = [
             (
@@ -330,7 +341,7 @@ impl Tracklet {
             .child(
                 div()
                     .id("init-description")
-                    .pressable("Edit description")
+                    .pressable(i18n::t(i18n::MAC_INITIATIVES_EDIT_DESCRIPTION))
                     .cursor_pointer()
                     .rounded(t.radii.md)
                     .hover_bg(t.colors.row_hover, t.radii.md)
@@ -342,7 +353,7 @@ impl Tracklet {
                         t.colors.text_secondary
                     })
                     .child(if empty {
-                        "Add a description…".to_string()
+                        i18n::t(i18n::MAC_INITIATIVES_ADD_ADESCRIPTION).to_string()
                     } else {
                         r.description.clone()
                     })
@@ -360,18 +371,24 @@ impl Tracklet {
         let s = self.initiative_scope(id);
         let projects = self.initiative_family_projects(id).len();
         let counts = if s.total == 0 {
-            "No issues in its projects yet".to_string()
+            i18n::t(i18n::MAC_INITIATIVES_NO_ISSUES_IN_PROJECTS).to_string()
         } else {
-            format!(
-                "{} of {} issues done · {} in progress · {projects} project{}",
-                s.done,
-                s.total,
-                s.started,
-                if projects == 1 { "" } else { "s" }
-            )
+            let text = i18n::t(if projects == 1 {
+                i18n::MAC_INITIATIVES_DONE_ONE
+            } else {
+                i18n::MAC_INITIATIVES_DONE_MANY
+            });
+            let text = i18n::fill(text, "done", s.done);
+            let text = i18n::fill(&text, "total", s.total);
+            let text = i18n::fill(&text, "started", s.started);
+            i18n::fill(&text, "n", projects)
         };
         Self::initiative_block()
-            .child(Self::initiative_heading("Progress", None, cx))
+            .child(Self::initiative_heading(
+                i18n::t(i18n::MAC_INITIATIVES_PROGRESS),
+                None,
+                cx,
+            ))
             .child(
                 div()
                     .flex()
@@ -417,30 +434,40 @@ impl Tracklet {
             .bg(t.colors.accent_soft)
             .text_size(t.text.small)
             .text_color(t.colors.text_secondary)
-            .child("This initiative was deleted.")
+            .child(i18n::t(i18n::MAC_INITIATIVES_WAS_DELETED))
             .child(
-                button("init-restore", "Restore", BtnKind::Secondary, false, cx)
-                    .relative()
-                    .when(ui::probes_enabled(), |d| {
-                        d.child(ui::probe("init-restore".to_string()))
-                    })
-                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.restore_initiative(id, cx)
-                    })),
+                button(
+                    "init-restore",
+                    i18n::t(i18n::MAC_INITIATIVES_RESTORE),
+                    BtnKind::Secondary,
+                    false,
+                    cx,
+                )
+                .relative()
+                .when(ui::probes_enabled(), |d| {
+                    d.child(ui::probe("init-restore".to_string()))
+                })
+                .on_click(
+                    cx.listener(move |this, _: &ClickEvent, _, cx| this.restore_initiative(id, cx)),
+                ),
             )
             .into_any_element()
     }
 
     fn render_initiative_missing(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let back = empty_states::secondary("init-back", "All initiatives", cx)
-            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                this.set_view(View::Initiatives, window, cx)
-            }))
-            .into_any_element();
+        let back = empty_states::secondary(
+            "init-back",
+            i18n::t(i18n::MAC_INITIATIVES_ALL_INITIATIVES),
+            cx,
+        )
+        .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+            this.set_view(View::Initiatives, window, cx)
+        }))
+        .into_any_element();
         empty_states::empty_block(
             empty_states::Art::Target,
-            "Initiative not found",
-            Some("It no longer exists, or you cannot see it.".into()),
+            i18n::t(i18n::MAC_INITIATIVES_INITIATIVE_NOT_FOUND),
+            Some(i18n::t(i18n::MAC_INITIATIVES_NOT_FOUND_HINT).into()),
             vec![back],
             true,
             cx,
@@ -457,7 +484,7 @@ impl Tracklet {
         }
         vec![
             ui::icon_btn("init-more", "ellipsis", cx)
-                .tooltip_with_shortcut("Edit, copy link or delete", None)
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_INITIATIVES_EDIT_COPY_DELETE), None)
                 .child(ui::trigger_bounds("init-more"))
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                     this.toggle_initiative_menu(InitMenu::More(id), cx)
@@ -477,7 +504,10 @@ impl Tracklet {
         }
         vec![
             ui::bare_button("init-updates", "bell", false, cx)
-                .tooltip_with_shortcut("Post an initiative update", None)
+                .tooltip_with_shortcut(
+                    i18n::t(i18n::MAC_INITIATIVES_POST_AN_INITIATIVE_UPDATE),
+                    None,
+                )
                 .child(ui::trigger_bounds("init-updates"))
                 .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                     this.open_initiative_update_dialog(id, window, cx)
@@ -485,7 +515,7 @@ impl Tracklet {
                 .into_any_element(),
             ui::bare_button("init-link", "link", false, cx)
                 .tooltip_with_shortcut(
-                    "Copy link",
+                    i18n::t(i18n::MAC_INITIATIVES_COPY_LINK),
                     crate::keymap::shortcut_for("tracklet::CopyLink"),
                 )
                 .child(ui::trigger_bounds("init-link"))

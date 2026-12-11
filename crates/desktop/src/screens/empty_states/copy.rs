@@ -4,6 +4,7 @@
 //! Entry points: `Tracklet::render_list_empty` (called by `team_list`).
 //! Depends on: `block` (`empty_block`, `cta`), `ui::skeleton_rows` while hydrating.
 use super::*;
+use crate::i18n;
 
 /// Placeholder rows shown while the first sync fills an empty local store.
 const HYDRATE_ROWS: usize = 8;
@@ -23,19 +24,24 @@ impl Tracklet {
             return ui::skeleton_rows(HYDRATE_ROWS, cx).into_any_element();
         }
         let create = |cx: &mut Context<Self>| {
-            cta("empty-create", "Create issue", Some("C"), cx)
-                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
-                    this.open_create(None, window, cx)
-                }))
-                .into_any_element()
+            cta(
+                "empty-create",
+                i18n::t(i18n::MAC_EMPTY_CREATE_ISSUE),
+                Some("C"),
+                cx,
+            )
+            .on_click(
+                cx.listener(|this, _: &ClickEvent, window, cx| this.open_create(None, window, cx)),
+            )
+            .into_any_element()
         };
         let is_issue_view = matches!(self.view, View::Team(_));
         if is_issue_view && self.filter.only_kinds(&[1, 2]) {
             let a = create(cx);
             return empty_block(
                 Art::Issues,
-                "Nothing in flight",
-                Some("Issues in Todo or In Progress will appear here.".into()),
+                i18n::t(i18n::MAC_EMPTY_NOTHING_IN_FLIGHT),
+                Some(i18n::t(i18n::MAC_EMPTY_IN_FLIGHT_HINT).into()),
                 vec![a],
                 false,
                 cx,
@@ -45,21 +51,25 @@ impl Tracklet {
             let a = create(cx);
             return empty_block(
                 Art::Issues,
-                "The backlog is empty",
-                Some("Issues that are not planned yet will collect here.".into()),
+                i18n::t(i18n::MAC_EMPTY_THE_BACKLOG_IS_EMPTY),
+                Some(i18n::t(i18n::MAC_EMPTY_BACKLOG_HINT).into()),
                 vec![a],
                 false,
                 cx,
             );
         }
         if !self.filter.is_empty() {
-            let clear = secondary("empty-clear-filters", "Clear filters", cx)
-                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.clear_filters(cx)))
-                .into_any_element();
+            let clear = secondary(
+                "empty-clear-filters",
+                i18n::t(i18n::MAC_EMPTY_CLEAR_FILTERS),
+                cx,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.clear_filters(cx)))
+            .into_any_element();
             return empty_block(
                 Art::Filter,
-                "No issues match these filters",
-                Some("Try removing a filter or widening your criteria.".into()),
+                i18n::t(i18n::MAC_EMPTY_NO_MATCH),
+                Some(i18n::t(i18n::MAC_EMPTY_WIDEN_HINT).into()),
                 vec![clear],
                 false,
                 cx,
@@ -67,24 +77,24 @@ impl Tracklet {
         }
         let (title, body) = match self.view {
             View::Triage(_) => (
-                "Nothing to triage",
-                "Issues from agents, integrations and non-members wait here.",
+                i18n::t(i18n::MAC_EMPTY_NOTHING_TO_TRIAGE),
+                i18n::t(i18n::MAC_EMPTY_TRIAGE_HINT),
             ),
             View::Project(_) => (
-                "No issues in this project",
-                "Add issues to this project to track progress toward its target.",
+                i18n::t(i18n::MAC_EMPTY_NO_ISSUES_IN_THIS_PROJECT),
+                i18n::t(i18n::MAC_EMPTY_PROJECT_HINT),
             ),
             View::Cycle(_) => (
-                "No issues in this cycle",
-                "Issues scheduled for this cycle will show up here.",
+                i18n::t(i18n::MAC_EMPTY_NO_ISSUES_IN_THIS_CYCLE),
+                i18n::t(i18n::MAC_EMPTY_CYCLE_HINT),
             ),
             View::Saved(_) => (
-                "No issues in this view",
-                "Nothing matches the saved filters right now.",
+                i18n::t(i18n::MAC_EMPTY_NO_ISSUES_IN_THIS_VIEW),
+                i18n::t(i18n::MAC_EMPTY_VIEW_HINT),
             ),
             _ => (
-                "No issues yet",
-                "Create an issue to start tracking work in this team.",
+                i18n::t(i18n::MAC_EMPTY_NO_ISSUES_YET),
+                i18n::t(i18n::MAC_EMPTY_TEAM_HINT),
             ),
         };
         let a = create(cx);

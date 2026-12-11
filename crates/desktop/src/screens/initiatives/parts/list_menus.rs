@@ -5,6 +5,7 @@
 use super::super::*;
 use super::menus::check;
 use crate::data::{INITIATIVE_STATUSES, initiative_status};
+use crate::i18n;
 use crate::screens::projects::{label_dot, menu_heading};
 use std::collections::BTreeSet;
 
@@ -21,7 +22,7 @@ impl Tracklet {
         mut pop: ui::NavMenu,
         cx: &mut Context<Self>,
     ) -> ui::NavMenu {
-        pop = pop.child(menu_heading("Group by", cx));
+        pop = pop.child(menu_heading(i18n::t(i18n::MAC_INITIATIVES_GROUP_BY), cx));
         for (i, group) in InitGroup::ALL.into_iter().enumerate() {
             let on = self.init_ui.group_by == group;
             let row = menu_row(("init-group-opt", i), false, cx)
@@ -87,7 +88,7 @@ impl Tracklet {
     ) -> ui::NavMenu {
         let t = theme(cx);
         let l = self.lookup.clone();
-        pop = pop.child(menu_heading("Status", cx));
+        pop = pop.child(menu_heading(i18n::t(i18n::MAC_INITIATIVES_STATUS), cx));
         for status in INITIATIVE_STATUSES {
             let (name, kind) = initiative_status(status);
             let on = self.init_ui.status_filter.contains(&status);
@@ -96,7 +97,7 @@ impl Tracklet {
             let apply = move |u: &mut InitiativesUi| flip(&mut u.status_filter, status);
             pop = self.initiative_condition(pop, key, lead, name.into(), on, apply, cx);
         }
-        pop = pop.child(menu_heading("Priority", cx));
+        pop = pop.child(menu_heading(i18n::t(i18n::MAC_INITIATIVES_PRIORITY), cx));
         for pr in [1, 2, 3, 4, 0] {
             let on = self.init_ui.priority_filter.contains(&pr);
             let lead = priority_icon(pr, cx);
@@ -107,7 +108,7 @@ impl Tracklet {
         }
         let labels = l.workspace_labels();
         if !labels.is_empty() {
-            pop = pop.child(menu_heading("Labels", cx));
+            pop = pop.child(menu_heading(i18n::t(i18n::MAC_INITIATIVES_LABELS), cx));
         }
         for (i, label) in labels.into_iter().enumerate() {
             let lid = label.id;

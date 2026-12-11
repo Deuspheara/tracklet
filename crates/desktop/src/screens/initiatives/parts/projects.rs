@@ -6,6 +6,7 @@
 //! shows on the row under the pointer or the cursor.
 //! Depends on: `screens::projects` rows (`PRow`).
 use super::super::*;
+use crate::i18n;
 use crate::screens::projects::{PRow, pstatus};
 use gpui::{MouseMoveEvent, SharedString};
 
@@ -21,7 +22,13 @@ impl Tracklet {
         rows.retain(|r| ids.contains(&r.id));
         rows.sort_by_cached_key(|r| ids.iter().position(|i| *i == r.id));
         let add = self
-            .phdr_btn("init-add-projects", "Add projects", Some("plus"), false, cx)
+            .phdr_btn(
+                "init-add-projects",
+                i18n::t(i18n::MAC_INITIATIVES_ADD_PROJECTS),
+                Some("plus"),
+                false,
+                cx,
+            )
             .relative()
             .when(ui::probes_enabled(), |d| {
                 d.child(ui::probe("init-add-projects".to_string()))
@@ -32,7 +39,11 @@ impl Tracklet {
             .into_any_element();
         let mut out = vec![
             Self::initiative_block()
-                .child(Self::initiative_heading("Projects", Some(add), cx))
+                .child(Self::initiative_heading(
+                    i18n::t(i18n::MAC_INITIATIVES_PROJECTS),
+                    Some(add),
+                    cx,
+                ))
                 .into_any_element(),
         ];
         if rows.is_empty() {
@@ -50,14 +61,18 @@ impl Tracklet {
 
     fn initiative_no_projects(&mut self, initiative: Uuid, cx: &mut Context<Self>) -> AnyElement {
         let t = theme(cx);
-        let add = empty_states::secondary("init-empty-add", "Add projects", cx)
-            .relative()
-            .when(ui::probes_enabled(), |d| {
-                d.child(ui::probe("init-empty-add".to_string()))
-            })
-            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                this.toggle_initiative_menu(InitMenu::Projects(initiative), cx)
-            }));
+        let add = empty_states::secondary(
+            "init-empty-add",
+            i18n::t(i18n::MAC_INITIATIVES_ADD_PROJECTS),
+            cx,
+        )
+        .relative()
+        .when(ui::probes_enabled(), |d| {
+            d.child(ui::probe("init-empty-add".to_string()))
+        })
+        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+            this.toggle_initiative_menu(InitMenu::Projects(initiative), cx)
+        }));
         Self::initiative_block()
             .child(
                 div()
@@ -75,10 +90,7 @@ impl Tracklet {
                             .min_w_0()
                             .text_size(t.text.small)
                             .text_color(t.colors.text_tertiary)
-                            .child(
-                                "No projects yet. Add the projects that move this initiative \
-                                 forward: their issues make up its progress.",
-                            ),
+                            .child(i18n::t(i18n::MAC_INITIATIVES_PROJECTS_HINT)),
                     )
                     .child(add),
             )
@@ -182,7 +194,7 @@ impl Tracklet {
             .child(
                 div()
                     .id(SharedString::from(remove.clone()))
-                    .pressable("Remove from initiative")
+                    .pressable(i18n::t(i18n::MAC_INITIATIVES_REMOVE_FROM_INITIATIVE))
                     .relative()
                     .when(ui::probes_enabled(), |d| d.child(ui::probe(remove)))
                     .size(px(24.))
@@ -193,7 +205,10 @@ impl Tracklet {
                     .rounded_full()
                     .when(!on, |d| d.opacity(0.).group_hover(group, |s| s.opacity(1.)))
                     .hover_bg(t.colors.control_active, t.radii.pill)
-                    .tooltip_with_shortcut("Remove from initiative", Some("⌘⌫"))
+                    .tooltip_with_shortcut(
+                        i18n::t(i18n::MAC_INITIATIVES_REMOVE_FROM_INITIATIVE),
+                        Some("⌘⌫"),
+                    )
                     .child(icon("x", 14., t.colors.text_tertiary))
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                         cx.stop_propagation();
