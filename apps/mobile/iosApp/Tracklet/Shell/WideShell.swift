@@ -134,16 +134,16 @@ struct WideShell: View {
     @ViewBuilder
     private func place(_ spot: Spot) -> some View {
         switch spot {
-        case .inbox: PlacePanes(spot: .inbox, empty: "No notification chosen") { InboxScreen() }
-        case .myIssues: PlacePanes(spot: .myIssues, empty: "No issue chosen") { MyIssuesScreen() }
-        case .search: PlacePanes(spot: .search, empty: "Nothing chosen") { SearchScreen() }
-        case .projects: PlacePanes(spot: .projects, empty: "No project chosen") { BrowseScreen(section: .projects) }
-        case .views: PlacePanes(spot: .views, empty: "No issue chosen") { BrowseScreen(section: .views) }
-        case .triage: PlacePanes(spot: .triage, empty: "No issue chosen") { TriageScreen() }
+        case .inbox: PlacePanes(spot: .inbox, empty: SharedWords.shared.navNoNotification) { InboxScreen() }
+        case .myIssues: PlacePanes(spot: .myIssues, empty: SharedWords.shared.navNoIssue) { MyIssuesScreen() }
+        case .search: PlacePanes(spot: .search, empty: SharedWords.shared.navNothing) { SearchScreen() }
+        case .projects: PlacePanes(spot: .projects, empty: SharedWords.shared.navNoProject) { BrowseScreen(section: .projects) }
+        case .views: PlacePanes(spot: .views, empty: SharedWords.shared.navNoIssue) { BrowseScreen(section: .views) }
+        case .triage: PlacePanes(spot: .triage, empty: SharedWords.shared.navNoIssue) { TriageScreen() }
         case .archive: PlacePanes(spot: .archive, splits: false, empty: "") { ArchiveScreen() }
         case .favorite(let page): favorite(page).id(spot)
         case .team(let id):
-            PlacePanes(spot: .team(id), empty: "No issue chosen") { IssueListScreen(subject: .team(id)).id(id) }
+            PlacePanes(spot: .team(id), empty: SharedWords.shared.navNoIssue) { IssueListScreen(subject: .team(id)).id(id) }
                 .id(spot)
         }
     }
@@ -151,32 +151,32 @@ struct WideShell: View {
     /// A compact window's: the system's tab bar, its sidebar when there is room for one.
     private var tabs: some View {
         TabView(selection: $router.spot) {
-            Tab("Inbox", systemImage: "tray", value: Spot.inbox) {
-                PlacePanes(spot: .inbox, empty: "No notification chosen") { InboxScreen() }
+            Tab(SharedWords.shared.navInbox, systemImage: "tray", value: Spot.inbox) {
+                PlacePanes(spot: .inbox, empty: SharedWords.shared.navNoNotification) { InboxScreen() }
             }
             .badge(unread)
-            Tab("My issues", systemImage: "dot.viewfinder", value: Spot.myIssues) {
-                PlacePanes(spot: .myIssues, empty: "No issue chosen") { MyIssuesScreen() }
+            Tab(SharedWords.shared.navMyIssues, systemImage: "dot.viewfinder", value: Spot.myIssues) {
+                PlacePanes(spot: .myIssues, empty: SharedWords.shared.navNoIssue) { MyIssuesScreen() }
             }
             Tab(value: Spot.search, role: .search) {
-                PlacePanes(spot: .search, empty: "Nothing chosen") { SearchScreen() }
+                PlacePanes(spot: .search, empty: SharedWords.shared.navNothing) { SearchScreen() }
             }
-            TabSection("Workspace") {
-                Tab("Projects", systemImage: "cube", value: Spot.projects) {
-                    PlacePanes(spot: .projects, empty: "No project chosen") { BrowseScreen(section: .projects) }
+            TabSection(SharedWords.shared.navWorkspace) {
+                Tab(SharedWords.shared.navProjects, systemImage: "cube", value: Spot.projects) {
+                    PlacePanes(spot: .projects, empty: SharedWords.shared.navNoProject) { BrowseScreen(section: .projects) }
                 }
-                Tab("Views", systemImage: "square.stack.3d.up", value: Spot.views) {
-                    PlacePanes(spot: .views, empty: "No issue chosen") { BrowseScreen(section: .views) }
+                Tab(SharedWords.shared.navViews, systemImage: "square.stack.3d.up", value: Spot.views) {
+                    PlacePanes(spot: .views, empty: SharedWords.shared.navNoIssue) { BrowseScreen(section: .views) }
                 }
-                Tab("Triage", systemImage: "tray.and.arrow.down", value: Spot.triage) {
-                    PlacePanes(spot: .triage, empty: "No issue chosen") { TriageScreen() }
+                Tab(SharedWords.shared.navTriage, systemImage: "tray.and.arrow.down", value: Spot.triage) {
+                    PlacePanes(spot: .triage, empty: SharedWords.shared.navNoIssue) { TriageScreen() }
                 }
-                Tab("Archive", systemImage: "archivebox", value: Spot.archive) {
+                Tab(SharedWords.shared.navArchive, systemImage: "archivebox", value: Spot.archive) {
                     PlacePanes(spot: .archive, splits: false, empty: "") { ArchiveScreen() }
                 }
             }
             if !favorites.isEmpty {
-                TabSection("Favorites") {
+                TabSection(SharedWords.shared.navFavorites) {
                     ForEach(favorites, id: \.self) { row in
                         let page = Page(row.target)
                         Tab(value: Spot.favorite(page)) {
@@ -192,11 +192,11 @@ struct WideShell: View {
                 }
             }
             if !teams.isEmpty {
-                TabSection("Your teams") {
+                TabSection(SharedWords.shared.navYourTeams) {
                     ForEach(teams, id: \.self) { row in
                         let id = row.target.id
                         Tab(value: Spot.team(id)) {
-                            PlacePanes(spot: .team(id), empty: "No issue chosen") {
+                            PlacePanes(spot: .team(id), empty: SharedWords.shared.navNoIssue) {
                                 IssueListScreen(subject: .team(id)).id(id)
                             }
                         } label: {
@@ -237,7 +237,7 @@ struct WideShell: View {
                         }
                     }
                 }
-                Button("Settings", systemImage: "gearshape") { router.configuring = true }
+                Button(SharedWords.shared.navSettings, systemImage: "gearshape") { router.configuring = true }
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark")
@@ -254,9 +254,9 @@ struct WideShell: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
-            .accessibilityLabel("Switch workspace, in \(workspace.isEmpty ? "Tracklet" : workspace)")
+            .accessibilityLabel(SharedWords.shared.navSwitchWorkspaceIn(name: workspace.isEmpty ? "Tracklet" : workspace))
             Spacer(minLength: 0)
-            Button("New issue", systemImage: "square.and.pencil") { router.compose() }
+            Button(SharedWords.shared.navNewIssue, systemImage: "square.and.pencil") { router.compose() }
                 .labelStyle(.iconOnly)
                 .frame(minWidth: 44, minHeight: 44)
         }
@@ -271,9 +271,9 @@ struct WideShell: View {
         let spot = Spot.favorite(page)
         switch page {
         case .issue(let id): PlacePanes(spot: spot, splits: false, empty: "") { IssuePageScreen(name: id).id(id) }
-        case .project(let id): PlacePanes(spot: spot, empty: "No issue chosen") { ProjectScreen(id: id).id(id) }
-        case .team(let id): PlacePanes(spot: spot, empty: "No issue chosen") { IssueListScreen(subject: .team(id)).id(id) }
-        case .view(let id): PlacePanes(spot: spot, empty: "No issue chosen") { IssueListScreen(subject: .view(id)).id(id) }
+        case .project(let id): PlacePanes(spot: spot, empty: SharedWords.shared.navNoIssue) { ProjectScreen(id: id).id(id) }
+        case .team(let id): PlacePanes(spot: spot, empty: SharedWords.shared.navNoIssue) { IssueListScreen(subject: .team(id)).id(id) }
+        case .view(let id): PlacePanes(spot: spot, empty: SharedWords.shared.navNoIssue) { IssueListScreen(subject: .view(id)).id(id) }
         }
     }
 
@@ -309,7 +309,7 @@ struct WideShell: View {
                 try await session.switchTo(workspace: other.id)
                 refused = nil
             } catch {
-                refused = "\(other.name) could not be opened."
+                refused = SharedWords.shared.navNotOpened(name: other.name)
             }
         }
     }
@@ -424,7 +424,7 @@ struct PlacePanes<Root: View>: View {
             PageScreen(page: page)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button("Back", systemImage: "chevron.backward") { router.closeList(of: spot) }
+                        Button(SharedWords.shared.navBack, systemImage: "chevron.backward") { router.closeList(of: spot) }
                     }
                 }
         } else {

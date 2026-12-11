@@ -9,7 +9,7 @@ struct ShortcutHelp: View {
     @State private var query = ""
 
     var body: some View {
-        SheetFrame(title: "Keyboard shortcuts", onClose: onClose, detents: [.large]) {
+        SheetFrame(title: SharedWords.shared.commandOpenHelp, onClose: onClose, detents: [.large]) {
             List {
                 ForEach(shown, id: \.name) { group in
                     Section(group.name) {
@@ -54,11 +54,11 @@ struct HelpGroup {
     /// person: which rows count where is the screens' business.
     static var all: [HelpGroup] {
         let headings: [(String, [Scope])] = [
-            ("Anywhere", [.global, .app]),
-            ("Lists", [.list]),
-            ("Issues in a list", [.rows, .listRows, .allRows]),
-            ("Inbox", [.inbox]),
-            ("Issue", [.issue]),
+            (SharedWords.shared.groupAnywhere, [.global, .app]),
+            (SharedWords.shared.groupLists, [.list]),
+            (SharedWords.shared.groupListIssues, [.rows, .listRows, .allRows]),
+            (SharedWords.shared.navInbox, [.inbox]),
+            (SharedWords.shared.menuIssue, [.issue]),
         ]
         // Only what the iPad does yet: no palette, sidebar, forward or branch names, and a list
         // leaves relations, sub-issues and subscribing to the issue's page.

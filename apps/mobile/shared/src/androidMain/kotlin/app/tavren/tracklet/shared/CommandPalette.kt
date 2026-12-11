@@ -88,6 +88,7 @@ import app.tavren.tracklet.model.Companions
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.StateKind
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.commands.KeyStyle
 import app.tavren.tracklet.presentation.commands.Scope
@@ -136,18 +137,18 @@ internal val PALETTE_ISSUE_ACTIONS = listOf(
 )
 
 /** Going somewhere, and the window's own commands. */
-private val PALETTE_GENERAL = listOf(
-    Command.GoInbox to "Go to",
-    Command.GoMyIssues to "Go to",
-    Command.GoProjects to "Go to",
-    Command.GoViews to "Go to",
-    Command.GoCycles to "Go to",
-    Command.GoInitiatives to "Go to",
-    Command.GoTeam to "Go to",
-    Command.OpenSearch to "Go to",
-    Command.CreateIssue to "General",
-    Command.OpenSettings to "General",
-    Command.OpenHelp to "General"
+private val PALETTE_GENERAL get() = listOf(
+    Command.GoInbox to SharedWords.groupGoTo,
+    Command.GoMyIssues to SharedWords.groupGoTo,
+    Command.GoProjects to SharedWords.groupGoTo,
+    Command.GoViews to SharedWords.groupGoTo,
+    Command.GoCycles to SharedWords.groupGoTo,
+    Command.GoInitiatives to SharedWords.groupGoTo,
+    Command.GoTeam to SharedWords.groupGoTo,
+    Command.OpenSearch to SharedWords.groupGoTo,
+    Command.CreateIssue to SharedWords.groupGeneral,
+    Command.OpenSettings to SharedWords.groupGeneral,
+    Command.OpenHelp to SharedWords.groupGeneral
 )
 
 /** Where a command's key counts, the most particular first. */
@@ -177,16 +178,16 @@ internal fun paletteItems(
     }
     if (issueActions) {
         PALETTE_ISSUE_ACTIONS.forEach { command ->
-            add(command.item("Issue"), PaletteGroup.IssueAction)
+            add(command.item(SharedWords.menuIssue), PaletteGroup.IssueAction)
         }
     }
     PALETTE_GENERAL.forEach { (command, group) -> add(command.item(group), PaletteGroup.Other) }
     places.forEach { (place, color) ->
         val group = when (place.kind) {
-            FavoriteKind.Project -> "Projects"
-            FavoriteKind.View -> "Views"
-            FavoriteKind.Team -> "Teams"
-            FavoriteKind.Issue -> "Issues"
+            FavoriteKind.Project -> SharedWords.navProjects
+            FavoriteKind.View -> SharedWords.navViews
+            FavoriteKind.Team -> SharedWords.navTeams
+            FavoriteKind.Issue -> SharedWords.navIssues
         }
         add(
             PaletteItem("${place.kind.name}-${place.id}", group, place.name, PaletteTarget.Open(place), color = color),
@@ -200,7 +201,7 @@ internal fun paletteItems(
     val issues = found.filter { it.target.kind == FavoriteKind.Issue }.take(PALETTE_SHOWN).map { hit ->
         PaletteItem(
             "issue-${hit.target.id}",
-            "Issues",
+            SharedWords.navIssues,
             hit.target.name,
             PaletteTarget.Open(hit.target),
             status = hit.status?.kind
@@ -289,7 +290,7 @@ internal fun PaletteView(
                 .fillMaxSize()
                 .background(Tracklet.colors.overlay)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClose() }
-                .semantics { contentDescription = "Close the palette" }
+                .semantics { contentDescription = SharedWords.navClosePalette }
         )
         val shape = RoundedCornerShape(style.radius)
         Column(
@@ -313,7 +314,7 @@ internal fun PaletteView(
                 contentPadding = PaddingValues(6.dp)
             ) {
                 if (items.isEmpty()) {
-                    item { Heading("No results") }
+                    item { Heading(SharedWords.navNoResults) }
                 }
                 itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
                     Column {
@@ -373,7 +374,7 @@ private fun SearchField(
         BasicTextField(
             words,
             onWords,
-            Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = "Command or search" },
+            Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = SharedWords.navCommandOrSearch },
             textStyle = text,
             singleLine = true,
             cursorBrush = SolidColor(colors.accent),
@@ -384,7 +385,7 @@ private fun SearchField(
                 Box(Modifier.heightIn(min = 44.dp), contentAlignment = Alignment.CenterStart) {
                     if (words.isEmpty()) {
                         Text(
-                            "Type a command or search…",
+                            SharedWords.navTypeCommand,
                             style = text.copy(color = colors.textQuaternary),
                             maxLines = 1
                         )

@@ -29,6 +29,7 @@ import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.floating
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.presentation.SharedWords
 
 private val BarItem = 52.dp
 private val BarPadding = 6.dp
@@ -64,7 +65,7 @@ fun FloatingBar(
             places.forEach { tab ->
                 BarButton(
                     tabIcon(tab),
-                    if (tab == AppTab.Inbox && unread > 0) "${tab.title}, $unread unread" else tab.title,
+                    if (tab == AppTab.Inbox && unread > 0) SharedWords.navUnread(tab.title, unread) else tab.title,
                     selected = tab == selected,
                     Modifier.weight(1f),
                     marked = tab == AppTab.Inbox && unread > 0
@@ -74,7 +75,7 @@ fun FloatingBar(
             val behind = selected.takeIf { it !in places && it != AppTab.Search }
             BarButton(
                 behind?.let(::tabIcon) ?: TrackletIcons.Switcher,
-                behind?.let { "Switch view, in ${it.title}" } ?: "Switch view",
+                behind?.let { SharedWords.navSwitchViewIn(it.title) } ?: SharedWords.navSwitchView,
                 selected = behind != null,
                 Modifier.weight(1f),
                 onClick = onSwitch

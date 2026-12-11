@@ -690,4 +690,691 @@ object SharedWords {
         "Pinned to the tab bar",
         "Épinglé à la barre d’onglets"
     )
+
+    val navInbox: String get() = spoken(
+        "Inbox",
+        "Boîte de réception"
+    )
+
+    val navMyIssues: String get() = spoken(
+        "My issues",
+        "Mes tickets"
+    )
+
+    val navFavorites: String get() = spoken(
+        "Favorites",
+        "Favoris"
+    )
+
+    val navPinned: String get() = spoken(
+        "Pinned project",
+        "Projet épinglé"
+    )
+
+    val navPinnedShort: String get() = spoken(
+        "Pinned",
+        "Épinglé"
+    )
+
+    val navProjects: String get() = spoken(
+        "Projects",
+        "Projets"
+    )
+
+    val navViews: String get() = spoken(
+        "Views",
+        "Vues"
+    )
+
+    val navTeams: String get() = spoken(
+        "Teams",
+        "Équipes"
+    )
+
+    val navCycles: String get() = spoken(
+        "Cycles",
+        "Cycles"
+    )
+
+    val navInitiatives: String get() = spoken(
+        "Initiatives",
+        "Initiatives"
+    )
+
+    val navDocuments: String get() = spoken(
+        "Documents",
+        "Documents"
+    )
+
+    val navAgent: String get() = spoken(
+        "Agent",
+        "Agent"
+    )
+
+    val navTriage: String get() = spoken(
+        "Triage",
+        "Triage"
+    )
+
+    val navArchive: String get() = spoken(
+        "Archive",
+        "Archives"
+    )
+
+    val navDrafts: String get() = spoken(
+        "Drafts",
+        "Brouillons"
+    )
+
+    val navImport: String get() = spoken(
+        "Import issues",
+        "Importer des tickets"
+    )
+
+    val navDashboards: String get() = spoken(
+        "Dashboards",
+        "Tableaux de bord"
+    )
+
+    val navTimeline: String get() = spoken(
+        "Timeline",
+        "Chronologie"
+    )
+
+    val navList: String get() = spoken(
+        "List",
+        "Liste"
+    )
+
+    val navSearch: String get() = spoken(
+        "Search",
+        "Rechercher"
+    )
+
+    val navIssues: String get() = spoken(
+        "Issues",
+        "Tickets"
+    )
+
+    val navNoIssueOpen: String get() = spoken(
+        "No issue open",
+        "Aucun ticket ouvert"
+    )
+
+    val navSidebarWidth: String get() = spoken(
+        "Sidebar width",
+        "Largeur de la barre latérale"
+    )
+
+    val navWorkspace: String get() = spoken(
+        "Workspace",
+        "Espace de travail"
+    )
+
+    val navYourTeams: String get() = spoken(
+        "Your teams",
+        "Vos équipes"
+    )
+
+    val navExpanded: String get() = spoken(
+        "Expanded",
+        "Déplié"
+    )
+
+    val navCollapsed: String get() = spoken(
+        "Collapsed",
+        "Replié"
+    )
+
+    val navSwitchWorkspace: String get() = spoken(
+        "Switch workspace",
+        "Changer d’espace de travail"
+    )
+
+    val navFold: String get() = spoken(
+        "Fold",
+        "Replier"
+    )
+
+    val navUnfold: String get() = spoken(
+        "Unfold",
+        "Déplier"
+    )
+
+    val navSelected: String get() = spoken(
+        "Selected",
+        "Sélectionné"
+    )
+
+    val navNewIssue: String get() = spoken(
+        "New issue",
+        "Nouveau ticket"
+    )
+
+    val navOpen: String get() = spoken(
+        "Open",
+        "Ouvrir"
+    )
+
+    val navWorkspaceAndSettings: String get() = spoken(
+        "Workspace and settings",
+        "Espace de travail et réglages"
+    )
+
+    val navSwitchView: String get() = spoken(
+        "Switch view",
+        "Changer de vue"
+    )
+
+    val navSettings: String get() = spoken(
+        "Settings",
+        "Réglages"
+    )
+
+    val navBack: String get() = spoken(
+        "Back",
+        "Retour"
+    )
+
+    val navFoldSidebar: String get() = spoken(
+        "Fold the sidebar",
+        "Replier la barre latérale"
+    )
+
+    val navOpenSidebar: String get() = spoken(
+        "Open the sidebar",
+        "Ouvrir la barre latérale"
+    )
+
+    val navSynced: String get() = spoken(
+        "Synced",
+        "Synchronisé"
+    )
+
+    val navNoNotification: String get() = spoken(
+        "No notification chosen",
+        "Aucune notification choisie"
+    )
+
+    val navNoIssue: String get() = spoken(
+        "No issue chosen",
+        "Aucun ticket choisi"
+    )
+
+    val navNothing: String get() = spoken(
+        "Nothing chosen",
+        "Rien de choisi"
+    )
+
+    val navNoProject: String get() = spoken(
+        "No project chosen",
+        "Aucun projet choisi"
+    )
+
+    val navClosePalette: String get() = spoken(
+        "Close the palette",
+        "Fermer la palette"
+    )
+
+    val navNoResults: String get() = spoken(
+        "No results",
+        "Aucun résultat"
+    )
+
+    val navCommandOrSearch: String get() = spoken(
+        "Command or search",
+        "Commande ou recherche"
+    )
+
+    val navTypeCommand: String get() = spoken(
+        "Type a command or search…",
+        "Saisissez une commande ou une recherche…"
+    )
+
+    val menuGo: String get() = spoken(
+        "Go",
+        "Aller"
+    )
+
+    val menuIssue: String get() = spoken(
+        "Issue",
+        "Ticket"
+    )
+
+    val menuPalette: String get() = spoken(
+        "Command palette",
+        "Menu de commandes"
+    )
+
+    val menuSettings: String get() = spoken(
+        "Settings…",
+        "Réglages…"
+    )
+
+    val menuStatus: String get() = spoken(
+        "Status…",
+        "Statut…"
+    )
+
+    val menuAssign: String get() = spoken(
+        "Assign…",
+        "Assigner…"
+    )
+
+    val menuPriority: String get() = spoken(
+        "Priority…",
+        "Priorité…"
+    )
+
+    val menuLabels: String get() = spoken(
+        "Labels…",
+        "Étiquettes…"
+    )
+
+    val menuDue: String get() = spoken(
+        "Set due date…",
+        "Définir l’échéance…"
+    )
+
+    val menuEstimate: String get() = spoken(
+        "Set estimate…",
+        "Définir l’estimation…"
+    )
+
+    val menuSelectAll: String get() = spoken(
+        "Select all issues",
+        "Sélectionner tous les tickets"
+    )
+
+    val menuGoTriage: String get() = spoken(
+        "Go to Triage",
+        "Aller au triage"
+    )
+
+    val menuGoArchive: String get() = spoken(
+        "Go to Archive",
+        "Aller aux archives"
+    )
+
+    val menuHideSidebar: String get() = spoken(
+        "Hide the sidebar",
+        "Masquer la barre latérale"
+    )
+
+    val menuShowSidebar: String get() = spoken(
+        "Show the sidebar",
+        "Afficher la barre latérale"
+    )
+
+    val groupGoTo: String get() = spoken(
+        "Go to",
+        "Aller à"
+    )
+
+    val groupGeneral: String get() = spoken(
+        "General",
+        "Général"
+    )
+
+    val groupProject: String get() = spoken(
+        "Project",
+        "Projet"
+    )
+
+    val groupView: String get() = spoken(
+        "View",
+        "Vue"
+    )
+
+    val groupTeam: String get() = spoken(
+        "Team",
+        "Équipe"
+    )
+
+    val groupAnywhere: String get() = spoken(
+        "Anywhere",
+        "Partout"
+    )
+
+    val groupLists: String get() = spoken(
+        "Lists",
+        "Listes"
+    )
+
+    val groupListIssues: String get() = spoken(
+        "Issues in a list",
+        "Tickets d’une liste"
+    )
+
+    val groupBoard: String get() = spoken(
+        "Board",
+        "Tableau"
+    )
+
+    val commandOpenPalette: String get() = spoken(
+        "Open command palette",
+        "Ouvrir le menu de commandes"
+    )
+
+    val commandOpenSettings: String get() = spoken(
+        "Settings",
+        "Réglages"
+    )
+
+    val commandOpenHelp: String get() = spoken(
+        "Keyboard shortcuts",
+        "Raccourcis clavier"
+    )
+
+    val commandGoBack: String get() = spoken(
+        "Go back",
+        "Revenir en arrière"
+    )
+
+    val commandGoForward: String get() = spoken(
+        "Go forward",
+        "Avancer"
+    )
+
+    val commandCopyLink: String get() = spoken(
+        "Copy link",
+        "Copier le lien"
+    )
+
+    val commandCopyGitBranch: String get() = spoken(
+        "Copy git branch name",
+        "Copier le nom de branche git"
+    )
+
+    val commandToggleSidebar: String get() = spoken(
+        "Show or hide the sidebar",
+        "Afficher ou masquer la barre latérale"
+    )
+
+    val commandToggleListBoard: String get() = spoken(
+        "Switch between list and board",
+        "Basculer entre liste et tableau"
+    )
+
+    val commandToggleInsights: String get() = spoken(
+        "Show or hide insights",
+        "Afficher ou masquer les statistiques"
+    )
+
+    val commandColumnLeft: String get() = spoken(
+        "Card in the column to the left",
+        "Carte de la colonne de gauche"
+    )
+
+    val commandColumnRight: String get() = spoken(
+        "Card in the column to the right",
+        "Carte de la colonne de droite"
+    )
+
+    val commandMoveCardUp: String get() = spoken(
+        "Move the card up",
+        "Monter la carte"
+    )
+
+    val commandMoveCardDown: String get() = spoken(
+        "Move the card down",
+        "Descendre la carte"
+    )
+
+    val commandMoveCardLeft: String get() = spoken(
+        "Move the card to the left",
+        "Déplacer la carte à gauche"
+    )
+
+    val commandMoveCardRight: String get() = spoken(
+        "Move the card to the right",
+        "Déplacer la carte à droite"
+    )
+
+    val commandCreateIssue: String get() = spoken(
+        "New issue",
+        "Nouveau ticket"
+    )
+
+    val commandOpenSearch: String get() = spoken(
+        "Search",
+        "Rechercher"
+    )
+
+    val commandGoInbox: String get() = spoken(
+        "Go to Inbox",
+        "Aller à la boîte de réception"
+    )
+
+    val commandGoMyIssues: String get() = spoken(
+        "Go to My issues",
+        "Aller à Mes tickets"
+    )
+
+    val commandGoTeam: String get() = spoken(
+        "Go to the team's issues",
+        "Aller aux tickets de l’équipe"
+    )
+
+    val commandGoProjects: String get() = spoken(
+        "Go to Projects",
+        "Aller aux projets"
+    )
+
+    val commandGoViews: String get() = spoken(
+        "Go to Views",
+        "Aller aux vues"
+    )
+
+    val commandGoCycles: String get() = spoken(
+        "Go to Cycles",
+        "Aller aux cycles"
+    )
+
+    val commandGoInitiatives: String get() = spoken(
+        "Go to Initiatives",
+        "Aller aux initiatives"
+    )
+
+    val commandSelectNext: String get() = spoken(
+        "Next issue",
+        "Ticket suivant"
+    )
+
+    val commandSelectPrevious: String get() = spoken(
+        "Previous issue",
+        "Ticket précédent"
+    )
+
+    val commandToggleSelect: String get() = spoken(
+        "Select or unselect",
+        "Sélectionner ou désélectionner"
+    )
+
+    val commandExtendUp: String get() = spoken(
+        "Extend the selection up",
+        "Étendre la sélection vers le haut"
+    )
+
+    val commandExtendDown: String get() = spoken(
+        "Extend the selection down",
+        "Étendre la sélection vers le bas"
+    )
+
+    val commandSelectAll: String get() = spoken(
+        "Select all",
+        "Tout sélectionner"
+    )
+
+    val commandClearSelection: String get() = spoken(
+        "Clear the selection",
+        "Vider la sélection"
+    )
+
+    val commandOpenIssue: String get() = spoken(
+        "Open issue",
+        "Ouvrir le ticket"
+    )
+
+    val commandCloseIssue: String get() = spoken(
+        "Close issue",
+        "Fermer le ticket"
+    )
+
+    val commandStatus: String get() = spoken(
+        "Status",
+        "Statut"
+    )
+
+    val commandAssign: String get() = spoken(
+        "Assign",
+        "Assigner"
+    )
+
+    val commandPriority: String get() = spoken(
+        "Priority",
+        "Priorité"
+    )
+
+    val commandLabels: String get() = spoken(
+        "Labels",
+        "Étiquettes"
+    )
+
+    val commandDue: String get() = spoken(
+        "Set due date",
+        "Définir l’échéance"
+    )
+
+    val commandEstimate: String get() = spoken(
+        "Set estimate",
+        "Définir l’estimation"
+    )
+
+    val commandAddRelation: String get() = spoken(
+        "Add relation",
+        "Ajouter une relation"
+    )
+
+    val commandAddSubIssue: String get() = spoken(
+        "Add sub-issue",
+        "Ajouter un sous-ticket"
+    )
+
+    val commandSubscribe: String get() = spoken(
+        "Subscribe or unsubscribe",
+        "S’abonner ou se désabonner"
+    )
+
+    val commandDuplicate: String get() = spoken(
+        "Duplicate",
+        "Dupliquer"
+    )
+
+    val commandCopyId: String get() = spoken(
+        "Copy ID",
+        "Copier l’identifiant"
+    )
+
+    val commandIssueMenu: String get() = spoken(
+        "Issue actions",
+        "Actions sur le ticket"
+    )
+
+    val commandArchive: String get() = spoken(
+        "Archive",
+        "Archiver"
+    )
+
+    val commandDelete: String get() = spoken(
+        "Delete",
+        "Supprimer"
+    )
+
+    val commandPeek: String get() = spoken(
+        "Peek at the issue",
+        "Aperçu du ticket"
+    )
+
+    val commandInboxRead: String get() = spoken(
+        "Mark read or unread",
+        "Marquer comme lu ou non lu"
+    )
+
+    val commandSnooze: String get() = spoken(
+        "Snooze",
+        "Reporter"
+    )
+
+    val keySpace: String get() = spoken(
+        "Space",
+        "Espace"
+    )
+
+    val keyEscape: String get() = spoken(
+        "Esc",
+        "Échap"
+    )
+
+    val refusedCreateIssue: String get() = spoken(
+        "The new issue was not filed",
+        "Le nouveau ticket n’a pas été créé"
+    )
+
+    val refusedComment: String get() = spoken(
+        "Your comment was not sent",
+        "Votre commentaire n’a pas été envoyé"
+    )
+
+    val refusedChange: String get() = spoken(
+        "A change was not saved",
+        "Une modification n’a pas été enregistrée"
+    )
+
+    fun refusedAttach(name: Any): String = spoken(
+        "$name was not attached",
+        "$name n’a pas été joint"
+    )
+
+    fun navUnread(name: Any, count: Any): String = spoken(
+        "$name, $count unread",
+        "$name, non lus : $count"
+    )
+
+    fun navSwitchViewIn(name: Any): String = spoken(
+        "Switch view, in $name",
+        "Changer de vue, dans $name"
+    )
+
+    fun navNotOpened(name: Any): String = spoken(
+        "$name could not be opened.",
+        "Impossible d’ouvrir $name."
+    )
+
+    fun navSwitchWorkspaceIn(name: Any): String = spoken(
+        "Switch workspace, in $name",
+        "Changer d’espace de travail, dans $name"
+    )
+
+    fun navShortcut(keys: Any): String = spoken(
+        "Shortcut $keys",
+        "Raccourci $keys"
+    )
+
+    fun navActingOn(id: Any, title: Any): String = spoken(
+        "Acting on $id, $title",
+        "Sur $id, $title"
+    )
+
+    fun navToSend(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count change to send",
+            "$count modification à envoyer"
+        ),
+        other = listOf(
+            "$count changes to send",
+            "$count modifications à envoyer"
+        )
+    )
 }
