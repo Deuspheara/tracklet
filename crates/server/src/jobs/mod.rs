@@ -11,6 +11,7 @@ mod leader;
 pub use leader::{Job, Leader};
 
 use crate::billing::BillingConfig;
+use crate::clock::now_ms;
 use crate::push::Senders;
 use crate::state::AppState;
 use std::sync::Arc;
@@ -209,11 +210,4 @@ async fn alerts(st: AppState, started: std::time::Instant) {
     if let Err(e) = crate::integrations::alerts::check(&st, started).await {
         tracing::warn!(?e, "could not check the background work");
     }
-}
-
-/// The time, in ms since the epoch.
-fn now_ms() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_millis() as i64)
 }
