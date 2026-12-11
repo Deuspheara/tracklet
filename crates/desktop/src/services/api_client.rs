@@ -2,6 +2,7 @@
 //! invitations, agent creation and personal access tokens (`crates/server/src/auth.rs`); listing
 //! and revoking them is in `api_admin.rs`.
 //! Requests run on a private tokio runtime so they work from gpui's executor.
+use crate::i18n;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -74,7 +75,7 @@ impl ApiClient {
                 } else {
                     Err(j["error"]
                         .as_str()
-                        .unwrap_or("the server rejected the request")
+                        .unwrap_or(i18n::t(i18n::MAC_SERVICES_THE_SERVER_REJECTED_THE_REQUEST))
                         .to_string())
                 }
             })

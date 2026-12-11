@@ -3,6 +3,7 @@
 //!
 //! Owns: `DEFAULT_SERVER`, `normalize`, `is_local`, `host_of`. Pure functions.
 //! Not allowed: gpui, state access.
+use crate::i18n;
 
 /// The server a person who names none signs in to: the development server of this machine,
 /// unless the build says otherwise (`scripts/mac_release.sh` names the hosted one).
@@ -37,27 +38,27 @@ pub fn is_local(url: &str) -> bool {
 
 /// `tracklet.example.com` -> `https://tracklet.example.com`; a bare local host gets `http`.
 pub fn normalize(typed: &str) -> Result<String, &'static str> {
-    const FULL: &str = "Enter a full URL, https://...";
+    let full = i18n::t(i18n::MAC_SERVICES_ENTER_FULL_URL);
     let s = typed.trim().trim_end_matches('/');
     if s.is_empty() || s.contains(char::is_whitespace) || s.contains(['?', '#', '@', '\\']) {
-        return Err(FULL);
+        return Err(full);
     }
     let (scheme, rest) = match s.split_once("://") {
         Some((scheme, rest)) => (Some(scheme.to_ascii_lowercase()), rest),
         None => (None, s),
     };
     if name_of(rest).is_empty() || rest.starts_with('/') {
-        return Err(FULL);
+        return Err(full);
     }
     match scheme.as_deref() {
         Some("https") => Ok(format!("https://{rest}")),
         Some("http") if is_local(rest) => Ok(format!("http://{rest}")),
-        Some("http") => Err("Use https:// (plain http is only for this computer)."),
-        Some(_) => Err(FULL),
+        Some("http") => Err(i18n::t(i18n::MAC_SERVICES_USE_HTTPS_PLAIN_HTTP_IS_ONLY)),
+        Some(_) => Err(full),
         None if is_local(rest) => Ok(format!("http://{rest}")),
         // A single word is more likely a typo than a host name.
         None if name_of(rest).contains('.') => Ok(format!("https://{rest}")),
-        None => Err(FULL),
+        None => Err(full),
     }
 }
 

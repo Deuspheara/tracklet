@@ -4,6 +4,7 @@
 //! Not allowed: network calls (see `upload`, `cache`).
 use super::state::*;
 use crate::app::Tracklet;
+use crate::i18n;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, ClickEvent, Context, ExternalPaths, InteractiveElement, IntoElement, ParentElement,
@@ -42,7 +43,7 @@ impl Tracklet {
             };
             let (rid, orow) = (r.id, r.clone());
             let remove = card_btn(("att-rm", rid.as_u128() as u64), "trash-2", cx)
-                .accessibility_label("Remove attachment")
+                .accessibility_label(i18n::t(i18n::MAC_SERVICES_REMOVE_ATTACHMENT))
                 .on_click(cx.listener(move |this, _: &ClickEvent, _w, cx| {
                     cx.stop_propagation();
                     this.remove_attachment(rid, cx);
@@ -92,7 +93,7 @@ impl Tracklet {
             if u.error.is_some() && u.size > 0 && (u.size as usize) <= MAX_BYTES {
                 actions.push(
                     card_btn(("up-retry", uid.as_u128() as u64), "refresh-cw", cx)
-                        .accessibility_label("Retry upload")
+                        .accessibility_label(i18n::t(i18n::MAC_SERVICES_RETRY_UPLOAD))
                         .on_click(cx.listener(move |this, _: &ClickEvent, _w, cx| {
                             this.retry_upload(uid, cx)
                         }))
@@ -101,7 +102,7 @@ impl Tracklet {
             }
             actions.push(
                 card_btn(("up-x", uid.as_u128() as u64), "x", cx)
-                    .accessibility_label("Cancel upload")
+                    .accessibility_label(i18n::t(i18n::MAC_SERVICES_CANCEL_UPLOAD))
                     .on_click(
                         cx.listener(move |this, _: &ClickEvent, _w, cx| {
                             this.dismiss_upload(uid, cx)

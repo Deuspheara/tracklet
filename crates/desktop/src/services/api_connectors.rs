@@ -7,6 +7,7 @@
 //! Not allowed: rendering. Connecting happens in the browser, which the provider sends back to.
 use super::api_github_app::{Connection, parse_connection};
 use crate::api_client::ApiClient;
+use crate::i18n;
 use reqwest::Method;
 use serde_json::{Value, json};
 use std::future::Future;
@@ -189,7 +190,7 @@ impl ApiClient {
         async move {
             let path = format!("/workspaces/{}/connectors", me.workspace);
             let j = me.call(Method::GET, path, None).await?;
-            parse_list(&j).ok_or_else(|| "unexpected answer from the server".into())
+            parse_list(&j).ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 
@@ -202,7 +203,7 @@ impl ApiClient {
         let path = self.connector_path(provider, "");
         async move {
             let j = me.call(Method::GET, path, None).await?;
-            parse_status(&j).ok_or_else(|| "unexpected answer from the server".into())
+            parse_status(&j).ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 

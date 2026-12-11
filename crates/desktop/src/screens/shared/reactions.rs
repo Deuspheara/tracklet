@@ -7,6 +7,7 @@
 //! Depends on: `data::ReactionGroup`, `ui::{reaction_chip, EmojiPicker}`, `app::actions`.
 use super::*;
 use crate::data::{ReactionGroup, reaction_sentence};
+use crate::i18n;
 use gpui::SharedString;
 
 /// Trigger key of the add-reaction button in the header of comment `id`.
@@ -95,7 +96,7 @@ impl Tracklet {
             .on_action(cx.listener(move |this, _: &ToggleChip, window, cx| {
                 this.open_reaction_picker(comment, b.clone(), window, cx)
             }))
-            .tooltip_with_shortcut("Add reaction", shortcut)
+            .tooltip_with_shortcut(i18n::t(i18n::MAC_SERVICES_ADD_REACTION), shortcut)
     }
 
     /// The emoji picker, while open, anchored under the button that opened it.

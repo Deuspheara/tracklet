@@ -264,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2544) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2583) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -563,24 +563,24 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/shared/approval.rs` (107) - One thing an agent waits to do: what exactly, why a person is asked, yes or no. The agent
 - `screens/shared/comment_anchor.rs` (56) - The place of one comment in a scrolling activity feed, and the scroll that brings it into view.
 - `screens/shared/drag.rs` (29) - Drag payload and drag ghost shown while moving an issue between rows, columns or groups.
-- `screens/shared/due.rs` (73) - Due-date presentation shared by the detail rail, create chips and pickers: label and urgency tone.
+- `screens/shared/due.rs` (82) - Due-date presentation shared by the detail rail, create chips and pickers: label and urgency tone.
 - `screens/shared/exit.rs` (286) - Deleted / archived rows leaving a list: a snapshot of the row stays where it was while it fades
-- `screens/shared/inline_edit.rs` (158) - Inline property editing: wraps a property drawn on a list row or board card so that a click
+- `screens/shared/inline_edit.rs` (165) - Inline property editing: wraps a property drawn on a list row or board card so that a click
 - `screens/shared/layout_probe.rs` (131) - Layout QA probes: name a scroll/column container and its child blocks so a test can assert that
 - `screens/shared/link_previews.rs` (161) - The cards of a text's links to Figma, Loom, YouTube, Vimeo and Miro (TRK-234), under an issue's
 - `screens/shared/list_height.rs` (23) - Eases the height of a modal's result list when its rows change (command palette), so the
 - `screens/shared/mod.rs` (31) - Pieces shared by several screens: drag payloads, row data, view titles, modal frame,
-- `screens/shared/modal.rs` (237) - Shared modal frame (scrim + settling panel) and the option row used by pickers and the palette.
+- `screens/shared/modal.rs` (242) - Shared modal frame (scrim + settling panel) and the option row used by pickers and the palette.
 - `screens/shared/pick_tile.rs` (41) - A selectable tile of an avatar or symbol picker (TRK-270).
 - `screens/shared/popover.rs` (35) - Glue between `Tracklet` screens and `ui::anchored_popover`: dismiss closures and trigger lookup.
 - `screens/shared/presence.rs` (228) - Presence: keep an overlay on screen for its exit animation after its state is gone.
 - `screens/shared/presence_tests.rs` (43) - Unit tests for the exit-presence timing helper.
-- `screens/shared/reactions.rs` (119) - Reaction chips under the description and on comments, their add button and the emoji picker
+- `screens/shared/reactions.rs` (120) - Reaction chips under the description and on comments, their add button and the emoji picker
 - `screens/shared/remote.rs` (100) - What a screen holds of a list it fetches from the server, apart from the synced data: the
 - `screens/shared/reveal.rs` (25) - Keeps the keyboard cursor of a scrolling list (palette, picker, menu) on screen.
 - `screens/shared/row_data.rs` (119) - Flattened, render-ready data of one issue row (shared by list, board, inbox, search).
 - `screens/shared/row_flash.rs` (59) - Row feedback overlay: a short dip-and-return on the destination row, optionally with a highlight.
-- `screens/shared/status_time.rs` (67) - The hover on a status: how long the issue has had each status it has been in.
+- `screens/shared/status_time.rs` (70) - The hover on a status: how long the issue has had each status it has been in.
 - `screens/shared/team_badge.rs` (36) - The mark of a team: its icon, or its initial, in its colour on nothing.
 - `screens/shared/titles.rs` (350) - Window/pane title of the current view.
 - `screens/shell/active.rs` (130) - Which sidebar row stands for the page showing: exactly one row is lit on every route.
@@ -615,16 +615,16 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/views/mod.rs` (129) - Views page: the saved views of the workspace, a team and mine, to open, create, edit,
 - `screens/views/rows.rs` (198) - Rows of the views page: scope groups, and one row per view with its filters, layout, star and
 - `services/agent.rs` (255) - Starting a coding agent on an issue: the prompt it receives, the script that starts it in a
-- `services/api_admin.rs` (200) - Account administration endpoints (`crates/server/src/admin.rs`): pending invitations and API /
-- `services/api_ai.rs` (426) - The agent endpoints (`crates/server/src/ai/api.rs`): what waits for a person, what agents
-- `services/api_chats.rs` (290) - Chats with the agent (`crates/server/src/ai/chats.rs`): the person's past chats, one chat with
-- `services/api_client.rs` (257) - Small HTTP client for the server's account-level endpoints that are not part of sync:
-- `services/api_connected_apps.rs` (122) - The apps a person connected by OAuth (`crates/server/src/oauth/grants.rs`): the list of this
-- `services/api_connectors.rs` (300) - The connector registry's endpoints (`crates/server/src/integrations`, ADR 0030): every
-- `services/api_github.rs` (228) - The GitHub integration endpoints (`crates/server/src/github/admin.rs`): the connection and its
-- `services/api_github_app.rs` (158) - The GitHub App's endpoints (`crates/server/src/integrations/connect.rs`): the connections,
-- `services/api_slack.rs` (102) - A person's own Slack settings (`crates/server/src/integrations/slack/link.rs`, ADR 0032):
-- `services/api_webhooks.rs` (219) - The outgoing webhook endpoints (`crates/server/src/outgoing/admin.rs`): the registered
+- `services/api_admin.rs` (202) - Account administration endpoints (`crates/server/src/admin.rs`): pending invitations and API /
+- `services/api_ai.rs` (425) - The agent endpoints (`crates/server/src/ai/api.rs`): what waits for a person, what agents
+- `services/api_chats.rs` (289) - Chats with the agent (`crates/server/src/ai/chats.rs`): the person's past chats, one chat with
+- `services/api_client.rs` (258) - Small HTTP client for the server's account-level endpoints that are not part of sync:
+- `services/api_connected_apps.rs` (124) - The apps a person connected by OAuth (`crates/server/src/oauth/grants.rs`): the list of this
+- `services/api_connectors.rs` (301) - The connector registry's endpoints (`crates/server/src/integrations`, ADR 0030): every
+- `services/api_github.rs` (227) - The GitHub integration endpoints (`crates/server/src/github/admin.rs`): the connection and its
+- `services/api_github_app.rs` (159) - The GitHub App's endpoints (`crates/server/src/integrations/connect.rs`): the connections,
+- `services/api_slack.rs` (103) - A person's own Slack settings (`crates/server/src/integrations/slack/link.rs`, ADR 0032):
+- `services/api_webhooks.rs` (218) - The outgoing webhook endpoints (`crates/server/src/outgoing/admin.rs`): the registered
 - `services/bundle.rs` (40) - Whether this process runs from a macOS app bundle (`Tracklet.app`) or as a plain binary.
 - `services/crash_reports.rs` (433) - Crash reports of the official Mac app to Sentry (ADR 0034, docs/sentry.md): panics, and native
 - `services/deep_link.rs` (383) - Deep links (`tracklet://issue/ENG-12`, `tracklet://team-projects/ENG`,
@@ -636,19 +636,19 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/new_issue_link.rs` (146) - Links that open the composer filled in:
 - `services/open_requests.rs` (75) - Requests to open something, coming from outside the window: a `tracklet://` URL handed over by
 - `services/paths.rs` (195) - The user directories Tracklet keeps files in, and the one switch that moves all of them to a
-- `services/server_url.rs` (114) - The server address a person types: normalised, and refused when it would send the session
+- `services/server_url.rs` (115) - The server address a person types: normalised, and refused when it would send the session
 - `services/session_store.rs` (303) - The saved session of a profile: which server, account and workspace, and the session token.
 - `services/tls.rs` (42) - TLS set-up for https:// and wss:// servers: names the crypto provider for the whole process.
 - `services/updater.rs` (202) - Updates of the installed Mac app, through Sparkle: it reads the feed named in `Info.plist`,
 - `services/window_state.rs` (281) - Persisted shell state: window bounds, sidebar, last route, per-route list memory, favourites.
-- `services/attach/cache.rs` (296) - Preview images: header sniffing, decode, disk cache, presigned GET, open in the system viewer.
+- `services/attach/cache.rs` (297) - Preview images: header sniffing, decode, disk cache, presigned GET, open in the system viewer.
 - `services/attach/mod.rs` (23) - Attachments on the desktop: pick / drop / paste, presigned upload with progress, optimistic
 - `services/attach/safety.rs` (229) - Files that came from someone else: their names are cleaned, their copies on disk are marked as
-- `services/attach/section.rs` (154) - Render of the attachments strip (cards + inline previews) and the drop target wrapper.
+- `services/attach/section.rs` (155) - Render of the attachments strip (cards + inline previews) and the drop target wrapper.
 - `services/attach/state.rs` (111) - Attachment data types: uploads in flight, preview states, the `AttachUi` global, content types.
-- `services/attach/upload.rs` (357) - Upload flow: pick/drop/paste intake, presigned PUT with progress, retry, dismiss, delete.
+- `services/attach/upload.rs` (374) - Upload flow: pick/drop/paste intake, presigned PUT with progress, retry, dismiss, delete.
 - `services/notify/decide.rs` (330) - Notification policy: which arrivals fire, as pure functions of prefs, focus and history.
-- `services/notify/deliver.rs` (164) - Notification delivery: native banners (`Sink`, `Osascript`) and the `Tracklet` glue that feeds
+- `services/notify/deliver.rs` (172) - Notification delivery: native banners (`Sink`, `Osascript`) and the `Tracklet` glue that feeds
 - `services/notify/mod.rs` (21) - Native + in-app notifications for new unread Notification rows arriving via sync.
 - `services/notify/target.rs` (133) - What a clicked system notification opens, carried inside the notification's tag so that it
 - `tests/a11y_tests.rs` (206) - Controls built on the foundation, on real screens: each one that shows has a name for

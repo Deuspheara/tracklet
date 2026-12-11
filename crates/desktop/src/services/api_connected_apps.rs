@@ -5,6 +5,7 @@
 //! Owns: `ConnectedApp` and the matching `ApiClient` methods.
 //! Not allowed: rendering.
 use crate::api_client::ApiClient;
+use crate::i18n;
 use reqwest::Method;
 use serde_json::Value;
 use std::future::Future;
@@ -77,7 +78,8 @@ impl ApiClient {
             let j = me
                 .call(Method::GET, "/me/connected-apps".into(), None)
                 .await?;
-            parse_apps(&j, me.workspace).ok_or_else(|| "unexpected answer from the server".into())
+            parse_apps(&j, me.workspace)
+                .ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 
