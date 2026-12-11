@@ -144,10 +144,7 @@ internal fun TimelineContent(state: TimelineState, actions: TimelineActions, bar
                     CapsuleChoice(TimelineZoom.entries.map { it to it.label }, state.zoom, actions.zoom)
                 }
                 ScreenHeader(SharedWords.navTimeline, TrackletIcons.Calendar) { if (!large) zooms() }
-                if (large) {
-                    // Wider than a narrow pane at this size: it scrolls, and no choice is cut off.
-                    Box(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Space.screen)) { zooms() }
-                }
+                if (large) Box(Modifier.padding(horizontal = Space.screen)) { zooms() }
                 bar()
                 val failure = state.failure
                 when {

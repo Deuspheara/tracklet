@@ -950,7 +950,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · AgentSteps.kt` (217) - The steps the agent took: a line each, with what it found, what it waits to do, and undo.
 - `feature:issues · androidMain · Archive.kt` (159) - What a team deleted or archived, on a wide window, with a way to bring an issue back.
 - `feature:issues · androidMain · Import.kt` (238) - Importing issues from a CSV file on a wide window: the file, its columns, the dry run, the report.
-- `feature:issues · androidMain · Cycles.kt` (594) - Cycles on a wide window: the list of them, and a page with the scope chart, stats and issues.
+- `feature:issues · androidMain · Cycles.kt` (592) - Cycles on a wide window: the list of them, and a page with the scope chart, stats and issues.
 - `feature:issues · androidMain · NewCycleDialog.kt` (60) - A new cycle of one of the person's teams, starting after its last.
 - `feature:issues · androidMain · ChartControls.kt` (114) - A laptop's chips under a chart's title, each opening the choices for it.
 - `feature:issues · androidMain · Dashboards.kt` (384) - Dashboards on a wide window: the list of them, and a page of charts for each.
@@ -981,7 +981,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · MarkPicker.kt` (107) - The choice of a project's icon and colour.
 - `feature:issues · androidMain · ProjectParts.kt` (345) - A project's overview and what was written about it.
 - `feature:issues · androidMain · ProjectScreen.kt` (203) - What the project's page can ask for.
-- `feature:issues · androidMain · Timeline.kt` (557) - The projects timeline on a wide window: bars on a calendar, and a rail with the chosen project.
+- `feature:issues · androidMain · Timeline.kt` (561) - The projects timeline on a wide window: bars on a calendar, and a rail with the chosen project.
 - `feature:issues · androidMain · Triage.kt` (203) - The issues waiting in a team's triage queue, on a wide window: accept, decline or put off each.
 - `feature:issues · commonMain · IssuesModule.kt` (43)
 - `feature:issues · commonMain · AgentViewModel.kt` (158) - Why the agent cannot be asked, in the server's words; null when it can.
