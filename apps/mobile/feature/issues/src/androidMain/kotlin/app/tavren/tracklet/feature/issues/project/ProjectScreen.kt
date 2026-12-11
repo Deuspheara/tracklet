@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.CapsuleChoice
+import app.tavren.tracklet.designsystem.ModalCard
 import app.tavren.tracklet.designsystem.PageHeader
 import app.tavren.tracklet.designsystem.ProjectMark
 import app.tavren.tracklet.designsystem.Screen
@@ -18,6 +20,7 @@ import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.colorOf
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.rememberCopy
+import app.tavren.tracklet.feature.issues.initiatives.UpdateForm
 import app.tavren.tracklet.feature.issues.list.IssueListActions
 import app.tavren.tracklet.feature.issues.list.IssueListBody
 import app.tavren.tracklet.feature.issues.list.IssueListOverlay
@@ -28,6 +31,9 @@ import app.tavren.tracklet.feature.issues.list.ListRoutes
 import app.tavren.tracklet.feature.issues.list.ListSubject
 import app.tavren.tracklet.feature.issues.list.actions
 import app.tavren.tracklet.model.Companions
+import app.tavren.tracklet.model.Health
+import app.tavren.tracklet.model.ProjectStatus
+import app.tavren.tracklet.presentation.message
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -41,7 +47,13 @@ internal data class ProjectActions(
     val compose: () -> Unit = {},
     val choosing: (Boolean) -> Unit = {},
     val icon: (String?) -> Unit = {},
-    val color: (String) -> Unit = {}
+    val color: (String) -> Unit = {},
+    val writing: (Boolean) -> Unit = {},
+    val post: (Health, String) -> Unit = { _, _ -> },
+    val status: (ProjectStatus) -> Unit = {},
+    val lead: (String?) -> Unit = {},
+    val start: (Long?) -> Unit = {},
+    val target: (Long?) -> Unit = {}
 )
 
 /** The issues tab of a project's page, once it is shown. */
@@ -88,7 +100,13 @@ fun ProjectScreen(
             compose = routes.compose,
             choosing = model::choosing,
             icon = model::icon,
-            color = model::color
+            color = model::color,
+            writing = model::writing,
+            post = model::postUpdate,
+            status = model::setStatus,
+            lead = model::setLead,
+            start = model::setStart,
+            target = model::setTarget
         )
     )
 }
@@ -112,13 +130,18 @@ internal fun ProjectContent(state: ProjectState, issues: ProjectIssues?, back: (
             }
             CapsuleChoice(ProjectTab.entries.map { it to it.name }, selected = state.tab, onSelect = actions.show)
             when (state.tab) {
-                ProjectTab.Overview -> Overview(state, actions.refresh)
-                ProjectTab.Updates -> Updates(state, actions.refresh)
+                ProjectTab.Overview -> Overview(state, actions)
+                ProjectTab.Updates -> Updates(state, actions)
                 ProjectTab.Issues -> issues?.let { IssueListBody(it.state, it.actions) }
             }
         }
         issues?.let { IssueListOverlay(it.state, it.actions) }
         if (state.choosing) MarkPicker(state, actions)
+        if (state.writing) {
+            ModalCard("Write an update", { actions.writing(false) }, width = 520.dp, height = 380.dp) {
+                UpdateForm(actions.post, posting = state.saving, failed = state.postFailure?.message())
+            }
+        }
     }
 }
 
@@ -127,6 +150,12 @@ private fun menu(state: ProjectState, issues: ProjectIssues?, actions: ProjectAc
     return listOfNotNull(
         list?.let { ScreenAction("Display options", { it.show(ListOverlay.Display) }, TrackletIcons.List) },
         list?.let { ScreenAction("Filter", { it.show(ListOverlay.Filter) }, TrackletIcons.Filter) },
+        ScreenAction(
+            "Write an update",
+            { actions.writing(true) },
+            TrackletIcons.Comment,
+            startsGroup = true
+        ).takeIf { state.project != null },
         ScreenAction(
             if (state.pinned) "Unpin from tab bar" else "Pin project to tab bar",
             actions.pin,

@@ -45,6 +45,7 @@ import app.tavren.tracklet.model.NewProject
 import app.tavren.tracklet.model.ProgressDay
 import app.tavren.tracklet.model.ProjectDependency
 import app.tavren.tracklet.model.ProjectInfo
+import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.model.PushPlatform
 import app.tavren.tracklet.model.PushPrefs
@@ -391,8 +392,23 @@ interface BrowseApi {
     /** What a team deleted or archived. */
     suspend fun teamArchive(workspace: String, team: String): TeamArchive
 
-    /** Move a project's start and target, as days counted since 1970-01-01. */
-    suspend fun setProjectDates(workspace: String, projectId: String, startOn: Long, targetOn: Long, key: String)
+    /** Move a project's start and target, as days counted since 1970-01-01; null clears one. */
+    suspend fun setProjectDates(workspace: String, projectId: String, startOn: Long?, targetOn: Long?, key: String)
+
+    suspend fun setProjectStatus(workspace: String, projectId: String, status: ProjectStatus, key: String)
+
+    /** Who leads a project; null for nobody. */
+    suspend fun setProjectLead(workspace: String, projectId: String, leadId: String?, key: String)
+
+    suspend fun postProjectUpdate(
+        workspace: String,
+        projectId: String,
+        authorId: String,
+        health: Health,
+        body: String,
+        at: Long,
+        key: String
+    )
 
     /** Choose a person's character and face; null for both goes back to the default. */
     suspend fun setAvatar(workspace: String, userId: String, look: AvatarLook?, key: String)
