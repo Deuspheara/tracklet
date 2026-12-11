@@ -4,6 +4,7 @@
 //! Entry points: `open_team_dialog`.
 //! Depends on: `dialogs` of settings.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Open team dialog.
@@ -35,47 +36,71 @@ impl Tracklet {
         let t = theme(cx);
         let err = self.settings.error.clone();
         let empty = self.settings.name.input.read(cx).text().trim().is_empty();
-        dialog_card(440., "New team", self.render_dialog_close_button(cx), cx)
-            .child(
-                div()
-                    .p(px(20.))
-                    .child(div().mb(px(8.)).text_size(t.text.body).font_weight(FontWeight(500.)).child("Name"))
-                    .child(text_field(
-                        "team-name-new",
-                        self.settings.name.focused,
-                        &self.settings.name.input,
-                        None,
-                        None,
-                        FieldState::default(),
-                        None,
-                        cx,
-                    ))
-                    .child(div().mt(px(16.)).mb(px(8.)).text_size(t.text.body).font_weight(FontWeight(500.)).child("Key"))
-                    .child(text_field(
-                        "team-key-new",
-                        self.settings.key.focused,
-                        &self.settings.key.input,
-                        None,
-                        None,
-                        FieldState {
-                            error: err.is_some(),
-                            disabled: false,
-                        },
-                        None,
-                        cx,
-                    ))
-                    .children(err.map(|e| field_error(e, cx)))
-                    .child(
-                        div()
-                            .mt(px(6.))
-                            .text_size(t.text.small)
-                            .text_color(t.colors.text_tertiary)
-                            .child("Issues are numbered KEY-1, KEY-2, ... Leave empty to derive it from the name."),
-                    )
-                    .child(self.render_team_parent(parent, inherits, cx))
-                    .child(self.render_dialog_footer(None, "Create team", BtnKind::Primary, empty, cx)),
-            )
-            .into_any_element()
+        dialog_card(
+            440.,
+            i18n::t(i18n::MAC_SETTINGS_NEW_TEAM),
+            self.render_dialog_close_button(cx),
+            cx,
+        )
+        .child(
+            div()
+                .p(px(20.))
+                .child(
+                    div()
+                        .mb(px(8.))
+                        .text_size(t.text.body)
+                        .font_weight(FontWeight(500.))
+                        .child(i18n::t(i18n::MAC_SETTINGS_NAME)),
+                )
+                .child(text_field(
+                    "team-name-new",
+                    self.settings.name.focused,
+                    &self.settings.name.input,
+                    None,
+                    None,
+                    FieldState::default(),
+                    None,
+                    cx,
+                ))
+                .child(
+                    div()
+                        .mt(px(16.))
+                        .mb(px(8.))
+                        .text_size(t.text.body)
+                        .font_weight(FontWeight(500.))
+                        .child(i18n::t(i18n::MAC_SETTINGS_KEY)),
+                )
+                .child(text_field(
+                    "team-key-new",
+                    self.settings.key.focused,
+                    &self.settings.key.input,
+                    None,
+                    None,
+                    FieldState {
+                        error: err.is_some(),
+                        disabled: false,
+                    },
+                    None,
+                    cx,
+                ))
+                .children(err.map(|e| field_error(e, cx)))
+                .child(
+                    div()
+                        .mt(px(6.))
+                        .text_size(t.text.small)
+                        .text_color(t.colors.text_tertiary)
+                        .child(i18n::t(i18n::MAC_SETTINGS_ISSUES_ARE_NUMBERED_KEY1_KEY)),
+                )
+                .child(self.render_team_parent(parent, inherits, cx))
+                .child(self.render_dialog_footer(
+                    None,
+                    i18n::t(i18n::MAC_SETTINGS_CREATE_TEAM),
+                    BtnKind::Primary,
+                    empty,
+                    cx,
+                )),
+        )
+        .into_any_element()
     }
 
     /// Team create.
@@ -106,8 +131,7 @@ impl Tracklet {
                 .to_uppercase();
         }
         if !valid_key(&key) {
-            self.settings.error =
-                Some("Keys are 2 to 5 letters or digits, starting with a letter".into());
+            self.settings.error = Some(i18n::t(i18n::MAC_SETTINGS_KEYS_ARE2_TO5_LETTERS).into());
             cx.notify();
             return;
         }
@@ -117,7 +141,8 @@ impl Tracklet {
             .iter()
             .any(|x| x.key == key || x.name.eq_ignore_ascii_case(&name))
         {
-            self.settings.error = Some("Another team already uses this name or key".into());
+            self.settings.error =
+                Some(i18n::t(i18n::MAC_SETTINGS_ANOTHER_TEAM_ALREADY_USES_THIS_NAME).into());
             cx.notify();
             return;
         }
@@ -191,7 +216,7 @@ impl Tracklet {
         self.settings.dialog = None;
         self.settings.team_sel = Some(tid);
         self.settings_seed(cx);
-        self.settings_toast("Team created");
+        self.settings_toast(i18n::t(i18n::MAC_SETTINGS_TEAM_CREATED));
     }
 
     /// Which team a new one goes under, and what it then takes from it.
@@ -216,7 +241,7 @@ impl Tracklet {
         };
         let mut parents = vec![choice(
             0,
-            "None".into(),
+            i18n::t(i18n::MAC_SETTINGS_NONE).into(),
             parent.is_none(),
             pick(None, 0),
             cx,
@@ -270,12 +295,12 @@ impl Tracklet {
                 })
                 .collect();
             div()
-                .child(heading("Inherit from it"))
+                .child(heading(i18n::t(i18n::MAC_SETTINGS_INHERIT_FROM_IT)))
                 .child(div().flex().flex_wrap().gap(px(16.)).children(boxes))
         });
         div()
             .when(!tops.is_empty(), |d| {
-                d.child(heading("Parent team"))
+                d.child(heading(i18n::t(i18n::MAC_SETTINGS_PARENT_TEAM)))
                     .child(div().flex().flex_wrap().gap(px(6.)).children(parents))
             })
             .children(taken)

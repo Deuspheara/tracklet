@@ -13,6 +13,7 @@ import app.tavren.tracklet.model.Issue
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.presentation.SharedWords
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +39,15 @@ enum class SearchType(val kind: FavoriteKind?) {
     Teams(FavoriteKind.Team);
 
     fun admits(other: FavoriteKind) = kind == null || kind == other
+}
+
+/** What a way of narrowing the search is called. */
+fun SearchType.label(): String = when (this) {
+    SearchType.All -> SharedWords.foundAll
+    SearchType.Issues -> SharedWords.foundIssues
+    SearchType.Projects -> SharedWords.foundProjects
+    SearchType.Views -> SharedWords.foundViews
+    SearchType.Teams -> SharedWords.foundTeams
 }
 
 /** An issue's status, which stands for it in a row. */

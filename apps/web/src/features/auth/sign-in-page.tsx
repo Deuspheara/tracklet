@@ -26,6 +26,10 @@ export function SignInPage({ onSignedIn }: { onSignedIn: () => void }) {
   return email === null ? (
     <AuthCard title={t("auth.email.title")}>
       <EmailStep onSent={setEmail} onSignedIn={signedIn} />
+      {/* The server's own page, outside the app: a plain link, not a route. */}
+      <a href="/terms" className="mt-5 text-xs text-fg-tertiary underline hover:text-fg">
+        {t("legal.terms")}
+      </a>
     </AuthCard>
   ) : (
     <AuthCard title={t("auth.code.title")}>

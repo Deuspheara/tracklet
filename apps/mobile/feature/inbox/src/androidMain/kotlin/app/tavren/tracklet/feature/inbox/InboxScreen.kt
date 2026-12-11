@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -59,6 +60,7 @@ import app.tavren.tracklet.designsystem.pointerModality
 import app.tavren.tracklet.designsystem.rememberKeySequencer
 import app.tavren.tracklet.designsystem.rememberShortcutsHelper
 import app.tavren.tracklet.model.InboxView
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.commands.Command
 import app.tavren.tracklet.presentation.commands.Scope
 import app.tavren.tracklet.presentation.message
@@ -159,7 +161,9 @@ private fun Listing(state: InboxState, actions: InboxActions) {
         }
     }
     Screen {
-        ScreenHeader("Inbox", TrackletIcons.Inbox) { HeaderActions(state.view, actions) }
+        ScreenHeader(stringResource(R.string.phone_inbox_title), TrackletIcons.Inbox) {
+            HeaderActions(state.view, actions)
+        }
         Refreshable(state.refreshing, actions.refresh, Modifier.fillMaxSize()) {
             LazyColumn(
                 Modifier.fillMaxSize(),
@@ -240,26 +244,47 @@ private fun HeaderActions(view: InboxView, actions: InboxActions) {
             DesktopButton(
                 { actions.filter(true) },
                 glyph = TrackletIcons.Filter,
-                name = if (view.kinds.isEmpty()) "Filter" else "Filter, on",
+                name = stringResource(
+                    if (view.kinds.isEmpty()) R.string.phone_inbox_filter else R.string.phone_inbox_filterOn
+                ),
                 chosen = view.kinds.isNotEmpty()
             )
         } else if (view.kinds.isNotEmpty()) {
-            CircleButton(TrackletIcons.Filter, "Filter, on", { actions.filter(true) })
+            CircleButton(TrackletIcons.Filter, stringResource(R.string.phone_inbox_filterOn), { actions.filter(true) })
         }
         val entries = listOfNotNull(
             // A laptop has Filter beside this menu.
-            ScreenAction("Filter", { actions.filter(true) }, TrackletIcons.Filter).takeUnless { desktop },
-            toggle("Show snoozed", view.showSnoozed, view.copy(showSnoozed = !view.showSnoozed), first = true),
-            toggle("Show read", view.showRead, view.copy(showRead = !view.showRead)),
-            toggle("Show unread first", view.unreadFirst, view.copy(unreadFirst = !view.unreadFirst)),
-            ScreenAction("Mark all as read", actions.readAll, TrackletIcons.Check, startsGroup = true),
-            ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle)
+            ScreenAction(stringResource(R.string.phone_inbox_filter), {
+                actions.filter(true)
+            }, TrackletIcons.Filter).takeUnless { desktop },
+            toggle(
+                stringResource(R.string.phone_inbox_showSnoozed),
+                view.showSnoozed,
+                view.copy(showSnoozed = !view.showSnoozed),
+                first = true
+            ),
+            toggle(stringResource(R.string.phone_inbox_showRead), view.showRead, view.copy(showRead = !view.showRead)),
+            toggle(
+                stringResource(R.string.phone_inbox_unreadFirst),
+                view.unreadFirst,
+                view.copy(unreadFirst = !view.unreadFirst)
+            ),
+            ScreenAction(
+                stringResource(R.string.phone_inbox_readAll),
+                actions.readAll,
+                TrackletIcons.Check,
+                startsGroup = true
+            ),
+            ScreenAction(stringResource(R.string.phone_inbox_refresh), actions.refresh, TrackletIcons.Cycle)
         )
         // New issue is in a laptop's sidebar, so its head has only the menu.
         if (desktop) {
             MoreButton(entries)
         } else {
-            ScreenActions(ScreenAction("New issue", actions.compose, TrackletIcons.Compose), entries)
+            ScreenActions(
+                ScreenAction(stringResource(R.string.phone_inbox_newIssue), actions.compose, TrackletIcons.Compose),
+                entries
+            )
         }
     }
 }
@@ -268,7 +293,9 @@ private fun HeaderActions(view: InboxView, actions: InboxActions) {
 private fun MoreButton(entries: List<ScreenAction>) {
     var open by remember { mutableStateOf(false) }
     Box {
-        DesktopButton({ open = true }, glyph = TrackletIcons.More, name = "More options")
+        DesktopButton({
+            open = true
+        }, glyph = TrackletIcons.More, name = stringResource(R.string.phone_inbox_moreOptions))
         ActionMenu(entries, open) { open = false }
     }
 }
@@ -279,16 +306,16 @@ private fun LazyListScope.empty(state: InboxState, onRetry: () -> Unit) {
         val failure = state.failure
         Notice(
             when {
-                state.loading -> "Loading…"
+                state.loading -> stringResource(R.string.phone_inbox_loading)
                 failure != null -> failure.message()
-                state.view.showRead -> "No notifications"
-                else -> "No unread notifications"
+                state.view.showRead -> stringResource(R.string.phone_inbox_empty)
+                else -> stringResource(R.string.phone_inbox_emptyUnread)
             },
             modifier = Modifier.fillParentMaxSize(),
             glyph = TrackletIcons.Inbox.takeIf { !state.loading && failure == null },
             loading = state.loading
         ) {
-            if (failure != null) WordButton("Try again", onRetry)
+            if (failure != null) WordButton(stringResource(R.string.phone_inbox_retry), onRetry)
         }
     }
 }
@@ -304,14 +331,14 @@ private fun PushOffer(actions: InboxActions) {
             .padding(start = Space.lg, end = Space.sm, top = Space.md, bottom = Space.xs)
     ) {
         Text(
-            "Get notified when someone mentions you or assigns you an issue.",
+            stringResource(R.string.phone_inbox_pushOffer),
             style = Tracklet.type.secondary,
             color = Tracklet.colors.text,
             modifier = Modifier.padding(end = Space.sm)
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            WordButton("Not now", actions.declinePush, quiet = true)
-            WordButton("Turn on", actions.turnOnPush)
+            WordButton(stringResource(R.string.phone_inbox_pushNotNow), actions.declinePush, quiet = true)
+            WordButton(stringResource(R.string.phone_inbox_pushTurnOn), actions.turnOnPush)
         }
     }
 }
@@ -321,11 +348,12 @@ private fun FilteredOut(count: Int, onClear: () -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         HorizontalDivider(color = Tracklet.colors.borderSubtle)
         Text(
-            if (count == 1) "1 notification hidden by filters" else "$count notifications hidden by filters",
+            SharedWords.noticeHidden(count),
             style = Tracklet.type.caption,
             color = Tracklet.colors.textTertiary,
             modifier = Modifier.padding(top = Space.md, bottom = Space.xs)
         )
-        Chip("Clear filters", onClear, label = "Clear filters")
+        val clear = stringResource(R.string.phone_inbox_clearFilters)
+        Chip(clear, onClear, label = clear)
     }
 }

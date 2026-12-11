@@ -23,5 +23,6 @@
   "phone.stalled.retry": "Réessayer",
   "phone.stalled.logOut": "Se déconnecter",
   "phone.outdated.title": "Mettez Tracklet à jour",
-  "phone.outdated.detail": "Cette version est trop ancienne pour le serveur. Installez la dernière pour continuer ; rien de ce qui attend d’être envoyé n’est perdu."
+  "phone.outdated.detail": "Cette version est trop ancienne pour le serveur. Installez la dernière pour continuer ; rien de ce qui attend d’être envoyé n’est perdu.",
+  "phone.terms.accept": "En vous connectant, vous acceptez les conditions d’utilisation."
 }

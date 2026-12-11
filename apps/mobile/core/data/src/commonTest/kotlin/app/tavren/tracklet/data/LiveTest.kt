@@ -108,6 +108,11 @@ class LiveTest {
     }
 
     @Test
+    fun aBlockMadeAnywhereMakesEverythingOld() {
+        assertEquals(Touched.EVERYTHING, touched(Changes(1, setOf("user_block"), issues = emptyList())))
+    }
+
+    @Test
     fun aCommentMayMakeSomeoneAFollower() {
         val subscribed = Kept.list(IssueQuery(subscribed = true).key)
 

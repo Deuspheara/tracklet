@@ -14,6 +14,7 @@ import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
 import kotlinx.datetime.TimeZone
+import org.robolectric.RuntimeEnvironment
 
 private const val HOUR = 3_600_000L
 
@@ -133,5 +134,17 @@ class InboxScreenshotTest : ScreenshotSuite() {
                 LocalLook provides Look.Desktop
             ) { InboxContent(listed.copy(open = listed.rows.first().notice.id), InboxActions()) }
         }
+    }
+
+    @Test
+    fun listInFrench() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        capture("list-fr", listed.copy(offersPush = true))
+    }
+
+    @Test
+    fun actionsInFrench() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        capture("actions-fr", listed.copy(acting = rows.first()))
     }
 }

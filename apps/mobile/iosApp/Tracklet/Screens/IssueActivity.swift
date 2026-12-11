@@ -117,13 +117,10 @@ private struct Said: View {
                 Text(author?.name ?? "Someone").font(.subheadline.weight(.medium))
                 Text(Times.shared.ago(at: comment.createdAt)).font(.caption).foregroundStyle(.secondary)
                 if comment.pending { WaitingMark() }
-                if comment.authorId == directory.myId && !comment.pending {
+                if !comment.pending {
                     Spacer()
                     Menu {
-                        Button("Edit comment", systemImage: "pencil") { model.rewriteComment(comment: comment) }
-                        Button("Delete comment", systemImage: "trash", role: .destructive) {
-                            model.open(overlay: OverlayDeleteComment(id: comment.id))
-                        }
+                        actions
                     } label: {
                         Image(systemName: "ellipsis")
                             .foregroundStyle(.secondary)
@@ -141,6 +138,25 @@ private struct Said: View {
                 Reactions(reactions: comment.reactions) { model.react(commentId: comment.id, emoji: $0) } add: {
                     model.open(overlay: OverlayReaction(commentId: comment.id))
                 }
+            }
+        }
+    }
+
+    /// One's own comment is edited or deleted; someone else's is reported, and its author blocked.
+    @ViewBuilder
+    private var actions: some View {
+        if comment.authorId == directory.myId {
+            Button("Edit comment", systemImage: "pencil") { model.rewriteComment(comment: comment) }
+            Button("Delete comment", systemImage: "trash", role: .destructive) {
+                model.open(overlay: OverlayDeleteComment(id: comment.id))
+            }
+        } else {
+            Button(String(localized: "phone.report.comment"), systemImage: "flag") {
+                model.askReport(commentId: comment.id, authorId: comment.authorId)
+            }
+            if let author = directory.blockable(authorId: comment.authorId) {
+                let words = String(format: String(localized: "phone.block.person"), author.name)
+                Button(words, systemImage: "person.slash", role: .destructive) { model.askBlock(userId: author.id) }
             }
         }
     }

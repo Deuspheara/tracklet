@@ -1,7 +1,9 @@
 /** The milestone of the issue's project that it counts towards. */
+
 import { Diamond } from "lucide-react";
 import { put, useRecords, useWrite } from "@/api/records";
 import { Picker } from "@/features/issues/pickers/picker";
+import { t } from "@/i18n";
 import { Value } from "./property-row";
 
 const NONE = "none";
@@ -22,10 +24,10 @@ export function MilestoneProperty({
 
   return (
     <Picker
-      label="Milestone"
-      placeholder="Set milestone..."
+      label={t("issue.milestone")}
+      placeholder={t("issue.setMilestone")}
       options={[
-        { id: NONE, label: "No milestone" },
+        { id: NONE, label: t("issue.noMilestone") },
         ...ordered.map((m) => ({ id: m.id, label: m.name, icon: <Diamond size={14} /> })),
       ]}
       selected={[value ?? NONE]}
@@ -34,11 +36,11 @@ export function MilestoneProperty({
       }
       trigger={
         <Value
-          aria-label={`Milestone: ${current?.name ?? "none"}`}
+          aria-label={t("issue.milestoneValue", { name: current?.name ?? t("common.none") })}
           empty={!current}
           icon={<Diamond size={15} />}
         >
-          {current?.name ?? "Set milestone"}
+          {current?.name ?? t("issue.setMilestoneShort")}
         </Value>
       }
     />

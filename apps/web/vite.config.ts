@@ -69,7 +69,11 @@ export default defineConfig(({ command }) => ({
   server: {
     port: 5173,
     // The Host header is kept, so the server sees the page's own origin.
-    proxy: { "/api": { target: api, changeOrigin: false } },
+    proxy: {
+      "/api": { target: api, changeOrigin: false },
+      // The server's public pages, which sign-in links to.
+      "/terms": { target: api, changeOrigin: false },
+    },
     // Icons are shared with the desktop app.
     fs: { allow: [here("."), here("../../assets")] },
   },

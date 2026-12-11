@@ -4,45 +4,46 @@
 //! Owns: `render_email_notifications`. Entry points: the Notifications page.
 //! Depends on: `app/actions/email_prefs.rs`.
 use super::*;
+use crate::i18n;
 use model::NOTIFICATION_REMINDER;
 
 /// The kinds offered, as `(switch id, Notification.kind, title, description)`.
-const KINDS: [(&str, i64, &str, &str); 6] = [
+const KINDS: [(&str, i64, i18n::Msg, i18n::Msg); 6] = [
     (
         "switch:email-assigned",
         0,
-        "Assignments",
-        "An issue is assigned to you",
+        i18n::MAC_SETTINGS_EMAIL_ASSIGNMENTS,
+        i18n::MAC_SETTINGS_EMAIL_ASSIGNMENTS_ABOUT,
     ),
     (
         "switch:email-mention",
         1,
-        "Mentions",
-        "Someone mentions you",
+        i18n::MAC_SETTINGS_EMAIL_MENTIONS,
+        i18n::MAC_SETTINGS_EMAIL_MENTIONS_ABOUT,
     ),
     (
         "switch:email-comment",
         3,
-        "Comments",
-        "A comment is added to your issue",
+        i18n::MAC_SETTINGS_EMAIL_COMMENTS,
+        i18n::MAC_SETTINGS_EMAIL_COMMENTS_ABOUT,
     ),
     (
         "switch:email-status",
         2,
-        "Status changes",
-        "Your issue moves to another status",
+        i18n::MAC_SETTINGS_EMAIL_STATUS_CHANGES,
+        i18n::MAC_SETTINGS_EMAIL_STATUS_CHANGES_ABOUT,
     ),
     (
         "switch:email-reaction",
         model::NOTIFICATION_REACTION,
-        "Reactions",
-        "Someone reacts to your issue or comment",
+        i18n::MAC_SETTINGS_EMAIL_REACTIONS,
+        i18n::MAC_SETTINGS_EMAIL_REACTIONS_ABOUT,
     ),
     (
         "switch:email-reminder",
         NOTIFICATION_REMINDER,
-        "Reminders",
-        "A reminder you set is due",
+        i18n::MAC_SETTINGS_EMAIL_REMINDERS,
+        i18n::MAC_SETTINGS_EMAIL_REMINDERS_ABOUT,
     ),
 ];
 
@@ -53,14 +54,14 @@ impl Tracklet {
             .when(ui::probes_enabled(), |d| {
                 d.child(ui::probe("switch-email".to_string()))
             })
-            .accessibility_label("Email notifications")
+            .accessibility_label(i18n::t(i18n::MAC_SETTINGS_EMAIL_NOTIFICATIONS))
             .on_change(ui::changed(cx, |this: &mut Self, _, _, cx| {
                 this.set_email_prefs(|p| p.enabled = !p.enabled, cx)
             }));
-        let about = "What you have not read in the app is mailed to your address";
+        let about = i18n::t(i18n::MAC_SETTINGS_WHAT_YOU_HAVE_NOT_READ_IN);
         let mut rows = vec![
             setting_row(
-                "Email notifications",
+                i18n::t(i18n::MAC_SETTINGS_EMAIL_NOTIFICATIONS),
                 Some(about),
                 on.into_any_element(),
                 cx,
@@ -80,33 +81,46 @@ impl Tracklet {
                 bar = bar.child(choice);
             }
             let how = if prefs.digest {
-                "Gathered: urgent things after 15 minutes, the rest after 2 hours"
+                i18n::t(i18n::MAC_SETTINGS_GATHERED_URGENT_THINGS_AFTER15_MINUTES)
             } else {
-                "A minute after they happen"
+                i18n::t(i18n::MAC_SETTINGS_A_MINUTE_AFTER_THEY_HAPPEN)
             };
             rows.push(
-                setting_row("Delivery", Some(how), bar.into_any_element(), cx).into_any_element(),
+                setting_row(
+                    i18n::t(i18n::MAC_SETTINGS_DELIVERY),
+                    Some(how),
+                    bar.into_any_element(),
+                    cx,
+                )
+                .into_any_element(),
             );
             for (id, kind, title, desc) in KINDS {
                 let bit = 1i64 << kind;
                 let switch = toggle(id, prefs.kinds & bit != 0, false, cx)
-                    .accessibility_label(format!("Email: {title}"))
+                    .accessibility_label(i18n::fill(
+                        i18n::t(i18n::MAC_SETTINGS_EMAIL_FOR),
+                        "title",
+                        i18n::t(title),
+                    ))
                     .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
                         this.set_email_prefs(|p| p.kinds ^= bit, cx)
                     }));
                 rows.push(
-                    setting_row(title, Some(desc), switch.into_any_element(), cx)
-                        .into_any_element(),
+                    setting_row(
+                        i18n::t(title),
+                        Some(i18n::t(desc)),
+                        switch.into_any_element(),
+                        cx,
+                    )
+                    .into_any_element(),
                 );
             }
         }
         div()
             .child(
                 section_head(
-                    "Email",
-                    Some(
-                        "Sent by your Tracklet server. A digest leaves out what you already read.",
-                    ),
+                    i18n::t(i18n::MAC_SETTINGS_EMAIL),
+                    Some(i18n::t(i18n::MAC_SETTINGS_SENT_BY_YOUR_TRACKLET_SERVER_A)),
                     cx,
                 )
                 .mt(px(45.)),

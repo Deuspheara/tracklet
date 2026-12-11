@@ -14,16 +14,16 @@ struct SearchScreen: View {
         let model = owner.models.search()
         Observed(model.state) { state in
             List {
-                Picker("Type", selection: Binding(get: { state.type }, set: { model.look(type: $0) })) {
+                Picker(String(localized: "phone.search.type"), selection: Binding(get: { state.type }, set: { model.look(type: $0) })) {
                     ForEach(SearchType.allCases, id: \.self) { type in
-                        Text(type.name.capitalized).tag(type)
+                        Text(type.label()).tag(type)
                     }
                 }
                 .pickerStyle(.segmented)
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
                 if let failure = state.failure {
-                    Text("\(failure.words) Showing what is on this phone.")
+                    Text(String(format: String(localized: "phone.search.offline"), failure.words))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .listRowBackground(Color.clear)
@@ -34,7 +34,7 @@ struct SearchScreen: View {
                     }
                 } header: {
                     if !state.hits.isEmpty && state.words.trimmingCharacters(in: .whitespaces).isEmpty {
-                        Text("Recently viewed").textCase(nil)
+                        Text(String(localized: "phone.search.recent")).textCase(nil)
                     }
                 }
             }
@@ -46,14 +46,14 @@ struct SearchScreen: View {
                 }
             }
             .overlay(alignment: .top) {
-                if state.searching { ProgressView().padding(.top, 56).accessibilityLabel("Searching") }
+                if state.searching { ProgressView().padding(.top, 56).accessibilityLabel(String(localized: "phone.search.searchingLabel")) }
             }
         }
-        .navigationTitle("Search")
+        .navigationTitle(String(localized: "phone.search.title"))
         .searchable(
             text: $words,
             placement: .navigationBarDrawer(displayMode: .always),
-            prompt: "Search workspace"
+            prompt: Text(String(localized: "phone.search.field"))
         )
         .autocorrectionDisabled()
         .onChange(of: words) { _, typed in model.type(words: typed) }
@@ -63,14 +63,15 @@ struct SearchScreen: View {
                 if wide { WideComposeButton() } else { ComposeButton() }
             }
         }
-        .wideTitle("Search", symbol: "magnifyingglass", wide: wide)
+        .wideTitle(String(localized: "phone.search.title"), symbol: "magnifyingglass", wide: wide)
     }
 
     private func emptyWords(_ state: SearchState) -> String {
         if state.words.trimmingCharacters(in: .whitespaces).isEmpty {
-            return "Find an issue by its title or identifier"
+            return String(localized: "phone.search.hint")
         }
-        return state.searching ? "Searching…" : "No results"
+        return state.searching
+            ? String(localized: "phone.search.searching") : String(localized: "phone.search.none")
     }
 
     private func line(_ hit: Hit) -> some View {
@@ -85,12 +86,12 @@ struct SearchScreen: View {
                         icon: Companions.shared.icon(id: hit.target.id),
                         color: hit.color,
                         size: 22,
-                        name: hit.target.kind.name
+                        name: hit.target.kind.label()
                     )
                 } else {
                     Image(systemName: symbol(of: hit.target.kind))
                         .foregroundStyle(hit.color.isEmpty ? Color.secondary : Color(server: hit.color))
-                        .accessibilityLabel(hit.target.kind.name)
+                        .accessibilityLabel(hit.target.kind.label())
                 }
                 Text(hit.target.name)
                     .foregroundStyle(.primary)

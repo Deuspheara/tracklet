@@ -6,6 +6,7 @@
 //! Depends on: `app/actions/recurrence.rs`.
 use super::*;
 use crate::data::CADENCES;
+use crate::i18n;
 use crate::screens::projects::{iso_day, parse_day};
 use model::{RecurringIssue, cadence_label, next_occurrence};
 
@@ -24,15 +25,22 @@ impl Tracklet {
         let mut rows: Vec<AnyElement> = vec![];
         for (i, r) in rules.iter().enumerate() {
             let (id, title) = (r.id, r.title.clone());
-            let about = format!(
-                "{}. Next one due {}, filed once {} has passed",
-                cadence_label(r.unit, r.every),
-                fmt_day(next_due(r)),
-                fmt_day(r.last_due)
+            let about = i18n::fill(
+                &i18n::fill(
+                    &i18n::fill(
+                        i18n::t(i18n::MAC_SETTINGS_RECURRING_ABOUT),
+                        "cadence",
+                        cadence_label(r.unit, r.every),
+                    ),
+                    "due",
+                    fmt_day(next_due(r)),
+                ),
+                "last",
+                fmt_day(r.last_due),
             );
             let edit = button(
                 ("recurrence-edit", i),
-                "Edit",
+                i18n::t(i18n::MAC_SETTINGS_EDIT),
                 BtnKind::Secondary,
                 false,
                 cx,
@@ -42,7 +50,7 @@ impl Tracklet {
             }));
             let stop = button(
                 ("recurrence-stop", i),
-                "Stop",
+                i18n::t(i18n::MAC_SETTINGS_STOP),
                 BtnKind::Secondary,
                 false,
                 cx,
@@ -55,10 +63,10 @@ impl Tracklet {
             );
         }
         if rows.is_empty() {
-            let how = "Choose \"Repeat\" in the composer, or \"Make recurring\" on an issue";
+            let how = i18n::t(i18n::MAC_SETTINGS_CHOOSE_REPEAT_IN_THE_COMPOSER_OR);
             rows.push(
                 setting_row(
-                    "Nothing repeats yet",
+                    i18n::t(i18n::MAC_SETTINGS_NOTHING_REPEATS_YET),
                     Some(how),
                     div().into_any_element(),
                     cx,
@@ -67,7 +75,11 @@ impl Tracklet {
             );
         }
         div()
-            .child(section_head("Recurring issues", None, cx))
+            .child(section_head(
+                i18n::t(i18n::MAC_SETTINGS_RECURRING_ISSUES),
+                None,
+                cx,
+            ))
             .child(card(rows, cx))
             .into_any_element()
     }
@@ -141,7 +153,7 @@ impl Tracklet {
         }
         dialog_card(
             480.,
-            "Recurring issue",
+            i18n::t(i18n::MAC_SETTINGS_RECURRING_ISSUE),
             self.render_dialog_close_button(cx),
             cx,
         )
@@ -149,7 +161,7 @@ impl Tracklet {
             div()
                 .px(px(20.))
                 .pb(px(20.))
-                .child(heading("Title"))
+                .child(heading(i18n::t(i18n::MAC_SETTINGS_TITLE)))
                 .child(text_field(
                     "recurrence-title",
                     self.settings.name.focused,
@@ -160,9 +172,9 @@ impl Tracklet {
                     None,
                     cx,
                 ))
-                .child(heading("Repeats"))
+                .child(heading(i18n::t(i18n::MAC_SETTINGS_REPEATS)))
                 .child(choices)
-                .child(heading("Next issue due"))
+                .child(heading(i18n::t(i18n::MAC_SETTINGS_NEXT_ISSUE_DUE)))
                 .child(text_field(
                     "recurrence-next",
                     self.settings.date.focused,
@@ -177,7 +189,13 @@ impl Tracklet {
                     cx,
                 ))
                 .children(error.map(|e| field_error(e, cx)))
-                .child(self.render_dialog_footer(None, "Save", BtnKind::Primary, empty, cx)),
+                .child(self.render_dialog_footer(
+                    None,
+                    i18n::t(i18n::MAC_SETTINGS_SAVE),
+                    BtnKind::Primary,
+                    empty,
+                    cx,
+                )),
         )
         .into_any_element()
     }
@@ -197,7 +215,11 @@ impl Tracklet {
         let after = r.last_due.max(today() - 1);
         let next = parse_day(&typed).filter(|d| *d > after);
         let Some(next) = next else {
-            let why = format!("Type a date after {}, as YYYY-MM-DD", iso_day(after));
+            let why = i18n::fill(
+                i18n::t(i18n::MAC_SETTINGS_TYPE_DATE),
+                "date",
+                iso_day(after),
+            );
             self.settings.error = Some(why);
             cx.notify();
             return;

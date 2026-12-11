@@ -1,9 +1,11 @@
 /** What can be done with the ticked issues, floating over the bottom of the list. */
+
 import { Archive, SignalHigh, Tag, User, Workflow, X } from "lucide-react";
 import type { IssueSummary } from "@/api/generated";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { useIssueCommands } from "@/features/issue-commands/commands";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { labelOptions, toggled } from "./pickers/options";
 import {
   AssigneePicker,
@@ -42,14 +44,14 @@ export function BulkBar({ issues, onClear }: { issues: IssueSummary[]; onClear: 
   return (
     <div
       role="toolbar"
-      aria-label="Selected issues"
+      aria-label={t("bulk.region")}
       className="absolute bottom-4 left-1/2 z-20 flex max-w-[calc(100%-16px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-xl border border-strong bg-popover p-1.5 shadow-xl"
     >
-      <IconButton label="Clear the selection" onClick={onClear}>
+      <IconButton label={t("bulk.clear")} onClick={onClear}>
         <X size={14} />
       </IconButton>
       <span className="border-r border-subtle pr-2.5 font-medium whitespace-nowrap text-fg">
-        {issues.length} selected
+        {t("bulk.selected", { count: issues.length })}
       </span>
       {oneTeam && (
         <StatusPicker
@@ -58,7 +60,7 @@ export function BulkBar({ issues, onClear }: { issues: IssueSummary[]; onClear: 
           onChange={(state_id) => change(issues, { state_id })}
           trigger={
             <button type="button" className={ACTION}>
-              <Workflow size={14} aria-hidden /> Status
+              <Workflow size={14} aria-hidden /> {t("field.status")}
             </button>
           }
         />
@@ -68,7 +70,7 @@ export function BulkBar({ issues, onClear }: { issues: IssueSummary[]; onClear: 
         onChange={(assignee_id) => change(issues, { assignee_id })}
         trigger={
           <button type="button" className={ACTION}>
-            <User size={14} aria-hidden /> Assignee
+            <User size={14} aria-hidden /> {t("issue.assignee")}
           </button>
         }
       />
@@ -77,7 +79,7 @@ export function BulkBar({ issues, onClear }: { issues: IssueSummary[]; onClear: 
         onChange={(priority) => change(issues, { priority })}
         trigger={
           <button type="button" className={ACTION}>
-            <SignalHigh size={14} aria-hidden /> Priority
+            <SignalHigh size={14} aria-hidden /> {t("field.priority")}
           </button>
         }
       />
@@ -92,7 +94,7 @@ export function BulkBar({ issues, onClear }: { issues: IssueSummary[]; onClear: 
           }}
           trigger={
             <button type="button" className={ACTION}>
-              <Tag size={14} aria-hidden /> Labels
+              <Tag size={14} aria-hidden /> {t("issue.labels")}
             </button>
           }
         />
@@ -105,7 +107,7 @@ export function BulkBar({ issues, onClear }: { issues: IssueSummary[]; onClear: 
           commands.find((c) => c.id === "archive")?.run();
         }}
       >
-        <Archive size={14} aria-hidden /> Archive
+        <Archive size={14} aria-hidden /> {t("cmd.archive")}
       </button>
     </div>
   );
