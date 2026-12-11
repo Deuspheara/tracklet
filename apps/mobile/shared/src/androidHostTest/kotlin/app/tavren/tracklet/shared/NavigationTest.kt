@@ -10,7 +10,9 @@ import app.tavren.tracklet.data.SessionState
 import app.tavren.tracklet.model.Favorite
 import app.tavren.tracklet.model.FavoriteKind
 import app.tavren.tracklet.model.SignInOptions
+import app.tavren.tracklet.presentation.layout.FormFactor
 import app.tavren.tracklet.presentation.layout.Pane
+import app.tavren.tracklet.presentation.layout.paneLayout
 import app.tavren.tracklet.testing.ScreenshotSuite
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,6 +43,19 @@ class NavigationTest : ScreenshotSuite() {
         stack.popToRoot()
         assertTrue(stack.atRoot)
         assertEquals(emptyList(), stack.pages)
+    }
+
+    @Test
+    fun onlyAListSharesTheWindowWithAnIssue() {
+        val tablet = paneLayout(1280f, FormFactor.Touch)
+
+        assertTrue(tablet.splits(AppTab.MyIssues))
+        assertTrue(tablet.splits(AppTab.Inbox))
+        assertFalse(tablet.splits(AppTab.Timeline))
+        assertFalse(tablet.splits(AppTab.Documents))
+        assertFalse(paneLayout(800f, FormFactor.Touch).splits(AppTab.MyIssues))
+        assertTrue(paneLayout(1280f, FormFactor.Laptop).splits(AppTab.Inbox))
+        assertFalse(paneLayout(1280f, FormFactor.Laptop).splits(AppTab.MyIssues))
     }
 
     @Test
