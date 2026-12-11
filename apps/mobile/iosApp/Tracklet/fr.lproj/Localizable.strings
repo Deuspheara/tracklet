@@ -1,4 +1,24 @@
 /* Written by apps/web/scripts/i18n.ts from i18n/. Do not edit. */
+"phone.report.issue" = "Signaler le ticket";
+"phone.report.comment" = "Signaler le commentaire";
+"phone.report.reason" = "Pourquoi signalez-vous ceci ?";
+"phone.report.abuse" = "Insultes ou harcèlement";
+"phone.report.spam" = "Spam";
+"phone.report.illegal" = "Contenu illégal";
+"phone.report.other" = "Autre chose";
+"phone.report.note" = "Ajouter une précision (facultatif)";
+"phone.report.send" = "Envoyer le signalement";
+"phone.report.sent" = "Signalement envoyé";
+"phone.report.thanks" = "La personne qui gère ce serveur le lira.";
+"phone.report.done" = "Terminé";
+"phone.block.person" = "Bloquer %1$@";
+"phone.block.title" = "Bloquer %1$@ ?";
+"phone.block.detail" = "Vous ne verrez plus ce que cette personne écrit et n’aurez plus de notifications de sa part. Elle n’en est pas informée. Vous pouvez la débloquer dans les réglages.";
+"phone.block.confirm" = "Bloquer";
+"phone.block.cancel" = "Annuler";
+"phone.blocked.title" = "Personnes bloquées";
+"phone.blocked.empty" = "Vous n’avez bloqué personne.";
+"phone.blocked.unblock" = "Débloquer";
 "auth.email.title" = "Quelle est votre adresse e-mail ?";
 "auth.email.label" = "Adresse e-mail";
 "auth.email.submit" = "Continuer avec l’e-mail";
@@ -29,3 +49,4 @@
 "phone.stalled.logOut" = "Se déconnecter";
 "phone.outdated.title" = "Mettez Tracklet à jour";
 "phone.outdated.detail" = "Cette version est trop ancienne pour le serveur. Installez la dernière pour continuer ; rien de ce qui attend d’être envoyé n’est perdu.";
+"phone.terms.accept" = "En vous connectant, vous acceptez les conditions d’utilisation.";

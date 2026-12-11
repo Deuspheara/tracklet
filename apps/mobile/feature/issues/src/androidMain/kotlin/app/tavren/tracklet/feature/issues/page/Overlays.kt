@@ -109,13 +109,21 @@ internal fun PageOverlay(state: IssuePageState, actions: PageActions, onOpen: (S
         Overlay.Describe -> DescriptionEditor(page.issue.id, actions::close)
 
         is Overlay.CommentActions -> page.comments.firstOrNull { it.id == overlay.id }?.let { comment ->
-            PickerCard("Your comment", actions::close) {
-                item(key = "edit") { PickerRow("Edit comment", false, { actions.rewriteComment(comment) }) }
-                item(key = "delete") {
-                    PickerRow("Delete comment", false, { actions.open(Overlay.DeleteComment(comment.id)) })
+            if (comment.authorId == directory.myId) {
+                PickerCard("Your comment", actions::close) {
+                    item(key = "edit") { PickerRow("Edit comment", false, { actions.rewriteComment(comment) }) }
+                    item(key = "delete") {
+                        PickerRow("Delete comment", false, { actions.open(Overlay.DeleteComment(comment.id)) })
+                    }
                 }
+            } else {
+                OthersComment(comment, directory, actions)
             }
         }
+
+        is Overlay.Report -> ReportCard(overlay, directory, actions)
+
+        is Overlay.Block -> BlockCard(overlay, directory, actions)
 
         is Overlay.DeleteComment -> ConfirmCard(
             "Delete this comment?",

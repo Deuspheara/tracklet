@@ -152,7 +152,25 @@ struct IssuePageScreen: View {
                     Button("Delete", systemImage: "trash", role: .destructive) { model.delete() }
                 }
             }
+            moderation(state, model)
             Button("Refresh", systemImage: "arrow.clockwise") { model.refresh() }
+        }
+    }
+
+    /// Reporting an issue someone else wrote, and blocking them.
+    @ViewBuilder
+    private func moderation(_ state: IssuePageState, _ model: IssuePageViewModel) -> some View {
+        if let page = state.page, !page.issue.identifier.isEmpty, !page.deleted,
+           let directory = state.directory, directory.mayReport(authorId: page.issue.creatorId) {
+            Section {
+                Button(String(localized: "phone.report.issue"), systemImage: "flag") {
+                    model.askReport(commentId: nil, authorId: page.issue.creatorId)
+                }
+                if let creator = directory.blockable(authorId: page.issue.creatorId) {
+                    let words = String(format: String(localized: "phone.block.person"), creator.name)
+                    Button(words, systemImage: "person.slash") { model.askBlock(userId: creator.id) }
+                }
+            }
         }
     }
 

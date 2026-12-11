@@ -17,8 +17,10 @@ import app.tavren.tracklet.model.Mention
 import app.tavren.tracklet.model.Milestone
 import app.tavren.tracklet.model.NewIssue
 import app.tavren.tracklet.model.Person
+import app.tavren.tracklet.model.REPORT_NOTE_LIMIT
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Reminder
+import app.tavren.tracklet.model.ReportReason
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.model.asDraft
 import app.tavren.tracklet.model.mentioning
@@ -76,11 +78,25 @@ sealed interface Overlay {
     /** The editor of the description. */
     data object Describe : Overlay
 
-    /** What can be done with one's own comment. */
+    /** What can be done with one comment: one's own is changed, another's reported. */
     data class CommentActions(val id: String) : Overlay
 
     /** Whether to delete it, which cannot be undone. */
     data class DeleteComment(val id: String) : Overlay
+
+    /** The report of the comment `commentId`, or of the issue when null, written by `authorId`. */
+    data class Report(
+        val commentId: String?,
+        val authorId: String,
+        val reason: ReportReason? = null,
+        val note: String = "",
+        val busy: Boolean = false,
+        val sent: Boolean = false,
+        val failure: Failure? = null
+    ) : Overlay
+
+    /** Whether to block this person. */
+    data class Block(val userId: String, val busy: Boolean = false, val failure: Failure? = null) : Overlay
 }
 
 /** What the person is doing on the page. */
@@ -148,8 +164,26 @@ interface CommentingActions {
     fun react(commentId: String?, emoji: String)
 }
 
+/** Reporting what someone wrote, and blocking them. */
+interface ModeratingActions {
+    /** Open the report of the comment `commentId`, or of the issue when null. */
+    fun askReport(commentId: String?, authorId: String)
+
+    /** Ask whether to block this person. */
+    fun askBlock(userId: String)
+
+    /** What the open report says so far. */
+    fun writeReport(reason: ReportReason?, note: String)
+    fun sendReport()
+
+    /** Block the person the open question is about. */
+    fun block()
+}
+
 /** What can be done on the page. */
-interface PageActions : CommentingActions {
+interface PageActions :
+    CommentingActions,
+    ModeratingActions {
     fun refresh()
     fun open(overlay: Overlay)
     fun close()
@@ -347,6 +381,55 @@ class IssuePageViewModel(private val name: String, private val from: PageSources
         val mine = reactions.any { it.emoji == emoji && it.mine }
         close()
         act { from.issues.react(it.id, emoji, !mine, commentId) }
+    }
+
+    override fun askReport(commentId: String?, authorId: String) = open(Overlay.Report(commentId, authorId))
+
+    override fun askBlock(userId: String) = open(Overlay.Block(userId))
+
+    override fun writeReport(reason: ReportReason?, note: String) = reporting {
+        it.copy(reason = reason, note = note.take(REPORT_NOTE_LIMIT), failure = null)
+    }
+
+    override fun sendReport() {
+        val report = doing.value.overlay as? Overlay.Report ?: return
+        val reason = report.reason ?: return
+        val issue = state.value.page?.issue ?: return
+        if (report.busy) return
+        reporting { it.copy(busy = true, failure = null) }
+        viewModelScope.launch {
+            try {
+                from.moderation.report(issue.id, report.commentId, reason, report.note)
+                reporting { it.copy(busy = false, sent = true) }
+            } catch (failed: TrackletException) {
+                reporting { it.copy(busy = false, failure = failed.failure) }
+            }
+        }
+    }
+
+    override fun block() {
+        val asked = doing.value.overlay as? Overlay.Block ?: return
+        if (asked.busy) return
+        blocking { it.copy(busy = true, failure = null) }
+        viewModelScope.launch {
+            try {
+                from.moderation.setBlocked(asked.userId, true)
+                doing.update { if (it.overlay is Overlay.Block) it.copy(overlay = null) else it }
+            } catch (failed: TrackletException) {
+                blocking { it.copy(busy = false, failure = failed.failure) }
+            }
+        }
+    }
+
+    /** Change the report if it is still the one on the page. */
+    private fun reporting(change: (Overlay.Report) -> Overlay.Report) = doing.update {
+        val report = it.overlay as? Overlay.Report ?: return@update it
+        it.copy(overlay = change(report))
+    }
+
+    private fun blocking(change: (Overlay.Block) -> Overlay.Block) = doing.update {
+        val asked = it.overlay as? Overlay.Block ?: return@update it
+        it.copy(overlay = change(asked))
     }
 
     override fun addSubIssue() {
