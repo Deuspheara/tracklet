@@ -4,6 +4,7 @@
 //! Owns: `render_team_cycle_auto_add`. Entry points: the team detail page.
 //! Depends on: `app/actions/cycle_extras.rs`.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     pub(crate) fn render_team_cycle_auto_add(
@@ -16,15 +17,15 @@ impl Tracklet {
         let rows = [
             (
                 "switch:cycle-add-started",
-                "Add started issues",
-                "An issue started without a cycle joins the current one",
+                i18n::t(i18n::MAC_SETTINGS_ADD_STARTED_ISSUES),
+                i18n::t(i18n::MAC_SETTINGS_AN_ISSUE_STARTED_WITHOUT_ACYCLE),
                 started,
                 (!started, completed),
             ),
             (
                 "switch:cycle-add-completed",
-                "Add completed issues",
-                "An issue completed without a cycle joins the current one",
+                i18n::t(i18n::MAC_SETTINGS_ADD_COMPLETED_ISSUES),
+                i18n::t(i18n::MAC_SETTINGS_AN_ISSUE_COMPLETED_WITHOUT_ACYCLE),
                 completed,
                 (started, !completed),
             ),
@@ -40,7 +41,7 @@ impl Tracklet {
         })
         .collect();
         div()
-            .child(section_head("Cycles", None, cx))
+            .child(section_head(i18n::t(i18n::MAC_SETTINGS_CYCLES), None, cx))
             .child(card(rows, cx))
             .into_any_element()
     }

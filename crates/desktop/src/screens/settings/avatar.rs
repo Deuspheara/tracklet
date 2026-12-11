@@ -6,6 +6,7 @@
 //! Depends on: `data::avatars`, `shared::pick_tile`.
 use super::*;
 use crate::data::{AVATAR_COLORS, avatar_op, pick_at_random};
+use crate::i18n;
 use crate::screens::shared::pick_tile::pick_tile;
 use gpui::{Div, Stateful};
 use model::{CHARACTERS, FACES};
@@ -36,7 +37,7 @@ impl Tracklet {
         );
     }
 
-    /// Preview, "Random" button and the three rows of choices.
+    /// Preview, i18n::t(i18n::MAC_SETTINGS_RANDOM) button and the three rows of choices.
     pub(crate) fn render_avatar_picker(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let t = theme(cx);
         let Some(me) = self.lookup.users.get(&self.me).cloned() else {
@@ -55,7 +56,7 @@ impl Tracklet {
             let c: &'static str = c;
             pick_tile(
                 ("av-char", i),
-                format!("Character {c}"),
+                i18n::fill(i18n::t(i18n::MAC_SETTINGS_CHARACTER), "n", c),
                 c == cur_c,
                 40.,
                 ui::companion(c, cur_f, me.color.h, false, 30.),
@@ -69,7 +70,7 @@ impl Tracklet {
             let f: &'static str = f;
             pick_tile(
                 ("av-face", i),
-                format!("Face {f}"),
+                i18n::fill(i18n::t(i18n::MAC_SETTINGS_FACE), "n", f),
                 f == cur_f,
                 40.,
                 ui::companion("cat", f, me.color.h, false, 30.),
@@ -111,25 +112,35 @@ impl Tracklet {
                             .flex_1()
                             .text_size(t.text.title)
                             .font_weight(FontWeight(500.))
-                            .child("Your avatar"),
+                            .child(i18n::t(i18n::MAC_SETTINGS_YOUR_AVATAR)),
                     )
                     .child(
-                        button("av-random", "Random", BtnKind::Ghost, false, cx).on_click(
-                            cx.listener(|this, _: &ClickEvent, _, cx| {
+                        button(
+                            "av-random",
+                            i18n::t(i18n::MAC_SETTINGS_RANDOM),
+                            BtnKind::Ghost,
+                            false,
+                            cx,
+                        )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| {
                                 let (c, f) = pick_at_random(Uuid::now_v7().as_u128());
                                 this.set_my_avatar(c, f, cx)
-                            }),
-                        ),
+                            },
+                        )),
                     ),
             )
-            .child(tiles("Character", characters.collect()))
-            .child(tiles("Face", faces.collect()))
+            .child(tiles(
+                i18n::t(i18n::MAC_SETTINGS_CHARACTER2),
+                characters.collect(),
+            ))
+            .child(tiles(i18n::t(i18n::MAC_SETTINGS_FACE2), faces.collect()))
             .child(
                 div()
                     .flex()
                     .items_center()
                     .gap(px(6.))
-                    .child(row_label("Colour"))
+                    .child(row_label(i18n::t(i18n::MAC_SETTINGS_COLOUR)))
                     .children(colors),
             )
             .into_any_element()

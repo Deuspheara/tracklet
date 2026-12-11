@@ -8,11 +8,36 @@ mod invite;
 mod rows;
 
 use super::*;
+use crate::i18n;
 
 /// `ROLE_NAMES` constant.
 pub(crate) const ROLE_NAMES: [&str; 4] = ["Guest", "Member", "Admin", "Owner"];
 /// `FILTERS` constant.
 pub(crate) const FILTERS: [&str; 5] = ["All", "Admins", "Members", "Guests", "Agents"];
+
+/// `role_name` as the reader's language says it; CSV files keep the English one.
+pub(crate) fn role_label(r: i64) -> &'static str {
+    i18n::t(
+        [
+            i18n::MAC_SETTINGS_ROLE_GUEST,
+            i18n::MAC_SETTINGS_ROLE_MEMBER,
+            i18n::MAC_SETTINGS_ROLE_ADMIN,
+            i18n::MAC_SETTINGS_ROLE_OWNER,
+        ][r.clamp(0, 3) as usize],
+    )
+}
+
+fn filter_label(i: usize) -> &'static str {
+    i18n::t(
+        [
+            i18n::MAC_SETTINGS_FILTER_ALL,
+            i18n::MAC_SETTINGS_FILTER_ADMINS,
+            i18n::MAC_SETTINGS_FILTER_MEMBERS,
+            i18n::MAC_SETTINGS_FILTER_GUESTS,
+            i18n::MAC_SETTINGS_FILTER_AGENTS,
+        ][i],
+    )
+}
 
 /// `MemberRow` state.
 pub(crate) struct MemberRow {
@@ -127,7 +152,7 @@ impl Tracklet {
             .then(|| {
                 self.render_remote_status(
                     &self.settings.invites.clone(),
-                    "pending invitations",
+                    i18n::t(i18n::MAC_SETTINGS_PENDING_INVITATIONS),
                     SettingsPage::Members,
                     cx,
                 )
@@ -177,7 +202,7 @@ impl Tracklet {
             .child(
                 select_button(
                     "member-filter",
-                    FILTERS[filter],
+                    filter_label(filter),
                     None,
                     menu_open == Some(Menu::MemberFilter),
                     cx,
@@ -197,10 +222,10 @@ impl Tracklet {
                         let items = FILTERS
                             .iter()
                             .enumerate()
-                            .map(|(i, n)| {
+                            .map(|(i, _)| {
                                 settings_menu_item(
                                     ("member-filter-item", i),
-                                    *n,
+                                    filter_label(i),
                                     false,
                                     Some(i == filter),
                                     cx,
@@ -208,7 +233,14 @@ impl Tracklet {
                                 )
                             })
                             .collect();
-                        settings_menu("Member filter", "member-filter", 140., false, items, cx)
+                        settings_menu(
+                            i18n::t(i18n::MAC_SETTINGS_MEMBER_FILTER),
+                            "member-filter",
+                            140.,
+                            false,
+                            items,
+                            cx,
+                        )
                     })
                     .flatten(),
             );
@@ -222,19 +254,32 @@ impl Tracklet {
             .child(filter_btn)
             .child(div().flex_1())
             .child(
-                button("member-export", "Export CSV", BtnKind::Secondary, false, cx)
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.export_members(cx))),
+                button(
+                    "member-export",
+                    i18n::t(i18n::MAC_SETTINGS_EXPORT_CSV),
+                    BtnKind::Secondary,
+                    false,
+                    cx,
+                )
+                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.export_members(cx))),
             )
             .child(
-                button("member-invite", "Invite", BtnKind::Primary, !am_admin, cx).on_click(
+                button(
+                    "member-invite",
+                    i18n::t(i18n::MAC_SETTINGS_INVITE),
+                    BtnKind::Primary,
+                    !am_admin,
+                    cx,
+                )
+                .on_click(
                     cx.listener(|this, _: &ClickEvent, window, cx| this.open_invite(window, cx)),
                 ),
             );
 
         if rows.is_empty() && invited.is_empty() {
             let body = self.render_settings_empty(
-                "No matching members",
-                "Clear filter",
+                i18n::t(i18n::MAC_SETTINGS_NO_MATCHING_MEMBERS),
+                i18n::t(i18n::MAC_SETTINGS_CLEAR_FILTER),
                 cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.settings
                         .member_q
@@ -246,7 +291,7 @@ impl Tracklet {
                 cx,
             );
             return self.render_settings_frame(
-                "Members",
+                i18n::t(i18n::MAC_SETTINGS_MEMBERS),
                 false,
                 div().child(toolbar).child(body).into_any_element(),
                 cx,
@@ -265,9 +310,9 @@ impl Tracklet {
             .flex()
             .items_center()
             .child(
-                th(format!("Name {arrow}"), cx)
+                th(format!("{} {arrow}", i18n::t(i18n::MAC_SETTINGS_NAME)), cx)
                     .id("member-sort")
-                    .pressable("Sort by name")
+                    .pressable(i18n::t(i18n::MAC_SETTINGS_SORT_BY_NAME))
                     .flex_1()
                     .cursor_pointer()
                     .hover(|d| d.text_color(t.colors.text))
@@ -276,27 +321,37 @@ impl Tracklet {
                         cx.notify();
                     })),
             )
-            .child(th("Email", cx).w(px(175.)))
-            .child(th("Status", cx).w(px(139.)))
-            .child(th("Joined", cx).w(px(83.)))
-            .child(th("Last seen", cx).w(px(78.)));
+            .child(th(i18n::t(i18n::MAC_SETTINGS_EMAIL), cx).w(px(175.)))
+            .child(th(i18n::t(i18n::MAC_SETTINGS_STATUS), cx).w(px(139.)))
+            .child(th(i18n::t(i18n::MAC_SETTINGS_JOINED), cx).w(px(83.)))
+            .child(th(i18n::t(i18n::MAC_SETTINGS_LAST_SEEN), cx).w(px(78.)));
         let mut table = div().flex().flex_col().child(head);
         let mut actives: Vec<AnyElement> = vec![];
         for m in &rows {
             actives.push(self.render_member_row(m, am_admin, &menu_open, cx));
         }
         table = table
-            .child(group_row("Active", rows.len(), 32., cx))
+            .child(group_row(
+                i18n::t(i18n::MAC_SETTINGS_ACTIVE),
+                rows.len(),
+                32.,
+                cx,
+            ))
             .children(actives);
         if !invited.is_empty() {
-            table = table.child(group_row("Pending invitations", invited.len(), 32., cx));
+            table = table.child(group_row(
+                i18n::t(i18n::MAC_SETTINGS_PENDING_INVITATIONS),
+                invited.len(),
+                32.,
+                cx,
+            ));
             for (i, inv) in invited.iter().enumerate() {
                 table = table.child(self.render_invited_row(i, inv, cx));
             }
         }
         let table = table.children(invites_status);
         self.render_settings_frame(
-            "Members",
+            i18n::t(i18n::MAC_SETTINGS_MEMBERS),
             false,
             div().child(toolbar).child(table).into_any_element(),
             cx,

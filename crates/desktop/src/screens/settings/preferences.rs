@@ -4,6 +4,7 @@
 //! Entry points: `preferences_page` (dispatched from `settings/mod.rs`).
 //! Depends on: `widgets`, `state`.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Preferences page.
@@ -11,9 +12,17 @@ impl Tracklet {
         let p = self.settings.prefs.clone();
         let theme_seg = segmented_bar("seg-theme", cx).children(
             [
-                ("pref-theme-system", "system", "System"),
-                ("pref-theme-light", "light", "Light"),
-                ("pref-theme-dark", "dark", "Dark"),
+                (
+                    "pref-theme-system",
+                    "system",
+                    i18n::t(i18n::MAC_SETTINGS_SYSTEM),
+                ),
+                (
+                    "pref-theme-light",
+                    "light",
+                    i18n::t(i18n::MAC_SETTINGS_LIGHT),
+                ),
+                ("pref-theme-dark", "dark", i18n::t(i18n::MAC_SETTINGS_DARK)),
             ]
             .map(|(id, k, label)| {
                 segment(id, label, p.theme == k, cx)
@@ -25,9 +34,21 @@ impl Tracklet {
         );
         let font_seg = segmented_bar("seg-font", cx).children(
             [
-                ("pref-font-small", "small", "Small"),
-                ("pref-font-default", "default", "Default"),
-                ("pref-font-large", "large", "Large"),
+                (
+                    "pref-font-small",
+                    "small",
+                    i18n::t(i18n::MAC_SETTINGS_SMALL),
+                ),
+                (
+                    "pref-font-default",
+                    "default",
+                    i18n::t(i18n::MAC_SETTINGS_DEFAULT),
+                ),
+                (
+                    "pref-font-large",
+                    "large",
+                    i18n::t(i18n::MAC_SETTINGS_LARGE),
+                ),
             ]
             .map(|(id, k, label)| {
                 segment(id, label, p.font == k, cx)
@@ -39,22 +60,26 @@ impl Tracklet {
         );
         let body = div()
             .child(section_head(
-                "Interface and theme",
-                Some("Choose how Tracklet looks on this device."),
+                i18n::t(i18n::MAC_SETTINGS_INTERFACE_AND_THEME),
+                Some(i18n::t(
+                    i18n::MAC_SETTINGS_CHOOSE_HOW_TRACKLET_LOOKS_ON_THIS,
+                )),
                 cx,
             ))
             .child(card(
                 vec![
                     setting_row(
-                        "Theme",
-                        Some("System follows your operating system appearance"),
+                        i18n::t(i18n::MAC_SETTINGS_THEME),
+                        Some(i18n::t(
+                            i18n::MAC_SETTINGS_SYSTEM_FOLLOWS_YOUR_OPERATING_SYSTEM_APPEARANCE,
+                        )),
                         theme_seg.into_any_element(),
                         cx,
                     )
                     .into_any_element(),
                     setting_row(
-                        "Font size",
-                        Some("Scales text throughout the app"),
+                        i18n::t(i18n::MAC_SETTINGS_FONT_SIZE),
+                        Some(i18n::t(i18n::MAC_SETTINGS_SCALES_TEXT_THROUGHOUT_THE_APP)),
                         font_seg.into_any_element(),
                         cx,
                     )
@@ -72,13 +97,18 @@ impl Tracklet {
             .when(crate::services::crash_reports::available(), |d| {
                 d.child(self.render_privacy_preferences(cx))
             });
-        self.render_settings_frame("Preferences", true, body.into_any_element(), cx)
+        self.render_settings_frame(
+            i18n::t(i18n::MAC_SETTINGS_PREFERENCES),
+            true,
+            body.into_any_element(),
+            cx,
+        )
     }
     /// The shortcut that works while another app is in front.
     fn render_shortcut_preferences(&mut self, cx: &mut Context<Self>) -> gpui::Div {
         let on = self.settings.prefs.global_new_issue;
         let switch = toggle("pref-global-new", on, false, cx)
-            .accessibility_label("New issue from any app")
+            .accessibility_label(i18n::t(i18n::MAC_SETTINGS_NEW_ISSUE_FROM_ANY_APP))
             .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
                 this.set_global_shortcut(!on, cx)
             }));
@@ -88,18 +118,23 @@ impl Tracklet {
                 d.child(ui::probe("pref-global-new".to_string()))
             })
             .child(switch);
-        let desc = format!(
-            "{} starts a new issue while another app is in front. Tracklet must be running.",
-            crate::services::global_hotkey::SHORTCUT
+        let desc = i18n::fill(
+            i18n::t(i18n::MAC_SETTINGS_STARTS_ANEW_ISSUE_WHILE_ANOTHER),
+            "shortcut",
+            crate::services::global_hotkey::SHORTCUT,
         );
         let row = setting_row(
-            "New issue from any app",
+            i18n::t(i18n::MAC_SETTINGS_NEW_ISSUE_FROM_ANY_APP),
             Some(&desc),
             control.into_any_element(),
             cx,
         );
         div()
-            .child(section_head("Global shortcut", None, cx))
+            .child(section_head(
+                i18n::t(i18n::MAC_SETTINGS_GLOBAL_SHORTCUT),
+                None,
+                cx,
+            ))
             .child(card(vec![row.into_any_element()], cx))
     }
 
@@ -107,7 +142,7 @@ impl Tracklet {
     fn render_update_preferences(&mut self, cx: &mut Context<Self>) -> gpui::Div {
         let on = self.settings.prefs.follows_betas();
         let switch = toggle("pref-beta-updates", on, false, cx)
-            .accessibility_label("Beta updates")
+            .accessibility_label(i18n::t(i18n::MAC_SETTINGS_BETA_UPDATES))
             .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
                 crate::services::updater::follow_betas(!on);
                 this.settings_set_pref(|p| p.beta_updates = Some(!on), cx)
@@ -119,13 +154,15 @@ impl Tracklet {
             })
             .child(switch);
         let row = setting_row(
-            "Beta updates",
-            Some("Also install test versions of Tracklet as they are published"),
+            i18n::t(i18n::MAC_SETTINGS_BETA_UPDATES),
+            Some(i18n::t(
+                i18n::MAC_SETTINGS_ALSO_INSTALL_TEST_VERSIONS_OF_TRACKLET,
+            )),
             control.into_any_element(),
             cx,
         );
         div()
-            .child(section_head("Updates", None, cx))
+            .child(section_head(i18n::t(i18n::MAC_SETTINGS_UPDATES), None, cx))
             .child(card(vec![row.into_any_element()], cx))
     }
 
@@ -133,7 +170,7 @@ impl Tracklet {
     fn render_privacy_preferences(&mut self, cx: &mut Context<Self>) -> gpui::Div {
         let on = self.settings.prefs.sends_crash_reports();
         let switch = toggle("pref-crash-reports", on, false, cx)
-            .accessibility_label("Send crash reports")
+            .accessibility_label(i18n::t(i18n::MAC_SETTINGS_SEND_CRASH_REPORTS))
             .on_change(ui::changed(cx, move |this: &mut Self, _, _, cx| {
                 crate::services::crash_reports::set_enabled(!on);
                 this.settings_set_pref(|p| p.crash_reports = Some(!on), cx)
@@ -145,13 +182,13 @@ impl Tracklet {
             })
             .child(switch);
         let row = setting_row(
-            "Send crash reports",
+            i18n::t(i18n::MAC_SETTINGS_SEND_CRASH_REPORTS),
             Some(CRASH_REPORTS_TEXT),
             control.into_any_element(),
             cx,
         );
         div()
-            .child(section_head("Privacy", None, cx))
+            .child(section_head(i18n::t(i18n::MAC_SETTINGS_PRIVACY), None, cx))
             .child(card(vec![row.into_any_element()], cx))
     }
 
@@ -159,13 +196,15 @@ impl Tracklet {
         if crate::services::global_hotkey::set_enabled(on) {
             self.settings_set_pref(|p| p.global_new_issue = on, cx);
         } else {
-            self.settings_toast("The system refused the shortcut: another app may use it");
+            self.settings_toast(i18n::t(
+                i18n::MAC_SETTINGS_THE_SYSTEM_REFUSED_THE_SHORTCUT_ANOTHER,
+            ));
             cx.notify();
         }
     }
 }
 
-/// The privacy line under "Send crash reports" (docs/sentry.md, "What leaves a device").
+/// The privacy line under i18n::t(i18n::MAC_SETTINGS_SEND_CRASH_REPORTS) (docs/sentry.md, "What leaves a device").
 pub(crate) const CRASH_REPORTS_TEXT: &str = "When Tracklet crashes, send a technical report to its \
      developers: where in the code it stopped and on which macOS. Text you typed is masked, and \
      nothing about you or your workspace is sent.";

@@ -4,6 +4,7 @@
 //! Entry points: used by `labels_page`.
 //! Depends on: `labels` (parent).
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Label row view.
@@ -57,7 +58,7 @@ impl Tracklet {
                 let mut v = vec![
                     settings_menu_item(
                         "label-edit",
-                        "Edit label",
+                        i18n::t(i18n::MAC_SETTINGS_EDIT_LABEL),
                         false,
                         None,
                         cx,
@@ -65,7 +66,7 @@ impl Tracklet {
                     ),
                     settings_menu_item(
                         "label-merge",
-                        "Merge into\u{2026}",
+                        i18n::t(i18n::MAC_SETTINGS_MERGE_INTO),
                         false,
                         None,
                         cx,
@@ -78,7 +79,7 @@ impl Tracklet {
                     let f = full.clone();
                     v.push(settings_menu_item(
                         "label-add",
-                        "Add label to group",
+                        i18n::t(i18n::MAC_SETTINGS_ADD_LABEL_TO_GROUP),
                         false,
                         None,
                         cx,
@@ -89,7 +90,7 @@ impl Tracklet {
                 }
                 v.push(settings_menu_item(
                     "label-delete",
-                    "Delete label",
+                    i18n::t(i18n::MAC_SETTINGS_DELETE_LABEL),
                     true,
                     None,
                     cx,
@@ -108,7 +109,7 @@ impl Tracklet {
                 .child(
                     div()
                         .id(eid("label-more", id))
-                        .pressable("Label actions")
+                        .pressable(i18n::t(i18n::MAC_SETTINGS_LABEL_ACTIONS))
                         .size(px(24.))
                         .flex()
                         .items_center()
@@ -134,7 +135,7 @@ impl Tracklet {
                 .children(
                     open.then(|| {
                         settings_menu(
-                            "Label actions",
+                            i18n::t(i18n::MAC_SETTINGS_LABEL_ACTIONS),
                             &format!("label-more-{id}"),
                             200.,
                             true,

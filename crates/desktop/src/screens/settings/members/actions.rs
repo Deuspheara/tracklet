@@ -4,6 +4,7 @@
 //! Entry points: called by the members table rows.
 //! Depends on: `Tracklet::mutate`.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Member set role.
@@ -40,10 +41,14 @@ impl Tracklet {
             }
         };
         self.mutate(vec![op], cx);
-        self.settings_toast(format!(
-            "{} is now {}",
-            self.lookup.user_name(user),
-            role_name(role).to_lowercase()
+        self.settings_toast(i18n::fill(
+            &i18n::fill(
+                i18n::t(i18n::MAC_SETTINGS_IS_NOW),
+                "name",
+                self.lookup.user_name(user),
+            ),
+            "role",
+            role_label(role).to_lowercase(),
         ));
     }
 
@@ -64,7 +69,7 @@ impl Tracklet {
             .collect::<Vec<_>>();
         if !ops.is_empty() {
             self.mutate(ops, cx);
-            self.settings_toast("Member removed");
+            self.settings_toast(i18n::t(i18n::MAC_SETTINGS_MEMBER_REMOVED));
         }
     }
 
@@ -91,12 +96,16 @@ impl Tracklet {
         #[cfg(not(target_family = "wasm"))]
         let written = std::fs::write(&path, out);
         match written {
-            Ok(()) => self.settings_toast(format!(
-                "Exported {} members to {}",
-                rows.len(),
-                path.display()
+            Ok(()) => self.settings_toast(i18n::fill(
+                &i18n::fill(i18n::t(i18n::MAC_SETTINGS_EXPORTED), "count", rows.len()),
+                "path",
+                path.display(),
             )),
-            Err(e) => self.settings_toast(format!("Export failed: {e}")),
+            Err(e) => self.settings_toast(i18n::fill(
+                i18n::t(i18n::MAC_SETTINGS_EXPORT_FAILED),
+                "error",
+                e,
+            )),
         }
         cx.notify();
     }

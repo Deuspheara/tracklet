@@ -5,6 +5,7 @@
 //! `Tracklet::estimate_scale` (the environment variable overrides the stored one).
 use super::*;
 use crate::app::EstimateScale;
+use crate::i18n;
 
 impl Tracklet {
     /// Store the scale for `team`; existing estimates keep their numbers.
@@ -40,7 +41,11 @@ impl Tracklet {
             }
         };
         self.mutate(vec![op], cx);
-        self.settings_toast(format!("Estimates use the {} scale", scale.name()));
+        self.settings_toast(i18n::fill(
+            i18n::t(i18n::MAC_SETTINGS_ESTIMATES_USE),
+            "scale",
+            scale.name(),
+        ));
     }
 
     pub(crate) fn render_team_estimates(
@@ -59,14 +64,15 @@ impl Tracklet {
             .collect::<Vec<_>>()
             .join(", ");
         let desc = if let Some(s) = forced {
-            format!(
-                "TRACKLET_ESTIMATE_SCALE forces the {} scale on this device: {values}",
-                s.name()
+            i18n::fill(
+                &i18n::fill(i18n::t(i18n::MAC_SETTINGS_SCALE_FORCED), "scale", s.name()),
+                "values",
+                &values,
             )
         } else if admin {
-            format!("Offered when estimating an issue: {values}")
+            i18n::fill(i18n::t(i18n::MAC_SETTINGS_SCALE_OFFERED), "values", &values)
         } else {
-            format!("Only admins can change the scale. Offered values: {values}")
+            i18n::fill(i18n::t(i18n::MAC_SETTINGS_SCALE_ADMINS), "values", &values)
         };
         let mut bar = segmented_bar("seg-estimate-scale", cx);
         for (i, s) in EstimateScale::ALL.into_iter().enumerate() {
@@ -81,11 +87,20 @@ impl Tracklet {
             bar = bar.child(seg);
         }
         div()
-            .child(section_head("Estimates", None, cx))
+            .child(section_head(
+                i18n::t(i18n::MAC_SETTINGS_ESTIMATES),
+                None,
+                cx,
+            ))
             .child(card(
                 vec![
-                    setting_row("Estimate scale", Some(&desc), bar.into_any_element(), cx)
-                        .into_any_element(),
+                    setting_row(
+                        i18n::t(i18n::MAC_SETTINGS_ESTIMATE_SCALE),
+                        Some(&desc),
+                        bar.into_any_element(),
+                        cx,
+                    )
+                    .into_any_element(),
                 ],
                 cx,
             ))

@@ -4,6 +4,7 @@
 //! Entry points: `workspace_page`.
 //! Depends on: `widgets`, `state`.
 use super::*;
+use crate::i18n;
 
 /// Width of the fields beside their names.
 const FIELD_W: f32 = 320.;
@@ -47,14 +48,16 @@ impl Tracklet {
         };
         let body = div()
             .child(section_head(
-                "General",
-                Some("Name and address of your workspace."),
+                i18n::t(i18n::MAC_SETTINGS_GENERAL),
+                Some(i18n::t(
+                    i18n::MAC_SETTINGS_NAME_AND_ADDRESS_OF_YOUR_WORKSPACE,
+                )),
                 cx,
             ))
             .child(card(
                 vec![
                     setting_row(
-                        "Workspace name",
+                        i18n::t(i18n::MAC_SETTINGS_WORKSPACE_NAME),
                         None,
                         div()
                             .w(px(FIELD_W))
@@ -76,14 +79,14 @@ impl Tracklet {
                     )
                     .into_any_element(),
                     setting_row(
-                        "URL",
+                        i18n::t(i18n::MAC_SETTINGS_URL),
                         None,
                         ro(format!("tracklet.app/{slug}"), cx).into_any_element(),
                         cx,
                     )
                     .into_any_element(),
                     setting_row(
-                        "Workspace ID",
+                        i18n::t(i18n::MAC_SETTINGS_WORKSPACE_ID),
                         None,
                         ro(ws.to_string(), cx).into_any_element(),
                         cx,
@@ -106,31 +109,40 @@ impl Tracklet {
                             .child(if am_admin {
                                 ""
                             } else {
-                                "Only admins can edit the workspace."
+                                i18n::t(i18n::MAC_SETTINGS_ONLY_ADMINS_CAN_EDIT_THE_WORKSPACE)
                             }),
                     )
                     .children((dirty && am_admin).then(|| {
-                        button("ws-save", "Save changes", BtnKind::Primary, false, cx).on_click(
-                            cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.settings_save_workspace(cx)
-                            }),
+                        button(
+                            "ws-save",
+                            i18n::t(i18n::MAC_SETTINGS_SAVE_CHANGES),
+                            BtnKind::Primary,
+                            false,
+                            cx,
                         )
+                        .on_click(cx.listener(
+                            |this, _: &ClickEvent, _, cx| this.settings_save_workspace(cx),
+                        ))
                     })),
             );
         let body = body
             .child(section_head(
-                "Import and export",
-                Some("Bring issues in from a CSV file, or take them out."),
+                i18n::t(i18n::MAC_SETTINGS_IMPORT_AND_EXPORT),
+                Some(i18n::t(i18n::MAC_SETTINGS_BRING_ISSUES_IN_FROM_ACSV)),
                 cx,
             ))
             .child(card(
                 vec![
                     setting_row(
-                        "Import issues",
-                        Some("Linear\u{2019}s CSV columns are recognised"),
+                        i18n::t(i18n::MAC_SETTINGS_IMPORT_ISSUES),
+                        Some(&i18n::fill(
+                            i18n::t(i18n::MAC_SETTINGS_IMPORT_COLUMNS_RECOGNISED),
+                            "service",
+                            "Linear",
+                        )),
                         button(
                             "ws-import",
-                            "Import CSV\u{2026}",
+                            i18n::t(i18n::MAC_SETTINGS_IMPORT_CSV),
                             BtnKind::Secondary,
                             false,
                             cx,
@@ -143,11 +155,13 @@ impl Tracklet {
                     )
                     .into_any_element(),
                     setting_row(
-                        "Export issues",
-                        Some("Every issue you can read, archived ones included"),
+                        i18n::t(i18n::MAC_SETTINGS_EXPORT_ISSUES),
+                        Some(i18n::t(
+                            i18n::MAC_SETTINGS_EVERY_ISSUE_YOU_CAN_READ_ARCHIVED,
+                        )),
                         button(
                             "ws-export",
-                            "Export CSV\u{2026}",
+                            i18n::t(i18n::MAC_SETTINGS_EXPORT_CSV2),
                             BtnKind::Secondary,
                             false,
                             cx,
@@ -162,6 +176,11 @@ impl Tracklet {
                 ],
                 cx,
             ));
-        self.render_settings_frame("Workspace", true, body.into_any_element(), cx)
+        self.render_settings_frame(
+            i18n::t(i18n::MAC_SETTINGS_WORKSPACE),
+            true,
+            body.into_any_element(),
+            cx,
+        )
     }
 }

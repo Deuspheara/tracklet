@@ -4,6 +4,7 @@
 //! Entry points: `open_label_dialog`.
 //! Depends on: `dialogs` of settings.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Open label dialog.
@@ -74,9 +75,9 @@ impl Tracklet {
         dialog_card(
             440.,
             if id.is_some() {
-                "Edit label"
+                i18n::t(i18n::MAC_SETTINGS_EDIT_LABEL)
             } else {
-                "New label"
+                i18n::t(i18n::MAC_SETTINGS_NEW_LABEL)
             },
             self.render_dialog_close_button(cx),
             cx,
@@ -89,7 +90,7 @@ impl Tracklet {
                         .mb(px(8.))
                         .text_size(t.text.body)
                         .font_weight(FontWeight(500.))
-                        .child("Name"),
+                        .child(i18n::t(i18n::MAC_SETTINGS_NAME)),
                 )
                 .child(text_field(
                     "label-name",
@@ -117,7 +118,7 @@ impl Tracklet {
                         .mt(px(6.))
                         .text_size(t.text.small)
                         .text_color(t.colors.text_tertiary)
-                        .child("Use Group/Name to nest a label under a group."),
+                        .child(i18n::t(i18n::MAC_SETTINGS_USE_GROUP_NAME_TO_NEST_A)),
                 )
                 .child(
                     div()
@@ -125,12 +126,16 @@ impl Tracklet {
                         .mb(px(8.))
                         .text_size(t.text.body)
                         .font_weight(FontWeight(500.))
-                        .child("Colour"),
+                        .child(i18n::t(i18n::MAC_SETTINGS_COLOUR)),
                 )
                 .child(grid)
                 .child(self.render_dialog_footer(
                     None,
-                    if id.is_some() { "Save" } else { "Create label" },
+                    if id.is_some() {
+                        i18n::t(i18n::MAC_SETTINGS_SAVE)
+                    } else {
+                        i18n::t(i18n::MAC_SETTINGS_CREATE_LABEL)
+                    },
                     BtnKind::Primary,
                     empty,
                     cx,
@@ -154,45 +159,63 @@ impl Tracklet {
             .labels
             .get(&from)
             .map_or(String::new(), |x| x.name.clone());
-        dialog_card(440., "Merge label", self.render_dialog_close_button(cx), cx)
-            .child(
-                div()
-                    .p(px(20.))
-                    .child(
-                        div()
-                            .mb(px(12.))
-                            .text_size(t.text.body)
-                            .text_color(t.colors.text_secondary)
-                            .child(format!(
-                                "Move every issue labelled \u{201c}{src}\u{201d} to another label, then delete \u{201c}{src}\u{201d}."
-                            )),
-                    )
-                    .child(
-                        div()
-                            .id("merge-list")
-                            .max_h(px(220.))
-                            .overflow_y_scroll()
-                            .flex()
-                            .flex_col()
-                            .gap(px(1.))
-                            .children(others.into_iter().map(|o| {
-                                let oid = o.id;
-                                let sel = to == Some(oid);
-                                menu_item(eid("merge-opt", oid), "", false, cx)
-                                    .pressable_selected(o.name.clone(), sel)
-                                    .when(sel, |d| d.bg(t.colors.popover_hover))
-                                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                        this.settings.dialog = Some(Dialog::Merge { from, to: Some(oid) });
-                                        cx.notify();
-                                    }))
-                                    .child(div().size(px(8.)).rounded_full().bg(o.color))
-                                    .child(div().flex_1().child(o.name.clone()))
-                                    .when(sel, |d| d.child(icon("check", 14., t.colors.text_secondary)))
-                            }))
-                            .with_scrollbar(),
-                    )
-                    .child(self.render_dialog_footer(None, "Merge", BtnKind::Primary, to.is_none(), cx)),
-            )
-            .into_any_element()
+        dialog_card(
+            440.,
+            i18n::t(i18n::MAC_SETTINGS_MERGE_LABEL),
+            self.render_dialog_close_button(cx),
+            cx,
+        )
+        .child(
+            div()
+                .p(px(20.))
+                .child(
+                    div()
+                        .mb(px(12.))
+                        .text_size(t.text.body)
+                        .text_color(t.colors.text_secondary)
+                        .child(i18n::fill(
+                            i18n::t(i18n::MAC_SETTINGS_MERGE_HELP),
+                            "name",
+                            &src,
+                        )),
+                )
+                .child(
+                    div()
+                        .id("merge-list")
+                        .max_h(px(220.))
+                        .overflow_y_scroll()
+                        .flex()
+                        .flex_col()
+                        .gap(px(1.))
+                        .children(others.into_iter().map(|o| {
+                            let oid = o.id;
+                            let sel = to == Some(oid);
+                            menu_item(eid("merge-opt", oid), "", false, cx)
+                                .pressable_selected(o.name.clone(), sel)
+                                .when(sel, |d| d.bg(t.colors.popover_hover))
+                                .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                    this.settings.dialog = Some(Dialog::Merge {
+                                        from,
+                                        to: Some(oid),
+                                    });
+                                    cx.notify();
+                                }))
+                                .child(div().size(px(8.)).rounded_full().bg(o.color))
+                                .child(div().flex_1().child(o.name.clone()))
+                                .when(sel, |d| {
+                                    d.child(icon("check", 14., t.colors.text_secondary))
+                                })
+                        }))
+                        .with_scrollbar(),
+                )
+                .child(self.render_dialog_footer(
+                    None,
+                    i18n::t(i18n::MAC_SETTINGS_MERGE),
+                    BtnKind::Primary,
+                    to.is_none(),
+                    cx,
+                )),
+        )
+        .into_any_element()
     }
 }

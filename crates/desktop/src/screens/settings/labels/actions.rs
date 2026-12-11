@@ -4,18 +4,23 @@
 //! Entry points: called by the label dialogs and rows.
 //! Depends on: `Tracklet::mutate`.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Label save.
     pub(crate) fn save_label(&mut self, id: Option<Uuid>, color: String, cx: &mut Context<Self>) {
         let name = self.settings.name.input.read(cx).text().trim().to_string();
         if name.is_empty() {
-            self.settings.error = Some("Name is required".into());
+            self.settings.error = Some(i18n::t(i18n::MAC_SETTINGS_NAME_IS_REQUIRED).into());
             cx.notify();
             return;
         }
         if name.chars().count() > MAX_NAME_LEN {
-            self.settings.error = Some(format!("Keep the name under {MAX_NAME_LEN} characters"));
+            self.settings.error = Some(i18n::fill(
+                i18n::t(i18n::MAC_SETTINGS_NAME_TOO_LONG),
+                "count",
+                MAX_NAME_LEN,
+            ));
             cx.notify();
             return;
         }
@@ -25,7 +30,8 @@ impl Tracklet {
             .values()
             .any(|l| Some(l.id) != id && l.name.eq_ignore_ascii_case(&name))
         {
-            self.settings.error = Some("A label with this name already exists".into());
+            self.settings.error =
+                Some(i18n::t(i18n::MAC_SETTINGS_A_LABEL_WITH_THIS_NAME_ALREADY).into());
             cx.notify();
             return;
         }
@@ -65,9 +71,9 @@ impl Tracklet {
         }
         self.settings.dialog = None;
         self.settings_toast(if id.is_some() {
-            "Label saved"
+            i18n::t(i18n::MAC_SETTINGS_LABEL_SAVED)
         } else {
-            "Label created"
+            i18n::t(i18n::MAC_SETTINGS_LABEL_CREATED)
         });
         cx.notify();
     }
@@ -120,14 +126,14 @@ impl Tracklet {
     /// Label delete.
     pub(crate) fn delete_label(&mut self, id: Uuid, cx: &mut Context<Self>) {
         self.relabel(id, None, cx);
-        self.settings_toast("Label deleted");
+        self.settings_toast(i18n::t(i18n::MAC_SETTINGS_LABEL_DELETED));
     }
 
     /// Label merge.
     pub(crate) fn merge_labels(&mut self, from: Uuid, to: Uuid, cx: &mut Context<Self>) {
         self.relabel(from, Some(to), cx);
         self.settings.dialog = None;
-        self.settings_toast("Labels merged");
+        self.settings_toast(i18n::t(i18n::MAC_SETTINGS_LABELS_MERGED));
         cx.notify();
     }
 }
