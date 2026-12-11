@@ -9,5 +9,6 @@
   "phone.search.searchingLabel": "Searching",
   "phone.search.none": "No results",
   "phone.search.recent": "Recently viewed",
-  "phone.search.field": "Search workspace"
+  "phone.search.field": "Search workspace",
+  "phone.search.keysOr": " or "
 }
