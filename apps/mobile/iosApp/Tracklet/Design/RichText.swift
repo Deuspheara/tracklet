@@ -192,7 +192,8 @@ private struct Picture: View {
                     .onTapGesture { if let address { openURL(address) } }
                     // A picture without words of its own is still said to be one.
                     .accessibilityLabel(line.text.isEmpty ? SharedWords.shared.controlPicture : line.text)
-                    .accessibilityAddTraits(.isImage)
+                    .accessibilityAddTraits(address == nil ? .isImage : [.isImage, .isButton])
+                    .accessibilityAction { if let address { openURL(address) } }
             } else {
                 SwiftUI.Label(line.text.isEmpty ? SharedWords.shared.controlPicture : line.text, systemImage: "paperclip")
                     .font(.subheadline)
