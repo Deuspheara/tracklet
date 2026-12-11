@@ -18,7 +18,7 @@ private const val MINUTE = 60_000L
 private const val HOUR = 60 * MINUTE
 private const val DAY = 24 * HOUR
 
-private val months = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+private fun monthName(month: Int): String = SharedWords.timeMonths.split(",")[month]
 
 fun now(): Long = Clock.System.now().toEpochMilliseconds()
 
@@ -36,34 +36,38 @@ fun today(at: Long = now(), zone: TimeZone = TimeZone.currentSystemDefault()): L
 fun ago(at: Long, now: Long = now()): String {
     val passed = (now - at).coerceAtLeast(0)
     return when {
-        passed < MINUTE -> "just now"
-        passed < HOUR -> "${passed / MINUTE}min ago"
-        passed < DAY -> "${passed / HOUR}h ago"
-        else -> "${passed / DAY}d ago"
+        passed < MINUTE -> SharedWords.timeJustNow
+        passed < HOUR -> SharedWords.timeMinutesAgo(passed / MINUTE)
+        passed < DAY -> SharedWords.timeHoursAgo(passed / HOUR)
+        else -> SharedWords.timeDaysAgo(passed / DAY)
     }
 }
 
 /** "May 14", with the year when it is not the current one. */
 fun formatDay(day: Long, today: Long = today()): String {
     val date = LocalDate.fromEpochDays(day)
-    val short = "${months[date.month.ordinal]} ${date.day}"
-    return if (date.year == LocalDate.fromEpochDays(today).year) short else "$short, ${date.year}"
+    val month = monthName(date.month.ordinal)
+    return if (date.year == LocalDate.fromEpochDays(today).year) {
+        SharedWords.timeDay(month, date.day)
+    } else {
+        SharedWords.timeDayYear(month, date.day, date.year)
+    }
 }
 
 /** "May 14, 09:05", with the year when it is not the current one. */
 fun formatMoment(at: Long, zone: TimeZone = TimeZone.currentSystemDefault(), today: Long = today()): String {
     val there = Instant.fromEpochMilliseconds(at).toLocalDateTime(zone)
     val clock = "${there.hour.toString().padStart(2, '0')}:${there.minute.toString().padStart(2, '0')}"
-    return "${formatDay(there.date.toEpochDays(), today)}, $clock"
+    return SharedWords.timeMoment(formatDay(there.date.toEpochDays(), today), clock)
 }
 
 /** When a reminder is usually wanted, as the web app offers it, in milliseconds. */
 fun reminderChoices(at: Long = now()): List<Pair<String, Long>> = listOf(
-    "In an hour" to at + HOUR,
-    "Tomorrow" to at + DAY,
-    "Next week" to at + 7 * DAY,
-    "In two weeks" to at + 14 * DAY,
-    "In a month" to at + 30 * DAY
+    SharedWords.choiceInAnHour to at + HOUR,
+    SharedWords.choiceTomorrow to at + DAY,
+    SharedWords.choiceNextWeek to at + 7 * DAY,
+    SharedWords.choiceInTwoWeeks to at + 14 * DAY,
+    SharedWords.choiceInAMonth to at + 30 * DAY
 )
 
 /** When people usually want to be told again, as times in milliseconds. */
@@ -72,10 +76,10 @@ fun snoozeChoices(at: Long = now(), zone: TimeZone = TimeZone.currentSystemDefau
     fun morning(days: Int): Long =
         LocalDateTime(date.plus(DatePeriod(days = days)), LocalTime(9, 0)).toInstant(zone).toEpochMilliseconds()
     return listOf(
-        "In an hour" to at + HOUR,
-        "Tomorrow morning" to morning(1),
-        "Next week" to morning(7 - date.dayOfWeek.ordinal),
-        "In a month" to morning(date.daysUntil(date.plus(DatePeriod(months = 1))))
+        SharedWords.choiceInAnHour to at + HOUR,
+        SharedWords.choiceTomorrowMorning to morning(1),
+        SharedWords.choiceNextWeek to morning(7 - date.dayOfWeek.ordinal),
+        SharedWords.choiceInAMonth to morning(date.daysUntil(date.plus(DatePeriod(months = 1))))
     )
 }
 
@@ -86,11 +90,11 @@ fun dueChoices(today: Long = today()): List<Pair<String, Long>> {
     val friday = (DayOfWeek.FRIDAY.ordinal - date.dayOfWeek.ordinal).let { if (it <= 0) it + 7 else it }
     val monday = 7 - date.dayOfWeek.ordinal
     return listOf(
-        "Today" to today,
-        "Tomorrow" to today + 1,
-        "End of this week" to today + friday,
-        "Next week" to today + monday,
-        "In two weeks" to today + 14,
-        "In a month" to date.plus(DatePeriod(months = 1)).toEpochDays()
+        SharedWords.choiceToday to today,
+        SharedWords.choiceTomorrow to today + 1,
+        SharedWords.choiceEndOfWeek to today + friday,
+        SharedWords.choiceNextWeek to today + monday,
+        SharedWords.choiceInTwoWeeks to today + 14,
+        SharedWords.choiceInAMonth to date.plus(DatePeriod(months = 1)).toEpochDays()
     )
 }

@@ -1,7 +1,7 @@
 /**
  * The phone apps' forms of the translations: Android string resources and an iOS strings file per
  * language for what the screens say, and a Kotlin table for what the code both apps share says.
- * Plural messages are left out until a phone screen says one.
+ * A message that counts goes in the Kotlin table: the screens' resources hold none.
  */
 type Message = string | Record<string, string>;
 type Texts = Map<string, string>;
@@ -16,6 +16,7 @@ const ALSO = [
 ];
 
 const PLACEHOLDER = /\{\w+\}/g;
+const PLACEHOLDER_ONLY = /^\{\w+\}$/;
 
 /** `{name}` as the platforms write it, numbered in the order English has them. */
 function formatted(text: string, english: string, kind: "s" | "@"): string {
@@ -43,6 +44,49 @@ const kotlin = (text: string) => quoted(text).replace(/\$/g, "\\$");
 /** `phone.failure.notFound` is `failureNotFound`. */
 const property = (key: string) =>
   key.replace(/^phone\./, "").replace(/\.(\w)/g, (_, letter: string) => letter.toUpperCase());
+
+/** A text as a Kotlin string template that takes its placeholders from parameters. */
+function template(text: string): string {
+  const parts = text.split(/(\{\w+\})/);
+  const body = parts.map((part, at) => {
+    if (!PLACEHOLDER_ONLY.test(part)) return kotlin(part).slice(1, -1);
+    const name = part.slice(1, -1);
+    // Braces only where the next character would be read as part of the name.
+    return /^[\p{L}\p{N}_]/u.test(parts[at + 1] ?? "") ? `\${${name}}` : `$${name}`;
+  });
+  return `"${body.join("")}"`;
+}
+
+const forms = (texts: string[]) =>
+  `listOf(\n${texts.map((text) => `            ${text}`).join(",\n")}\n        )`;
+
+/** One entry of `SharedWords`: a value, or a function when it holds placeholders or a count. */
+function sharedWord(key: string, tables: Map<string, Message>[]): string {
+  const messages = tables.map((table) => table.get(key) as Message);
+  const english = messages[0]!;
+  if (typeof english !== "string") {
+    const form = (name: "one" | "other") =>
+      forms(
+        messages.map((message) =>
+          template(
+            (message as Record<string, string>)[name] ?? (message as Record<string, string>).other!,
+          ),
+        ),
+      );
+    return `    fun ${property(key)}(count: Int): String = counted(
+        count,
+        one = ${form("one")},
+        other = ${form("other")}
+    )`;
+  }
+  const names = (english.match(PLACEHOLDER) ?? []).map((name) => name.slice(1, -1));
+  const head = names.length
+    ? `fun ${property(key)}(${names.map((name) => `${name}: Any`).join(", ")}): String`
+    : `val ${property(key)}: String get()`;
+  return `    ${head} = spoken(
+${messages.map((text) => `        ${template(text as string)}`).join(",\n")}
+    )`;
+}
 
 export function phoneOutputs(
   mobile: string,
@@ -95,12 +139,7 @@ ${lines.join("\n")}
       ],
     ] as [string, string][];
   });
-  const words = [...keys.shared].map((key) => {
-    const texts = tables.map((table) => kotlin(table.get(key) as string));
-    return `    val ${property(key)}: String get() = spoken(
-${texts.map((text) => `        ${text}`).join(",\n")}
-    )`;
-  });
+  const words = [...keys.shared].map((key) => sharedWord(key, tables));
   outputs.push([
     `${mobile}core/presentation/src/commonMain/kotlin/app/tavren/tracklet/presentation/SharedWords.kt`,
     `// Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
