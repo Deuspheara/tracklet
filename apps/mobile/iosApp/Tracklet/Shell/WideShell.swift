@@ -337,12 +337,15 @@ struct WideShell: View {
     /// The desktop's team badge: the team's initial in its colour.
     private func initial(of name: String, color: String) -> UIImage {
         let letter = String(name.first ?? "T").uppercased() as NSString
-        let ink = color.isEmpty ? UIColor.secondaryLabel : UIColor(Color(server: color))
-        let font = UIFont.systemFont(ofSize: 15, weight: .semibold)
-        let words: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: ink]
-        let side: CGFloat = 20
+        // A filled square with the letter in white, so that it reads in the sidebar and the bar at a glance.
+        let fill = color.isEmpty ? UIColor.systemGray : UIColor(Color(server: color))
+        let font = UIFont.systemFont(ofSize: 13, weight: .bold)
+        let words: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.white]
+        let side: CGFloat = 22
         let measured = letter.size(withAttributes: words)
         return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+            fill.setFill()
+            UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: side, height: side), cornerRadius: 6).fill()
             letter.draw(
                 at: CGPoint(x: (side - measured.width) / 2, y: (side - measured.height) / 2),
                 withAttributes: words

@@ -403,7 +403,7 @@ struct IssueRowView: View {
     @Environment(\.wide) private var wide
     /// A line of the title, so that the glyphs stand beside the first one at every text size.
     @ScaledMetric(relativeTo: .body) private var line: CGFloat = 22
-    @ScaledMetric(relativeTo: .footnote) private var identifierWidth: CGFloat = 64
+    @ScaledMetric(relativeTo: .subheadline) private var identifierWidth: CGFloat = 72
 
     var body: some View {
         if wide && !textSize.isAccessibilitySize {
@@ -443,7 +443,7 @@ struct IssueRowView: View {
                 if row.waiting {
                     WaitingMark()
                 } else {
-                    Text(row.identifier).font(.footnote.monospaced()).foregroundStyle(Palette.textTertiary)
+                    Text(row.identifier).font(.subheadline.monospaced()).foregroundStyle(Palette.textTertiary)
                 }
             }
             .lineLimit(1)
@@ -452,7 +452,7 @@ struct IssueRowView: View {
             .frame(minWidth: identifierWidth, alignment: .leading)
             StatusGlyph(kind: row.status, name: row.statusName)
             Text(row.title)
-                .font(.subheadline)
+                .font(.body)
                 .lineLimit(1)
                 .foregroundStyle(.primary)
             Spacer(minLength: 0)
