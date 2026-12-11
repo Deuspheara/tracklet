@@ -1,0 +1,5 @@
+/* Written by apps/web/scripts/i18n.ts from i18n/. Do not edit. */
+"phone.share.saving" = "Saving…";
+"phone.share.done" = "Done";
+"phone.share.saved" = "Saved for a new issue.\nOpen Tracklet to finish it.";
+"phone.share.refused" = "Tracklet could not take this.";

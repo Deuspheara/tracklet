@@ -15,7 +15,9 @@ import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.InitiativeStatus
 import app.tavren.tracklet.model.NewInitiative
 import app.tavren.tracklet.model.PlanColors
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.formatDay
+import app.tavren.tracklet.presentation.label
 
 @Composable
 internal fun NewInitiativeDialog(
@@ -31,8 +33,8 @@ internal fun NewInitiativeDialog(
     var target by rememberSaveable { mutableStateOf<Long?>(null) }
     var color by rememberSaveable { mutableStateOf(PlanColors[6]) }
     FormDialog(
-        "New initiative",
-        "Create initiative",
+        SharedWords.initiativesNew,
+        SharedWords.initiativesCreate,
         onClose,
         {
             onCreate(NewInitiative(name.trim(), summary.trim(), status, owner, target, color))
@@ -40,13 +42,19 @@ internal fun NewInitiativeDialog(
         },
         enabled = name.isNotBlank()
     ) {
-        DesktopField(name, { name = it }, "Name")
-        DesktopField(summary, { summary = it }, "Summary")
+        DesktopField(name, { name = it }, SharedWords.browseName)
+        DesktopField(summary, { summary = it }, SharedWords.browseSummary)
         FormRow {
-            FormChoice("Status", InitiativeStatus.entries.map { it to it.label }, status) { status = it }
+            FormChoice(SharedWords.propertyStatus, InitiativeStatus.entries.map { it to it.label() }, status) {
+                status =
+                    it
+            }
             val people = directory?.people.orEmpty().map { it.id to it.name }
-            FormChoice<String?>("Owner", listOf(null to "None") + people, owner) { owner = it }
-            FormDay("Target", target, target?.let { formatDay(it, today) }, today) { target = it }
+            FormChoice<String?>(SharedWords.initiativesOwner, listOf(null to SharedWords.chooseNone) + people, owner) {
+                owner =
+                    it
+            }
+            FormDay(SharedWords.browseTarget, target, target?.let { formatDay(it, today) }, today) { target = it }
         }
         FormColors(PlanColors, color) { color = it }
     }

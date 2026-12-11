@@ -64,6 +64,7 @@ import app.tavren.tracklet.designsystem.readingColumn
 import app.tavren.tracklet.model.Document
 import app.tavren.tracklet.model.DocumentVersion
 import app.tavren.tracklet.model.Person
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.ago
 import app.tavren.tracklet.presentation.formatDay
 import app.tavren.tracklet.presentation.message
@@ -117,17 +118,18 @@ internal fun DocumentsContent(state: DocumentsState, actions: DocumentsActions) 
 
 @Composable
 private fun DocumentList(state: DocumentsState, actions: DocumentsActions) {
-    ScreenHeader("Documents", TrackletIcons.File) {
+    ScreenHeader(SharedWords.navDocuments, TrackletIcons.File) {
         ScreenActions(
-            primary = ScreenAction("New document", actions.create, TrackletIcons.Plus),
+            primary = ScreenAction(SharedWords.documentsNew, actions.create, TrackletIcons.Plus),
             menu = laptopRefresh(actions.refresh)
         )
     }
-    val choices = listOf<Pair<String?, String>>(null to "All") + state.teams.map { (id, name) -> id to name }
+    val choices =
+        listOf<Pair<String?, String>>(null to SharedWords.foundAll) + state.teams.map { (id, name) -> id to name }
     if (LocalLook.current == Look.Desktop) {
         // A laptop also narrows to the workspace's own, which no team has.
         if (state.teams.isNotEmpty()) {
-            val places = choices.take(1) + (WORKSPACE_ONLY to "Workspace") + choices.drop(1)
+            val places = choices.take(1) + (WORKSPACE_ONLY to SharedWords.navWorkspace) + choices.drop(1)
             DesktopBar { CapsuleChoice(places, state.team, actions.filter) }
         }
     } else if (state.teams.size > 1) {
@@ -138,14 +140,14 @@ private fun DocumentList(state: DocumentsState, actions: DocumentsActions) {
     val failure = state.failure
     val listed = state.listed
     when {
-        state.documents.isEmpty() && state.loading -> Notice("Loading documents…", loading = true)
+        state.documents.isEmpty() && state.loading -> Notice(SharedWords.documentsLoading, loading = true)
 
         state.documents.isEmpty() && failure != null -> Notice(failure.message()) {
-            WordButton("Try again", actions.refresh)
+            WordButton(SharedWords.listRetry, actions.refresh)
         }
 
-        listed.isEmpty() -> Notice("No documents yet", "Write specs, notes and plans.") {
-            WordButton("New document", actions.create)
+        listed.isEmpty() -> Notice(SharedWords.documentsEmpty, SharedWords.documentsEmptyDetail) {
+            WordButton(SharedWords.documentsNew, actions.create)
         }
 
         else -> Refreshable(false, actions.refresh, Modifier.fillMaxSize()) {
@@ -170,13 +172,19 @@ private fun DocumentRow(state: DocumentsState, document: Document, onClick: () -
         ListLine(onClick) {
             Icon(TrackletIcons.File, null, Modifier.size(16.dp), tint = Tracklet.colors.textSecondary)
             Text(
-                document.title.ifEmpty { "Untitled" },
+                document.title.ifEmpty { SharedWords.documentsUntitled },
                 Modifier.weight(1f),
                 style = Tracklet.type.body,
                 color = Tracklet.colors.text,
                 maxLines = 1
             )
-            if (document.template) Text("Template", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+            if (document.template) {
+                Text(
+                    SharedWords.documentsTemplate,
+                    style = Tracklet.type.caption,
+                    color = Tracklet.colors.textTertiary
+                )
+            }
             Text(ago(document.createdAt), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
             state.people.firstOrNull { it.id == document.creatorId }?.let { Avatar(it, size = 20.dp) }
         }
@@ -192,13 +200,19 @@ private fun DocumentRow(state: DocumentsState, document: Document, onClick: () -
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            document.title.ifEmpty { "Untitled" },
+            document.title.ifEmpty { SharedWords.documentsUntitled },
             Modifier.weight(1f),
             style = Tracklet.type.body,
             color = Tracklet.colors.text,
             maxLines = 1
         )
-        if (document.template) Text("Template", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+        if (document.template) {
+            Text(
+                SharedWords.documentsTemplate,
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textTertiary
+            )
+        }
         Text(state.place(document), style = Tracklet.type.caption, color = Tracklet.colors.textSecondary)
         Text(
             formatDay(document.createdAt / MILLIS_A_DAY),
@@ -212,13 +226,13 @@ private fun DocumentRow(state: DocumentsState, document: Document, onClick: () -
 private fun ColumnScope.DocumentPage(state: DocumentsState, document: Document, actions: DocumentsActions) {
     val writing = state.edit
     val menu = listOf(
-        ScreenAction("Edit", actions.edit, TrackletIcons.Compose),
-        ScreenAction("Comments", { actions.panel(DocPanel.Comments) }, TrackletIcons.Comment),
-        ScreenAction("Versions", { actions.panel(DocPanel.Versions) }, TrackletIcons.Clock),
-        ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle),
-        ScreenAction("Archive", actions.archive, TrackletIcons.Archive)
+        ScreenAction(SharedWords.documentsEdit, actions.edit, TrackletIcons.Compose),
+        ScreenAction(SharedWords.documentsComments, { actions.panel(DocPanel.Comments) }, TrackletIcons.Comment),
+        ScreenAction(SharedWords.documentsVersions, { actions.panel(DocPanel.Versions) }, TrackletIcons.Clock),
+        ScreenAction(SharedWords.listRefresh, actions.refresh, TrackletIcons.Cycle),
+        ScreenAction(SharedWords.rowArchive, actions.archive, TrackletIcons.Archive)
     )
-    PageHeader(document.title.ifEmpty { "Untitled" }, { actions.show(null) }, TrackletIcons.File) {
+    PageHeader(document.title.ifEmpty { SharedWords.documentsUntitled }, { actions.show(null) }, TrackletIcons.File) {
         if (writing == null) {
             ScreenActions(primary = menu.first(), menu = menu)
         } else {
@@ -226,8 +240,12 @@ private fun ColumnScope.DocumentPage(state: DocumentsState, document: Document, 
                 horizontalArrangement = Arrangement.spacedBy(Space.xs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                WordButton("Cancel", actions.cancel, quiet = true)
-                WordButton(if (writing.saving) "Saving…" else "Save", actions.save, enabled = !writing.saving)
+                WordButton(SharedWords.viewCancel, actions.cancel, quiet = true)
+                WordButton(
+                    if (writing.saving) SharedWords.describeSaving else SharedWords.describeSave,
+                    actions.save,
+                    enabled = !writing.saving
+                )
             }
         }
     }
@@ -256,7 +274,7 @@ private fun ColumnScope.DocumentPage(state: DocumentsState, document: Document, 
 
                 else -> {
                     Text(
-                        document.title.ifEmpty { "Untitled" },
+                        document.title.ifEmpty { SharedWords.documentsUntitled },
                         style = Tracklet.type.title,
                         color = Tracklet.colors.text
                     )
@@ -277,11 +295,15 @@ private fun ColumnScope.DocumentPage(state: DocumentsState, document: Document, 
 @Composable
 private fun Editing(state: DocumentsState, writing: DocumentEdit, actions: DocumentsActions) {
     writing.failure?.let {
-        Text("Not saved. ${it.message()}", style = Tracklet.type.secondary, color = Tracklet.colors.danger)
+        Text(
+            SharedWords.documentsNotSaved(it.message()),
+            style = Tracklet.type.secondary,
+            color = Tracklet.colors.danger
+        )
     }
     if (writing.conflict) {
         Text(
-            "Someone changed this text while you wrote. Saving replaces their change.",
+            SharedWords.documentsConflict,
             style = Tracklet.type.secondary,
             color = Tracklet.colors.warn
         )
@@ -290,7 +312,7 @@ private fun Editing(state: DocumentsState, writing: DocumentEdit, actions: Docum
     MarkupEditor(
         writing.text,
         actions.type,
-        "Write…",
+        SharedWords.documentsWrite,
         state.people,
         actions.mention,
         modifier = Modifier.fillMaxWidth().padding(bottom = Space.xl)
@@ -306,15 +328,21 @@ private fun Previewing(state: DocumentsState, version: DocumentVersion, actions:
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            "Version by ${state.author(version.authorId)}, ${formatDay(version.createdAt / MILLIS_A_DAY)}",
+            SharedWords.documentsVersionBy(state.author(version.authorId), formatDay(version.createdAt / MILLIS_A_DAY)),
             Modifier.weight(1f),
             style = Tracklet.type.secondary,
             color = Tracklet.colors.text
         )
-        WordButton("Back to now", { actions.preview(null) }, quiet = true)
-        WordButton("Restore", actions.restore)
+        WordButton(SharedWords.documentsBackToNow, { actions.preview(null) }, quiet = true)
+        WordButton(SharedWords.pageRestore, actions.restore)
     }
-    Text(version.title.ifEmpty { "Untitled" }, style = Tracklet.type.title, color = Tracklet.colors.text)
+    Text(
+        version.title.ifEmpty {
+            SharedWords.documentsUntitled
+        },
+        style = Tracklet.type.title,
+        color = Tracklet.colors.text
+    )
     RichText(version.text.lines, Modifier.fillMaxWidth())
 }
 
@@ -331,7 +359,13 @@ private fun Rail(panel: DocPanel, actions: DocumentsActions, content: @Composabl
         verticalArrangement = Arrangement.spacedBy(Space.md)
     ) {
         if (desktop) {
-            CapsuleChoice(listOf(DocPanel.Comments to "Comments", DocPanel.Versions to "Versions"), panel) {
+            CapsuleChoice(
+                listOf(
+                    DocPanel.Comments to SharedWords.documentsComments,
+                    DocPanel.Versions to SharedWords.documentsVersions
+                ),
+                panel
+            ) {
                 if (it != panel) actions.panel(it)
             }
         }
@@ -344,17 +378,25 @@ private fun VersionsPanel(state: DocumentsState, actions: DocumentsActions) {
     Rail(DocPanel.Versions, actions) {
         if (LocalLook.current != Look.Desktop) {
             Text(
-                "Versions",
+                SharedWords.documentsVersions,
                 Modifier.semantics { heading() },
                 style = Tracklet.type.bodyStrong,
                 color = Tracklet.colors.text
             )
         }
         when {
-            state.panelLoading -> Text("Loading…", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+            state.panelLoading -> Text(
+                SharedWords.pageLoading,
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textTertiary
+            )
 
             state.versions.isEmpty() ->
-                Text("No versions yet", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+                Text(
+                    SharedWords.documentsNoVersions,
+                    style = Tracklet.type.caption,
+                    color = Tracklet.colors.textTertiary
+                )
 
             else -> state.versions.forEach { version ->
                 val chosen = version.id == state.previewing
@@ -367,7 +409,7 @@ private fun VersionsPanel(state: DocumentsState, actions: DocumentsActions) {
                         .padding(Space.sm)
                 ) {
                     Text(
-                        version.title.ifEmpty { "Untitled" },
+                        version.title.ifEmpty { SharedWords.documentsUntitled },
                         style = Tracklet.type.secondary,
                         color = Tracklet.colors.text,
                         maxLines = 1
@@ -391,20 +433,28 @@ private fun CommentsPanel(state: DocumentsState, document: Document, actions: Do
                 Box(Modifier.weight(1f))
             } else {
                 Text(
-                    "Comments",
+                    SharedWords.documentsComments,
                     Modifier.weight(1f).semantics { heading() },
                     style = Tracklet.type.bodyStrong,
                     color = Tracklet.colors.text
                 )
             }
-            if (state.composing == null) WordButton("New", { actions.compose(null, null) })
+            if (state.composing == null) WordButton(SharedWords.browseNew, { actions.compose(null, null) })
         }
         state.composing?.let { writing -> Composer(document, writing, actions) }
         when {
-            state.panelLoading -> Text("Loading…", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+            state.panelLoading -> Text(
+                SharedWords.pageLoading,
+                style = Tracklet.type.caption,
+                color = Tracklet.colors.textTertiary
+            )
 
             state.threads.isEmpty() && state.composing == null ->
-                Text("No comments yet", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+                Text(
+                    SharedWords.documentsNoComments,
+                    style = Tracklet.type.caption,
+                    color = Tracklet.colors.textTertiary
+                )
 
             else -> state.threads.forEach { thread -> ThreadCard(state, thread, actions) }
         }
@@ -416,7 +466,7 @@ private fun CommentsPanel(state: DocumentsState, document: Document, actions: Do
 private fun Composer(document: Document, writing: Composing, actions: DocumentsActions) {
     val passage = writing.passage
     if (passage == null && writing.parent == null) {
-        Text("Choose the passage", style = Tracklet.type.secondary, color = Tracklet.colors.textSecondary)
+        Text(SharedWords.documentsChoosePassage, style = Tracklet.type.secondary, color = Tracklet.colors.textSecondary)
         document.passages().forEach { choice ->
             Text(
                 choice.quote,
@@ -426,7 +476,7 @@ private fun Composer(document: Document, writing: Composing, actions: DocumentsA
                 maxLines = 2
             )
         }
-        WordButton("Cancel", actions.cancelComposing, quiet = true)
+        WordButton(SharedWords.viewCancel, actions.cancelComposing, quiet = true)
         return
     }
     passage?.let { Quote(it.quote) }
@@ -443,7 +493,7 @@ private fun Composer(document: Document, writing: Composing, actions: DocumentsA
             decorationBox = { field ->
                 if (body.isEmpty()) {
                     Text(
-                        if (writing.parent == null) "Comment" else "Reply",
+                        if (writing.parent == null) SharedWords.documentsCommentPlaceholder else SharedWords.pageReply,
                         style = Tracklet.type.secondary,
                         color = Tracklet.colors.textTertiary
                     )
@@ -453,8 +503,8 @@ private fun Composer(document: Document, writing: Composing, actions: DocumentsA
         )
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
-        PrimaryButton("Send", { actions.send(body) }, enabled = body.isNotBlank())
-        WordButton("Cancel", actions.cancelComposing, quiet = true)
+        PrimaryButton(SharedWords.documentsSend, { actions.send(body) }, enabled = body.isNotBlank())
+        WordButton(SharedWords.viewCancel, actions.cancelComposing, quiet = true)
     }
 }
 
@@ -492,11 +542,17 @@ private fun ThreadCard(state: DocumentsState, thread: DocThread, actions: Docume
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Space.sm), verticalAlignment = Alignment.CenterVertically) {
-            WordButton("Reply", { actions.compose(null, thread.root.id) }, quiet = true)
-            WordButton(if (settled) "Reopen" else "Resolve", {
+            WordButton(SharedWords.pageReply, { actions.compose(null, thread.root.id) }, quiet = true)
+            WordButton(if (settled) SharedWords.documentsReopen else SharedWords.documentsResolve, {
                 actions.resolve(thread.root.id, !settled)
             }, quiet = true)
-            if (settled) Text("Resolved", style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+            if (settled) {
+                Text(
+                    SharedWords.documentsResolved,
+                    style = Tracklet.type.caption,
+                    color = Tracklet.colors.textTertiary
+                )
+            }
         }
     }
 }
@@ -511,7 +567,13 @@ private fun TitleField(title: String, onChange: (String) -> Unit) {
         textStyle = Tracklet.type.title.copy(color = Tracklet.colors.text),
         cursorBrush = SolidColor(Tracklet.colors.accent),
         decorationBox = { field ->
-            if (title.isEmpty()) Text("Title", style = Tracklet.type.title, color = Tracklet.colors.textTertiary)
+            if (title.isEmpty()) {
+                Text(
+                    SharedWords.chooseTitle,
+                    style = Tracklet.type.title,
+                    color = Tracklet.colors.textTertiary
+                )
+            }
             field()
         }
     )
