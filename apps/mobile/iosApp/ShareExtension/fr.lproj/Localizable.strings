@@ -1,0 +1,5 @@
+/* Written by apps/web/scripts/i18n.ts from i18n/. Do not edit. */
+"phone.share.saving" = "Enregistrement…";
+"phone.share.done" = "Terminé";
+"phone.share.saved" = "Gardé pour un nouveau ticket.\nOuvrez Tracklet pour le terminer.";
+"phone.share.refused" = "Tracklet n’a pas pu prendre cet élément.";

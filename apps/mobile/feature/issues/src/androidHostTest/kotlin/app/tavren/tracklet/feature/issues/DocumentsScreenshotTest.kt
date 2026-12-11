@@ -21,6 +21,7 @@ import app.tavren.tracklet.model.Span
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
+import org.robolectric.RuntimeEnvironment
 
 /** TRK-252: documents, wide windows. */
 class DocumentsScreenshotTest : ScreenshotSuite() {
@@ -136,5 +137,13 @@ class DocumentsScreenshotTest : ScreenshotSuite() {
             false,
             state.copy(open = "a", people = people, panel = DocPanel.Versions, versions = versions, previewing = "v1")
         )
+    }
+
+    @Test
+    fun pageFrench() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        screenshot("documents-page-fr-1000", width = 1000, height = 620) {
+            Window(Look.Desktop, true, state.copy(open = "a", people = people, comments = comments))
+        }
     }
 }
