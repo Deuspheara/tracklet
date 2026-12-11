@@ -265,8 +265,20 @@ pub fn can_write(
                 Ok(())
             }
         }
+        // Members are added by invitation, and an account's address and kind are the
+        // server's to set: sign-in and permissions rest on them.
         ModelKind::User => match kind {
-            Kind::Update if old.is_some_and(|r| r.id == me) || admin => Ok(()),
+            Kind::Insert => deny("members are added by invitation"),
+            Kind::Update if old.is_some_and(|r| r.id == me) || admin => {
+                let kept = |field: &str| {
+                    old.and_then(|r| r.fields.get(field)) == new.and_then(|r| r.fields.get(field))
+                };
+                if kept("email") && kept("kind") {
+                    Ok(())
+                } else {
+                    deny("email and account type cannot be changed")
+                }
+            }
             _ => deny("cannot modify other users"),
         },
         ModelKind::Notification => match kind {

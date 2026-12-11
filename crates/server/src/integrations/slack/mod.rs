@@ -90,6 +90,7 @@ fn now_secs() -> i64 {
 #[allow(clippy::result_large_err)]
 pub(crate) async fn verified(
     st: &AppState,
+    address: &str,
     headers: &HeaderMap,
     body: Body,
     form: bool,
@@ -119,7 +120,7 @@ pub(crate) async fn verified(
     if declared.is_some_and(|l| l > MAX_BODY) {
         return Err(refuse(StatusCode::PAYLOAD_TOO_LARGE, "too large"));
     }
-    let Some(_slot) = st.webhooks.slot() else {
+    let Some(mut slot) = st.webhooks.slot(Some(address)) else {
         return Err(refuse(StatusCode::SERVICE_UNAVAILABLE, "busy"));
     };
     let bytes = match tokio::time::timeout(READ_TIMEOUT, axum::body::to_bytes(body, MAX_BODY)).await
@@ -140,6 +141,7 @@ pub(crate) async fn verified(
         let _ = super::alerts::note(&st.pg, super::alerts::BAD_SIGNATURE).await;
         return Err(refuse(StatusCode::UNAUTHORIZED, &e.to_string()));
     }
+    slot.proven();
     // Taken once: a signature seen before is a replay.
     let key = format!("sig:{}", signature.unwrap_or_default());
     if !first_time(st, &key).await {

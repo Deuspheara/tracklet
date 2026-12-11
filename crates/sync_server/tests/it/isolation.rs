@@ -409,6 +409,62 @@ async fn presence_scenario(c: Ctx) {
     assert!(s.may_see_presence(&on(None)).await);
 }
 
+/// A group is named by an id, and accounts, roles and the workspace are named in the same space
+/// as teams: a team that took one of their ids would hand its members those private rows.
+async fn team_id_scenario(c: Ctx) {
+    let admin = Uuid::now_v7();
+    add_user(&c.e, &c.w, admin, "mallory", ROLE_ADMIN, &[]).await;
+    let team = |id: Uuid, key: &str| default_team_ops(id, "Mine", key, 0, &[]).remove(0);
+    for (i, id) in [c.w.owner, c.eve, c.w.ws, role_group(c.w.ws, ROLE_ADMIN)]
+        .into_iter()
+        .enumerate()
+    {
+        nack(c.send(admin, team(id, &format!("T{i}"))).await);
+    }
+    // The other way round: an account made later cannot step into a team's group.
+    let later = Uuid::now_v7();
+    ack(c.send(admin, team(later, "LAT")).await);
+    let joins =
+        c.e.mutate(
+            &system_ctx(c.w.ws, c.w.owner),
+            tx(user_ops(later, "late", USER_HUMAN, ROLE_MEMBER, &[])),
+        )
+        .await
+        .unwrap();
+    nack(joins);
+}
+
+/// Where an account's mail goes and what kind of account it is come from the server, never
+/// from a client: not even from an admin.
+async fn account_field_scenario(c: Ctx) {
+    let admin = Uuid::now_v7();
+    add_user(&c.e, &c.w, admin, "mallory", ROLE_ADMIN, &[]).await;
+    let set = |field: &str, value: Value| update(ModelKind::User, c.eve, field, value);
+    for who in [c.eve, admin] {
+        nack(
+            c.send(who, set("email", Value::Str("mallory@example.net".into())))
+                .await,
+        );
+        nack(c.send(who, set("kind", Value::Int(USER_AGENT))).await);
+    }
+    // Writing back what is there changes nothing, and a name is theirs to choose.
+    ack(c
+        .send(c.eve, set("email", Value::Str("eve@example.com".into())))
+        .await);
+    ack(c.send(c.eve, set("name", Value::Str("Eve".into()))).await);
+    // Members come by invitation, not as rows a client makes up.
+    let made_up = user_ops(Uuid::now_v7(), "ghost", USER_HUMAN, ROLE_MEMBER, &[]).remove(0);
+    nack(c.send(admin, made_up).await);
+    let erased =
+        c.e.mutate(
+            &system_ctx(c.w.ws, c.w.owner),
+            tx(vec![set("email", Value::Str(String::new()))]),
+        )
+        .await
+        .unwrap();
+    ack(erased);
+}
+
 macro_rules! on_both_stores {
     ($($mem:ident, $pg:ident => $run:ident;)*) => {$(
         #[test]
@@ -422,11 +478,45 @@ macro_rules! on_both_stores {
     )*};
 }
 
+/// A file's name is where apps save it: the engine refuses a path, new or renamed.
+async fn attachment_name_scenario(c: Ctx) {
+    let mut file = Attachment {
+        id: Uuid::now_v7(),
+        team_id: c.team_b,
+        issue_id: c.mine,
+        filename: "../../.zshrc".into(),
+        size: 1,
+        content_type: "text/plain".into(),
+        s3_key: String::new(),
+        creator_id: c.eve,
+        created_at: 0,
+    };
+    nack(c.send(c.eve, insert(ModelKind::Attachment, &file)).await);
+    assert!(c.row(ModelKind::Attachment, file.id).await.is_none());
+
+    file.filename = "notes.txt".into();
+    ack(c.send(c.eve, insert(ModelKind::Attachment, &file)).await);
+    for bad in ["../x", "a\\b", ".hidden", "a\nb"] {
+        let rename = update(
+            ModelKind::Attachment,
+            file.id,
+            "filename",
+            Value::Str(bad.into()),
+        );
+        nack(c.send(c.eve, rename).await);
+    }
+    let row = c.row(ModelKind::Attachment, file.id).await.unwrap();
+    assert_eq!(row.str("filename"), "notes.txt");
+}
+
 on_both_stores! {
+    attachment_name_memory, attachment_name_postgres => attachment_name_scenario;
     child_team_memory, child_team_postgres => child_team_scenario;
     hidden_links_memory, hidden_links_postgres => hidden_issue_link_scenario;
     team_fields_memory, team_fields_postgres => team_scoped_field_scenario;
     notifications_memory, notifications_postgres => notification_scenario;
     views_memory, views_postgres => view_scenario;
     presence_memory, presence_postgres => presence_scenario;
+    team_ids_memory, team_ids_postgres => team_id_scenario;
+    account_fields_memory, account_fields_postgres => account_field_scenario;
 }

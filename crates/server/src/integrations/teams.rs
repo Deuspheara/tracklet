@@ -18,6 +18,7 @@
 //! comment, sending the bot's token anywhere but a checked `serviceUrl`.
 use super::slack::{self, fine, later, say::Shown};
 use crate::state::AppState;
+use crate::throttle::ClientIp;
 use axum::{
     Router,
     body::Body,
@@ -60,7 +61,12 @@ fn now_secs() -> i64 {
         .map_or(0, |d| d.as_secs() as i64)
 }
 
-async fn messages(State(st): State<AppState>, headers: HeaderMap, body: Body) -> Response {
+async fn messages(
+    State(st): State<AppState>,
+    ClientIp(address): ClientIp,
+    headers: HeaderMap,
+    body: Body,
+) -> Response {
     let Some(teams) = st.integrations.teams.clone() else {
         return refuse(StatusCode::NOT_FOUND, "Teams is not set up here");
     };
@@ -78,7 +84,7 @@ async fn messages(State(st): State<AppState>, headers: HeaderMap, body: Body) ->
     if declared.is_some_and(|l| l > MAX_BODY) {
         return refuse(StatusCode::PAYLOAD_TOO_LARGE, "too large");
     }
-    let Some(_slot) = st.webhooks.slot() else {
+    let Some(mut slot) = st.webhooks.slot(Some(&address)) else {
         return refuse(StatusCode::SERVICE_UNAVAILABLE, "busy");
     };
     // The token first: nothing the body says is used before it holds.
@@ -89,6 +95,7 @@ async fn messages(State(st): State<AppState>, headers: HeaderMap, body: Body) ->
         }
         Err(e) => return refused(&st, e).await,
     };
+    slot.proven();
     let bytes = match tokio::time::timeout(READ_TIMEOUT, axum::body::to_bytes(body, MAX_BODY)).await
     {
         Ok(Ok(b)) => b,

@@ -257,6 +257,10 @@ async fn presign(
         return Err(ApiError::forbidden("token cannot write"));
     }
     check_limits(b.size, &b.content_type)?;
+    // The row would be refused later; saying so now leaves no unlisted file behind.
+    if !model::is_plain_file_name(&b.filename) {
+        return Err(ApiError::bad(model::PLAIN_FILE_NAME));
+    }
     blobs(&st)?;
     let team = writable_issue(&st, &a, b.workspace, b.issue_id).await?;
     let (used, limit) = billing::storage(&st, a.account_id).await?;
