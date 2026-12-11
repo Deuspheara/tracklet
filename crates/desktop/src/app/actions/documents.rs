@@ -6,6 +6,7 @@
 //! Not allowed: rendering.
 use crate::app::{DocHome, DocPage, DocPanel, Tracklet};
 use crate::data::{DocRow, View, document_versions, documents_in};
+use crate::i18n;
 use gpui::{AppContext as _, Context, Window};
 use model::Entity as _;
 use model::richtext::{self, RichDoc};
@@ -141,7 +142,9 @@ impl Tracklet {
             t.set_mention_candidates(candidates);
             t
         });
-        let comment = cx.new(|cx| TextInput::new(cx, "Comment…  (↵ to send)", false).wrapping());
+        let comment = cx.new(|cx| {
+            TextInput::new(cx, i18n::t(i18n::MAC_DOCUMENTS_COMMENT_PLACEHOLDER), false).wrapping()
+        });
         let subs = vec![
             cx.subscribe_in(
                 &title,

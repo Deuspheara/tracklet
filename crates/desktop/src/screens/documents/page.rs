@@ -3,6 +3,7 @@
 //! Owns: `render_document`, `render_document_lead`, `render_document_actions`.
 //! Depends on: `panel`, `app/actions/documents.rs`.
 use super::*;
+use crate::i18n;
 
 /// Widest a document's text runs.
 const MEASURE: f32 = 720.;
@@ -14,8 +15,8 @@ impl Tracklet {
         let (Some(doc), Some(page)) = (found, self.doc.as_ref().filter(|p| p.id == id)) else {
             return empty_block(
                 Art::Issues,
-                "This document is not available",
-                Some("It was archived, or is not shared with you.".into()),
+                i18n::t(i18n::MAC_DOCUMENTS_NOT_AVAILABLE),
+                Some(i18n::t(i18n::MAC_DOCUMENTS_ARCHIVED_HINT).into()),
                 vec![],
                 false,
                 cx,
@@ -41,15 +42,22 @@ impl Tracklet {
             Some(version) => {
                 let vid = version.id;
                 let layout = crate::data::shown(&version.content);
-                let about = format!(
-                    "{} by {}, {}",
-                    if version.title.is_empty() {
-                        "Untitled"
-                    } else {
-                        &version.title
-                    },
-                    self.lookup.user_name(version.author),
-                    ago(version.at)
+                let about = i18n::fill(
+                    &i18n::fill(
+                        &i18n::fill(
+                            i18n::t(i18n::MAC_DOCUMENTS_VERSION_BY),
+                            "title",
+                            if version.title.is_empty() {
+                                i18n::t(i18n::MAC_DOCUMENTS_UNTITLED)
+                            } else {
+                                &version.title
+                            },
+                        ),
+                        "name",
+                        self.lookup.user_name(version.author),
+                    ),
+                    "when",
+                    ago(version.at),
                 );
                 div()
                     .flex()
@@ -66,19 +74,33 @@ impl Tracklet {
                             .bg(t.colors.group_header)
                             .text_size(t.text.small)
                             .child(div().flex_1().min_w_0().child(about))
-                            .child(action("doc-restore", "Restore this version", cx).on_click(
-                                cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                    this.restore_version(vid, cx)
-                                }),
-                            ))
-                            .child(action("doc-preview-close", "Back to now", cx).on_click(
-                                cx.listener(|this, _: &ClickEvent, _, cx| {
-                                    if let Some(d) = &mut this.doc {
-                                        d.preview = None;
-                                    }
-                                    cx.notify();
-                                }),
-                            )),
+                            .child(
+                                action(
+                                    "doc-restore",
+                                    i18n::t(i18n::MAC_DOCUMENTS_RESTORE_THIS_VERSION),
+                                    cx,
+                                )
+                                .on_click(cx.listener(
+                                    move |this, _: &ClickEvent, _, cx| {
+                                        this.restore_version(vid, cx)
+                                    },
+                                )),
+                            )
+                            .child(
+                                action(
+                                    "doc-preview-close",
+                                    i18n::t(i18n::MAC_DOCUMENTS_BACK_TO_NOW),
+                                    cx,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _: &ClickEvent, _, cx| {
+                                        if let Some(d) = &mut this.doc {
+                                            d.preview = None;
+                                        }
+                                        cx.notify();
+                                    },
+                                )),
+                            ),
                     )
                     .child(ui::input::rich_read(&layout, "doc-version", 10, cx))
                     .into_any_element()
@@ -141,7 +163,7 @@ impl Tracklet {
         }
         vec![
             ui::icon_btn("doc-more", "ellipsis", cx)
-                .tooltip_with_shortcut("Document actions", None)
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_DOCUMENTS_DOCUMENT_ACTIONS), None)
                 .child(ui::trigger_bounds("doc-more"))
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                     if let Some(d) = &mut this.doc {
@@ -165,7 +187,7 @@ impl Tracklet {
         let following = self.is_following(id);
         vec![
             ui::bare_button("doc-comment", "message-circle", false, cx)
-                .tooltip_with_shortcut("Comment on selection", None)
+                .tooltip_with_shortcut(i18n::t(i18n::MAC_DOCUMENTS_COMMENT_ON_SELECTION), None)
                 .child(ui::trigger_bounds("doc-comment"))
                 .on_click(
                     cx.listener(|this, _: &ClickEvent, window, cx| {
@@ -179,7 +201,14 @@ impl Tracklet {
                 following,
                 cx,
             )
-            .tooltip_with_shortcut(if following { "Following" } else { "Follow" }, None)
+            .tooltip_with_shortcut(
+                if following {
+                    i18n::t(i18n::MAC_DOCUMENTS_FOLLOWING)
+                } else {
+                    i18n::t(i18n::MAC_DOCUMENTS_FOLLOW)
+                },
+                None,
+            )
             .child(ui::trigger_bounds("doc-follow"))
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.toggle_following(id, cx)))
             .into_any_element(),
@@ -208,9 +237,9 @@ impl Tracklet {
                 .child(label)
         };
         let template_label = if template {
-            "Stop using as template"
+            i18n::t(i18n::MAC_DOCUMENTS_STOP_USING_AS_TEMPLATE)
         } else {
-            "Use as template"
+            i18n::t(i18n::MAC_DOCUMENTS_USE_AS_TEMPLATE)
         };
         let flip = item("doc-template-toggle", template_label, cx);
         let flip_act = shared::popover::dismiss_with(cx, move |this, _, cx| {
@@ -218,7 +247,7 @@ impl Tracklet {
             this.set_document_template(id, !template, cx);
             cx.notify();
         });
-        let archive = item("doc-archive", "Archive", cx);
+        let archive = item("doc-archive", i18n::t(i18n::MAC_DOCUMENTS_ARCHIVE), cx);
         let archive_act = shared::popover::dismiss_with(cx, move |this, window, cx| {
             close(this);
             this.archive_document(id, window, cx);
@@ -227,12 +256,14 @@ impl Tracklet {
         Some(
             ui::nav_menu(
                 "doc-menu",
-                "Document actions",
+                i18n::t(i18n::MAC_DOCUMENTS_DOCUMENT_ACTIONS),
                 anchor,
                 popover_shell(220., cx),
             )
             .item(ui::NavItem::new(flip, flip_act).label(template_label))
-            .item(ui::NavItem::new(archive, archive_act).label("Archive"))
+            .item(
+                ui::NavItem::new(archive, archive_act).label(i18n::t(i18n::MAC_DOCUMENTS_ARCHIVE)),
+            )
             .page("doc-more".to_string())
             .on_close(shared::popover::dismiss_with(cx, move |this, _, cx| {
                 close(this);
