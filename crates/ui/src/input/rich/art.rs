@@ -2,6 +2,7 @@
 //! grids and diagrams.
 //! Owns: `TextInput::paint_art`, `paint_chart`.
 use super::*;
+use crate::i18n;
 use model::flowchart::Shape;
 
 /// Side of the square that resizes an image, at its lower right corner.
@@ -68,7 +69,7 @@ pub(super) fn paint_chart(
     let (placed, scale) = match &art.drawing {
         Ok((p, s)) => (p, *s),
         Err(why) => {
-            let why = format!("Diagram: {why}");
+            let why = i18n::fill(i18n::t(i18n::MAC_UI_DIAGRAM_ERROR), "why", why);
             let (size, lh) = (art.size, art.size * 1.5);
             let color = t.colors.danger;
             return label(&why, origin, size, lh, color, false, window, cx);

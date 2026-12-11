@@ -6,6 +6,7 @@
 //! Entry points: `progress_ring`, `progress_bar`.
 use super::dialog_card::Observed;
 use super::diamond::pt;
+use crate::i18n;
 use crate::motion;
 use crate::theme::*;
 use gpui::prelude::*;
@@ -116,7 +117,7 @@ pub fn progress_bar(
 fn indicator(el: Stateful<Div>, frac: f32) -> Observed<Stateful<Div>> {
     let percent = (frac.clamp(0., 1.) * 100.).round() as f64;
     el.role(Role::ProgressIndicator)
-        .aria_label("Progress")
+        .aria_label(i18n::t(i18n::MAC_UI_PROGRESS))
         .aria_numeric_value(percent)
         .aria_min_numeric_value(0.)
         .aria_max_numeric_value(100.)

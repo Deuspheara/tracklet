@@ -4,6 +4,7 @@
 //! table_op, insert_table}`.
 //! Not allowed: rendering.
 use super::*;
+use crate::i18n;
 
 /// A change of a table's shape, at the caret.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -260,8 +261,12 @@ impl TextInput {
             self.splice(line.end..line.end, "\n", cx);
         }
         let at = self.cursor_offset();
-        let table = "Column 1\tColumn 2\n\t";
-        self.splice(at..at, table, cx);
+        let (first, other) = (
+            i18n::t(i18n::MAC_UI_COLUMN_ONE),
+            i18n::t(i18n::MAC_UI_COLUMN_TWO),
+        );
+        let table = format!("{first}\t{other}\n\t");
+        self.splice(at..at, &table, cx);
         let second = at + table.len() - 1;
         for row in [at, second] {
             cx.emit(RichEvent::SetBlock {
@@ -269,6 +274,6 @@ impl TextInput {
                 block: Block::Table,
             });
         }
-        self.put_caret(at + "Column 1".len(), cx);
+        self.put_caret(at + first.len(), cx);
     }
 }

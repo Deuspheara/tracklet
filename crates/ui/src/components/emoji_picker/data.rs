@@ -1,13 +1,14 @@
 //! The picker catalog: categories of (emoji, "name|extra keywords"), lowercase.
 //! Owns: `CATALOG`. Add rows here; names double as tooltips. Not allowed: logic.
+use crate::i18n;
 
 /// Category title and its emoji.
-pub(super) type Category = (&'static str, &'static [(&'static str, &'static str)]);
+pub(super) type Category = (i18n::Msg, &'static [(&'static str, &'static str)]);
 
 /// Every emoji the picker offers.
 pub(super) const CATALOG: &[Category] = &[
     (
-        "Smileys",
+        i18n::MAC_UI_SMILEYS,
         &[
             ("😀", "grinning face|smile happy"),
             ("😃", "smiley face|happy joy"),
@@ -70,7 +71,7 @@ pub(super) const CATALOG: &[Category] = &[
         ],
     ),
     (
-        "People and gestures",
+        i18n::MAC_UI_PEOPLE,
         &[
             ("👍", "thumbs up|+1 yes like approve agree good"),
             ("👎", "thumbs down|-1 no dislike disagree bad"),
@@ -111,7 +112,7 @@ pub(super) const CATALOG: &[Category] = &[
         ],
     ),
     (
-        "Hearts and symbols",
+        i18n::MAC_UI_HEARTS,
         &[
             ("❤️", "red heart|love like"),
             ("🧡", "orange heart|love"),
@@ -150,7 +151,7 @@ pub(super) const CATALOG: &[Category] = &[
         ],
     ),
     (
-        "Nature",
+        i18n::MAC_UI_NATURE,
         &[
             ("🐛", "bug|insect defect"),
             ("🐞", "lady beetle|bug insect"),
@@ -183,7 +184,7 @@ pub(super) const CATALOG: &[Category] = &[
         ],
     ),
     (
-        "Food",
+        i18n::MAC_UI_FOOD,
         &[
             ("☕", "hot beverage|coffee tea break"),
             ("🍵", "teacup|tea"),
@@ -208,7 +209,7 @@ pub(super) const CATALOG: &[Category] = &[
         ],
     ),
     (
-        "Activities and objects",
+        i18n::MAC_UI_ACTIVITIES,
         &[
             ("🎉", "party popper|tada celebrate congrats hooray shipped"),
             ("🎊", "confetti ball|celebrate"),

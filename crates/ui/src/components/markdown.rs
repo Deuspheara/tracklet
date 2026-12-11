@@ -9,6 +9,7 @@
 use super::icon_button::icon_btn;
 use super::read_text::{OpenLink, TextLink, read_text};
 use super::tooltip::TooltipExt as _;
+use crate::i18n;
 use crate::theme::*;
 use gpui::prelude::*;
 use gpui::{
@@ -344,10 +345,10 @@ impl Reader<'_> {
         let first = lines.first().map_or(0, |l| l.n);
         let id = ElementId::NamedInteger(format!("{}-copy", self.key).into(), first as u64);
         let copy = icon_btn(id, "copy", cx)
-            .tooltip_with_shortcut("Copy code", None)
+            .tooltip_with_shortcut(i18n::t(i18n::MAC_UI_COPY_CODE), None)
             .on_click(move |_, _, cx| {
                 cx.write_to_clipboard(ClipboardItem::new_string(source.clone()));
-                crate::announce("Code copied");
+                crate::announce(i18n::t(i18n::MAC_UI_CODE_COPIED));
             });
         div()
             .relative()

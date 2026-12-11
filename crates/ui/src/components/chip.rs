@@ -2,6 +2,7 @@
 //! Props: label, colour dot, lead glyph, max width.
 //! States: rest only (caller adds hover/click).
 //! Entry points: `chip`, `pill`, `label_pill`, `labels_pill`, `chip_lg`, `prop_chip`.
+use crate::i18n;
 use crate::theme::*;
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Div, FontWeight, Hsla, SharedString, div, px};
@@ -88,7 +89,13 @@ pub fn labels_pill(colors: &[Hsla], cx: &gpui::App) -> gpui::Div {
                 .map(|c| div().size(px(8.)).flex_none().rounded_full().bg(*c)),
         )
         .into_any_element();
-    pill(Some(dots), format!("{} labels", colors.len()), 64., cx).flex_none()
+    pill(
+        Some(dots),
+        i18n::fill(i18n::t(i18n::MAC_UI_N_LABELS), "count", colors.len()),
+        64.,
+        cx,
+    )
+    .flex_none()
 }
 
 /// 24 px pill with a colour dot and a label (rail labels, sub-issue labels). The text truncates at `max_text`.

@@ -4,6 +4,7 @@
 //! `caret_bounds`, `menu_status`.
 use super::*;
 use crate::components::anchored_popover;
+use crate::i18n;
 
 const MENU_W: f32 = 264.;
 const MENU_ROW_H: f32 = 28.;
@@ -112,7 +113,10 @@ impl TextInput {
             .enumerate()
             .filter(|(_, (_, _, _, action))| self.offered(*action))
             .filter(|(_, (l, _, kw, _))| {
-                q.is_empty() || l.to_lowercase().contains(&q) || kw.contains(&q)
+                q.is_empty()
+                    || i18n::t(*l).to_lowercase().contains(&q)
+                    || l.english().to_lowercase().contains(&q)
+                    || kw.contains(&q)
             })
             .map(|(i, _)| i)
             .collect()
@@ -139,7 +143,7 @@ impl TextInput {
                 .slash_matches()
                 .into_iter()
                 .map(|i| MenuItem {
-                    label: SLASH[i].0.to_string(),
+                    label: i18n::t(SLASH[i].0).to_string(),
                     hint: SLASH[i].1.to_string(),
                 })
                 .collect(),

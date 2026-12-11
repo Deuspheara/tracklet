@@ -3,6 +3,7 @@
 //! States: rest only.
 //! Entry points: `Health`, `health_glyph`, `health_pill`.
 use super::icon::icon;
+use crate::i18n;
 use crate::theme::*;
 use gpui::prelude::*;
 use gpui::{App, Div, Hsla, div, px};
@@ -16,12 +17,12 @@ pub enum Health {
 }
 
 impl Health {
-    /// Human label (`On track`, ...).
+    /// Human label (`On track`, ...), in the reader's language.
     pub fn label(self) -> &'static str {
         match self {
-            Health::OnTrack => "On track",
-            Health::AtRisk => "At risk",
-            Health::OffTrack => "Off track",
+            Health::OnTrack => i18n::t(i18n::MAC_UI_ON_TRACK),
+            Health::AtRisk => i18n::t(i18n::MAC_UI_AT_RISK),
+            Health::OffTrack => i18n::t(i18n::MAC_UI_OFF_TRACK),
         }
     }
     /// Token colour for the health.
