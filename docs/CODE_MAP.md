@@ -950,13 +950,13 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · AgentSteps.kt` (217) - The steps the agent took: a line each, with what it found, what it waits to do, and undo.
 - `feature:issues · androidMain · Archive.kt` (159) - What a team deleted or archived, on a wide window, with a way to bring an issue back.
 - `feature:issues · androidMain · Import.kt` (238) - Importing issues from a CSV file on a wide window: the file, its columns, the dry run, the report.
-- `feature:issues · androidMain · Cycles.kt` (592) - Cycles on a wide window: the list of them, and a page with the scope chart, stats and issues.
+- `feature:issues · androidMain · Cycles.kt` (611) - Cycles on a wide window: the list of them, and a page with the scope chart, stats and issues.
 - `feature:issues · androidMain · NewCycleDialog.kt` (60) - A new cycle of one of the person's teams, starting after its last.
 - `feature:issues · androidMain · ChartControls.kt` (114) - A laptop's chips under a chart's title, each opening the choices for it.
 - `feature:issues · androidMain · Dashboards.kt` (384) - Dashboards on a wide window: the list of them, and a page of charts for each.
 - `feature:issues · androidMain · DescriptionEditor.kt` (149) - The editor of an issue's description, over its page.
-- `feature:issues · androidMain · Documents.kt` (584) - Documents on a wide window: the list of them, and a page to read and to write.
-- `feature:issues · androidMain · Initiatives.kt` (619) - Initiatives on a wide window: the list by status, and a page with projects, sub-initiatives and updates.
+- `feature:issues · androidMain · Documents.kt` (588) - Documents on a wide window: the list of them, and a page to read and to write.
+- `feature:issues · androidMain · Initiatives.kt` (658) - Initiatives on a wide window: the list by status, and a page with projects, sub-initiatives and updates.
 - `feature:issues · androidMain · NewInitiativeDialog.kt` (61)
 - `feature:issues · androidMain · Board.kt` (623) - A wide window's way of seeing a list: its headings as the columns of a board, the cards in them.
 - `feature:issues · androidMain · BulkBar.kt` (73) - The bar over a list while issues are selected, as the desktop's floating bulk bar

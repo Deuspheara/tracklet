@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -265,24 +266,17 @@ private fun CycleRowView(state: CyclesState, cycle: CycleSummary, onClick: () ->
         }
         return
     }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = Space.screen, vertical = Space.md)
-            .semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(Space.md),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(cycle.title, Modifier.weight(1f), style = Tracklet.type.body, color = Tracklet.colors.text, maxLines = 1)
+    val dates = "${formatDay(cycle.startsOn, state.today)} → ${formatDay(cycle.endsOn, state.today)}"
+    val line = Modifier
+        .fillMaxWidth()
+        .clickable(onClick = onClick)
+        .padding(horizontal = Space.screen, vertical = Space.md)
+        .semantics(mergeDescendants = true) {}
+    val facts = @Composable {
         if (state.teams.size > 1) {
             Text(team, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary, maxLines = 1)
         }
-        Text(
-            "${formatDay(cycle.startsOn, state.today)} → ${formatDay(cycle.endsOn, state.today)}",
-            style = Tracklet.type.caption,
-            color = Tracklet.colors.textSecondary
-        )
+        Text(dates, style = Tracklet.type.caption, color = Tracklet.colors.textSecondary)
         Text(
             counts,
             Modifier.padding(start = Space.sm),
@@ -290,6 +284,31 @@ private fun CycleRowView(state: CyclesState, cycle: CycleSummary, onClick: () ->
             color = Tracklet.colors.textSecondary
         )
         Bar(cycle.percentDone() / 100f, Modifier.padding(start = Space.sm).size(width = 80.dp, height = 6.dp))
+    }
+    // At large text the figures would leave the name no room: they go under it.
+    if (LocalDensity.current.fontScale > 1.3f) {
+        Column(line, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+            Text(cycle.title, style = Tracklet.type.body, color = Tracklet.colors.text)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Space.md),
+                itemVerticalAlignment = Alignment.CenterVertically
+            ) { facts() }
+        }
+    } else {
+        Row(
+            line,
+            horizontalArrangement = Arrangement.spacedBy(Space.md),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                cycle.title,
+                Modifier.weight(1f),
+                style = Tracklet.type.body,
+                color = Tracklet.colors.text,
+                maxLines = 1
+            )
+            facts()
+        }
     }
 }
 
