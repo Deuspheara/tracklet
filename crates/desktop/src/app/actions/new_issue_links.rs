@@ -5,6 +5,7 @@
 //! Not allowed: creating anything.
 use crate::app::{Overlay, Tracklet};
 use crate::data::{View, priority_name};
+use crate::i18n;
 use crate::services::new_issue_link::{self, NewIssueLink};
 use gpui::{ClipboardItem, Context, Window};
 use model::*;
@@ -23,7 +24,7 @@ impl Tracklet {
     ) {
         // Never over something being written.
         if self.overlay == Overlay::Create {
-            self.toast_now("Finish the issue you are writing first");
+            self.toast_now(i18n::t(i18n::MAC_APP_FINISH_THE_ISSUE_YOU_ARE_WRITING));
             return cx.notify();
         }
         self.open_create(None, window, cx);
@@ -79,7 +80,7 @@ impl Tracklet {
                     .map(|u| u.id)
             };
             if c.assignee.is_none() {
-                missing.push("assignee");
+                missing.push(i18n::t(i18n::MAC_APP_ASSIGNEE));
             }
         }
         if !link.labels.is_empty() {
@@ -95,7 +96,7 @@ impl Tracklet {
                 })
                 .collect();
             if c.labels.len() < link.labels.len() {
-                missing.push("labels");
+                missing.push(i18n::t(i18n::MAC_APP_LABELS));
             }
         }
         if let Some(wanted) = &link.project {
@@ -106,12 +107,12 @@ impl Tracklet {
                 .find(|p| Some(p.id) == id || same(&p.name, wanted))
                 .map(|p| p.id);
             if c.project.is_none() {
-                missing.push("project");
+                missing.push(i18n::t(i18n::MAC_APP_PROJECT_WORD));
             }
         }
         if !missing.is_empty() {
             let what = missing.join(", ");
-            self.toast_now(format!("Not found here and left out: {what}"));
+            self.toast_now(i18n::fill(i18n::t(i18n::MAC_APP_LEFT_OUT), "what", what));
         }
         cx.notify();
     }
@@ -163,7 +164,7 @@ impl Tracklet {
     pub(crate) fn copy_new_issue_link(&mut self, cx: &mut Context<Self>) {
         let text = new_issue_link::format(&self.new_issue_link());
         cx.write_to_clipboard(ClipboardItem::new_string(text));
-        self.toast_now("Link to a new issue like this copied");
+        self.toast_now(i18n::t(i18n::MAC_APP_LINK_TO_ANEW_ISSUE_LIKE));
         cx.notify();
     }
 }

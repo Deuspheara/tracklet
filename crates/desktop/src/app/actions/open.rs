@@ -13,6 +13,7 @@ use crate::app::{
     RevealComment, RevealSource, Step, Tracklet, next_step,
 };
 use crate::data::View;
+use crate::i18n;
 use crate::services::deep_link::{self, DeepLink};
 use crate::services::notify::{
     CommentCandidate, KIND_COMMENT, KIND_MENTION, NotificationTarget, comment_for,
@@ -57,7 +58,7 @@ impl Tracklet {
                     Some(OpenTarget::Link(link))
                 }
                 None => {
-                    self.toast_now("That is not a Tracklet link");
+                    self.toast_now(i18n::t(i18n::MAC_APP_THAT_IS_NOT_ATRACKLET_LINK));
                     cx.notify();
                     None
                 }
@@ -105,7 +106,7 @@ impl Tracklet {
             Step::Wait => {}
             Step::GiveUp => {
                 self.nav.links.pending = None;
-                self.toast_now("Could not find what that link points to");
+                self.toast_now(i18n::t(i18n::MAC_APP_COULD_NOT_FIND_WHAT_THAT_LINK));
                 cx.notify();
             }
             Step::Open => {

@@ -3,6 +3,7 @@
 //! toast_undo_available, undo_from_toast.
 //! Invariant: a toast's Undo button only ever reverts the change that toast announced.
 use crate::app::Tracklet;
+use crate::i18n;
 use gpui::Context;
 use sync_client::ClientCore;
 use sync_client::runtime::now_ms;
@@ -11,10 +12,10 @@ use web_time::Instant;
 
 impl Tracklet {
     pub fn undo(&mut self, cx: &mut Context<Self>) {
-        self.history_step(ClientCore::undo, "Nothing to undo", cx);
+        self.history_step(ClientCore::undo, i18n::t(i18n::MAC_APP_NOTHING_TO_UNDO), cx);
     }
     pub fn redo(&mut self, cx: &mut Context<Self>) {
-        self.history_step(ClientCore::redo, "Nothing to redo", cx);
+        self.history_step(ClientCore::redo, i18n::t(i18n::MAC_APP_NOTHING_TO_REDO), cx);
     }
 
     fn history_step(

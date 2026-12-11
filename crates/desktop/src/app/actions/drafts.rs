@@ -6,6 +6,7 @@
 //! Not allowed: rendering.
 use crate::app::Tracklet;
 use crate::data::DraftData;
+use crate::i18n;
 use gpui::{Context, Window};
 use model::Entity as _;
 use model::*;
@@ -130,7 +131,8 @@ impl Tracklet {
             }
         };
         self.mutate(vec![op], cx);
-        self.toasts.push(("Draft saved".into(), Instant::now()));
+        self.toasts
+            .push((i18n::t(i18n::MAC_APP_DRAFT_SAVED).into(), Instant::now()));
         self.close_overlay(window, cx);
     }
 
@@ -182,7 +184,7 @@ impl Tracklet {
                 model: ModelKind::SavedDraft,
                 id,
             }],
-            "Draft deleted".into(),
+            i18n::t(i18n::MAC_APP_DRAFT_DELETED).into(),
             cx,
         );
         cx.notify();

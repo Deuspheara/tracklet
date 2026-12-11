@@ -120,55 +120,55 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
 - `app/mod.rs` (223) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
 - `app/actions/agent.rs` (282) - "Start an agent on this issue": which tool, in which folder, with what it is told.
-- `app/actions/comments.rs` (231) - Comments: submit the composer, reply threads, edit and delete own comments, fold threads.
+- `app/actions/comments.rs` (232) - Comments: submit the composer, reply threads, edit and delete own comments, fold threads.
 - `app/actions/copy.rs` (124) - Copy helpers for issues: identifier, URL, git branch name (configurable pattern), title.
-- `app/actions/create.rs` (229) - Create-issue modal: open, submit, picker results for the draft.
-- `app/actions/cycle_extras.rs` (220) - More about cycles: starting one early, its description, the capacity expected from the last
+- `app/actions/create.rs` (235) - Create-issue modal: open, submit, picker results for the draft.
+- `app/actions/cycle_extras.rs` (225) - More about cycles: starting one early, its description, the capacity expected from the last
 - `app/actions/cycles.rs` (14) - Cycles: manual "roll over" command (palette) on top of the automation job.
 - `app/actions/dashboards.rs` (146) - Dashboard mutations: make, rename, delete, and the charts of one.
 - `app/actions/data_sync.rs` (519) - Data sync: react to pool changes, rebuild the live query, flat list items and inbox.
-- `app/actions/detail.rs` (237) - Issue detail pane: open/close, title flush, sync from pool.
-- `app/actions/document_comments.rs` (141) - Comments on a passage of the open document: quoting the selection, replying, resolving.
-- `app/actions/documents.rs` (449) - Documents: creating (blank or from a template), opening and keeping the open one in step,
-- `app/actions/drafts.rs` (198) - Saved drafts of new issues: closing the composer offers to keep what was written, the
+- `app/actions/detail.rs` (240) - Issue detail pane: open/close, title flush, sync from pool.
+- `app/actions/document_comments.rs` (142) - Comments on a passage of the open document: quoting the selection, replying, resolving.
+- `app/actions/documents.rs` (452) - Documents: creating (blank or from a template), opening and keeping the open one in step,
+- `app/actions/drafts.rs` (200) - Saved drafts of new issues: closing the composer offers to keep what was written, the
 - `app/actions/email_prefs.rs` (50) - Which notifications reach me by email (my synced `EmailPrefs` row; the server sends them).
-- `app/actions/export.rs` (184) - CSV export: what is listed, what is selected or a whole team, to a file the user names.
+- `app/actions/export.rs` (196) - CSV export: what is listed, what is selected or a whole team, to a file the user names.
 - `app/actions/favorites.rs` (116) - Favourites: star/unstar the current issue, project, view or cycle, reorder, open from the sidebar.
-- `app/actions/import.rs` (466) - CSV import: map a file's columns, dry run, write the issues in batches, report them and
+- `app/actions/import.rs` (469) - CSV import: map a file's columns, dry run, write the issues in batches, report them and
 - `app/actions/import_file.rs` (199) - CSV import, the file: choose it (the system's panel, or the browser's picker), read and parse
 - `app/actions/inbox.rs` (36) - Inbox: mark notifications read.
-- `app/actions/initiative_plans.rs` (101) - Where an initiative sits, its priority and its labels: the plan row is written on first use,
-- `app/actions/initiatives.rs` (293) - Initiative mutations and the reads several screens share: create and edit, delete (archive)
-- `app/actions/issue_ops.rs` (566) - Whole-issue operations: insert from a draft, sub-issues and parenting, duplicate, delete, move to team.
+- `app/actions/initiative_plans.rs` (104) - Where an initiative sits, its priority and its labels: the plan row is written on first use,
+- `app/actions/initiatives.rs` (307) - Initiative mutations and the reads several screens share: create and edit, delete (archive)
+- `app/actions/issue_ops.rs` (579) - Whole-issue operations: insert from a draft, sub-issues and parenting, duplicate, delete, move to team.
 - `app/actions/issues.rs` (260) - Issue mutations: set fields, create, move between states, labels, archive.
 - `app/actions/links.rs` (287) - Deep links and copy actions: `tracklet://issue/ENG-12`, open link from clipboard, copy link / branch.
 - `app/actions/mod.rs` (54) - App-level mutations on `Tracklet`, one file per concern (all are `impl Tracklet` blocks).
 - `app/actions/navigation.rs` (393) - Navigation: current view/team/targets, back/forward history, route memory, selection movement, closing overlays.
-- `app/actions/new_issue_links.rs` (169) - Pre-filled new issue links: opening the composer from one, and writing the link of what is
-- `app/actions/open.rs` (279) - Requests from outside the window (OS `tracklet://` URLs, notification clicks): wait until the
+- `app/actions/new_issue_links.rs` (170) - Pre-filled new issue links: opening the composer from one, and writing the link of what is
+- `app/actions/open.rs` (280) - Requests from outside the window (OS `tracklet://` URLs, notification clicks): wait until the
 - `app/actions/order.rs` (78) - Placing issues: move them to a column or group and give them fractional sort keys at an exact
 - `app/actions/palette.rs` (507) - Command palette: open, filter items, run commands.
 - `app/actions/palette_places.rs` (170) - Palette entries made from the workspace: pages, initiatives, imports and exports.
 - `app/actions/picker.rs` (578) - Property picker popover: open, filter, apply, close.
 - `app/actions/picker_anchor.rs` (86) - Where a property picker hangs: its chip in the create modal, its row of the detail rail, or
-- `app/actions/picker_extra.rs` (234) - Pickers beyond plain option lists: issue search (parent, relations), relation type step, date picker.
+- `app/actions/picker_extra.rs` (235) - Pickers beyond plain option lists: issue search (parent, relations), relation type step, date picker.
 - `app/actions/picker_milestone.rs` (45) - Milestone picker: options for an issue's project and applying the choice.
-- `app/actions/project_plans.rs` (102) - A project's priority, labels and dependencies: the plan row is written on first use, and a
+- `app/actions/project_plans.rs` (103) - A project's priority, labels and dependencies: the plan row is written on first use, and a
 - `app/actions/reactions.rs` (258) - Emoji reactions: toggle mine on the issue or a comment, and the emoji picker that adds them.
-- `app/actions/recurrence.rs` (168) - Recurring issues: making one from the composer or an existing issue, changing its cadence,
-- `app/actions/relations.rs` (272) - Issue relations (blocks / blocked by / related / duplicate): add, remove, reverse display, blocked set.
-- `app/actions/reminders.rs` (107) - "Remind me about this": one reminder per issue and person. The server turns a due one into
+- `app/actions/recurrence.rs` (171) - Recurring issues: making one from the composer or an existing issue, changing its cadence,
+- `app/actions/relations.rs` (275) - Issue relations (blocks / blocked by / related / duplicate): add, remove, reverse display, blocked set.
+- `app/actions/reminders.rs` (113) - "Remind me about this": one reminder per issue and person. The server turns a due one into
 - `app/actions/rich.rs` (232) - Rich-text editing for detail description and comment composer, mentions and remote cursors.
-- `app/actions/rich_images.rs` (72) - Files given to an editor (pasted, dropped or chosen): they are attached to the open issue,
+- `app/actions/rich_images.rs` (73) - Files given to an editor (pasted, dropped or chosen): they are attached to the open issue,
 - `app/actions/shell.rs` (275) - Shell state: sidebar collapse/resize, sections, workspace switching, window-state persistence.
-- `app/actions/subscribe.rs` (334) - Subscriptions: follow or mute an issue, on top of the implicit set (creator, assignee, notified).
-- `app/actions/switcher.rs` (217) - Switching between siblings: the "go to" dropdown (project, initiative, cycle, saved view) of
-- `app/actions/tabs.rs` (122) - Opening, switching, closing and pinning tabs, and bringing the pinned ones back.
-- `app/actions/team_display.rs` (119) - A team's default display options: its list and board open with them for whoever has not
-- `app/actions/templates.rs` (413) - Issue templates: apply one to the create modal's draft, create from one, and edit, save,
+- `app/actions/subscribe.rs` (335) - Subscriptions: follow or mute an issue, on top of the implicit set (creator, assignee, notified).
+- `app/actions/switcher.rs` (218) - Switching between siblings: the "go to" dropdown (project, initiative, cycle, saved view) of
+- `app/actions/tabs.rs` (123) - Opening, switching, closing and pinning tabs, and bringing the pinned ones back.
+- `app/actions/team_display.rs` (120) - A team's default display options: its list and board open with them for whoever has not
+- `app/actions/templates.rs` (428) - Issue templates: apply one to the create modal's draft, create from one, and edit, save,
 - `app/actions/triage.rs` (282) - Leaving a triage queue: accept, decline, mark duplicate or snooze, each with an optional
-- `app/actions/undo.rs` (69) - Undo and redo of local mutations, and the toasts that offer them.
-- `app/actions/views.rs` (496) - Saved views: create from the current filter, rename, edit, duplicate, delete, share, and the
+- `app/actions/undo.rs` (70) - Undo and redo of local mutations, and the toasts that offer them.
+- `app/actions/views.rs` (502) - Saved views: create from the current filter, rename, edit, duplicate, delete, share, and the
 - `app/state/create.rs` (54) - Create-issue modal draft state; the same modal edits an issue template.
 - `app/state/detail.rs` (59) - Issue detail pane state (editors, rich replicas, pending flushes).
 - `app/state/document.rs` (46) - The open document page: its editors, the local replica of the text, and the side panel.
@@ -179,7 +179,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/state/mod.rs` (31) - Plain state types held by `Tracklet` (overlays, picker, palette, create draft, detail, navigation, favourites, outside links).
 - `app/state/nav.rs` (504) - Navigation state: back/forward history, per-route memory, sidebar layout, workspace switcher.
 - `app/state/overlay.rs` (12) - Which overlay is open.
-- `app/state/palette.rs` (141) - Command palette data: `PaletteCmd`, `PaletteItem`.
+- `app/state/palette.rs` (144) - Command palette data: `PaletteCmd`, `PaletteItem`.
 - `app/state/picker.rs` (340) - Picker popover state: `PickerKind`, `Opt`, `Picker`.
 - `app/state/route_key.rs` (150) - Stable strings for views: what the per-route memory, the persisted last route and the pinned
 - `app/state/tabs.rs` (222) - The tabs of the window, each with its own back / forward history. The history of the tab
@@ -264,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2389) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2486) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
