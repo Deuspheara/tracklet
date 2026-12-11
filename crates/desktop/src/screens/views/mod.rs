@@ -8,6 +8,7 @@
 mod rows;
 
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// The page: scope tabs, then the views grouped by who can see them.
@@ -41,7 +42,7 @@ impl Tracklet {
     /// "All views" followed by a tab per team.
     fn render_view_scope_tabs(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let here = self.view.team();
-        let pages: Vec<_> = std::iter::once(("All views".to_string(), None))
+        let pages: Vec<_> = std::iter::once((i18n::t(i18n::MAC_LISTS_ALL_VIEWS).to_string(), None))
             .chain(
                 self.lookup
                     .teams
@@ -68,20 +69,25 @@ impl Tracklet {
     }
 
     fn render_views_empty(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let add = empty_states::cta("empty-new-view", "New view", None, cx)
-            .when(ui::probes_enabled(), |d| {
-                d.child(ui::probe("empty-new-view".to_string()))
-            })
-            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.new_view(cx)))
-            .into_any_element();
+        let add = empty_states::cta(
+            "empty-new-view",
+            i18n::t(i18n::MAC_LISTS_NEW_VIEW),
+            None,
+            cx,
+        )
+        .when(ui::probes_enabled(), |d| {
+            d.child(ui::probe("empty-new-view".to_string()))
+        })
+        .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.new_view(cx)))
+        .into_any_element();
         let team = self
             .view
             .team()
             .and_then(|t| self.lookup.team(t))
             .map(|t| t.name.clone());
         let title = match &team {
-            Some(team) => format!("No views for {team} yet"),
-            None => "No views yet".to_string(),
+            Some(team) => i18n::fill(i18n::t(i18n::MAC_LISTS_NO_VIEWS_FOR), "team", team),
+            None => i18n::t(i18n::MAC_LISTS_NO_VIEWS_YET).to_string(),
         };
         empty_states::empty_block(
             empty_states::Art::Filter,
@@ -109,10 +115,15 @@ impl Tracklet {
     /// The page's action in the location bar.
     pub(crate) fn render_views_actions(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         vec![
-            ui::bare_text_button("new-view", "New view", Some("plus"), cx)
-                .child(ui::trigger_bounds("new-view"))
-                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.new_view(cx)))
-                .into_any_element(),
+            ui::bare_text_button(
+                "new-view",
+                i18n::t(i18n::MAC_LISTS_NEW_VIEW),
+                Some("plus"),
+                cx,
+            )
+            .child(ui::trigger_bounds("new-view"))
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| this.new_view(cx)))
+            .into_any_element(),
         ]
     }
 }

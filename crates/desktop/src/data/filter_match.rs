@@ -5,6 +5,7 @@ use super::facts::*;
 use super::filter::{Clause, FilterField, Op, Val};
 use super::format::{display_now_ms, parse_iso_day};
 use super::lookup::Lookup;
+use crate::i18n;
 use model::*;
 use uuid::Uuid;
 
@@ -21,13 +22,13 @@ pub const RELATION_VALUES: [&str; 7] = [
 
 pub(super) fn relation_label(kind: &str) -> &'static str {
     match kind {
-        "blocked" => "Blocked",
-        "blocking" => "Blocking",
-        "related" => "Has related issues",
-        "duplicate" => "Duplicate",
-        "parent" => "Has sub-issues",
-        "sub" => "Is a sub-issue",
-        _ => "No relations",
+        "blocked" => i18n::t(i18n::MAC_LISTS_BLOCKED),
+        "blocking" => i18n::t(i18n::MAC_LISTS_BLOCKING),
+        "related" => i18n::t(i18n::MAC_LISTS_HAS_RELATED_ISSUES),
+        "duplicate" => i18n::t(i18n::MAC_LISTS_DUPLICATE2),
+        "parent" => i18n::t(i18n::MAC_LISTS_HAS_SUB_ISSUES),
+        "sub" => i18n::t(i18n::MAC_LISTS_IS_ASUB_ISSUE),
+        _ => i18n::t(i18n::MAC_LISTS_NO_RELATIONS),
     }
 }
 
@@ -37,11 +38,11 @@ pub const DATE_VALUES: [(&str, i64); 5] =
 
 pub(super) fn date_label(value: &str) -> String {
     match value {
-        "1d" => "1 day ago".into(),
-        "1w" => "1 week ago".into(),
-        "1m" => "1 month ago".into(),
-        "3m" => "3 months ago".into(),
-        "1y" => "1 year ago".into(),
+        "1d" => i18n::t(i18n::MAC_LISTS_ONE_DAY_AGO).into(),
+        "1w" => i18n::t(i18n::MAC_LISTS_ONE_WEEK_AGO).into(),
+        "1m" => i18n::t(i18n::MAC_LISTS_ONE_MONTH_AGO).into(),
+        "3m" => i18n::t(i18n::MAC_LISTS_THREE_MONTHS_AGO).into(),
+        "1y" => i18n::t(i18n::MAC_LISTS_ONE_YEAR_AGO).into(),
         date => date.to_string(),
     }
 }

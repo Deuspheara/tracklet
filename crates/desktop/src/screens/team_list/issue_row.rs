@@ -6,6 +6,7 @@
 //! Depends on: `team_list::KBD_NAV`, `shared::inline_edit`, `row_drag`, `select`.
 use super::row_drag::{self, ListDrag};
 use super::*;
+use crate::i18n;
 use crate::screens::shared::inline_edit::{Prop, glyph_trigger, prop_trigger};
 use std::sync::atomic::Ordering;
 
@@ -41,8 +42,8 @@ impl Tracklet {
         let day = today();
         let due = rd.due.map(|d| {
             let label = match d - day {
-                0 => "Today".to_string(),
-                1 => "Tomorrow".to_string(),
+                0 => i18n::t(i18n::MAC_LISTS_TODAY).to_string(),
+                1 => i18n::t(i18n::MAC_LISTS_TOMORROW).to_string(),
                 _ => fmt_day(d),
             };
             (label, d <= day && rd.kind < STATE_DONE)
@@ -53,7 +54,7 @@ impl Tracklet {
         let show_box = checked || selecting || (selected && keyboard);
         let checkbox = div()
             .id(("check", id.as_u128() as usize))
-            .pressable_toggled("Select issue", checked)
+            .pressable_toggled(i18n::t(i18n::MAC_LISTS_SELECT_ISSUE), checked)
             .absolute()
             .left(px(CHECK_LEFT))
             .top((t.row_height - px(CHECK_HIT)) / 2.)
@@ -155,7 +156,7 @@ impl Tracklet {
                         .map_or_else(|| vec![drag.0], |a| a.read(cx).drag_ids(drag.0));
                     let label = match ids.len() {
                         1 => drag.1.clone(),
-                        n => format!("{n} issues"),
+                        n => i18n::fill(i18n::t(i18n::MAC_LISTS_N_ISSUES), "n", n),
                     };
                     *cx.default_global::<ListDrag>() = ListDrag {
                         grabbed: drag.0,
@@ -288,7 +289,10 @@ impl Tracklet {
                             div()
                                 .id(("blocked", item_ix))
                                 .flex_none()
-                                .tooltip_with_shortcut("Blocked by an unfinished issue", None)
+                                .tooltip_with_shortcut(
+                                    i18n::t(i18n::MAC_LISTS_BLOCKED_BY_AN_UNFINISHED_ISSUE),
+                                    None,
+                                )
                                 .child(icon("relation-blocks", 14., t.colors.warn)),
                         )
                     })
@@ -383,7 +387,7 @@ impl Tracklet {
             })
             .when(props.time_in_status, |d| {
                 let held = duration_text(display_now_ms() - rd.state_since);
-                let says = format!("In its status for {held}");
+                let says = i18n::fill(i18n::t(i18n::MAC_LISTS_IN_STATUS_FOR), "held", &held);
                 d.child(
                     div()
                         .id(("row-held", item_ix))
@@ -403,7 +407,7 @@ impl Tracklet {
             })
             .when(props.updated, |d| {
                 let day = fmt_day(rd.updated);
-                let says = format!("Updated {day}");
+                let says = i18n::fill(i18n::t(i18n::MAC_LISTS_UPDATED_DAY), "day", &day);
                 d.child(
                     div()
                         .id(("row-updated", item_ix))

@@ -4,6 +4,7 @@
 //! `render_preview_copy_buttons`, `open_preview_composer`.
 //! Entry points: called from `render_inbox_preview`.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Issue actions menu and favourite star.
@@ -17,7 +18,7 @@ impl Tracklet {
         let more = icon_btn("pv-more", "ellipsis", cx)
             .size(px(20.))
             .ml(px(-3.))
-            .tooltip_with_shortcut("Issue actions", None)
+            .tooltip_with_shortcut(i18n::t(i18n::MAC_LISTS_ISSUE_ACTIONS), None)
             .when(ui::probes_enabled(), |d| {
                 d.child(ui::probe("pv-more".to_string()))
             })
@@ -26,7 +27,7 @@ impl Tracklet {
             }));
         let star = div()
             .id("pv-star")
-            .pressable_toggled("Favorite", starred)
+            .pressable_toggled(i18n::t(i18n::MAC_LISTS_FAVORITE), starred)
             .size(px(20.))
             .ml(px(1.))
             .flex_none()
@@ -38,9 +39,9 @@ impl Tracklet {
             .hover_bg(t.colors.row_hover, t.radii.pill)
             .tooltip_with_shortcut(
                 if starred {
-                    "Remove from favorites"
+                    i18n::t(i18n::MAC_LISTS_REMOVE_FROM_FAVORITES)
                 } else {
-                    "Add to favorites"
+                    i18n::t(i18n::MAC_LISTS_ADD_TO_FAVORITES)
                 },
                 None,
             )
@@ -73,9 +74,9 @@ impl Tracklet {
             .size(px(28.))
             .tooltip_with_shortcut(
                 if on {
-                    "Unsubscribe from notifications"
+                    i18n::t(i18n::MAC_LISTS_UNSUBSCRIBE_FROM_NOTIFICATIONS)
                 } else {
-                    "Subscribe to notifications"
+                    i18n::t(i18n::MAC_LISTS_SUBSCRIBE_TO_NOTIFICATIONS)
                 },
                 None,
             )
@@ -95,12 +96,22 @@ impl Tracklet {
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         [
-            ("pv-link", "link", "Copy link", CopyField::Url),
-            ("pv-copy", "copy", "Copy issue ID", CopyField::Id),
+            (
+                "pv-link",
+                "link",
+                i18n::t(i18n::MAC_LISTS_COPY_LINK),
+                CopyField::Url,
+            ),
+            (
+                "pv-copy",
+                "copy",
+                i18n::t(i18n::MAC_LISTS_COPY_ISSUE_ID),
+                CopyField::Id,
+            ),
             (
                 "pv-branch",
                 "git-branch",
-                "Copy git branch name",
+                i18n::t(i18n::MAC_LISTS_COPY_GIT_BRANCH_NAME),
                 CopyField::Branch,
             ),
         ]

@@ -1,6 +1,7 @@
 //! The preview of a notification about a document: its text, and a way to open it.
 //! Owns: `render_inbox_document`.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     pub(super) fn render_inbox_document(&mut self, id: Uuid, cx: &mut Context<Self>) -> AnyElement {
@@ -20,7 +21,7 @@ impl Tracklet {
         let layout = crate::data::shown(&content);
         let open = button(
             "inbox-open-document",
-            "Open document",
+            i18n::t(i18n::MAC_LISTS_OPEN_DOCUMENT),
             BtnKind::Secondary,
             false,
             cx,
@@ -45,7 +46,7 @@ impl Tracklet {
                     .text_size(t.text.title)
                     .font_weight(FontWeight(600.))
                     .child(if title.is_empty() {
-                        "Untitled".to_string()
+                        i18n::t(i18n::MAC_LISTS_UNTITLED).to_string()
                     } else {
                         title
                     }),

@@ -2,6 +2,7 @@
 //! Owns: `open_save_view_dialog`, `submit_view_dialog`, `render_view_dialog`.
 //! Reuses the shared project dialog chrome and the `proj.name` input; the dialog is `Dlg::SaveView`.
 use super::*;
+use crate::i18n;
 use crate::screens::projects::Dlg;
 
 impl Tracklet {
@@ -29,7 +30,7 @@ impl Tracklet {
                 name.truncate(name.char_indices().nth(60).map_or(name.len(), |(i, _)| i));
             }
         }
-        self.set_dialog_hints("View name", "", cx);
+        self.set_dialog_hints(i18n::t(i18n::MAC_LISTS_VIEW_NAME), "", cx);
         self.proj.v_scope = scope;
         self.proj.error = None;
         self.proj.menu = None;
@@ -43,7 +44,7 @@ impl Tracklet {
     pub(crate) fn submit_view_dialog(&mut self, id: Option<Uuid>, cx: &mut Context<Self>) {
         let name = self.proj.name.read(cx).text().trim().to_string();
         if name.is_empty() {
-            self.proj.error = Some("Name is required".into());
+            self.proj.error = Some(i18n::t(i18n::MAC_LISTS_NAME_IS_REQUIRED).into());
             cx.notify();
             return;
         }
@@ -66,9 +67,9 @@ impl Tracklet {
         self.proj.dlg = None;
         self.toasts.push((
             if id.is_some() {
-                format!("Saved {name}")
+                i18n::fill(i18n::t(i18n::MAC_LISTS_SAVED_NAME), "name", &name)
             } else {
-                format!("View {name} created")
+                i18n::fill(i18n::t(i18n::MAC_LISTS_VIEW_CREATED), "name", &name)
             },
             web_time::Instant::now(),
         ));
@@ -97,9 +98,9 @@ impl Tracklet {
             ));
         }
         let hint = match scope {
-            ViewScope::Personal => "Only you can see this view.",
-            ViewScope::Team => "Everyone in the current team can open this view.",
-            ViewScope::Workspace => "Everyone in the workspace can open this view.",
+            ViewScope::Personal => i18n::t(i18n::MAC_LISTS_VIEW_PERSONAL),
+            ViewScope::Team => i18n::t(i18n::MAC_LISTS_VIEW_TEAM),
+            ViewScope::Workspace => i18n::t(i18n::MAC_LISTS_VIEW_WORKSPACE),
         };
         let summary: String = match id {
             Some(vid) => self
@@ -116,32 +117,47 @@ impl Tracklet {
                 .flex()
                 .gap(px(4.))
                 .child(
-                    button("vdlg-dup", "Duplicate", BtnKind::Ghost, false, cx).on_click(
-                        cx.listener(move |this, _: &ClickEvent, _, cx| {
+                    button(
+                        "vdlg-dup",
+                        i18n::t(i18n::MAC_LISTS_DUPLICATE),
+                        BtnKind::Ghost,
+                        false,
+                        cx,
+                    )
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, _, cx| {
                             this.proj.dlg = None;
                             this.duplicate_view(vid, cx);
-                        }),
-                    ),
+                        },
+                    )),
                 )
                 .child(
-                    button("vdlg-del", "Delete", BtnKind::Ghost, false, cx)
-                        .text_color(t.colors.danger)
-                        .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                    button(
+                        "vdlg-del",
+                        i18n::t(i18n::MAC_LISTS_DELETE),
+                        BtnKind::Ghost,
+                        false,
+                        cx,
+                    )
+                    .text_color(t.colors.danger)
+                    .on_click(cx.listener(
+                        move |this, _: &ClickEvent, window, cx| {
                             this.proj.dlg = None;
                             this.delete_saved_view(vid, cx);
                             if this.view == View::Saved(vid) {
                                 this.set_view(View::Views, window, cx);
                             }
-                        })),
+                        },
+                    )),
                 )
                 .into_any_element()
         });
         dialog_card(
             480.,
             if id.is_some() {
-                "Edit view"
+                i18n::t(i18n::MAC_LISTS_EDIT_VIEW)
             } else {
-                "Save as view"
+                i18n::t(i18n::MAC_LISTS_SAVE_AS_VIEW)
             },
             self.dlg_close_button(cx),
             cx,
@@ -150,7 +166,7 @@ impl Tracklet {
             div()
                 .p(px(20.))
                 .pt(px(6.))
-                .child(self.dlg_label("Name", cx))
+                .child(self.dlg_label(i18n::t(i18n::MAC_LISTS_NAME), cx))
                 .child(text_field(
                     "view-name",
                     self.proj.focused[0],
@@ -164,7 +180,7 @@ impl Tracklet {
                     None,
                     cx,
                 ))
-                .child(self.dlg_label("Visible to", cx))
+                .child(self.dlg_label(i18n::t(i18n::MAC_LISTS_VISIBLE_TO), cx))
                 .child(bar)
                 .child(
                     div()
@@ -173,13 +189,13 @@ impl Tracklet {
                         .text_color(t.colors.text_tertiary)
                         .child(hint),
                 )
-                .child(self.dlg_label("Filters", cx))
+                .child(self.dlg_label(i18n::t(i18n::MAC_LISTS_FILTERS), cx))
                 .child(
                     div()
                         .text_size(t.text.small)
                         .text_color(t.colors.text_secondary)
                         .child(if summary.is_empty() {
-                            "No filters".to_string()
+                            i18n::t(i18n::MAC_LISTS_NO_FILTERS).to_string()
                         } else {
                             summary
                         }),
@@ -187,7 +203,11 @@ impl Tracklet {
                 .children(err.map(|e| field_error(e, cx)))
                 .child(self.dlg_footer(
                     left,
-                    if id.is_some() { "Save" } else { "Create view" },
+                    if id.is_some() {
+                        i18n::t(i18n::MAC_LISTS_SAVE)
+                    } else {
+                        i18n::t(i18n::MAC_LISTS_CREATE_VIEW)
+                    },
                     BtnKind::Primary,
                     empty,
                     cx,

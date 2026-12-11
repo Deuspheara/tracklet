@@ -37,7 +37,7 @@ impl Tracklet {
         );
     }
 
-    /// Preview, i18n::t(i18n::MAC_SETTINGS_RANDOM) button and the three rows of choices.
+    /// Preview, "Random" button and the three rows of choices.
     pub(crate) fn render_avatar_picker(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let t = theme(cx);
         let Some(me) = self.lookup.users.get(&self.me).cloned() else {

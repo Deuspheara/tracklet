@@ -8,6 +8,7 @@ use super::drag::{self, card_key};
 use super::ghost::CardGhost;
 use super::props::{CardData, CardMarks, CardProps};
 use super::*;
+use crate::i18n;
 use crate::screens::shared::inline_edit::{Prop, glyph_trigger, prop_trigger};
 use gpui::{SharedString, WeakEntity};
 
@@ -107,7 +108,7 @@ pub(super) fn card_body(
         let today = today();
         let overdue = due <= today && rd.kind < STATE_DONE;
         let label = if due == today {
-            "Today".to_string()
+            i18n::t(i18n::MAC_LISTS_TODAY).to_string()
         } else {
             fmt_day(due)
         };

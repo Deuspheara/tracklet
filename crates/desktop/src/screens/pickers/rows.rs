@@ -4,6 +4,7 @@
 //! Entry points: `picker_rows`.
 //! Depends on: `app::PickerState`.
 use super::*;
+use crate::i18n;
 use crate::screens::shared::modal::Tick;
 
 impl Tracklet {
@@ -51,7 +52,7 @@ impl Tracklet {
                         .text_size(t.text.small)
                         .font_weight(FontWeight(500.))
                         .text_color(t.colors.text_tertiary)
-                        .child("Team members")
+                        .child(i18n::t(i18n::MAC_LISTS_TEAM_MEMBERS))
                         .into_any_element(),
                 );
             }
@@ -177,7 +178,7 @@ impl Tracklet {
                     .px(px(10.))
                     .text_size(t.text.body)
                     .text_color(t.colors.text_tertiary)
-                    .child("No results")
+                    .child(i18n::t(i18n::MAC_LISTS_NO_RESULTS))
                     .into_any_element(),
             );
         }

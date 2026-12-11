@@ -7,6 +7,7 @@
 //! Depends on: `app/actions/triage.rs`.
 use super::*;
 use crate::app::{TriageAction, TriageDraft};
+use crate::i18n;
 use crate::screens::projects::Dlg;
 use ui::{BtnKind, FieldState, button, dialog_card, segment, segmented_bar, text_field};
 
@@ -37,9 +38,9 @@ impl Tracklet {
                 button(
                     "triage-snoozed",
                     if snoozed_too {
-                        "Hide snoozed"
+                        i18n::t(i18n::MAC_LISTS_HIDE_SNOOZED)
                     } else {
-                        "Show snoozed"
+                        i18n::t(i18n::MAC_LISTS_SHOW_SNOOZED)
                     },
                     BtnKind::Ghost,
                     false,
@@ -86,18 +87,26 @@ impl Tracklet {
         let focused = self.proj.note.read(cx).is_focused(window);
         let what = match draft.ids[..] {
             [one] => self.identifier_of(one),
-            _ => format!("{} issues", draft.ids.len()),
+            _ => i18n::fill(i18n::t(i18n::MAC_LISTS_N_ISSUES), "n", draft.ids.len()),
         };
         let title = match draft.original {
-            Some(original) => format!(
-                "Mark {what} as duplicate of {}",
-                self.identifier_of(original)
+            Some(original) => i18n::fill(
+                &i18n::fill(i18n::t(i18n::MAC_LISTS_MARK_DUPLICATE), "what", &what),
+                "ident",
+                self.identifier_of(original),
             ),
             None => format!("{} {what}", action.label()),
         };
         let times = (action == TriageAction::Snooze).then(|| {
             let mut bar = segmented_bar("seg-triage-snooze", cx);
             for (i, (days, name)) in rules::TRIAGE_SNOOZE_DAYS.into_iter().enumerate() {
+                let name = match days {
+                    1 => i18n::t(i18n::MAC_LISTS_SNOOZE_TOMORROW),
+                    3 => i18n::t(i18n::MAC_LISTS_SNOOZE3_DAYS),
+                    7 => i18n::t(i18n::MAC_LISTS_SNOOZE_WEEK),
+                    30 => i18n::t(i18n::MAC_LISTS_SNOOZE_MONTH),
+                    _ => name,
+                };
                 let seg = segment(("triage-snooze-for", i), name, draft.days == days, cx);
                 bar = bar.child(
                     seg.on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
@@ -106,13 +115,15 @@ impl Tracklet {
                     })),
                 );
             }
-            div().child(self.dlg_label("Until", cx)).child(bar)
+            div()
+                .child(self.dlg_label(i18n::t(i18n::MAC_LISTS_UNTIL), cx))
+                .child(bar)
         });
         let says = match action {
-            TriageAction::Accept => "It leaves triage for the team\u{2019}s to-do status.",
-            TriageAction::Decline => "It leaves triage and is canceled.",
-            TriageAction::Duplicate => "It is closed and its files move to the original.",
-            TriageAction::Snooze => "It comes back to triage then.",
+            TriageAction::Accept => i18n::t(i18n::MAC_LISTS_TRIAGE_ACCEPT),
+            TriageAction::Decline => i18n::t(i18n::MAC_LISTS_TRIAGE_DECLINE),
+            TriageAction::Duplicate => i18n::t(i18n::MAC_LISTS_TRIAGE_DUPLICATE),
+            TriageAction::Snooze => i18n::t(i18n::MAC_LISTS_TRIAGE_SNOOZE),
         };
         dialog_card(480., title, self.dlg_close_button(cx), cx)
             .child(
@@ -126,7 +137,7 @@ impl Tracklet {
                             .child(says),
                     )
                     .children(times)
-                    .child(self.dlg_label("Comment", cx))
+                    .child(self.dlg_label(i18n::t(i18n::MAC_LISTS_COMMENT), cx))
                     .child(text_field(
                         "triage-note",
                         focused,

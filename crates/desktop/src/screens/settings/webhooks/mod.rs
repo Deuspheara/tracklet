@@ -72,7 +72,7 @@ fn describe(h: &Webhook, now_ms: i64) -> (String, bool) {
     (parts.join(" · "), trouble)
 }
 
-/// i18n::t(i18n::MAC_INTEGRATIONS_JUST_NOW), "5m ago".
+/// "just now", "5m ago".
 fn ago(ms: i64) -> String {
     let minutes = ms / 60_000;
     match minutes {

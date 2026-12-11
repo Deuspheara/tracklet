@@ -271,7 +271,7 @@ impl Tracklet {
         if rows.is_empty() && branches.is_empty() {
             return div();
         }
-        // Named after its provider when there is one; i18n::t(i18n::MAC_ISSUES_CODE) when GitHub and GitLab both link, or
+        // Named after its provider when there is one; "Code" when GitHub and GitLab both link, or
         // when someone's own branch shows.
         let one = branches.is_empty() && rows.iter().all(|r| r.provider == rows[0].provider);
         let (mark, title) = match rows.first().map(|r| r.provider.as_str()) {

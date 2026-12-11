@@ -1,5 +1,5 @@
 //! The left sidebar: workspace header, inbox, my issues, agent, workspace pages, favorites, saved
-//! views, team folders and i18n::t(i18n::MAC_SHELL_INVITE_PEOPLE).
+//! views, team folders and "Invite people".
 //!
 //! Owns: `render_sidebar`.
 //! Entry points: `Tracklet::render_sidebar` (called by the root view).
@@ -255,7 +255,7 @@ impl Tracklet {
             .into_any_element()
     }
 
-    /// i18n::t(i18n::MAC_SHELL_INVITE_PEOPLE): the members page with the invite dialog open.
+    /// "Invite people": the members page with the invite dialog open.
     pub(crate) fn invite_people(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open_settings_page(SettingsPage::Members, window, cx);
         self.open_invite(window, cx);

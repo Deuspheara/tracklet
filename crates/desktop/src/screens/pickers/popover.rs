@@ -4,31 +4,32 @@
 //! Entry points: `picker_popover`.
 //! Depends on: `pickers::rows`.
 use super::*;
+use crate::i18n;
 use gpui::{Div, relative};
 
 /// What assistive technology calls the picker's list.
 fn picker_name(kind: &PickerKind) -> &'static str {
     match kind {
-        PickerKind::Status => "Status",
-        PickerKind::Priority => "Priority",
-        PickerKind::Assignee => "Assignee",
-        PickerKind::Label => "Labels",
-        PickerKind::Project => "Project",
-        PickerKind::Cycle => "Cycle",
-        PickerKind::Milestone => "Milestone",
-        PickerKind::Delegate => "Delegate",
-        PickerKind::Due => "Due date",
-        PickerKind::Estimate => "Estimate",
-        PickerKind::GoTo(_) => "Go to",
-        PickerKind::Template => "Templates",
-        PickerKind::TemplateScope => "Template team",
-        PickerKind::Team => "Team",
-        PickerKind::Parent => "Parent issue",
-        PickerKind::RelationType => "Relation type",
-        PickerKind::Relation(_) => "Related issue",
-        PickerKind::Agent => "Coding agent",
-        PickerKind::Recurrence => "Repeat",
-        PickerKind::Reminder => "Reminder",
+        PickerKind::Status => i18n::t(i18n::MAC_LISTS_STATUS),
+        PickerKind::Priority => i18n::t(i18n::MAC_LISTS_PRIORITY),
+        PickerKind::Assignee => i18n::t(i18n::MAC_LISTS_ASSIGNEE),
+        PickerKind::Label => i18n::t(i18n::MAC_LISTS_LABELS),
+        PickerKind::Project => i18n::t(i18n::MAC_LISTS_PROJECT),
+        PickerKind::Cycle => i18n::t(i18n::MAC_LISTS_CYCLE),
+        PickerKind::Milestone => i18n::t(i18n::MAC_LISTS_MILESTONE),
+        PickerKind::Delegate => i18n::t(i18n::MAC_LISTS_DELEGATE),
+        PickerKind::Due => i18n::t(i18n::MAC_LISTS_DUE_DATE),
+        PickerKind::Estimate => i18n::t(i18n::MAC_LISTS_ESTIMATE),
+        PickerKind::GoTo(_) => i18n::t(i18n::MAC_LISTS_GO_TO),
+        PickerKind::Template => i18n::t(i18n::MAC_LISTS_TEMPLATES),
+        PickerKind::TemplateScope => i18n::t(i18n::MAC_LISTS_TEMPLATE_TEAM),
+        PickerKind::Team => i18n::t(i18n::MAC_LISTS_TEAM),
+        PickerKind::Parent => i18n::t(i18n::MAC_LISTS_PARENT_ISSUE),
+        PickerKind::RelationType => i18n::t(i18n::MAC_LISTS_RELATION_TYPE),
+        PickerKind::Relation(_) => i18n::t(i18n::MAC_LISTS_RELATED_ISSUE),
+        PickerKind::Agent => i18n::t(i18n::MAC_LISTS_CODING_AGENT),
+        PickerKind::Recurrence => i18n::t(i18n::MAC_LISTS_REPEAT),
+        PickerKind::Reminder => i18n::t(i18n::MAC_LISTS_REMINDER),
     }
 }
 
@@ -119,7 +120,13 @@ impl Tracklet {
                         .children(rows)
                         .with_scrollbar_for(&self.picker_reveal.handle),
                 );
-            return self.render_modal(cx, "Choose", metrics::PALETTE_W, relative(0.258), body);
+            return self.render_modal(
+                cx,
+                i18n::t(i18n::MAC_LISTS_CHOOSE),
+                metrics::PALETTE_W,
+                relative(0.258),
+                body,
+            );
         }
         let width = match kind {
             PickerKind::Assignee => 224.,

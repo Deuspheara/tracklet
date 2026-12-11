@@ -2,6 +2,7 @@
 //! Owns: `select_notification`, `move_notification_selection`, `dismiss_notification`, `archive_notification`, `delete_notification`, `inbox_snooze_until`, `toggle_notification_unread`, undo and bulk read actions.
 //! Snooze / archive persist through `persist.rs`; every write goes through `Tracklet::mutate`.
 use super::*;
+use crate::i18n;
 use sync_client::Change;
 
 impl Tracklet {
@@ -183,7 +184,7 @@ impl Tracklet {
             self.begin_inbox_exit(&[n], cx);
             self.inbox_ui.archived.insert(n);
             self.persist_notification_state(&[n], None, Some(Some(display_now_ms())), cx);
-            self.dismiss_notification(n, pos, "Notification archived", cx);
+            self.dismiss_notification(n, pos, i18n::t(i18n::MAC_LISTS_NOTIFICATION_ARCHIVED), cx);
         }
     }
 
@@ -194,7 +195,7 @@ impl Tracklet {
             self.begin_inbox_exit(&[n], cx);
             self.inbox_ui.archived.insert(n);
             self.persist_notification_state(&[n], None, Some(Some(display_now_ms())), cx);
-            self.dismiss_notification(n, pos, "Notification deleted", cx);
+            self.dismiss_notification(n, pos, i18n::t(i18n::MAC_LISTS_NOTIFICATION_DELETED), cx);
         }
     }
 
@@ -208,7 +209,7 @@ impl Tracklet {
             }
             self.inbox_ui.snoozed.insert(n, ms);
             self.persist_notification_state(&[n], Some(Some(ms)), None, cx);
-            self.dismiss_notification(n, pos, "Notification snoozed", cx);
+            self.dismiss_notification(n, pos, i18n::t(i18n::MAC_LISTS_NOTIFICATION_SNOOZED), cx);
         }
     }
 
