@@ -829,5 +829,35 @@
   "phone.documents.threadNotChanged": "La discussion n’a pas été modifiée",
   "phone.documents.versionNotRestored": "La version n’a pas été restaurée",
   "phone.documents.notMade": "Le document n’a pas été créé",
-  "phone.documents.notArchived": "Le document n’a pas été archivé"
+  "phone.documents.notArchived": "Le document n’a pas été archivé",
+  "phone.cycles.new": "Nouveau cycle",
+  "phone.cycles.edit": "Modifier le cycle",
+  "phone.cycles.create": "Créer",
+  "phone.cycles.save": "Enregistrer",
+  "phone.cycles.cancel": "Annuler",
+  "phone.cycles.name": "Nom (facultatif)",
+  "phone.cycles.description": "Description (facultative)",
+  "phone.cycles.team": "Équipe",
+  "phone.cycles.starts": "Début",
+  "phone.cycles.length": "Durée",
+  "phone.cycles.weeks": {
+    "one": "{count} semaine",
+    "other": "{count} semaines"
+  },
+  "phone.cycles.ends": "Fin : {day}",
+  "phone.cycles.overlaps": "Chevauche {name} ({from} – {to})",
+  "phone.cycles.startNow": "Démarrer maintenant",
+  "phone.cycles.rollOver": "Reporter les tickets non terminés",
+  "phone.cycles.created": "Cycle créé",
+  "phone.cycles.notCreated": "Le cycle n’a pas été créé",
+  "phone.cycles.saved": "Cycle enregistré",
+  "phone.cycles.notSaved": "Le cycle n’a pas été enregistré",
+  "phone.cycles.startedNow": "Cycle démarré",
+  "phone.cycles.notStarted": "Le cycle n’a pas été démarré",
+  "phone.cycles.notRolled": "Rien n’a été reporté",
+  "phone.cycles.moved": {
+    "one": "{count} ticket reporté",
+    "other": "{count} tickets reportés"
+  },
+  "phone.cycles.movedTo": "{moved} vers {name}"
 }

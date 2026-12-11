@@ -3,6 +3,7 @@ package app.tavren.tracklet.network
 import app.tavren.tracklet.model.AppInfo
 import app.tavren.tracklet.model.AvatarLook
 import app.tavren.tracklet.model.Completed
+import app.tavren.tracklet.model.CycleEdit
 import app.tavren.tracklet.model.Document
 import app.tavren.tracklet.model.DocumentComment
 import app.tavren.tracklet.model.Favorite
@@ -334,6 +335,7 @@ private val calls = listOf(
     },
     Call("cycles") { cycles("w", "t") },
     Call("createCycle") { createCycle("w", "c", NewCycle("t", 1, "Sprint", "Ship it", 20_000, 20_013), "k") },
+    Call("updateCycle") { updateCycle("w", "c", CycleEdit("Sprint", 20_000, 20_013, "Ship it"), "k") },
     Call("createProject") {
         val project = NewProject("Atlas", "", ProjectStatus.Planned, "a", 20_000, null, "#5f64d5")
         createProject("w", "p", project, "k")
