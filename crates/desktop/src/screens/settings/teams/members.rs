@@ -4,6 +4,7 @@
 //! Owns: `render_team_members`, `add_team_member`, `remove_team_member`.
 //! Depends on: `widgets` (`settings_menu`).
 use super::*;
+use crate::i18n;
 use model::{Membership, ROLE_MEMBER};
 
 impl Tracklet {
@@ -55,7 +56,11 @@ impl Tracklet {
             model: ModelKind::Membership,
             id: membership,
         };
-        self.mutate_with_undo_toast(vec![op], "Removed from the team".into(), cx);
+        self.mutate_with_undo_toast(
+            vec![op],
+            i18n::t(i18n::MAC_SETTINGS_REMOVED_FROM_THE_TEAM).into(),
+            cx,
+        );
     }
 
     pub(super) fn render_team_members(&mut self, tid: Uuid, cx: &mut Context<Self>) -> Div {
@@ -67,7 +72,12 @@ impl Tracklet {
             .map(|(i, (user, membership))| self.render_team_member(i, user, membership, admin, cx))
             .collect();
         if rows.is_empty() {
-            let none = setting_row("No members yet", None, div().into_any_element(), cx);
+            let none = setting_row(
+                i18n::t(i18n::MAC_SETTINGS_NO_MEMBERS_YET),
+                None,
+                div().into_any_element(),
+                cx,
+            );
             rows.push(none.into_any_element());
         }
         let menu = Menu::TeamMember(tid);
@@ -76,7 +86,7 @@ impl Tracklet {
         let add = (admin && !outside.is_empty()).then(|| {
             button(
                 "team-add-member",
-                "Add member",
+                i18n::t(i18n::MAC_SETTINGS_ADD_MEMBER),
                 BtnKind::Secondary,
                 false,
                 cx,
@@ -107,11 +117,18 @@ impl Tracklet {
                     )
                 })
                 .collect();
-            settings_menu("Add a member", "team-add-member", 240., true, items, cx)
+            settings_menu(
+                i18n::t(i18n::MAC_SETTINGS_ADD_AMEMBER),
+                "team-add-member",
+                240.,
+                true,
+                items,
+                cx,
+            )
         });
         let head = section_head(
-            "Members",
-            Some("Only members see this team and its issues."),
+            i18n::t(i18n::MAC_SETTINGS_MEMBERS),
+            Some(i18n::t(i18n::MAC_SETTINGS_ONLY_MEMBERS_SEE_THIS_TEAM_AND)),
             cx,
         );
         div()
@@ -141,7 +158,11 @@ impl Tracklet {
         let remove = (admin && user != self.me).then(|| {
             let key = format!("team-remove-{i}");
             ui::icon_btn(SharedString::from(key.clone()), "x", cx)
-                .accessibility_label(format!("Remove {name} from the team"))
+                .accessibility_label(i18n::fill(
+                    i18n::t(i18n::MAC_SETTINGS_REMOVE_FROM_TEAM),
+                    "name",
+                    &name,
+                ))
                 .relative()
                 .when(ui::probes_enabled(), |d| d.child(ui::probe(key)))
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {

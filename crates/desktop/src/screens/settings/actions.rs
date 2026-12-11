@@ -4,6 +4,7 @@
 //! Entry points: `settings_go`, `settings_submit`, `settings_set_pref`.
 //! Depends on: `state`, `api_client`.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Settings go.
@@ -250,7 +251,7 @@ impl Tracklet {
     pub(crate) fn open_account_deletion(&mut self, cx: &mut Context<Self>) {
         let address = self.web_settings_address("delete-account");
         cx.open_url(&address);
-        self.settings_toast("Continue in your browser");
+        self.settings_toast(i18n::t(i18n::MAC_SETTINGS_CONTINUE_IN_YOUR_BROWSER));
         cx.notify();
     }
 
@@ -296,7 +297,7 @@ impl Tracklet {
             }],
             cx,
         );
-        self.settings_toast("Workspace name saved");
+        self.settings_toast(i18n::t(i18n::MAC_SETTINGS_WORKSPACE_NAME_SAVED));
     }
 
     /// Settings save profile.
@@ -322,6 +323,6 @@ impl Tracklet {
             }],
             cx,
         );
-        self.settings_toast("Profile saved");
+        self.settings_toast(i18n::t(i18n::MAC_SETTINGS_PROFILE_SAVED));
     }
 }
