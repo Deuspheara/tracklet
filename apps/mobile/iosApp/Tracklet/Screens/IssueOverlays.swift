@@ -208,7 +208,7 @@ private struct SubIssueSheet: View {
     @FocusState private var typing: Bool
 
     var body: some View {
-        SheetFrame(title: SharedWords.shared.pageNewSubIssue, onClose: { model.close() }, detents: [.medium]) {
+        SheetFrame(title: SharedWords.shared.pageNewSubIssue, onClose: { model.close() }, detents: [.medium, .large]) {
             Form {
                 TextField(SharedWords.shared.pageTitleField, text: $words)
                     .focused($typing)

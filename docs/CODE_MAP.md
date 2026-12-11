@@ -1056,7 +1056,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/ProjectEdits.swift` (142) - Which of a project's two days is being picked on the calendar.
 - `iosApp/Tracklet/Screens/ProjectMark.swift` (64) - The choice of a project's icon and colour.
 - `iosApp/Tracklet/Screens/Search.swift` (108) - Issues by their identifier or their words; projects, views and teams by their names.
-- `iosApp/Tracklet/Screens/Settings.swift` (551) - The settings, in the system's sheet.
+- `iosApp/Tracklet/Screens/Settings.swift` (552) - The settings, in the system's sheet.
 - `iosApp/Tracklet/Screens/ShortcutHelp.swift` (89) - The keyboard shortcuts (`?` or ⌘/), read from the shared registry so that they cannot drift
 - `iosApp/Tracklet/Screens/SignIn.swift` (292) - Signing in: a welcome, the address, the code from the mail, and the question about a link
 - `iosApp/Tracklet/Screens/Triage.swift` (200) - The issues waiting in a team's triage queue: accept, decline or put off each.

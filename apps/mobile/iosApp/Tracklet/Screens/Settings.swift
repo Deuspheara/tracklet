@@ -281,6 +281,7 @@ private struct NotificationsPage: View {
                 FailureLine(state: state)
             } else {
                 Text(state.failure?.words ?? String(localized: "phone.settings.loading")).foregroundStyle(.secondary)
+                if state.failure != nil { Button(String(localized: "phone.settings.tryAgain")) { model.go(page: .notifications) } }
             }
         }
     }
