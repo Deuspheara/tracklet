@@ -5,23 +5,50 @@ import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.ProjectDependency
 import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectStatus
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.label
 
 /** The headings a table of projects can stand under. */
-enum class ProjectGrouping(val title: String) {
-    Status("Status"),
-    Priority("Priority"),
-    Label("Label"),
-    None("No grouping")
+enum class ProjectGrouping {
+    Status,
+    Priority,
+    Label,
+    None;
+
+    val title: String
+        get() = when (this) {
+            Status -> SharedWords.propertyStatus
+            Priority -> SharedWords.propertyPriority
+            Label -> SharedWords.browseLabel
+            None -> SharedWords.browseNoGrouping
+        }
 }
 
-enum class ProjectOrdering(val title: String) { Name("Name"), Priority("Priority"), Target("Target date") }
+enum class ProjectOrdering {
+    Name,
+    Priority,
+    Target;
+
+    val title: String
+        get() = when (this) {
+            Name -> SharedWords.browseName
+            Priority -> SharedWords.propertyPriority
+            Target -> SharedWords.browseTargetDate
+        }
+}
 
 /** How a project can be tied to others. */
-enum class DependencyKind(val title: String) {
-    Blocked("Blocked"),
-    Blocking("Blocking"),
-    Broken("Dependency broken")
+enum class DependencyKind {
+    Blocked,
+    Blocking,
+    Broken;
+
+    val title: String
+        get() = when (this) {
+            Blocked -> SharedWords.browseBlocked
+            Blocking -> SharedWords.browseBlocking
+            Broken -> SharedWords.browseBrokenDependency
+        }
 }
 
 /** Which projects a laptop's table shows, in which order and under which headings, as the web does. */
@@ -101,7 +128,7 @@ internal fun ProjectArrangement.headed(
     ProjectGrouping.Label -> {
         val known = labels.map { it.id }.toSet()
         labels.map { label -> label.name to projects.filter { label.id in it.labelIds } } +
-            ("No label" to projects.filter { project -> project.labelIds.none { it in known } })
+            (SharedWords.browseNoLabel to projects.filter { project -> project.labelIds.none { it in known } })
     }
 
     ProjectGrouping.None -> listOf("" to projects)

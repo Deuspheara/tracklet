@@ -41,7 +41,7 @@ struct FailureRow: View {
         HStack {
             Text(failure.words).font(.subheadline).foregroundStyle(Palette.danger)
             Spacer()
-            if let retry { Button("Try again", action: retry).font(.subheadline) }
+            if let retry { Button(SharedWords.shared.listRetry, action: retry).font(.subheadline) }
         }
     }
 }
@@ -61,7 +61,7 @@ private struct Remeasured: ViewModifier {
 /// Says that something is still to be sent.
 struct WaitingMark: View {
     var body: some View {
-        Text("Not sent").font(.caption).foregroundStyle(.secondary)
+        Text(SharedWords.shared.listNotSent).font(.caption).foregroundStyle(.secondary)
     }
 }
 
@@ -104,7 +104,7 @@ struct ComposeButton: View {
     @Environment(Router.self) private var router
 
     var body: some View {
-        Button("New issue", systemImage: "square.and.pencil") { router.compose() }
+        Button(SharedWords.shared.navNewIssue, systemImage: "square.and.pencil") { router.compose() }
     }
 }
 
