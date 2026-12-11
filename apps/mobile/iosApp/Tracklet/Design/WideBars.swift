@@ -89,13 +89,13 @@ struct WideComposeButton: View {
 
     var body: some View {
         if #available(iOS 26.0, *) {
-            Button("New issue", systemImage: "plus") { router.compose() }
+            Button(SharedWords.shared.navNewIssue, systemImage: "plus") { router.compose() }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.glassProminent)
                 .buttonBorderShape(.circle)
                 .tint(Palette.accent)
         } else {
-            Button("New issue", systemImage: "plus") { router.compose() }
+            Button(SharedWords.shared.navNewIssue, systemImage: "plus") { router.compose() }
         }
     }
 }
@@ -148,7 +148,7 @@ struct GlassSegments<Choice: Hashable>: View {
                                     .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
                             }
                         }
-                        .contentShape(Capsule())
+                        .widerTouch(6)
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])
@@ -171,7 +171,7 @@ struct GlassRoundButton: View {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(on ? Palette.accent : Color.primary)
-                .frame(width: 40, height: 40)
+                .frame(width: 44, height: 44)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -193,7 +193,7 @@ struct GlassRoundMenu<Items: View>: View {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(Color.primary)
-                .frame(width: 40, height: 40)
+                .frame(width: 44, height: 44)
                 .contentShape(Circle())
         }
         .glassCapsule(interactive: true)

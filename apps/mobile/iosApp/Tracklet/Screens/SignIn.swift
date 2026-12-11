@@ -71,7 +71,7 @@ private struct Problem: View {
 
     var body: some View {
         if let failure = state.failure {
-            Text(failure.words).font(.subheadline).foregroundStyle(Palette.danger)
+            Text(failure.words).font(.subheadline).foregroundStyle(Palette.danger).readOut(failure.words)
         }
     }
 }

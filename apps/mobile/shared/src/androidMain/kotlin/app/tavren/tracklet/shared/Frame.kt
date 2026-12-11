@@ -122,10 +122,21 @@ fun currentFormFactor(): FormFactor {
 fun currentLook(): Look = if (currentFormFactor() == FormFactor.Laptop) Look.Desktop else Look.Material
 
 /**
- * Whether `tab` shows its list beside the issue open from it: on a tablet from 840 points; on a
- * laptop, as on the desktop, only the inbox does, and an issue takes the list's place elsewhere.
+ * Whether `tab` shows its list beside the issue open from it: on a tablet from 840 points, for the
+ * places that are a list; on a laptop, as on the desktop, only the inbox does, and an issue takes
+ * the list's place elsewhere.
  */
-fun PaneLayout.splits(tab: AppTab): Boolean = issueBesideList || (tab == AppTab.Inbox && inboxSplit)
+fun PaneLayout.splits(tab: AppTab): Boolean = (issueBesideList && tab.isList) || (tab == AppTab.Inbox && inboxSplit)
+
+/** The other places are whole pages (a timeline, a calendar): a list's narrow pane would crush them. */
+private val AppTab.isList: Boolean
+    get() = when (this) {
+        AppTab.Inbox, AppTab.MyIssues, AppTab.Favorites, AppTab.Pinned, AppTab.Projects,
+        AppTab.Views, AppTab.Teams, AppTab.Search -> true
+
+        AppTab.Cycles, AppTab.Initiatives, AppTab.Documents, AppTab.Agent, AppTab.Triage,
+        AppTab.Archive, AppTab.Drafts, AppTab.Import, AppTab.Dashboards, AppTab.Timeline -> false
+    }
 
 /** Where the person is: the tab in front and the page open on top of it, if any. */
 data class Here(val tab: AppTab, val kind: FavoriteKind? = null, val id: String? = null) {

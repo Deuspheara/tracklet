@@ -61,7 +61,7 @@ struct ReportSheet: View {
         }
         Section {
             if let failure = report.failure {
-                Text(failure.words).font(.subheadline).foregroundStyle(Palette.danger)
+                Text(failure.words).font(.subheadline).foregroundStyle(Palette.danger).readOut(failure.words)
             }
             Button(String(localized: "phone.report.send")) { model.sendReport() }
                 .disabled(report.reason == nil || report.busy)
@@ -86,7 +86,7 @@ struct BlockSheet: View {
         List {
             Text(String(localized: "phone.block.detail")).foregroundStyle(.secondary)
             if let failure = asked.failure {
-                Text(failure.words).font(.subheadline).foregroundStyle(Palette.danger)
+                Text(failure.words).font(.subheadline).foregroundStyle(Palette.danger).readOut(failure.words)
             }
             Button(String(localized: "phone.block.confirm"), role: .destructive) { model.block() }
                 .disabled(asked.busy)
