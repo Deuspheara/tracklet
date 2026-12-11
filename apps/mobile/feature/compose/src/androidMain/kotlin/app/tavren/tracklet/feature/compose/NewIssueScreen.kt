@@ -3,6 +3,7 @@ package app.tavren.tracklet.feature.compose
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -136,58 +137,70 @@ private fun Sheet(
                 enabled = state.canCreate
             )
         }
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = Space.screen, vertical = Space.md),
-                verticalArrangement = Arrangement.spacedBy(Space.md)
-            ) {
-                state.failure?.let {
-                    Text(
-                        it.message(),
-                        style = Tracklet.type.secondary,
-                        color = Tracklet.colors.danger,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-                    )
-                }
-                PlainField(
-                    state.title,
-                    { on(NewIssueEvent.TitleChanged(it)) },
-                    SharedWords.pageTitle,
-                    style = Tracklet.type.title,
-                    keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    modifier = Modifier.fillMaxWidth().focusRequester(title)
-                )
-                MarkupEditor(
-                    state.description,
-                    { on(NewIssueEvent.DescriptionChanged(it)) },
-                    SharedWords.composeDescription,
-                    state.directory?.people.orEmpty(),
-                    { on(NewIssueEvent.Mentioned(it)) }
-                )
-                SubIssueFields(state.subIssues, on)
-                state.files.forEach { file ->
-                    Removable(SharedWords.composeRemoveFile(file.name), { on(NewIssueEvent.FileRemoved(file.id)) }) {
+        BoxWithConstraints(
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+        ) {
+            // A phone on its side leaves the keyboard little room: the properties then scroll with
+            // the draft instead of taking the title's place.
+            val short = maxHeight < ShortDraft
+            Column(Modifier.fillMaxSize()) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = Space.screen, vertical = Space.md),
+                    verticalArrangement = Arrangement.spacedBy(Space.md)
+                ) {
+                    state.failure?.let {
                         Text(
-                            file.name,
+                            it.message(),
                             style = Tracklet.type.secondary,
-                            color = Tracklet.colors.text,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            color = Tracklet.colors.danger,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                         )
                     }
+                    PlainField(
+                        state.title,
+                        { on(NewIssueEvent.TitleChanged(it)) },
+                        SharedWords.pageTitle,
+                        style = Tracklet.type.title,
+                        keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        modifier = Modifier.fillMaxWidth().focusRequester(title)
+                    )
+                    MarkupEditor(
+                        state.description,
+                        { on(NewIssueEvent.DescriptionChanged(it)) },
+                        SharedWords.composeDescription,
+                        state.directory?.people.orEmpty(),
+                        { on(NewIssueEvent.Mentioned(it)) }
+                    )
+                    SubIssueFields(state.subIssues, on)
+                    state.files.forEach { file ->
+                        Removable(SharedWords.composeRemoveFile(file.name), {
+                            on(NewIssueEvent.FileRemoved(file.id))
+                        }) {
+                            Text(
+                                file.name,
+                                style = Tracklet.type.secondary,
+                                color = Tracklet.colors.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    if (state.written) {
+                        WordButton(SharedWords.composeDiscardDraft, { on(NewIssueEvent.Discard) }, quiet = true)
+                    }
+                    if (short) PropertyRow(state, on)
                 }
-                if (state.written) {
-                    WordButton(SharedWords.composeDiscardDraft, { on(NewIssueEvent.Discard) }, quiet = true)
-                }
+                if (!short) PropertyRow(state, on)
             }
-            PropertyRow(state, on)
         }
     }
 }
+
+private val ShortDraft = 200.dp
 
 /** The draft's properties, above the keyboard. */
 @Composable

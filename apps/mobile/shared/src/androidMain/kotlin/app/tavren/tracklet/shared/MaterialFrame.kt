@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -123,7 +124,9 @@ private fun RailItem(tab: AppTab, selected: Boolean, count: Int, onClick: () -> 
             if (tab == AppTab.Pinned) SharedWords.navPinnedShort else tab.title,
             style = Tracklet.type.caption.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
             color = if (selected) colors.text else colors.textMeta,
-            maxLines = 1,
+            // Two lines: "Boîte de réception" does not fit the rail on one.
+            maxLines = 2,
+            textAlign = TextAlign.Center,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(bottom = 4.dp, start = 2.dp, end = 2.dp)
         )
