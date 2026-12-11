@@ -181,6 +181,15 @@ private struct OverlaySheet: View {
                 }
             case .version:
                 VersionSheet(look: state.looked.version) { model.close() }
+            case .report(let asked):
+                frame(ReportSheet.title(of: asked)) {
+                    ReportSheet(report: asked, directory: directory, model: model)
+                }
+            case .block(let asked):
+                let name = directory.person(id: asked.userId)?.name ?? "Someone"
+                frame(String(format: String(localized: "phone.block.title"), name)) {
+                    BlockSheet(asked: asked, model: model)
+                }
             case .describe, .deleteComment:
                 EmptyView()
             }

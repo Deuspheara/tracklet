@@ -1,6 +1,7 @@
 package app.tavren.tracklet.feature.auth
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -22,8 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -33,6 +36,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -118,7 +122,25 @@ internal fun EmailPage(state: SignInState, on: (SignInEvent) -> Unit) {
                 enabled = state.canContinue && !state.busy
             )
         }
+        Terms(state.termsAddress)
     }
+}
+
+/** What signing in accepts, which opens where it can be read. */
+@Composable
+private fun Terms(address: String) {
+    val browser = LocalUriHandler.current
+    Text(
+        stringResource(R.string.phone_terms_accept),
+        style = Tracklet.type.caption,
+        color = Tracklet.colors.textSecondary,
+        textAlign = TextAlign.Center,
+        textDecoration = TextDecoration.Underline,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) { browser.openUri(address) }
+            .padding(vertical = Space.md)
+    )
 }
 
 @Composable
@@ -206,6 +228,7 @@ internal fun ConfirmPage(asked: LinkConfirmation, state: SignInState, on: (SignI
     Page(
         centred = true,
         footer = {
+            Terms(asked.termsAddress)
             PrimaryButton(stringResource(R.string.auth_signIn), { on(SignInEvent.ConfirmLink) }, busy = state.busy)
             WordButton(stringResource(R.string.phone_confirm_cancel), { on(SignInEvent.Back) }, enabled = !state.busy)
         }

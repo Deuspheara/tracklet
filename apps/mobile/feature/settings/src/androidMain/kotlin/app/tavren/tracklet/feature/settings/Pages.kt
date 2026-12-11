@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import app.tavren.tracklet.designsystem.LocalWallClock
 import app.tavren.tracklet.designsystem.ScreenLoading
@@ -98,6 +99,11 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
         }
         item(key = "devices") {
             ValueRow("Signed-in devices", "", Trail.Deeper) { actions.go(SettingsPage.Devices) }
+        }
+        item(key = "blocked") {
+            ValueRow(stringResource(R.string.phone_blocked_title), "", Trail.Deeper) {
+                actions.go(SettingsPage.Blocked)
+            }
         }
         divider("devices")
         signed.webAddress?.let { address ->
@@ -234,6 +240,26 @@ internal fun DevicesPage(state: SettingsState, actions: SettingsActions) {
             return@Page
         }
         items(devices, key = { it.id }) { device -> DeviceRow(device, now) { actions.signOutDevice(device) } }
+        failure(state)
+    }
+}
+
+@Composable
+internal fun BlockedPage(state: SettingsState, actions: SettingsActions) {
+    val empty = stringResource(R.string.phone_blocked_empty)
+    val unblock = stringResource(R.string.phone_blocked_unblock)
+    Page {
+        val blocked = state.blocked
+        if (blocked == null) {
+            val failure = state.failure
+            if (failure == null) waiting("loading") else note("loading", failure.message())
+            if (state.failure != null) {
+                item(key = "again") { WordButton("Try again", actions.loadBlocked) }
+            }
+            return@Page
+        }
+        if (blocked.isEmpty()) note("none", empty)
+        items(blocked, key = { it.id }) { person -> BlockedRow(person, unblock) { actions.unblock(person) } }
         failure(state)
     }
 }

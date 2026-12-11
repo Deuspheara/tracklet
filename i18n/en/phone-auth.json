@@ -23,5 +23,6 @@
   "phone.stalled.retry": "Try again",
   "phone.stalled.logOut": "Log out",
   "phone.outdated.title": "Update Tracklet",
-  "phone.outdated.detail": "This version is too old for the server. Install the latest one to go on; nothing waiting to be sent is lost."
+  "phone.outdated.detail": "This version is too old for the server. Install the latest one to go on; nothing waiting to be sent is lost.",
+  "phone.terms.accept": "By signing in you accept the terms of use."
 }

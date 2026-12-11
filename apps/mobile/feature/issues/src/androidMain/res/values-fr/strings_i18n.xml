@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by apps/web/scripts/i18n.ts from i18n/. Do not edit. -->
+<resources>
+    <string name="phone_report_issue">Signaler le ticket</string>
+    <string name="phone_report_comment">Signaler le commentaire</string>
+    <string name="phone_report_reason">Pourquoi signalez-vous ceci ?</string>
+    <string name="phone_report_abuse">Insultes ou harcèlement</string>
+    <string name="phone_report_spam">Spam</string>
+    <string name="phone_report_illegal">Contenu illégal</string>
+    <string name="phone_report_other">Autre chose</string>
+    <string name="phone_report_note">Ajouter une précision (facultatif)</string>
+    <string name="phone_report_send">Envoyer le signalement</string>
+    <string name="phone_report_sent">Signalement envoyé</string>
+    <string name="phone_report_thanks">La personne qui gère ce serveur le lira.</string>
+    <string name="phone_report_done">Terminé</string>
+    <string name="phone_block_person">Bloquer %1$s</string>
+    <string name="phone_block_title">Bloquer %1$s ?</string>
+    <string name="phone_block_detail">Vous ne verrez plus ce que cette personne écrit et n’aurez plus de notifications de sa part. Elle n’en est pas informée. Vous pouvez la débloquer dans les réglages.</string>
+    <string name="phone_block_confirm">Bloquer</string>
+    <string name="phone_block_cancel">Annuler</string>
+</resources>

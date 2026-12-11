@@ -21,7 +21,9 @@ import kotlinx.coroutines.launch
 enum class SignInStep { Welcome, Email, Code }
 
 /** A link nobody asked for on this phone, waiting for a yes. */
-data class LinkConfirmation(val server: String, val email: String, val token: String)
+data class LinkConfirmation(val server: String, val email: String, val token: String) {
+    val termsAddress: String get() = termsOf(server)
+}
 
 data class SignInState(
     val server: String = "",
@@ -47,7 +49,14 @@ data class SignInState(
             SignInStep.Email -> server.isNotBlank() && "@" in email
             SignInStep.Code -> if (digitCodes) code.length == CODE_DIGITS else code.isNotBlank()
         }
+
+    /** The terms of use of the server being signed in to. */
+    val termsAddress: String get() = termsOf(server)
 }
+
+/** Where `server`'s terms of use are read; one typed without a scheme is reached over HTTPS. */
+private fun termsOf(server: String): String =
+    server.trim().trimEnd('/').let { if ("://" in it) it else "https://$it" } + "/terms"
 
 sealed interface SignInEvent {
     data class ServerChanged(val value: String) : SignInEvent

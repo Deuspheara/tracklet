@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,6 +32,7 @@ import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.pageBack
 import app.tavren.tracklet.designsystem.pageForward
 import app.tavren.tracklet.model.AvatarLook
+import app.tavren.tracklet.model.BlockedPerson
 import app.tavren.tracklet.model.Device
 import app.tavren.tracklet.model.MailPrefs
 import app.tavren.tracklet.model.PushPrefs
@@ -51,6 +53,8 @@ internal data class SettingsActions(
     val pushed: (PushPrefs) -> Unit = {},
     val loadDevices: () -> Unit = {},
     val signOutDevice: (Device) -> Unit = {},
+    val loadBlocked: () -> Unit = {},
+    val unblock: (BlockedPerson) -> Unit = {},
     val browse: (String) -> Unit = {},
     val licencesRead: (String) -> Unit = {},
     val read: (ShippedLibrary) -> Unit = {},
@@ -91,6 +95,8 @@ fun SettingsScreen(onClose: () -> Unit, underStatusBar: Boolean = true, model: S
             pushed = model::pushed,
             loadDevices = { model.loadDevices() },
             signOutDevice = model::signOutDevice,
+            loadBlocked = { model.loadBlocked() },
+            unblock = { model.unblock(it) },
             browse = browser::openUri,
             licencesRead = model::licencesRead,
             read = model::read,
@@ -130,6 +136,7 @@ internal fun SettingsContent(
                         SettingsPage.Notifications -> NotificationsPage(state, actions)
                         SettingsPage.Avatar -> AvatarPage(state, actions)
                         SettingsPage.Devices -> DevicesPage(state, actions)
+                        SettingsPage.Blocked -> BlockedPage(state, actions)
                         SettingsPage.Licences -> LicencesPage(state, actions)
                         SettingsPage.Licence -> LicencePage(state)
                         SettingsPage.DeleteAccount -> DeletePage(state, actions)
@@ -154,7 +161,11 @@ private fun Header(state: SettingsState, actions: SettingsActions) {
             CircleButton(TrackletIcons.Back, "Back", { actions.go(page.before) })
         }
         Text(
-            state.licence?.name?.takeIf { page == SettingsPage.Licence } ?: page.title,
+            when (page) {
+                SettingsPage.Blocked -> stringResource(R.string.phone_blocked_title)
+                SettingsPage.Licence -> state.licence?.name ?: page.title
+                else -> page.title
+            },
             style = Tracklet.type.bodyStrong,
             color = Tracklet.colors.text,
             maxLines = 1,

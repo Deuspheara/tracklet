@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -60,7 +61,9 @@ import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.rememberCopy
+import app.tavren.tracklet.feature.issues.R
 import app.tavren.tracklet.model.Directory
+import app.tavren.tracklet.model.Issue
 import app.tavren.tracklet.model.IssueDetail
 import app.tavren.tracklet.presentation.IssueProperty
 import app.tavren.tracklet.presentation.commands.Command
@@ -152,7 +155,7 @@ private fun Breadcrumb(state: IssuePageState, routes: IssuePageRoutes, actions: 
     val issue = state.page?.issue
     val team = issue?.let { state.directory?.team(it.teamId)?.name }
     val words = listOfNotNull(team, issue?.identifier?.ifEmpty { null }, issue?.title).joinToString("  ›  ")
-    val entries = menu(state.page, state.favorite, actions)
+    val entries = menu(state.page, state.directory, state.favorite, actions)
     DesktopHeader(words, routes.back, glyph = null) {
         entries.firstOrNull { it.label == "Copy link" }?.let {
             DesktopButton(it.run, glyph = TrackletIcons.Link, name = it.label)
@@ -182,14 +185,19 @@ private fun Header(state: IssuePageState, routes: IssuePageRoutes, actions: Page
         CircleButton(TrackletIcons.Back, "Back", routes.back)
         ScreenActions(
             primary = ScreenAction("New issue", routes.compose, TrackletIcons.Compose),
-            menu = menu(state.page, state.favorite, actions)
+            menu = menu(state.page, state.directory, state.favorite, actions)
         )
     }
 }
 
 /** What the page's menu offers: everything for an issue the server has, little for one it has not. */
 @Composable
-private fun menu(page: IssueDetail?, favorite: Boolean, actions: PageActions): List<ScreenAction> {
+private fun menu(
+    page: IssueDetail?,
+    directory: Directory?,
+    favorite: Boolean,
+    actions: PageActions
+): List<ScreenAction> {
     val copy = rememberCopy()
     val refresh = ScreenAction("Refresh", actions::refresh, TrackletIcons.Cycle, startsGroup = true)
     val issue = page?.issue?.takeIf { it.identifier.isNotEmpty() && !page.deleted } ?: return listOf(refresh)
@@ -218,9 +226,27 @@ private fun menu(page: IssueDetail?, favorite: Boolean, actions: PageActions): L
         ScreenAction("Copy ID", copyId, TrackletIcons.Label),
         ScreenAction("Duplicate", actions::duplicate, TrackletIcons.Plus, startsGroup = true),
         ScreenAction("Archive", actions::archive, TrackletIcons.Archive),
-        ScreenAction("Delete", actions::delete, TrackletIcons.Trash, destructive = true),
-        refresh
+        ScreenAction("Delete", actions::delete, TrackletIcons.Trash, destructive = true)
+    ) + moderation(issue, directory, actions) + refresh
+}
+
+/** Reporting an issue someone else filed, and blocking them. */
+@Composable
+private fun moderation(issue: Issue, directory: Directory?, actions: PageActions): List<ScreenAction> {
+    if (directory == null || !directory.mayReport(issue.creatorId)) return emptyList()
+    val report = ScreenAction(
+        stringResource(R.string.phone_report_issue),
+        { actions.askReport(null, issue.creatorId) },
+        TrackletIcons.Comment,
+        startsGroup = true
     )
+    val creator = directory.blockable(issue.creatorId) ?: return listOf(report)
+    val block = ScreenAction(
+        stringResource(R.string.phone_block_person, creator.name),
+        { actions.askBlock(creator.id) },
+        TrackletIcons.Person
+    )
+    return listOf(report, block)
 }
 
 @Composable

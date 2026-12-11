@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by apps/web/scripts/i18n.ts from i18n/. Do not edit. -->
+<resources>
+    <string name="phone_report_issue">Report issue</string>
+    <string name="phone_report_comment">Report comment</string>
+    <string name="phone_report_reason">Why are you reporting this?</string>
+    <string name="phone_report_abuse">Abuse or harassment</string>
+    <string name="phone_report_spam">Spam</string>
+    <string name="phone_report_illegal">Illegal content</string>
+    <string name="phone_report_other">Something else</string>
+    <string name="phone_report_note">Add a note (optional)</string>
+    <string name="phone_report_send">Send report</string>
+    <string name="phone_report_sent">Report sent</string>
+    <string name="phone_report_thanks">Whoever runs this server will read it.</string>
+    <string name="phone_report_done">Done</string>
+    <string name="phone_block_person">Block %1$s</string>
+    <string name="phone_block_title">Block %1$s?</string>
+    <string name="phone_block_detail">You won’t see what they write or get notifications from them. They aren’t told. You can unblock them in Settings.</string>
+    <string name="phone_block_confirm">Block</string>
+    <string name="phone_block_cancel">Cancel</string>
+</resources>
