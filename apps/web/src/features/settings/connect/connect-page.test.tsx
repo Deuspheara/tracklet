@@ -87,6 +87,7 @@ describe("naming agents on the Connect page", () => {
       email: "",
       color: "#555",
       is_agent: true,
+      blocked: false,
       role: 1,
       avatar: { character: "robot", face: "visor", color: "#555" },
     };
