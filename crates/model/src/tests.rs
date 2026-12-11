@@ -71,6 +71,60 @@ fn validation_rejects_bad_input() {
 }
 
 #[test]
+fn attachment_names_must_be_plain() {
+    let check = |name: &str, insert| {
+        let mut f = Fields::new();
+        f.insert("filename".into(), Value::Str(name.into()));
+        if insert {
+            f = Attachment {
+                id: Uuid::nil(),
+                team_id: Uuid::nil(),
+                issue_id: Uuid::nil(),
+                filename: name.into(),
+                size: 1,
+                content_type: "text/plain".into(),
+                s3_key: String::new(),
+                creator_id: Uuid::nil(),
+                created_at: 0,
+            }
+            .to_fields();
+        }
+        validate_fields(ModelKind::Attachment, &f, insert)
+    };
+    for bad in [
+        "",
+        "   ",
+        ".",
+        "..",
+        ".bashrc",
+        "../x",
+        "a/b",
+        "/etc/passwd",
+        "a\\b",
+        "..\\x",
+        "C:x.exe",
+        "a\0b",
+        "a\nb",
+        "a\u{7f}",
+        "a\u{85}",
+    ] {
+        assert!(check(bad, true).is_err(), "insert {bad:?}");
+        assert!(check(bad, false).is_err(), "update {bad:?}");
+    }
+    for good in [
+        "pixel.png",
+        "My report (final).pdf",
+        "zażółć 🥟.txt",
+        "Screenshot 12:30.png",
+        "a..b",
+        "no extension",
+    ] {
+        assert_eq!(check(good, true), Ok(()), "insert {good:?}");
+        assert_eq!(check(good, false), Ok(()), "update {good:?}");
+    }
+}
+
+#[test]
 fn spread_is_sorted_and_short() {
     let keys = fracindex::spread(10_000);
     assert_eq!(keys.len(), 10_000);

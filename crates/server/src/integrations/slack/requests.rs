@@ -9,6 +9,7 @@ use super::say::{self, Shown};
 use super::{Linked, fine, later, link, verified};
 use crate::api::{self, NewIssue, View};
 use crate::state::AppState;
+use crate::throttle::ClientIp;
 use axum::{
     Json,
     body::Body,
@@ -83,8 +84,13 @@ pub(crate) async fn shown(st: &AppState, ws: Uuid, issue: &model::Row) -> Option
 
 // ---- Events ----
 
-pub(super) async fn events(State(st): State<AppState>, headers: HeaderMap, body: Body) -> Response {
-    let (slack, bytes) = match verified(&st, &headers, body, false).await {
+pub(super) async fn events(
+    State(st): State<AppState>,
+    ClientIp(address): ClientIp,
+    headers: HeaderMap,
+    body: Body,
+) -> Response {
+    let (slack, bytes) = match verified(&st, &address, &headers, body, false).await {
         Ok(v) => v,
         Err(refused) => return refused,
     };
@@ -224,10 +230,11 @@ const HELP: &str = "/tracklet ENG-12: see an issue\n/tracklet new [title]: creat
 
 pub(super) async fn command(
     State(st): State<AppState>,
+    ClientIp(address): ClientIp,
     headers: HeaderMap,
     body: Body,
 ) -> Response {
-    let (slack, bytes) = match verified(&st, &headers, body, true).await {
+    let (slack, bytes) = match verified(&st, &address, &headers, body, true).await {
         Ok(v) => v,
         Err(refused) => return refused,
     };
@@ -348,10 +355,11 @@ fn new_issue_view(v: &View, title: &str, description: &str, meta: &str) -> Value
 
 pub(super) async fn interaction(
     State(st): State<AppState>,
+    ClientIp(address): ClientIp,
     headers: HeaderMap,
     body: Body,
 ) -> Response {
-    let (slack, bytes) = match verified(&st, &headers, body, true).await {
+    let (slack, bytes) = match verified(&st, &address, &headers, body, true).await {
         Ok(v) => v,
         Err(refused) => return refused,
     };

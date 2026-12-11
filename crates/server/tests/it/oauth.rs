@@ -784,3 +784,37 @@ async fn refreshing_gives_an_assistant_no_new_write_allowance(pool: PgPool) {
     let said = create(&access, "One more".into()).await;
     assert_eq!(said["status"], "waiting", "{said}");
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn one_address_cannot_fill_the_client_table(pool: PgPool) {
+    let srv = serve(pool).await;
+    for n in 0..25 {
+        // Nothing listens there: each is a failed fetch, which is kept as a row.
+        let client = format!("https://127.0.0.1:1/client/{n}");
+        no_redirects()
+            .get(format!("{}/oauth/authorize", srv.base))
+            .query(&[("client_id", client.as_str())])
+            .send()
+            .await
+            .unwrap();
+    }
+    let count = || async {
+        sqlx::query_scalar::<_, i64>(
+            "SELECT count(*) FROM oauth_clients WHERE registration = 'metadata'",
+        )
+        .fetch_one(&srv.state.pg)
+        .await
+        .unwrap()
+    };
+    assert_eq!(count().await, 20);
+
+    // A day later the clients nobody connected are forgotten.
+    server::oauth::prune(&srv.state.pg).await.unwrap();
+    assert_eq!(count().await, 20);
+    sqlx::query("UPDATE oauth_clients SET fetched_at = now() - interval '2 days'")
+        .execute(&srv.state.pg)
+        .await
+        .unwrap();
+    server::oauth::prune(&srv.state.pg).await.unwrap();
+    assert_eq!(count().await, 0);
+}

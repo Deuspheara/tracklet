@@ -473,6 +473,21 @@ impl Work<'_> {
         }
         validate_fields(model, &f, true)?;
         match model {
+            // Users, teams, the workspace and its role groups share one id space for sync
+            // groups, so an id that already means one of them must not become another.
+            ModelKind::Team => {
+                let reserved = id == self.ws
+                    || (ROLE_GUEST..=ROLE_OWNER).any(|r| id == role_group(self.ws, r))
+                    || self.tx.get(ModelKind::User, id).await?.is_some();
+                if reserved {
+                    return rej("id is reserved");
+                }
+            }
+            ModelKind::User => {
+                if self.tx.get(ModelKind::Team, id).await?.is_some() {
+                    return rej("id is reserved");
+                }
+            }
             ModelKind::Issue => {
                 let team = f.get("team_id").and_then(Value::as_id).unwrap_or_default();
                 if self.tx.get(ModelKind::Team, team).await?.is_none() {
