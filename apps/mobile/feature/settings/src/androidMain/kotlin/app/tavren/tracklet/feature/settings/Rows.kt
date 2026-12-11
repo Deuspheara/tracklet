@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.Avatar
@@ -50,16 +51,18 @@ internal fun ValueRow(label: String, value: String, trail: Trail?, onClick: (() 
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, style = Tracklet.type.body, color = Tracklet.colors.text, modifier = Modifier.weight(1f))
-        if (value.isNotEmpty()) {
-            Text(
-                value,
-                style = Tracklet.type.body,
-                color = Tracklet.colors.textTertiary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        // The name is measured first, so a long value or a large text size never breaks it
+        // inside a word.
+        Text(label, style = Tracklet.type.body, color = Tracklet.colors.text)
+        Text(
+            value,
+            style = Tracklet.type.body,
+            color = Tracklet.colors.textTertiary,
+            textAlign = TextAlign.End,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
         trail?.let { TrailGlyph(it) }
     }
 }

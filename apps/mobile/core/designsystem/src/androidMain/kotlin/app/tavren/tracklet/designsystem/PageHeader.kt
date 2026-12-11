@@ -64,7 +64,7 @@ fun PageHeader(
                 title,
                 style = Tracklet.type.title,
                 color = Tracklet.colors.text,
-                maxLines = 2,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() }
             )
