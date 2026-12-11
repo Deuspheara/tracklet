@@ -155,6 +155,22 @@ private struct FilterSheet: View {
                         }
                     }
                 }
+                if !people.isEmpty {
+                    Section("Assignee") {
+                        ChoiceRow(title: "No assignee", selected: filter.assigneeIds.contains(unassigned)) {
+                            change(assigneeIds: filter.assigneeIds.symmetricDifference([unassigned]))
+                        } leading: {
+                            Image(systemName: "person.crop.circle.dashed").foregroundStyle(.secondary)
+                        }
+                        ForEach(people, id: \.id) { person in
+                            ChoiceRow(title: person.name, selected: filter.assigneeIds.contains(person.id)) {
+                                change(assigneeIds: filter.assigneeIds.symmetricDifference([person.id]))
+                            } leading: {
+                                Avatar(person: person, size: 20)
+                            }
+                        }
+                    }
+                }
                 if !labels.isEmpty {
                     Section("Labels") {
                         ForEach(labels) { label in
@@ -185,17 +201,25 @@ private struct FilterSheet: View {
         (directory?.labels ?? []).sorted { $0.name.lowercased() < $1.name.lowercased() }
     }
 
+    private var people: [Person] {
+        (directory?.people ?? []).sorted { $0.name.lowercased() < $1.name.lowercased() }
+    }
+
+    private var unassigned: String { IssueFilter.companion.UNASSIGNED }
+
     private func change(
         statuses: Set<StateKind>? = nil,
         priorities: Set<Priority>? = nil,
         labelIds: Set<String>? = nil,
-        projectIds: Set<String>? = nil
+        projectIds: Set<String>? = nil,
+        assigneeIds: Set<String>? = nil
     ) {
         onChange(IssueFilter(
             statuses: statuses ?? filter.statuses,
             priorities: priorities ?? filter.priorities,
             labelIds: labelIds ?? filter.labelIds,
-            projectIds: projectIds ?? filter.projectIds
+            projectIds: projectIds ?? filter.projectIds,
+            assigneeIds: assigneeIds ?? filter.assigneeIds
         ))
     }
 }

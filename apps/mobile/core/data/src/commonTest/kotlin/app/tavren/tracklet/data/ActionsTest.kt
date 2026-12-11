@@ -2,6 +2,7 @@ package app.tavren.tracklet.data
 
 import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.IssueEdit
+import app.tavren.tracklet.model.IssueFilter
 import app.tavren.tracklet.model.IssueLink
 import app.tavren.tracklet.model.IssueQuery
 import app.tavren.tracklet.model.Line
@@ -52,6 +53,35 @@ class ActionsTest {
     private suspend fun App.listedIds() = issues.list(mine).first().issues.map { it.id }
 
     private suspend fun App.page() = issues.detail("1").first()!!
+
+    @Test
+    fun aSubscriptionShowsAtOnceAndIsSentLater() = runTest {
+        val app = offline()
+
+        app.actions.subscribe("1", subscribed = true)
+        assertTrue(app.page().subscribed)
+
+        online(app)
+        assertTrue("subscribe 1 true" in app.api.asked)
+        assertTrue(app.page().subscribed)
+    }
+
+    @Test
+    fun aListNarrowedByAssigneeLeavesOutWhoIsNotChosen() = runTest {
+        val app = App(this)
+        app.api.listed = listOf(issue("1").copy(assigneeId = "a"), issue("2").copy(assigneeId = null))
+        app.signIn()
+        val nobody = IssueQuery(filter = IssueFilter(assigneeIds = setOf(IssueFilter.UNASSIGNED)))
+        app.issues.refresh(nobody)
+        app.api.failure = Failure.Unreachable
+        app.outbox.start()
+        app.issues.list(nobody).launchIn(backgroundScope)
+
+        // The waiting edit gives the second issue to someone: it no longer belongs.
+        app.issues.edit("2", IssueEdit.Assignee("a"))
+
+        assertTrue(app.issues.list(nobody).first().issues.none { it.id == "2" })
+    }
 
     @Test
     fun anArchivedIssueLeavesTheListAtOnceAndForGood() = runTest {

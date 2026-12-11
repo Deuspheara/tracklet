@@ -340,7 +340,7 @@ struct IssueList<Top: View>: View {
 extension IssueFilter {
     /// The filter that narrows nothing.
     static var none: IssueFilter {
-        IssueFilter(statuses: [], priorities: [], labelIds: [], projectIds: [])
+        IssueFilter(statuses: [], priorities: [], labelIds: [], projectIds: [], assigneeIds: [])
     }
 }
 
