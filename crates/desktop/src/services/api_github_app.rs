@@ -5,6 +5,7 @@
 //! Not allowed: rendering. Connecting happens in the browser, which GitHub sends back to.
 use super::api_github::{GithubTeam, parse_team};
 use crate::api_client::ApiClient;
+use crate::i18n;
 use reqwest::Method;
 use serde_json::Value;
 use std::future::Future;
@@ -103,7 +104,7 @@ impl ApiClient {
         let me = self.clone();
         async move {
             let j = me.call(Method::GET, me.github_app_path(""), None).await?;
-            parse_app(&j).ok_or_else(|| "unexpected answer from the server".into())
+            parse_app(&j).ok_or_else(|| i18n::t(i18n::MAC_SERVICES_UNEXPECTED_ANSWER).into())
         }
     }
 

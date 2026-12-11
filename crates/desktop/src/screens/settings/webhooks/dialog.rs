@@ -29,7 +29,7 @@ impl Tracklet {
                 let key = format!("hook-event-{name}");
                 div()
                     .id(SharedString::from(key.clone()))
-                    .pressable_selected(*label, on)
+                    .pressable_selected(i18n::t(*label), on)
                     .relative()
                     .h(px(28.))
                     .pr(px(8.))
@@ -42,7 +42,7 @@ impl Tracklet {
                     .text_size(t.text.body)
                     .text_color(t.colors.text)
                     .child(picker_checkbox(on, cx))
-                    .child(*label)
+                    .child(i18n::t(*label))
                     .when(ui::probes_enabled(), |d| d.child(ui::probe(key)))
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                         let mut next = events;

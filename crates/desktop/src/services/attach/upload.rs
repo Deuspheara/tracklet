@@ -6,6 +6,7 @@ use super::cache::{keep_image, ready};
 use super::state::*;
 use crate::api_client::{ApiClient, rt};
 use crate::app::Tracklet;
+use crate::i18n;
 use futures::StreamExt as _;
 use gpui::Context;
 use model::*;
@@ -31,7 +32,11 @@ async fn put_bytes(
     if (200..300).contains(&status) {
         Ok(())
     } else {
-        Err(format!("storage rejected the upload ({status})"))
+        Err(i18n::fill(
+            i18n::t(i18n::MAC_SERVICES_STORAGE_REJECTED),
+            "status",
+            status,
+        ))
     }
 }
 
@@ -64,7 +69,11 @@ async fn put_bytes(
     if r.status().is_success() {
         Ok(())
     } else {
-        Err(format!("storage rejected the upload ({})", r.status()))
+        Err(i18n::fill(
+            i18n::t(i18n::MAC_SERVICES_STORAGE_REJECTED),
+            "status",
+            r.status(),
+        ))
     }
 }
 
@@ -104,8 +113,10 @@ impl Tracklet {
         let mut pictures = vec![];
         for p in paths {
             if p.is_dir() {
-                self.toasts
-                    .push(("Folders cannot be attached".into(), Instant::now()));
+                self.toasts.push((
+                    i18n::t(i18n::MAC_SERVICES_FOLDERS_CANNOT_BE_ATTACHED).into(),
+                    Instant::now(),
+                ));
                 continue;
             }
             let name = p
@@ -161,8 +172,10 @@ impl Tracklet {
                 .flatten()
         });
         let Some(issue) = issue else {
-            self.toasts
-                .push(("Open an issue to attach files to it".into(), Instant::now()));
+            self.toasts.push((
+                i18n::t(i18n::MAC_SERVICES_OPEN_AN_ISSUE_TO_ATTACH_FILES).into(),
+                Instant::now(),
+            ));
             cx.notify();
             return;
         };
@@ -199,7 +212,7 @@ impl Tracklet {
             files: true,
             directories: false,
             multiple: true,
-            prompt: Some("Attach".into()),
+            prompt: Some(i18n::t(i18n::MAC_SERVICES_ATTACH).into()),
         });
         cx.spawn(async move |this, cx| {
             if let Ok(Ok(Some(paths))) = rx.await {
@@ -222,11 +235,15 @@ impl Tracklet {
         let id = self.sync.with_core(|c| c.new_id());
         let ct = content_type_for(&name);
         let error = if size == 0 {
-            Some("Empty file".to_string())
+            Some(i18n::t(i18n::MAC_SERVICES_EMPTY_FILE).to_string())
         } else if size > MAX_BYTES {
-            Some(format!("Too large (max {} MB)", MAX_BYTES / 1024 / 1024))
+            Some(i18n::fill(
+                i18n::t(i18n::MAC_SERVICES_TOO_LARGE),
+                "size",
+                MAX_BYTES / 1024 / 1024,
+            ))
         } else if ct.is_none() {
-            Some("Unsupported file type".to_string())
+            Some(i18n::t(i18n::MAC_SERVICES_UNSUPPORTED_FILE_TYPE).to_string())
         } else {
             None
         };
