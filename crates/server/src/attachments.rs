@@ -9,6 +9,7 @@
 //! Not allowed: handing out object store URLs.
 use crate::{
     attachment_links::{Link, base_url},
+    billing,
     error::*,
     snapshots::Blobs,
     state::*,
@@ -227,6 +228,10 @@ fn check_limits(size: i64, content_type: &str) -> ApiResult<()> {
     Ok(())
 }
 
+fn storage_full() -> ApiError {
+    ApiError(StatusCode::PAYLOAD_TOO_LARGE, billing::STORAGE_FULL.into())
+}
+
 /// What an upload link allows: this key, for this issue, with exactly this size and type.
 fn upload_subject(issue: Uuid, key: &str, size: i64, content_type: &str) -> String {
     format!("PUT\n{issue}\n{key}\n{size}\n{content_type}")
@@ -254,6 +259,10 @@ async fn presign(
     check_limits(b.size, &b.content_type)?;
     blobs(&st)?;
     let team = writable_issue(&st, &a, b.workspace, b.issue_id).await?;
+    let (used, limit) = billing::storage(&st, a.account_id).await?;
+    if limit.is_some_and(|limit| used.saturating_add(b.size) > limit) {
+        return Err(storage_full());
+    }
     let name = sanitize_filename(&b.filename);
     let key = format!(
         "{}{}-{name}",
@@ -323,11 +332,20 @@ async fn upload(
         attributes,
         ..Default::default()
     };
-    blobs
+    // Counted first, so that parallel uploads cannot pass the quota together.
+    let counted = billing::keep_file(&st, link.workspace, a.account_id, &q.key, q.size)
+        .await?
+        .ok_or_else(storage_full)?;
+    let stored = blobs
         .s3
         .put_opts(&OPath::from(q.key.as_str()), bytes.into(), options)
-        .await
-        .map_err(ApiError::internal)?;
+        .await;
+    if let Err(e) = stored {
+        if counted {
+            billing::forget_file(&st, &q.key).await?;
+        }
+        return Err(ApiError::internal(e));
+    }
     Ok(StatusCode::OK)
 }
 

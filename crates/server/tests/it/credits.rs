@@ -1,0 +1,287 @@
+//! Credits (real axum + Postgres): what a run costs comes off the month's allowance and then off
+//! bought credit, and Stripe's signed events (made here, with a stand-in for its API) are what
+//! gives the plan and the credit.
+use crate::support;
+
+use axum::{Router, extract::State, routing::post};
+use hmac::{Hmac, KeyInit, Mac};
+use reqwest::{Method, header};
+use serde_json::{Value as J, json};
+use server::billing::{self, BillingConfig, MICRO_PER_CREDIT};
+use server::billing_stripe::StripeConfig;
+use sha2::Sha256;
+use sqlx::PgPool;
+use std::sync::{Arc, Mutex};
+use support::{Srv, replica};
+use uuid::Uuid;
+
+type Forms = Arc<Mutex<Vec<(String, String)>>>;
+
+/// Stripe's API, as far as it is asked: it keeps each form and answers with a page.
+async fn provider() -> (String, Forms) {
+    let forms = Forms::default();
+    async fn take(State(forms): State<Forms>, uri: axum::http::Uri, body: String) -> String {
+        forms.lock().unwrap().push((uri.path().to_string(), body));
+        json!({ "url": "https://pay.example.test/page" }).to_string()
+    }
+    let app = Router::new()
+        .route("/v1/checkout/sessions", post(take))
+        .route("/v1/billing_portal/sessions", post(take))
+        .with_state(forms.clone());
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+    (url, forms)
+}
+
+async fn selling(pool: PgPool) -> (Srv, Forms) {
+    let (api_url, forms) = provider().await;
+    let srv = replica(pool, |c| {
+        c.dev_auth = true;
+        c.billing = BillingConfig::Stripe(StripeConfig {
+            secret_key: "sk_test_x".into(),
+            webhook_secret: "whsec_x".into(),
+            price_plan: "price_plan".into(),
+            price_pack: "price_pack".into(),
+            api_url,
+        });
+    })
+    .await;
+    (srv, forms)
+}
+
+/// A signed-in browser: its account and its cookie.
+async fn browser(srv: &Srv, email: &str) -> (Uuid, String) {
+    let r = srv
+        .http
+        .post(format!("{}/api/web/auth/dev", srv.base))
+        .header("x-tracklet-web", "1")
+        .json(&json!({ "email": email }))
+        .send()
+        .await
+        .unwrap();
+    assert!(r.status().is_success(), "{}", r.status());
+    let set = r.headers()[header::SET_COOKIE].to_str().unwrap();
+    let cookie = set.split(';').next().unwrap().to_string();
+    let account = sqlx::query_scalar("SELECT id FROM accounts WHERE email = $1")
+        .bind(email)
+        .fetch_one(&srv.state.pg)
+        .await
+        .unwrap();
+    (account, cookie)
+}
+
+async fn web(srv: &Srv, method: Method, path: &str, cookie: &str, body: Option<J>) -> (u16, J) {
+    let mut r = srv
+        .http
+        .request(method, format!("{}/api/web{path}", srv.base))
+        .header(header::COOKIE, cookie)
+        .header("x-tracklet-web", "1");
+    if let Some(body) = body {
+        r = r.json(&body);
+    }
+    let r = r.send().await.unwrap();
+    (r.status().as_u16(), r.json().await.unwrap_or(J::Null))
+}
+
+async fn status(srv: &Srv, cookie: &str) -> J {
+    let (s, j) = web(srv, Method::GET, "/billing", cookie, None).await;
+    assert_eq!(s, 200, "{j}");
+    j
+}
+
+fn now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64
+}
+
+/// Send an event signed with `secret`, and give the status.
+async fn event(srv: &Srv, secret: &str, event: &J) -> u16 {
+    let body = event.to_string();
+    let t = now();
+    let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes()).unwrap();
+    mac.update(format!("{t}.{body}").as_bytes());
+    let hex: String = mac
+        .finalize()
+        .into_bytes()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    srv.http
+        .post(format!("{}/api/billing/stripe/webhook", srv.base))
+        .header("stripe-signature", format!("t={t},v1={hex}"))
+        .body(body)
+        .send()
+        .await
+        .unwrap()
+        .status()
+        .as_u16()
+}
+
+fn news(id: &str, kind: &str, created: i64, object: J) -> J {
+    json!({ "id": id, "type": kind, "created": created, "livemode": false,
+            "data": { "object": object } })
+}
+
+fn subscription(account: Uuid, id: &str, status: &str) -> J {
+    json!({ "id": id, "customer": "cus_1", "status": status,
+            "metadata": { "account_id": account } })
+}
+
+async fn spend(srv: &Srv, account: Uuid, micro: i64) {
+    let mut tx = srv.state.pg.begin().await.unwrap();
+    billing::spend(&srv.state, &mut tx, account, micro)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_run_costs_the_allowance_first_and_a_month_starts_anew(pool: PgPool) {
+    let srv = replica(pool.clone(), |c| {
+        c.dev_auth = true;
+        c.billing = BillingConfig::Mock { accounts: vec![] };
+        c.quotas.free_credits = 2;
+    })
+    .await;
+    let (account, _) = browser(&srv, "someone@example.test").await;
+    let can = || billing::agent_runs(&srv.state, account);
+    let left = async || {
+        billing::wallet(&srv.state, account)
+            .await
+            .unwrap()
+            .left_micro()
+    };
+    assert!(can().await.unwrap());
+    assert_eq!(left().await, 2 * MICRO_PER_CREDIT);
+    sqlx::query(
+        "INSERT INTO ai_wallets (account_id, period, bought_micro) VALUES ($1, '2000-01-01', 5000)",
+    )
+    .bind(account)
+    .execute(&pool)
+    .await
+    .unwrap();
+    // The allowance and 3000 of what was bought.
+    spend(&srv, account, 2 * MICRO_PER_CREDIT + 3_000).await;
+    assert_eq!(left().await, 2_000);
+    // A turn may cost more than is left; then nothing more starts.
+    spend(&srv, account, 9_000).await;
+    assert_eq!(left().await, -7_000);
+    assert!(!can().await.unwrap());
+    // The next month has its allowance again, less what is owed.
+    sqlx::query("UPDATE ai_wallets SET period = '2000-01-01'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(left().await, 2 * MICRO_PER_CREDIT - 7_000);
+    assert!(can().await.unwrap());
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn with_billing_off_nothing_is_counted_or_sold(pool: PgPool) {
+    let srv = replica(pool.clone(), |c| c.dev_auth = true).await;
+    let (account, cookie) = browser(&srv, "anyone@example.test").await;
+    spend(&srv, account, 1_000_000_000).await;
+    assert!(billing::agent_runs(&srv.state, account).await.unwrap());
+    let wallets: i64 = sqlx::query_scalar("SELECT count(*) FROM ai_wallets")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(wallets, 0);
+    let j = status(&srv, &cookie).await;
+    assert_eq!((&j["enabled"], &j["sells"]), (&json!(false), &json!(false)));
+    assert_eq!(j["storage_limit_bytes"], J::Null);
+    let buy = Some(json!({ "product": "plan" }));
+    let (s, _) = web(&srv, Method::POST, "/billing/checkout", &cookie, buy).await;
+    assert_eq!(s, 404);
+    assert_eq!(
+        event(&srv, "whsec_x", &news("evt_1", "x", now(), json!({}))).await,
+        404
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_paid_pack_adds_credit_once(pool: PgPool) {
+    let (srv, forms) = selling(pool).await;
+    let (account, cookie) = browser(&srv, "buyer@example.test").await;
+    assert_eq!(status(&srv, &cookie).await["credits_left"], 0);
+    let buy = Some(json!({ "product": "credits" }));
+    let (s, j) = web(&srv, Method::POST, "/billing/checkout", &cookie, buy).await;
+    assert_eq!(
+        (s, j["url"].as_str()),
+        (200, Some("https://pay.example.test/page"))
+    );
+    let (path, form) = forms.lock().unwrap()[0].clone();
+    assert_eq!(path, "/v1/checkout/sessions");
+    assert!(
+        form.contains(&format!("client_reference_id={account}")),
+        "{form}"
+    );
+    assert!(
+        form.contains("mode=payment") && form.contains("price_pack"),
+        "{form}"
+    );
+    // Nothing about the person goes to the provider.
+    assert!(!form.contains("buyer"), "{form}");
+    // Asking is not paying.
+    assert_eq!(status(&srv, &cookie).await["credits_left"], 0);
+
+    let paid = |id: &str, state: &str| {
+        let session = json!({ "client_reference_id": account, "customer": "cus_1",
+            "mode": "payment", "payment_status": state, "metadata": { "credits": "500" } });
+        news(id, "checkout.session.completed", now(), session)
+    };
+    // Not signed with the secret, of live mode, or not paid: no credit.
+    assert_eq!(event(&srv, "whsec_y", &paid("evt_1", "paid")).await, 400);
+    let mut live = paid("evt_1", "paid");
+    live["livemode"] = json!(true);
+    assert_eq!(event(&srv, "whsec_x", &live).await, 400);
+    assert_eq!(event(&srv, "whsec_x", &paid("evt_0", "unpaid")).await, 200);
+    assert_eq!(status(&srv, &cookie).await["credits_left"], 0);
+
+    for _ in 0..2 {
+        assert_eq!(event(&srv, "whsec_x", &paid("evt_1", "paid")).await, 200);
+        assert_eq!(status(&srv, &cookie).await["credits_left"], 500);
+    }
+    let (s, _) = web(&srv, Method::POST, "/billing/portal", &cookie, None).await;
+    assert_eq!(s, 200);
+    assert!(
+        forms
+            .lock()
+            .unwrap()
+            .last()
+            .unwrap()
+            .1
+            .contains("customer=cus_1")
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_plan_follows_the_subscription_whatever_order_the_news_come_in(pool: PgPool) {
+    let (srv, _) = selling(pool).await;
+    let (account, cookie) = browser(&srv, "member@example.test").await;
+    let tell = async |id: &str, kind: &str, at: i64, sub: &str, state: &str| {
+        let kind = format!("customer.subscription.{kind}");
+        let object = subscription(account, sub, state);
+        assert_eq!(
+            event(&srv, "whsec_x", &news(id, &kind, at, object)).await,
+            200
+        );
+        status(&srv, &cookie).await["plan"].as_bool().unwrap()
+    };
+    assert!(tell("e1", "updated", 100, "sub_1", "active").await);
+    // Late news of how it began.
+    assert!(tell("e0", "created", 100, "sub_1", "incomplete").await);
+    // Another subscription that ends takes nothing from this one.
+    assert!(tell("e2", "deleted", 110, "sub_0", "canceled").await);
+    assert_eq!(status(&srv, &cookie).await["monthly_credits"], 1_000);
+    let buy = Some(json!({ "product": "plan" }));
+    let (s, _) = web(&srv, Method::POST, "/billing/checkout", &cookie, buy).await;
+    assert_eq!(s, 409);
+    assert!(!tell("e3", "deleted", 120, "sub_1", "canceled").await);
+    // An older "active" does not bring it back.
+    assert!(!tell("e4", "updated", 115, "sub_1", "active").await);
+    assert!(tell("e5", "updated", 130, "sub_2", "active").await);
+}
