@@ -272,6 +272,16 @@ interface IssueActionsApi {
     suspend fun reminder(workspace: String, issueId: String): Reminder?
     suspend fun setReminder(workspace: String, userId: String, issueId: String, at: Long, key: String)
     suspend fun forgetReminder(workspace: String, reminderId: String, key: String)
+
+    /** Your own choice to follow the issue or not, which wins over the server's implicit rule. */
+    suspend fun setSubscription(
+        workspace: String,
+        userId: String,
+        issueId: String,
+        subscribed: Boolean,
+        at: Long,
+        key: String
+    )
 }
 
 /** Make a project, an initiative or a cycle. */

@@ -277,6 +277,7 @@ internal class FakeActions : IssueActions {
     override suspend fun unrelate(issueId: String, relationId: String) = say("unrelate $issueId $relationId")
     override suspend fun remind(issueId: String, at: Long) = say("remind $issueId $at")
     override suspend fun forgetReminder(issueId: String, reminderId: String) = say("forget $issueId $reminderId")
+    override suspend fun subscribe(issueId: String, subscribed: Boolean) = say("subscribe $issueId $subscribed")
     override suspend fun reminder(issueId: String): Reminder? {
         ask()
         return reminding
