@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import app.tavren.tracklet.designsystem.Avatar
@@ -40,6 +41,7 @@ import app.tavren.tracklet.designsystem.StatusGlyph
 import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.bottomClearance
+import app.tavren.tracklet.feature.issues.R
 import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Health
 import app.tavren.tracklet.model.Priority
@@ -47,6 +49,7 @@ import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.model.StateKind
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.ago
 import app.tavren.tracklet.presentation.formatDay
 import app.tavren.tracklet.presentation.glyph
@@ -62,13 +65,14 @@ internal fun Overview(state: ProjectState, actions: ProjectActions) {
             val project = state.project
             if (project == null) {
                 item(key = "empty") {
-                    Waiting(state, "This project is no longer here".takeIf { state.missing }, onRefresh)
+                    val gone = stringResource(R.string.phone_project_gone)
+                    Waiting(state, gone.takeIf { state.missing }, onRefresh)
                 }
                 return@LazyColumn
             }
             item(key = "summary") {
                 Text(
-                    project.summary.ifBlank { "No description" },
+                    project.summary.ifBlank { stringResource(R.string.phone_project_noDescription) },
                     style = Tracklet.type.body,
                     color = if (project.summary.isBlank()) Tracklet.colors.textTertiary else Tracklet.colors.text,
                     modifier = Modifier.padding(horizontal = Space.screen, vertical = Space.sm)
@@ -91,12 +95,15 @@ internal fun Updates(state: ProjectState, actions: ProjectActions) {
             if (state.project != null) {
                 item(key = "write") {
                     Box(Modifier.padding(horizontal = Space.md, vertical = Space.xs)) {
-                        WordButton("Write an update", { actions.writing(true) })
+                        WordButton(stringResource(R.string.phone_project_writeUpdate), { actions.writing(true) })
                     }
                 }
             }
             if (updates.isNullOrEmpty()) {
-                item(key = "empty") { Waiting(state, "No updates yet".takeIf { updates != null }, onRefresh) }
+                item(key = "empty") {
+                    val none = stringResource(R.string.phone_project_noUpdates)
+                    Waiting(state, none.takeIf { updates != null }, onRefresh)
+                }
                 return@LazyColumn
             }
             items(updates, key = { it.id }) { Update(it, state.directory) }
@@ -114,11 +121,11 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.Waiting(
 ) {
     val failure = state.failure
     Notice(
-        known ?: failure?.message() ?: "Loading…",
+        known ?: failure?.message() ?: stringResource(R.string.phone_project_loading),
         modifier = Modifier.fillParentMaxSize(),
         loading = known == null && failure == null
     ) {
-        if (failure != null) WordButton("Try again", onRefresh)
+        if (failure != null) WordButton(stringResource(R.string.phone_project_tryAgain), onRefresh)
     }
 }
 
@@ -127,7 +134,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.failure(state: Projec
     item(key = "failure") {
         Row(Modifier.padding(horizontal = Space.screen), verticalAlignment = Alignment.CenterVertically) {
             Text(failure.message(), style = Tracklet.type.secondary, color = Tracklet.colors.danger)
-            WordButton("Try again", onRefresh)
+            WordButton(stringResource(R.string.phone_project_tryAgain), onRefresh)
         }
     }
 }
@@ -144,7 +151,7 @@ private fun Properties(project: ProjectInfo, state: ProjectState, actions: Proje
     val directory = state.directory
     Column(Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.sm)) {
         Text(
-            "Properties",
+            stringResource(R.string.phone_project_properties),
             style = Tracklet.type.secondary,
             color = Tracklet.colors.textTertiary,
             modifier = Modifier.padding(bottom = Space.sm).semantics { heading() }
@@ -155,21 +162,27 @@ private fun Properties(project: ProjectInfo, state: ProjectState, actions: Proje
         ) {
             StatusChip(project, state.saving, actions.status)
             project.health?.let { health ->
-                Chip("Health: ${health.label()}", null, health.label()) { Dot(health.color()) }
+                Chip(stringResource(R.string.phone_project_healthIs, health.label()), null, health.label()) {
+                    Dot(health.color())
+                }
             }
             if (project.priority != Priority.None) {
-                Chip("Priority: ${project.priority.label()}", null, project.priority.label()) {
+                Chip(
+                    stringResource(R.string.phone_project_priorityIs, project.priority.label()),
+                    null,
+                    project.priority.label()
+                ) {
                     PriorityGlyph(project.priority)
                 }
             }
             LeadChip(project, directory, state.saving, actions.lead)
-            DayChip("Start", project.startOn, state.saving, actions.start)
-            DayChip("Target", project.targetOn, state.saving, actions.target)
+            DayChip(startWords, project.startOn, state.saving, actions.start)
+            DayChip(targetWords, project.targetOn, state.saving, actions.target)
             project.teamIds.mapNotNull { directory?.team(it) }.forEach { team ->
-                Chip("Team: ${team.name}", null, team.key)
+                Chip(stringResource(R.string.phone_project_teamIs, team.name), null, team.key)
             }
             project.labelIds.mapNotNull { directory?.label(it) }.forEach { label ->
-                Chip("Label: ${label.name}", null, label.name) { Dot(label.color) }
+                Chip(stringResource(R.string.phone_project_labelIs, label.name), null, label.name) { Dot(label.color) }
             }
         }
     }
@@ -180,11 +193,11 @@ private fun Properties(project: ProjectInfo, state: ProjectState, actions: Proje
 private fun StatusChip(project: ProjectInfo, saving: Boolean, onPick: (ProjectStatus) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val status = project.status.label()
-    Chip("Status: $status", { open = true }.takeUnless { saving }, status) {
+    Chip(stringResource(R.string.phone_project_statusIs, status), { open = true }.takeUnless { saving }, status) {
         StatusGlyph(project.status.glyph(), status)
     }
     if (open) {
-        PickerCard("Status", { open = false }) {
+        PickerCard(stringResource(R.string.phone_project_status), { open = false }) {
             items(ProjectStatus.entries) { choice ->
                 PickerRow(choice.label(), choice == project.status, {
                     open = false
@@ -199,17 +212,19 @@ private fun StatusChip(project: ProjectInfo, saving: Boolean, onPick: (ProjectSt
 private fun LeadChip(project: ProjectInfo, directory: Directory?, saving: Boolean, onPick: (String?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val lead = directory?.person(project.leadId)
+    val noLead = stringResource(R.string.phone_project_noLead)
     Chip(
-        "Lead: ${lead?.name ?: "None"}",
+        lead?.let { stringResource(R.string.phone_project_leadIs, it.name) }
+            ?: stringResource(R.string.phone_project_leadNone),
         { open = true }.takeUnless { saving },
-        lead?.name ?: "No lead",
+        lead?.name ?: noLead,
         quiet = lead == null,
         leading = lead?.let { person -> { Avatar(person, size = Space.xl) } }
     )
     if (open) {
-        val choices = listOf<Pair<String?, String>>(null to "No lead") +
+        val choices = listOf<Pair<String?, String>>(null to noLead) +
             directory?.people.orEmpty().map { it.id to it.name }
-        PickerCard("Lead", { open = false }) {
+        PickerCard(stringResource(R.string.phone_project_lead), { open = false }) {
             items(choices) { (id, name) ->
                 PickerRow(name, id == project.leadId, {
                     open = false
@@ -220,29 +235,48 @@ private fun LeadChip(project: ProjectInfo, directory: Directory?, saving: Boolea
     }
 }
 
+/** What a day's chip says, for the start and for the target. */
+private class DayWords(val title: Int, val valued: Int, val none: Int, val shown: Int, val add: Int)
+
+private val startWords = DayWords(
+    R.string.phone_project_startDate,
+    R.string.phone_project_startDateIs,
+    R.string.phone_project_startDateNone,
+    R.string.phone_project_starts,
+    R.string.phone_project_addStart
+)
+
+private val targetWords = DayWords(
+    R.string.phone_project_targetDate,
+    R.string.phone_project_targetDateIs,
+    R.string.phone_project_targetDateNone,
+    R.string.phone_project_targets,
+    R.string.phone_project_addTarget
+)
+
 /** The start or target day: picked on a calendar, or cleared. */
 @Composable
-private fun DayChip(name: String, day: Long?, saving: Boolean, onPick: (Long?) -> Unit) {
+private fun DayChip(words: DayWords, day: Long?, saving: Boolean, onPick: (Long?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     var calendar by remember { mutableStateOf(false) }
     val today = LocalWallClock.current.today()
     val shown = day?.let { formatDay(it, today) }
     Chip(
-        "$name date: ${shown ?: "None"}",
+        shown?.let { stringResource(words.valued, it) } ?: stringResource(words.none),
         { if (day == null) calendar = true else open = true }.takeUnless { saving },
-        shown?.let { "$name $it" } ?: "Add ${name.lowercase()} date",
+        shown?.let { stringResource(words.shown, it) } ?: stringResource(words.add),
         quiet = day == null
     )
     if (open) {
-        PickerCard("$name date", { open = false }) {
+        PickerCard(stringResource(words.title), { open = false }) {
             item {
-                PickerRow("Pick another day", false, {
+                PickerRow(stringResource(R.string.phone_project_pickDay), false, {
                     open = false
                     calendar = true
                 })
             }
             item {
-                PickerRow("Remove date", false, {
+                PickerRow(stringResource(R.string.phone_project_removeDate), false, {
                     open = false
                     onPick(null)
                 })
@@ -261,7 +295,7 @@ private fun DayChip(name: String, day: Long?, saving: Boolean, onPick: (Long?) -
 private fun Progress(project: ProjectInfo) {
     Column(Modifier.fillMaxWidth().padding(horizontal = Space.screen, vertical = Space.md)) {
         Text(
-            "${project.done} of ${project.issues} issues done",
+            stringResource(R.string.phone_project_done, project.done, project.issues),
             style = Tracklet.type.secondary,
             color = Tracklet.colors.textTertiary,
             modifier = Modifier.padding(bottom = Space.sm)
@@ -290,7 +324,7 @@ private fun Update(update: ProjectUpdate, directory: Directory?) {
             ) {
                 author?.let { Avatar(it) }
                 Text(
-                    "${author?.name ?: "Someone"} · ${ago(update.at, LocalWallClock.current.now())}",
+                    "${author?.name ?: SharedWords.noticeSomeone} · ${ago(update.at, LocalWallClock.current.now())}",
                     style = Tracklet.type.secondary,
                     color = Tracklet.colors.textTertiary
                 )

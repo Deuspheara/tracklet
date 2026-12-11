@@ -16,6 +16,7 @@ import app.tavren.tracklet.model.ProjectInfo
 import app.tavren.tracklet.model.ProjectStatus
 import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.model.TrackletException
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.now
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -154,16 +155,16 @@ class ProjectViewModel(
             try {
                 projects.postUpdate(id, health, words, now())
                 doing.update { it.copy(saving = false, writing = false) }
-                announce("Update posted")
+                announce(SharedWords.projectSaidPosted)
             } catch (failed: TrackletException) {
                 doing.update { it.copy(saving = false, postFailure = failed.failure) }
             }
         }
     }
 
-    fun setStatus(status: ProjectStatus) = edit("The status was not changed") { projects.setStatus(id, status) }
+    fun setStatus(status: ProjectStatus) = edit(SharedWords.projectSaidStatusKept) { projects.setStatus(id, status) }
 
-    fun setLead(personId: String?) = edit("The lead was not changed") { projects.setLead(id, personId) }
+    fun setLead(personId: String?) = edit(SharedWords.projectSaidLeadKept) { projects.setLead(id, personId) }
 
     /** The day work starts, counted since 1970-01-01; null for none. */
     fun setStart(day: Long?) = dates(day, state.value.project?.targetOn)
@@ -174,10 +175,10 @@ class ProjectViewModel(
     private fun dates(startOn: Long?, targetOn: Long?) {
         if (state.value.project == null) return
         if (startOn != null && targetOn != null && targetOn < startOn) {
-            announce("The target date is before the start date")
+            announce(SharedWords.projectSaidDatesOrder)
             return
         }
-        edit("The dates were not changed") { projects.setDates(id, startOn, targetOn) }
+        edit(SharedWords.projectSaidDatesKept) { projects.setDates(id, startOn, targetOn) }
     }
 
     private fun edit(failed: String, write: suspend () -> Unit) {
@@ -215,7 +216,7 @@ class ProjectViewModel(
         val pinned = state.value.pinned
         viewModelScope.launch {
             from.browse.pin(id.takeIf { !pinned })
-            announce(if (pinned) "Removed from the tab bar" else "Pinned to the tab bar")
+            announce(if (pinned) SharedWords.projectSaidUnpinned else SharedWords.projectSaidPinned)
         }
     }
 

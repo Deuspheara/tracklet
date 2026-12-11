@@ -64,7 +64,7 @@ struct ProjectScreen: View {
                 GlassSegments(
                     choices: ProjectTab.allCases,
                     chosen: state.tab,
-                    name: { $0.name.capitalized },
+                    name: { $0.label },
                     choose: { model.show(tab: $0) }
                 )
                 Spacer(minLength: 0)
@@ -81,9 +81,9 @@ struct ProjectScreen: View {
     }
 
     private func picker(_ state: ProjectState, _ model: ProjectViewModel) -> some View {
-        Picker("Page", selection: Binding(get: { state.tab }, set: { model.show(tab: $0) })) {
+        Picker(String(localized: "phone.project.page"), selection: Binding(get: { state.tab }, set: { model.show(tab: $0) })) {
             ForEach(ProjectTab.allCases, id: \.self) { tab in
-                Text(tab.name.capitalized).tag(tab)
+                Text(tab.label).tag(tab)
             }
         }
         .pickerStyle(.segmented)
@@ -100,41 +100,41 @@ struct ProjectScreen: View {
         ToolbarItemGroup(placement: .topBarTrailing) {
             if wide {
                 Button(
-                    state.favorite ? "Remove from favorites" : "Favorite project",
+                    state.favorite ? String(localized: "phone.project.unfavorite") : String(localized: "phone.project.favorite"),
                     systemImage: state.favorite ? "star.fill" : "star"
                 ) { model.toggleFavorite() }
             } else {
                 ComposeButton()
             }
-            Menu("More options", systemImage: "ellipsis") {
+            Menu(String(localized: "phone.project.more"), systemImage: "ellipsis") {
                 if state.project != nil {
-                    Button("Write an update", systemImage: "square.and.pencil") { model.writing(open: true) }
+                    Button(String(localized: "phone.project.writeUpdate"), systemImage: "square.and.pencil") { model.writing(open: true) }
                 }
                 if let list {
                     Section {
-                        Button("Display options", systemImage: "slider.horizontal.3") {
+                        Button(String(localized: "phone.project.display"), systemImage: "slider.horizontal.3") {
                             list.open(what: ListOverlayDisplay.shared)
                         }
-                        Button("Filter", systemImage: "line.3.horizontal.decrease") {
+                        Button(String(localized: "phone.project.filter"), systemImage: "line.3.horizontal.decrease") {
                             list.open(what: ListOverlayFilter.shared)
                         }
                     }
                 }
                 Button(
-                    state.pinned ? "Unpin from tab bar" : "Pin project to tab bar",
+                    state.pinned ? String(localized: "phone.project.unpin") : String(localized: "phone.project.pin"),
                     systemImage: state.pinned ? "pin.slash" : "pin"
                 ) { model.togglePin() }
                 Button(
-                    state.favorite ? "Remove from favorites" : "Favorite project",
+                    state.favorite ? String(localized: "phone.project.unfavorite") : String(localized: "phone.project.favorite"),
                     systemImage: state.favorite ? "star.slash" : "star"
                 ) { model.toggleFavorite() }
-                Button("Change icon and colour", systemImage: "square.grid.2x2") { model.choosing(open: true) }
-                Button("Copy link", systemImage: "link") {
+                Button(String(localized: "phone.project.changeMark"), systemImage: "square.grid.2x2") { model.choosing(open: true) }
+                Button(String(localized: "phone.project.copyLink"), systemImage: "link") {
                     guard let address = model.webAddress() else { return }
                     UIPasteboard.general.string = address
-                    model.announce(words: "Link copied")
+                    model.announce(words: String(localized: "phone.project.linkCopied"))
                 }
-                Button("Refresh", systemImage: "arrow.clockwise") {
+                Button(String(localized: "phone.project.refresh"), systemImage: "arrow.clockwise") {
                     model.refresh()
                     list?.refresh()
                 }
@@ -144,9 +144,9 @@ struct ProjectScreen: View {
 
     /// Why a tab shows nothing: what it knows, or that it is still asking, or cannot.
     private func waiting(_ state: ProjectState, _ known: String?) -> some View {
-        QuietScreen(title: known ?? state.failure?.words ?? "Loading…") {
+        QuietScreen(title: known ?? state.failure?.words ?? String(localized: "phone.project.loading")) {
             if state.failure != nil {
-                Button("Try again") { owner.models.project(id: id).refresh() }
+                Button(String(localized: "phone.project.tryAgain")) { owner.models.project(id: id).refresh() }
             }
         }
         .listRowSeparator(.hidden)
@@ -157,12 +157,12 @@ struct ProjectScreen: View {
     private func overview(_ state: ProjectState, _ model: ProjectViewModel) -> some View {
         if let project = state.project {
             Group {
-                Text(project.summary.isEmpty ? "No description" : project.summary)
+                Text(project.summary.isEmpty ? String(localized: "phone.project.noDescription") : project.summary)
                     .foregroundStyle(project.summary.isEmpty ? .secondary : .primary)
                 properties(project, state, model)
                 if project.issues > 0 {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("\(project.done) of \(project.issues) issues done")
+                        Text(String(format: String(localized: "phone.project.done"), String(project.done), String(project.issues)))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                         // The line above says it in words.
@@ -175,7 +175,7 @@ struct ProjectScreen: View {
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
         } else {
-            waiting(state, state.missing ? "This project is no longer here" : nil)
+            waiting(state, state.missing ? String(localized: "phone.project.gone") : nil)
         }
     }
 
@@ -189,18 +189,18 @@ struct ProjectScreen: View {
     private func properties(_ project: ProjectInfo, _ state: ProjectState, _ model: ProjectViewModel) -> some View {
         let directory = state.directory
         return VStack(alignment: .leading, spacing: 8) {
-            Text("Properties").font(.subheadline).foregroundStyle(.secondary)
+            Text(String(localized: "phone.project.properties")).font(.subheadline).foregroundStyle(.secondary)
             Flow {
                 ProjectStatusChip(project: project) { model.setStatus(status: $0) }
                     .disabled(state.saving)
                 if let health = project.health {
-                    Chip(name: "Health: \(health.label())", label: health.label()) {
+                    Chip(name: String(format: String(localized: "phone.project.healthIs"), health.label()), label: health.label()) {
                         Dot(color: color(of: health))
                     }
                 }
                 if project.priority != .none {
                     Chip(
-                        name: "Priority: \(project.priority.label())",
+                        name: String(format: String(localized: "phone.project.priorityIs"), project.priority.label()),
                         label: project.priority.label()
                     ) { PriorityGlyph(priority: project.priority) }
                 }
@@ -216,10 +216,10 @@ struct ProjectScreen: View {
                     .disabled(state.saving)
                 }
                 ForEach(project.teamIds.compactMap { directory?.team(id: $0) }) { team in
-                    Chip(name: "Team: \(team.name)", label: team.key) { Image(systemName: "person.2") }
+                    Chip(name: String(format: String(localized: "phone.project.teamIs"), team.name), label: team.key) { Image(systemName: "person.2") }
                 }
                 ForEach(project.labelIds.compactMap { directory?.label(id: $0) }) { label in
-                    Chip(name: "Label: \(label.name)", label: label.name) { Dot(label.color) }
+                    Chip(name: String(format: String(localized: "phone.project.labelIs"), label.name), label: label.name) { Dot(label.color) }
                 }
             }
         }
@@ -228,7 +228,7 @@ struct ProjectScreen: View {
     @ViewBuilder
     private func updates(_ state: ProjectState, _ model: ProjectViewModel) -> some View {
         if state.project != nil {
-            Button("Write an update", systemImage: "square.and.pencil") { model.writing(open: true) }
+            Button(String(localized: "phone.project.writeUpdate"), systemImage: "square.and.pencil") { model.writing(open: true) }
                 .listRowBackground(Color.clear)
         }
         if let updates = state.updates, !updates.isEmpty {
@@ -237,7 +237,7 @@ struct ProjectScreen: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
                         if let author { Avatar(person: author) }
-                        Text("\(author?.name ?? "Someone") · \(Times.shared.ago(at: update.at))")
+                        Text("\(author?.name ?? SharedWords.shared.noticeSomeone) · \(Times.shared.ago(at: update.at))")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -251,7 +251,7 @@ struct ProjectScreen: View {
                 .listRowBackground(Color.clear)
             }
         } else {
-            waiting(state, state.updates != nil ? "No updates yet" : nil)
+            waiting(state, state.updates != nil ? String(localized: "phone.project.noUpdates") : nil)
         }
     }
 
@@ -260,6 +260,16 @@ struct ProjectScreen: View {
         case .onTrack: Palette.ok
         case .atRisk: Palette.warn
         case .offTrack: Palette.danger
+        }
+    }
+}
+
+private extension ProjectTab {
+    var label: String {
+        switch self {
+        case .overview: String(localized: "phone.project.overview")
+        case .updates: String(localized: "phone.project.updates")
+        case .issues: String(localized: "phone.project.issues")
         }
     }
 }

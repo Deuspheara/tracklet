@@ -895,14 +895,14 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · FavoriteOrder.kt` (24) - The order a person puts their favorites in, kept on the device as the desktop keeps it.
 - `core:presentation · commonMain · InitiativeFigures.kt` (38) - The initiatives of one status.
 - `core:presentation · commonMain · InsightFigures.kt` (46) - A figure as the panel writes it: whole where it is whole, one decimal otherwise, with its unit.
-- `core:presentation · commonMain · IssueProperty.kt` (19) - A property of an issue that is chosen from a list.
+- `core:presentation · commonMain · IssueProperty.kt` (25) - A property of an issue that is chosen from a list.
 - `core:presentation · commonMain · IssueSections.kt` (143) - Issues under their headings, as every list of the apps shows them.
-- `core:presentation · commonMain · ListLabels.kt` (75) - How the choices and kinds of lists, projects and notifications are called.
+- `core:presentation · commonMain · ListLabels.kt` (81) - How the choices and kinds of lists, projects and notifications are called.
 - `core:presentation · commonMain · MarkupEditing.kt` (54) - What the editor does to the words being typed.
 - `core:presentation · commonMain · NewCycles.kt` (19) - Where a team's next cycle would start: after its last one, and not before today.
 - `core:presentation · commonMain · PageWords.kt` (101) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
-- `core:presentation · commonMain · SharedWords.kt` (593) - What the code both phone apps share says, in the device's language.
+- `core:presentation · commonMain · SharedWords.kt` (693) - What the code both phone apps share says, in the device's language.
 - `core:presentation · commonMain · Spoken.kt` (17) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
 - `core:presentation · commonMain · TextBlocks.kt` (88) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
@@ -952,7 +952,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · Dashboards.kt` (373) - Dashboards on a wide window: the list of them, and a page of charts for each.
 - `feature:issues · androidMain · DescriptionEditor.kt` (144) - The editor of an issue's description, over its page.
 - `feature:issues · androidMain · Documents.kt` (522) - Documents on a wide window: the list of them, and a page to read and to write.
-- `feature:issues · androidMain · Initiatives.kt` (569) - Initiatives on a wide window: the list by status, and a page with projects, sub-initiatives and updates.
+- `feature:issues · androidMain · Initiatives.kt` (582) - Initiatives on a wide window: the list by status, and a page with projects, sub-initiatives and updates.
 - `feature:issues · androidMain · NewInitiativeDialog.kt` (53)
 - `feature:issues · androidMain · Board.kt` (620) - A wide window's way of seeing a list: its headings as the columns of a board, the cards in them.
 - `feature:issues · androidMain · BulkBar.kt` (72) - The bar over a list while issues are selected, as the desktop's floating bulk bar
@@ -974,9 +974,9 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · ListSheets.kt` (169) - The cards over a list: how it is laid out, what narrows it, and what to do to one issue.
 - `feature:issues · androidMain · RowMenu.kt` (142) - The menu of a row on a wide window: the desktop's, where the person pressed.
 - `feature:issues · androidMain · ViewCard.kt` (138) - Keeping a list as a view, and changing one: its name and who sees it.
-- `feature:issues · androidMain · MarkPicker.kt` (105) - The choice of a project's icon and colour.
-- `feature:issues · androidMain · ProjectParts.kt` (311) - A project's overview and what was written about it.
-- `feature:issues · androidMain · ProjectScreen.kt` (174) - What the project's page can ask for.
+- `feature:issues · androidMain · MarkPicker.kt` (107) - The choice of a project's icon and colour.
+- `feature:issues · androidMain · ProjectParts.kt` (345) - A project's overview and what was written about it.
+- `feature:issues · androidMain · ProjectScreen.kt` (203) - What the project's page can ask for.
 - `feature:issues · androidMain · Timeline.kt` (532) - The projects timeline on a wide window: bars on a calendar, and a rail with the chosen project.
 - `feature:issues · androidMain · Triage.kt` (194) - The issues waiting in a team's triage queue, on a wide window: accept, decline or put off each.
 - `feature:issues · commonMain · IssuesModule.kt` (43)
@@ -995,7 +995,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · commonMain · Feed.kt` (88) - One entry of an issue's activity.
 - `feature:issues · commonMain · IssuePageViewModel.kt` (603) - What lies over the page.
 - `feature:issues · commonMain · PageSources.kt` (22) - What an issue's page is made from.
-- `feature:issues · commonMain · ProjectViewModel.kt` (239) - `#rrggbb`, or empty.
+- `feature:issues · commonMain · ProjectViewModel.kt` (240) - `#rrggbb`, or empty.
 - `feature:issues · commonMain · TimelineViewModel.kt` (113) - The day it is, counted since 1970-01-01.
 - `feature:issues · commonMain · TriageViewModel.kt` (118) - A team of the person's: its id and name.
 - `feature:search · androidMain · SearchScreen.kt` (278) - Issues by their identifier or their words; projects, views and teams by their names.
@@ -1045,8 +1045,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/ListSheets.swift` (317) - The sheets of a list: display options, filter and the choices of a property.
 - `iosApp/Tracklet/Screens/Moderation.swift` (96) - Why, and what to add; once sent, whether to block the author too.
 - `iosApp/Tracklet/Screens/NewIssue.swift` (234) - The new issue sheet: close, team and create over a title and a description.
-- `iosApp/Tracklet/Screens/Project.swift` (265) - A project: how it stands, what was written about it, and its issues.
-- `iosApp/Tracklet/Screens/ProjectEdits.swift` (125) - Which of a project's two days is being picked on the calendar.
+- `iosApp/Tracklet/Screens/Project.swift` (275) - A project: how it stands, what was written about it, and its issues.
+- `iosApp/Tracklet/Screens/ProjectEdits.swift` (142) - Which of a project's two days is being picked on the calendar.
 - `iosApp/Tracklet/Screens/ProjectMark.swift` (64) - The choice of a project's icon and colour.
 - `iosApp/Tracklet/Screens/Search.swift` (108) - Issues by their identifier or their words; projects, views and teams by their names.
 - `iosApp/Tracklet/Screens/Settings.swift` (525) - The settings, in the system's sheet.
