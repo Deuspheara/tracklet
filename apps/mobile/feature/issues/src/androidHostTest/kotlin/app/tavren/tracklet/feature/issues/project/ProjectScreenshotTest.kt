@@ -24,6 +24,7 @@ import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
 import kotlinx.datetime.TimeZone
+import org.robolectric.RuntimeEnvironment
 
 /** Thursday 14 May 2026, 09:00 UTC, and that day counted from 1970. */
 private const val NOW = 1_778_749_200_000L
@@ -127,6 +128,12 @@ class ProjectScreenshotTest : ScreenshotSuite() {
 
     @Test
     fun team() = capture("team-list") { ListContent(ListSubject.Team("team"), rows, {}, IssueListActions()) }
+
+    @Test
+    fun french() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        page("overview-fr", overview)
+    }
 
     /** Text twice as large: nothing may be lost or pushed out of reach. */
     @Test

@@ -590,4 +590,104 @@ object SharedWords {
         "This account is already being deleted.",
         "Ce compte est déjà en cours de suppression."
     )
+
+    val statusBacklog: String get() = spoken(
+        "Backlog",
+        "Backlog"
+    )
+
+    val statusPlanned: String get() = spoken(
+        "Planned",
+        "Planifié"
+    )
+
+    val statusInProgress: String get() = spoken(
+        "In Progress",
+        "En cours"
+    )
+
+    val statusCompleted: String get() = spoken(
+        "Completed",
+        "Terminé"
+    )
+
+    val statusCanceled: String get() = spoken(
+        "Canceled",
+        "Annulé"
+    )
+
+    val healthOnTrack: String get() = spoken(
+        "On track",
+        "En bonne voie"
+    )
+
+    val healthAtRisk: String get() = spoken(
+        "At risk",
+        "À risque"
+    )
+
+    val healthOffTrack: String get() = spoken(
+        "Off track",
+        "En retard"
+    )
+
+    val priorityNone: String get() = spoken(
+        "No priority",
+        "Aucune priorité"
+    )
+
+    val priorityUrgent: String get() = spoken(
+        "Urgent",
+        "Urgente"
+    )
+
+    val priorityHigh: String get() = spoken(
+        "High",
+        "Élevée"
+    )
+
+    val priorityMedium: String get() = spoken(
+        "Medium",
+        "Moyenne"
+    )
+
+    val priorityLow: String get() = spoken(
+        "Low",
+        "Basse"
+    )
+
+    val projectSaidPosted: String get() = spoken(
+        "Update posted",
+        "Point d’étape publié"
+    )
+
+    val projectSaidStatusKept: String get() = spoken(
+        "The status was not changed",
+        "Le statut n’a pas été modifié"
+    )
+
+    val projectSaidLeadKept: String get() = spoken(
+        "The lead was not changed",
+        "Le responsable n’a pas été modifié"
+    )
+
+    val projectSaidDatesOrder: String get() = spoken(
+        "The target date is before the start date",
+        "La date cible précède la date de début"
+    )
+
+    val projectSaidDatesKept: String get() = spoken(
+        "The dates were not changed",
+        "Les dates n’ont pas été modifiées"
+    )
+
+    val projectSaidUnpinned: String get() = spoken(
+        "Removed from the tab bar",
+        "Retiré de la barre d’onglets"
+    )
+
+    val projectSaidPinned: String get() = spoken(
+        "Pinned to the tab bar",
+        "Épinglé à la barre d’onglets"
+    )
 }

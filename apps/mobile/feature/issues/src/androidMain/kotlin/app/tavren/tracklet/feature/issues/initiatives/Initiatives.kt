@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -69,6 +70,7 @@ import app.tavren.tracklet.designsystem.Tracklet
 import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.designsystem.readingColumn
+import app.tavren.tracklet.feature.issues.R
 import app.tavren.tracklet.model.Health
 import app.tavren.tracklet.model.Initiative
 import app.tavren.tracklet.model.InitiativeStatus
@@ -538,7 +540,9 @@ internal fun UpdateForm(
     Column(Modifier.padding(Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
         CapsuleChoice(Health.entries.map { it to it.label() }, health) { health = it }
         if (LocalLook.current == Look.Desktop) {
-            DesktopField(body, { body = it }, "How is it going?", Modifier.weight(1f), singleLine = false)
+            DesktopField(body, {
+                body = it
+            }, stringResource(R.string.phone_project_how), Modifier.weight(1f), singleLine = false)
         } else {
             Box(
                 Modifier
@@ -556,7 +560,11 @@ internal fun UpdateForm(
                     cursorBrush = SolidColor(Tracklet.colors.accent),
                     decorationBox = { field ->
                         if (body.isEmpty()) {
-                            Text("How is it going?", style = Tracklet.type.body, color = Tracklet.colors.textTertiary)
+                            Text(
+                                stringResource(R.string.phone_project_how),
+                                style = Tracklet.type.body,
+                                color = Tracklet.colors.textTertiary
+                            )
                         }
                         field()
                     }
@@ -564,6 +572,11 @@ internal fun UpdateForm(
             }
         }
         failed?.let { Text(it, style = Tracklet.type.secondary, color = Tracklet.colors.danger) }
-        PrimaryButton("Post update", { onPost(health, body) }, enabled = body.isNotBlank() && !posting)
+        PrimaryButton(
+            stringResource(R.string.phone_project_post),
+            { onPost(health, body) },
+            enabled =
+                body.isNotBlank() && !posting
+        )
     }
 }

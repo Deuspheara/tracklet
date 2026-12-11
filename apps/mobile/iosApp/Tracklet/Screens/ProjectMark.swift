@@ -32,14 +32,14 @@ struct MarkSheet: View {
                             }
                         }
                     }
-                    Button("Use the default icon") { model.icon(icon: nil) }
+                    Button(String(localized: "phone.project.defaultIcon")) { model.icon(icon: nil) }
                 }
                 .padding()
             }
-            .navigationTitle("Icon and colour")
+            .navigationTitle(String(localized: "phone.project.mark"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(String(localized: "phone.project.close")) { dismiss() } }
             }
         }
     }
