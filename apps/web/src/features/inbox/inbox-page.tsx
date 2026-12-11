@@ -37,7 +37,7 @@ import { EmbeddedHeader } from "@/features/shell/page-header";
 import { useShell } from "@/features/shell/shell-state";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
-import { ago, formatDate } from "@/lib/dates";
+import { agoShort, formatDate } from "@/lib/dates";
 import { useTitle } from "@/lib/use-title";
 import { describeNotification } from "./describe";
 import { DocumentPreview } from "./document-preview";
@@ -326,9 +326,7 @@ function Row({
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1.5">
           {state ? <StatusIcon kind={state.kind} /> : <span className="size-3.5" />}
-          <span className="text-xs text-fg-tertiary">
-            {ago(item.created_at).replace(" ago", "")}
-          </span>
+          <span className="text-xs text-fg-tertiary">{agoShort(item.created_at)}</span>
         </span>
       </button>
       <div className="absolute top-1 right-8 flex rounded-md bg-popover opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-data-popup-open:opacity-100">
