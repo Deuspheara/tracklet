@@ -3,6 +3,7 @@
 //! Depends on: `state::Zoom`, `rows`, `timeline_deps`.
 use super::timeline_deps::{Bar, dependency_lines};
 use super::*;
+use crate::data::month_short;
 use crate::i18n;
 
 /// Width of the fixed property columns over the left of the timeline, in px.
@@ -110,10 +111,7 @@ impl Tracklet {
         for d in d0..=d1 {
             let (y, m, day) = civil_from_days(d);
             if day == 1 {
-                let name = [
-                    "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV",
-                    "DEC",
-                ][(m - 1) as usize];
+                let name = month_short(m as usize).to_uppercase();
                 axis.push(
                     div()
                         .absolute()
@@ -123,11 +121,7 @@ impl Tracklet {
                         .text_size(t.text.micro)
                         .font_weight(FontWeight(450.))
                         .text_color(t.colors.text_secondary)
-                        .child(if m == 1 {
-                            format!("{name} {y}")
-                        } else {
-                            name.to_string()
-                        })
+                        .child(if m == 1 { format!("{name} {y}") } else { name })
                         .into_any_element(),
                 );
             }
@@ -156,9 +150,7 @@ impl Tracklet {
         }
         let tx = xo(td);
         let (_, tm, tdn) = civil_from_days(td);
-        let mname = [
-            "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
-        ][(tm - 1) as usize];
+        let mname = month_short(tm as usize).to_uppercase();
         let today_pill = div()
             .absolute()
             .top(px(23.))

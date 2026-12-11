@@ -6,6 +6,7 @@
 //! Depends on: `session` (connect).
 use super::auth::Step;
 use super::{Root, stage::Stage};
+use crate::i18n;
 use gpui::{Context, Window};
 use uuid::Uuid;
 
@@ -32,7 +33,10 @@ impl Root {
                     j["workspace_id"]
                         .as_str()
                         .and_then(|s| s.parse::<Uuid>().ok())
-                        .ok_or_else(|| "Unexpected answer from the server.".to_string())
+                        .ok_or_else(|| {
+                            i18n::t(i18n::MAC_ONBOARDING_UNEXPECTED_ANSWER_FROM_THE_SERVER)
+                                .to_string()
+                        })
                 });
                 match (joined, t.token.clone()) {
                     (Ok(ws), Some(token)) => {

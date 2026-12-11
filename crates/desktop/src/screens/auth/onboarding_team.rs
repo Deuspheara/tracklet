@@ -5,6 +5,7 @@
 //! Depends on: `widgets`, `state`.
 use super::state::*;
 use super::widgets::*;
+use crate::i18n;
 use gpui::{ClickEvent, Context, Div, ParentElement, Styled, Window, div, prelude::*, px};
 
 impl AuthView {
@@ -12,14 +13,14 @@ impl AuthView {
     pub(crate) fn render_team(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let busy = self.busy;
         let mut col = self.render_form_head(
-            "Create your first team",
-            "Teams own issues and workflow. The key prefixes every issue identifier, like ENG-1.",
+            i18n::t(i18n::MAC_ONBOARDING_CREATE_YOUR_FIRST_TEAM),
+            i18n::t(i18n::MAC_ONBOARDING_TEAMS_OWN_ISSUES_AND_WORKFLOW_THE),
             cx,
         );
         if let Some(b) = self.render_banner(cx) {
             col = col.child(b);
         }
-        col.child(self.render_label("Team name", cx))
+        col.child(self.render_label(i18n::t(i18n::MAC_ONBOARDING_TEAM_NAME), cx))
             .child(self.render_field(
                 "team-name",
                 &self.team_name,
@@ -32,7 +33,7 @@ impl AuthView {
                 cx,
             ))
             .child(div().h(px(18.)))
-            .child(self.render_label("Identifier", cx))
+            .child(self.render_label(i18n::t(i18n::MAC_ONBOARDING_IDENTIFIER), cx))
             .child(self.render_field(
                 "team-key",
                 &self.team_key,
@@ -48,7 +49,7 @@ impl AuthView {
             .child(
                 action_button(
                     "team-create",
-                    "Create team",
+                    i18n::t(i18n::MAC_ONBOARDING_CREATE_TEAM),
                     Look::Accent,
                     busy,
                     FORM_W,
@@ -59,7 +60,7 @@ impl AuthView {
             )
             .child(div().h(px(20.)))
             .child(
-                text_link("team-back", "Back", cx)
+                text_link("team-back", i18n::t(i18n::MAC_ONBOARDING_BACK), cx)
                     .on_click(cx.listener(|this, _: &ClickEvent, w, cx| this.back(w, cx))),
             )
     }

@@ -7,6 +7,7 @@ use super::auth::Step;
 use super::offline::{self, Me};
 use super::{Root, stage::Stage};
 use crate::app::Tracklet;
+use crate::i18n;
 use crate::services::session_store::{Saved, SessionStore};
 use gpui::{AppContext as _, Context, Entity, WeakEntity, Window};
 use serde::{Deserialize, Serialize};
@@ -68,7 +69,7 @@ fn chosen_workspace(me: &serde_json::Value, wanted: Option<Uuid>) -> Result<(Uui
     let account: Uuid = me["id"]
         .as_str()
         .and_then(|s| s.parse().ok())
-        .ok_or("the server did not answer as expected")?;
+        .ok_or(i18n::t(i18n::MAC_ONBOARDING_THE_SERVER_DID_NOT_ANSWER_AS))?;
     let slug = std::env::var("TRACKLET_WORKSPACE").ok();
     let ws = me["workspaces"]
         .as_array()
