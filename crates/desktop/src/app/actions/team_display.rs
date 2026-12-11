@@ -5,6 +5,7 @@
 //! Not allowed: rendering.
 use crate::app::Tracklet;
 use crate::data::{DisplayOpts, View};
+use crate::i18n;
 use gpui::Context;
 use model::Entity as _;
 use model::*;
@@ -111,7 +112,7 @@ impl Tracklet {
         self.fx.display = shown;
         self.mutate(vec![op], cx);
         self.toasts.push((
-            "Everyone now opens this team with these options".into(),
+            i18n::t(i18n::MAC_APP_EVERYONE_NOW_OPENS_THIS_TEAM_WITH).into(),
             Instant::now(),
         ));
         cx.notify();

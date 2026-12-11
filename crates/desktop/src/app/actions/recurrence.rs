@@ -5,6 +5,7 @@
 //! Not allowed: rendering.
 use crate::app::{Opt, Tracklet};
 use crate::data::{CADENCES, cadence_of, cadence_value, fmt_day, today};
+use crate::i18n;
 use gpui::{Context, Window};
 use model::Entity as _;
 use model::*;
@@ -84,7 +85,9 @@ impl Tracklet {
             .into_iter()
             .chain(CADENCES.map(Some))
             .map(|c| Opt {
-                label: c.map_or("Does not repeat".into(), |c| cadence_label(c.0, c.1)),
+                label: c.map_or(i18n::t(i18n::MAC_APP_DOES_NOT_REPEAT).into(), |c| {
+                    cadence_label(c.0, c.1)
+                }),
                 value: c.map_or(Value::Null, cadence_value),
                 kind: -1,
                 color: None,
@@ -160,7 +163,7 @@ impl Tracklet {
                 model: ModelKind::RecurringIssue,
                 id,
             }],
-            "Stopped repeating".into(),
+            i18n::t(i18n::MAC_APP_STOPPED_REPEATING).into(),
             cx,
         );
         cx.notify();

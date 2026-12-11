@@ -7,6 +7,7 @@
 //! Not allowed: rendering.
 use crate::app::{GoKind, Opt, Overlay, Picker, PickerKind, Tracklet, focus_input};
 use crate::data::{View, fmt_day};
+use crate::i18n;
 use gpui::{AppContext as _, Context, Window};
 use model::Value;
 use ui::{TextInput, TextInputEvent};
@@ -96,10 +97,10 @@ impl Tracklet {
             })
             .collect();
         let placeholder = match kind {
-            GoKind::Project => "Go to project…",
-            GoKind::Cycle => "Go to cycle…",
-            GoKind::View => "Go to view…",
-            GoKind::Initiative => "Go to initiative…",
+            GoKind::Project => i18n::t(i18n::MAC_APP_GO_TO_PROJECT),
+            GoKind::Cycle => i18n::t(i18n::MAC_APP_GO_TO_CYCLE),
+            GoKind::View => i18n::t(i18n::MAC_APP_GO_TO_VIEW),
+            GoKind::Initiative => i18n::t(i18n::MAC_APP_GO_TO_INITIATIVE),
         };
         let input = cx.new(|cx| TextInput::new(cx, placeholder, false));
         let sub = cx.subscribe_in(

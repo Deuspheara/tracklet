@@ -4,6 +4,7 @@
 //! Entry points: the project overview's menus (`screens/project_detail/plan_menu.rs`).
 //! Not allowed: rendering.
 use crate::app::Tracklet;
+use crate::i18n;
 use gpui::Context;
 use model::Entity as _;
 use model::*;
@@ -80,7 +81,7 @@ impl Tracklet {
             Op::Delete { model, id }
         } else {
             if self.lookup.project_plans.would_loop(blocker, project) {
-                let why = "These projects would end up waiting on each other";
+                let why = i18n::t(i18n::MAC_APP_THESE_PROJECTS_WOULD_END_UP_WAITING);
                 self.toasts.push((why.into(), Instant::now()));
                 cx.notify();
                 return;

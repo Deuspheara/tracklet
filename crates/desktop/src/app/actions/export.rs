@@ -5,6 +5,7 @@
 //! background.
 use crate::app::Tracklet;
 use crate::data::{ExportData, View, display_now_ms, is_trashed, iso_date};
+use crate::i18n;
 #[cfg(not(target_family = "wasm"))]
 use crate::services::paths::download_dir;
 use gpui::Context;
@@ -66,7 +67,7 @@ impl Tracklet {
     /// The selected issues, else the open one or the one under the cursor.
     pub fn export_selection(&mut self, cx: &mut Context<Self>) {
         let ids = self.in_list_order(self.targets());
-        self.export_issues(ids, "Selected issues", cx);
+        self.export_issues(ids, i18n::t(i18n::MAC_APP_SELECTED_ISSUES), cx);
     }
 
     /// `ids` ordered as the list shows them (the rest last).
@@ -85,14 +86,20 @@ impl Tracklet {
         let name = self
             .lookup
             .team(team)
-            .map_or("Team".to_string(), |t| format!("{} issues", t.name));
+            .map_or(i18n::t(i18n::MAC_APP_TEAM).to_string(), |t| {
+                i18n::fill(i18n::t(i18n::MAC_APP_ISSUES_OF), "name", &t.name)
+            });
         self.export_issues(ids, &name, cx);
     }
 
     /// Every issue the user can read.
     pub fn export_workspace(&mut self, cx: &mut Context<Self>) {
         let ids = self.team_issue_ids(None);
-        let name = format!("{} issues", self.lookup.workspace_name);
+        let name = i18n::fill(
+            i18n::t(i18n::MAC_APP_ISSUES_OF),
+            "name",
+            &self.lookup.workspace_name,
+        );
         self.export_issues(ids, &name, cx);
     }
 
@@ -120,17 +127,16 @@ impl Tracklet {
             .sync
             .read(|c| ExportData::collect(&c.pool, lookup, &ids));
         let (n, name) = (data.issues.len(), file_name(what));
-        let saved =
-            crate::platform::download(&name, "text/csv", data.to_csv().as_bytes()).map(|()| {
-                let plural = if n == 1 { "" } else { "s" };
-                format!("Exported {n} issue{plural} to {name}")
-            });
+        let saved = crate::platform::download(&name, "text/csv", data.to_csv().as_bytes())
+            .map(|()| exported(n, &name));
         self.export_done(saved, cx);
     }
 
     fn nothing_to_export(&mut self, cx: &mut Context<Self>) {
-        self.toasts
-            .push(("There are no issues to export here".into(), Instant::now()));
+        self.toasts.push((
+            i18n::t(i18n::MAC_APP_THERE_ARE_NO_ISSUES_TO_EXPORT).into(),
+            Instant::now(),
+        ));
         cx.notify();
     }
 
@@ -164,11 +170,7 @@ impl Tracklet {
                 .spawn(async move {
                     std::fs::write(&path, data.to_csv()).map_err(|e| e.to_string())?;
                     let name = path.file_name().map(|n| n.to_string_lossy().into_owned());
-                    let plural = if n == 1 { "" } else { "s" };
-                    Ok(format!(
-                        "Exported {n} issue{plural} to {}",
-                        name.unwrap_or_default()
-                    ))
+                    Ok(exported(n, &name.unwrap_or_default()))
                 })
                 .await;
             this.update(cx, |t, cx| t.export_done(written, cx)).ok();
@@ -177,8 +179,18 @@ impl Tracklet {
     }
 
     fn export_done(&mut self, result: Result<String, String>, cx: &mut Context<Self>) {
-        let message = result.unwrap_or_else(|e| format!("Export failed: {e}"));
+        let message =
+            result.unwrap_or_else(|e| i18n::fill(i18n::t(i18n::MAC_APP_EXPORT_FAILED), "error", e));
         self.toasts.push((message, Instant::now()));
         cx.notify();
     }
+}
+
+/// "Exported 3 issues to Q3.csv".
+fn exported(n: usize, name: &str) -> String {
+    let said = match n {
+        1 => i18n::t(i18n::MAC_APP_EXPORTED_ONE),
+        _ => i18n::t(i18n::MAC_APP_EXPORTED_OTHER),
+    };
+    i18n::fill(&i18n::fill(said, "count", n), "name", name)
 }

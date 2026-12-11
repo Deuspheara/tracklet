@@ -6,6 +6,7 @@
 //! Not allowed: rendering.
 use crate::app::Tracklet;
 use crate::data::{display_now_ms, is_trashed, live_issue};
+use crate::i18n;
 use gpui::Context;
 use model::Entity as _;
 use model::*;
@@ -163,8 +164,10 @@ impl Tracklet {
             .filter(|i| parent.is_none_or(|p| !would_cycle(&map, *i, p)))
             .collect();
         if ok.len() < ids.len() {
-            self.toasts
-                .push(("An issue cannot be its own ancestor".into(), Instant::now()));
+            self.toasts.push((
+                i18n::t(i18n::MAC_APP_AN_ISSUE_CANNOT_BE_ITS_OWN).into(),
+                Instant::now(),
+            ));
         }
         if ok.is_empty() {
             cx.notify();
@@ -301,7 +304,11 @@ impl Tracklet {
             cycle: r.id_field("cycle_id"),
         };
         let (new_id, op) = self.issue_insert_op(&draft, None)?;
-        let message = format!("Duplicated {}", self.identifier_of(id));
+        let message = i18n::fill(
+            i18n::t(i18n::MAC_APP_DUPLICATED),
+            "ident",
+            self.identifier_of(id),
+        );
         self.mutate_with_undo_toast(vec![op], message, cx);
         Some(new_id)
     }
@@ -500,7 +507,11 @@ impl Tracklet {
             .lookup
             .team(team)
             .map_or(String::new(), |t| t.name.clone());
-        self.mutate_with_undo_toast(ops, format!("Moved to {name}"), cx);
+        self.mutate_with_undo_toast(
+            ops,
+            i18n::fill(i18n::t(i18n::MAC_APP_MOVED), "name", name),
+            cx,
+        );
         Some(new_id)
     }
 }
@@ -516,8 +527,10 @@ impl Tracklet {
         use crate::app::IssueCmd;
         let targets = self.targets();
         let Some(first) = targets.first().copied() else {
-            self.toasts
-                .push(("Select an issue first".into(), Instant::now()));
+            self.toasts.push((
+                i18n::t(i18n::MAC_APP_SELECT_AN_ISSUE_FIRST).into(),
+                Instant::now(),
+            ));
             cx.notify();
             return;
         };

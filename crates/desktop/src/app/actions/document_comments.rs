@@ -4,6 +4,7 @@
 //! Not allowed: rendering.
 use crate::app::{DocPanel, Tracklet};
 use crate::data::find_quote;
+use crate::i18n;
 use gpui::{Context, Window};
 use model::Entity as _;
 use model::*;
@@ -30,7 +31,7 @@ impl Tracklet {
             })
         };
         let Some(picked) = picked else {
-            let how = "Select the text to comment on first";
+            let how = i18n::t(i18n::MAC_APP_SELECT_THE_TEXT_TO_COMMENT_ON);
             self.toasts.push((how.into(), Instant::now()));
             return cx.notify();
         };
@@ -131,7 +132,7 @@ impl Tracklet {
         let body = d.body.clone();
         let found = find_quote(body.read(cx).text(), quote, offset);
         let Some(range) = found else {
-            let gone = "That passage has changed since the comment";
+            let gone = i18n::t(i18n::MAC_APP_THAT_PASSAGE_HAS_CHANGED_SINCE_THE);
             self.toasts.push((gone.into(), Instant::now()));
             return cx.notify();
         };

@@ -9,6 +9,7 @@ use crate::app::{
     focus_input,
 };
 use crate::data::{SettingsPage, View, templates};
+use crate::i18n;
 use gpui::{AppContext as _, Context, Window};
 use model::Entity as _;
 use model::*;
@@ -35,7 +36,7 @@ impl Tracklet {
         let applied = draft.and_then(|c| c.applied.as_ref()).map(|a| a.id);
         let found = self.templates_for(team, for_create);
         let none = (for_create && !found.is_empty()).then(|| Opt {
-            label: "No template".into(),
+            label: i18n::t(i18n::MAC_APP_NO_TEMPLATE).into(),
             value: Value::Null,
             kind: -1,
             color: None,
@@ -70,7 +71,11 @@ impl Tracklet {
             active,
             toggle: None,
         };
-        let workspace = row("Workspace".into(), Value::Null, chosen.is_nil());
+        let workspace = row(
+            i18n::t(i18n::MAC_APP_WORKSPACE).into(),
+            Value::Null,
+            chosen.is_nil(),
+        );
         let teams = self.lookup.teams.iter().map(|t| {
             let label = format!("{}  {}", t.key, t.name);
             row(label, Value::Id(t.id), chosen == t.id)
@@ -87,21 +92,25 @@ impl Tracklet {
         let all = self.templates_for(self.current_team(), false);
         if !all.is_empty() {
             act(
-                "New issue from template…",
+                i18n::t(i18n::MAC_APP_NEW_ISSUE_FROM_TEMPLATE),
                 "⌥C",
                 PaletteCmd::Pick(PickerKind::Template),
             );
             for t in all {
                 act(
-                    &format!("New issue from template: {}", t.name),
+                    &i18n::fill(i18n::t(i18n::MAC_APP_FROM_TEMPLATE), "name", &t.name),
                     "",
                     PaletteCmd::FromTemplate(t.id),
                 );
             }
         }
-        act("New issue template…", "", PaletteCmd::NewTemplate);
         act(
-            "Manage issue templates",
+            i18n::t(i18n::MAC_APP_NEW_ISSUE_TEMPLATE),
+            "",
+            PaletteCmd::NewTemplate,
+        );
+        act(
+            i18n::t(i18n::MAC_APP_MANAGE_ISSUE_TEMPLATES),
             "",
             PaletteCmd::Goto(View::Settings(SettingsPage::Templates)),
         );
@@ -238,10 +247,14 @@ impl Tracklet {
         let field = |hint: &'static str, multi: bool, cx: &mut Context<Self>| {
             cx.new(|cx| TextInput::new(cx, hint, multi).tab_stop())
         };
-        let name = field("Template name", false, cx);
-        let title = field("Issue title (optional)", false, cx);
-        let desc = field("Description new issues start with…", true, cx);
-        let sub_issues = field("Sub-issues, one per line", true, cx);
+        let name = field(i18n::t(i18n::MAC_APP_TEMPLATE_NAME), false, cx);
+        let title = field(i18n::t(i18n::MAC_APP_ISSUE_TITLE_OPTIONAL), false, cx);
+        let desc = field(
+            i18n::t(i18n::MAC_APP_DESCRIPTION_NEW_ISSUES_START_WITH),
+            true,
+            cx,
+        );
+        let sub_issues = field(i18n::t(i18n::MAC_APP_SUB_ISSUES_ONE_PER_LINE), true, cx);
         let mut subs = vec![];
         for input in [&name, &title, &desc, &sub_issues] {
             subs.push(cx.subscribe_in(
@@ -337,7 +350,7 @@ impl Tracklet {
             t.id = self.sync.with_core(|c| c.new_id());
         }
         let broken = if t.name.is_empty() {
-            Some("Give the template a name".to_string())
+            Some(i18n::t(i18n::MAC_APP_GIVE_THE_TEMPLATE_ANAME).to_string())
         } else {
             validate_fields(ModelKind::IssueTemplate, &t.to_fields(), true)
                 .err()
@@ -362,8 +375,10 @@ impl Tracklet {
                 })
             }
             None if editing.is_some() => {
-                self.toasts
-                    .push(("That template was deleted".into(), Instant::now()));
+                self.toasts.push((
+                    i18n::t(i18n::MAC_APP_THAT_TEMPLATE_WAS_DELETED).into(),
+                    Instant::now(),
+                ));
                 None
             }
             None => Some(Op::Insert {
@@ -392,7 +407,7 @@ impl Tracklet {
                 id: t.id,
                 fields: t.to_fields(),
             }],
-            "Template duplicated".into(),
+            i18n::t(i18n::MAC_APP_TEMPLATE_DUPLICATED).into(),
             cx,
         );
         Some(t.id)
@@ -406,7 +421,7 @@ impl Tracklet {
                 model: ModelKind::IssueTemplate,
                 id,
             }],
-            format!("Template \u{201c}{}\u{201d} deleted", t.name),
+            i18n::fill(i18n::t(i18n::MAC_APP_TEMPLATE_DELETED), "name", &t.name),
             cx,
         );
     }
