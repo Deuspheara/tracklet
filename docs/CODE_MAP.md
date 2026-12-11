@@ -982,7 +982,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · MarkPicker.kt` (107) - The choice of a project's icon and colour.
 - `feature:issues · androidMain · ProjectParts.kt` (345) - A project's overview and what was written about it.
 - `feature:issues · androidMain · ProjectScreen.kt` (203) - What the project's page can ask for.
-- `feature:issues · androidMain · Timeline.kt` (598) - The projects timeline on a wide window: bars on a calendar, and a rail with the chosen project.
+- `feature:issues · androidMain · Timeline.kt` (625) - The projects timeline on a wide window: bars on a calendar, and a rail with the chosen project.
 - `feature:issues · androidMain · Triage.kt` (203) - The issues waiting in a team's triage queue, on a wide window: accept, decline or put off each.
 - `feature:issues · commonMain · IssuesModule.kt` (43)
 - `feature:issues · commonMain · AgentViewModel.kt` (158) - Why the agent cannot be asked, in the server's words; null when it can.

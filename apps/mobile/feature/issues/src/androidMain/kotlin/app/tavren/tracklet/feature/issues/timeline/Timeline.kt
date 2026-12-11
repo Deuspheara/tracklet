@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -202,7 +203,10 @@ private fun Calendar(state: TimelineState, actions: TimelineActions, narrow: Boo
     val zoom = state.zoom
     val span = state.rows.span(state.today)
     val density = LocalDensity.current
-    val lines = state.lines()
+    val all = state.lines()
+    // A phone draws bars for dated projects only; the others are listed below, with the whole width.
+    val lines = if (narrow) all.filterIsInstance<Line.Dated>() else all
+    val below = if (narrow) all.filterNot { it is Line.Dated } else emptyList()
     val across = remember(zoom, span) { zoom.pxPerDay.dp * (span.last - span.first + 1).toFloat() }
     val sideways = rememberScrollState()
     LaunchedEffect(zoom, span.first) {
@@ -213,36 +217,45 @@ private fun Calendar(state: TimelineState, actions: TimelineActions, narrow: Boo
     val grid = Tracklet.colors.borderStrong
     val now = Tracklet.colors.accent
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = bottomClearance())) {
-        Row(Modifier.fillMaxWidth()) {
-            val grown = LocalDensity.current.fontScale.coerceIn(1f, NAMES_GROWTH)
-            Column(Modifier.width(if (narrow) NARROW_NAMES_WIDTH * grown else NAMES_WIDTH)) {
-                Box(Modifier.height(AXIS_HEIGHT))
-                lines.forEach { line -> NameCell(line, state, actions, narrow) }
-            }
-            Box(Modifier.weight(1f).horizontalScroll(sideways)) {
-                Column(
-                    Modifier
-                        .width(across)
-                        .drawBehind {
-                            val per = zoom.pxPerDay * density.density
-                            monthMarks(span).forEach { mark ->
-                                val x = (mark.day - span.first) * per
-                                drawLine(grid, Offset(x, 0f), Offset(x, size.height), 1f)
+        if (lines.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth()) {
+                val grown = LocalDensity.current.fontScale.coerceIn(1f, NAMES_GROWTH)
+                Column(Modifier.width(if (narrow) NARROW_NAMES_WIDTH * grown else NAMES_WIDTH)) {
+                    Box(Modifier.height(AXIS_HEIGHT))
+                    lines.forEach { line -> NameCell(line, state, actions, narrow) }
+                }
+                Box(Modifier.weight(1f).horizontalScroll(sideways)) {
+                    Column(
+                        Modifier
+                            .width(across)
+                            .drawBehind {
+                                val per = zoom.pxPerDay * density.density
+                                monthMarks(span).forEach { mark ->
+                                    val x = (mark.day - span.first) * per
+                                    drawLine(grid, Offset(x, 0f), Offset(x, size.height), 1f)
+                                }
+                                val x = (state.today - span.first) * per + per / 2
+                                drawLine(now, Offset(x, 0f), Offset(x, size.height), 2f * density.density)
                             }
-                            val x = (state.today - span.first) * per + per / 2
-                            drawLine(now, Offset(x, 0f), Offset(x, size.height), 2f * density.density)
-                        }
-                ) {
-                    Axis(span, zoom, state.today)
-                    lines.forEach { line -> Lane(line, span, state, actions) { sideways.value } }
+                    ) {
+                        Axis(span, zoom, state.today)
+                        lines.forEach { line -> Lane(line, span, state, actions) { sideways.value } }
+                    }
                 }
             }
         }
+        below.forEach { line -> NameCell(line, state, actions, narrow, fixed = false) }
     }
 }
 
 @Composable
-private fun NameCell(line: Line, state: TimelineState, actions: TimelineActions, narrow: Boolean) {
+private fun NameCell(
+    line: Line,
+    state: TimelineState,
+    actions: TimelineActions,
+    narrow: Boolean,
+    fixed: Boolean = true
+) {
     when (line) {
         is Line.Heading -> Box(Modifier.fillMaxWidth().height(rowHeight()).padding(horizontal = Space.screen)) {
             Text(
@@ -253,23 +266,29 @@ private fun NameCell(line: Line, state: TimelineState, actions: TimelineActions,
             )
         }
 
-        is Line.Dated -> ProjectName(line.project, state, actions, narrow)
+        is Line.Dated -> ProjectName(line.project, state, actions, narrow, fixed)
 
-        is Line.Unscheduled -> ProjectName(line.project, state, actions, narrow)
+        is Line.Unscheduled -> ProjectName(line.project, state, actions, narrow, fixed)
     }
 }
 
 @Composable
-private fun ProjectName(project: ProjectInfo, state: TimelineState, actions: TimelineActions, narrow: Boolean) {
+private fun ProjectName(
+    project: ProjectInfo,
+    state: TimelineState,
+    actions: TimelineActions,
+    narrow: Boolean,
+    fixed: Boolean
+) {
     val selected = state.selected
     val lead = state.directory?.person(project.leadId).takeIf { LocalLook.current == Look.Desktop }
     Row(
         Modifier
             .fillMaxWidth()
-            .height(rowHeight())
+            .then(if (fixed) Modifier.height(rowHeight()) else Modifier.heightIn(min = rowHeight()))
             .background(if (project.id == selected) Tracklet.colors.controlActive else Tracklet.colors.canvas)
             .clickable { actions.select(project.id) }
-            .padding(horizontal = Space.screen),
+            .padding(horizontal = Space.screen, vertical = if (fixed) 0.dp else Space.sm),
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -277,10 +296,10 @@ private fun ProjectName(project: ProjectInfo, state: TimelineState, actions: Tim
         Text(
             project.name,
             Modifier.weight(1f),
-            // A phone's column is slim: a smaller name on two lines says which project it is.
+            // A phone's column is slim: a smaller name on up to three lines says which project it is.
             style = if (narrow) Tracklet.type.secondary else Tracklet.type.body,
             color = Tracklet.colors.text,
-            maxLines = if (narrow) 2 else 1,
+            maxLines = if (narrow) 3 else 1,
             overflow = TextOverflow.Ellipsis
         )
         if (lead != null) Avatar(lead, size = 20.dp)
@@ -575,11 +594,19 @@ private fun leadName(project: ProjectInfo, directory: Directory?): String = dire
 
 @Composable
 private fun Fact(name: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-        // The column grows with its words, so that none breaks in two.
-        val grown = LocalDensity.current.fontScale.coerceIn(1f, 2f)
-        Text(name, Modifier.width(88.dp * grown), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
-        Text(value, style = Tracklet.type.secondary, color = Tracklet.colors.text)
+    val label = @Composable { Text(name, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary) }
+    val words = @Composable { Text(value, style = Tracklet.type.secondary, color = Tracklet.colors.text) }
+    // At large text the label takes its own line, so that none breaks inside a word.
+    if (LocalDensity.current.fontScale > 1.3f) {
+        Column(Modifier.fillMaxWidth()) {
+            label()
+            words()
+        }
+    } else {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.md)) {
+            Box(Modifier.width(88.dp)) { label() }
+            words()
+        }
     }
 }
 
