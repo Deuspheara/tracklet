@@ -2,6 +2,7 @@
 //! Owns: `cycle_series`, `series_for`, `render_cycle_chart`.
 //! Depends on: `ui::ChartSeries` chart component.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Daily scope / started / completed series. Scope comes from issue creation days; the model
@@ -177,13 +178,28 @@ impl Tracklet {
                                         div()
                                             .text_size(t.text.small)
                                             .text_color(t.colors.text_tertiary)
-                                            .child("complete"),
+                                            .child(i18n::t(i18n::MAC_CYCLES_COMPLETE)),
                                     ),
                             ),
                     )
-                    .child(legend("Scope", scope, t.colors.text_tertiary, cx))
-                    .child(legend("Started", r.started, t.colors.warn, cx))
-                    .child(legend("Completed", r.done, t.colors.accent, cx)),
+                    .child(legend(
+                        i18n::t(i18n::MAC_CYCLES_SCOPE),
+                        scope,
+                        t.colors.text_tertiary,
+                        cx,
+                    ))
+                    .child(legend(
+                        i18n::t(i18n::MAC_CYCLES_STARTED),
+                        r.started,
+                        t.colors.warn,
+                        cx,
+                    ))
+                    .child(legend(
+                        i18n::t(i18n::MAC_CYCLES_COMPLETED),
+                        r.done,
+                        t.colors.accent,
+                        cx,
+                    )),
             )
             .child(
                 div()

@@ -2,6 +2,7 @@
 //! Owns: `open_add_to_cycle`, `add_cycle_candidates`, `add_selected_to_cycle`, `render_add_to_cycle_dialog`.
 //! Reuses the shared dialog chrome and the `proj.summary` input as the search box.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Open the picker for a cycle with nothing ticked.
@@ -12,7 +13,7 @@ impl Tracklet {
         cx: &mut Context<Self>,
     ) {
         self.proj.add_sel.clear();
-        self.set_dialog_hints("", "Search issues…", cx);
+        self.set_dialog_hints("", i18n::t(i18n::MAC_CYCLES_SEARCH_ISSUES), cx);
         self.proj.error = None;
         self.proj.dlg = Some(Dlg::AddToCycle(cycle));
         self.proj.summary.update(cx, |i, cx| i.set_text("", cx));
@@ -67,10 +68,14 @@ impl Tracklet {
         self.set_field(&ids, "cycle_id", Value::Id(cycle), cx);
         self.proj.dlg = None;
         self.toasts.push((
-            format!(
-                "Added {} issue{} to the cycle",
+            i18n::fill(
+                i18n::t(if ids.len() == 1 {
+                    i18n::MAC_CYCLES_ADDED_ONE
+                } else {
+                    i18n::MAC_CYCLES_ADDED_MANY
+                }),
+                "n",
                 ids.len(),
-                if ids.len() == 1 { "" } else { "s" }
             ),
             Instant::now(),
         ));
@@ -130,79 +135,90 @@ impl Tracklet {
             })
             .collect();
         let empty = list.is_empty();
-        dialog_card(560., "Add issues to cycle", self.dlg_close_button(cx), cx)
-            .child(
-                div()
-                    .p(px(20.))
-                    .pt(px(6.))
-                    .child(text_field(
-                        "add-cyc-search",
-                        self.proj.focused[1],
-                        &self.proj.summary,
-                        Some("search"),
-                        None,
-                        FieldState::default(),
-                        None,
-                        cx,
-                    ))
-                    .child(
-                        div()
-                            .id("add-cyc-list")
-                            .mt(px(10.))
-                            .h(px(280.))
-                            .overflow_y_scroll()
-                            .flex()
-                            .flex_col()
-                            .children(list)
-                            .when(empty, |d| {
-                                d.items_center().justify_center().child(
-                                    div()
-                                        .text_size(t.text.small)
-                                        .text_color(t.colors.text_tertiary)
-                                        .child("No open issues to add"),
-                                )
-                            })
-                            .with_scrollbar(),
-                    )
-                    .child(
-                        div()
-                            .mt(px(16.))
-                            .flex()
-                            .items_center()
-                            .gap(px(8.))
-                            .child(
+        dialog_card(
+            560.,
+            i18n::t(i18n::MAC_CYCLES_ADD_ISSUES_TO_CYCLE),
+            self.dlg_close_button(cx),
+            cx,
+        )
+        .child(
+            div()
+                .p(px(20.))
+                .pt(px(6.))
+                .child(text_field(
+                    "add-cyc-search",
+                    self.proj.focused[1],
+                    &self.proj.summary,
+                    Some("search"),
+                    None,
+                    FieldState::default(),
+                    None,
+                    cx,
+                ))
+                .child(
+                    div()
+                        .id("add-cyc-list")
+                        .mt(px(10.))
+                        .h(px(280.))
+                        .overflow_y_scroll()
+                        .flex()
+                        .flex_col()
+                        .children(list)
+                        .when(empty, |d| {
+                            d.items_center().justify_center().child(
                                 div()
                                     .text_size(t.text.small)
                                     .text_color(t.colors.text_tertiary)
-                                    .child(format!("{n} selected")),
+                                    .child(i18n::t(i18n::MAC_CYCLES_NO_OPEN_ISSUES_TO_ADD)),
                             )
-                            .child(div().flex_1())
-                            .child(
-                                button("add-cyc-cancel", "Cancel", BtnKind::Secondary, false, cx)
-                                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                        this.close_project_dialog(cx)
-                                    })),
+                        })
+                        .with_scrollbar(),
+                )
+                .child(
+                    div()
+                        .mt(px(16.))
+                        .flex()
+                        .items_center()
+                        .gap(px(8.))
+                        .child(
+                            div()
+                                .text_size(t.text.small)
+                                .text_color(t.colors.text_tertiary)
+                                .child(i18n::fill(i18n::t(i18n::MAC_CYCLES_N_SELECTED), "n", n)),
+                        )
+                        .child(div().flex_1())
+                        .child(
+                            button(
+                                "add-cyc-cancel",
+                                i18n::t(i18n::MAC_CYCLES_CANCEL),
+                                BtnKind::Secondary,
+                                false,
+                                cx,
                             )
-                            .child(
-                                button(
-                                    "add-cyc-ok",
-                                    if n == 0 {
-                                        "Add".to_string()
-                                    } else {
-                                        format!("Add {n}")
-                                    },
-                                    BtnKind::Primary,
-                                    n == 0,
-                                    cx,
-                                )
-                                .on_click(cx.listener(
-                                    move |this, _: &ClickEvent, _, cx| {
-                                        this.add_selected_to_cycle(cycle, cx)
-                                    },
-                                )),
-                            ),
-                    ),
-            )
-            .into_any_element()
+                            .on_click(cx.listener(
+                                |this, _: &ClickEvent, _, cx| this.close_project_dialog(cx),
+                            )),
+                        )
+                        .child(
+                            button(
+                                "add-cyc-ok",
+                                if n == 0 {
+                                    i18n::t(i18n::MAC_CYCLES_ADD).to_string()
+                                } else {
+                                    i18n::fill(i18n::t(i18n::MAC_CYCLES_ADD_N), "n", n)
+                                },
+                                BtnKind::Primary,
+                                n == 0,
+                                cx,
+                            )
+                            .on_click(cx.listener(
+                                move |this, _: &ClickEvent, _, cx| {
+                                    this.add_selected_to_cycle(cycle, cx)
+                                },
+                            )),
+                        ),
+                ),
+        )
+        .into_any_element()
     }
 }

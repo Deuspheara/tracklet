@@ -2,6 +2,7 @@
 //! Owns: `open_cycle_dialog`, `save_cycle`, `roll_over_cycle`.
 //! All writes go through `Tracklet::mutate`.
 use super::*;
+use crate::i18n;
 
 impl Tracklet {
     /// Fold or unfold one of the Current, Upcoming and Past sections.
@@ -47,13 +48,17 @@ impl Tracklet {
         }
         let inherits = l.team(self.proj.c_team).map_or(0, |t| t.inherits);
         if inherits & model::INHERIT_CYCLES != 0 {
-            let why = "This team\u{2019}s cycles come from its parent team";
+            let why = i18n::t(i18n::MAC_CYCLES_FROM_PARENT);
             self.toasts.push((why.into(), Instant::now()));
             return cx.notify();
         }
         let about = id.map(|i| self.cycle_note(i)).unwrap_or_default();
         self.proj.summary.update(cx, |i, cx| i.set_text(&about, cx));
-        self.set_dialog_hints("Cycle name", "Add a description…", cx);
+        self.set_dialog_hints(
+            i18n::t(i18n::MAC_CYCLES_CYCLE_NAME),
+            i18n::t(i18n::MAC_CYCLES_ADD_ADESCRIPTION),
+            cx,
+        );
         self.proj.error = None;
         self.proj.cycle_menu = None;
         self.proj.dlg = Some(Dlg::Cycle(id));
@@ -67,7 +72,7 @@ impl Tracklet {
     /// Create or update a cycle from the dialog fields.
     pub(crate) fn save_cycle(&mut self, id: Option<Uuid>, cx: &mut Context<Self>) {
         let Some(start) = parse_day(self.proj.start.read(cx).text()) else {
-            self.proj.error = Some("The start date uses the form YYYY-MM-DD".into());
+            self.proj.error = Some(i18n::t(i18n::MAC_CYCLES_START_FORM).into());
             cx.notify();
             return;
         };
@@ -79,11 +84,14 @@ impl Tracklet {
             .iter()
             .find(|c| c.team == team && Some(c.id) != id && c.starts <= ends && start <= c.ends)
         {
-            self.proj.error = Some(format!(
-                "Overlaps {} ({} - {})",
-                o.name,
-                fmt_day(o.starts),
-                fmt_day(o.ends)
+            self.proj.error = Some(i18n::fill(
+                &i18n::fill(
+                    &i18n::fill(i18n::t(i18n::MAC_CYCLES_OVERLAPS), "name", &o.name),
+                    "start",
+                    fmt_day(o.starts),
+                ),
+                "end",
+                fmt_day(o.ends),
             ));
             cx.notify();
             return;
@@ -153,9 +161,9 @@ impl Tracklet {
         self.proj.dlg = None;
         self.toasts.push((
             if id.is_some() {
-                "Cycle saved".into()
+                i18n::t(i18n::MAC_CYCLES_CYCLE_SAVED).into()
             } else {
-                "Cycle created".to_string()
+                i18n::t(i18n::MAC_CYCLES_CYCLE_CREATED).to_string()
             },
             Instant::now(),
         ));
@@ -208,10 +216,18 @@ impl Tracklet {
         self.mutate(ops, cx);
         self.proj.dlg = None;
         self.toasts.push((
-            format!(
-                "Rolled {} issue{} over to {name}",
-                ids.len(),
-                if ids.len() == 1 { "" } else { "s" }
+            i18n::fill(
+                &i18n::fill(
+                    i18n::t(if ids.len() == 1 {
+                        i18n::MAC_CYCLES_ROLLED_ONE
+                    } else {
+                        i18n::MAC_CYCLES_ROLLED_MANY
+                    }),
+                    "n",
+                    ids.len(),
+                ),
+                "name",
+                &name,
             ),
             Instant::now(),
         ));
