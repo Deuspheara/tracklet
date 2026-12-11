@@ -6,6 +6,7 @@
 //! second client toggling the same pair converges).
 use super::projects::{PSTATE_ORDER, PdMenu, pstatus};
 use super::*;
+use crate::i18n;
 use gpui::App;
 use model::Entity as _;
 use model::{ProjectMember, ProjectTeam};
@@ -149,8 +150,10 @@ impl Tracklet {
             }],
             cx,
         );
-        self.toasts
-            .push(("Project restored".into(), web_time::Instant::now()));
+        self.toasts.push((
+            i18n::t(i18n::MAC_PROJECTS_PROJECT_RESTORED).into(),
+            web_time::Instant::now(),
+        ));
     }
 
     /// The open inline menu, anchored under its chip.
@@ -181,15 +184,15 @@ impl Tracklet {
         };
         let anchor = shared::popover::trigger(cx, key)?;
         let name = match menu {
-            PdMenu::Status => "Project status",
-            PdMenu::Lead => "Project lead",
-            PdMenu::Members => "Project members",
-            PdMenu::Teams => "Project teams",
-            PdMenu::Initiatives => "Project initiatives",
-            PdMenu::Priority => "Project priority",
-            PdMenu::Labels => "Project labels",
-            PdMenu::BlockedBy => "Blocked by",
-            PdMenu::Blocking => "Blocking",
+            PdMenu::Status => i18n::t(i18n::MAC_PROJECTS_PROJECT_STATUS),
+            PdMenu::Lead => i18n::t(i18n::MAC_PROJECTS_PROJECT_LEAD),
+            PdMenu::Members => i18n::t(i18n::MAC_PROJECTS_PROJECT_MEMBERS),
+            PdMenu::Teams => i18n::t(i18n::MAC_PROJECTS_PROJECT_TEAMS),
+            PdMenu::Initiatives => i18n::t(i18n::MAC_PROJECTS_PROJECT_INITIATIVES),
+            PdMenu::Priority => i18n::t(i18n::MAC_PROJECTS_PROJECT_PRIORITY),
+            PdMenu::Labels => i18n::t(i18n::MAC_PROJECTS_PROJECT_LABELS),
+            PdMenu::BlockedBy => i18n::t(i18n::MAC_PROJECTS_BLOCKED_BY),
+            PdMenu::Blocking => i18n::t(i18n::MAC_PROJECTS_BLOCKING2),
         };
         let mut pop = ui::nav_menu("pd-people-menu", name, anchor, popover_shell(240., cx));
         let l = self.lookup.clone();
@@ -219,7 +222,7 @@ impl Tracklet {
                 if menu == PdMenu::Lead {
                     let row = menu_row("pd-lead-none", false, cx)
                         .child(icon("circle-user-round", 16., t.colors.text_quaternary))
-                        .child(div().flex_1().child("No lead"))
+                        .child(div().flex_1().child(i18n::t(i18n::MAC_PROJECTS_NO_LEAD)))
                         .when(lead.is_none(), |d| d.child(check(cx)));
                     let set = shared::popover::dismiss_with(cx, move |this, _, cx| {
                         this.set_project_lead(project, None, cx)
@@ -227,7 +230,7 @@ impl Tracklet {
                     pop = pop.item(
                         ui::NavItem::new(row, set)
                             .choice(lead.is_none())
-                            .label("No lead"),
+                            .label(i18n::t(i18n::MAC_PROJECTS_NO_LEAD)),
                     );
                 }
                 for (i, u) in users.into_iter().enumerate() {
@@ -273,7 +276,7 @@ impl Tracklet {
                             .items_center()
                             .text_size(t.text.small)
                             .text_color(t.colors.text_tertiary)
-                            .child("No initiatives yet"),
+                            .child(i18n::t(i18n::MAC_PROJECTS_NO_INITIATIVES_YET)),
                     );
                 }
                 for (i, init) in l.initiatives.iter().enumerate() {
@@ -308,12 +311,14 @@ impl Tracklet {
                 }
                 let row = menu_row("pd-initiative-new", false, cx)
                     .child(icon("plus", 14., t.colors.text_tertiary))
-                    .child("New initiative…");
+                    .child(i18n::t(i18n::MAC_PROJECTS_NEW_INITIATIVE));
                 let new = shared::popover::dismiss_with(cx, |this, window, cx| {
                     this.proj.pd_menu = None;
                     this.open_initiative_dialog(None, window, cx)
                 });
-                pop = pop.item(ui::NavItem::new(row, new).label("New initiative"));
+                pop = pop.item(
+                    ui::NavItem::new(row, new).label(i18n::t(i18n::MAC_PROJECTS_NEW_INITIATIVE2)),
+                );
             }
             PdMenu::Teams => {
                 let teams = self.project_teams(project);

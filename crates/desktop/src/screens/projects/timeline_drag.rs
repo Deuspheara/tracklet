@@ -3,6 +3,7 @@
 //! The dates update optimistically (`Tracklet::mutate`) when the mouse is released; while dragging the
 //! timeline shows `TlDrag::dates` for the dragged row.
 use super::*;
+use crate::i18n;
 
 /// What the drag changes.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -103,7 +104,11 @@ impl Tracklet {
                 cx,
             );
             self.toasts.push((
-                format!("Dates set to {} - {}", fmt_day(s), fmt_day(e)),
+                i18n::fill(
+                    &i18n::fill(i18n::t(i18n::MAC_PROJECTS_DATES_SET), "start", fmt_day(s)),
+                    "end",
+                    fmt_day(e),
+                ),
                 Instant::now(),
             ));
         }

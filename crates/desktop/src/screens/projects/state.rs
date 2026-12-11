@@ -3,6 +3,7 @@
 //! Entry points: `ProjUi::new`.
 //! Not allowed: rendering (no `div()` here).
 use super::*;
+use crate::i18n;
 
 /// List (default) or timeline (the roadmap capture).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -143,11 +144,11 @@ impl ProjUi {
         let mk = |cx: &mut Context<Tracklet>, ph: &'static str| {
             cx.new(|cx| TextInput::new(cx, ph, false))
         };
-        let name = mk(cx, "Project name");
-        let note = mk(cx, "Add a comment (optional)");
-        let summary = mk(cx, "Add a short summary…");
-        let start = mk(cx, "YYYY-MM-DD");
-        let target = mk(cx, "YYYY-MM-DD");
+        let name = mk(cx, i18n::t(i18n::MAC_PROJECTS_PROJECT_NAME));
+        let note = mk(cx, i18n::t(i18n::MAC_PROJECTS_ADD_ACOMMENT_OPTIONAL));
+        let summary = mk(cx, i18n::t(i18n::MAC_PROJECTS_ADD_ASHORT_SUMMARY));
+        let start = mk(cx, i18n::t(i18n::MAC_PROJECTS_YYYY_MM_DD));
+        let target = mk(cx, i18n::t(i18n::MAC_PROJECTS_YYYY_MM_DD));
         let mut subs = vec![];
         for inp in [&name, &summary, &start, &target, &note] {
             subs.push(cx.subscribe(
@@ -223,11 +224,11 @@ impl ProjUi {
 /// 0 Planned, 1 In progress, 2 Completed (seed values), 3 Canceled, 4 Backlog.
 pub(crate) fn pstatus(state: i64) -> (&'static str, i64) {
     match state {
-        0 => ("Planned", 1),
-        1 => ("In progress", 2),
-        2 => ("Completed", 3),
-        3 => ("Canceled", 4),
-        _ => ("Backlog", 0),
+        0 => (i18n::t(i18n::MAC_PROJECTS_PLANNED), 1),
+        1 => (i18n::t(i18n::MAC_PROJECTS_IN_PROGRESS), 2),
+        2 => (i18n::t(i18n::MAC_PROJECTS_COMPLETED), 3),
+        3 => (i18n::t(i18n::MAC_PROJECTS_CANCELED), 4),
+        _ => (i18n::t(i18n::MAC_PROJECTS_BACKLOG), 0),
     }
 }
 

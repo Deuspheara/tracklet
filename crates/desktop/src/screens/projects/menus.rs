@@ -3,6 +3,7 @@
 //! Owns: `Tracklet::render_projects_menu`.
 //! Depends on: `state`, `arrange`.
 use super::*;
+use crate::i18n;
 
 /// Add `value` to a filter set, or take it out.
 fn flip<T: Ord + Copy>(set: &mut BTreeSet<T>, value: T) {
@@ -38,9 +39,9 @@ impl Tracklet {
         let anchor = shared::popover::trigger(cx, key)?;
         let width = if menu == ProjMenu::Zoom { 172. } else { 220. };
         let name = match menu {
-            ProjMenu::Zoom => "Timeline zoom",
-            ProjMenu::Display => "Project display",
-            ProjMenu::Filter => "Project filter",
+            ProjMenu::Zoom => i18n::t(i18n::MAC_PROJECTS_TIMELINE_ZOOM),
+            ProjMenu::Display => i18n::t(i18n::MAC_PROJECTS_PROJECT_DISPLAY),
+            ProjMenu::Filter => i18n::t(i18n::MAC_PROJECTS_PROJECT_FILTER),
         };
         let pop = ui::nav_menu("projects-menu", name, anchor, popover_shell(width, cx));
         let pop = match menu {
@@ -130,21 +131,25 @@ impl Tracklet {
     fn display_items(&mut self, mut pop: ui::NavMenu, cx: &mut Context<Self>) -> ui::NavMenu {
         let (mode, group, order) = (self.proj.mode, self.proj.group_by, self.proj.order_by);
         for (m, label, ic) in [
-            (ProjMode::List, "List", "list"),
-            (ProjMode::Timeline, "Timeline", "chart-line"),
+            (ProjMode::List, i18n::t(i18n::MAC_PROJECTS_LIST), "list"),
+            (
+                ProjMode::Timeline,
+                i18n::t(i18n::MAC_PROJECTS_TIMELINE),
+                "chart-line",
+            ),
         ] {
             let apply = move |p: &mut ProjUi| p.mode = m;
             pop = self.display_choice(pop, label, label, Some(ic), mode == m, apply, cx);
         }
         if mode == ProjMode::List {
-            pop = pop.child(menu_heading("Group by", cx));
+            pop = pop.child(menu_heading(i18n::t(i18n::MAC_PROJECTS_GROUP_BY), cx));
             for (i, g) in ProjGroup::ALL.into_iter().enumerate() {
                 let apply = move |p: &mut ProjUi| p.group_by = g;
                 let id = ("pd-group", i);
                 pop = self.display_choice(pop, id, g.label(), None, group == g, apply, cx);
             }
         }
-        pop = pop.child(menu_heading("Order", cx));
+        pop = pop.child(menu_heading(i18n::t(i18n::MAC_PROJECTS_ORDER), cx));
         for (i, o) in ProjOrder::ALL.into_iter().enumerate() {
             let apply = move |p: &mut ProjUi| p.order_by = o;
             let id = ("pd-order", i);
@@ -200,7 +205,7 @@ impl Tracklet {
             let id = ("pf", st as usize);
             pop = self.filter_choice(pop, id, lead, name.into(), on, apply, cx);
         }
-        pop = pop.child(menu_heading("Priority", cx));
+        pop = pop.child(menu_heading(i18n::t(i18n::MAC_PROJECTS_PRIORITY), cx));
         for pr in [1, 2, 3, 4, 0] {
             let on = self.proj.priority_filter.contains(&pr);
             let lead = priority_icon(pr, cx);
@@ -211,7 +216,7 @@ impl Tracklet {
         }
         let labels = l.workspace_labels();
         if !labels.is_empty() {
-            pop = pop.child(menu_heading("Labels", cx));
+            pop = pop.child(menu_heading(i18n::t(i18n::MAC_PROJECTS_LABELS), cx));
         }
         for (i, label) in labels.into_iter().enumerate() {
             let (lid, color) = (label.id, label.color);
@@ -221,7 +226,7 @@ impl Tracklet {
             let lead = label_dot(color);
             pop = self.filter_choice(pop, id, lead, label.name.clone(), on, apply, cx);
         }
-        pop = pop.child(menu_heading("Dependencies", cx));
+        pop = pop.child(menu_heading(i18n::t(i18n::MAC_PROJECTS_DEPENDENCIES), cx));
         for (i, d) in DepFilter::ALL.into_iter().enumerate() {
             let on = self.proj.dep_filter.contains(&d);
             let color = if d == DepFilter::Violated {
@@ -237,7 +242,7 @@ impl Tracklet {
         let on = self.proj.show_archived;
         let lead = icon("archive", 14., t.colors.text_tertiary).into_any_element();
         let apply = |p: &mut ProjUi| p.show_archived = !p.show_archived;
-        let label = "Show archived".into();
+        let label = i18n::t(i18n::MAC_PROJECTS_SHOW_ARCHIVED).into();
         self.filter_choice(pop, "pf-archived", lead, label, on, apply, cx)
     }
 }
