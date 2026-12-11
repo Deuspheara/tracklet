@@ -19,6 +19,7 @@ mod sub_issues;
 mod top_bar;
 
 use super::*;
+use crate::i18n;
 
 use comment_card::CommentView;
 use content::*;
@@ -88,9 +89,16 @@ impl Tracklet {
                 .gap(px(8.))
                 .text_size(t.text.small)
                 .text_color(t.colors.text_tertiary)
-                .child("This description is written in markdown.")
+                .child(i18n::t(i18n::MAC_ISSUES_MARKDOWN_NOTE))
                 .child(
-                    button("format-markdown", "Format", BtnKind::Secondary, false, cx).on_click(
+                    button(
+                        "format-markdown",
+                        i18n::t(i18n::MAC_ISSUES_FORMAT),
+                        BtnKind::Secondary,
+                        false,
+                        cx,
+                    )
+                    .on_click(
                         cx.listener(|this, _: &ClickEvent, _, cx| this.format_description(cx)),
                     ),
                 )

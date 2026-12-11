@@ -4,6 +4,7 @@
 //! Entry points: `render_properties_panel`. A duplicate also shows a link to its original.
 //! Depends on: `state::IssueFacts`, `app::PickerKind`.
 use super::*;
+use crate::i18n;
 use crate::screens::shared::due::{due_label, due_tone};
 use crate::screens::shared::layout_probe::{lq_block, lq_container};
 use crate::screens::shared::status_time::status_time_tip;
@@ -33,33 +34,33 @@ impl Tracklet {
         let t = theme(cx);
         let (tip_text, key) = match label {
             "Status" => (
-                "Set status",
+                i18n::t(i18n::MAC_ISSUES_SET_STATUS),
                 crate::keymap::shortcut_in("IssueDetail", "tracklet::PickStatus"),
             ),
             "Priority" => (
-                "Set priority",
+                i18n::t(i18n::MAC_ISSUES_SET_PRIORITY),
                 crate::keymap::shortcut_in("IssueDetail", "tracklet::PickPriority"),
             ),
             "Assignee" => (
-                "Assign",
+                i18n::t(i18n::MAC_ISSUES_ASSIGN),
                 crate::keymap::shortcut_in("IssueDetail", "tracklet::PickAssignee"),
             ),
-            "Delegate" => ("Delegate to an agent", None),
+            "Delegate" => (i18n::t(i18n::MAC_ISSUES_DELEGATE_TO_AN_AGENT), None),
             "Labels" => (
-                "Change labels",
+                i18n::t(i18n::MAC_ISSUES_CHANGE_LABELS),
                 crate::keymap::shortcut_in("IssueDetail", "tracklet::PickLabel"),
             ),
-            "Project" => ("Set project", None),
-            "Cycle" => ("Set cycle", None),
-            "Milestone" => ("Set milestone", None),
+            "Project" => (i18n::t(i18n::MAC_ISSUES_SET_PROJECT), None),
+            "Cycle" => (i18n::t(i18n::MAC_ISSUES_SET_CYCLE), None),
+            "Milestone" => (i18n::t(i18n::MAC_ISSUES_SET_MILESTONE), None),
             "Estimate" => (
-                "Set estimate",
+                i18n::t(i18n::MAC_ISSUES_SET_ESTIMATE),
                 crate::keymap::shortcut_in("IssueDetail", "issue::PickEstimate"),
             ),
-            "Parent" => ("Set parent issue", None),
-            "Team" => ("Move to team", None),
+            "Parent" => (i18n::t(i18n::MAC_ISSUES_SET_PARENT_ISSUE), None),
+            "Team" => (i18n::t(i18n::MAC_ISSUES_MOVE_TO_TEAM), None),
             _ => (
-                "Set due date",
+                i18n::t(i18n::MAC_ISSUES_SET_DUE_DATE),
                 crate::keymap::shortcut_in("IssueDetail", "issue::PickDue"),
             ),
         };
@@ -144,12 +145,20 @@ impl Tracklet {
                     .text_size(t.text.small)
                     .font_weight(FontWeight(500.))
                     .text_color(t.colors.text_tertiary)
-                    .child("Duplicate of"),
+                    .child(i18n::t(i18n::MAC_ISSUES_DUPLICATE_OF)),
             )
             .child(ui::observed(
                 div()
                     .id("prop-original")
-                    .pressable(format!("Duplicate of {ident} {title}"))
+                    .pressable(i18n::fill(
+                        &i18n::fill(
+                            i18n::t(i18n::MAC_ISSUES_DUPLICATE_OF_ISSUE),
+                            "ident",
+                            &ident,
+                        ),
+                        "title",
+                        &title,
+                    ))
                     .min_h(px(32.))
                     .px(px(8.))
                     .flex()
@@ -255,7 +264,7 @@ impl Tracklet {
                 "Priority",
                 val(
                     priority_pop(("detail", issue.id), issue.int("priority"), cx),
-                    priority_name(issue.int("priority")).to_string(),
+                    priority_label(issue.int("priority")).to_string(),
                 ),
                 Some(PickerKind::Priority),
                 cx,
@@ -270,7 +279,7 @@ impl Tracklet {
                             .gap(px(8.))
                             .text_color(t.colors.text_tertiary)
                             .child(icon("circle-user-round", 14., t.colors.text_quaternary))
-                            .child("Assign")
+                            .child(i18n::t(i18n::MAC_ISSUES_ASSIGN))
                             .into_any_element(),
                         |u| val(avatar(&u.name, u.is_agent, 16.).into_any_element(), u.name),
                     ),
@@ -311,7 +320,7 @@ impl Tracklet {
                             .gap(px(8.))
                             .text_color(t.colors.text_tertiary)
                             .child(icon("target", 14., t.colors.text_quaternary))
-                            .child("Set estimate")
+                            .child(i18n::t(i18n::MAC_ISSUES_SET_ESTIMATE))
                             .into_any_element(),
                         |e| {
                             val(
@@ -334,7 +343,7 @@ impl Tracklet {
                             .gap(px(8.))
                             .text_color(t.colors.text_tertiary)
                             .child(icon("calendar", 14., t.colors.text_quaternary))
-                            .child("Set due date")
+                            .child(i18n::t(i18n::MAC_ISSUES_SET_DUE_DATE))
                             .into_any_element(),
                         |d| {
                             let color = due_tone(d, today).color(&t);
@@ -358,7 +367,7 @@ impl Tracklet {
                             .gap(px(8.))
                             .text_color(t.colors.text_tertiary)
                             .child(icon("refresh-cw", 14., t.colors.text_quaternary))
-                            .child("Add to cycle")
+                            .child(i18n::t(i18n::MAC_ISSUES_ADD_TO_CYCLE))
                             .into_any_element(),
                         |c| {
                             val(
@@ -381,7 +390,7 @@ impl Tracklet {
                             .gap(px(8.))
                             .text_color(t.colors.text_tertiary)
                             .child(icon("corner-down-right", 14., t.colors.text_quaternary))
-                            .child("Set parent")
+                            .child(i18n::t(i18n::MAC_ISSUES_SET_PARENT))
                             .into_any_element(),
                         |(_, ident, title)| {
                             val(
@@ -404,7 +413,7 @@ impl Tracklet {
                     .gap(px(8.))
                     .text_color(t.colors.text_tertiary)
                     .child(icon("tag", 14., t.colors.text_quaternary))
-                    .child("Add label")
+                    .child(i18n::t(i18n::MAC_ISSUES_ADD_LABEL))
                     .into_any_element()
             } else {
                 div()
@@ -436,7 +445,7 @@ impl Tracklet {
                             .gap(px(8.))
                             .text_color(t.colors.text_tertiary)
                             .child(icon("box", 14., t.colors.text_quaternary))
-                            .child("Add to project")
+                            .child(i18n::t(i18n::MAC_ISSUES_ADD_TO_PROJECT))
                             .into_any_element(),
                         |p| {
                             val(
@@ -467,7 +476,7 @@ impl Tracklet {
                             .gap(px(8.))
                             .text_color(t.colors.text_tertiary)
                             .child(icon("target", 14., t.colors.text_quaternary))
-                            .child("Set milestone")
+                            .child(i18n::t(i18n::MAC_ISSUES_SET_MILESTONE))
                             .into_any_element(),
                         |n| {
                             val(
@@ -507,7 +516,7 @@ impl Tracklet {
             .child(copy_btn(
                 "copy-link",
                 "link",
-                "Copy link",
+                i18n::t(i18n::MAC_ISSUES_COPY_LINK),
                 crate::keymap::shortcut_for("tracklet::CopyLink"),
                 CopyField::Url,
                 cx,
@@ -515,7 +524,7 @@ impl Tracklet {
             .child(copy_btn(
                 "copy-id",
                 "copy",
-                "Copy issue ID",
+                i18n::t(i18n::MAC_ISSUES_COPY_ISSUE_ID),
                 crate::keymap::shortcut_in("IssueDetail", "issue::CopyIssueId"),
                 CopyField::Id,
                 cx,
@@ -523,7 +532,7 @@ impl Tracklet {
             .child(copy_btn(
                 "copy-branch",
                 "git-branch",
-                "Copy branch name",
+                i18n::t(i18n::MAC_ISSUES_COPY_BRANCH_NAME),
                 crate::keymap::shortcut_for("tracklet::CopyGitBranch"),
                 CopyField::Branch,
                 cx,
@@ -551,9 +560,9 @@ impl Tracklet {
             .flex()
             .flex_col()
             .gap(px(23.))
-            .child(section("Properties", rail_rows))
-            .child(section("Labels", label_rows))
-            .child(section("Project", project_rows));
+            .child(section(i18n::t(i18n::MAC_ISSUES_PROPERTIES), rail_rows))
+            .child(section(i18n::t(i18n::MAC_ISSUES_LABELS), label_rows))
+            .child(section(i18n::t(i18n::MAC_ISSUES_PROJECT), project_rows));
         let width = self.issue_rail_width();
         div()
             .map(|d| match phone {

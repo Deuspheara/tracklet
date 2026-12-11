@@ -3,6 +3,7 @@
 //! open_create_in_state, submit_create.
 use crate::app::{CreateState, Opt, Overlay, PickerKind, Tracklet, focus_input};
 use crate::data::View;
+use crate::i18n;
 use gpui::{AppContext as _, Context, Window};
 use ui::{TextInput, TextInputEvent};
 use uuid::Uuid;
@@ -21,8 +22,11 @@ impl Tracklet {
             return;
         };
         // Tab walks the modal's fields (the modal's focus trap).
-        let title = cx.new(|cx| TextInput::new(cx, "Issue title", false).tab_stop());
-        let desc = cx.new(|cx| TextInput::new(cx, "Add description…", true).tab_stop());
+        let title = cx
+            .new(|cx| TextInput::new(cx, i18n::t(i18n::MAC_ISSUES_ISSUE_TITLE), false).tab_stop());
+        let desc = cx.new(|cx| {
+            TextInput::new(cx, i18n::t(i18n::MAC_ISSUES_ADD_DESCRIPTION), true).tab_stop()
+        });
         let sub_issues =
             cx.new(|cx| TextInput::new(cx, "Sub-issues, one per line", true).tab_stop());
         let mut subs = vec![];
