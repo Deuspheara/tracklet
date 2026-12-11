@@ -129,7 +129,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/data_sync.rs` (519) - Data sync: react to pool changes, rebuild the live query, flat list items and inbox.
 - `app/actions/detail.rs` (237) - Issue detail pane: open/close, title flush, sync from pool.
 - `app/actions/document_comments.rs` (141) - Comments on a passage of the open document: quoting the selection, replying, resolving.
-- `app/actions/documents.rs` (446) - Documents: creating (blank or from a template), opening and keeping the open one in step,
+- `app/actions/documents.rs` (449) - Documents: creating (blank or from a template), opening and keeping the open one in step,
 - `app/actions/drafts.rs` (198) - Saved drafts of new issues: closing the composer offers to keep what was written, the
 - `app/actions/email_prefs.rs` (50) - Which notifications reach me by email (my synced `EmailPrefs` row; the server sends them).
 - `app/actions/export.rs` (184) - CSV export: what is listed, what is selected or a whole team, to a file the user names.
@@ -264,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (1843) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (1904) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -349,9 +349,9 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/dashboards/mod.rs` (250) - Dashboards: the list of them, and the page of one with its charts in two columns.
 - `screens/dashboards/state.rs` (125) - State of the dashboard pages and of Pulse: the open menu, the name being edited, the charts
 - `screens/dashboards/tile.rs` (354) - One chart card of a dashboard: its title, the selects that choose what it counts and how,
-- `screens/documents/mod.rs` (267) - The documents list (workspace or one team) and the "Documents" section other pages show.
-- `screens/documents/page.rs` (244) - One document: its title, where it belongs, and its text (or the kept version being looked
-- `screens/documents/panel.rs` (275) - The side panel of a document: comment threads on its passages, and the kept versions.
+- `screens/documents/mod.rs` (280) - The documents list (workspace or one team) and the "Documents" section other pages show.
+- `screens/documents/page.rs` (275) - One document: its title, where it belongs, and its text (or the kept version being looked
+- `screens/documents/panel.rs` (292) - The side panel of a document: comment threads on its passages, and the kept versions.
 - `screens/empty_states/block.rs` (158) - The shared empty-state block (illustration, title, body, actions) and its buttons.
 - `screens/empty_states/capture_routes.rs` (113) - Capture-only routes for the empty / offline / search / help states (`just capture --route ...`).
 - `screens/empty_states/connection.rs` (254) - Connection model (`ConnState`), the sidebar-footer pill and the offline banner.
@@ -482,13 +482,13 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/root_view/mod.rs` (206) - Root view of the app window: layout (sidebar + main pane), action wiring and overlay layers.
 - `screens/root_view/overlays_layer.rs` (92) - Overlay layers of the root view: settings/project dialogs, palette/create/picker, debug panel, toasts, menus.
 - `screens/root_view/page_motion.rs` (244) - Page transitions: how the main pane arrives when what it shows changes (destination, back /
-- `screens/search/filter_menu.rs` (115) - The "Filter" button of the search page: a menu that adds a query operator (`assignee:me`,
-- `screens/search/input.rs` (130) - Search header: input box, tabs, filter bar and keyboard handling (open, submit, escape).
-- `screens/search/mod.rs` (88) - Global search page: instant local full-text search over issues, projects and documents.
+- `screens/search/filter_menu.rs` (133) - The "Filter" button of the search page: a menu that adds a query operator (`assignee:me`,
+- `screens/search/input.rs` (131) - Search header: input box, tabs, filter bar and keyboard handling (open, submit, escape).
+- `screens/search/mod.rs` (89) - Global search page: instant local full-text search over issues, projects and documents.
 - `screens/search/query_parser.rs` (114) - Search query parsing: `assignee:` / `status:` / `label:` / `priority:` operators and ID jumps.
-- `screens/search/recent.rs` (135) - Recent searches: in-memory list, on-disk persistence and the recent block.
-- `screens/search/results.rs` (413) - Search results: hit lookup, result rows, highlighting and selection.
-- `screens/search/state.rs` (93) - Search screen state: tabs, hits (with the words of matching comments) and the `SearchUi` input
+- `screens/search/recent.rs` (133) - Recent searches: in-memory list, on-disk persistence and the recent block.
+- `screens/search/results.rs` (419) - Search results: hit lookup, result rows, highlighting and selection.
+- `screens/search/state.rs` (94) - Search screen state: tabs, hits (with the words of matching comments) and the `SearchUi` input
 - `screens/search/tests.rs` (21) - Unit tests for the search query parser.
 - `screens/settings/actions.rs` (328) - Settings mutations shared by all pages: navigation, seeding, prefs, submit/confirm, workspace/profile saves.
 - `screens/settings/agent_rename.rs` (128) - Renaming an agent from the API tokens page (TRK-201): its comments, history, the member list

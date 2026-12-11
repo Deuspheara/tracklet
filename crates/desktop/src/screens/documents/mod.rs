@@ -7,6 +7,7 @@ mod panel;
 
 use super::*;
 use crate::app::DocHome;
+use crate::i18n;
 use crate::screens::empty_states::{Art, empty_block};
 use ui::HoverRowExt as _;
 
@@ -25,8 +26,8 @@ impl Tracklet {
         let body = if docs.is_empty() && templates.is_empty() {
             empty_block(
                 Art::Issues,
-                "No documents yet",
-                Some("Write specs, notes and plans, and link them to projects and issues.".into()),
+                i18n::t(i18n::MAC_DOCUMENTS_NO_DOCUMENTS_YET),
+                Some(i18n::t(i18n::MAC_DOCUMENTS_HINT).into()),
                 vec![],
                 false,
                 cx,
@@ -48,7 +49,7 @@ impl Tracklet {
                         .child(ui::row_band(cx).bg(t.colors.group_header))
                         .text_size(t.text.small)
                         .font_weight(FontWeight(500.))
-                        .child("Templates")
+                        .child(i18n::t(i18n::MAC_DOCUMENTS_TEMPLATES))
                         .into_any_element(),
                 );
                 for (i, d) in templates.iter().enumerate() {
@@ -59,11 +60,15 @@ impl Tracklet {
                     };
                     let copy = ui::bar_text_button(
                         ("doc-from-template", i),
-                        "New from template",
+                        i18n::t(i18n::MAC_DOCUMENTS_NEW_FROM_TEMPLATE),
                         Some("plus"),
                         cx,
                     )
-                    .accessibility_label(format!("New document from “{}”", d.title))
+                    .accessibility_label(i18n::fill(
+                        i18n::t(i18n::MAC_DOCUMENTS_FROM_NAMED),
+                        "title",
+                        &d.title,
+                    ))
                     .when(i == 0, |b| b.child(ui::trigger_bounds("doc-from-template")))
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                         cx.stop_propagation();
@@ -115,7 +120,9 @@ impl Tracklet {
         }
         d.team
             .and_then(|t| self.lookup.team(t))
-            .map_or("Workspace".into(), |t| t.name.clone())
+            .map_or(i18n::t(i18n::MAC_DOCUMENTS_WORKSPACE).into(), |t| {
+                t.name.clone()
+            })
     }
 
     fn render_document_row(
@@ -189,7 +196,7 @@ impl Tracklet {
         });
         let new = div()
             .id((key, 0usize))
-            .pressable("New document")
+            .pressable(i18n::t(i18n::MAC_DOCUMENTS_NEW_DOCUMENT))
             .px(px(6.))
             .py(px(2.))
             .rounded(t.radii.md)
@@ -197,7 +204,7 @@ impl Tracklet {
             .text_size(t.text.small)
             .text_color(t.colors.text_tertiary)
             .hover(|d| d.text_color(t.colors.text))
-            .child("New document")
+            .child(i18n::t(i18n::MAC_DOCUMENTS_NEW_DOCUMENT))
             .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                 this.create_document(home, None, window, cx)
             }));
@@ -210,7 +217,7 @@ impl Tracklet {
                 .text_size(t.text.small)
                 .font_weight(FontWeight(500.))
                 .text_color(t.colors.text_tertiary)
-                .child("Documents")
+                .child(i18n::t(i18n::MAC_DOCUMENTS_DOCUMENTS))
                 .child(new),
         );
         for (i, d) in docs.iter().enumerate() {
@@ -247,12 +254,17 @@ impl Tracklet {
             ..Default::default()
         };
         vec![
-            ui::bare_text_button("doc-new", "New document", Some("plus"), cx)
-                .child(ui::trigger_bounds("doc-new"))
-                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
-                    this.create_document(home, None, window, cx)
-                }))
-                .into_any_element(),
+            ui::bare_text_button(
+                "doc-new",
+                i18n::t(i18n::MAC_DOCUMENTS_NEW_DOCUMENT),
+                Some("plus"),
+                cx,
+            )
+            .child(ui::trigger_bounds("doc-new"))
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.create_document(home, None, window, cx)
+            }))
+            .into_any_element(),
         ]
     }
 }
@@ -260,8 +272,9 @@ impl Tracklet {
 impl Tracklet {
     /// The title a document goes by in headers and breadcrumbs.
     pub(crate) fn document_name(&self, id: Uuid) -> String {
-        self.documents(|d| d.id == id)
-            .pop()
-            .map_or_else(|| "Document".to_string(), |d| d.title)
+        self.documents(|d| d.id == id).pop().map_or_else(
+            || i18n::t(i18n::MAC_DOCUMENTS_DOCUMENT).to_string(),
+            |d| d.title,
+        )
     }
 }
