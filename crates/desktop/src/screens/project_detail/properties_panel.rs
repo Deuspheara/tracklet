@@ -3,6 +3,7 @@
 //! Depends on: `projects::PRow`.
 use super::projects::PdMenu;
 use super::*;
+use crate::i18n;
 use crate::screens::shared::layout_probe::{lq_block, lq_container};
 use gpui::SharedString;
 
@@ -45,9 +46,10 @@ impl Tracklet {
         let priority_row = self.project_menu_row(
             "pd-rail-priority",
             match p.priority {
-                0 => "No priority",
-                n => priority_name(n),
+                0 => i18n::t(i18n::MAC_PROJECTS_NO_PRIORITY),
+                n => crate::data::priority_label(n),
             },
+            p.priority == 0,
             priority_icon(p.priority, cx),
             PdMenu::Priority,
             cx,
@@ -59,9 +61,9 @@ impl Tracklet {
             .map(|x| chip_lg(x.name.clone(), x.color, Some(90.), cx).into_any_element())
             .collect();
         let none = if chips.is_empty() {
-            "No labels"
+            i18n::t(i18n::MAC_PROJECTS_NO_LABELS)
         } else {
-            "Labels"
+            i18n::t(i18n::MAC_PROJECTS_LABELS)
         };
         let chips = div()
             .flex()
@@ -71,12 +73,19 @@ impl Tracklet {
             .min_w_0()
             .children(chips)
             .into_any_element();
-        let labels_row = self.project_menu_row("pd-rail-labels", none, chips, PdMenu::Labels, cx);
+        let labels_row = self.project_menu_row(
+            "pd-rail-labels",
+            none,
+            p.labels.iter().all(|x| !l.labels.contains_key(x)),
+            chips,
+            PdMenu::Labels,
+            cx,
+        );
         let initiative_rows = self.project_initiative_rows(id, cx);
-        let row = |label: &'static str, v: AnyElement| {
+        let row = |label: &'static str, said: &'static str, v: AnyElement| {
             div()
                 .id(label)
-                .pressable(label)
+                .pressable(said)
                 .children(lq_block("pd-rail", label))
                 .min_h(px(32.))
                 .px(px(8.))
@@ -155,12 +164,13 @@ impl Tracklet {
             .gap(px(metrics::INSET))
             .child(
                 properties
-                    .child(group("Properties"))
+                    .child(group(i18n::t(i18n::MAC_PROJECTS_PROPERTIES)))
                     .child(line(
-                        "Status",
+                        i18n::t(i18n::MAC_PROJECTS_STATUS),
                         vec![
                             row(
                                 "Status",
+                                i18n::t(i18n::MAC_PROJECTS_STATUS),
                                 flex(vec![
                                     status_icon(skind, t.status_color(skind), 14.),
                                     div().child(sname).into_any_element(),
@@ -169,12 +179,16 @@ impl Tracklet {
                             .into_any_element(),
                         ],
                     ))
-                    .child(line("Priority", vec![priority_row]))
                     .child(line(
-                        "Lead",
+                        i18n::t(i18n::MAC_PROJECTS_PRIORITY),
+                        vec![priority_row],
+                    ))
+                    .child(line(
+                        i18n::t(i18n::MAC_PROJECTS_LEAD),
                         vec![
                             row(
                                 "Lead",
+                                i18n::t(i18n::MAC_PROJECTS_LEAD),
                                 match &p.lead {
                                     Some((_, n)) => flex(vec![
                                         avatar(n, false, 16.).into_any_element(),
@@ -182,7 +196,7 @@ impl Tracklet {
                                     ]),
                                     None => div()
                                         .text_color(t.colors.text_tertiary)
-                                        .child("No lead")
+                                        .child(i18n::t(i18n::MAC_PROJECTS_NO_LEAD))
                                         .into_any_element(),
                                 },
                             )
@@ -190,14 +204,15 @@ impl Tracklet {
                         ],
                     ))
                     .child(line(
-                        "Members",
+                        i18n::t(i18n::MAC_PROJECTS_MEMBERS),
                         vec![
                             row(
                                 "Members",
+                                i18n::t(i18n::MAC_PROJECTS_MEMBERS),
                                 if members.is_empty() {
                                     div()
                                         .text_color(t.colors.text_tertiary)
-                                        .child("No members")
+                                        .child(i18n::t(i18n::MAC_PROJECTS_NO_MEMBERS))
                                         .into_any_element()
                                 } else {
                                     flex(
@@ -216,44 +231,56 @@ impl Tracklet {
                         ],
                     ))
                     .child(line(
-                        "Dates",
+                        i18n::t(i18n::MAC_PROJECTS_DATES),
                         vec![
                             row(
                                 "Start",
+                                i18n::t(i18n::MAC_PROJECTS_START),
                                 div()
                                     .text_color(if p.start.is_some() {
                                         t.colors.text
                                     } else {
                                         t.colors.text_tertiary
                                     })
-                                    .child(p.start.map_or("No start date".into(), fmt_day))
+                                    .child(p.start.map_or(
+                                        i18n::t(i18n::MAC_PROJECTS_NO_START_DATE).into(),
+                                        fmt_day,
+                                    ))
                                     .into_any_element(),
                             )
                             .into_any_element(),
                             row(
                                 "Target",
+                                i18n::t(i18n::MAC_PROJECTS_TARGET),
                                 div()
                                     .text_color(if p.target.is_some() {
                                         t.colors.text
                                     } else {
                                         t.colors.text_tertiary
                                     })
-                                    .child(p.target.map_or("No target date".into(), fmt_day))
+                                    .child(p.target.map_or(
+                                        i18n::t(i18n::MAC_PROJECTS_NO_TARGET_DATE).into(),
+                                        fmt_day,
+                                    ))
                                     .into_any_element(),
                             )
                             .into_any_element(),
                         ],
                     ))
-                    .child(line("Initiative", initiative_rows))
                     .child(line(
-                        "Teams",
+                        i18n::t(i18n::MAC_PROJECTS_INITIATIVE),
+                        initiative_rows,
+                    ))
+                    .child(line(
+                        i18n::t(i18n::MAC_PROJECTS_TEAMS),
                         vec![
                             row(
                                 "Teams",
+                                i18n::t(i18n::MAC_PROJECTS_TEAMS),
                                 div()
                                     .text_color(t.colors.text)
                                     .child(if team_names.is_empty() {
-                                        "No team".into()
+                                        i18n::t(i18n::MAC_PROJECTS_NO_TEAM).into()
                                     } else {
                                         team_names.join(", ")
                                     })
@@ -262,38 +289,48 @@ impl Tracklet {
                             .into_any_element(),
                         ],
                     ))
-                    .child(line("Labels", vec![labels_row]))
+                    .child(line(i18n::t(i18n::MAC_PROJECTS_LABELS), vec![labels_row]))
                     .children(
-                        (!dependency_rows.is_empty()).then(|| line("Depends", dependency_rows)),
+                        (!dependency_rows.is_empty())
+                            .then(|| line(i18n::t(i18n::MAC_PROJECTS_DEPENDS), dependency_rows)),
                     ),
             )
             .child(
-                progress.child(group("Progress")).child(
-                    div()
-                        .px(px(8.))
-                        .py(px(6.))
-                        .flex()
-                        .flex_wrap()
-                        .items_center()
-                        .gap(px(10.))
-                        .text_size(t.text.small)
-                        .text_color(t.colors.text_secondary)
-                        .child(progress_ring(
-                            "project-ring",
-                            p.frac(),
-                            28.,
-                            3.,
-                            t.colors.accent,
-                            t.colors.border_strong,
-                        ))
-                        .child(format!(
-                            "{}% · {}/{} issues",
-                            (p.frac() * 100.).round() as i64,
-                            p.done,
-                            p.total
-                        ))
-                        .when_some(p.health, |d, h| d.child(health_pill(h, cx))),
-                ),
+                progress
+                    .child(group(i18n::t(i18n::MAC_PROJECTS_PROGRESS)))
+                    .child(
+                        div()
+                            .px(px(8.))
+                            .py(px(6.))
+                            .flex()
+                            .flex_wrap()
+                            .items_center()
+                            .gap(px(10.))
+                            .text_size(t.text.small)
+                            .text_color(t.colors.text_secondary)
+                            .child(progress_ring(
+                                "project-ring",
+                                p.frac(),
+                                28.,
+                                3.,
+                                t.colors.accent,
+                                t.colors.border_strong,
+                            ))
+                            .child(i18n::fill(
+                                &i18n::fill(
+                                    &i18n::fill(
+                                        i18n::t(i18n::MAC_PROJECTS_ISSUES_DONE),
+                                        "percent",
+                                        (p.frac() * 100.).round() as i64,
+                                    ),
+                                    "done",
+                                    p.done,
+                                ),
+                                "total",
+                                p.total,
+                            ))
+                            .when_some(p.health, |d, h| d.child(health_pill(h, cx))),
+                    ),
             )
             .with_scrollbar()
             .into_any_element()
@@ -305,12 +342,13 @@ impl Tracklet {
         &self,
         key: &'static str,
         text: &'static str,
+        empty: bool,
         value: AnyElement,
         menu: PdMenu,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let t = theme(cx);
-        let empty = text.starts_with("No ");
+
         let worded = empty || menu == PdMenu::Priority;
         div()
             .id(key)
@@ -355,7 +393,11 @@ impl Tracklet {
             } else {
                 self.dependency_violated(p.id, other)
             };
-            let verb = if waits { "Blocked by" } else { "Blocks" };
+            let verb = i18n::t(if waits {
+                i18n::MAC_PROJECTS_BLOCKED_BY
+            } else {
+                i18n::MAC_PROJECTS_BLOCKS
+            });
             let text = format!("{verb} {}", info.name);
             let color = if broken {
                 t.colors.danger
@@ -366,7 +408,7 @@ impl Tracklet {
                 div()
                     .id(("pd-rail-dependency", i))
                     .pressable(if broken {
-                        format!("{text}, starts too early")
+                        i18n::fill(i18n::t(i18n::MAC_PROJECTS_STARTS_TOO_EARLY), "text", &text)
                     } else {
                         text.clone()
                     })
@@ -429,14 +471,17 @@ impl Tracklet {
         };
         let mine = self.project_initiatives(id);
         if mine.is_empty() {
-            let choose = row("pd-rail-no-initiative".into(), "No initiative".into())
-                .text_color(t.colors.text_tertiary)
-                .child("No initiative")
-                .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                    this.proj.tab = DetailTab::Overview;
-                    this.proj.pd_menu = Some(PdMenu::Initiatives);
-                    cx.notify();
-                }));
+            let choose = row(
+                "pd-rail-no-initiative".into(),
+                i18n::t(i18n::MAC_PROJECTS_NO_INITIATIVE).into(),
+            )
+            .text_color(t.colors.text_tertiary)
+            .child(i18n::t(i18n::MAC_PROJECTS_NO_INITIATIVE))
+            .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                this.proj.tab = DetailTab::Overview;
+                this.proj.pd_menu = Some(PdMenu::Initiatives);
+                cx.notify();
+            }));
             return vec![choose.into_any_element()];
         }
         mine.into_iter()

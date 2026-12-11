@@ -264,7 +264,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (1472) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (1627) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (89) - The app's words in the user's language, or else English. Translations live in `i18n/` at the
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -452,31 +452,31 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/pickers/mod.rs` (21) - Property picker overlay (assignee, status, priority, label, project, ...).
 - `screens/pickers/popover.rs` (212) - Anchored popover variant of the picker (opened from a chip or the properties rail).
 - `screens/pickers/rows.rs` (187) - Option rows of the property picker (status, priority, assignee, label, ...).
-- `screens/project_detail/data.rs` (401) - Milestone and project-update data: derived rows, ordering rules and the mutations behind them.
-- `screens/project_detail/dialogs.rs` (179) - Milestone and project-update dialogs: open helpers and the two dialog cards.
+- `screens/project_detail/data.rs` (407) - Milestone and project-update data: derived rows, ordering rules and the mutations behind them.
+- `screens/project_detail/dialogs.rs` (201) - Milestone and project-update dialogs: open helpers and the two dialog cards.
 - `screens/project_detail/issues_tab.rs` (20) - Project issues tab: filter bar, while filtering, over the shared issue list or board.
-- `screens/project_detail/milestones_tab.rs` (338) - Project milestones tab: create / edit / reorder / complete, progress per milestone and the
-- `screens/project_detail/mod.rs` (177) - Project detail page: the view bar with Overview / Issues / Milestones tabs, and what the
-- `screens/project_detail/overview.rs` (394) - Project overview tab: properties, progress chart and activity document.
-- `screens/project_detail/overview_chips.rs` (186) - Project overview property chips (status, lead, members, teams, dates, health).
-- `screens/project_detail/people_menu.rs` (348) - Inline status / lead / members / teams / initiative menus of the project overview and their
-- `screens/project_detail/plan_menu.rs` (167) - The overview menus for a project's priority, labels and dependencies, and their chips.
-- `screens/project_detail/properties_panel.rs` (463) - Project properties side panel (status, priority, lead, dates, labels, dependencies).
-- `screens/projects/actions.rs` (236) - Project mutations and navigation: open, open dialog, save, archive, close.
-- `screens/projects/arrange.rs` (148) - Which projects the list and the timeline show, in which order and under which headings.
+- `screens/project_detail/milestones_tab.rs` (372) - Project milestones tab: create / edit / reorder / complete, progress per milestone and the
+- `screens/project_detail/mod.rs` (188) - Project detail page: the view bar with Overview / Issues / Milestones tabs, and what the
+- `screens/project_detail/overview.rs` (419) - Project overview tab: properties, progress chart and activity document.
+- `screens/project_detail/overview_chips.rs` (195) - Project overview property chips (status, lead, members, teams, dates, health).
+- `screens/project_detail/people_menu.rs` (353) - Inline status / lead / members / teams / initiative menus of the project overview and their
+- `screens/project_detail/plan_menu.rs` (178) - The overview menus for a project's priority, labels and dependencies, and their chips.
+- `screens/project_detail/properties_panel.rs` (508) - Project properties side panel (status, priority, lead, dates, labels, dependencies).
+- `screens/projects/actions.rs` (243) - Project mutations and navigation: open, open dialog, save, archive, close.
+- `screens/projects/arrange.rs` (149) - Which projects the list and the timeline show, in which order and under which headings.
 - `screens/projects/capture_hook.rs` (222) - `--route` capture hook for the projects / cycles screens (offscreen harness only).
 - `screens/projects/capture_plans.rs` (59) - Capture states `plans*`: priorities, labels and dependencies on the seeded projects
 - `screens/projects/dates.rs` (45) - Calendar helpers for the project / cycle screens (days since epoch <-> civil dates, ISO strings).
-- `screens/projects/list_mode.rs` (361) - Projects list mode: the small section button, the list and its rows.
-- `screens/projects/menus.rs` (271) - The popovers of the projects header: timeline zoom, display (mode, grouping, order) and
-- `screens/projects/mod.rs` (129) - Projects screen: `render_projects` (list or timeline, of the workspace or one team) and the view menu.
-- `screens/projects/project_dialog.rs` (346) - Create / edit project dialog (overlay, form, footer) and its shared dialog chrome.
+- `screens/projects/list_mode.rs` (365) - Projects list mode: the small section button, the list and its rows.
+- `screens/projects/menus.rs` (276) - The popovers of the projects header: timeline zoom, display (mode, grouping, order) and
+- `screens/projects/mod.rs` (135) - Projects screen: `render_projects` (list or timeline, of the workspace or one team) and the view menu.
+- `screens/projects/project_dialog.rs` (367) - Create / edit project dialog (overlay, form, footer) and its shared dialog chrome.
 - `screens/projects/rows.rs` (191) - Derived project rows: scope counts and the sorted / filtered `PRow` list.
-- `screens/projects/scope_tabs.rs` (73) - Header tabs of the projects page: "All projects" and one per team. Each is a real page, so the
-- `screens/projects/state.rs` (283) - Projects screen state: view mode, zoom, menus, dialog kind and the `ProjUi` struct.
-- `screens/projects/timeline.rs` (503) - Projects timeline mode: zoom scale, pan / scroll and the roadmap bars.
-- `screens/projects/timeline_deps.rs` (117) - The dependency lines of the timeline: from a blocker's bar end to the start of the bar it
-- `screens/projects/timeline_drag.rs` (161) - Timeline bar dragging: move a project's dates or resize either end, snapped to days or weeks.
+- `screens/projects/scope_tabs.rs` (80) - Header tabs of the projects page: "All projects" and one per team. Each is a real page, so the
+- `screens/projects/state.rs` (284) - Projects screen state: view mode, zoom, menus, dialog kind and the `ProjUi` struct.
+- `screens/projects/timeline.rs` (504) - Projects timeline mode: zoom scale, pan / scroll and the roadmap bars.
+- `screens/projects/timeline_deps.rs` (126) - The dependency lines of the timeline: from a blocker's bar end to the start of the bar it
+- `screens/projects/timeline_drag.rs` (166) - Timeline bar dragging: move a project's dates or resize either end, snapped to days or weeks.
 - `screens/root_view/action_wiring.rs` (331) - Keyboard action wiring of the root view: every `.on_action` listener, grouped by area.
 - `screens/root_view/invite_prompt.rs` (127) - Confirmation shown for an invitation link before anything is accepted (links are untrusted).
 - `screens/root_view/mod.rs` (206) - Root view of the app window: layout (sidebar + main pane), action wiring and overlay layers.
@@ -902,7 +902,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · NewCycles.kt` (19) - Where a team's next cycle would start: after its last one, and not before today.
 - `core:presentation · commonMain · PageWords.kt` (101) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
-- `core:presentation · commonMain · SharedWords.kt` (2350) - What the code both phone apps share says, in the device's language.
+- `core:presentation · commonMain · SharedWords.kt` (2365) - What the code both phone apps share says, in the device's language.
 - `core:presentation · commonMain · Spoken.kt` (17) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
 - `core:presentation · commonMain · TextBlocks.kt` (88) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
@@ -1031,18 +1031,19 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Generated/LayoutTokens.swift` (20) - Where a window's layout changes (Google's window size classes) and the panes' widths (the desktop app's), in points.
 - `iosApp/Tracklet/Generated/Palette.swift` (50) - The desktop theme's colour roles, each in the light or dark of where it is drawn.
 - `iosApp/Tracklet/Screens/Archive.swift` (102) - What a team deleted or archived, with a way to bring an issue back.
+- `iosApp/Tracklet/Screens/Board.swift` (367) - The iPad's board of a list: a column for each of its headings, side by side and scrolled
 - `iosApp/Tracklet/Screens/Browse.swift` (107) - One of the switcher's lists: favorites, projects, views or teams.
 - `iosApp/Tracklet/Screens/DeleteAccount.swift` (130) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
 - `iosApp/Tracklet/Screens/DescriptionEditor.swift` (124) - The editor of an issue's description, over its page.
 - `iosApp/Tracklet/Screens/Entry.swift` (117) - Everything before someone is signed in: the kept session being taken up, why it could not be,
 - `iosApp/Tracklet/Screens/Inbox.swift` (410) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.
 - `iosApp/Tracklet/Screens/IssueActivity.swift` (276) - An issue's activity: recorded changes, comments, reactions and the comment bar.
-- `iosApp/Tracklet/Screens/IssueLists.swift` (455) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
+- `iosApp/Tracklet/Screens/IssueLists.swift` (478) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
 - `iosApp/Tracklet/Screens/IssueOverlays.swift` (257) - What lies over the page when something is open: a sheet, the editor of the description, or
 - `iosApp/Tracklet/Screens/IssuePage.swift` (494) - The page of the issue `name`, an id or an identifier.
 - `iosApp/Tracklet/Screens/IssueSections.swift` (178) - The cards of an issue's page: sub-issues, relations, files and links.
 - `iosApp/Tracklet/Screens/IssueVersions.swift` (54) - What one version of an issue's description changed, line by line, as the server drew it.
-- `iosApp/Tracklet/Screens/ListSheets.swift` (317) - The sheets of a list: display options, filter and the choices of a property.
+- `iosApp/Tracklet/Screens/ListSheets.swift` (344) - The sheets of a list: display options, filter and the choices of a property.
 - `iosApp/Tracklet/Screens/Moderation.swift` (96) - Why, and what to add; once sent, whether to block the author too.
 - `iosApp/Tracklet/Screens/NewIssue.swift` (234) - The new issue sheet: close, team and create over a title and a description.
 - `iosApp/Tracklet/Screens/Project.swift` (275) - A project: how it stands, what was written about it, and its issues.
@@ -1055,13 +1056,13 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/Triage.swift` (179) - The issues waiting in a team's triage queue: accept, decline or put off each.
 - `iosApp/Tracklet/Shell/CommandPalette.swift` (437) - The iPad's command palette (⌘K), as in the TRK-228 prototype (style v2) and the desktop app's
 - `iosApp/Tracklet/Shell/GlassSidebar.swift` (266) - The iPad's sidebar, as in the TRK-228 prototype (style v2): a glass panel floating 8 pt from
-- `iosApp/Tracklet/Shell/Keyboard.swift` (341) - A hardware keyboard, as on the desktop: the shared registry's keys (`Shortcuts`), sequences such
+- `iosApp/Tracklet/Shell/Keyboard.swift` (343) - A hardware keyboard, as on the desktop: the shared registry's keys (`Shortcuts`), sequences such
 - `iosApp/Tracklet/Shell/MainTabs.swift` (237) - The system tab bar: three places, the switcher, and search on its own.
 - `iosApp/Tracklet/Shell/MenuBar.swift` (84) - The iPad's menu bar, and the list a held Command key shows: the registry's commands with their
 - `iosApp/Tracklet/Shell/Messages.swift` (75) - What is said over whatever screen is shown: that the server would not take a change, which has
-- `iosApp/Tracklet/Shell/Router.swift` (276) - The places of the tab bar.
+- `iosApp/Tracklet/Shell/Router.swift` (282) - The places of the tab bar.
 - `iosApp/Tracklet/Shell/Switcher.swift` (83) - A place the switcher's menu leads to.
-- `iosApp/Tracklet/Shell/WideShell.swift` (448) - The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
+- `iosApp/Tracklet/Shell/WideShell.swift` (478) - The iPad's shell, as in the TRK-228 prototype (style v2): the desktop app's places
 - `iosApp/UITests/AccessibilityAudit.swift` (215) - Apple's accessibility audit over the screens people use, at the usual text size and at the
 - `iosApp/UITests/KeyboardAndPointer.swift` (196) - The iPad with a keyboard and a pointer (TRK-221): the registry's keys on a list and an issue,
 - `iosApp/UITests/LargeScreens.swift` (164) - Pictures of the shell on the device it runs on (TRK-220): the iPad's sidebar, its list and

@@ -487,5 +487,8 @@
   "phone.property.points": {
     "one": "{count} point",
     "other": "{count} points"
-  }
+  },
+  "phone.view.noLanes": "No lanes",
+  "phone.board.options": "{name} options",
+  "phone.board.back": "Back to the board"
 }

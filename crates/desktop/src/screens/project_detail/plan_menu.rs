@@ -3,6 +3,7 @@
 //! Depends on: `overview_chips::pd_menu_chip`, `app/actions/project_plans.rs`.
 use super::projects::{PRow, PdMenu, label_dot};
 use super::*;
+use crate::i18n;
 use gpui::App;
 
 impl Tracklet {
@@ -11,25 +12,35 @@ impl Tracklet {
         let t = theme(cx);
         let l = self.lookup.clone();
         let priority = match p.priority {
-            0 => "Priority".to_string(),
+            0 => i18n::t(i18n::MAC_PROJECTS_PRIORITY).to_string(),
             n => priority_name(n).to_string(),
         };
         let labels: Vec<&LabelInfo> = p.labels.iter().filter_map(|i| l.labels.get(i)).collect();
         let (label_lead, label_text) = match labels.as_slice() {
             [] => (
                 icon("tag", 14., t.colors.text_tertiary).into_any_element(),
-                "Labels".to_string(),
+                i18n::t(i18n::MAC_PROJECTS_LABELS).to_string(),
             ),
             [one] => (label_dot(one.color), one.name.clone()),
-            many => (label_dot(many[0].color), format!("{} labels", many.len())),
+            many => (
+                label_dot(many[0].color),
+                i18n::fill(i18n::t(i18n::MAC_PROJECTS_N_LABELS), "n", many.len()),
+            ),
         };
         let named = |ids: &[Uuid], verb: &str| match ids {
             [] => verb.to_string(),
             [one] => {
                 let name = l.projects.iter().find(|p| p.id == *one);
-                format!("{verb} {}", name.map_or("a project", |p| p.name.as_str()))
+                format!(
+                    "{verb} {}",
+                    name.map_or(i18n::t(i18n::MAC_PROJECTS_A_PROJECT), |p| p.name.as_str())
+                )
             }
-            many => format!("{verb} {} projects", many.len()),
+            many => i18n::fill(
+                &i18n::fill(i18n::t(i18n::MAC_PROJECTS_VERB_PROJECTS), "verb", verb),
+                "n",
+                many.len(),
+            ),
         };
         let blocked_color = if p.violated {
             t.colors.danger
@@ -50,14 +61,14 @@ impl Tracklet {
             self.pd_menu_chip(
                 "pc-blocked-by",
                 blocked,
-                named(&p.blockers, "Blocked by"),
+                named(&p.blockers, i18n::t(i18n::MAC_PROJECTS_BLOCKED_BY)),
                 PdMenu::BlockedBy,
                 cx,
             ),
             self.pd_menu_chip(
                 "pc-blocking",
                 blocking,
-                named(&p.blocking, "Blocking"),
+                named(&p.blocking, i18n::t(i18n::MAC_PROJECTS_BLOCKING2)),
                 PdMenu::Blocking,
                 cx,
             ),
@@ -107,7 +118,7 @@ impl Tracklet {
                 let on_it = l.project_plans.labels(project);
                 let all = l.workspace_labels();
                 if all.is_empty() {
-                    pop = pop.child(nothing("No workspace labels yet"));
+                    pop = pop.child(nothing(i18n::t(i18n::MAC_PROJECTS_NO_WORKSPACE_LABELS_YET)));
                 }
                 for (i, label) in all.into_iter().enumerate() {
                     let (lid, on) = (label.id, on_it.contains(&label.id));
@@ -130,7 +141,7 @@ impl Tracklet {
                     l.project_plans.blocking(project)
                 };
                 if l.projects.iter().all(|p| p.id == project) {
-                    pop = pop.child(nothing("No other project"));
+                    pop = pop.child(nothing(i18n::t(i18n::MAC_PROJECTS_NO_OTHER_PROJECT)));
                 }
                 let others = l.projects.iter().filter(|p| p.id != project);
                 for (i, other) in others.enumerate() {

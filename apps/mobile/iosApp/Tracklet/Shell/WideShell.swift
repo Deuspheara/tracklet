@@ -375,6 +375,9 @@ struct PlacePanes<Root: View>: View {
     let empty: String
     @ViewBuilder let root: () -> Root
     @Environment(Router.self) private var router
+    /// Whether the list shows a board, which takes the whole width; an issue chosen on it
+    /// covers it until Back.
+    @State private var board = false
 
     var body: some View {
         GeometryReader { space in
@@ -397,24 +400,46 @@ struct PlacePanes<Root: View>: View {
     /// side rather than a `NavigationSplitView`: inside the sidebar's own split view, its list
     /// column did not keep its width.
     private func split(width: CGFloat) -> some View {
-        HStack(spacing: 0) {
+        let covered = board && router.detail(of: spot) != nil
+        // The desktop's inbox width, narrower in a narrower window (the TRK-228 prototype).
+        let listWidth = width >= 1000 ? LayoutTokens.listWidth : 340
+        return HStack(spacing: 0) {
             NavigationStack { list }
-                // The desktop's inbox width, narrower in a narrower window (the TRK-228 prototype).
-                .frame(width: width >= 1000 ? LayoutTokens.listWidth : 340)
+                .frame(width: board ? width : listWidth)
                 .environment(\.pane, .list)
-            Divider().ignoresSafeArea()
-            NavigationStack(path: router.overDetail(of: spot)) {
-                Group {
-                    if let page = router.detail(of: spot) {
-                        PageScreen(page: page)
-                    } else {
-                        QuietScreen(title: empty).background(Palette.canvas)
-                    }
-                }
-                .navigationDestination(for: Page.self) { PageScreen(page: $0) }
+                .environment(\.reportBoard) { board = $0 }
+                .accessibilityHidden(covered)
+            if !board {
+                Divider().ignoresSafeArea()
+                detail
             }
-            .environment(\.pane, .detail)
         }
+        .overlay {
+            if covered { detail.background(Palette.canvas) }
+        }
+    }
+
+    private var detail: some View {
+        NavigationStack(path: router.overDetail(of: spot)) {
+            Group {
+                if let page = router.detail(of: spot) {
+                    PageScreen(page: page)
+                        .toolbar {
+                            if board {
+                                ToolbarItem(placement: .topBarLeading) {
+                                    Button(SharedWords.shared.boardBack, systemImage: "chevron.backward") {
+                                        router.closeDetail(of: spot)
+                                    }
+                                }
+                            }
+                        }
+                } else {
+                    QuietScreen(title: empty).background(Palette.canvas)
+                }
+            }
+            .navigationDestination(for: Page.self) { PageScreen(page: $0) }
+        }
+        .environment(\.pane, .detail)
     }
 
     /// The place's own list, or the one opened from it (a view chosen among the views).
@@ -431,6 +456,11 @@ struct PlacePanes<Root: View>: View {
             root()
         }
     }
+}
+
+extension EnvironmentValues {
+    /// How a list of issues tells the panes around it that it shows a board.
+    @Entry var reportBoard: ((Bool) -> Void)? = nil
 }
 
 /// The screen of a page.

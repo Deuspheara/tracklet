@@ -2347,4 +2347,19 @@ object SharedWords {
             "$count points"
         )
     )
+
+    val viewNoLanes: String get() = spoken(
+        "No lanes",
+        "Aucun couloir"
+    )
+
+    fun boardOptions(name: Any): String = spoken(
+        "$name options",
+        "Options de $name"
+    )
+
+    val boardBack: String get() = spoken(
+        "Back to the board",
+        "Revenir au tableau"
+    )
 }

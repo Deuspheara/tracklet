@@ -7,12 +7,14 @@ import SwiftUI
 struct ListSheet: View {
     let state: IssueListState
     let model: IssueListViewModel
+    /// Whether a list or a board may be chosen: in a wide window only.
+    var layouts = false
 
     var body: some View {
         if let overlay = state.overlay {
             switch onEnum(of: overlay) {
             case .display:
-                DisplaySheet(view: state.choice.view) { view in
+                DisplaySheet(view: state.choice.view, layouts: layouts) { view in
                     model.see(choice: ListChoice(view: view, filter: state.choice.filter))
                 } onClose: {
                     model.close()
@@ -69,14 +71,29 @@ struct SheetFrame<Content: View>: View {
 
 private struct DisplaySheet: View {
     let view: Shared.ListView
+    let layouts: Bool
     let onChange: (Shared.ListView) -> Void
     let onClose: () -> Void
 
     var body: some View {
         SheetFrame(title: SharedWords.shared.listDisplayOptions, onClose: onClose) {
             Form {
+                if layouts {
+                    Picker(SharedWords.shared.viewLayout, selection: layout) {
+                        Text(SharedWords.shared.chooseList).tag(ListLayout.list)
+                        Text(SharedWords.shared.chooseBoard).tag(ListLayout.board)
+                    }
+                    .pickerStyle(.segmented)
+                }
                 Picker(SharedWords.shared.viewGrouping, selection: grouping) {
                     ForEach(Grouping.allCases, id: \.self) { Text($0.label()).tag($0) }
+                }
+                if layouts && view.layout == .board {
+                    Picker(SharedWords.shared.viewLanes, selection: lanes) {
+                        ForEach(Grouping.allCases.filter { $0 == Grouping.none || $0.makesLanes }, id: \.self) {
+                            Text($0 == Grouping.none ? SharedWords.shared.viewNoLanes : $0.label()).tag($0)
+                        }
+                    }
                 }
                 Picker(SharedWords.shared.viewOrdering, selection: ordering) {
                     ForEach(Ordering.allCases, id: \.self) { Text($0.label()).tag($0) }
@@ -105,19 +122,29 @@ private struct DisplaySheet: View {
         Binding(get: { view.subIssues }, set: { change(subIssues: $0) })
     }
 
+    private var layout: Binding<ListLayout> {
+        Binding(get: { view.layout }, set: { change(layout: $0) })
+    }
+
+    private var lanes: Binding<Grouping> {
+        Binding(get: { view.lanes }, set: { change(lanes: $0) })
+    }
+
     private func change(
         grouping: Grouping? = nil,
         ordering: Ordering? = nil,
         completed: Completed? = nil,
-        subIssues: Bool? = nil
+        subIssues: Bool? = nil,
+        layout: ListLayout? = nil,
+        lanes: Grouping? = nil
     ) {
         onChange(Shared.ListView(
             grouping: grouping ?? view.grouping,
             ordering: ordering ?? view.ordering,
             completed: completed ?? view.completed,
             subIssues: subIssues ?? view.subIssues,
-            layout: view.layout,
-            lanes: view.lanes
+            layout: layout ?? view.layout,
+            lanes: lanes ?? view.lanes
         ))
     }
 }
