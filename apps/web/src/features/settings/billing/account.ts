@@ -1,0 +1,35 @@
+/**
+ * What the server counts and sells for the signed-in account (`/api/web/billing`). A server that
+ * limits nothing says `enabled: false`, and none of this is shown. No price is written here: the
+ * payment provider's page shows them.
+ */
+import { useQuery } from "@tanstack/react-query";
+import { errorStatus } from "@/api/errors";
+import { billingStatusOptions } from "@/api/generated/@tanstack/react-query.gen";
+import { type Language, language, t } from "@/i18n";
+
+/** Asked again on each visit: a payment is made on another page, and no event reports it. */
+export const useBillingStatus = () => useQuery({ ...billingStatusOptions(), staleTime: 0 });
+
+const MB = 1024 * 1024;
+
+/** `512 MB`, `1.5 GB`, as the reader writes numbers. */
+export function size(bytes: number, to: Language = language): string {
+  const [amount, unit] =
+    bytes >= 1024 * MB ? [bytes / (1024 * MB), "gigabyte"] : [bytes / MB, "megabyte"];
+  return new Intl.NumberFormat(to, { style: "unit", unit, maximumFractionDigits: 1 }).format(
+    amount,
+  );
+}
+
+/** Why a payment page could not be opened. */
+export function refusal(error: unknown, asked: "plan" | "credits" | "portal"): string {
+  switch (errorStatus(error)) {
+    case 404:
+      return t(asked === "portal" ? "billing.error.nothingBought" : "billing.error.notSold");
+    case 409:
+      return t("billing.error.havePlan");
+    default:
+      return t("billing.error.provider");
+  }
+}
