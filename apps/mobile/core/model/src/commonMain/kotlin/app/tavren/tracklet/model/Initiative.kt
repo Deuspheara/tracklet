@@ -1,13 +1,7 @@
 package app.tavren.tracklet.model
 
 /** How an initiative stands. The order is the server's numbering. */
-enum class InitiativeStatus(val label: String) {
-    Planned("Planned"),
-    Active("Active"),
-    Completed("Completed"),
-    Proposed("Proposed"),
-    Canceled("Canceled")
-}
+enum class InitiativeStatus { Planned, Active, Completed, Proposed, Canceled }
 
 /** A goal above projects. Days are counted since 1970-01-01. */
 data class Initiative(

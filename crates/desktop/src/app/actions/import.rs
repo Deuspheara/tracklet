@@ -9,6 +9,7 @@ use crate::app::{
     ImportProgress, ImportReport, ImportStage, ImportState, ImportUndo, Overlay, Tracklet,
 };
 use crate::data::*;
+use crate::i18n;
 use gpui::{Context, Window};
 use model::Entity as _;
 use model::*;
@@ -316,13 +317,18 @@ impl Tracklet {
                 let step = this.update(cx, |t, cx| {
                     let running = t.import.as_ref().map(|i| &i.stage);
                     if matches!(running, Some(ImportStage::Running(p)) if p.stop) {
-                        report.stopped = Some("Stopped before the end".into());
+                        report.stopped =
+                            Some(i18n::t(i18n::MAC_IMPORT_STOPPED_BEFORE_THE_END).into());
                         return false;
                     }
                     let made: Vec<(ModelKind, Uuid)> = batch.iter().map(Op::target).collect();
                     let sent = t.sync.with_core(|c| c.mutate_untracked(batch, now_ms()));
                     if let Err(e) = sent {
-                        report.stopped = Some(format!("A batch was refused: {e}"));
+                        report.stopped = Some(i18n::fill(
+                            i18n::t(i18n::MAC_IMPORT_BATCH_REFUSED),
+                            "error",
+                            e,
+                        ));
                         return false;
                     }
                     for (model, id) in made {

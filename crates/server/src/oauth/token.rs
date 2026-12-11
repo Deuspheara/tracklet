@@ -83,7 +83,7 @@ async fn caller(
 ) -> Result<Client, OAuthError> {
     let (id, secret) = credentials(headers, id, secret);
     let id = id.ok_or_else(|| OAuthError::client("client_id is required"))?;
-    let client = match clients::find(st, &id).await {
+    let client = match clients::find(st, &id, ip).await {
         Ok(c) => c,
         Err(clients::Unknown::Unavailable) => return Err(OAuthError::unavailable()),
         Err(clients::Unknown::NoSuchClient) => {

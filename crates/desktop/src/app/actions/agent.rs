@@ -265,15 +265,8 @@ async fn write_session(
         let Ok(Ok(bytes)) = rt().spawn(fetch).await else {
             continue;
         };
-        // The name came from the tracker: only its last part, and never a hidden file.
-        let safe: String = name
-            .rsplit(['/', '\\'])
-            .next()
-            .unwrap_or_default()
-            .trim_start_matches('.')
-            .chars()
-            .filter(|c| !c.is_control())
-            .collect();
+        // The name came from the tracker.
+        let safe = crate::services::attach::safe_file_name(&name);
         let path = copies.join(format!("{n}-{safe}"));
         if std::fs::create_dir_all(&copies).is_ok() && std::fs::write(&path, bytes).is_ok() {
             for file in brief.files.iter_mut().filter(|f| f.0 == name) {

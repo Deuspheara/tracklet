@@ -8,6 +8,7 @@
 use super::values::{clean_line, clean_text, estimate, instant, priority};
 use super::{ImportContext, ImportField};
 use crate::data::{Table, unguard};
+use crate::i18n;
 use model::*;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use uuid::Uuid;
@@ -174,16 +175,19 @@ pub fn plan(
         };
         let mut title = clean_line(cell(ImportField::Title));
         if title.is_empty() {
-            out.skipped.push((at, "no title"));
+            out.skipped.push((at, i18n::t(i18n::MAC_IMPORT_NO_TITLE)));
             continue;
         }
         if title.chars().count() > MAX_TITLE {
-            notes.add("Titles shortened to 500 characters", &title);
+            notes.add(
+                i18n::t(i18n::MAC_IMPORT_TITLES_SHORTENED_TO500_CHARACTERS),
+                &title,
+            );
             title = title.chars().take(MAX_TITLE).collect();
         }
         let mut text = clean_text(cell(ImportField::Description));
         if text.chars().count() > MAX_DESCRIPTION {
-            notes.add("Descriptions shortened to 100,000 characters", &title);
+            notes.add(i18n::t(i18n::MAC_IMPORT_DESCRIPTIONS_SHORTENED), &title);
             text = text.chars().take(MAX_DESCRIPTION).collect();
         }
         let description = if text.trim().is_empty() {
@@ -196,14 +200,17 @@ pub fn plan(
             Some(s) => s,
             None => {
                 if !status.is_empty() {
-                    notes.add("Unknown statuses become the team's default", &status);
+                    notes.add(
+                        i18n::t(i18n::MAC_IMPORT_UNKNOWN_STATUSES_BECOME_THE_TEAM_S),
+                        &status,
+                    );
                 }
                 ctx.default_state
             }
         };
         let raw = cell(ImportField::Priority);
         let priority = priority(raw).unwrap_or_else(|| {
-            notes.add("Unknown priorities become \"No priority\"", raw);
+            notes.add(i18n::t(i18n::MAC_IMPORT_UNKNOWN_PRIORITIES), raw);
             0
         });
         let raw = cell(ImportField::Estimate).trim();
@@ -211,7 +218,10 @@ pub fn plan(
             .then(|| {
                 let value = estimate(raw);
                 if value.is_none() {
-                    notes.add("Unreadable estimates are left empty", raw);
+                    notes.add(
+                        i18n::t(i18n::MAC_IMPORT_UNREADABLE_ESTIMATES_ARE_LEFT_EMPTY),
+                        raw,
+                    );
                 }
                 value
             })
@@ -219,7 +229,10 @@ pub fn plan(
         let who = clean_line(cell(ImportField::Assignee));
         let assignee = index.users.get(&who.to_lowercase()).copied().flatten();
         if assignee.is_none() && !who.is_empty() {
-            notes.add("Unknown assignees are left unassigned", &who);
+            notes.add(
+                i18n::t(i18n::MAC_IMPORT_UNKNOWN_ASSIGNEES_ARE_LEFT_UNASSIGNED),
+                &who,
+            );
         }
         let mut labels: Vec<LabelRef> = vec![];
         for name in cell(ImportField::Labels).split(',') {
@@ -231,7 +244,10 @@ pub fn plan(
             let found = match index.labels.get(&key) {
                 Some(id) => LabelRef::Existing(*id),
                 None if !create_labels => {
-                    notes.add("Labels that do not exist are not added", &name);
+                    notes.add(
+                        i18n::t(i18n::MAC_IMPORT_LABELS_THAT_DO_NOT_EXIST_ARE),
+                        &name,
+                    );
                     continue;
                 }
                 None => match new_labels.get(&key) {
@@ -242,7 +258,10 @@ pub fn plan(
                         LabelRef::New(out.new_labels.len() - 1)
                     }
                     None => {
-                        notes.add("Only 500 new labels are created", &name);
+                        notes.add(
+                            i18n::t(i18n::MAC_IMPORT_ONLY500_NEW_LABELS_ARE_CREATED),
+                            &name,
+                        );
                         continue;
                     }
                 },
@@ -254,7 +273,10 @@ pub fn plan(
         let name = clean_line(cell(ImportField::Project));
         let project = index.projects.get(&name.to_lowercase()).copied();
         if project.is_none() && !name.is_empty() {
-            notes.add("Projects that do not exist are not set", &name);
+            notes.add(
+                i18n::t(i18n::MAC_IMPORT_PROJECTS_THAT_DO_NOT_EXIST_ARE),
+                &name,
+            );
         }
         let mut date = |f: ImportField, what: &'static str| {
             let raw = cell(f).trim();
@@ -267,9 +289,16 @@ pub fn plan(
             }
             read
         };
-        let due = date(ImportField::DueDate, "Unreadable due dates are left empty").map(|d| d.1);
-        let created =
-            date(ImportField::Created, "Unreadable creation dates become now").map(|d| d.0);
+        let due = date(
+            ImportField::DueDate,
+            i18n::t(i18n::MAC_IMPORT_UNREADABLE_DUE_DATES_ARE_LEFT_EMPTY),
+        )
+        .map(|d| d.1);
+        let created = date(
+            ImportField::Created,
+            i18n::t(i18n::MAC_IMPORT_UNREADABLE_CREATION_DATES_BECOME_NOW),
+        )
+        .map(|d| d.0);
         let source = clean_line(cell(ImportField::Id)).to_uppercase();
         if !source.is_empty() {
             ids.entry(source).or_insert(out.issues.len());
@@ -298,14 +327,17 @@ pub fn plan(
             (Some(p), _) if *p != i => Some(ParentRef::Planned(*p)),
             (None, Some(id)) => Some(ParentRef::Existing(*id)),
             _ => {
-                notes.add("Parents that cannot be found are not linked", parent);
+                notes.add(
+                    i18n::t(i18n::MAC_IMPORT_PARENTS_THAT_CANNOT_BE_FOUND_ARE),
+                    parent,
+                );
                 None
             }
         };
     }
     if table.truncated_cells > 0 {
         for _ in 0..table.truncated_cells {
-            notes.add("Very long cells were cut", "");
+            notes.add(i18n::t(i18n::MAC_IMPORT_VERY_LONG_CELLS_WERE_CUT), "");
         }
     }
     out.issues = parents_first(std::mem::take(&mut out.issues), &mut notes);

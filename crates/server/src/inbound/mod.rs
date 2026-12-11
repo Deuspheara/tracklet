@@ -19,7 +19,7 @@ pub mod parse;
 
 use crate::admin::require_admin;
 use crate::config::InboundMailConfig;
-use crate::{api, error::*, state::*, throttle};
+use crate::{api, error::*, state::*, throttle, throttle::ClientIp};
 use axum::{
     Json, Router,
     body::{Body, Bytes},
@@ -211,7 +211,12 @@ impl Outcome {
 }
 
 /// `POST /webhooks/inbound-mail`: one raw mail from the provider.
-async fn receive(State(st): State<AppState>, headers: HeaderMap, body: Body) -> Response {
+async fn receive(
+    State(st): State<AppState>,
+    ClientIp(address): ClientIp,
+    headers: HeaderMap,
+    body: Body,
+) -> Response {
     let Some(cfg) = st.cfg.inbound_mail.clone() else {
         return refuse(
             StatusCode::NOT_FOUND,
@@ -225,7 +230,7 @@ async fn receive(State(st): State<AppState>, headers: HeaderMap, body: Body) -> 
     if declared.is_some_and(|l| l > MAX_MAIL) {
         return refuse(StatusCode::PAYLOAD_TOO_LARGE, "too large");
     }
-    let Some(_slot) = st.webhooks.slot() else {
+    let Some(mut slot) = st.webhooks.slot(Some(&address)) else {
         return refuse(StatusCode::SERVICE_UNAVAILABLE, "busy");
     };
     let raw: Bytes =
@@ -240,6 +245,7 @@ async fn receive(State(st): State<AppState>, headers: HeaderMap, body: Body) -> 
                 .await;
         return refuse(StatusCode::UNAUTHORIZED, why);
     }
+    slot.proven();
     let recipient = headers
         .get("x-tracklet-recipient")
         .and_then(|v| v.to_str().ok())

@@ -2,6 +2,10 @@
 //!
 //! Owns: `image_dims`, `fetch_image`, `fixture_bytes`, `Tracklet::open_attachment|ensure_image`.
 //! Not allowed: upload logic or rendering.
+#[cfg(target_family = "wasm")]
+use super::safety::safe_file_name;
+#[cfg(not(target_family = "wasm"))]
+use super::safety::{Handoff, save_download};
 use super::state::*;
 use crate::api_client::{ApiClient, rt};
 use crate::app::Tracklet;
@@ -9,6 +13,10 @@ use gpui::Context;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use uuid::Uuid;
+
+/// Said when a file is only shown in the file manager.
+#[cfg(not(target_family = "wasm"))]
+const REVEALED: &str = "Shown in Finder: Tracklet does not open this kind of file.";
 
 /// Pixel size from the header of PNG, GIF, JPEG and WebP (VP8X / VP8 / VP8L) data.
 pub fn image_dims(b: &[u8]) -> Option<(u32, u32)> {
@@ -148,9 +156,10 @@ impl Tracklet {
         let api = ApiClient::from_sync(&self.sync);
         cx.spawn(async move |this, cx| {
             let saved = fetch_image(api, row.id).await.and_then(|bytes| {
-                let mime = crate::services::attach::content_type_for(&row.name)
+                let name = safe_file_name(&row.name);
+                let mime = crate::services::attach::content_type_for(&name)
                     .unwrap_or("application/octet-stream");
-                crate::platform::download(&row.name, mime, &bytes)
+                crate::platform::download(&name, mime, &bytes)
             });
             if let Err(e) = saved {
                 let _ = this.update(cx, |t, cx| {
@@ -162,12 +171,13 @@ impl Tracklet {
         .detach();
     }
 
-    /// Open in the default viewer: download into the cache under the real file name, then `open`.
+    /// Download into the cache under a cleaned file name, then open a document or picture in its
+    /// viewer and only show anything else in the file manager.
     #[cfg(not(target_family = "wasm"))]
     pub fn open_attachment(&mut self, row: AttRow, cx: &mut Context<Self>) {
         let api = ApiClient::from_sync(&self.sync);
         let fixture = fixture_bytes(&row.key);
-        cx.spawn(async move |_this, _cx| {
+        cx.spawn(async move |this, cx| {
             let r = rt()
                 .spawn(async move {
                     let bytes = match fixture {
@@ -177,19 +187,28 @@ impl Tracklet {
                     let dir = cache_path(row.id)
                         .and_then(|p| p.parent().map(|d| d.join("open").join(row.id.to_string())))
                         .ok_or("no cache dir")?;
-                    crate::platform::async_fs::create_dir_all(&dir)
+                    tokio::task::spawn_blocking(move || save_download(&dir, &row.name, &bytes))
                         .await
-                        .map_err(|e| e.to_string())?;
-                    let path = dir.join(&row.name);
-                    crate::platform::async_fs::write(&path, bytes)
-                        .await
-                        .map_err(|e| e.to_string())?;
-                    Ok::<_, String>(path)
+                        .map_err(|e| e.to_string())?
+                        .map_err(|e| e.to_string())
                 })
-                .await;
-            if let Ok(Ok(path)) = r {
-                open_with_system(&path);
-            }
+                .await
+                .unwrap_or_else(|e| Err(e.to_string()));
+            let note = match r {
+                Ok((path, Handoff::Open)) => {
+                    open_with_system(&path);
+                    return;
+                }
+                Ok((path, Handoff::Reveal)) => {
+                    reveal(&path);
+                    REVEALED.to_string()
+                }
+                Err(e) => format!("Could not open the file: {e}"),
+            };
+            let _ = this.update(cx, |t, cx| {
+                t.toasts.push((note, web_time::Instant::now()));
+                cx.notify();
+            });
         })
         .detach();
     }
@@ -234,6 +253,21 @@ fn open_with_system(path: &Path) {
 #[cfg(not(any(target_os = "macos", target_family = "wasm")))]
 fn open_with_system(path: &Path) {
     let _ = std::process::Command::new("xdg-open").arg(path).spawn();
+}
+
+/// Show the file in the Finder, in front: the person has to see where it went.
+#[cfg(target_os = "macos")]
+fn reveal(path: &Path) {
+    let _ = std::process::Command::new("open")
+        .arg("-R")
+        .arg(path)
+        .spawn();
+}
+#[cfg(not(any(target_os = "macos", target_family = "wasm")))]
+fn reveal(path: &Path) {
+    if let Some(folder) = path.parent() {
+        open_with_system(folder);
+    }
 }
 
 #[cfg(test)]

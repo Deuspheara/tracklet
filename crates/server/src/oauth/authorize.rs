@@ -95,7 +95,7 @@ pub async fn authorize(
     let Some(client_id) = q.client_id.as_deref() else {
         return bad("The app did not say who it is (client_id).");
     };
-    let client = match clients::find(&st, client_id).await {
+    let client = match clients::find(&st, client_id, &ip).await {
         Ok(c) => c,
         Err(clients::Unknown::NoSuchClient) => return bad("This app is not known to this server."),
         Err(clients::Unknown::Unavailable) => {
@@ -180,7 +180,9 @@ pub async fn pending(st: &AppState, id: &str) -> ApiResult<Pending> {
     .fetch_optional(&st.pg)
     .await?;
     let (client_id, redirect_uri, code_challenge, scopes, state) = row.ok_or_else(gone)?;
-    let client = clients::find(st, &client_id).await.map_err(|_| gone())?;
+    let client = clients::find(st, &client_id, &client_id)
+        .await
+        .map_err(|_| gone())?;
     let domain = clients::shown_domain(&redirect_uri);
     let document_host = clients::document_host(&client).filter(|h| Some(h) != domain.as_ref());
     Ok(Pending {
