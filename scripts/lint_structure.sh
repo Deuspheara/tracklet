@@ -22,4 +22,6 @@ if grep -rnE 'std::time::(Instant|SystemTime)|use std::time::\{[^}]*(Instant|Sys
   crates/ui/src crates/desktop/src crates/model/src; then
   echo "use web_time::{Instant, SystemTime}: std's clock panics in a browser"; bad=1
 fi
+# The backend crates: file size with a shrinking exception list, banned module names.
+scripts/lint_server_structure.sh || bad=1
 exit $bad
