@@ -8,6 +8,7 @@ use super::SIDE_X;
 use super::nav_item::fold_rows;
 use super::*;
 use crate::data::TeamInfo;
+use crate::i18n;
 use crate::screens::shared::team_badge::team_badge;
 
 impl Tracklet {
@@ -66,8 +67,8 @@ impl Tracklet {
         let mut rows = vec![];
         if self.lookup.triage_on(tid) {
             let label = match self.triage_waiting(tid) {
-                0 => "Triage".to_string(),
-                n => format!("Triage  {n}"),
+                0 => i18n::t(i18n::MAC_SHELL_TRIAGE).to_string(),
+                n => format!("{}  {n}", i18n::t(i18n::MAC_SHELL_TRIAGE)),
             };
             let row = self.nav_row_base(
                 "nav-team-triage",
@@ -87,35 +88,35 @@ impl Tracklet {
             (
                 "nav-team",
                 "copy",
-                "Issues",
+                i18n::t(i18n::MAC_SHELL_ISSUES),
                 NavSpot::TeamIssues(tid),
                 self.team_issues_view(tid),
             ),
             (
                 "nav-team-cycles",
                 "refresh-cw",
-                "Cycles",
+                i18n::t(i18n::MAC_SHELL_CYCLES),
                 NavSpot::TeamCycles(tid),
                 View::TeamCycles(tid),
             ),
             (
                 "nav-team-projects",
                 "box",
-                "Projects",
+                i18n::t(i18n::MAC_SHELL_PROJECTS),
                 NavSpot::TeamProjects(tid),
                 View::TeamProjects(tid),
             ),
             (
                 "nav-team-views",
                 "layers",
-                "Views",
+                i18n::t(i18n::MAC_SHELL_VIEWS),
                 NavSpot::TeamViews(tid),
                 View::TeamViews(tid),
             ),
             (
                 "nav-team-documents",
                 "file-text",
-                "Documents",
+                i18n::t(i18n::MAC_SHELL_DOCUMENTS),
                 NavSpot::TeamDocuments(tid),
                 View::Documents(Some(tid)),
             ),

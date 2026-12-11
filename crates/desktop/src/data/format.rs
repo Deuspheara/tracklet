@@ -1,8 +1,9 @@
 //! Display formatting helpers: names for kinds/priorities, update health, wall clock, day and
 //! relative-time strings.
-//! Owns: `kind_name`, `priority_name`, `health_from_i64`, `health_to_i64`, `display_now_ms`,
+//! Owns: `kind_name`, `priority_name`, their shown forms, `health_from_i64`, `health_to_i64`, `display_now_ms`,
 //! `today`, `fmt_day`, `ago`.
 //! Entry points: `today`, `fmt_day`, `ago`.
+use crate::i18n;
 use ui::Health;
 
 pub fn kind_name(k: i64) -> &'static str {
@@ -16,6 +17,31 @@ pub fn priority_name(p: i64) -> &'static str {
         .get(p as usize)
         .copied()
         .unwrap_or("No priority")
+}
+
+/// `kind_name` as the reader's language says it; `kind_name` itself is what links and files hold.
+pub fn kind_label(k: i64) -> &'static str {
+    [
+        i18n::MAC_SHELL_BACKLOG,
+        i18n::MAC_SHELL_TODO,
+        i18n::MAC_SHELL_IN_PROGRESS,
+        i18n::MAC_SHELL_DONE,
+        i18n::MAC_SHELL_CANCELED,
+    ]
+    .get(k as usize)
+    .map_or_else(|| i18n::t(i18n::MAC_SHELL_STATUS), |m| i18n::t(*m))
+}
+/// `priority_name` as the reader's language says it.
+pub fn priority_label(p: i64) -> &'static str {
+    [
+        i18n::MAC_SHELL_NO_PRIORITY,
+        i18n::MAC_SHELL_URGENT,
+        i18n::MAC_SHELL_HIGH,
+        i18n::MAC_SHELL_MEDIUM,
+        i18n::MAC_SHELL_LOW,
+    ]
+    .get(p as usize)
+    .map_or_else(|| i18n::t(i18n::MAC_SHELL_NO_PRIORITY), |m| i18n::t(*m))
 }
 
 /// Health stored on a project or initiative update (0 on track, 1 at risk, 2 off track).

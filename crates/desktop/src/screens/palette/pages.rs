@@ -4,6 +4,7 @@
 //! Entry points: `onboarding_page`.
 //! Depends on: `palette`.
 use super::*;
+use crate::i18n;
 use gpui::relative;
 
 impl Tracklet {
@@ -32,7 +33,7 @@ impl Tracklet {
                         .justify_center()
                         .text_size(t.text.body)
                         .text_color(t.colors.text_secondary)
-                        .child("Let’s try it out. Filter, select and perform an action with your keyboard or mouse."),
+                        .child(i18n::t(i18n::MAC_SHELL_LET_STRY_IT_OUT_FILTER)),
                 )
                 .child(
                     div()
@@ -65,7 +66,7 @@ impl Tracklet {
                         .text_size(t.text.body)
                         .font_weight(FontWeight(500.))
                         .text_color(t.colors.accent_fg)
-                        .child("Continue"),
+                        .child(i18n::t(i18n::MAC_SHELL_CONTINUE)),
                 )
                 .child(
                     div()

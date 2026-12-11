@@ -1,8 +1,9 @@
-//! The "More" row of the sidebar and its menu: the workspace pages without a row of their own.
+//! The i18n::t(i18n::MAC_SHELL_MORE) row of the sidebar and its menu: the workspace pages without a row of their own.
 //!
 //! Owns: `render_more_row`. State: `NavState::more_menu`.
 //! Entry points: called from `render_sidebar`.
 use super::*;
+use crate::i18n;
 
 /// Bounds key of the row the menu hangs from.
 const MORE: &str = "nav-more";
@@ -27,7 +28,7 @@ impl Tracklet {
             .nav_row_base(
                 MORE,
                 "ellipsis",
-                "More".into(),
+                i18n::t(i18n::MAC_SHELL_MORE).into(),
                 active,
                 0.,
                 None,
@@ -58,37 +59,52 @@ impl Tracklet {
         let anchor = shared::popover::trigger(cx, MORE)?;
         let t = theme(cx);
         let entries = [
-            ("more-cycles", "refresh-cw", "All cycles", Dest::Cycles),
-            ("more-pulse", "bell", "Pulse", Dest::Pulse),
+            (
+                "more-cycles",
+                "refresh-cw",
+                i18n::t(i18n::MAC_SHELL_ALL_CYCLES),
+                Dest::Cycles,
+            ),
+            (
+                "more-pulse",
+                "bell",
+                i18n::t(i18n::MAC_SHELL_PULSE),
+                Dest::Pulse,
+            ),
             (
                 "more-dashboards",
                 "chart-column",
-                "Dashboards",
+                i18n::t(i18n::MAC_SHELL_DASHBOARDS),
                 Dest::Dashboards,
             ),
-            ("more-search", "search", "Search", Dest::Search),
+            (
+                "more-search",
+                "search",
+                i18n::t(i18n::MAC_SHELL_SEARCH),
+                Dest::Search,
+            ),
             (
                 "more-labels",
                 "label-oval",
-                "Labels",
+                i18n::t(i18n::MAC_SHELL_LABELS),
                 Dest::Page(SettingsPage::Labels),
             ),
             (
                 "more-teams",
                 "users",
-                "Teams",
+                i18n::t(i18n::MAC_SHELL_TEAMS),
                 Dest::Page(SettingsPage::Teams),
             ),
             (
                 "more-settings",
                 "settings",
-                "Settings",
+                i18n::t(i18n::MAC_SHELL_SETTINGS),
                 Dest::Page(SettingsPage::Preferences),
             ),
             (
                 "more-shortcuts",
                 "circle-help",
-                "Keyboard shortcuts",
+                i18n::t(i18n::MAC_SHELL_KEYBOARD_SHORTCUTS),
                 Dest::Shortcuts,
             ),
         ];
@@ -124,13 +140,18 @@ impl Tracklet {
             })
             .collect();
         Some(
-            ui::nav_menu("more-menu", "More", anchor, popover_shell(MENU_W, cx))
-                .items(items)
-                .on_close(shared::popover::dismiss_with(cx, |this, _, cx| {
-                    this.nav.more_menu = false;
-                    cx.notify();
-                }))
-                .into_any_element(),
+            ui::nav_menu(
+                "more-menu",
+                i18n::t(i18n::MAC_SHELL_MORE),
+                anchor,
+                popover_shell(MENU_W, cx),
+            )
+            .items(items)
+            .on_close(shared::popover::dismiss_with(cx, |this, _, cx| {
+                this.nav.more_menu = false;
+                cx.notify();
+            }))
+            .into_any_element(),
         )
     }
 }

@@ -134,7 +134,7 @@ impl Tracklet {
                     (
                         Val::Int(k),
                         Lead::Status(k, t.status_color(k)),
-                        kind_name(k).into(),
+                        kind_label(k).into(),
                     )
                 })
                 .collect(),
@@ -163,7 +163,7 @@ impl Tracklet {
             }
             FilterField::Priority => [1, 2, 3, 4, 0]
                 .into_iter()
-                .map(|p| (Val::Int(p), Lead::Prio(p), priority_name(p).into()))
+                .map(|p| (Val::Int(p), Lead::Prio(p), priority_label(p).into()))
                 .collect(),
             FilterField::Label => {
                 let mut ls: Vec<_> = l.labels.values().collect();

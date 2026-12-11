@@ -142,7 +142,7 @@ impl Tracklet {
             PickerKind::Priority => {
                 for p in 0..5 {
                     all.push(Opt {
-                        label: priority_name(p).into(),
+                        label: priority_label(p).into(),
                         value: Value::Int(p),
                         kind: p,
                         color: None,
@@ -336,31 +336,7 @@ impl Tracklet {
                 }
             }
         }
-        let placeholder = match kind {
-            PickerKind::Status => "Change status…",
-            PickerKind::Priority => "Set priority to…",
-            PickerKind::Assignee => "Assign to…",
-            PickerKind::Delegate => "Delegate to agent…",
-            PickerKind::Label => "Change or add labels…",
-            PickerKind::Project => "Set project…",
-            PickerKind::Cycle => "Set cycle…",
-            PickerKind::Milestone => "Set milestone…",
-            PickerKind::Due => "Type a date: fri, next month, 12 dec…",
-            PickerKind::Team => "Move to team…",
-            PickerKind::Template => "Use template…",
-            PickerKind::TemplateScope => "Template of…",
-            PickerKind::Estimate => "Set estimate…",
-            PickerKind::Parent => "Set parent issue…",
-            PickerKind::RelationType => "Add relation…",
-            PickerKind::Relation(RelKind::Blocks) => "Blocks which issue…",
-            PickerKind::Relation(RelKind::BlockedBy) => "Blocked by which issue…",
-            PickerKind::Relation(RelKind::Related) => "Related to which issue…",
-            PickerKind::Relation(_) => "Duplicate of which issue…",
-            PickerKind::GoTo(_) => "Go to…",
-            PickerKind::Agent => "Start which agent…",
-            PickerKind::Recurrence => "Repeat…",
-            PickerKind::Reminder => "Remind me…",
-        };
+        let placeholder = kind.placeholder();
         let input = cx.new(|cx| TextInput::new(cx, placeholder, false));
         let sub = cx.subscribe_in(
             &input,

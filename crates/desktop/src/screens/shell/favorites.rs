@@ -5,6 +5,7 @@
 //! Entry points: called from `sidebar`. State: `NavState::favorites`; mutations: `app/actions/favorites.rs`.
 use super::nav_item::fold_rows;
 use super::*;
+use crate::i18n;
 use crate::screens::settings::SideFav;
 use crate::services::window_state::Favorite;
 
@@ -32,7 +33,8 @@ impl Tracklet {
         if favs.items.is_empty() {
             return vec![];
         }
-        let header = self.render_section_label("Favorites", SECTION_FAVORITES, cx);
+        let header =
+            self.render_section_label(i18n::t(i18n::MAC_SHELL_FAVORITES), SECTION_FAVORITES, cx);
         let mut out = vec![];
         let spot = self.active_spot();
         for (ix, f) in favs.items.iter().enumerate() {
@@ -175,7 +177,8 @@ impl Tracklet {
         if favs.is_empty() {
             return vec![];
         }
-        let header = self.render_section_label("Favorites", SECTION_FAVORITES, cx);
+        let header =
+            self.render_section_label(i18n::t(i18n::MAC_SHELL_FAVORITES), SECTION_FAVORITES, cx);
         let mut out = vec![];
         let spot = self.active_spot();
         for fav in &favs {

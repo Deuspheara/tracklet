@@ -6,6 +6,7 @@
 //! Entry points: called from `sidebar`; renders nothing when there are no saved views.
 use super::nav_item::fold_rows;
 use super::*;
+use crate::i18n;
 use gpui::MouseDownEvent;
 
 impl Tracklet {
@@ -15,7 +16,7 @@ impl Tracklet {
         if views.is_empty() {
             return vec![];
         }
-        let header = self.render_section_label("Views", SECTION_VIEWS, cx);
+        let header = self.render_section_label(i18n::t(i18n::MAC_SHELL_VIEWS), SECTION_VIEWS, cx);
         let mut rows = vec![];
         let t = theme(cx);
         let unsaved = self.view_has_unsaved();
@@ -56,7 +57,7 @@ impl Tracklet {
                             .flex_none()
                             .rounded_full()
                             .bg(t.colors.accent)
-                            .tooltip_with_shortcut("Unsaved changes", None),
+                            .tooltip_with_shortcut(i18n::t(i18n::MAC_SHELL_UNSAVED_CHANGES), None),
                     )
                 })
                 .when(starred, |d| d.child(icon("star", 12., t.colors.warn)))

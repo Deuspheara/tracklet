@@ -4,16 +4,17 @@
 //! Entry points: called from `filters::render_menu_overlay` for `MenuKind::Confirm`.
 //! Depends on: `filters` (`close_menu`, `activate_menu_entry`).
 use super::*;
+use crate::i18n;
 use gpui::MouseDownEvent;
 
 impl Tracklet {
     /// Centered "Delete N issues?" dialog (Enter confirms, Esc cancels).
     pub(crate) fn render_confirm_dialog(&mut self, n: usize, cx: &mut Context<Self>) -> AnyElement {
         let t = theme(cx);
-        let noun = if n == 1 {
-            "issue".to_string()
+        let question = if n == 1 {
+            i18n::t(i18n::MAC_SHELL_DELETE_ISSUE).to_string()
         } else {
-            format!("{n} issues")
+            i18n::fill(i18n::t(i18n::MAC_SHELL_DELETE_ISSUES), "count", n)
         };
         let btn = |id: &'static str, label: &'static str, primary: bool| {
             div()
@@ -78,27 +79,39 @@ impl Tracklet {
                                 .text_size(t.text.title)
                                 .font_weight(FontWeight(600.))
                                 .text_color(t.colors.text)
-                                .child(format!("Delete {noun}?")),
+                                .child(question),
                         )
                         .child(
                             div()
                                 .text_size(t.text.body)
                                 .text_color(t.colors.text_tertiary)
-                                .child("It leaves every list. The team\u{2019}s archive can restore it for 30 days."),
+                                .child(i18n::t(i18n::MAC_SHELL_IT_LEAVES_EVERY_LIST_THE_TEAM)),
                         )
                         .child(
                             div()
                                 .flex()
                                 .justify_end()
                                 .gap(px(8.))
-                                .child(btn("fx-confirm-cancel", "Cancel", false).on_click(cx.listener(
-                                    |this, _: &ClickEvent, window, cx| this.close_menu(window, cx),
-                                )))
-                                .child(btn("fx-confirm-ok", "Delete", true).on_click(cx.listener(
-                                    |this, _: &ClickEvent, window, cx| {
-                                        this.delete_confirmed_issues(window, cx)
-                                    },
-                                ))),
+                                .child(
+                                    btn(
+                                        "fx-confirm-cancel",
+                                        i18n::t(i18n::MAC_SHELL_CANCEL),
+                                        false,
+                                    )
+                                    .on_click(cx.listener(
+                                        |this, _: &ClickEvent, window, cx| {
+                                            this.close_menu(window, cx)
+                                        },
+                                    )),
+                                )
+                                .child(
+                                    btn("fx-confirm-ok", i18n::t(i18n::MAC_SHELL_DELETE), true)
+                                        .on_click(cx.listener(
+                                            |this, _: &ClickEvent, window, cx| {
+                                                this.delete_confirmed_issues(window, cx)
+                                            },
+                                        )),
+                                ),
                         ),
                     "fx-confirm-panel",
                     ui::motion::SLOW,
