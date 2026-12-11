@@ -73,6 +73,9 @@ private struct Editor: View {
                     .typed($words, kept: text) { model.type(text: $0) }
                     .onAppear { typing = true }
                     .accessibilityLabel(SharedWords.shared.versionTitle)
+                    // A line as wide as an iPad is hard to read.
+                    .frame(maxWidth: LayoutTokens.contentMax)
+                    .frame(maxWidth: .infinity)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -96,6 +99,7 @@ private struct Editor: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
+                .frame(maxWidth: LayoutTokens.contentMax)
             }
         }
     }

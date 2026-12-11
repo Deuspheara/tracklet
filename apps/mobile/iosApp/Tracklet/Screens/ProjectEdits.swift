@@ -107,6 +107,7 @@ struct ProjectUpdateSheet: View {
     let model: ProjectViewModel
     @State private var health = Health.onTrack
     @State private var words = ""
+    @State private var leaving = false
 
     var body: some View {
         NavigationStack {
@@ -128,7 +129,12 @@ struct ProjectUpdateSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "phone.project.cancel")) { model.writing(open: false) }
+                    Button(String(localized: "phone.project.cancel")) {
+                        if words.isEmpty { model.writing(open: false) } else { leaving = true }
+                    }
+                    .confirmationDialog(SharedWords.shared.describeDiscard, isPresented: $leaving) {
+                        Button(SharedWords.shared.describeDiscard, role: .destructive) { model.writing(open: false) }
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(String(localized: "phone.project.postShort")) { model.postUpdate(health: health, body: words) }

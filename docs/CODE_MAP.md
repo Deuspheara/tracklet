@@ -1030,17 +1030,17 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Design/IssueMenu.swift` (140) - The desktop's menu of one or more issues (`issueMenu` in the shared code), as a list's rows
 - `iosApp/Tracklet/Design/LinkPreviews.swift` (108) - Compact cards under a text for its links to Figma, Loom, YouTube, Vimeo or Miro, as the web app
 - `iosApp/Tracklet/Design/Markup.swift` (97) - Writing rich text: the caret, naming people and the format bar.
-- `iosApp/Tracklet/Design/RichText.swift` (226) - Descriptions and comments, line by line, as the other Tracklet apps write them.
+- `iosApp/Tracklet/Design/RichText.swift` (227) - Descriptions and comments, line by line, as the other Tracklet apps write them.
 - `iosApp/Tracklet/Design/WideBars.swift` (202) - The iPad's bars, as in the TRK-228 prototype (style v2): Liquid Glass for what floats over the
 - `iosApp/Tracklet/Generated/LayoutTokens.swift` (20) - Where a window's layout changes (Google's window size classes) and the panes' widths (the desktop app's), in points.
 - `iosApp/Tracklet/Generated/Palette.swift` (50) - The desktop theme's colour roles, each in the light or dark of where it is drawn.
 - `iosApp/Tracklet/Screens/Archive.swift` (108) - What a team deleted or archived, with a way to bring an issue back.
 - `iosApp/Tracklet/Screens/Board.swift` (367) - The iPad's board of a list: a column for each of its headings, side by side and scrolled
 - `iosApp/Tracklet/Screens/Browse.swift` (107) - One of the switcher's lists: favorites, projects, views or teams.
-- `iosApp/Tracklet/Screens/CycleForm.swift` (132) - A cycle to make, or one to change: its name, what it is for, its first day and how many weeks
+- `iosApp/Tracklet/Screens/CycleForm.swift` (139) - A cycle to make, or one to change: its name, what it is for, its first day and how many weeks
 - `iosApp/Tracklet/Screens/Cycles.swift` (407) - The cycles of the teams the person is in: the running ones, those to come, then the past.
 - `iosApp/Tracklet/Screens/DeleteAccount.swift` (130) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
-- `iosApp/Tracklet/Screens/DescriptionEditor.swift` (128) - The editor of an issue's description, over its page.
+- `iosApp/Tracklet/Screens/DescriptionEditor.swift` (132) - The editor of an issue's description, over its page.
 - `iosApp/Tracklet/Screens/Entry.swift` (117) - Everything before someone is signed in: the kept session being taken up, why it could not be,
 - `iosApp/Tracklet/Screens/Inbox.swift` (410) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.
 - `iosApp/Tracklet/Screens/IssueActivity.swift` (291) - An issue's activity: recorded changes, comments, reactions and the comment bar.
@@ -1053,7 +1053,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/Moderation.swift` (96) - Why, and what to add; once sent, whether to block the author too.
 - `iosApp/Tracklet/Screens/NewIssue.swift` (243) - The new issue sheet: close, team and create over a title and a description.
 - `iosApp/Tracklet/Screens/Project.swift` (275) - A project: how it stands, what was written about it, and its issues.
-- `iosApp/Tracklet/Screens/ProjectEdits.swift` (142) - Which of a project's two days is being picked on the calendar.
+- `iosApp/Tracklet/Screens/ProjectEdits.swift` (148) - Which of a project's two days is being picked on the calendar.
 - `iosApp/Tracklet/Screens/ProjectMark.swift` (64) - The choice of a project's icon and colour.
 - `iosApp/Tracklet/Screens/Search.swift` (108) - Issues by their identifier or their words; projects, views and teams by their names.
 - `iosApp/Tracklet/Screens/Settings.swift` (552) - The settings, in the system's sheet.
