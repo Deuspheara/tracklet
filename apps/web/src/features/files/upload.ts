@@ -6,9 +6,10 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { z } from "zod";
 import { core } from "@/api/core";
-import { errorMessage } from "@/api/errors";
+import { ApiError, errorMessage, errorStatus } from "@/api/errors";
 import { insert, useWrite } from "@/api/records";
 import { useWorkspace } from "@/features/workspace/context";
+import { t } from "@/i18n";
 import { contentType } from "./types";
 
 export interface Uploaded {
@@ -17,7 +18,18 @@ export interface Uploaded {
   contentType: string;
 }
 
+/** `billing::STORAGE_FULL` on the server. */
+const STORAGE_FULL = "your storage is full";
+
 const presigned = z.object({ url: z.string(), s3_key: z.string() });
+
+/** What to say of a file the server did not take. */
+export function refused(name: string, error: unknown): string {
+  // 413 is also a file over the size limit, which the server words itself.
+  if (errorStatus(error) === 413 && errorMessage(error) === STORAGE_FULL)
+    return t("billing.storageFull", { name });
+  return `${name} was not attached: ${errorMessage(error)}`;
+}
 
 export function useUpload(issueId: string) {
   const { id: ws } = useWorkspace();
@@ -38,6 +50,8 @@ export function useUpload(issueId: string) {
       headers: { "content-type": content_type },
       body: file,
     });
+    // The server counts the bytes again as they arrive, and can refuse them then.
+    if (sent.status === 413) throw ApiError.from(await sent.json().catch(() => null), 413);
     if (!sent.ok) throw new Error("the file did not arrive");
     const [id = ""] = await write(
       insert("attachment", { ...about, content_type, s3_key: slot.s3_key }),
@@ -53,7 +67,7 @@ export function useUpload(issueId: string) {
         try {
           done.push(await one(file));
         } catch (error) {
-          toast.error(`${file.name} was not attached: ${errorMessage(error)}`);
+          toast.error(refused(file.name, error));
         }
       }
       return done;
