@@ -76,14 +76,14 @@ struct IssueBoard<Top: View>: View {
             HStack(spacing: 12) {
                 if let failure = state.failure {
                     Text(failure.words).foregroundStyle(Palette.danger)
-                    Button("Try again") { model.refresh() }
+                    Button(SharedWords.shared.listRetry) { model.refresh() }
                 } else if state.hasMore {
-                    Text("Some issues are not loaded yet.").foregroundStyle(Palette.textTertiary)
-                    Button(state.loadingMore ? "Loading…" : "Load more issues") { model.loadMore() }
+                    Text(SharedWords.shared.boardNotAll).foregroundStyle(Palette.textTertiary)
+                    Button(state.loadingMore ? SharedWords.shared.boardLoading : SharedWords.shared.boardLoadMore) { model.loadMore() }
                         .disabled(state.loadingMore)
                 }
                 if !hidden.isEmpty {
-                    Button(hidden.count == 1 ? "Show 1 hidden column" : "Show \(hidden.count) hidden columns") {
+                    Button(SharedWords.shared.boardHidden(count: Int32(hidden.count))) {
                         hidden = []
                     }
                 }
@@ -112,7 +112,7 @@ struct IssueBoard<Top: View>: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Show \(column.name), \(count) issues")
+            .accessibilityLabel(SharedWords.shared.boardShow(name: column.name, count: count))
         } else {
             HStack(spacing: 8) {
                 mark(of: column)
@@ -123,16 +123,16 @@ struct IssueBoard<Top: View>: View {
                 Text("\(count)").font(.caption).foregroundStyle(Palette.textTertiary)
                 Spacer(minLength: 0)
                 Button { router.compose() } label: { glyph("plus") }
-                    .accessibilityLabel("New issue in \(column.name)")
+                    .accessibilityLabel(SharedWords.shared.listNewIn(name: column.name))
                 Menu {
-                    Button("Fold column", systemImage: "arrow.right.and.line.vertical.and.arrow.left") {
+                    Button(SharedWords.shared.boardFoldColumn, systemImage: "arrow.right.and.line.vertical.and.arrow.left") {
                         folded.insert(column.key)
                     }
-                    Button("Hide column", systemImage: "eye.slash") { hidden.insert(column.key) }
+                    Button(SharedWords.shared.boardHideColumn, systemImage: "eye.slash") { hidden.insert(column.key) }
                 } label: {
                     glyph("ellipsis")
                 }
-                .accessibilityLabel("\(column.name) options")
+                .accessibilityLabel(SharedWords.shared.boardOptions(name: column.name))
             }
             .buttonStyle(.plain)
             .padding(.leading, 12)

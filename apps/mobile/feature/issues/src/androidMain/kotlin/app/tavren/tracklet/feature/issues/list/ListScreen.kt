@@ -17,6 +17,7 @@ import app.tavren.tracklet.designsystem.Screen
 import app.tavren.tracklet.designsystem.ScreenAction
 import app.tavren.tracklet.designsystem.ScreenActions
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
+import app.tavren.tracklet.presentation.SharedWords
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -31,9 +32,13 @@ internal fun ViewBar(actions: IssueListActions, narrows: Boolean, tabs: @Composa
         tabs()
         Spacer(Modifier.weight(1f))
         if (narrows) {
-            DesktopButton({ actions.show(ListOverlay.Filter) }, label = "Filter", glyph = TrackletIcons.Filter)
+            DesktopButton({
+                actions.show(ListOverlay.Filter)
+            }, label = SharedWords.listFilter, glyph = TrackletIcons.Filter)
         }
-        DesktopButton({ actions.show(ListOverlay.Display) }, label = "Display", glyph = TrackletIcons.List)
+        DesktopButton({
+            actions.show(ListOverlay.Display)
+        }, label = SharedWords.listDisplay, glyph = TrackletIcons.List)
     }
 }
 
@@ -51,25 +56,38 @@ fun ListScreen(
 
 @Composable
 internal fun ListContent(subject: ListSubject, state: IssueListState, back: (() -> Unit)?, actions: IssueListActions) {
-    val noun = if (subject is ListSubject.View) "view" else "team"
+    val view = subject is ListSubject.View
     ListInput(actions, board = state.onBoard()) {
         Screen {
-            PageHeader(state.title, back, glyph = if (noun == "view") TrackletIcons.Views else TrackletIcons.Teams) {
+            PageHeader(state.title, back, glyph = if (view) TrackletIcons.Views else TrackletIcons.Teams) {
                 val desktop = LocalLook.current == Look.Desktop
                 ScreenActions(
-                    primary = ScreenAction("New issue", actions.compose, TrackletIcons.Compose, short = "New"),
+                    primary = ScreenAction(
+                        SharedWords.navNewIssue,
+                        actions.compose,
+                        TrackletIcons.Compose,
+                        short = SharedWords.listNewShort
+                    ),
                     menu = listOfNotNull(
-                        ScreenAction("Display options", { actions.show(ListOverlay.Display) }, TrackletIcons.List)
+                        ScreenAction(SharedWords.listDisplayOptions, {
+                            actions.show(ListOverlay.Display)
+                        }, TrackletIcons.List)
                             .takeUnless { desktop },
-                        ScreenAction("Filter", { actions.show(ListOverlay.Filter) }, TrackletIcons.Filter)
+                        ScreenAction(SharedWords.listFilter, { actions.show(ListOverlay.Filter) }, TrackletIcons.Filter)
                             .takeIf { state.narrows && !desktop },
                         ScreenAction(
-                            if (state.favorite) "Remove from favorites" else "Favorite $noun",
+                            if (state.favorite) {
+                                SharedWords.rowUnfavorite
+                            } else if (view) {
+                                SharedWords.listFavoriteView
+                            } else {
+                                SharedWords.listFavoriteTeam
+                            },
                             actions.favorite,
                             TrackletIcons.Star
                         ),
                         state.insightsAction(actions).takeIf { LocalLook.current != Look.Phone },
-                        ScreenAction("Refresh", actions.refresh, TrackletIcons.Cycle)
+                        ScreenAction(SharedWords.listRefresh, actions.refresh, TrackletIcons.Cycle)
                     )
                 )
             }

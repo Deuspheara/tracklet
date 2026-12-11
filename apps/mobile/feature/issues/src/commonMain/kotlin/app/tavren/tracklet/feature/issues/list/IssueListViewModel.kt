@@ -29,6 +29,7 @@ import app.tavren.tracklet.presentation.CardMove
 import app.tavren.tracklet.presentation.IssueProperty
 import app.tavren.tracklet.presentation.IssueSection
 import app.tavren.tracklet.presentation.Landing
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.asColumn
 import app.tavren.tracklet.presentation.boardColumns
 import app.tavren.tracklet.presentation.cardMoveByKey
@@ -396,7 +397,17 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
         overlay.value = null
         viewModelScope.launch {
             val failure = attempt { from.browse.saveView(draft) }
-            from.announcements.say(Announcement(if (failure == null) "View saved" else "The view was not saved"))
+            from.announcements.say(
+                Announcement(
+                    if (failure ==
+                        null
+                    ) {
+                        SharedWords.saidViewSaved
+                    } else {
+                        SharedWords.saidViewNotSaved
+                    }
+                )
+            )
         }
     }
 
@@ -406,7 +417,17 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
         overlay.value = null
         viewModelScope.launch {
             val failure = attempt { from.browse.deleteView(own.id) }
-            from.announcements.say(Announcement(if (failure == null) "View deleted" else "The view was not deleted"))
+            from.announcements.say(
+                Announcement(
+                    if (failure ==
+                        null
+                    ) {
+                        SharedWords.saidViewDeleted
+                    } else {
+                        SharedWords.saidViewNotDeleted
+                    }
+                )
+            )
         }
     }
 
@@ -476,16 +497,19 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
             val parent = issues.firstOrNull { it.id == parentId } ?: return@launch
             if (issue.parentId == parentId) return@launch
             if (!mayAdopt(issues.associate { it.id to it.parentId }, issueId, parentId)) {
-                from.announcements.say(Announcement("An issue cannot be its own ancestor"))
+                from.announcements.say(Announcement(SharedWords.saidOwnAncestor))
                 return@launch
             }
             val failure = attempt { from.issues.edit(issueId, IssueEdit.Parent(parentId)) }
             chosen.value?.let { ask(it, force = true) }
             if (failure != null) {
-                from.announcements.say(Announcement("${issue.identifier} was not moved"))
+                from.announcements.say(Announcement(SharedWords.saidNotMoved(issue.identifier)))
             } else {
                 from.announcements.say(
-                    Announcement("${issue.identifier} is now a sub-issue of ${parent.identifier}", "Undo") {
+                    Announcement(
+                        SharedWords.saidSubIssueOf(issue.identifier, parent.identifier),
+                        SharedWords.saidUndo
+                    ) {
                         from.issues.edit(issueId, IssueEdit.Parent(issue.parentId))
                         chosen.value?.let { ask(it, force = true) }
                     }
@@ -516,10 +540,10 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
             }
             chosen.value?.let { ask(it, force = true) }
             if (failure != null) {
-                from.announcements.say(Announcement("The card was not moved"))
+                from.announcements.say(Announcement(SharedWords.saidCardNotMoved))
             } else if (edit != null) {
                 from.announcements.say(
-                    Announcement("${issue.identifier} moved to ${column.name}", "Undo") {
+                    Announcement(SharedWords.saidMovedTo(issue.identifier, column.name), SharedWords.saidUndo) {
                         back?.let { from.issues.edit(move.issueId, it) }
                         if (ranked) from.actions.place(move.issueId, before, oldIndex.coerceIn(0, before.size))
                         chosen.value?.let { ask(it, force = true) }
@@ -695,7 +719,17 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
             else -> emptyList()
         }
         if (lines.isEmpty()) return null
-        from.announcements.say(Announcement(if (lines.size == 1) "Copied" else "${lines.size} copied"))
+        from.announcements.say(
+            Announcement(
+                if (lines.size ==
+                    1
+                ) {
+                    SharedWords.saidCopied
+                } else {
+                    SharedWords.saidCopiedMany(lines.size)
+                }
+            )
+        )
         return lines.joinToString("\n")
     }
 
@@ -712,14 +746,14 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
         }
 
         // Archive or delete, with Undo; what was selected goes with them.
-        fun setAside(done: String, put: suspend (String, Boolean) -> Unit) {
+        fun setAside(one: (String) -> String, many: (Int) -> String, put: suspend (String, Boolean) -> Unit) {
             val rows = state.value.sections.flatMap { it.rows }.associateBy { it.id }
-            val one = rows[ids.first()]?.identifier?.ifEmpty { null } ?: "Issue"
-            val name = if (ids.size == 1) one else "${ids.size} issues"
+            val first = rows[ids.first()]?.identifier?.ifEmpty { null } ?: SharedWords.listIssue
+            val said = if (ids.size == 1) one(first) else many(ids.size)
             clearSelection()
             viewModelScope.launch {
                 ids.forEach { put(it, true) }
-                from.announcements.say(Announcement("$name $done", "Undo") { ids.forEach { put(it, false) } })
+                from.announcements.say(Announcement(said, SharedWords.saidUndo) { ids.forEach { put(it, false) } })
             }
         }
         when (action) {
@@ -729,13 +763,17 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
 
             IssueAction.Duplicate -> viewModelScope.launch {
                 if (attempt { from.actions.duplicate(id) } == null) {
-                    from.announcements.say(Announcement("Issue duplicated"))
+                    from.announcements.say(Announcement(SharedWords.saidDuplicated))
                 }
             }
 
-            IssueAction.Archive -> setAside("archived") { issue, on -> from.actions.archive(issue, on) }
+            IssueAction.Archive -> setAside(SharedWords::saidArchived, SharedWords::saidArchivedMany) { issue, on ->
+                from.actions.archive(issue, on)
+            }
 
-            IssueAction.Delete -> setAside("deleted") { issue, on -> from.actions.trash(issue, on) }
+            IssueAction.Delete -> setAside(SharedWords::saidDeleted, SharedWords::saidDeletedMany) { issue, on ->
+                from.actions.trash(issue, on)
+            }
 
             else -> Unit
         }
