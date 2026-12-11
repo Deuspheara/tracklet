@@ -8,9 +8,10 @@
 //! through presigned GETs and kept in memory and on disk (`<cache>/tracklet/attachments/<id>`).
 //!
 //! Owns: `state` (types, `AttachUi` global), `upload` (intake, presigned PUT, retry), `cache`
-//! (image decode, disk cache, open), `section` (attachments strip render).
+//! (image decode, disk cache, open), `safety` (names and kinds of downloaded files), `section` (attachments strip render).
 //! Entry points: `Tracklet::attach_paths`, `attachment_section`, `attach_drop_target`.
 mod cache;
+mod safety;
 mod section;
 mod state;
 mod upload;
@@ -18,4 +19,5 @@ mod upload;
 #[allow(unused_imports)]
 pub use cache::image_dims;
 pub(crate) use cache::{fetch_image, image_format};
+pub(crate) use safety::safe_file_name;
 pub use state::*;

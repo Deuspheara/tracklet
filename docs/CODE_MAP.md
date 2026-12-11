@@ -73,7 +73,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `components/nav_menu/mod.rs` (390) - Keyboard-navigable popover menu: an `anchored_popover` whose rows share one cursor driven by
 - `components/nav_menu/state.rs` (250) - State and key handling of an open `nav_menu`: the cursor, focus hand-over and restore, and
 - `input/mod.rs` (210) - Text input module: single- or multi-line, wrapped, grapheme-aware, IME-capable `TextInput`
-- `input/tests.rs` (365) - Text input behaviour on GPUI's `TestAppContext`: typing, cursor movement, selection, clipboard, events.
+- `input/tests.rs` (414) - Text input behaviour on GPUI's `TestAppContext`: typing, cursor movement, selection, clipboard, events.
 - `input/rich/art.rs` (246) - Painting what blocks show besides their text: section chevrons, images, link cards, table
 - `input/rich/blocks.rs` (150) - What blocks other than plain text need while they are shaped: a line's neighbours (sections,
 - `input/rich/decorations.rs` (245) - Rich-text per-line decorations: inline runs from marks, selection rectangles, block decorations
@@ -92,7 +92,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `input/text_input/a11y.rs` (68) - What assistive technology is told about a field: a text field (single or multi line) called by
 - `input/text_input/a11y_text.rs` (270) - A field's text as AccessKit text runs: what a screen reader needs to read the text, the caret
 - `input/text_input/blink.rs` (45) - The caret blinks while its field has the keyboard and stays lit while the text or the caret
-- `input/text_input/editing.rs` (467) - Editing behaviour of `TextInput`: key actions (move, select, delete, enter, clipboard, rich
+- `input/text_input/editing.rs` (480) - Editing behaviour of `TextInput`: key actions (move, select, delete, enter, clipboard, rich
 - `input/text_input/history.rs` (161) - Text undo of a plain `TextInput` (Cmd-Z / Cmd-Shift-Z): snapshots grouped the way editors do
 - `input/text_input/ime.rs` (218) - IME / platform text-input support for `TextInput`: UTF-8 <-> UTF-16 offset conversion, grapheme
 - `input/text_input/layout.rs` (309) - Layout and painting of `TextInput`: point / offset geometry, the GPUI `Element` that shapes and
@@ -119,7 +119,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests.rs` (407) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
 - `app/mod.rs` (223) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
-- `app/actions/agent.rs` (277) - "Start an agent on this issue": which tool, in which folder, with what it is told.
+- `app/actions/agent.rs` (270) - "Start an agent on this issue": which tool, in which folder, with what it is told.
 - `app/actions/comments.rs` (231) - Comments: submit the composer, reply threads, edit and delete own comments, fold threads.
 - `app/actions/copy.rs` (124) - Copy helpers for issues: identifier, URL, git branch name (configurable pattern), title.
 - `app/actions/create.rs` (229) - Create-issue modal: open, submit, picker results for the draft.
@@ -641,8 +641,9 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/tls.rs` (42) - TLS set-up for https:// and wss:// servers: names the crypto provider for the whole process.
 - `services/updater.rs` (202) - Updates of the installed Mac app, through Sparkle: it reads the feed named in `Info.plist`,
 - `services/window_state.rs` (281) - Persisted shell state: window bounds, sidebar, last route, per-route list memory, favourites.
-- `services/attach/cache.rs` (262) - Preview images: header sniffing, decode, disk cache, presigned GET, open in the system viewer.
-- `services/attach/mod.rs` (21) - Attachments on the desktop: pick / drop / paste, presigned upload with progress, optimistic
+- `services/attach/cache.rs` (296) - Preview images: header sniffing, decode, disk cache, presigned GET, open in the system viewer.
+- `services/attach/mod.rs` (23) - Attachments on the desktop: pick / drop / paste, presigned upload with progress, optimistic
+- `services/attach/safety.rs` (229) - Files that came from someone else: their names are cleaned, their copies on disk are marked as
 - `services/attach/section.rs` (154) - Render of the attachments strip (cards + inline previews) and the drop target wrapper.
 - `services/attach/state.rs` (111) - Attachment data types: uploads in flight, preview states, the `AttachUi` global, content types.
 - `services/attach/upload.rs` (357) - Upload flow: pick/drop/paste intake, presigned PUT with progress, retry, dismiss, delete.
