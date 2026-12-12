@@ -209,12 +209,14 @@ impl Tracklet {
                 )
                 .lead(Lead::Icon("arrow-up")),
             );
-            v.push(
-                Entry::new(i18n::t(i18n::MAC_SHELL_DELETE2), Act::Ctx(CtxAct::Delete))
-                    .lead(Lead::Icon("trash-2"))
-                    .key("⌘⌫")
-                    .danger(),
-            );
+            if self.may_delete_issues(targets) {
+                v.push(
+                    Entry::new(i18n::t(i18n::MAC_SHELL_DELETE2), Act::Ctx(CtxAct::Delete))
+                        .lead(Lead::Icon("trash-2"))
+                        .key("⌘⌫")
+                        .danger(),
+                );
+            }
             return v;
         }
         let facts = self.target_facts(targets);
@@ -261,7 +263,7 @@ impl Tracklet {
                     .lead(Lead::Avatar(l.user_name(l.me), false))
                     .mark(all(&|f| f.assignee == Some(l.me))),
                 );
-                let mut us: Vec<_> = l.users.values().filter(|u| u.id != l.me).collect();
+                let mut us: Vec<_> = l.members().filter(|u| u.id != l.me).collect();
                 us.sort_by(|a, b| {
                     (a.is_agent, a.name.to_lowercase()).cmp(&(b.is_agent, b.name.to_lowercase()))
                 });

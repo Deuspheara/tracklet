@@ -158,9 +158,8 @@ impl Tracklet {
         use model::richtext::{Mention, MentionKind};
         let mut v: Vec<MentionCandidate> = self
             .lookup
-            .users
-            .iter()
-            .map(|(id, u)| MentionCandidate {
+            .members()
+            .map(|u| MentionCandidate {
                 label: u.name.clone(),
                 sub: if u.is_agent {
                     "agent".into()
@@ -169,7 +168,7 @@ impl Tracklet {
                 },
                 mention: Mention {
                     kind: MentionKind::User,
-                    id: *id,
+                    id: u.id,
                 },
             })
             .collect();

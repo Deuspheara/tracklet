@@ -8,7 +8,7 @@ use super::*;
 use crate::data::CADENCES;
 use crate::i18n;
 use crate::screens::projects::{iso_day, parse_day};
-use model::{RecurringIssue, next_occurrence};
+use model::{ModelKind, RecurringIssue, next_occurrence};
 
 /// The due date of the next issue a rule will file.
 fn next_due(r: &RecurringIssue) -> i64 {
@@ -56,7 +56,10 @@ impl Tracklet {
                 cx,
             )
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.stop_recurrence(id, cx)));
-            let buttons = div().flex().gap(px(8.)).child(edit).child(stop);
+            let stop = self
+                .may_delete(ModelKind::RecurringIssue, id)
+                .then_some(stop);
+            let buttons = div().flex().gap(px(8.)).child(edit).children(stop);
             rows.push(
                 setting_row(&title, Some(&about), buttons.into_any_element(), cx)
                     .into_any_element(),

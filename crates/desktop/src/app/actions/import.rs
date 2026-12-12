@@ -159,8 +159,7 @@ impl Tracklet {
             states,
             default_state: l.default_state(team)?,
             users: l
-                .users
-                .values()
+                .members()
                 .map(|u| (u.id, u.name.clone(), u.email.clone()))
                 .collect(),
             labels: labels.iter().map(|x| (x.id, x.name.clone())).collect(),

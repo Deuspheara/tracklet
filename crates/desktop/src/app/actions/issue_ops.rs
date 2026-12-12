@@ -538,6 +538,11 @@ impl Tracklet {
             IssueCmd::Duplicate => {
                 self.duplicate_issue(first, cx);
             }
+            IssueCmd::Delete if !self.may_delete_issues(&targets) => {
+                let why = i18n::t(i18n::MAC_APP_ONLY_THE_CREATOR_DELETES);
+                self.toasts.push((why.into(), Instant::now()));
+                cx.notify();
+            }
             IssueCmd::Delete => {
                 use crate::screens::filters::{Menu, MenuKind};
                 self.open_menu(Menu::new(MenuKind::Confirm(targets)), window, cx);

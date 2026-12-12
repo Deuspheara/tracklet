@@ -25,9 +25,8 @@ impl Tracklet {
         let inside = self.team_members(team);
         let mut v: Vec<Uuid> = self
             .lookup
-            .users
-            .keys()
-            .copied()
+            .members()
+            .map(|u| u.id)
             .filter(|u| !inside.iter().any(|m| m.0 == *u))
             .collect();
         v.sort_by_cached_key(|u| (self.lookup.user_name(*u).to_lowercase(), *u));

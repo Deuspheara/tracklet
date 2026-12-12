@@ -11,7 +11,7 @@ use super::triage::TriageRule;
 use crate::i18n;
 use gpui::Hsla;
 use model::*;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use sync_client::ClientCore;
 use ui::parse_hex;
 use uuid::Uuid;
@@ -105,6 +105,8 @@ pub struct Lookup {
     pub states: HashMap<Uuid, StateInfo>,
     pub states_by_team: HashMap<Uuid, Vec<Uuid>>,
     pub users: HashMap<Uuid, UserInfo>,
+    /// Users without a workspace membership: still named in history, offered in no picker.
+    pub outside: HashSet<Uuid>,
     pub teams: Vec<TeamInfo>,
     pub labels: HashMap<Uuid, LabelInfo>,
     pub projects: Vec<ProjectInfo>,
@@ -177,6 +179,17 @@ impl Lookup {
             );
         }
         publish_looks(&l.users);
+        let members: HashSet<Uuid> = core
+            .pool
+            .all(ModelKind::Membership)
+            .filter(|r| r.id_field("team_id").is_none())
+            .filter_map(|r| r.id_field("user_id"))
+            .collect();
+        // Not knowing our own membership means the rows are not all here: hide nobody.
+        if members.contains(&me) {
+            let outside = l.users.keys().filter(|u| !members.contains(u));
+            l.outside = outside.copied().collect();
+        }
         l.teams = core
             .pool
             .all(ModelKind::Team)
@@ -348,6 +361,11 @@ impl Lookup {
             .get(&id)
             .map(|u| u.name.clone())
             .unwrap_or_else(|| i18n::t(i18n::MAC_DATA_SOMEONE).into())
+    }
+    /// The people and agents a picker may offer.
+    pub fn members(&self) -> impl Iterator<Item = &UserInfo> {
+        let users = self.users.values();
+        users.filter(|u| !self.outside.contains(&u.id))
     }
     /// ENG-12, or `ENG-…` until the server assigned the number.
     pub fn identifier(&self, issue: &Row) -> String {
