@@ -142,6 +142,11 @@ impl Snapshot {
             .flat_map(|t| t.values().map(AsRef::as_ref))
     }
 
+    /// The rows of `model` as kept, for a reader that holds on to some of them.
+    pub fn shared(&self, model: ModelKind) -> impl Iterator<Item = &Arc<Entry>> {
+        self.tables.get(&model).into_iter().flat_map(|t| t.values())
+    }
+
     pub fn entry(&self, model: ModelKind, id: Uuid) -> Option<&Entry> {
         self.tables.get(&model)?.get(&id).map(AsRef::as_ref)
     }
