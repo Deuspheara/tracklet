@@ -10,7 +10,8 @@
 use super::admin::{checked_events, server_key};
 use super::filter::Filter;
 use super::{EVENTS, address, secret_of};
-use crate::api::{View, Ws, resolve_ws, view};
+use super::{polling, store};
+use crate::api::{Ws, resolve_ws, view};
 use crate::api_doc::ErrorBody;
 use crate::authz;
 use crate::change_origins::Origin;
@@ -36,8 +37,6 @@ const PER_OWNER: i64 = 25;
 const PER_PERSON: i64 = 100;
 /// Most subscriptions in a workspace.
 const PER_WORKSPACE: i64 = 500;
-/// Items a polling list answers.
-const LATEST: usize = 50;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -155,47 +154,8 @@ async fn subscribe(
     )?;
     let ctx = st.ctx_for(&a, ws).await?;
     let key = server_key(&st)?;
-    let role = st.engine.principal(&ctx).await?.role;
-    let private_ok = st.cfg.webhook_allow_private && authz::is_admin(role);
-    let url = address::check(new.url.trim(), private_ok).map_err(ApiError::bad)?;
-    let events = checked_events(&new.events)?;
-    let seen = view(&st, &ctx).await?;
-    if let Some(team) = new.team {
-        seen.get(ModelKind::Team, team)
-            .ok_or_else(|| ApiError::bad("no such team"))?;
-    }
-    let filter = Filter::checked(
-        &seen,
-        &events,
-        new.team,
-        &new.actions.list(),
-        &new.state.list(),
-        &new.status.list(),
-        &new.changed.list(),
-    )?;
-    let (grant, token) = split(owner);
-    let counts = sqlx::query(
-        "SELECT
-             count(*) FILTER (WHERE grant_id IS NOT DISTINCT FROM $2 AND token_id IS NOT DISTINCT FROM $3) AS own,
-             count(*) FILTER (WHERE created_by = $4) AS person,
-             count(*) AS everyone
-         FROM webhooks WHERE workspace_id = $1 AND kind = 'subscription'",
-    )
-    .bind(ws)
-    .bind(grant)
-    .bind(token)
-    .bind(a.account_id)
-    .fetch_one(&st.pg)
-    .await?;
-    let full = counts.get::<i64, _>("own") >= PER_OWNER
-        || counts.get::<i64, _>("person") >= PER_PERSON
-        || counts.get::<i64, _>("everyone") >= PER_WORKSPACE;
-    if full {
-        return Err(ApiError::bad(format!(
-            "at most {PER_OWNER} subscriptions per key or app, {PER_PERSON} per person and \
-             {PER_WORKSPACE} per workspace"
-        )));
-    }
+    let (url, events, filter) = checked(&st, &ctx, &new).await?;
+    within_limits(&st, ws, split(owner), a.account_id).await?;
     let (id, salt) = (Uuid::now_v7(), secret::new_salt());
     let from = st
         .store
@@ -203,29 +163,17 @@ async fn subscribe(
         .await
         .map_err(ApiError::internal)?;
     let created = st.engine.clock.now_ms();
-    sqlx::query(
-        "INSERT INTO webhooks
-             (id, workspace_id, url, events, secret_salt, created_by, created_at, cursor, kind,
-              grant_id, token_id, team_id, actions, states, statuses, changed)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'subscription', $9, $10, $11, $12, $13, $14, $15)",
-    )
-    .bind(id)
-    .bind(ws)
-    .bind(url.as_str())
-    .bind(&events)
-    .bind(&salt)
-    .bind(a.account_id)
-    .bind(created)
-    .bind(from)
-    .bind(grant)
-    .bind(token)
-    .bind(new.team)
-    .bind(&filter.actions)
-    .bind(&filter.states)
-    .bind(&filter.statuses)
-    .bind(&filter.changed)
-    .execute(&st.pg)
-    .await?;
+    let stored = store::New {
+        id,
+        workspace: ws,
+        url: url.as_str(),
+        events: &events,
+        salt: &salt,
+        by: a.account_id,
+        created_at: created,
+        cursor: from,
+    };
+    store::subscribe(&st.pg, stored, split(owner), &filter).await?;
     Ok(Json(json!({
         "id": id,
         "url": url.as_str(),
@@ -241,6 +189,49 @@ async fn subscribe(
     })))
 }
 
+/// The address, events and filter asked for, as the subscriber may have them.
+async fn checked(
+    st: &AppState,
+    ctx: &sync_server::AuthCtx,
+    new: &New,
+) -> ApiResult<(url::Url, Vec<String>, Filter)> {
+    let role = st.engine.principal(ctx).await?.role;
+    let private_ok = st.cfg.webhook_allow_private && authz::is_admin(role);
+    let url = address::check(new.url.trim(), private_ok).map_err(ApiError::bad)?;
+    let events = checked_events(&new.events)?;
+    let seen = view(st, ctx).await?;
+    if let Some(team) = new.team {
+        seen.get(ModelKind::Team, team)
+            .ok_or_else(|| ApiError::bad("no such team"))?;
+    }
+    let filter = Filter::checked(
+        &seen,
+        &events,
+        new.team,
+        &new.actions.list(),
+        &new.state.list(),
+        &new.status.list(),
+        &new.changed.list(),
+    )?;
+    Ok((url, events, filter))
+}
+
+async fn within_limits(
+    st: &AppState,
+    ws: Uuid,
+    owner: store::Owner,
+    person: Uuid,
+) -> ApiResult<()> {
+    let (own, person, everyone) = store::subscription_counts(&st.pg, ws, owner, person).await?;
+    if own >= PER_OWNER || person >= PER_PERSON || everyone >= PER_WORKSPACE {
+        return Err(ApiError::bad(format!(
+            "at most {PER_OWNER} subscriptions per key or app, {PER_PERSON} per person and \
+             {PER_WORKSPACE} per workspace"
+        )));
+    }
+    Ok(())
+}
+
 /// `GET /api/v1/webhooks`: this key's or app's subscriptions.
 #[utoipa::path(
     get, path = "/api/v1/webhooks", operation_id = "listWebhooks", tag = "webhooks",
@@ -253,17 +244,7 @@ async fn list(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> Api
     let (grant, token) = split(owner_of(&a)?);
     let ws = resolve_ws(&a, &q)?;
     st.ctx_for(&a, ws).await?;
-    let rows = sqlx::query(
-        "SELECT id, url, events, team_id, created_at, actions, states, statuses, changed FROM webhooks
-         WHERE workspace_id = $1 AND kind = 'subscription'
-           AND grant_id IS NOT DISTINCT FROM $2 AND token_id IS NOT DISTINCT FROM $3
-         ORDER BY created_at, id",
-    )
-    .bind(ws)
-    .bind(grant)
-    .bind(token)
-    .fetch_all(&st.pg)
-    .await?;
+    let rows = store::subscriptions(&st.pg, ws, (grant, token)).await?;
     let hooks: Vec<J> = rows
         .iter()
         .map(|r| {
@@ -297,16 +278,7 @@ async fn unsubscribe(
 ) -> ApiResult<Json<J>> {
     needs_scope(&a)?;
     let (grant, token) = split(owner_of(&a)?);
-    let gone = sqlx::query(
-        "DELETE FROM webhooks WHERE id = $1 AND kind = 'subscription'
-           AND grant_id IS NOT DISTINCT FROM $2 AND token_id IS NOT DISTINCT FROM $3",
-    )
-    .bind(id)
-    .bind(grant)
-    .bind(token)
-    .execute(&st.pg)
-    .await?;
-    if gone.rows_affected() == 0 {
+    if !store::unsubscribe(&st.pg, id, (grant, token)).await? {
         return Err(ApiError::not_found("no such webhook"));
     }
     Ok(Json(json!({ "deleted": true })))
@@ -314,42 +286,26 @@ async fn unsubscribe(
 
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
-struct Latest {
+pub(super) struct Latest {
     #[serde(default)]
     workspace: Option<Uuid>,
     /// Only the issues (and their comments) of this team.
     #[serde(default)]
-    team: Option<Uuid>,
+    pub(super) team: Option<Uuid>,
     /// `create` (the default: the newest items) or `update` (the latest changes of existing
     /// ones, from the change log).
     #[serde(default)]
     action: Option<String>,
     /// Workflow states of issues and comments, by id or name, separated by commas.
     #[serde(default)]
-    state: Option<String>,
+    pub(super) state: Option<String>,
     /// Project statuses, separated by commas.
     #[serde(default)]
-    status: Option<String>,
+    pub(super) status: Option<String>,
     /// Of updates, only those that changed one of these fields, separated by commas.
     #[serde(default)]
-    changed: Option<String>,
+    pub(super) changed: Option<String>,
 }
-
-/// Comma separated words of a query value.
-fn listed(v: &Option<String>) -> Vec<String> {
-    v.as_deref()
-        .map(|v| {
-            v.split(',')
-                .map(str::trim)
-                .filter(|w| !w.is_empty())
-                .map(str::to_string)
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// Changes read from the end of the log for the `update` list.
-const LOG_WINDOW: i64 = 2_000;
 
 /// `GET /api/v1/triggers/{event}`: the latest issues, comments or projects as deliveries of a
 /// subscription would carry them, newest first: what a platform polls, or shows as a sample,
@@ -387,135 +343,6 @@ async fn latest(
         Some("update") => true,
         Some(_) => return Err(ApiError::bad("`action` is `create` or `update`")),
     };
-    let filter = Filter::checked(
-        &seen,
-        &[kind.to_string()],
-        q.team,
-        &[],
-        &listed(&q.state),
-        &listed(&q.status),
-        &listed(&q.changed),
-    )?;
-    let model = match kind {
-        "issue" => ModelKind::Issue,
-        "comment" => ModelKind::Comment,
-        _ => ModelKind::Project,
-    };
-    let items = if updates {
-        updated(&st, &ctx, &seen, ws, kind, &filter).await?
-    } else {
-        created(&seen, ws, kind, model, &filter)
-    };
+    let items = polling::items(&st, &ctx, &seen, ws, kind, &q, updates).await?;
     Ok(Json(json!({ "items": items })))
-}
-
-/// The newest items, as `create` deliveries.
-fn created(seen: &View, ws: Uuid, kind: &str, model: ModelKind, filter: &Filter) -> Vec<J> {
-    let mut rows: Vec<&Row> = seen
-        .of(model)
-        .filter(|r| {
-            r.get("archived_at")
-                .is_none_or(|v| matches!(v, Value::Null))
-        })
-        .filter(|r| {
-            filter.allows(
-                kind,
-                "create",
-                &super::events::facts(seen, model, r.id),
-                &[],
-            )
-        })
-        .collect();
-    rows.sort_by_key(|r| std::cmp::Reverse((r.int("created_at"), r.id)));
-    rows.into_iter()
-        .take(LATEST)
-        .filter_map(|r| {
-            let data = super::events::data(seen, model, r.id)?;
-            Some(json!({
-                "id": r.id,
-                "version": super::queue::VERSION,
-                "event": kind,
-                "action": "create",
-                "workspace_id": ws,
-                "sync_id": null,
-                "actor_id": r.id_field("creator_id").or(r.id_field("author_id")),
-                "origin": null,
-                "created_at": r.int("created_at"),
-                "changed": [],
-                "data": data,
-            }))
-        })
-        .collect()
-}
-
-/// The latest changes of existing items, as `update` deliveries, from the end of the log.
-async fn updated(
-    st: &AppState,
-    ctx: &sync_server::AuthCtx,
-    seen: &View,
-    ws: Uuid,
-    kind: &str,
-    filter: &Filter,
-) -> ApiResult<Vec<J>> {
-    let principal = st.engine.principal(ctx).await?;
-    let last = st
-        .store
-        .last_sync_id(ws)
-        .await
-        .map_err(ApiError::internal)?;
-    let oldest = st
-        .store
-        .min_retained(ws)
-        .await
-        .map_err(ApiError::internal)?;
-    let after = (last - LOG_WINDOW).max(oldest);
-    let actions: Vec<_> = st
-        .store
-        .actions(ws, after, last, LOG_WINDOW as usize)
-        .await
-        .map_err(ApiError::internal)?
-        .into_iter()
-        // What was made in this stretch is told as an update too, if it was changed after: only
-        // the making of the item itself is left out. Moving an issue to the trash makes a row too,
-        // and is a change of the issue.
-        .filter(|a| a.action != protocol::Action::Insert || a.model == ModelKind::IssueTrash)
-        .collect();
-    let txs: Vec<Uuid> = actions.iter().map(|a| a.tx_id).collect();
-    let origins = crate::change_origins::of_transactions(st, ws, &txs).await?;
-    // One transaction at a time, so an item changed twice is two items, each saying what that
-    // change changed (the delivery queue gets the same from its cursors).
-    let mut by_tx: Vec<(Uuid, Vec<protocol::SyncAction>)> = vec![];
-    for a in actions {
-        match by_tx.iter_mut().find(|(tx, _)| *tx == a.tx_id) {
-            Some((_, list)) => list.push(a),
-            None => by_tx.push((a.tx_id, vec![a])),
-        }
-    }
-    let wanted = [kind.to_string()];
-    let mut trash = None;
-    let mut happened: Vec<super::events::Event> = vec![];
-    for (_, list) in &by_tx {
-        happened.extend(super::events::events_with(
-            seen,
-            list,
-            &principal.groups,
-            &wanted,
-            &origins,
-            &mut trash,
-        ));
-    }
-    happened.retain(|e| e.action == "update" && filter.allows_event(e));
-    happened.sort_by_key(|e| std::cmp::Reverse(e.sync_id));
-    Ok(happened
-        .into_iter()
-        .take(LATEST)
-        .map(|e| {
-            let item = e.data["id"].as_str().unwrap_or_default();
-            let id = Uuid::new_v5(
-                &Uuid::NAMESPACE_OID,
-                format!("{ws}/{item}/{}", e.sync_id).as_bytes(),
-            );
-            super::queue::body(id, ws, &e)
-        })
-        .collect())
 }

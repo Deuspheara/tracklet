@@ -6,7 +6,7 @@
 //! registry (ADR 0031).
 //! Parts: `webhook` (the request), `secret` (signatures), `payload` (untrusted JSON), `gitlab`
 //! (GitLab's JSON), `refs` (which issues), `plan` (what changes), `apply` (reading and writing),
-//! `admin` (settings).
+//! `admin` (settings), `rules` (each team's), `store` (the queries of both and of `webhook`).
 //! Not allowed: calling GitHub. Nothing here sends a request anywhere.
 mod admin;
 pub(crate) mod apply;
@@ -14,10 +14,12 @@ pub(crate) mod gitlab;
 pub(crate) mod payload;
 mod plan;
 mod refs;
+mod rules;
 pub(crate) mod secret;
+mod store;
 mod webhook;
 
-use crate::error::ApiResult;
+use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
 use axum::Router;
 use uuid::Uuid;
@@ -59,7 +61,11 @@ pub(crate) async fn apply_locked(
 
 /// The teams of `ws`, each with its statuses and its rule, as the settings pages show them.
 pub(crate) async fn teams_with_rules(st: &AppState, ws: Uuid) -> ApiResult<Vec<serde_json::Value>> {
-    admin::teams_with_rules(st, ws).await
+    rules::teams_with_rules(st, ws).await
+}
+
+fn not_connected() -> ApiError {
+    ApiError::not_found("GitHub is not connected")
 }
 
 /// Settings endpoints and the webhook.
