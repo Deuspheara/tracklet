@@ -34,6 +34,11 @@ compose() {
   [ -z "$(setting DOWNLOAD_DIR)" ] || files+=(-f "$dir/compose.download.yml")
   [ -z "$(setting SITE_DIR)" ] || files+=(-f "$dir/compose.site.yml")
   [ "$(setting TEMPORAL)" != 1 ] || files+=(-f "$dir/compose.temporal.yml")
+  # Before the monitoring: Compose 5.1 refuses a file merged after its empty `security_opt`.
+  if offsite; then
+    files+=(-f "$dir/compose.offsite.yml")
+    local -x OFFSITE_ENV_FILE=$env_file
+  fi
   if monitoring; then
     files+=(-f "$dir/compose.monitoring.yml")
     # Behind a tunnel the certificate is not Caddy's, as for Tracklet's own address.
@@ -43,10 +48,6 @@ compose() {
     local -x GRAFANA_SITE=$site
     local -x MONITORING_CONFIG_HASH
     MONITORING_CONFIG_HASH=$(config_hash)
-  fi
-  if offsite; then
-    files+=(-f "$dir/compose.offsite.yml")
-    local -x OFFSITE_ENV_FILE=$env_file
   fi
   local extra
   if [ -n "${TRACKLET_COMPOSE_EXTRA:-}" ]; then
