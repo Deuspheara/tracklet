@@ -1,4 +1,5 @@
 //! Sync endpoints: WebSocket gateway, streaming bootstrap, range (gap repair), batch (lazy load).
+use crate::authz;
 use crate::{error::*, hub::HubEvent, state::*};
 use axum::{
     Router,
@@ -16,6 +17,7 @@ use model::*;
 use protocol::*;
 use serde::Deserialize;
 use std::time::Duration;
+use sync_server::Scope;
 use sync_server::{AuthCtx, Session, understood};
 use tokio::time::Instant;
 use uuid::Uuid;
@@ -330,9 +332,7 @@ async fn bootstrap(
     a: Authed,
     Query(q): Query<WsParam>,
 ) -> ApiResult<Response> {
-    if !a.scopes.has(sync_server::Scope::Read) {
-        return Err(ApiError::forbidden("read scope required"));
-    }
+    authz::require_scope(a.scopes, Scope::Read, "read scope required")?;
     let schema = client_schema(q.schema)?;
     let ctx = st.ctx_for(&a, q.workspace).await?;
     let (sync_id, groups, mut rows) = st.engine.bootstrap(&ctx).await?;

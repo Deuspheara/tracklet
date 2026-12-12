@@ -1,3 +1,4 @@
+use crate::authz;
 use crate::{config::Config, error::*, hub::Hub, mail::Mailer, ratelimit::RateLimiter};
 use axum::{extract::FromRequestParts, http::request::Parts};
 use base64::Engine as _;
@@ -5,6 +6,7 @@ use bus::Bus;
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 use std::sync::Arc;
+use sync_server::Scope;
 use sync_server::{AuthCtx, Engine, PgStore, Scopes};
 use uuid::Uuid;
 
@@ -238,7 +240,7 @@ impl AppState {
             token: a.is_api_token().then_some(a.token_id),
         };
         let p = self.engine.principal(&ctx).await?;
-        if p.role.is_none() {
+        if !authz::is_member(p.role) {
             return Err(ApiError::forbidden("not a member of this workspace"));
         }
         Ok(ctx)
@@ -246,9 +248,7 @@ impl AppState {
 
     /// [`ctx_for`](Self::ctx_for) for reading: the token must also carry the read scope.
     pub async fn ctx_for_read(&self, a: &Authed, ws: Uuid) -> ApiResult<AuthCtx> {
-        if !a.scopes.has(sync_server::Scope::Read) {
-            return Err(ApiError::forbidden("token lacks read scope"));
-        }
+        authz::require_scope(a.scopes, Scope::Read, "token lacks read scope")?;
         self.ctx_for(a, ws).await
     }
 }

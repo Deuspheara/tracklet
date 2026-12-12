@@ -6,10 +6,10 @@
 use super::gate::{ask, count};
 use super::{BATCH_MINUTES, CallError, CallState, advance, load, settle, waiting};
 use crate::admin::role_in_workspace;
+use crate::authz;
 use crate::integrations::contract::agent;
 use crate::integrations::outbox::enqueue;
 use crate::state::AppState;
-use model::ROLE_ADMIN;
 use serde::Serialize;
 use serde_json::{Value as J, json};
 use sqlx::PgConnection;
@@ -59,7 +59,7 @@ pub async fn decide(
     let role = role_in_workspace(st, ws, by)
         .await
         .map_err(|e| CallError::Retry(e.1))?;
-    if role.is_none() || (by != found.requested_for && role.is_none_or(|r| r < ROLE_ADMIN)) {
+    if !authz::can_decide_for(by, role, found.requested_for) {
         return Err(CallError::Forbidden(
             "only the person who asked, or an admin, decides".into(),
         ));
@@ -222,7 +222,7 @@ pub async fn undo(st: &AppState, ws: Uuid, id: Uuid, by: Uuid) -> Result<(), Cal
     let role = role_in_workspace(st, ws, by)
         .await
         .map_err(|e| CallError::Retry(e.1))?;
-    if role.is_none() || (by != call.on_behalf_of && role.is_none_or(|r| r < ROLE_ADMIN)) {
+    if !authz::can_decide_for(by, role, call.on_behalf_of) {
         return Err(CallError::Forbidden(
             "only the person it acted for, or an admin, undoes it".into(),
         ));

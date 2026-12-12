@@ -31,6 +31,7 @@ mod moderation;
 mod notify_mail;
 mod oauth;
 mod operator;
+mod permissions;
 mod planning_api;
 mod presence;
 mod previews;

@@ -19,6 +19,7 @@ pub mod app_links;
 pub mod attachment_links;
 pub mod attachments;
 pub mod auth;
+pub mod authz;
 pub mod billing;
 pub mod billing_stripe;
 pub mod change_origins;

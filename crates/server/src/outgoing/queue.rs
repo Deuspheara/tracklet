@@ -12,9 +12,9 @@
 use super::events::{Event, events};
 use super::filter::Filter;
 use crate::api::view;
+use crate::authz;
 use crate::change_origins::{self, Origin};
 use crate::state::AppState;
-use model::ROLE_ADMIN;
 use serde_json::json;
 use sqlx::Row as _;
 use std::collections::HashMap;
@@ -50,13 +50,13 @@ pub(super) async fn admin_groups(
     user: Uuid,
 ) -> anyhow::Result<Option<(AuthCtx, Vec<Uuid>)>> {
     let (ctx, groups, role) = reader(st, ws, user).await?;
-    let admin = role.is_some_and(|r| r >= ROLE_ADMIN);
+    let admin = authz::is_admin(role);
     Ok(admin.then_some((ctx, groups)))
 }
 
 /// Whether `user` is still in `ws` (a subscription delivers only while its owner is).
 pub(super) async fn member(st: &AppState, ws: Uuid, user: Uuid) -> anyhow::Result<bool> {
-    Ok(reader(st, ws, user).await?.2.is_some())
+    Ok(authz::is_member(reader(st, ws, user).await?.2))
 }
 
 struct Hook {
@@ -137,7 +137,7 @@ pub(super) async fn collect(st: &AppState, ws: Uuid, now_ms: i64) -> anyhow::Res
         let (ctx, groups, role) = reader(st, ws, owner).await?;
         let seen_by = |h: &Hook| match role {
             // An admin webhook hears nothing once its creator stops administering.
-            _ if h.admin => role.is_some_and(|r| r >= ROLE_ADMIN),
+            _ if h.admin => authz::is_admin(role),
             Some(_) => true,
             None => false,
         };

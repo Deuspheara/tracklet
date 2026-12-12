@@ -47,7 +47,7 @@ Rules, checked by `scripts/lint_server_structure.sh` (part of `scripts/lint_stru
 2. A module owns one subject, said in its `//!` header (what it owns, what it must not do). No module named `misc`, `utils`, `util`, `helpers` or `*_parts`. *(names checked)*
 3. A function has at most about 100 lines and 7 parameters (clippy's `too_many_arguments` is on); split long ones into named steps.
 4. Handlers read the request, call one use case and build the answer: no business rules and no SQL in them.
-5. Who may do what is decided in one place (the permission module), never by a role comparison in a handler.
+5. Who may do what is decided in the permission modules (`server/src/authz.rs` for roles and token scopes, `sync_server/src/authz.rs` for rows), never by a role comparison in a handler.
 6. Settings are read in `config/` only, one file per subject; the rest of the code receives them from `Config`.
 7. A refactor moves code and changes no behaviour: its tests are moved, not edited.
 

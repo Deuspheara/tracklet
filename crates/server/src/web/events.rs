@@ -18,6 +18,7 @@ use super::changes::{self, ChangeEvent};
 use super::common::ErrorBody;
 use super::session::WebAuth;
 use super::workspace::{self, Workspace};
+use crate::authz::is_member;
 use crate::hub::HubEvent;
 use crate::{error::*, state::*};
 use axum::Json;
@@ -298,7 +299,9 @@ impl Listener {
                 &mut self.principal,
                 self.st.engine.principal(&ctx).await.ok()?,
             );
-            self.principal.role?;
+            if !is_member(self.principal.role) {
+                return None;
+            }
             access_changed |= before.groups != self.principal.groups;
         }
         let from = std::mem::replace(&mut self.cursor, packet.to_sync_id);
