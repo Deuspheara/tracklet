@@ -381,6 +381,7 @@ class IssueListViewModelTest {
         assertFalse(IssueAction.Recurring in actions || IssueAction.Export in actions)
         assertEquals("ENG-1", model.clipboard(IssueAction.CopyId, "1"))
         assertEquals("https://server.test/app/demo/issue/ENG-1", model.clipboard(IssueAction.CopyUrl, "1"))
+        assertTrue("/eng-1-" in model.clipboard(IssueAction.CopyBranch, "1").orEmpty())
     }
 
     @Test
