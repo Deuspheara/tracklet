@@ -704,10 +704,13 @@ The server can send each backup itself to an S3 compatible bucket somewhere else
 encrypted with [age](https://age-encryption.org) to your public key before it leaves, so neither
 the server nor the provider can read it.
 
-**Once.** On your own machine, never on the server:
+**Once.** On your own machine, never on the server, with age 1.3 or later (`age --version`):
 ```sh
-age-keygen -o tracklet-backup.key     # prints the public key, age1...
+age-keygen -pq -o tracklet-backup.key     # prints the public key, age1pq1...
 ```
+`-pq` makes a post-quantum key, so that a copy taken today stays unreadable to a future quantum
+computer. Its public key is long (about 2,000 characters): put it in `.env` whole, on one line.
+An older `age1...` key still works, without that protection.
 **Keep `tracklet-backup.key` safe, in two places** (a password manager and, say, a USB stick).
 Without it the off-site copies cannot be read by anyone, and nothing can replace it.
 
