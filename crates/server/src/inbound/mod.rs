@@ -25,6 +25,7 @@ pub use sign::signature;
 
 use crate::clock::now_secs;
 use crate::config::InboundMailConfig;
+use crate::error::plain_refusal;
 use crate::{api, error::*, state::*, throttle, throttle::ClientIp};
 use axum::{
     Json, Router,
@@ -56,10 +57,6 @@ const REPLY_PREFIX: &str = "reply+";
 
 pub fn webhook_routes() -> Router<AppState> {
     Router::new().route("/webhooks/inbound-mail", post(receive))
-}
-
-fn refuse(status: StatusCode, why: &str) -> Response {
-    (status, why.to_string()).into_response()
 }
 
 /// Random lowercase letters and digits 2 to 7 (base32), `n` of them: case-proof in an address.
@@ -142,7 +139,7 @@ async fn receive(
     body: Body,
 ) -> Response {
     let Some(cfg) = st.cfg.inbound_mail.clone() else {
-        return refuse(
+        return plain_refusal(
             StatusCode::NOT_FOUND,
             "issues from email are not set up here",
         );
@@ -151,7 +148,7 @@ async fn receive(
         return response;
     }
     let Some(mut slot) = st.webhooks.slot(Some(&address)) else {
-        return refuse(StatusCode::SERVICE_UNAVAILABLE, "busy");
+        return plain_refusal(StatusCode::SERVICE_UNAVAILABLE, "busy");
     };
     let raw = match read(body).await {
         Ok(raw) => raw,
@@ -161,7 +158,7 @@ async fn receive(
         let _ =
             crate::integrations::alerts::note(&st.pg, crate::integrations::alerts::BAD_SIGNATURE)
                 .await;
-        return refuse(StatusCode::UNAUTHORIZED, why);
+        return plain_refusal(StatusCode::UNAUTHORIZED, why);
     }
     slot.proven();
     deliver(&st, &cfg, &headers, &raw).await
@@ -175,7 +172,7 @@ fn too_large(headers: &HeaderMap) -> Option<Response> {
         .and_then(|l| l.parse::<usize>().ok());
     declared
         .is_some_and(|l| l > MAX_MAIL)
-        .then(|| refuse(StatusCode::PAYLOAD_TOO_LARGE, "too large"))
+        .then(|| plain_refusal(StatusCode::PAYLOAD_TOO_LARGE, "too large"))
 }
 
 /// The raw mail, within its size and time limits.
@@ -183,8 +180,8 @@ fn too_large(headers: &HeaderMap) -> Option<Response> {
 async fn read(body: Body) -> Result<Bytes, Response> {
     match tokio::time::timeout(READ_TIMEOUT, axum::body::to_bytes(body, MAX_MAIL)).await {
         Ok(Ok(b)) => Ok(b),
-        Ok(Err(_)) => Err(refuse(StatusCode::PAYLOAD_TOO_LARGE, "too large")),
-        Err(_) => Err(refuse(StatusCode::REQUEST_TIMEOUT, "too slow")),
+        Ok(Err(_)) => Err(plain_refusal(StatusCode::PAYLOAD_TOO_LARGE, "too large")),
+        Err(_) => Err(plain_refusal(StatusCode::REQUEST_TIMEOUT, "too slow")),
     }
 }
 
@@ -204,7 +201,7 @@ async fn deliver(
         Err(e) => {
             // Kept for the provider to send again.
             tracing::warn!(error = %e.1, "an inbound mail could not be handled");
-            return refuse(StatusCode::SERVICE_UNAVAILABLE, "try again later");
+            return plain_refusal(StatusCode::SERVICE_UNAVAILABLE, "try again later");
         }
     };
     tracing::info!(outcome = outcome.name(), "inbound mail");

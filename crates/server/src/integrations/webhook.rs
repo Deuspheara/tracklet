@@ -49,10 +49,6 @@ async fn by_connector(
     receive(st, &provider, address, headers, body).await
 }
 
-fn refuse(status: StatusCode, why: &str) -> ApiError {
-    ApiError(status, why.into())
-}
-
 async fn receive(
     State(st): State<AppState>,
     provider: &str,
@@ -71,7 +67,7 @@ async fn receive(
     let mut slot = st
         .webhooks
         .slot((!hook.shared_senders()).then_some(address.as_str()))
-        .ok_or_else(|| refuse(StatusCode::SERVICE_UNAVAILABLE, "busy, deliver again"))?;
+        .ok_or_else(|| ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "busy, deliver again"))?;
     let bytes = check::body(body).await?;
     let event = check::signature(&st, &*hook, &headers, &bytes).await?;
     slot.proven();
