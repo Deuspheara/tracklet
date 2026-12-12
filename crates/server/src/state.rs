@@ -151,6 +151,14 @@ impl Authed {
 }
 
 impl AppState {
+    /// Whether the database answers, for the health check.
+    pub(crate) async fn database_answers(&self) -> bool {
+        sqlx::query_scalar!("SELECT 1")
+            .fetch_one(&self.pg)
+            .await
+            .is_ok()
+    }
+
     pub async fn authenticate(&self, token: &str) -> ApiResult<Authed> {
         let h = hash_token(token);
         let r = sqlx::query!(

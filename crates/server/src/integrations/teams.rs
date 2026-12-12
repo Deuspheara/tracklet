@@ -16,6 +16,8 @@
 //! rows), `slack_requests` (Teams' requests taken, under `teams:` keys).
 //! Not allowed: acting for a Teams user (people are not linked yet), posting a description or a
 //! comment, sending the bot's token anywhere but a checked `serviceUrl`.
+mod store;
+
 use super::slack::{self, fine, later, say::Shown};
 use crate::clock::now_secs;
 use crate::state::AppState;
@@ -193,15 +195,7 @@ async fn refused(st: &AppState, e: Refusal) -> Response {
 
 /// The live connection of tenant `tenant`; within its allowance of requests when `limited`.
 async fn connection(st: &AppState, tenant: &str, limited: bool) -> Option<Linked> {
-    let id: Option<Uuid> = sqlx::query_scalar(
-        "SELECT id FROM connections
-         WHERE provider = 'teams' AND external_id = $1 AND revoked_at IS NULL",
-    )
-    .bind(tenant)
-    .fetch_optional(&st.pg)
-    .await
-    .ok()
-    .flatten();
+    let id = store::connection_of(&st.pg, tenant).await.ok().flatten();
     let id = id?;
     // Teams' senders are many customers': each connection has its own allowance.
     if limited && !st.webhooks.allow_hook(id.as_bytes()) {
@@ -299,15 +293,7 @@ async fn take(
         }
         (Some("conversationUpdate"), Some("teamRenamed" | "teamRestored")) => {
             if let Some(name) = &team_name {
-                sqlx::query(
-                    "UPDATE teams_channels SET team_name = $3
-                     WHERE connection_id = $1 AND team = $2",
-                )
-                .bind(linked.id)
-                .bind(team)
-                .bind(name)
-                .execute(&st.pg)
-                .await?;
+                store::rename_team(&st.pg, linked.id, team, name).await?;
                 relabel(st, linked).await?;
             }
         }
@@ -330,93 +316,30 @@ async fn learn(
     ch: &Channel,
     service_url: &str,
 ) -> sqlx::Result<()> {
-    sqlx::query(
-        "INSERT INTO teams_channels
-             (connection_id, channel, team, team_name, channel_name, service_url)
-         VALUES ($1, $2, $3,
-                 -- A channel listed or made later takes the team's name already known.
-                 coalesce($4, (SELECT team_name FROM teams_channels
-                               WHERE connection_id = $1 AND team = $3 AND team_name IS NOT NULL
-                               LIMIT 1)),
-                 $5, $6)
-         ON CONFLICT (connection_id, channel) DO UPDATE SET
-             team = $3,
-             team_name = coalesce($4, teams_channels.team_name),
-             channel_name = coalesce($5, teams_channels.channel_name),
-             service_url = $6,
-             seen_at = now()",
-    )
-    .bind(linked.id)
-    .bind(&ch.id)
-    .bind(team)
-    .bind(team_name)
-    .bind(ch.name.as_deref())
-    .bind(service_url)
-    .execute(&st.pg)
-    .await?;
-    sqlx::query(
-        "INSERT INTO connection_streams (connection_id, stream, label)
-         SELECT connection_id, channel,
-                coalesce(team_name, 'Team') || ' › '
-                || coalesce(channel_name,
-                            CASE WHEN channel = team THEN 'General' ELSE 'Channel' END)
-         FROM teams_channels WHERE connection_id = $1 AND channel = $2
-         ON CONFLICT DO NOTHING",
-    )
-    .bind(linked.id)
-    .bind(&ch.id)
-    .execute(&st.pg)
-    .await?;
+    store::keep_channel(&st.pg, linked.id, team, team_name, ch, service_url).await?;
+    store::offer_channel(&st.pg, linked.id, &ch.id).await?;
     relabel(st, linked).await
 }
 
 /// The names the connection screen shows: "Team › channel".
 async fn relabel(st: &AppState, linked: Linked) -> sqlx::Result<()> {
-    sqlx::query(
-        "UPDATE connection_streams s
-         SET label = coalesce(t.team_name, 'Team') || ' › '
-                     || coalesce(t.channel_name,
-                                 CASE WHEN t.channel = t.team THEN 'General' ELSE 'Channel' END)
-         FROM teams_channels t
-         WHERE s.connection_id = $1 AND t.connection_id = $1 AND s.stream = t.channel",
-    )
-    .bind(linked.id)
-    .execute(&st.pg)
-    .await?;
-    Ok(())
+    store::relabel(&st.pg, linked.id).await
 }
 
 /// The bot left `team` (or it is gone): its channels are no longer listed. A team's choice of
 /// them stays, and posts there fail until the bot is back.
 async fn forget_team(st: &AppState, linked: Linked, team: &str) -> sqlx::Result<()> {
-    let gone: Vec<String> = sqlx::query_scalar(
-        "DELETE FROM teams_channels WHERE connection_id = $1 AND team = $2 RETURNING channel",
-    )
-    .bind(linked.id)
-    .bind(team)
-    .fetch_all(&st.pg)
-    .await?;
+    let gone = store::drop_team(&st.pg, linked.id, team).await?;
     forget_streams(st, linked, &gone).await
 }
 
 async fn forget_channel(st: &AppState, linked: Linked, channel: &str) -> sqlx::Result<()> {
-    let gone: Vec<String> = sqlx::query_scalar(
-        "DELETE FROM teams_channels WHERE connection_id = $1 AND channel = $2 RETURNING channel",
-    )
-    .bind(linked.id)
-    .bind(channel)
-    .fetch_all(&st.pg)
-    .await?;
+    let gone = store::drop_channel(&st.pg, linked.id, channel).await?;
     forget_streams(st, linked, &gone).await
 }
 
 async fn forget_streams(st: &AppState, linked: Linked, channels: &[String]) -> sqlx::Result<()> {
-    sqlx::query("DELETE FROM connection_streams WHERE connection_id = $1 AND stream = ANY($2)")
-        .bind(linked.id)
-        .bind(channels)
-        .execute(&st.pg)
-        .await?;
-    Ok(())
+    store::drop_streams(&st.pg, linked.id, channels).await
 }
 
 /// After the answer: the team's channels, as the Bot Connector lists them to the bot.
@@ -494,28 +417,17 @@ pub(crate) async fn deliver(
         .teams
         .clone()
         .ok_or("this server has no Teams bot")?;
-    let live: Option<Uuid> = sqlx::query_scalar(
-        "SELECT id FROM connections
-         WHERE id = $1 AND workspace_id = $2 AND provider = 'teams' AND revoked_at IS NULL",
-    )
-    .bind(connection)
-    .bind(ws)
-    .fetch_optional(&st.pg)
-    .await
-    .map_err(|_| "the database did not answer".to_string())?;
+    let live = store::is_live(&st.pg, connection, ws)
+        .await
+        .map_err(|_| "the database did not answer".to_string())?;
     live.ok_or("Teams is no longer connected")?;
     let Some((issue, lead)) = slack::notify::news(st, ws, team_id, body).await? else {
         return Ok(204);
     };
     // Where the bot still is: a channel deleted, made private, or left is not posted to.
-    let service_url: Option<String> = sqlx::query_scalar(
-        "SELECT service_url FROM teams_channels WHERE connection_id = $1 AND channel = $2",
-    )
-    .bind(connection)
-    .bind(channel)
-    .fetch_optional(&st.pg)
-    .await
-    .map_err(|_| "the database did not answer".to_string())?;
+    let service_url = store::service_url(&st.pg, connection, channel)
+        .await
+        .map_err(|_| "the database did not answer".to_string())?;
     let service_url = service_url.ok_or("the Tracklet app is no longer in this channel")?;
     match teams
         .post(&service_url, channel, &card(&issue, &lead))
