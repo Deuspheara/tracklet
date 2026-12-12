@@ -84,7 +84,7 @@ export function DocumentsPage({ teamKey }: { teamKey?: string }) {
         <DocumentList label={t("doc.title")} documents={written} />
         {templates.length > 0 && (
           <>
-            <h2 className="flex h-9 items-center bg-group-header px-6 font-medium text-fg-secondary">
+            <h2 className="flex h-9 items-center bg-group px-6 font-medium text-fg-secondary">
               {t("documents.templates")}
             </h2>
             <DocumentList label={t("documents.templates")} documents={templates} />
