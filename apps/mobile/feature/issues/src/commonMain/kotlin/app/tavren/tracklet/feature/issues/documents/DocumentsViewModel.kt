@@ -18,6 +18,7 @@ import app.tavren.tracklet.model.mentioning
 import app.tavren.tracklet.model.rewrite
 import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.now
+import app.tavren.tracklet.presentation.said
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -212,8 +213,8 @@ class DocumentsViewModel(
                     now()
                 )
                 loadPanel(document.id, DocPanel.Comments)
-            } catch (_: TrackletException) {
-                announcements.say(Announcement(SharedWords.documentsCommentNotSent))
+            } catch (refused: TrackletException) {
+                announcements.say(Announcement(refused.failure.said(SharedWords.documentsCommentNotSent)))
             }
         }
     }
@@ -224,8 +225,8 @@ class DocumentsViewModel(
             try {
                 documents.resolve(commentId, if (settled) now() else null)
                 loadPanel(id, DocPanel.Comments)
-            } catch (_: TrackletException) {
-                announcements.say(Announcement(SharedWords.documentsThreadNotChanged))
+            } catch (refused: TrackletException) {
+                announcements.say(Announcement(refused.failure.said(SharedWords.documentsThreadNotChanged)))
             }
         }
     }
@@ -243,8 +244,8 @@ class DocumentsViewModel(
                 documents.save(document.id, version.title, version.text.lines, document.text.version)
                 load()
                 loadPanel(document.id, DocPanel.Versions)
-            } catch (_: TrackletException) {
-                announcements.say(Announcement(SharedWords.documentsVersionNotRestored))
+            } catch (refused: TrackletException) {
+                announcements.say(Announcement(refused.failure.said(SharedWords.documentsVersionNotRestored)))
             }
         }
     }
@@ -322,8 +323,8 @@ class DocumentsViewModel(
             try {
                 documents.archive(id, now())
                 load()
-            } catch (_: TrackletException) {
-                announcements.say(Announcement(SharedWords.documentsNotArchived))
+            } catch (refused: TrackletException) {
+                announcements.say(Announcement(refused.failure.said(SharedWords.documentsNotArchived)))
             }
         }
     }

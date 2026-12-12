@@ -2,9 +2,11 @@
  * A saved draft of a new issue, in the JSON the desktop writes. What it names may be gone by the
  * time it is taken up, so ids are checked then. Pure.
  */
+
 import { z } from "zod";
 import type { Directory } from "@/api/generated";
 import { defaultState, type NewIssueForm } from "@/features/issues/create/form";
+import { isMember } from "@/lib/roles";
 
 const optional = z.string().nullish().catch(null);
 
@@ -70,12 +72,9 @@ export function fromDraft(directory: Directory, data: DraftData): NewIssueForm {
     title: data.title,
     stateId: kept(team?.states ?? [], data.state) ?? defaultState(directory, teamId),
     priority: Math.min(4, Math.max(0, Math.round(data.priority))),
-    assigneeId: kept(
-      directory.users.map((u) => ({ id: u.id })),
-      data.assignee,
-    ),
+    assigneeId: kept(directory.users.filter(isMember), data.assignee),
     delegateId: kept(
-      directory.users.filter((u) => u.is_agent),
+      directory.users.filter((u) => u.is_agent && isMember(u)),
       data.delegate,
     ),
     labelIds: data.labels.filter((id) => directory.labels.some((l) => l.id === id)),

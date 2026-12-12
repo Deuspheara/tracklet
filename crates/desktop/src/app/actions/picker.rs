@@ -171,11 +171,8 @@ impl Tracklet {
                     active: cur.id_field(field).is_none(),
                     toggle: None,
                 });
-                let mut users: Vec<&UserInfo> = l
-                    .users
-                    .values()
-                    .filter(|u| u.is_agent == delegate)
-                    .collect();
+                let mut users: Vec<&UserInfo> =
+                    l.members().filter(|u| u.is_agent == delegate).collect();
                 users.sort_by(|a, b| a.name.cmp(&b.name));
                 if !delegate {
                     users.sort_by_key(|u| u.id != self.me);

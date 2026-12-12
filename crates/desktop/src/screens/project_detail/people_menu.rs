@@ -217,7 +217,7 @@ impl Tracklet {
             }
             PdMenu::Lead | PdMenu::Members => {
                 let members = self.project_members(project);
-                let mut users: Vec<&UserInfo> = l.users.values().filter(|u| !u.is_agent).collect();
+                let mut users: Vec<&UserInfo> = l.members().filter(|u| !u.is_agent).collect();
                 users.sort_by(|a, b| a.name.cmp(&b.name));
                 if menu == PdMenu::Lead {
                     let row = menu_row("pd-lead-none", false, cx)

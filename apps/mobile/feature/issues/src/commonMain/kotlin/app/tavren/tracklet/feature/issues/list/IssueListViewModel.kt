@@ -44,6 +44,7 @@ import app.tavren.tracklet.presentation.menu.branchName
 import app.tavren.tracklet.presentation.menu.copyMenu
 import app.tavren.tracklet.presentation.menu.issueMenu
 import app.tavren.tracklet.presentation.moveOnBoard
+import app.tavren.tracklet.presentation.said
 import app.tavren.tracklet.presentation.selection.ListSelection
 import app.tavren.tracklet.presentation.selection.moveCursor
 import app.tavren.tracklet.presentation.undoing
@@ -425,7 +426,7 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
                     ) {
                         SharedWords.saidViewDeleted
                     } else {
-                        SharedWords.saidViewNotDeleted
+                        failure.said(SharedWords.saidViewNotDeleted)
                     }
                 )
             )
@@ -834,10 +835,14 @@ private fun IssueListState.targets(id: String): List<String> = selection.targets
  * The desktop's menu of the issues an action on `id` reaches, without what a list cannot do here
  * yet (the iPad's right click). The Copy page is [listCopyEntries].
  */
-fun IssueListState.rowMenu(id: String): List<MenuItem> =
-    issueMenu(MenuFacts(count = targets(id).size, onIssuePage = false)).filter { item ->
+fun IssueListState.rowMenu(id: String): List<MenuItem> {
+    val targets = targets(id)
+    val mayDelete = sections.asSequence().flatMap { it.rows }.filter { it.id in targets }
+        .all { directory?.mayDelete(it.creatorId) != false }
+    return issueMenu(MenuFacts(count = targets.size, onIssuePage = false, mayDelete = mayDelete)).filter { item ->
         item !is MenuItem.Entry || item.action in LIST_ACTIONS
     }
+}
 
 /** The entries of the Copy page that a list offers. */
 fun listCopyEntries(): List<MenuItem.Entry> = copyMenu().filter { it.action in LIST_ACTIONS }

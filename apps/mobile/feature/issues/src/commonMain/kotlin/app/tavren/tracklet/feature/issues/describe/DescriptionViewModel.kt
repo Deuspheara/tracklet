@@ -72,7 +72,7 @@ class DescriptionViewModel(
     DescriptionActions {
     private val editing = MutableStateFlow(DescriptionState())
 
-    val state = combine(editing, directory.directory.map { it?.people.orEmpty() }) { now, people ->
+    val state = combine(editing, directory.directory.map { it?.members().orEmpty() }) { now, people ->
         now.copy(people = people)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, DescriptionState())
 

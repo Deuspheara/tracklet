@@ -6,10 +6,12 @@
 //! Comments, files and history keep their ids, so replies, images in text and links still work.
 //! Owns: `Moves`, `Work::{remember_move, finish_moves}`. Entry points: `delete`, `insert` and
 //! the end of the pipeline.
-//! Not allowed: permission decisions (`authz` already allowed the delete and the insert).
+//! Not allowed: permission decisions (`authz` already allowed the delete and the insert), but
+//! one: a move whose copy does not survive the transaction is a deletion, and answers to it.
 use super::{Reject, Work};
 use model::*;
 use protocol::{Action, Op};
+use uuid::Uuid;
 
 /// What a move takes along, in the order it is written again.
 const CARRIED: [ModelKind; 11] = [
@@ -31,6 +33,8 @@ const CARRIED: [ModelKind; 11] = [
 pub(super) struct Moves {
     /// The transaction inserts an issue, so a delete in it may be a move.
     possible: bool,
+    /// Team and title of each issue the transaction creates and no delete has matched yet.
+    arriving: Vec<(Uuid, String)>,
     /// Issues inserted by this transaction.
     pub(super) inserted: Vec<Row>,
     /// Issues it deleted, each with the rows that hung off it.
@@ -48,10 +52,34 @@ impl Moves {
                 }
             )
         });
+        let arriving = ops
+            .iter()
+            .filter_map(|op| match op {
+                Op::Insert {
+                    model: ModelKind::Issue,
+                    fields,
+                    ..
+                } => Some((
+                    fields.get("team_id")?.as_id()?,
+                    fields.get("title")?.as_str()?.to_string(),
+                )),
+                _ => None,
+            })
+            .collect();
         Moves {
             possible,
+            arriving,
             ..Moves::default()
         }
+    }
+
+    /// Whether deleting `issue` is half of a move: the same transaction writes it in another
+    /// team. One copy answers for one delete.
+    pub(super) fn claim(&mut self, issue: &Row) -> bool {
+        let found = self.arriving.iter().position(|(team, title)| {
+            issue.id_field("team_id") != Some(*team) && issue.str("title") == title
+        });
+        found.map(|at| self.arriving.remove(at)).is_some()
     }
 }
 
@@ -93,13 +121,19 @@ impl Work<'_> {
                 .or_else(|| moves.inserted.iter().find(same))
                 .map(|n| n.id);
             let Some(at) = moves.inserted.iter().position(|n| Some(n.id) == found) else {
+                self.may_delete(&old).await?;
                 continue;
             };
             let id = moves.inserted.remove(at).id;
             // As it is now: later ops may have changed or removed it.
             let Some(new) = self.tx.get(ModelKind::Issue, id).await? else {
+                self.may_delete(&old).await?;
                 continue;
             };
+            let trash = issue_trash_id(id);
+            if self.tx.get(ModelKind::IssueTrash, trash).await?.is_some() {
+                self.may_delete(&old).await?;
+            }
             let new = self.keep_origin(&old, new).await?;
             for row in rows {
                 self.carry(&old, row, &new).await?;

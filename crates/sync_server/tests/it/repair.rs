@@ -49,7 +49,7 @@ impl Ctx {
         );
         let w = create_world(&e, Uuid::now_v7(), Uuid::now_v7()).await;
         let team_b = Uuid::now_v7();
-        let ops = default_team_ops(team_b, "Open", "OPN", 0, &[]);
+        let ops = default_team_ops(team_b, "Open", "OPN", 0, &[w.owner]);
         e.mutate(&system_ctx(w.ws, w.owner), tx(ops)).await.unwrap();
         let eve = Uuid::now_v7();
         add_user(&e, &w, eve, "eve", ROLE_MEMBER, &[team_b]).await;

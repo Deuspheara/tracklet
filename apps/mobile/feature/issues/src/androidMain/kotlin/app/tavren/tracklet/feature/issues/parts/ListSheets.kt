@@ -112,7 +112,7 @@ internal fun FilterCard(
 }
 
 private fun LazyListScope.assignees(filter: IssueFilter, directory: Directory?, onChange: (IssueFilter) -> Unit) {
-    val people = directory?.people.orEmpty().sortedBy { it.name.lowercase() }
+    val people = directory?.members(filter.assigneeIds).orEmpty().sortedBy { it.name.lowercase() }
     if (people.isEmpty()) return
     fun toggle(id: String) = onChange(filter.copy(assigneeIds = toggled(filter.assigneeIds, id)))
     part(SharedWords.propertyAssignee)

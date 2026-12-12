@@ -13,6 +13,7 @@ import app.tavren.tracklet.model.ImportColumn
 import app.tavren.tracklet.model.ImportReport
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.presentation.SharedWords
+import app.tavren.tracklet.presentation.message
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -116,7 +117,7 @@ class ImportViewModel(
                 announcements.say(Announcement(SharedWords.importDeleted(made.size)))
             } catch (failed: TrackletException) {
                 announcements.say(
-                    Announcement((failed.failure as? Failure.Refused)?.reason ?: SharedWords.importNotDeleted)
+                    Announcement((failed.failure as? Failure.Refused)?.message() ?: SharedWords.importNotDeleted)
                 )
             }
         }

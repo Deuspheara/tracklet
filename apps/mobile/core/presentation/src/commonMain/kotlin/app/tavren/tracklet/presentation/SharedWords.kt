@@ -1336,6 +1336,16 @@ object SharedWords {
         "$name n’a pas été joint"
     )
 
+    val refusedNotYours: String get() = spoken(
+        "Only the person who created this, or an admin, can delete it.",
+        "Seule la personne qui l’a créé, ou un administrateur, peut le supprimer."
+    )
+
+    val refusedOtherTeam: String get() = spoken(
+        "A team you are not in uses this. Ask someone in that team, or join it first.",
+        "Une équipe dont vous ne faites pas partie s’en sert. Demandez à un de ses membres, ou rejoignez-la d’abord."
+    )
+
     fun navUnread(name: Any, count: Any): String = spoken(
         "$name, $count unread",
         "$name, non lus : $count"

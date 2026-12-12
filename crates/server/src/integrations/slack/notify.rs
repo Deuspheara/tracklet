@@ -77,6 +77,7 @@ pub async fn run(st: &AppState, ws: Uuid, now: i64) -> anyhow::Result<usize> {
          JOIN connections c ON c.id = i.connection_id AND c.revoked_at IS NULL
                             AND c.provider = 'slack' AND c.workspace_id = $1
          JOIN workspace_members m ON m.workspace_id = $1 AND m.account_id = i.account_id
+                                  AND holds_role($1, i.account_id)
          WHERE i.workspace_id = $1",
     )
     .bind(ws)

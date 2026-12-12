@@ -216,10 +216,12 @@ private fun DashboardList(state: DashboardsState, actions: DashboardsActions) {
 
 @Composable
 private fun ColumnScope.DashboardPage(state: DashboardsState, dashboard: Dashboard, actions: DashboardsActions) {
-    val menu = listOf(
+    val delete = ScreenAction(SharedWords.dashboardsDelete, actions.delete, TrackletIcons.Trash)
+        .takeIf { state.directory?.mayDelete(dashboard.creatorId) != false }
+    val menu = listOfNotNull(
         ScreenAction(SharedWords.dashboardsRenameAction, { actions.naming(Naming.Rename) }, TrackletIcons.Compose),
         ScreenAction(SharedWords.pageRefresh, actions.refresh, TrackletIcons.Cycle),
-        ScreenAction(SharedWords.dashboardsDelete, actions.delete, TrackletIcons.Trash)
+        delete
     )
     val desktop = LocalLook.current == Look.Desktop
     val crumbs = if (desktop) "${SharedWords.navDashboards} › ${dashboard.name}" else dashboard.name

@@ -350,7 +350,7 @@ private fun Editing(state: DocumentsState, writing: DocumentEdit, actions: Docum
         writing.text,
         actions.type,
         SharedWords.documentsWrite,
-        state.people,
+        state.people.filter { it.isMember },
         actions.mention,
         modifier = Modifier.fillMaxWidth().padding(bottom = Space.xl)
     )

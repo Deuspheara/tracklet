@@ -63,6 +63,7 @@ mod reaction_tests;
 mod read_text_tests;
 mod recurrence_tests;
 mod rich_menu_tests;
+mod roles_tests;
 mod scroll_tests;
 mod search_tests;
 mod settings_tests;

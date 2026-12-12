@@ -10,6 +10,7 @@ use gpui::{
     AnyElement, ClickEvent, Context, ExternalPaths, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, Window, div, px,
 };
+use model::ModelKind;
 use ui::{CardSpec, attach_card, card_btn, image_placeholder, image_preview, preview_size, theme};
 use uuid::Uuid;
 
@@ -42,15 +43,20 @@ impl Tracklet {
                 error: None,
             };
             let (rid, orow) = (r.id, r.clone());
-            let remove = card_btn(("att-rm", rid.as_u128() as u64), "trash-2", cx)
-                .accessibility_label(i18n::t(i18n::MAC_SERVICES_REMOVE_ATTACHMENT))
-                .on_click(cx.listener(move |this, _: &ClickEvent, _w, cx| {
-                    cx.stop_propagation();
-                    this.remove_attachment(rid, cx);
-                }))
-                .into_any_element();
+            let mut remove = vec![];
+            if self.may_delete(ModelKind::Attachment, rid) {
+                remove.push(
+                    card_btn(("att-rm", rid.as_u128() as u64), "trash-2", cx)
+                        .accessibility_label(i18n::t(i18n::MAC_SERVICES_REMOVE_ATTACHMENT))
+                        .on_click(cx.listener(move |this, _: &ClickEvent, _w, cx| {
+                            cx.stop_propagation();
+                            this.remove_attachment(rid, cx);
+                        }))
+                        .into_any_element(),
+                );
+            }
             cards.push(
-                attach_card(("att", rid.as_u128() as u64), &spec, vec![remove], cx)
+                attach_card(("att", rid.as_u128() as u64), &spec, remove, cx)
                     .cursor_pointer()
                     .hover(|d| d.bg(t.colors.row_hover))
                     .on_click(cx.listener(move |this, _: &ClickEvent, _w, cx| {

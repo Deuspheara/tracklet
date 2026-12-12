@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
+import { mayDelete } from "@/lib/roles";
 import { TileCard } from "./tile-card";
 import {
   MAX_BYTES,
@@ -43,7 +44,7 @@ export function DashboardPage({ id }: { id: string }) {
 }
 
 function Shown({ dashboard }: { dashboard: DashboardRecord }) {
-  const { slug } = useWorkspace();
+  const { slug, directory } = useWorkspace();
   const navigate = useNavigate();
   const { send, write, isPending } = useWrite();
   const stored = storedTiles(dashboard.tiles);
@@ -76,21 +77,23 @@ function Shown({ dashboard }: { dashboard: DashboardRecord }) {
             >
               <Plus /> {t("dashboards.addChart")}
             </Button>
-            <ConfirmButton
-              title={t("dashboards.deleteTitle")}
-              description={t("dashboards.deleteNote")}
-              confirm={t("common.delete")}
-              onConfirm={() =>
-                void write(remove("dashboard", dashboard.id)).then(() =>
-                  navigate({ to: "/$slug/dashboards", params: { slug } }),
-                )
-              }
-              trigger={(open) => (
-                <IconButton label={t("dashboards.delete")} onClick={open}>
-                  <Trash2 size={15} />
-                </IconButton>
-              )}
-            />
+            {mayDelete(directory.me, dashboard.creator_id) && (
+              <ConfirmButton
+                title={t("dashboards.deleteTitle")}
+                description={t("dashboards.deleteNote")}
+                confirm={t("common.delete")}
+                onConfirm={() =>
+                  void write(remove("dashboard", dashboard.id)).then(() =>
+                    navigate({ to: "/$slug/dashboards", params: { slug } }),
+                  )
+                }
+                trigger={(open) => (
+                  <IconButton label={t("dashboards.delete")} onClick={open}>
+                    <Trash2 size={15} />
+                  </IconButton>
+                )}
+              />
+            )}
           </>
         }
       />

@@ -19,6 +19,7 @@ import app.tavren.tracklet.presentation.InitiativeSection
 import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.initiativeSections
 import app.tavren.tracklet.presentation.now
+import app.tavren.tracklet.presentation.said
 import app.tavren.tracklet.presentation.subInitiatives
 import app.tavren.tracklet.presentation.today
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -151,8 +152,8 @@ class InitiativesViewModel(
             val said = try {
                 request()
                 done
-            } catch (_: TrackletException) {
-                failed
+            } catch (refused: TrackletException) {
+                refused.failure.said(failed)
             }
             busy.value = false
             said?.let { announcements.say(Announcement(it)) }

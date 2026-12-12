@@ -40,7 +40,7 @@ struct ProjectLeadChip: View {
         Menu {
             Picker(String(localized: "phone.project.lead"), selection: Binding(get: { project.leadId }, set: { onPick($0) })) {
                 Text(String(localized: "phone.project.noLead")).tag(String?.none)
-                ForEach(directory?.people ?? []) { (person: Person) in
+                ForEach(directory?.members(keeping: [project.leadId].compactMap { $0 }) ?? []) { (person: Person) in
                     Text(person.name).tag(String?.some(person.id))
                 }
             }

@@ -348,8 +348,14 @@ async fn create_agent(
     authz::require_admin(p.role, a.scopes, Scope::Write)?;
     let name = agent_name(&b.name)?;
     let scopes = Scopes::parse(&b.scopes);
+    // An agent never reaches further than the person who adds it: their teams, their scopes.
+    if b.team_ids.iter().any(|t| !p.groups.contains(t)) {
+        return Err(ApiError::forbidden(
+            "you can only add an agent to teams you are in",
+        ));
+    }
     // Agents hold the content scopes only.
-    let scope_text = scopes.and(Scopes::FULL).to_text();
+    let scope_text = scopes.and(Scopes::FULL).and(a.scopes).to_text();
     let (id, token) = add_agent(&st, ws, a.account_id, name, &b.team_ids, &scope_text).await?;
     Ok(Json(
         json!({ "agent_id": id, "name": name, "token": token }),
@@ -413,6 +419,7 @@ pub(crate) async fn add_agent(
     let address = format!("agent+{id}@agents.local");
     store::insert_agent_account(&st.pg, id, address, name).await?;
     store::add_member(&st.pg, ws, id).await?;
+    store::record_agent_creator(&st.pg, ws, id, actor).await?;
     let ops = user_entity_ops(st, id, ROLE_MEMBER, teams).await?;
     system_mutate(st, ws, actor, ops).await?;
     let token = issue_agent_token(st, ws, id, name, scopes).await?;

@@ -17,6 +17,7 @@ import { LabelsProperty } from "@/features/labels/labels-property";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { PRIORITIES } from "@/lib/priority";
+import { isMember } from "@/lib/roles";
 import { DependencyProperties } from "./dependency-properties";
 import { PROJECT_STATUS, PROJECT_STATUSES } from "./status";
 import { useProjectChanges } from "./use-project";
@@ -113,11 +114,14 @@ export function ProjectProperties({
           multiple
           label={t("projects.members")}
           placeholder={t("projects.addMembers")}
-          options={directory.users.map((u) => ({
-            id: u.id,
-            label: u.name,
-            icon: <Avatar name={u.name} agent={u.is_agent} size={16} />,
-          }))}
+          options={directory.users
+            // A removed person still on the project stays listed, so they can be taken off.
+            .filter((u) => isMember(u) || changes.members.includes(u.id))
+            .map((u) => ({
+              id: u.id,
+              label: u.name,
+              icon: <Avatar name={u.name} agent={u.is_agent} size={16} />,
+            }))}
           selected={changes.members}
           onSelect={changes.toggleMember}
           trigger={

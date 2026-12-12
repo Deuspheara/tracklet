@@ -20,6 +20,7 @@ import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.model.ViewDraft
 import app.tavren.tracklet.presentation.SharedWords
+import app.tavren.tracklet.presentation.said
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -248,8 +249,8 @@ class BrowseViewModel(
             val said = try {
                 request()
                 done
-            } catch (_: TrackletException) {
-                failed
+            } catch (refused: TrackletException) {
+                refused.failure.said(failed)
             }
             announcements.say(Announcement(said))
         }
