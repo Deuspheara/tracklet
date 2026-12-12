@@ -232,7 +232,7 @@ private fun menu(
         ScreenAction(keep, actions::toggleFavorite, TrackletIcons.Star),
         ScreenAction(SharedWords.pageCopyLink, copyLink, TrackletIcons.Link),
         ScreenAction(SharedWords.rowCopyId, copyId, TrackletIcons.Label),
-        ScreenAction(SharedWords.rowCopyBranch, copyBranch, TrackletIcons.Cycle),
+        ScreenAction(SharedWords.rowCopyBranch, copyBranch, TrackletIcons.Code),
         ScreenAction(SharedWords.rowDuplicate, actions::duplicate, TrackletIcons.Plus, startsGroup = true),
         ScreenAction(SharedWords.rowArchive, actions::archive, TrackletIcons.Archive),
         ScreenAction(SharedWords.pageDelete, actions::delete, TrackletIcons.Trash, destructive = true)
