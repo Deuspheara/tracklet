@@ -5,6 +5,8 @@
 //! Depends on: `oauth` (requests, grants, revocation).
 //! Not allowed: answering a request for a sign-in limited to another workspace, or for scopes
 //! wider than asked (`oauth::authorize::approve` refuses both).
+mod store;
+
 use super::common::{Done, ErrorBody};
 use super::session::WebAuth;
 use crate::oauth::{self, authorize, grants};
@@ -87,16 +89,7 @@ async fn consent_request(
     Path(request): Path<String>,
 ) -> ApiResult<Json<ConsentRequest>> {
     let p = authorize::pending(&st, &request).await?;
-    let rows: Vec<(Uuid, String, String)> = sqlx::query_as(
-        "SELECT w.workspace_id, w.slug, w.name FROM workspaces_index w
-         JOIN workspace_members m ON m.workspace_id = w.workspace_id
-         WHERE m.account_id = $1 AND w.deleting_at IS NULL AND ($2::uuid IS NULL OR w.workspace_id = $2)
-         ORDER BY w.name",
-    )
-    .bind(a.account_id)
-    .bind(a.workspace_lock)
-    .fetch_all(&st.pg)
-    .await?;
+    let workspaces = store::workspaces(&st.pg, a.account_id, a.workspace_lock).await?;
     Ok(Json(ConsentRequest {
         client_name: p.client.name.clone(),
         domain: p.domain.clone(),
@@ -104,10 +97,7 @@ async fn consent_request(
         verified: authorize::verified(&p.client),
         kind: authorize::kind_of(&p.client).as_str().into(),
         scopes: scope_words(p.scopes),
-        workspaces: rows
-            .into_iter()
-            .map(|(id, slug, name)| ConsentWorkspace { id, slug, name })
-            .collect(),
+        workspaces,
     }))
 }
 

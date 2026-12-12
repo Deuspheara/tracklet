@@ -161,9 +161,10 @@ async fn response_headers(
 }
 
 async fn healthz(State(st): State<AppState>) -> (StatusCode, &'static str) {
-    match sqlx::query_scalar!("SELECT 1").fetch_one(&st.pg).await {
-        Ok(_) => (StatusCode::OK, "ok"),
-        Err(_) => (StatusCode::SERVICE_UNAVAILABLE, "db unavailable"),
+    if st.database_answers().await {
+        (StatusCode::OK, "ok")
+    } else {
+        (StatusCode::SERVICE_UNAVAILABLE, "db unavailable")
     }
 }
 

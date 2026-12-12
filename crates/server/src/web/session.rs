@@ -6,6 +6,8 @@
 //! from, an `Origin` that is this server.
 //! Owns: the `/api/web/auth/*` and `/api/web/session` routes, `WebAuth`.
 //! Depends on: `signin` (codes, links, limits) and `auth` (accounts, sessions).
+mod store;
+
 use super::common::{Done, ErrorBody};
 use crate::auth::{APP_TOKEN, BROWSER_SESSION, account_for_email, create_session, normalize_email};
 use crate::throttle::ClientIp;
@@ -273,33 +275,9 @@ async fn signed_in(
 
 /// Who is signed in and the workspaces open to them: only `limit` when the sign-in has one.
 async fn session_info(st: &AppState, account: Uuid, limit: Option<Uuid>) -> ApiResult<SessionInfo> {
-    let acc = sqlx::query!(
-        "SELECT id, email, name FROM accounts WHERE id = $1",
-        account
-    )
-    .fetch_one(&st.pg)
-    .await?;
-    let workspaces = sqlx::query!(
-        r#"SELECT w.workspace_id AS "workspace_id!", w.slug AS "slug!", w.name AS "name!" FROM workspaces_index w JOIN workspace_members m ON m.workspace_id = w.workspace_id WHERE m.account_id = $1 AND w.deleting_at IS NULL AND ($2::uuid IS NULL OR w.workspace_id = $2) ORDER BY w.name"#,
-        account,
-        limit
-    )
-    .fetch_all(&st.pg)
-    .await?;
     Ok(SessionInfo {
-        account: Account {
-            id: acc.id,
-            email: acc.email,
-            name: acc.name,
-        },
-        workspaces: workspaces
-            .into_iter()
-            .map(|w| WorkspaceRef {
-                id: w.workspace_id,
-                slug: w.slug,
-                name: w.name,
-            })
-            .collect(),
+        account: store::account(&st.pg, account).await?,
+        workspaces: store::workspaces(&st.pg, account, limit).await?,
         token: None,
     })
 }
