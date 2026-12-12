@@ -32,7 +32,6 @@ crates/server/tests/it/web/issues.rs 699
 crates/server/tests/it/workspace_deletion.rs 647
 crates/sync_client/src/core.rs 915
 crates/sync_client/src/runtime.rs 701
-crates/sync_server/src/engine.rs 1617
 crates/sync_server/src/pg.rs 788
 crates/sync_server/tests/it/pipeline.rs 603
 crates/sync_server/tests/it/reactions.rs 697
