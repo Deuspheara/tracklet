@@ -465,6 +465,49 @@ async fn account_field_scenario(c: Ctx) {
     ack(erased);
 }
 
+/// Naming a team's rows answers the same whether they exist or not, and no two teams share a key.
+async fn hidden_row_scenario(c: Ctx) {
+    let why = |m: ServerMsg| match m {
+        ServerMsg::Nack { error, .. } => error,
+        other => panic!("expected Nack: {other:?}"),
+    };
+    for (field, hidden) in [("state_id", c.w.states[2]), ("label_ids", Uuid::now_v7())] {
+        if field == "label_ids" {
+            let label = Label {
+                id: hidden,
+                team_id: Some(c.w.team),
+                name: "secret".into(),
+                color: "#fff".into(),
+            };
+            ack(c.send(c.w.owner, insert(ModelKind::Label, &label)).await);
+        }
+        let mut answers = vec![];
+        for id in [hidden, Uuid::now_v7()] {
+            let value = if field == "label_ids" {
+                Value::Ids(vec![id])
+            } else {
+                Value::Id(id)
+            };
+            let op = update(ModelKind::Issue, c.mine, field, value);
+            answers.push(why(c.send(c.eve, op).await));
+        }
+        assert_eq!(answers[0], answers[1], "{field}");
+    }
+    let team = |key: &str| default_team_ops(Uuid::now_v7(), "Again", key, 0, &[]).remove(0);
+    for key in ["OPN", "opn"] {
+        let taken = c.send(c.w.owner, team(key)).await;
+        assert_eq!(why(taken), "that key is already used");
+    }
+    ack(c.send(c.w.owner, team("NEW")).await);
+    let onto = update(ModelKind::Team, c.team_b, "key", Value::Str("NEW".into()));
+    assert_eq!(
+        why(c.send(c.w.owner, onto).await),
+        "that key is already used"
+    );
+    let recased = update(ModelKind::Team, c.team_b, "key", Value::Str("Opn".into()));
+    ack(c.send(c.w.owner, recased).await);
+}
+
 macro_rules! on_both_stores {
     ($($mem:ident, $pg:ident => $run:ident;)*) => {$(
         #[test]
@@ -519,4 +562,5 @@ on_both_stores! {
     presence_memory, presence_postgres => presence_scenario;
     team_ids_memory, team_ids_postgres => team_id_scenario;
     account_fields_memory, account_fields_postgres => account_field_scenario;
+    hidden_rows_memory, hidden_rows_postgres => hidden_row_scenario;
 }
