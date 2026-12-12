@@ -7,7 +7,7 @@ use serde_json::{Value as J, json};
 use sqlx::PgPool;
 use support::{server, text};
 
-#[sqlx::test(migrator = "sync_server::pg::MIGRATOR")]
+#[sqlx::test(migrations = "../../migrations")]
 async fn reads_show_only_my_teams_and_every_earlier_write(pool: PgPool) {
     let (srv, mail) = server(pool, |_| {}).await;
     let owner = srv.sign_in(&mail, "ada@example.test").await;
