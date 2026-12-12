@@ -38,6 +38,7 @@ import app.tavren.tracklet.designsystem.bottomClearance
 import app.tavren.tracklet.designsystem.colorOf
 import app.tavren.tracklet.model.AvatarLook
 import app.tavren.tracklet.model.Companions
+import app.tavren.tracklet.presentation.lookName
 
 @Composable
 internal fun AvatarPage(state: SettingsState, actions: SettingsActions) {
@@ -53,7 +54,9 @@ internal fun AvatarPage(state: SettingsState, actions: SettingsActions) {
             Choices(stringResource(R.string.phone_settings_character)) {
                 Companions.characters.forEach { character ->
                     val look = AvatarLook(character, me.look.face)
-                    Tile(character, me.look.character == character, onClick = { actions.avatar(look, null) }) {
+                    Tile(lookName(character), me.look.character == character, onClick = {
+                        actions.avatar(look, null)
+                    }) {
                         CompanionAvatar(look, me.color, me.isAgent, "", size = 40.dp)
                     }
                 }
@@ -63,7 +66,7 @@ internal fun AvatarPage(state: SettingsState, actions: SettingsActions) {
             Choices(stringResource(R.string.phone_settings_face)) {
                 Companions.faces.forEach { face ->
                     val look = AvatarLook(me.look.character, face)
-                    Tile(face, me.look.face == face, onClick = { actions.avatar(look, null) }) {
+                    Tile(lookName(face), me.look.face == face, onClick = { actions.avatar(look, null) }) {
                         CompanionAvatar(look, me.color, me.isAgent, "", size = 40.dp)
                     }
                 }
@@ -73,7 +76,7 @@ internal fun AvatarPage(state: SettingsState, actions: SettingsActions) {
             Choices(stringResource(R.string.phone_settings_colour)) {
                 Companions.swatches.forEach { swatch ->
                     val chosen = swatch.equals(me.color, ignoreCase = true)
-                    Tile(swatch, chosen, round = true, onClick = { actions.avatar(me.look, swatch) }) {
+                    Tile(lookName(swatch), chosen, round = true, onClick = { actions.avatar(me.look, swatch) }) {
                         Box(Modifier.size(30.dp).clip(CircleShape).background(colorOf(swatch)))
                     }
                 }

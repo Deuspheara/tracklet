@@ -20,6 +20,8 @@ private struct Left: Codable {
 final class ShareViewController: UIViewController {
     private let words = UILabel()
     private let done = UIButton(configuration: .filled())
+    /// A file was over the limit or could not be copied.
+    private var leftOut = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -56,7 +58,7 @@ final class ShareViewController: UIViewController {
     private func keep() async {
         let kept = await write()
         words.text = kept
-            ? String(localized: "phone.share.saved")
+            ? String(localized: leftOut ? "phone.share.partly" : "phone.share.saved")
             : String(localized: "phone.share.refused")
         done.isEnabled = true
         UIAccessibility.post(notification: .announcement, argument: words.text)
@@ -87,6 +89,8 @@ final class ShareViewController: UIViewController {
                         if left.files.count < filesMax,
                            let file = await copy(provider, of: type, into: writing) {
                             left.files.append(file)
+                        } else {
+                            leftOut = true
                         }
                     } else if let text = await text(of: provider) {
                         texts.append(text)

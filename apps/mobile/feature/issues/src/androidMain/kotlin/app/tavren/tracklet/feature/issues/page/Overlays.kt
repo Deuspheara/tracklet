@@ -141,7 +141,7 @@ internal fun PageOverlay(state: IssuePageState, actions: PageActions, onOpen: (S
             keep = SharedWords.pageKeepIt
         )
 
-        is Overlay.Version -> VersionCard(state.looked.version, actions::close)
+        is Overlay.Version -> VersionCard(state.looked.version, { actions.open(overlay) }, actions::close)
 
         Overlay.Remind -> ChoiceDialog(SharedWords.rowRemind, actions::close) {
             val choices = reminderChoices(clock.now())

@@ -495,7 +495,7 @@ private struct AvatarPage: View {
                     LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(Companions.shared.characters, id: \.self) { character in
                             let look = AvatarLook(character: character, face: me.look.face)
-                            choice(character, chosen: me.look.character == character) {
+                            choice(LookNamesKt.lookName(choice: character), chosen: me.look.character == character) {
                                 model.avatar(look: look, color: nil)
                             } content: {
                                 CompanionFigure(character: character, face: me.look.face, color: me.color, size: 40)
@@ -506,7 +506,7 @@ private struct AvatarPage: View {
                     LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(Companions.shared.faces, id: \.self) { face in
                             let look = AvatarLook(character: me.look.character, face: face)
-                            choice(face, chosen: me.look.face == face) {
+                            choice(LookNamesKt.lookName(choice: face), chosen: me.look.face == face) {
                                 model.avatar(look: look, color: nil)
                             } content: {
                                 CompanionFigure(character: me.look.character, face: face, color: me.color, size: 40)
@@ -516,7 +516,7 @@ private struct AvatarPage: View {
                     Text(String(localized: "phone.settings.colour")).font(.footnote).foregroundStyle(.secondary)
                     LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(Companions.shared.swatches, id: \.self) { swatch in
-                            choice(swatch, chosen: swatch.lowercased() == me.color.lowercased(), round: true) {
+                            choice(LookNamesKt.lookName(choice: swatch), chosen: swatch.lowercased() == me.color.lowercased(), round: true) {
                                 model.avatar(look: me.look, color: swatch)
                             } content: {
                                 Circle().fill(Color(server: swatch)).frame(width: 30, height: 30)

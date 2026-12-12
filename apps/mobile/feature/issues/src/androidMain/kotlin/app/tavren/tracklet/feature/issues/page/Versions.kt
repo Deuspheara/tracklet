@@ -16,6 +16,7 @@ import app.tavren.tracklet.designsystem.ChoiceDialog
 import app.tavren.tracklet.designsystem.LocalWallClock
 import app.tavren.tracklet.designsystem.Space
 import app.tavren.tracklet.designsystem.Tracklet
+import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.model.DiffChange
 import app.tavren.tracklet.model.DiffLine
 import app.tavren.tracklet.presentation.SharedWords
@@ -23,7 +24,7 @@ import app.tavren.tracklet.presentation.ago
 
 /** What one version of the description changed, line by line, as the server drew it. */
 @Composable
-internal fun VersionCard(look: VersionLook?, onClose: () -> Unit) {
+internal fun VersionCard(look: VersionLook?, onRetry: () -> Unit, onClose: () -> Unit) {
     val detail = look?.detail
     val clock = LocalWallClock.current
     ChoiceDialog(
@@ -48,7 +49,10 @@ internal fun VersionCard(look: VersionLook?, onClose: () -> Unit) {
                 }
             }
 
-            look?.failed == true -> item(key = "failed") { Note(SharedWords.versionFailed) }
+            look?.failed == true -> item(key = "failed") {
+                Note(SharedWords.versionFailed)
+                WordButton(SharedWords.cyclesRetry, onRetry)
+            }
 
             else -> item(key = "loading") { Note(SharedWords.versionLoading) }
         }

@@ -2,4 +2,5 @@
 "phone.share.saving" = "Saving…";
 "phone.share.done" = "Done";
 "phone.share.saved" = "Saved for a new issue.\nOpen Tracklet to finish it.";
+"phone.share.partly" = "Saved for a new issue, but some files were left out.\nOpen Tracklet to finish it.";
 "phone.share.refused" = "Tracklet could not take this.";
