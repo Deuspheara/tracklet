@@ -2953,6 +2953,41 @@ object SharedWords {
         "Échéance : $date"
     )
 
+    fun feedReachedDefault(link: Any): String = spoken(
+        "saw $link reach the default branch",
+        "a vu $link arriver sur la branche par défaut"
+    )
+
+    fun feedMerged(link: Any): String = spoken(
+        "saw $link merged",
+        "a constaté la fusion de $link"
+    )
+
+    fun feedClosed(link: Any): String = spoken(
+        "saw $link closed",
+        "a constaté la fermeture de $link"
+    )
+
+    fun feedReopened(link: Any): String = spoken(
+        "saw $link reopened",
+        "a constaté la réouverture de $link"
+    )
+
+    fun feedReady(link: Any): String = spoken(
+        "saw $link marked ready for review",
+        "a vu $link passer en relecture"
+    )
+
+    fun feedDraft(link: Any): String = spoken(
+        "saw $link turned into a draft",
+        "a vu $link repasser en brouillon"
+    )
+
+    fun feedLinked(link: Any): String = spoken(
+        "linked $link",
+        "a lié $link"
+    )
+
     fun feedEdited(added: Any, removed: Any): String = spoken(
         "edited the description · +$added −$removed",
         "a modifié la description · +$added −$removed"
