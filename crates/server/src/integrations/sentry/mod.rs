@@ -14,7 +14,7 @@
 //!   for a team that took the project, the same way as Create, and tells Sentry of it.
 //!
 //! Owns: `routes` and what the files below share. `request`: what Sentry sent. `issue_link`: create
-//! or link. `alert`: the alert-rule action. `apply`: Sentry to Tracklet. `deliver`: Tracklet to
+//! or link (`new_issue`: the issue made once; `links`: their queries). `alert`: the alert-rule action. `apply`: Sentry to Tracklet. `deliver`: Tracklet to
 //! Sentry. Tables: `sentry_issue_links`, `webhooks` (kind `sentry`).
 //! Not allowed: taking a status, a host or an address from a body.
 use crate::api::{self, NewIssue};
@@ -43,6 +43,8 @@ mod alert;
 mod apply;
 mod deliver;
 mod issue_link;
+mod links;
+mod new_issue;
 mod request;
 
 use alert::alert_settings;
