@@ -147,6 +147,7 @@ services:
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       STRIPE_PRICE_PLAN: ${STRIPE_PRICE_PLAN:-}
       STRIPE_PRICE_CREDITS: ${STRIPE_PRICE_CREDITS:-}
+      STRIPE_MANAGED_PAYMENTS: ${STRIPE_MANAGED_PAYMENTS:-}
     mem_limit: ${WORKER_MEMORY:-256m}
     # `edge` gives the way out to GitHub and the Claude API.
     networks: [edge, backend]

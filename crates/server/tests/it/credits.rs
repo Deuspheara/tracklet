@@ -27,7 +27,15 @@ type Forms = Arc<Mutex<Vec<(String, String)>>>;
 /// Stripe's API, as far as it is asked: it keeps each form and answers with a page.
 async fn provider() -> (String, Forms) {
     let forms = Forms::default();
-    async fn take(State(forms): State<Forms>, uri: axum::http::Uri, body: String) -> String {
+    async fn take(
+        State(forms): State<Forms>,
+        uri: axum::http::Uri,
+        headers: axum::http::HeaderMap,
+        mut body: String,
+    ) -> String {
+        if let Some(version) = headers.get("stripe-version").and_then(|v| v.to_str().ok()) {
+            body = format!("{body}&stripe-version={version}");
+        }
         forms.lock().unwrap().push((uri.path().to_string(), body));
         json!({ "url": "https://pay.example.test/page" }).to_string()
     }
@@ -42,6 +50,10 @@ async fn provider() -> (String, Forms) {
 }
 
 async fn selling(pool: PgPool) -> (Srv, Forms) {
+    shop(pool, false).await
+}
+
+async fn shop(pool: PgPool, managed: bool) -> (Srv, Forms) {
     let (api_url, forms) = provider().await;
     let srv = replica(pool, |c| {
         c.dev_auth = true;
@@ -50,6 +62,7 @@ async fn selling(pool: PgPool) -> (Srv, Forms) {
             webhook_secret: "whsec_x".into(),
             price_plan: "price_plan".into(),
             price_pack: "price_pack".into(),
+            managed,
             api_url,
         });
     })
@@ -266,6 +279,55 @@ async fn a_paid_pack_adds_credit_once(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn managed_payments_leaves_the_payment_methods_to_stripe(pool: PgPool) {
+    for (managed, product) in [(true, "plan"), (true, "credits"), (false, "credits")] {
+        let (srv, forms) = shop(pool.clone(), managed).await;
+        let email = format!("{product}-{managed}@example.test");
+        let (_, cookie) = browser(&srv, &email).await;
+        let buy = Some(json!({ "product": product }));
+        let (s, j) = web(&srv, Method::POST, "/billing/checkout", &cookie, buy).await;
+        assert_eq!(s, 200, "{j}");
+        let form = forms.lock().unwrap()[0].1.clone();
+        let asked = [
+            "managed_payments%5Benabled%5D=true",
+            "stripe-version=2025-03-31.basil",
+        ];
+        for part in asked {
+            assert_eq!(form.contains(part), managed, "{form}");
+        }
+        assert_eq!(form.contains("payment_method_types"), !managed, "{form}");
+        // Refused by Stripe on a managed checkout.
+        for part in ["automatic_tax", "tax_id_collection", "customer_update"] {
+            assert!(!form.contains(part), "{form}");
+        }
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_slow_payment_adds_credit_when_it_arrives(pool: PgPool) {
+    let (srv, _) = selling(pool).await;
+    let (account, cookie) = browser(&srv, "slow@example.test").await;
+    let session = |state: &str| {
+        json!({ "client_reference_id": account, "customer": "cus_1",
+            "mode": "payment", "payment_status": state, "metadata": { "credits": "500" } })
+    };
+    let done = news(
+        "evt_1",
+        "checkout.session.completed",
+        now(),
+        session("unpaid"),
+    );
+    assert_eq!(event(&srv, "whsec_x", &done).await, 200);
+    assert_eq!(status(&srv, &cookie).await["credits_left"], 0);
+    let kind = "checkout.session.async_payment_succeeded";
+    let paid = news("evt_2", kind, now(), session("paid"));
+    for _ in 0..2 {
+        assert_eq!(event(&srv, "whsec_x", &paid).await, 200);
+        assert_eq!(status(&srv, &cookie).await["credits_left"], 500);
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn the_plan_follows_the_subscription_whatever_order_the_news_come_in(pool: PgPool) {
     let (srv, _) = selling(pool).await;
     let (account, cookie) = browser(&srv, "member@example.test").await;
@@ -358,6 +420,7 @@ fn stripe(api_url: String) -> BillingConfig {
         webhook_secret: "whsec_x".into(),
         price_plan: "price_plan".into(),
         price_pack: "price_pack".into(),
+        managed: false,
         api_url,
     })
 }

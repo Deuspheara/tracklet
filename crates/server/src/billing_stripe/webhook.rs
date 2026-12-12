@@ -114,7 +114,10 @@ async fn receive(
 async fn apply(tx: &mut PgConnection, kind: &str, event: &J) -> sqlx::Result<()> {
     let object = &event["data"]["object"];
     match kind {
-        "checkout.session.completed" => paid(tx, object).await,
+        // A slow payment method (a bank debit) completes unpaid and pays later.
+        "checkout.session.completed" | "checkout.session.async_payment_succeeded" => {
+            paid(tx, object).await
+        }
         "customer.subscription.created"
         | "customer.subscription.updated"
         | "customer.subscription.deleted" => {
