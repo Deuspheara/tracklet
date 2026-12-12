@@ -50,6 +50,8 @@ mod teams;
 mod text;
 mod workspace;
 
+/// The copy of a workspace the public API reads from too.
+pub(crate) use cache::{Entry, Key, Snapshot};
 /// The browser session, for the few pages a provider sends the browser to.
 pub(crate) use session::WebAuth;
 
@@ -60,6 +62,8 @@ use axum::{
     middleware,
     response::Response,
 };
+use std::sync::Arc;
+use sync_server::{PgStore, StoreResult};
 use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
 
@@ -81,6 +85,15 @@ impl WebState {
     /// How many workspaces are held in memory, and how much of it their rows take.
     pub fn cached(&self) -> (usize, usize) {
         self.cache.usage()
+    }
+
+    /// The workspace as of now: everything committed before this call is in it.
+    pub(crate) async fn current(
+        &self,
+        store: &PgStore,
+        ws: uuid::Uuid,
+    ) -> StoreResult<Arc<Snapshot>> {
+        self.cache.current(store, ws).await
     }
 
     /// Drop this replica's copy of `ws`: it is being deleted.

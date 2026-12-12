@@ -70,8 +70,8 @@ pub(crate) async fn get_issue(
     let v = view(&st, &ctx).await?;
     let r = resolve_issue(&v, &id).ok_or_else(|| ApiError::not_found("issue not found"))?;
     let comments: Vec<J> = v
-        .of(ModelKind::Comment)
-        .filter(|c| c.id_field("issue_id") == Some(r.id))
+        .referring(ModelKind::Comment, "issue_id", r.id)
+        .into_iter()
         .map(|c| json!({"id": c.id, "author_id": c.id_field("author_id"), "author": c.id_field("author_id").and_then(|u| v.get(ModelKind::User, u)).map(|u| u.str("name").to_string()), "body": match c.get("body") { Some(Value::Bytes(b)) => markdown::markdown_of(b), _ => String::new() }, "created_at": c.int("created_at")}))
         .collect();
     let mut j = issue_json(&v, &r);
@@ -84,13 +84,12 @@ pub(crate) async fn get_issue(
     j["subscribed"] =
         crate::api_subscription::subscription_json(&v, &r, ctx.user_id)["subscribed"].clone();
     j["description_versions"] = json!(
-        v.of(ModelKind::IssueDescriptionVersion)
-            .filter(|d| d.id_field("issue_id") == Some(r.id))
-            .count()
+        v.referring(ModelKind::IssueDescriptionVersion, "issue_id", r.id)
+            .len()
     );
     j["sub_issues"] = v
-        .of(ModelKind::Issue)
-        .filter(|s| s.id_field("parent_id") == Some(r.id))
+        .referring(ModelKind::Issue, "parent_id", r.id)
+        .into_iter()
         .map(|s| issue_json(&v, s))
         .collect();
     Ok(Json(j))

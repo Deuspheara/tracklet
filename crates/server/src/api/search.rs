@@ -37,8 +37,9 @@ fn mentions(v: &View, issue: &Row, needle: &str) -> bool {
     };
     issue.str("title").to_lowercase().contains(needle)
         || says(issue, "description")
-        || v.of(ModelKind::Comment)
-            .any(|c| c.id_field("issue_id") == Some(issue.id) && says(c, "body"))
+        || v.referring(ModelKind::Comment, "issue_id", issue.id)
+            .iter()
+            .any(|c| says(c, "body"))
 }
 
 /// What issues are searched by: the filters of `searchIssues`, shared with the bulk update so the
@@ -73,7 +74,7 @@ pub(crate) fn matching(v: &View, me: Uuid, now_ms: i64, f: IssueFilter) -> ApiRe
         None => None,
     };
     let mut hits: Vec<&Row> = v
-        .of(ModelKind::Issue)
+        .unordered(ModelKind::Issue)
         .filter(|r| matches!(r.get("archived_at"), Some(Value::Null)))
         .filter(|r| team.is_none_or(|t| r.id_field("team_id") == Some(t)))
         .filter(|r| {
@@ -104,6 +105,7 @@ pub(crate) fn matching(v: &View, me: Uuid, now_ms: i64, f: IssueFilter) -> ApiRe
         b.int("created_at")
             .cmp(&a.int("created_at"))
             .then(b.int("number").cmp(&a.int("number")))
+            .then(a.id.cmp(&b.id))
     });
     Ok(hits)
 }
