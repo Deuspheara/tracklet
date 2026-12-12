@@ -280,5 +280,6 @@
   "mac.integrations.setSecretKey": "Définissez SECRET_KEY (au moins 32 caractères aléatoires) sur le serveur et redémarrez-le.",
   "mac.integrations.renameHint": "Ses commentaires, son historique et ses tickets délégués affichent le nouveau nom, y compris les anciens. Ses clés continuent de fonctionner.",
   "mac.integrations.connectedAppsIntro": "Les applications que vous autorisez à utiliser cet espace de travail en votre nom. Une application se connecte depuis elle-même : vous vous connectez et acceptez dans votre navigateur. Déconnectez-en une et elle s’arrête aussitôt.",
-  "mac.integrations.branchExample": "ada/{lower}-12-fix-login, ou « {key}-12: fix login »"
+  "mac.integrations.branchExample": "ada/{lower}-12-fix-login, ou « {key}-12: fix login »",
+  "mac.integrations.countChosenOne": "{count} choisi"
 }
