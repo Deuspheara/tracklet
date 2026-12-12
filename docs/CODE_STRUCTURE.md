@@ -40,14 +40,14 @@ Rules:
 
 ## Server (backend crates)
 
-Crates: `model` <- `sync_server` <- `server` <- `worker` (a crate never uses one to its right). Layers inside `server`: routes (thin handlers) call use cases, use cases call the permission module and the database access; the other way round is not allowed.
+Crates: `model` <- `sync_server` <- `server` <- `worker` (a crate never uses one to its right, checked). Layers inside `server`: routes (thin handlers) call use cases, use cases call the permission module and the database access; the other way round is not allowed.
 
-Rules, checked by `scripts/lint_server_structure.sh` (part of `scripts/lint_structure.sh`) where marked:
+Rules, checked by `scripts/lint_server_structure.sh` and `scripts/lint_server_layers.py` (part of `scripts/lint_structure.sh`) where marked:
 1. A Rust file has at most 600 lines, tests included. *(checked)* The files still over it are listed with a ceiling in `scripts/structure_exceptions.txt`; a listed file may not grow, a file that fits again leaves the list, and no file joins it.
 2. A module owns one subject, said in its `//!` header (what it owns, what it must not do). No module named `misc`, `utils`, `util`, `helpers` or `*_parts`. *(names checked)*
 3. A function has at most about 100 lines and 7 parameters (clippy's `too_many_arguments` is on); split long ones into named steps.
-4. Handlers read the request, call one use case and build the answer: no business rules and no SQL in them.
-5. Who may do what is decided in the permission modules (`server/src/authz.rs` for roles and token scopes, `sync_server/src/authz.rs` for rows), never by a role comparison in a handler.
+4. Handlers read the request, call one use case and build the answer: no business rules and no SQL in them: queries live in a `store` module. *(SQL checked, with the store's side: a `store` knows nothing about routes)*
+5. Who may do what is decided in the permission modules (`server/src/authz.rs` for roles and token scopes, `sync_server/src/authz.rs` for rows), never by a role comparison in a handler. *(checked: no role test outside `authz.rs`)*
 6. Settings are read in `config/` only, one file per subject; the rest of the code receives them from `Config`.
 7. A refactor moves code and changes no behaviour: its tests are moved, not edited.
 
