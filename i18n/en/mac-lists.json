@@ -261,6 +261,7 @@
   "mac.lists.addedLabel": "added label {name}",
   "mac.lists.removedLabel": "removed label {name}",
   "mac.lists.updatedField": "updated {field}",
+  "mac.lists.commentedShort": "commented",
   "mac.lists.whatPriorityHolds": "What Priority holds",
   "mac.lists.priorityHolds": "Priority holds",
   "mac.lists.agentsCountToo": "Agents count too",

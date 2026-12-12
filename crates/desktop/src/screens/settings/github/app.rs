@@ -67,9 +67,10 @@ pub(crate) fn summary_in(c: &Connection, now_ms: i64, words: (&str, &str)) -> St
         ));
     }
     if let Some(next) = c.next_sync_at {
-        parts.push(format!(
-            "next {}",
-            crate::screens::shared::agent_words::until(next, now_ms)
+        parts.push(i18n::fill(
+            i18n::t(i18n::MAC_INTEGRATIONS_NEXT_READ),
+            "time",
+            crate::screens::shared::agent_words::until(next, now_ms),
         ));
     }
     parts.join(" \u{b7} ")

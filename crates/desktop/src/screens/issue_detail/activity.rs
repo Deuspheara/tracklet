@@ -243,6 +243,9 @@ impl Tracklet {
                     .parse()
                     .map(|p: i64| priority_label(p).to_string())
                     .unwrap_or_else(|_| v.to_string()),
+                "due_date" => v
+                    .parse()
+                    .map_or_else(|_| v.to_string(), crate::data::iso_date),
                 _ => v.to_string(),
             }
         };
@@ -315,15 +318,10 @@ impl Tracklet {
                 )
             }
             other => {
-                let what = other.trim_end_matches("_id").replace('_', " ");
-                (
-                    lead_avatar,
-                    plain(format!(
-                        "changed {what} from {} to {}",
-                        show(from_v),
-                        show(to_v)
-                    )),
-                )
+                let line = i18n::t(i18n::MAC_ISSUES_CHANGED);
+                let line = i18n::fill(line, "what", crate::data::history_field(other));
+                let line = i18n::fill(&line, "from", show(from_v));
+                (lead_avatar, plain(i18n::fill(&line, "to", show(to_v))))
             }
         };
         let at = r.int("created_at");
