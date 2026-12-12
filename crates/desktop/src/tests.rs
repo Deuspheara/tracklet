@@ -40,6 +40,7 @@ mod initiative_tests;
 mod insights_tests;
 mod integration_tests;
 mod ix_tests;
+mod jira_tests;
 // Needs the macOS text system.
 #[cfg(target_os = "macos")]
 mod layout_sweep;

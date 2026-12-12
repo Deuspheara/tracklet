@@ -40,7 +40,7 @@ impl TextInput {
         t: &Theme,
         window: &mut Window,
     ) -> Option<gpui::WrappedLine> {
-        let text = self.content[range.clone()].to_string();
+        let text = self.shown()[range.clone()].to_string();
         let mut base_weighted = base.clone();
         base_weighted.weight = FontWeight(weight.max(base.weight.0));
         let runs = if text.is_empty() {

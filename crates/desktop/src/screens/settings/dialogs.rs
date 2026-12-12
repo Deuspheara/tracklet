@@ -85,6 +85,7 @@ impl Tracklet {
             Dialog::GithubSecret(webhook) => self.render_github_secret_dialog(webhook, cx),
             Dialog::Webhook { id, events } => self.render_webhook_dialog(id, events, cx),
             Dialog::WebhookSecret(secret) => self.render_webhook_secret_dialog(secret, cx),
+            Dialog::Jira => self.render_jira_dialog(cx),
             Dialog::AgentLimit(key) => self.render_agent_limit_dialog(key, cx),
             Dialog::Confirm(c) => self.confirm_dialog(c, cx),
         }

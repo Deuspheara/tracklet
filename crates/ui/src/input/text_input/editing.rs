@@ -236,14 +236,14 @@ impl TextInput {
         // Nothing selected here: text selected on the page, while this field kept the keyboard.
         if self.selected_range.is_empty() {
             crate::copy_selection(window, cx);
-        } else {
+        } else if !self.secret {
             cx.write_to_clipboard(ClipboardItem::new_string(
                 self.content[self.selected_range.clone()].to_string(),
             ));
         }
     }
     pub(in crate::input) fn cut(&mut self, _: &Cut, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.selected_range.is_empty() {
+        if !self.selected_range.is_empty() && !self.secret {
             cx.write_to_clipboard(ClipboardItem::new_string(
                 self.content[self.selected_range.clone()].to_string(),
             ));

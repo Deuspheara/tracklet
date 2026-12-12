@@ -50,6 +50,18 @@ impl ApiClient {
         path: String,
         body: Option<Value>,
     ) -> Result<Value, String> {
+        let wait = std::time::Duration::from_secs(15);
+        self.call_within(wait, method, path, body).await
+    }
+
+    /// `call` for a request that may take longer to send (a file in the body).
+    pub(crate) async fn call_within(
+        &self,
+        wait: std::time::Duration,
+        method: reqwest::Method,
+        path: String,
+        body: Option<Value>,
+    ) -> Result<Value, String> {
         let url = format!("{}{path}", self.base);
         let token = self.token.clone();
         let handle = rt().handle().clone();
@@ -60,7 +72,7 @@ impl ApiClient {
                     .bearer_auth(token)
                     // Mails this causes (invitations) are written in the app's language.
                     .header(reqwest::header::ACCEPT_LANGUAGE, crate::i18n::code())
-                    .timeout(std::time::Duration::from_secs(15));
+                    .timeout(wait);
                 if let Some(b) = body {
                     req = req.json(&b);
                 }
