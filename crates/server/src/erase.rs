@@ -16,6 +16,7 @@
 //! while one is left.
 //! Owns: `plan`, `erase`, `Plan`, `DELETED_NAME`, `Exclusive`. Depends on: the engine (rows),
 //! `auth`, `billing_stripe`.
+use crate::authz::is_owner;
 use crate::state::AppState;
 use model::*;
 use protocol::{Op, ServerMsg};
@@ -161,7 +162,7 @@ pub async fn plan(st: &AppState, account: Uuid) -> anyhow::Result<Plan> {
             .filter(|r| {
                 r.model == ModelKind::Membership
                     && r.id_field("team_id").is_none()
-                    && r.int("role") >= ROLE_OWNER
+                    && is_owner(r.int("role"))
             })
             .filter_map(|r| r.id_field("user_id"))
             .collect();

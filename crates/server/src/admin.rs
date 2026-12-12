@@ -4,6 +4,7 @@
 //! agent token of the workspace, other members only their own personal tokens. Secrets are never
 //! returned by a list (only their hashes are stored); "copy invite link" issues a *new* secret and
 //! invalidates the previous one.
+use crate::authz;
 use crate::{error::*, mail::invite_link, state::*};
 use axum::{
     Json, Router,
@@ -11,8 +12,8 @@ use axum::{
     http::StatusCode,
     routing::{delete, get, post},
 };
-use model::*;
 use serde_json::{Value as J, json};
+use sync_server::Scope;
 use uuid::Uuid;
 
 pub fn routes() -> Router<AppState> {
@@ -37,9 +38,9 @@ fn not_found(what: &str) -> ApiError {
 }
 
 /// Workspace role of the caller (membership is required).
-async fn role_in(st: &AppState, a: &Authed, ws: Uuid) -> ApiResult<i64> {
+async fn role_in(st: &AppState, a: &Authed, ws: Uuid) -> ApiResult<Option<i64>> {
     let ctx = st.ctx_for(a, ws).await?;
-    Ok(st.engine.principal(&ctx).await?.role.unwrap_or(0))
+    Ok(st.engine.principal(&ctx).await?.role)
 }
 
 /// The role `user` has in `ws` now; `None`: not a member.
@@ -65,15 +66,8 @@ pub(crate) async fn require_admin(
     write: bool,
 ) -> ApiResult<()> {
     let role = role_in(st, a, ws).await?;
-    let scoped = if write {
-        a.scopes.has(sync_server::Scope::Write)
-    } else {
-        a.scopes.has(sync_server::Scope::Read)
-    };
-    if role < ROLE_ADMIN || !scoped {
-        return Err(ApiError::forbidden("admins only"));
-    }
-    Ok(())
+    let scope = if write { Scope::Write } else { Scope::Read };
+    authz::require_admin(role, a.scopes, scope)
 }
 
 /// `GET /workspaces/{id}/invitations`: invitations that can still be accepted, newest first.
@@ -152,10 +146,8 @@ async fn list_tokens(
     a: Authed,
     Path(ws): Path<Uuid>,
 ) -> ApiResult<Json<J>> {
-    let admin = role_in(&st, &a, ws).await? >= ROLE_ADMIN;
-    if !a.scopes.has(sync_server::Scope::Read) {
-        return Err(ApiError::forbidden("read scope required"));
-    }
+    let admin = authz::is_admin(role_in(&st, &a, ws).await?);
+    authz::require_scope(a.scopes, Scope::Read, "read scope required")?;
     let rows = sqlx::query!(
         r#"SELECT t.id, t.name, t.kind, t.scopes, t.account_id, o.name AS "owner!",
                   (extract(epoch FROM t.created_at) * 1000)::bigint AS "created_at!",
@@ -193,10 +185,8 @@ async fn revoke_token(
     a: Authed,
     Path((ws, id)): Path<(Uuid, Uuid)>,
 ) -> ApiResult<Json<J>> {
-    let admin = role_in(&st, &a, ws).await? >= ROLE_ADMIN;
-    if !a.scopes.has(sync_server::Scope::Write) {
-        return Err(ApiError::forbidden("write scope required"));
-    }
+    let admin = authz::is_admin(role_in(&st, &a, ws).await?);
+    authz::require_scope(a.scopes, Scope::Write, "write scope required")?;
     // A token someone else owns is reported as missing to non-admins.
     let r = sqlx::query!(
         "DELETE FROM api_tokens WHERE id = $1 AND workspace_id = $2 AND kind IN ('personal', 'agent') AND ($3 OR (kind = 'personal' AND account_id = $4))",

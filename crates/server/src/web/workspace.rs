@@ -11,6 +11,7 @@ use super::cache::{Entry, Key, Snapshot, Times};
 use super::etag::{Question, Trace};
 use super::retry::Retry;
 use super::session::WebAuth;
+use crate::authz::is_member;
 use crate::{error::*, state::*};
 use axum::{
     body::Body,
@@ -128,13 +129,13 @@ impl Workspace {
             .web
             .cache
             .held(ws)
-            .is_some_and(|held| principal_of(&ctx, &held).role.is_some());
-        if !known && st.engine.principal(&ctx).await?.role.is_none() {
+            .is_some_and(|held| is_member(principal_of(&ctx, &held).role));
+        if !known && !is_member(st.engine.principal(&ctx).await?.role) {
             return Err(not_a_member());
         }
         let snapshot = st.web.cache.current(&st.store, ws).await?;
         let principal = principal_of(&ctx, &snapshot);
-        if principal.role.is_none() {
+        if !is_member(principal.role) {
             return Err(not_a_member());
         }
         let hidden = Hidden::of(auth.account_id, &snapshot);
@@ -347,7 +348,7 @@ pub fn held_allows(st: &AppState, auth: &Authed, ws: Uuid, issue: Option<Uuid>) 
         return false;
     };
     let principal = principal_of(&context(auth, ws), &held);
-    principal.role.is_some()
+    is_member(principal.role)
         && issue.is_none_or(|id| {
             held.entry(ModelKind::Issue, id)
                 .is_some_and(|e| authz::can_read(&principal, &e.row.groups))

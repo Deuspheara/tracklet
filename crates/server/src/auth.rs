@@ -1,6 +1,7 @@
 //! Accounts and sessions, the development login, creating personal/agent tokens and workspaces,
 //! naming and renaming agents, sending and accepting invitations. Email sign-in lives in `signin.rs`; listing and revoking
 //! tokens and invitations in `admin.rs`.
+use crate::authz;
 use crate::{error::*, i18n::Lang, mail, state::*, throttle};
 use axum::{
     Json, Router,
@@ -12,6 +13,7 @@ use model::*;
 use protocol::{Op, Transaction};
 use serde::Deserialize;
 use serde_json::{Value as Json_, json};
+use sync_server::Scope;
 use sync_server::{Scopes, Store, default_team_ops};
 use sync_server::{testkit::system_ctx, transaction as mk_tx};
 use uuid::Uuid;
@@ -338,12 +340,10 @@ async fn invite(
 ) -> ApiResult<Json<Json_>> {
     let ctx = st.ctx_for(&a, ws).await?;
     let p = st.engine.principal(&ctx).await?;
-    if p.role.unwrap_or(0) < ROLE_ADMIN || !a.scopes.has(sync_server::Scope::Write) {
-        return Err(ApiError::forbidden("admins only"));
-    }
+    authz::require_admin(p.role, a.scopes, Scope::Write)?;
     let bad = || ApiError::bad("invalid email or role");
     let email = normalize_email(&b.email).ok_or_else(bad)?;
-    if !(ROLE_GUEST..=ROLE_ADMIN).contains(&b.role) {
+    if !authz::can_be_invited_as(b.role) {
         return Err(bad());
     }
     let bucket = format!("invite:account:{}", a.account_id);
@@ -491,9 +491,7 @@ async fn create_agent(
 ) -> ApiResult<Json<Json_>> {
     let ctx = st.ctx_for(&a, ws).await?;
     let p = st.engine.principal(&ctx).await?;
-    if p.role.unwrap_or(0) < ROLE_ADMIN || !a.scopes.has(sync_server::Scope::Write) {
-        return Err(ApiError::forbidden("admins only"));
-    }
+    authz::require_admin(p.role, a.scopes, Scope::Write)?;
     let name = agent_name(&b.name)?;
     let scopes = Scopes::parse(&b.scopes);
     // Agents hold the content scopes only.
@@ -529,9 +527,7 @@ async fn rename_agent(
 ) -> ApiResult<Json<Json_>> {
     let ctx = st.ctx_for(&a, ws).await?;
     let p = st.engine.principal(&ctx).await?;
-    if p.role.unwrap_or(0) < ROLE_ADMIN || !a.scopes.has(sync_server::Scope::Write) {
-        return Err(ApiError::forbidden("admins only"));
-    }
+    authz::require_admin(p.role, a.scopes, Scope::Write)?;
     let name = agent_name(&b.name)?;
     // Only an agent that is a member here: a person, or another workspace's agent, is not found.
     let renamed = sqlx::query_scalar!(

@@ -14,6 +14,7 @@ use super::runs;
 use super::settings::{self, Change, SaveError};
 use crate::admin::{require_admin, role_in_workspace};
 use crate::api_doc::ErrorBody;
+use crate::authz;
 use crate::integrations::contract::agent;
 use crate::integrations::outbox::enqueue;
 use crate::{error::*, state::*};
@@ -23,9 +24,9 @@ use axum::{
     http::StatusCode,
     routing::{get, post, put},
 };
-use model::{ROLE_ADMIN, ROLE_MEMBER};
 use serde::Deserialize;
 use serde_json::{Value as J, json};
+use sync_server::Scope;
 use tools::Grant;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
@@ -72,7 +73,7 @@ pub(super) async fn person(st: &AppState, a: &Authed, ws: Uuid) -> ApiResult<i64
     st.ctx_for(a, ws).await?;
     role_in_workspace(st, ws, a.account_id)
         .await?
-        .filter(|role| *role >= ROLE_MEMBER)
+        .filter(|role| authz::is_full_member(*role))
         .ok_or_else(|| ApiError::forbidden("members only"))
 }
 
@@ -82,7 +83,7 @@ async fn overview(
     a: Authed,
     Path(ws): Path<Uuid>,
 ) -> ApiResult<Json<J>> {
-    let admin = person(&st, &a, ws).await? >= ROLE_ADMIN;
+    let admin = authz::is_admin(person(&st, &a, ws).await?);
     let mut viewer = Viewer::new(&st, &st.ctx_for(&a, ws).await?).await?;
     calls::expire(&st.pg).await?;
     let settings = settings::load(&st, ws).await?;
@@ -228,9 +229,7 @@ async fn decide(
     Json(body): Json<Decision>,
 ) -> ApiResult<Json<Decided>> {
     person(&st, &a, ws).await?;
-    if !a.scopes.has(sync_server::Scope::Write) {
-        return Err(ApiError::forbidden("this sign-in cannot write"));
-    }
+    authz::require_scope(a.scopes, Scope::Write, "this sign-in cannot write")?;
     let verdict = Verdict {
         approve: body.approve,
         batch: body.batch.filter(|_| body.approve),
@@ -245,9 +244,7 @@ async fn undo(
     Path((ws, call)): Path<(Uuid, Uuid)>,
 ) -> ApiResult<Json<J>> {
     person(&st, &a, ws).await?;
-    if !a.scopes.has(sync_server::Scope::Write) {
-        return Err(ApiError::forbidden("this sign-in cannot write"));
-    }
+    authz::require_scope(a.scopes, Scope::Write, "this sign-in cannot write")?;
     calls::undo(&st, ws, call, a.account_id).await?;
     Ok(Json(json!({ "undone": true })))
 }
@@ -267,9 +264,7 @@ async fn start_run(
     Json(body): Json<Ask>,
 ) -> ApiResult<Json<J>> {
     person(&st, &a, ws).await?;
-    if !a.scopes.has(sync_server::Scope::Write) {
-        return Err(ApiError::forbidden("this sign-in cannot write"));
-    }
+    authz::require_scope(a.scopes, Scope::Write, "this sign-in cannot write")?;
     let prompt = body.prompt.trim();
     if prompt.is_empty() || prompt.len() > runs::MAX_PROMPT {
         return Err(ApiError::bad(
@@ -285,7 +280,7 @@ async fn start_run(
 
 /// The run `id` of `ws`, if `a` may see it.
 async fn visible(st: &AppState, a: &Authed, ws: Uuid, id: Uuid) -> ApiResult<()> {
-    let admin = person(st, a, ws).await? >= ROLE_ADMIN;
+    let admin = authz::is_admin(person(st, a, ws).await?);
     sqlx::query_scalar!(
         "SELECT id FROM ai_runs WHERE id = $1 AND workspace_id = $2
              AND ($3 OR created_by = $4)",
