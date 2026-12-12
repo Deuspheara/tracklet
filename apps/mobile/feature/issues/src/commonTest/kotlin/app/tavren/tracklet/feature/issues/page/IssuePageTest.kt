@@ -120,6 +120,19 @@ class IssuePageTest {
     }
 
     @Test
+    fun linkedCodeReadsAsTheWebAppSaysIt() {
+        fun said(field: String, event: String?, link: String) =
+            describe(Activity("a", "me", "GitHub", 0, field, event, link))
+
+        assertEquals("linked pull request #4", said("github", "opened", "pull request #4"))
+        assertEquals("saw pull request #4 merged", said("github", "merged", "pull request #4"))
+        assertEquals("saw commit 1a2b reach the default branch", said("external", "merged", "commit 1a2b"))
+        assertEquals("saw merge request !7 closed", said("external", "closed", "merge request !7"))
+        assertEquals("saw pull request #4 marked ready for review", said("github", "ready", "pull request #4"))
+        assertEquals("linked branch fix", said("github", null, "branch fix"))
+    }
+
+    @Test
     fun changesReadAsSentences() {
         fun said(field: String, from: String? = null, to: String? = null) =
             describe(Activity("a", "me", "Ada", 0, field, from, to))
