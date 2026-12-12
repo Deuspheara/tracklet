@@ -22,6 +22,7 @@
   "mac.issues.addedLabel": "a ajouté l’étiquette",
   "mac.issues.removedLabel": "a retiré l’étiquette",
   "mac.issues.changed": "a modifié {what} : {from} → {to}",
+  "mac.issues.whatTitle": "le titre",
   "mac.issues.agentSuffix": "{name} (agent)",
   "mac.issues.copyLink": "Copier le lien",
   "mac.issues.reply": "Répondre",
