@@ -86,11 +86,30 @@ impl Work<'_> {
         }
     }
 
-    /// Admins manage every team; everyone else links only to issues they can read.
-    fn may_link_to(&self, issue: &Row) -> bool {
+    /// Admins manage every team; everyone else links only to rows they can read.
+    fn may_link_to(&self, row: &Row) -> bool {
         self.p.system
             || self.p.role.is_some_and(|r| r >= ROLE_ADMIN)
-            || issue.groups.iter().any(|g| self.p.groups.contains(g))
+            || row.groups.iter().any(|g| self.p.groups.contains(g))
+    }
+
+    /// A team's key names its issues, so no two teams share one, seen by the actor or not.
+    async fn check_team_key(&mut self, fields: &Fields, old: Option<&Row>) -> Result<(), Reject> {
+        let Some(key) = fields.get("key").and_then(Value::as_str) else {
+            return Ok(());
+        };
+        if old.is_some_and(|r| r.str("key").eq_ignore_ascii_case(key)) {
+            return Ok(());
+        }
+        let id = fields.get("id").and_then(Value::as_id);
+        let taken = self.tx.all().await?.iter().any(|t| {
+            t.model == ModelKind::Team && Some(t.id) != id && t.str("key").eq_ignore_ascii_case(key)
+        });
+        if taken {
+            rej("that key is already used")
+        } else {
+            Ok(())
+        }
     }
 
     /// The GitHub integration signs its activity with an actor that is no user.
@@ -134,8 +153,16 @@ impl Work<'_> {
         let found: HashMap<(ModelKind, Uuid), &Row> =
             rows.iter().map(|r| ((r.model, r.id), r)).collect();
         for (field, rk, id) in &wanted {
-            let hidden =
-                |r: &Row| *rk == ModelKind::Issue && !held(old, field, *id) && !self.may_link_to(r);
+            let hidden = |r: &Row| {
+                matches!(
+                    rk,
+                    ModelKind::Issue
+                        | ModelKind::Label
+                        | ModelKind::WorkflowState
+                        | ModelKind::Cycle
+                ) && !held(old, field, *id)
+                    && !self.may_link_to(r)
+            };
             // One answer for "missing" and "not yours to see": no probing for other teams' ids.
             if found.get(&(*rk, *id)).is_none_or(|r| hidden(r)) {
                 return rej(format!("`{field}` references a missing {}", rk.name()));
@@ -145,6 +172,7 @@ impl Work<'_> {
         let team = id_of("team_id");
         let of = |kind, field: &str| found.get(&(kind, id_of(field)?)).copied();
         match model {
+            ModelKind::Team if !self.p.system => self.check_team_key(fields, old).await?,
             ModelKind::Comment
             | ModelKind::Attachment
             | ModelKind::IssueRelation

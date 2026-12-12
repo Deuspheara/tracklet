@@ -72,6 +72,11 @@ pub fn check(address: &str, allow_private: bool) -> Result<Url, &'static str> {
     if !public && !allow_private {
         return Err("the address must be reachable on the public internet");
     }
+    // Low ports belong to other services (mail, shell); web servers elsewhere sit above them.
+    let port = url.port_or_known_default().unwrap_or_default();
+    if port < 1024 && port != 443 && !allow_private {
+        return Err("the address must use port 443 or one above 1023");
+    }
     Ok(url)
 }
 
@@ -85,6 +90,7 @@ mod tests {
             "https://hooks.example.com/t",
             "https://93.184.216.34:8443/x",
             "https://[2606:4700::1111]/x",
+            "https://hooks.example.com:3000/x",
         ] {
             assert!(check(good, false).is_ok(), "{good}");
         }
@@ -107,6 +113,8 @@ mod tests {
             "https://[::ffff:127.0.0.1]/x",
             "https://[2002:7f00:1::]/x",
             "https://user:pw@hooks.example.com/x",
+            "https://hooks.example.com:22/x",
+            "https://hooks.example.com:25/x",
             "ftp://hooks.example.com/x",
             "hooks.example.com",
         ] {

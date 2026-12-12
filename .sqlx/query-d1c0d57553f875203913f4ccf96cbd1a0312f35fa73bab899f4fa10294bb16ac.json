@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE invitations SET accepted_at = now() WHERE token_hash = $1 AND accepted_at IS NULL AND expires_at > now() RETURNING workspace_id, role, team_id",
+  "query": "UPDATE invitations i SET accepted_at = now() WHERE token_hash = $1 AND accepted_at IS NULL AND expires_at > now() AND NOT EXISTS (SELECT 1 FROM workspaces_index w WHERE w.workspace_id = i.workspace_id AND w.deleting_at IS NOT NULL) RETURNING workspace_id, role, team_id",
   "describe": {
     "columns": [
       {
@@ -48,5 +48,5 @@
       true
     ]
   },
-  "hash": "3f32243923d8a4fce1a51555c06ac62e5a4c0fe539333cfdbf743be8b7af8c8b"
+  "hash": "d1c0d57553f875203913f4ccf96cbd1a0312f35fa73bab899f4fa10294bb16ac"
 }
