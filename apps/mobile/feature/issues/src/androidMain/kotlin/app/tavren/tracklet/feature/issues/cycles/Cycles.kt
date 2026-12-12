@@ -81,6 +81,7 @@ import app.tavren.tracklet.feature.issues.list.IssueListViewModel
 import app.tavren.tracklet.feature.issues.list.ListInput
 import app.tavren.tracklet.feature.issues.list.ListSubject
 import app.tavren.tracklet.feature.issues.list.actions
+import app.tavren.tracklet.model.CycleEdit
 import app.tavren.tracklet.model.CycleSummary
 import app.tavren.tracklet.model.Issue
 import app.tavren.tracklet.model.IssueQuery
@@ -108,7 +109,9 @@ internal data class CyclesActions(
     val rollOver: (String) -> Unit = {},
     val adding: (Boolean) -> Unit = {},
     val add: (String) -> Unit = {},
-    val create: (NewCycle) -> Unit = {}
+    val create: (NewCycle) -> Unit = {},
+    val edit: (String, CycleEdit) -> Unit = { _, _ -> },
+    val forming: () -> Unit = {}
 )
 
 /** The cycles of the teams the person is in. */
@@ -123,7 +126,9 @@ fun CyclesScreen(onOpen: (id: String) -> Unit, onCompose: () -> Unit, model: Cyc
             model::rollOver,
             model::adding,
             model::add,
-            model::create
+            model::create,
+            model::edit,
+            model::forming
         )
     }
     val cycle = state.opened
@@ -188,16 +193,19 @@ private val LOW_SIDE = 600.dp
 private fun CycleList(state: CyclesState, actions: CyclesActions) {
     var making by rememberSaveable { mutableStateOf(false) }
     ScreenHeader(SharedWords.navCycles, TrackletIcons.Cycle) {
-        if (LocalLook.current == Look.Desktop && state.teams.isNotEmpty() && !state.loading) {
+        if (state.teams.isNotEmpty() && !state.loading) {
             ScreenActions(
-                primary = ScreenAction(SharedWords.cyclesNew, { making = true }, TrackletIcons.Plus),
+                primary = ScreenAction(SharedWords.cyclesNew, {
+                    actions.forming()
+                    making = true
+                }, TrackletIcons.Plus),
                 menu = listOf(ScreenAction(SharedWords.cyclesRefresh, actions.refresh, TrackletIcons.Cycle))
             )
         } else {
             LaptopRefresh(actions.refresh)
         }
     }
-    if (making) NewCycleDialog(state, actions.create) { making = false }
+    if (making) CycleDialog(state, { making = false }, onCreate = actions.create)
     val failure = state.failure
     when {
         state.sections.isEmpty() && state.loading -> Notice(SharedWords.cyclesLoading, loading = true)
@@ -359,8 +367,14 @@ private fun ColumnScope.CyclePage(
     issues: @Composable () -> Unit
 ) {
     val phase = cycle.phase(state.today)
+    var editing by rememberSaveable(cycle.id) { mutableStateOf(false) }
+    if (editing) CycleDialog(state, { editing = false }, cycle, onEdit = actions.edit)
     val menu = listOfNotNull(
         ScreenAction(SharedWords.cyclesAddIssues, { actions.adding(true) }, TrackletIcons.Plus),
+        ScreenAction(SharedWords.cyclesEdit, {
+            actions.forming()
+            editing = true
+        }, TrackletIcons.Compose),
         ScreenAction(SharedWords.cyclesStartNow, { actions.start(cycle.id) }, TrackletIcons.Clock).takeIf {
             phase == CyclePhase.Upcoming && !state.busy
         },
