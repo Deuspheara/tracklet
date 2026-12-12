@@ -98,11 +98,7 @@ impl Tracklet {
             Some(chosen) if chosen.is_empty() && !default_all => {
                 i18n::t(i18n::MAC_INTEGRATIONS_NONE).to_string()
             }
-            Some(chosen) => i18n::fill(
-                i18n::t(i18n::MAC_INTEGRATIONS_COUNT_CHOSEN),
-                "count",
-                chosen.len(),
-            ),
+            Some(chosen) => chosen_count(chosen.len()),
         };
         let head = if default_all {
             probed(switch, format!("connector-team-{}", team.name)).into_any_element()
@@ -159,9 +155,25 @@ impl Tracklet {
     }
 }
 
+/// "1 choisi", "3 choisis": French takes the singular for one and for none.
+fn chosen_count(count: usize) -> String {
+    let words = if count > 1 {
+        i18n::MAC_INTEGRATIONS_COUNT_CHOSEN
+    } else {
+        i18n::MAC_INTEGRATIONS_COUNT_CHOSEN_ONE
+    };
+    i18n::fill(i18n::t(words), "count", count)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::switched;
+    use super::{chosen_count, switched};
+
+    #[test]
+    fn the_chosen_count_reads_for_one_and_for_several() {
+        assert_eq!(chosen_count(1), "1 chosen");
+        assert_eq!(chosen_count(3), "3 chosen");
+    }
 
     #[test]
     fn switching_keeps_each_name_once_whatever_its_case() {

@@ -8,6 +8,7 @@ use super::*;
 use crate::data::group_reactions;
 use crate::i18n;
 use gpui::Div;
+use sync_client::Pool;
 
 /// "20h ago" / "3min ago" style relative time used on activity lines.
 pub(crate) fn ago_long(ms: i64) -> String {
@@ -17,6 +18,15 @@ pub(crate) fn ago_long(ms: i64) -> String {
         60..=3599 => i18n::fill(i18n::t(i18n::MAC_ISSUES_MIN_AGO), "n", (d + 30) / 60),
         3600..=86_399 => i18n::fill(i18n::t(i18n::MAC_ISSUES_H_AGO), "n", d / 3600),
         _ => i18n::fill(i18n::t(i18n::MAC_ISSUES_D_AGO), "n", d / 86_400),
+    }
+}
+
+/// A cycle in an activity line: its name, or its number when it has none.
+fn cycle_words(id: Option<Uuid>, l: &Lookup) -> String {
+    match id.and_then(|i| l.cycles.iter().find(|c| c.id == i)) {
+        Some(c) if !c.name.is_empty() => c.name.clone(),
+        Some(c) => i18n::fill(i18n::t(i18n::ISSUE_CYCLE_NUMBER), "number", c.number),
+        None => i18n::t(i18n::MAC_ISSUES_A_CYCLE).to_string(),
     }
 }
 
@@ -103,7 +113,7 @@ impl Tracklet {
                 }
             }
             for r in c.pool.by_index(ModelKind::IssueHistory, "issue_id", id) {
-                acts.push(Self::history_act(r, l, t));
+                acts.push(Self::history_act(r, &c.pool, l, t));
             }
             acts.extend(self.description_acts(&c.pool, id, l, t, cx));
             acts.sort_by_key(|a| a.at); // stable: replies stay right after their root
@@ -167,7 +177,7 @@ impl Tracklet {
     }
 
     /// Activity entry for one issue-history row (field change or resolved thread).
-    fn history_act(r: &Row, l: &Lookup, t: &Theme) -> Act {
+    fn history_act(r: &Row, pool: &Pool, l: &Lookup, t: &Theme) -> Act {
         let actor = r.id_field("actor_id").unwrap_or_default();
         let u = l.users.get(&actor);
         let github = actor == l.github;
@@ -243,6 +253,11 @@ impl Tracklet {
                     .parse()
                     .map(|p: i64| priority_label(p).to_string())
                     .unwrap_or_else(|_| v.to_string()),
+                "cycle_id" => cycle_words(uid, l),
+                "parent_id" => uid.and_then(|i| pool.get(ModelKind::Issue, i)).map_or_else(
+                    || i18n::t(i18n::MAC_ISSUES_AN_ISSUE).to_string(),
+                    |parent| l.identifier(parent),
+                ),
                 "due_date" => v
                     .parse()
                     .map_or_else(|_| v.to_string(), crate::data::iso_date),

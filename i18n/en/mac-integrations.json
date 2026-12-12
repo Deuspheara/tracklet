@@ -280,5 +280,6 @@
   "mac.integrations.setSecretKey": "Set SECRET_KEY (at least 32 random characters) on the server and restart it.",
   "mac.integrations.renameHint": "Its comments, history and delegated issues show the new name, past ones included. Its keys keep working.",
   "mac.integrations.connectedAppsIntro": "Apps you allowed to use this workspace as you. An app is connected from the app itself: you sign in and agree in your browser. Disconnect one and it stops at once.",
-  "mac.integrations.branchExample": "ada/{lower}-12-fix-login, or “{key}-12: fix login”"
+  "mac.integrations.branchExample": "ada/{lower}-12-fix-login, or “{key}-12: fix login”",
+  "mac.integrations.countChosenOne": "{count} chosen"
 }
