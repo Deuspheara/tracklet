@@ -49,7 +49,7 @@ internal fun NewInitiativeDialog(
                 status =
                     it
             }
-            val people = directory?.people.orEmpty().map { it.id to it.name }
+            val people = directory?.members().orEmpty().map { it.id to it.name }
             FormChoice<String?>(SharedWords.initiativesOwner, listOf(null to SharedWords.chooseNone) + people, owner) {
                 owner =
                     it

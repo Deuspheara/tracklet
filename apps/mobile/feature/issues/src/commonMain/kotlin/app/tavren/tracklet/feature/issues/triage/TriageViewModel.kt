@@ -11,6 +11,7 @@ import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.model.TriageQueue
 import app.tavren.tracklet.model.TriageVerdict
 import app.tavren.tracklet.presentation.SharedWords
+import app.tavren.tracklet.presentation.message
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -96,7 +97,7 @@ class TriageViewModel(
                 triage.decide(issueId, verdict)
                 announcements.say(Announcement(done))
             } catch (failed: TrackletException) {
-                val why = (failed.failure as? Failure.Refused)?.reason ?: SharedWords.triageNotDecided
+                val why = (failed.failure as? Failure.Refused)?.message() ?: SharedWords.triageNotDecided
                 announcements.say(Announcement(why))
             }
             shown.update { it.copy(deciding = null) }

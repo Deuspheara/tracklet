@@ -57,7 +57,7 @@ internal fun NewProjectDialog(
                 ProjectStatus.entries.map { it to it.label() },
                 status
             ) { status = it }
-            val people = directory?.people.orEmpty().map { it.id to it.name }
+            val people = directory?.members().orEmpty().map { it.id to it.name }
             FormChoice<String?>(SharedWords.browseLead, listOf(null to SharedWords.chooseNone) + people, lead) {
                 lead =
                     it

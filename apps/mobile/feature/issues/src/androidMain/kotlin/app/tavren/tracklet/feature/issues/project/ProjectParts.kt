@@ -223,7 +223,7 @@ private fun LeadChip(project: ProjectInfo, directory: Directory?, saving: Boolea
     )
     if (open) {
         val choices = listOf<Pair<String?, String>>(null to noLead) +
-            directory?.people.orEmpty().map { it.id to it.name }
+            directory?.members(listOf(project.leadId)).orEmpty().map { it.id to it.name }
         PickerCard(stringResource(R.string.phone_project_lead), { open = false }) {
             items(choices) { (id, name) ->
                 PickerRow(name, id == project.leadId, {

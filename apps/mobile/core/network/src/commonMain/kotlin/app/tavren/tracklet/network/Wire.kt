@@ -108,17 +108,20 @@ internal data class DirectoryAnswer(
                 it.color,
                 it.isAgent,
                 Companions.knownLook(it.avatar?.character, it.avatar?.face, it.id, it.isAgent),
-                blocked = it.blocked
+                blocked = it.blocked,
+                // A server from before roles were sent names none: nobody has left then.
+                isMember = it.role != null || users.none { user -> user.role != null }
             )
         },
         labels = labels.map { Label(it.id, it.name, it.color, it.teamId) },
         projects = projects.map { Project(it.id, it.name, it.color, Companions.knownIcon(it.icon, it.id)) },
-        cycles = cycles.map { Cycle(it.id, it.teamId, it.number, it.name, it.startsOn, it.endsOn) }
+        cycles = cycles.map { Cycle(it.id, it.teamId, it.number, it.name, it.startsOn, it.endsOn) },
+        myRole = me.role
     )
 }
 
 @Serializable
-internal data class MeDto(@SerialName("user_id") val userId: String)
+internal data class MeDto(@SerialName("user_id") val userId: String, val role: Int? = null)
 
 @Serializable
 internal data class TeamDto(
@@ -143,7 +146,9 @@ internal data class PersonDto(
     /** Resolved by the server, which a server from before the avatars leaves out. */
     val avatar: AvatarDto? = null,
     /** Whether the person signed in blocked them. */
-    val blocked: Boolean = false
+    val blocked: Boolean = false,
+    /** Workspace role; absent for someone who left. */
+    val role: Int? = null
 )
 
 @Serializable

@@ -68,7 +68,7 @@ private struct Draft: View {
                     .typed($description, kept: state.description_) {
                         model.on(event: NewIssueEventDescriptionChanged(value: $0))
                     }
-                MentionChoices(text: $description, chosen: $chosen, people: state.directory?.people ?? []) {
+                MentionChoices(text: $description, chosen: $chosen, people: state.directory?.members(keeping: [String]()) ?? []) {
                     model.on(event: NewIssueEventMentioned(person: $0))
                 }
                 ForEach(state.subIssues.indices, id: \.self) { index in

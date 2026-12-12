@@ -172,7 +172,7 @@ private fun Sheet(
                         state.description,
                         { on(NewIssueEvent.DescriptionChanged(it)) },
                         SharedWords.composeDescription,
-                        state.directory?.people.orEmpty(),
+                        state.directory?.members().orEmpty(),
                         { on(NewIssueEvent.Mentioned(it)) }
                     )
                     SubIssueFields(state.subIssues, on)

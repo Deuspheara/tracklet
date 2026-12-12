@@ -85,7 +85,7 @@ private fun people(property: IssueProperty, issue: Issue, directory: Directory, 
     fun edit(id: String?) = if (agents) IssueEdit.Delegate(id) else IssueEdit.Assignee(id)
     val title = if (agents) SharedWords.propertyNoAgent else SharedWords.propertyNoAssignee
     val nobody = none(property, title, current == null, edit(null)).takeIf { words.isBlank() }
-    val found = directory.people
+    val found = directory.members(listOf(current))
         .filter { it.isAgent == agents && matches(it.name, words) }
         // Yourself first, then the team's own people.
         .sortedWith(
