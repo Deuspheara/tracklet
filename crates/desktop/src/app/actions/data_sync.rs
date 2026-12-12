@@ -3,11 +3,20 @@
 use crate::app::Tracklet;
 use crate::data::View;
 use crate::data::*;
+use crate::i18n;
 use gpui::Context;
 use model::*;
 use std::sync::Arc;
 use sync_client::{Change, ChangeKind, LiveQuery};
 use web_time::Instant;
+
+/// The sync client reports a refused change in English; the reason is the server's own text.
+fn refusal_words(toast: String) -> String {
+    match toast.strip_prefix("Change rejected: ") {
+        Some(why) => i18n::fill(i18n::t(i18n::MAC_APP_CHANGE_REJECTED), "reason", why),
+        None => toast,
+    }
+}
 
 /// `issue` and the parents above it that are listed in the same group (`same`), top first.
 fn family<'a>(
@@ -61,7 +70,7 @@ impl Tracklet {
         // Once, as soon as a full sync has come in: an older build's local choices move over.
         self.move_local_subscriptions(cx);
         for t in self.sync.drain_toasts() {
-            self.toasts.push((t, Instant::now()));
+            self.toasts.push((refusal_words(t), Instant::now()));
         }
         if changes.is_empty() {
             cx.notify();

@@ -22,6 +22,7 @@ mod insert;
 mod integrity;
 mod moves;
 mod notify;
+mod ownership;
 mod pipeline;
 mod queue;
 mod reactions;

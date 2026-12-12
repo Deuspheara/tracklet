@@ -36,7 +36,7 @@ async fn setup(store: Arc<dyn Store>) -> Ctx {
     let r = e
         .mutate(
             &system_ctx(w.ws, w.owner),
-            tx(default_team_ops(team_b, "Open", "OPN", 0, &[])),
+            tx(default_team_ops(team_b, "Open", "OPN", 0, &[w.owner])),
         )
         .await
         .unwrap();
@@ -226,7 +226,7 @@ async fn hidden_issue_link_scenario(c: Ctx) {
         secret.clone(),
     );
     nack(c.send(c.eve, retarget).await);
-    // The owner reads both (admin), and a link already there does not block later edits.
+    // The owner is in both teams, and a link already there does not block later edits.
     let link = update(ModelKind::Issue, c.mine, "parent_id", secret.clone());
     ack(c.send(c.w.owner, link).await);
     let title = update(ModelKind::Issue, c.mine, "title", Value::Str("t".into()));

@@ -163,7 +163,9 @@ struct IssuePageScreen: View {
                 Section {
                     Button(SharedWords.shared.rowDuplicate, systemImage: "plus.square.on.square") { model.duplicate() }
                     Button(SharedWords.shared.rowArchive, systemImage: "archivebox") { model.archive() }
-                    Button(SharedWords.shared.pageDelete, systemImage: "trash", role: .destructive) { model.delete() }
+                    if state.directory?.mayDelete(creatorId: page.issue.creatorId) != false {
+                        Button(SharedWords.shared.pageDelete, systemImage: "trash", role: .destructive) { model.delete() }
+                    }
                 }
             }
             moderation(state, model)

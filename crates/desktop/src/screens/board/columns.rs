@@ -64,10 +64,20 @@ impl Tracklet {
         let l = &self.lookup;
         let mut groups: Vec<GroupKey> = match self.board_grouping() {
             Grouping::Priority => (0..=4).map(GroupKey::Priority).collect(),
-            Grouping::Assignee => std::iter::once(None)
-                .chain(l.users.values().filter(|u| !u.is_agent).map(|u| Some(u.id)))
-                .map(GroupKey::Assignee)
-                .collect(),
+            Grouping::Assignee => {
+                // Someone who left keeps a column only while issues still name them.
+                let named: std::collections::HashSet<Uuid> = self.sync.read(|c| {
+                    let issues = c.pool.all(ModelKind::Issue);
+                    issues.filter_map(|r| r.id_field("assignee_id")).collect()
+                });
+                let shown = l.users.values().filter(|u| {
+                    !u.is_agent && (!l.outside.contains(&u.id) || named.contains(&u.id))
+                });
+                std::iter::once(None)
+                    .chain(shown.map(|u| Some(u.id)))
+                    .map(GroupKey::Assignee)
+                    .collect()
+            }
             Grouping::Project => std::iter::once(None)
                 .chain(l.projects.iter().map(|p| Some(p.id)))
                 .map(GroupKey::Project)

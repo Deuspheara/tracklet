@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id FROM accounts a JOIN workspace_members m ON m.account_id = a.id\n         WHERE m.workspace_id = $1 AND lower(a.email) = $2 AND a.kind = 0\n           AND holds_role($1, a.id)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "accounts",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "042c06552e48ac4d64117170af7ca9474b2fd1306d6e760cdb9dffaf1dae8a38"
+}

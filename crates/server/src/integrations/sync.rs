@@ -63,7 +63,8 @@ async fn load(st: &AppState, id: Uuid) -> Result<Option<Connection>, SyncError> 
                   (EXISTS (SELECT 1 FROM connector_tokens t WHERE t.connection_id = c.id)
                    AND NOT EXISTS (SELECT 1 FROM workspace_members m
                                    WHERE m.workspace_id = c.workspace_id
-                                     AND m.account_id = c.created_by)) AS "orphaned!"
+                                     AND m.account_id = c.created_by
+                                     AND holds_role(c.workspace_id, c.created_by))) AS "orphaned!"
            FROM connections c WHERE id = $1"#,
         id
     )

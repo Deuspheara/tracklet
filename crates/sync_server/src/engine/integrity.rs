@@ -86,10 +86,11 @@ impl Work<'_> {
         }
     }
 
-    /// Admins manage every team; everyone else links only to rows they can read.
+    /// Admins manage every team's settings; issues are linked to only by who can read them, as
+    /// a relation changes them. Everyone else links only to rows they can read.
     fn may_link_to(&self, row: &Row) -> bool {
         self.p.system
-            || self.p.role.is_some_and(|r| r >= ROLE_ADMIN)
+            || (row.model != ModelKind::Issue && self.p.role.is_some_and(|r| r >= ROLE_ADMIN))
             || row.groups.iter().any(|g| self.p.groups.contains(g))
     }
 

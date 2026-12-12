@@ -234,7 +234,7 @@ struct CommentBar: View {
                     stop: SharedWords.shared.pageStopReplying
                 ) { model.reply(to: nil) }
             }
-            MentionChoices(text: $words, chosen: $chosen, people: directory.people) { model.mention(person: $0) }
+            MentionChoices(text: $words, chosen: $chosen, people: directory.members(keeping: [String]())) { model.mention(person: $0) }
             HStack(alignment: .bottom, spacing: 8) {
                 TextField(
                     doing.replyTo == nil ? SharedWords.shared.pageComment : SharedWords.shared.pageReply,

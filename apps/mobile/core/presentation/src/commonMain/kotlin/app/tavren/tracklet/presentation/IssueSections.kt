@@ -26,7 +26,8 @@ data class IssueRowState(
     /** Said at the end of a wide window's row. */
     val labels: List<Label> = emptyList(),
     val project: Project? = null,
-    val dueOn: Long? = null
+    val dueOn: Long? = null,
+    val creatorId: String = ""
 )
 
 /** `key` tells the section from the others, even from one of the same name. */
@@ -53,7 +54,8 @@ fun Issue.row(directory: Directory?, waiting: Boolean = false): IssueRowState {
         waiting = waiting,
         labels = labelIds.mapNotNull { directory?.label(it) },
         project = directory?.project(projectId),
-        dueOn = dueOn
+        dueOn = dueOn,
+        creatorId = creatorId
     )
 }
 

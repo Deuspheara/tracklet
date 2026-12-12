@@ -169,12 +169,12 @@ class Drill:
         image = f"{IMAGE}-backup:keys"
         subprocess.run(["docker", "build", "-q", "-t", image, os.path.join(DEPLOY, "backup")],
                        check=True, capture_output=True)
-        key = subprocess.run(["docker", "run", "--rm", image, "age-keygen"], check=True,
+        key = subprocess.run(["docker", "run", "--rm", image, "age-keygen", "-pq"], check=True,
                              capture_output=True, text=True).stdout
         self.identity = os.path.join(self.work, "age.key")
         with open(self.identity, "w") as f:
             f.write(key)
-        return re.search(r"age1[0-9a-z]+", key).group()
+        return re.search(r"age1pq1[0-9a-z]+", key).group()
 
     def in_backup(self, script, *options):
         """Run `script` in a new backup container, with the store of the copies as `offsite`."""
@@ -206,8 +206,8 @@ class Drill:
         check(f"backups/{name}.tar.age" in keys.split(), f"backup {name} is in the other store")
         head = self.in_backup(f"offsite s3 cp s3://{BUCKET}/backups/{name}.tar.age /tmp/copy "
                               "--only-show-errors; head -n 2 /tmp/copy")
-        check(head.startswith("age-encryption.org/v1") and "X25519" in head,
-              "encrypted to the public key")
+        check(head.startswith("age-encryption.org/v1") and "-> mlkem768x25519 " in head,
+              "encrypted to the post-quantum public key")
         for _ in range(90):
             if self.health("backup") == "healthy":
                 break

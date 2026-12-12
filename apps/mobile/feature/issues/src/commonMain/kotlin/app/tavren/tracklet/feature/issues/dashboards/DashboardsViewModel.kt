@@ -22,6 +22,7 @@ import app.tavren.tracklet.model.TileScope
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.now
+import app.tavren.tracklet.presentation.said
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -171,8 +172,8 @@ class DashboardsViewModel(
         viewModelScope.launch {
             try {
                 request()
-            } catch (_: TrackletException) {
-                announcements.say(Announcement(failed))
+            } catch (refused: TrackletException) {
+                announcements.say(Announcement(refused.failure.said(failed)))
             }
         }
     }

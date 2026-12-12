@@ -159,6 +159,21 @@ fn in_any(p: &Principal, groups: &[Uuid]) -> bool {
     groups.iter().any(|g| p.groups.contains(g))
 }
 
+/// Issues and what hangs off them: only members of their team change these.
+fn is_team_work(model: ModelKind) -> bool {
+    matches!(
+        model,
+        ModelKind::Issue
+            | ModelKind::Comment
+            | ModelKind::Attachment
+            | ModelKind::IssueRelation
+            | ModelKind::IssueMilestone
+            | ModelKind::IssueTrash
+            | ModelKind::IssueTriage
+            | ModelKind::IssueDescriptionVersion
+    )
+}
+
 /// Check whether `p` may perform `kind` on `model`. `old`/`new` are the row before/after.
 pub fn can_write(
     p: &Principal,
@@ -198,11 +213,14 @@ pub fn can_write(
     }
     let admin = role >= ROLE_ADMIN;
     // Visibility: the actor must see both the old and the new location of the row.
-    // Admins and owners manage every team of the workspace (reads remain group-filtered).
-    if !admin && kind != Kind::Insert && !in_any(p, groups_old) {
+    // Admins and owners manage every team of the workspace (reads remain group-filtered), but
+    // do not change the work of a team they are not in. They may still create an issue there.
+    let content = is_team_work(model);
+    if (!admin || content) && kind != Kind::Insert && !in_any(p, groups_old) {
         return deny("row not visible to you");
     }
-    if !admin && kind != Kind::Delete && !in_any(p, groups_new) {
+    let creates_issue = model == ModelKind::Issue && kind == Kind::Insert;
+    if (!admin || (content && !creates_issue)) && kind != Kind::Delete && !in_any(p, groups_new) {
         return deny("cannot write into a group you do not belong to");
     }
     let member = role >= ROLE_MEMBER;
@@ -237,7 +255,9 @@ pub fn can_write(
         }
         ModelKind::IssueActivity => deny("issue activity is server-generated"),
         ModelKind::Workspace => {
-            if admin {
+            if kind == Kind::Delete && role < ROLE_OWNER {
+                deny("only the owner can delete the workspace")
+            } else if admin {
                 Ok(())
             } else {
                 deny("admin only")

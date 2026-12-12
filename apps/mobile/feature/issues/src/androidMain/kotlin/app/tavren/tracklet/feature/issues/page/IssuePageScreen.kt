@@ -222,7 +222,9 @@ private fun menu(
         }
         Unit
     }
-    return listOf(
+    val delete = ScreenAction(SharedWords.pageDelete, actions::delete, TrackletIcons.Trash, destructive = true)
+        .takeIf { directory?.mayDelete(issue.creatorId) != false }
+    return listOfNotNull(
         ScreenAction(SharedWords.pageEditDescription, { actions.open(Overlay.Describe) }, TrackletIcons.Compose),
         ScreenAction(SharedWords.pageAttach, { actions.open(Overlay.Attach) }, TrackletIcons.Paperclip),
         ScreenAction(SharedWords.rowAddSubIssue, { actions.open(Overlay.SubIssue()) }, TrackletIcons.SubIssue),
@@ -235,7 +237,7 @@ private fun menu(
         ScreenAction(SharedWords.rowCopyBranch, copyBranch, TrackletIcons.Code),
         ScreenAction(SharedWords.rowDuplicate, actions::duplicate, TrackletIcons.Plus, startsGroup = true),
         ScreenAction(SharedWords.rowArchive, actions::archive, TrackletIcons.Archive),
-        ScreenAction(SharedWords.pageDelete, actions::delete, TrackletIcons.Trash, destructive = true)
+        delete
     ) + moderation(issue, directory, actions) + refresh
 }
 

@@ -12,7 +12,9 @@ data class Directory(
     val people: List<Person>,
     val labels: List<Label> = emptyList(),
     val projects: List<Project> = emptyList(),
-    val cycles: List<Cycle> = emptyList()
+    val cycles: List<Cycle> = emptyList(),
+    /** The signed-in person's role in the workspace; null when the server did not say. */
+    val myRole: Int? = null
 ) {
     private val peopleById by lazy { people.associateBy { it.id } }
     private val teamsById by lazy { teams.associateBy { it.id } }
@@ -21,6 +23,20 @@ data class Directory(
     private val projectsById by lazy { projects.associateBy { it.id } }
 
     fun person(id: String?): Person? = id?.let(peopleById::get)
+
+    /**
+     * Whom a picker offers: not someone who has left, who keeps their name on their past work.
+     * `keeping` are those already chosen, so that they can still be seen and taken off.
+     */
+    fun members(keeping: Collection<String?> = emptyList()): List<Person> =
+        people.filter { it.isMember || it.id in keeping }
+
+    /**
+     * Whether to offer deleting what `creatorId` made: a member deletes only their own, an admin
+     * anything. The server decides; this spares offering what it would refuse.
+     */
+    fun mayDelete(creatorId: String): Boolean =
+        myRole == null || myRole >= ROLE_ADMIN || (creatorId.isNotEmpty() && creatorId == myId)
 
     /** Whether what `authorId` wrote can be reported: anything but one's own. */
     fun mayReport(authorId: String): Boolean = authorId.isNotEmpty() && authorId != myId
@@ -43,6 +59,8 @@ data class Directory(
     val myTeams: List<Team>
         get() = teams.filter { myId in it.memberIds }.ifEmpty { teams }
 }
+
+private const val ROLE_ADMIN = 2
 
 @Serializable
 data class Team(
@@ -79,7 +97,9 @@ data class Person(
     /** What it is drawn with; the server's default until the person chooses. */
     val look: AvatarLook = Companions.look(id, isAgent),
     /** Blocked by the signed-in person: what they write is hidden. */
-    val blocked: Boolean = false
+    val blocked: Boolean = false,
+    /** Still has a membership of the workspace. */
+    val isMember: Boolean = true
 )
 
 /** A label of one team, or of the whole workspace when `teamId` is null. */

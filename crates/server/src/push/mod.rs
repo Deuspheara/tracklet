@@ -153,6 +153,7 @@ async fn registered(st: &AppState, ws: Uuid) -> sqlx::Result<Vec<Registered>> {
          FROM push_devices d
          JOIN api_tokens t ON t.id = d.session_id
          JOIN workspace_members m ON m.account_id = d.account_id AND m.workspace_id = $1
+                                  AND holds_role($1, d.account_id)
          LEFT JOIN push_cursors c ON c.session_id = d.session_id AND c.workspace_id = $1
          WHERE t.expires_at IS NULL OR t.expires_at > now()
          ORDER BY d.account_id, d.session_id",

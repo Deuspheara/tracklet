@@ -18,6 +18,7 @@ import app.tavren.tracklet.model.ProjectUpdate
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.now
+import app.tavren.tracklet.presentation.said
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -187,8 +188,8 @@ class ProjectViewModel(
         viewModelScope.launch {
             try {
                 write()
-            } catch (_: TrackletException) {
-                announce(failed)
+            } catch (refused: TrackletException) {
+                announce(refused.failure.said(failed))
             }
             doing.update { it.copy(saving = false) }
         }

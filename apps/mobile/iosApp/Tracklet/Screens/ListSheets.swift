@@ -229,7 +229,7 @@ private struct FilterSheet: View {
     }
 
     private var people: [Person] {
-        (directory?.people ?? []).sorted { $0.name.lowercased() < $1.name.lowercased() }
+        (directory?.members(keeping: Array(filter.assigneeIds)) ?? []).sorted { $0.name.lowercased() < $1.name.lowercased() }
     }
 
     private var unassigned: String { IssueFilter.companion.UNASSIGNED }

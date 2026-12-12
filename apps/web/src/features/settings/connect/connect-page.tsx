@@ -59,8 +59,10 @@ export function ConnectPage() {
       const made = await core("POST", `/workspaces/${ws}/agents`, newAgent, {
         name: name.trim(),
         scopes,
-        // An agent reads the teams it belongs to.
-        team_ids: directory.teams.map((t) => t.id),
+        // An agent reads the teams it belongs to: those of the person adding it, at most.
+        team_ids: directory.teams
+          .filter((t) => t.member_ids.includes(directory.me.user_id))
+          .map((t) => t.id),
       });
       setGiven((g) => [...g, made.name ?? name.trim()]);
       setTyped(null);

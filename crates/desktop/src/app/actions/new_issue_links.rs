@@ -74,8 +74,7 @@ impl Tracklet {
             c.assignee = if same(who, "me") {
                 Some(me)
             } else {
-                l.users
-                    .values()
+                l.members()
                     .find(|u| same(&u.name, who) || same(&u.email, who))
                     .map(|u| u.id)
             };

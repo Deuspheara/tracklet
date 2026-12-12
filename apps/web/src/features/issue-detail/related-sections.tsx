@@ -59,7 +59,7 @@ export function RelatedSections({
           ))}
         </Section>
       )}
-      <AttachmentsSection files={attachments} />
+      <AttachmentsSection issueId={issue.id} files={attachments} />
       <LinkedDocuments quiet about={{ issue_id: issue.id, team_id: issue.team_id }} />
       {(code_links.length > 0 || branches.length > 0) && (
         <Section title={t("issue.code")}>

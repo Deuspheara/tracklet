@@ -121,9 +121,17 @@ impl Work<'_> {
         let mut row = Row::new(model, id, f.clone());
         row.groups = groups.clone();
         authz::can_write(self.p, Kind::Insert, model, None, Some(&row), &[], &groups)?;
+        // The apps delete an issue by putting it in the trash.
+        if model == ModelKind::IssueTrash
+            && let Some(issue) = row.id_field("issue_id")
+            && let Some(issue) = self.tx.get(ModelKind::Issue, issue).await?
+        {
+            self.may_delete(&issue).await?;
+        }
         if exists {
             return Ok(());
         }
+        self.note_author(model, id).await?;
         let kept = self.kept_reactions(model, id, &f).await?;
         self.revive(model, id, &mut f, &groups).await?;
         row.fields.clone_from(&f);

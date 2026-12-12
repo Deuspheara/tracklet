@@ -52,7 +52,21 @@ fn a_key_is_made_and_its_setup_copied(cx: &mut TestAppContext) {
     assert!(text.contains(&format!("{url}/mcp ")), "{text}");
     assert!(text.contains("Bearer <your key>"), "{text}");
 
-    // An agent is made a member of every team in sight, or it could read nothing.
+    // An agent is made a member of the teams its maker is in: the server refuses any other.
+    let join = view.read_with(vcx, |t, _| {
+        let row = Membership {
+            id: Uuid::from_u128(0x7e01),
+            user_id: t.me,
+            team_id: Some(teams[0]),
+            role: ROLE_MEMBER,
+        };
+        protocol::Op::Insert {
+            model: ModelKind::Membership,
+            id: row.id,
+            fields: row.to_fields(),
+        }
+    });
+    view.update(vcx, |t, cx| t.mutate(vec![join], cx));
     click(&view, vcx, "connect-create");
     wait(&view, vcx, "the key", |t| t.settings.connect.key.is_some());
     let sent = server.lock().unwrap().seen[0].clone();
@@ -60,8 +74,9 @@ fn a_key_is_made_and_its_setup_copied(cx: &mut TestAppContext) {
         sent.starts_with(&format!("POST /workspaces/{WS}/agents ")),
         "{sent}"
     );
-    for team in &teams {
-        assert!(sent.contains(&team.to_string()), "{sent}");
+    assert!(sent.contains(&teams[0].to_string()), "{sent}");
+    for team in &teams[1..] {
+        assert!(!sent.contains(&team.to_string()), "{sent}");
     }
     assert!(sent.contains("read write comment"), "{sent}");
     // Named after the tool unless renamed; the next key gets the next name.

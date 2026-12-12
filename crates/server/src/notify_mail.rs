@@ -184,6 +184,12 @@ pub async fn run(st: &AppState, ws: Uuid, now: i64) -> anyhow::Result<usize> {
         };
         if let Some(u) = tx.get(ModelKind::User, user).await?
             && u.int("kind") != USER_AGENT
+            // Removed people keep their preferences, and get nothing.
+            && tx
+                .find(ModelKind::Membership, "user_id", user)
+                .await?
+                .iter()
+                .any(|m| m.id_field("team_id").is_none())
         {
             recipients.push((p.clone(), user, u.str("email").to_string()));
         }

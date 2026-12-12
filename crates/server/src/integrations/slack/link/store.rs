@@ -15,7 +15,8 @@ const STATE_MINUTES: i32 = 10;
 /// Whether `account` is (still) a member of `ws`.
 pub(crate) async fn member(st: &AppState, ws: Uuid, account: Uuid) -> sqlx::Result<bool> {
     sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM workspace_members WHERE workspace_id = $1 AND account_id = $2)",
+        "SELECT EXISTS (SELECT 1 FROM workspace_members WHERE workspace_id = $1 AND account_id = $2)
+                AND holds_role($1, $2)",
     )
     .bind(ws)
     .bind(account)

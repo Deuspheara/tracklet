@@ -73,7 +73,9 @@ data class MenuFacts(
     val allArchived: Boolean = false,
     val hasParent: Boolean = false,
     val subscribed: Boolean = false,
-    val favorite: Boolean = false
+    val favorite: Boolean = false,
+    /** Every one of them is the person's own, or they manage the workspace. */
+    val mayDelete: Boolean = true
 )
 
 /** The menu's entries, for `facts`. */
@@ -138,7 +140,9 @@ fun issueMenu(facts: MenuFacts): List<MenuItem> = buildList {
         )
     }
     entry(IssueAction.Export, SharedWords.rowExport)
-    entry(IssueAction.Delete, SharedWords.rowDelete, Command.DeleteIssue, destructive = true)
+    if (facts.mayDelete) {
+        entry(IssueAction.Delete, SharedWords.rowDelete, Command.DeleteIssue, destructive = true)
+    }
 }
 
 /** The Copy page. */
