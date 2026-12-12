@@ -48,6 +48,25 @@ fun feedOf(page: IssueDetail): List<FeedItem> {
 /** What a version of the description did, to be read after the name of who wrote it. */
 fun edited(version: DescriptionVersion): String = SharedWords.feedEdited(version.added, version.removed)
 
+/** What an activity entry about linked code says, as the web app words it. */
+private fun gitEvent(event: String?, link: String): String = when (event) {
+    "merged" -> if (link.startsWith("commit ")) {
+        SharedWords.feedReachedDefault(link)
+    } else {
+        SharedWords.feedMerged(link)
+    }
+
+    "closed" -> SharedWords.feedClosed(link)
+
+    "reopened" -> SharedWords.feedReopened(link)
+
+    "ready" -> SharedWords.feedReady(link)
+
+    "draft" -> SharedWords.feedDraft(link)
+
+    else -> SharedWords.feedLinked(link)
+}
+
 /** What a recorded change did, to be read after the name of who did it. */
 fun describe(change: Activity, today: Long = today()): String {
     val (field, from, to) = Triple(change.field, change.from, change.to)
@@ -69,6 +88,10 @@ fun describe(change: Activity, today: Long = today()): String {
         else -> value
     }
     return when {
+        // The server writes `github` for GitHub and `external` for every other forge: `from` is
+        // what happened, `to` names the pull request, branch or commit.
+        field == "github" || field == "external" -> gitEvent(from, to.orEmpty())
+
         field == "state_id" -> SharedWords.feedMoved(from ?: SharedWords.pageNone, to ?: SharedWords.pageNone)
 
         field == "assignee_id" -> when (to) {
