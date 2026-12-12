@@ -27,6 +27,11 @@
   },
   "integrations.standing.none": "Non connecté",
   "integrations.standing.notSetUp": "Non configuré sur ce serveur",
+  "integrations.summary.github": "Les branches, pull requests et commits sont liés aux tickets qu’ils citent, et les font avancer.",
+  "integrations.summary.gitlab": "Les merge requests, branches et commits sont liés aux tickets qu’ils citent, et les font avancer. La connexion utilise votre accès GitLab pour lire les merge requests et les envois, et pour ajouter les webhooks de Tracklet à vos projets.",
+  "integrations.summary.sentry": "Créez des tickets Tracklet à partir des problèmes Sentry, ou liez-les. Un ticket terminé dans Tracklet les résout dans Sentry ; un ticket créé depuis Sentry suit le problème quand Sentry le résout ou le rouvre. Les équipes choisissent les projets Sentry qui peuvent les atteindre.",
+  "integrations.summary.slack": "Créez des tickets à partir de messages ou avec /tracklet, voyez des aperçus des liens Tracklet et envoyez les nouvelles de chaque équipe dans les canaux qu’elle choisit. Chacun peut relier son compte Slack pour y recevoir ses notifications.",
+  "integrations.summary.teams": "Envoyez les nouvelles de chaque équipe dans les canaux Teams qu’elle choisit. Votre administrateur Microsoft 365 ajoute l’application Tracklet à Teams ; Tracklet voit un canal dès que l’application est dans son équipe.",
   "integrations.row.skipped": {
     "one": "{count} élément ignoré",
     "other": "{count} éléments ignorés"

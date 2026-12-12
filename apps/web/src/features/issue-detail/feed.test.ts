@@ -40,6 +40,7 @@ describe("changes read as sentences", () => {
     [change("assignee_id", null, "Alan"), "assigned the issue to Alan"],
     [change("due_date", null, "20000"), "set due date to 2024-10-04"],
     [change("priority", "Low", "Urgent"), "changed priority from Low to Urgent"],
+    [change("priority", "No priority", "High"), "changed priority from No priority to High"],
     [change("project_id", "Atlas", null), "removed the project"],
     [
       change("github", "linked", "pull request acme/app#1 (through an agent)"),
