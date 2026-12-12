@@ -1,0 +1,150 @@
+//! What people are shown of agents' work: the lists of the overview and one run.
+//!
+//! Owns: hiding what the reader may not see. Not allowed: routes, or changing anything.
+use super::store::{self, Reader};
+use crate::ai::budget;
+use crate::ai::limits::Limit;
+use crate::ai::privacy::{HIDDEN, Viewer};
+use crate::ai::settings::{self, Settings};
+use crate::{error::*, state::*};
+use serde_json::{Value as J, json};
+use uuid::Uuid;
+
+/// Rows of each list a page shows.
+const LISTED: i64 = 50;
+
+pub(super) async fn approvals(
+    st: &AppState,
+    reader: Reader,
+    viewer: &mut Viewer<'_>,
+) -> ApiResult<Vec<J>> {
+    let mut waiting = vec![];
+    for p in store::pending_approvals(&st.pg, reader, LISTED).await? {
+        let open = p.requested_for == reader.account || viewer.sees(Some(&p.preview)).await?;
+        let summary = if open {
+            p.preview["summary"].clone()
+        } else {
+            json!(HIDDEN)
+        };
+        waiting.push(json!({
+            "id": p.id, "why": p.why, "tool": p.tool, "run_id": p.run_id,
+            "summary": summary, "effect": p.preview["effect"],
+            "rows": p.preview["rows"], "requested_for": p.requested_for,
+            "requested_name": p.requested_name, "hidden": !open,
+            "created_at": p.created, "expires_at": p.expires,
+        }));
+    }
+    Ok(waiting)
+}
+
+pub(super) async fn calls(
+    st: &AppState,
+    reader: Reader,
+    viewer: &mut Viewer<'_>,
+) -> ApiResult<Vec<J>> {
+    let mut calls = vec![];
+    for c in store::latest_calls(&st.pg, reader, LISTED).await? {
+        let open = c.on_behalf_of == reader.account || viewer.sees(c.preview.as_ref()).await?;
+        let preview = c.preview.unwrap_or_default();
+        let (summary, problem) = if open {
+            (preview["summary"].clone(), c.problem)
+        } else {
+            (json!(HIDDEN), None)
+        };
+        calls.push(json!({
+            "id": c.id, "tool": c.tool, "status": c.status, "run_id": c.run_id,
+            "summary": summary, "problem": problem, "hidden": !open,
+            "on_behalf_of": c.on_behalf_of, "on_behalf_name": c.behalf_name,
+            "can_undo": open && c.undoable && c.status == "done",
+            "created_at": c.created,
+        }));
+    }
+    Ok(calls)
+}
+
+pub(super) async fn runs(
+    st: &AppState,
+    reader: Reader,
+    viewer: &mut Viewer<'_>,
+) -> ApiResult<Vec<J>> {
+    let mut listed = vec![];
+    for r in store::latest_runs(&st.pg, reader, LISTED).await? {
+        let open = r.created_by == reader.account || viewer.sees_run(r.id).await?;
+        let (prompt, summary) = if open {
+            (r.prompt, r.summary)
+        } else {
+            (HIDDEN.to_string(), None)
+        };
+        listed.push(json!({
+            "id": r.id, "prompt": prompt, "status": r.status, "summary": summary,
+            "problem": r.problem, "created_by": r.created_by, "created_at": r.created,
+            "stopped_by": r.stopped_by, "cost_micro_usd": r.cost_micro_usd, "hidden": !open,
+        }));
+    }
+    Ok(listed)
+}
+
+/// The workspace's rules for agents, as the page shows them.
+pub(super) fn rules(st: &AppState, settings: &Settings) -> J {
+    json!({
+        "enabled": settings.enabled,
+        "confirm_writes": settings.confirm_writes,
+        "pull_request_access": settings.pull_requests,
+        "link_without_approval": settings.link_without_approval,
+        "per_run": settings.limits.get(Limit::RunRows),
+        "per_hour": settings.limits.get(Limit::HourRows),
+        "batch": settings.limits.get(Limit::BatchRows),
+        "limits": settings.listed(&st.cfg.ai_ceilings),
+    })
+}
+
+/// What was said, without reasoning or raw results.
+fn said(messages: &[store::Message]) -> Vec<J> {
+    messages
+        .iter()
+        .flat_map(|m| {
+            let blocks = m.content.as_array().cloned().unwrap_or_default();
+            blocks.into_iter().filter_map(|b| {
+                let text = match b["type"].as_str()? {
+                    "text" => b["text"].as_str()?.to_string(),
+                    "tool_use" => format!("Used {}", b["name"].as_str()?),
+                    _ => return None,
+                };
+                Some(json!({ "role": m.role, "text": text, "model": m.model }))
+            })
+        })
+        .collect()
+}
+
+/// The run `id` as `a` may see it.
+pub(super) async fn run(st: &AppState, a: &Authed, ws: Uuid, id: Uuid) -> ApiResult<J> {
+    let r = store::run(&st.pg, id).await?;
+    let messages = store::messages(&st.pg, id).await?;
+    let open = r.created_by == a.account_id || {
+        let ctx = st.ctx_for(a, ws).await?;
+        Viewer::new(st, &ctx).await?.sees_run(id).await?
+    };
+    let (prompt, summary) = if open {
+        (r.prompt, r.summary)
+    } else {
+        (HIDDEN.to_string(), None)
+    };
+    let used = budget::used(&st.pg, id).await?;
+    let limits = settings::load(st, ws).await?.limits;
+    let said = if open { said(&messages) } else { vec![] };
+    Ok(json!({
+        "id": id, "prompt": prompt, "status": r.status, "summary": summary,
+        "problem": r.problem, "model": r.model, "turns": r.turns,
+        "tokens": r.input_tokens + r.output_tokens, "said": said, "hidden": !open,
+        "stopped_by": r.stopped_by, "cost_micro_usd": used.micro_usd,
+        // Without the time approvals waited.
+        "working_ms": used.working_ms,
+        // As they are now.
+        "limits": {
+            "run_turns": limits.get(Limit::RunTurns),
+            "run_tokens": limits.get(Limit::RunTokens),
+            "run_cost_cents": limits.get(Limit::RunCost),
+            "run_minutes": limits.get(Limit::RunMinutes),
+        },
+    }))
+}

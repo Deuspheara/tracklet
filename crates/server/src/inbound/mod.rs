@@ -12,43 +12,41 @@
 //! it, checked now by the engine like any of their writes. Nothing is ever answered to the
 //! sender (a forged sender would receive it), and neither the mail nor its sender is kept.
 //! Off unless `INBOUND_DOMAIN`, `INBOUND_MAIL_SECRET` and `INBOUND_MAIL_AUTHSERV` are set.
-//! Owns: `webhook_routes`, `admin_routes`, `reply_address`, `prune`. Tables:
-//! `inbound_addresses`, `inbound_reply_tokens`, `inbound_mails`.
-//! Not allowed: answering mail, or writing as anyone but the sender.
+//! Owns: `webhook_routes`, `reply_address`, `prune`, and what becomes of a mail.
+//! Not allowed: SQL (`store`), answering mail, or writing as anyone but the sender.
+mod address;
 pub mod parse;
+mod sign;
+mod store;
+mod write;
 
-use crate::admin::require_admin;
+pub use address::admin_routes;
+pub use sign::signature;
+
 use crate::clock::now_secs;
 use crate::config::InboundMailConfig;
 use crate::{api, error::*, state::*, throttle, throttle::ClientIp};
 use axum::{
     Json, Router,
     body::{Body, Bytes},
-    extract::{Path, State},
+    extract::State,
     http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Response},
-    routing::{get, post},
+    routing::post,
 };
-use hmac::{Hmac, KeyInit, Mac};
-use model::ModelKind;
 use parse::Inbound;
-use serde_json::{Value as J, json};
+use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::time::Duration;
-use sync_server::Store;
 use uuid::Uuid;
 
 /// The largest raw mail read.
 const MAX_MAIL: usize = 10 * 1024 * 1024;
 /// Longest wait for the provider to send a mail's bytes.
 const READ_TIMEOUT: Duration = Duration::from_secs(30);
-/// How far a request's timestamp may be from the server's clock.
-const WINDOW_SECS: i64 = 5 * 60;
 /// Mails acted on per sender, and per team, in an hour.
 const PER_SENDER: u32 = 20;
 const PER_TEAM: u32 = 100;
-/// Longest issue title, in characters.
-const MAX_TITLE: usize = 250;
 /// How long a notification mail's reply address works.
 const REPLY_DAYS: i32 = 90;
 /// How long an outcome is kept.
@@ -58,13 +56,6 @@ const REPLY_PREFIX: &str = "reply+";
 
 pub fn webhook_routes() -> Router<AppState> {
     Router::new().route("/webhooks/inbound-mail", post(receive))
-}
-
-pub fn admin_routes() -> Router<AppState> {
-    Router::new().route(
-        "/workspaces/{ws}/teams/{team}/inbound-address",
-        get(show).post(rotate).delete(remove),
-    )
 }
 
 fn refuse(status: StatusCode, why: &str) -> Response {
@@ -83,68 +74,6 @@ fn random_text(n: usize) -> String {
         }
     }
     out
-}
-
-/// The signature a provider sends for `raw` to `recipient` at `timestamp`.
-pub fn signature(secret: &str, timestamp: &str, recipient: &str, raw: &[u8]) -> String {
-    let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes()).expect("any key length");
-    mac.update(timestamp.as_bytes());
-    mac.update(b".");
-    mac.update(recipient.as_bytes());
-    mac.update(b".");
-    mac.update(raw);
-    mac.finalize()
-        .into_bytes()
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
-}
-
-fn from_hex(text: &str) -> Option<Vec<u8>> {
-    if text.len() != 64 || !text.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return None;
-    }
-    (0..64)
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&text[i..i + 2], 16).ok())
-        .collect()
-}
-
-/// Whether the request is the provider's, at `now`.
-fn signed(
-    cfg: &InboundMailConfig,
-    headers: &HeaderMap,
-    raw: &[u8],
-    now: i64,
-) -> Result<(), &'static str> {
-    let text = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
-    let (Some(timestamp), Some(recipient), Some(sent)) = (
-        text("x-tracklet-timestamp"),
-        text("x-tracklet-recipient"),
-        text("x-tracklet-signature"),
-    ) else {
-        return Err("the request is not signed");
-    };
-    let at = timestamp
-        .bytes()
-        .all(|b| b.is_ascii_digit())
-        .then(|| timestamp.parse::<i64>().ok())
-        .flatten()
-        .filter(|_| (1..=12).contains(&timestamp.len()))
-        .ok_or("the request's time is not a time")?;
-    if (now - at).abs() > WINDOW_SECS {
-        return Err("the request is too old or from the future");
-    }
-    let given = from_hex(sent).ok_or("the signature is not hexadecimal")?;
-    let mut mac = Hmac::<Sha256>::new_from_slice(cfg.secret.as_bytes()).expect("any key length");
-    mac.update(timestamp.as_bytes());
-    mac.update(b".");
-    mac.update(recipient.as_bytes());
-    mac.update(b".");
-    mac.update(raw);
-    // `verify_slice` compares in constant time.
-    mac.verify_slice(&given)
-        .map_err(|_| "the signature does not match")
 }
 
 /// Where a mail to `recipient` goes.
@@ -218,34 +147,59 @@ async fn receive(
             "issues from email are not set up here",
         );
     };
-    let declared = headers
-        .get(header::CONTENT_LENGTH)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|l| l.parse::<usize>().ok());
-    if declared.is_some_and(|l| l > MAX_MAIL) {
-        return refuse(StatusCode::PAYLOAD_TOO_LARGE, "too large");
+    if let Some(response) = too_large(&headers) {
+        return response;
     }
     let Some(mut slot) = st.webhooks.slot(Some(&address)) else {
         return refuse(StatusCode::SERVICE_UNAVAILABLE, "busy");
     };
-    let raw: Bytes =
-        match tokio::time::timeout(READ_TIMEOUT, axum::body::to_bytes(body, MAX_MAIL)).await {
-            Ok(Ok(b)) => b,
-            Ok(Err(_)) => return refuse(StatusCode::PAYLOAD_TOO_LARGE, "too large"),
-            Err(_) => return refuse(StatusCode::REQUEST_TIMEOUT, "too slow"),
-        };
-    if let Err(why) = signed(&cfg, &headers, &raw, now_secs()) {
+    let raw = match read(body).await {
+        Ok(raw) => raw,
+        Err(response) => return response,
+    };
+    if let Err(why) = sign::signed(&cfg, &headers, &raw, now_secs()) {
         let _ =
             crate::integrations::alerts::note(&st.pg, crate::integrations::alerts::BAD_SIGNATURE)
                 .await;
         return refuse(StatusCode::UNAUTHORIZED, why);
     }
     slot.proven();
+    deliver(&st, &cfg, &headers, &raw).await
+}
+
+/// A mail that says it is too large is refused before it is read.
+fn too_large(headers: &HeaderMap) -> Option<Response> {
+    let declared = headers
+        .get(header::CONTENT_LENGTH)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|l| l.parse::<usize>().ok());
+    declared
+        .is_some_and(|l| l > MAX_MAIL)
+        .then(|| refuse(StatusCode::PAYLOAD_TOO_LARGE, "too large"))
+}
+
+/// The raw mail, within its size and time limits.
+#[allow(clippy::result_large_err)]
+async fn read(body: Body) -> Result<Bytes, Response> {
+    match tokio::time::timeout(READ_TIMEOUT, axum::body::to_bytes(body, MAX_MAIL)).await {
+        Ok(Ok(b)) => Ok(b),
+        Ok(Err(_)) => Err(refuse(StatusCode::PAYLOAD_TOO_LARGE, "too large")),
+        Err(_) => Err(refuse(StatusCode::REQUEST_TIMEOUT, "too slow")),
+    }
+}
+
+/// Act on a signed mail and tell the provider what became of it.
+async fn deliver(
+    st: &AppState,
+    cfg: &InboundMailConfig,
+    headers: &HeaderMap,
+    raw: &[u8],
+) -> Response {
     let recipient = headers
         .get("x-tracklet-recipient")
         .and_then(|v| v.to_str().ok())
         .unwrap_or_default();
-    let outcome = match handle(&st, &cfg, recipient, &raw).await {
+    let outcome = match handle(st, cfg, recipient, raw).await {
         Ok(o) => o,
         Err(e) => {
             // Kept for the provider to send again.
@@ -272,6 +226,26 @@ impl Target {
     }
 }
 
+/// The place a recipient address stands for, if it is one of ours.
+async fn target_of(
+    st: &AppState,
+    cfg: &InboundMailConfig,
+    recipient: &str,
+) -> ApiResult<Option<Target>> {
+    Ok(match destination(cfg, recipient) {
+        Some(Destination::Team(local)) => store::team_of(&st.pg, &local)
+            .await?
+            .map(|(ws, team)| Target::Team { ws, team }),
+        Some(Destination::Reply(token)) => {
+            let hash = Sha256::digest(token.as_bytes()).to_vec();
+            store::reply_of(&st.pg, hash)
+                .await?
+                .map(|(ws, issue, user)| Target::Reply { ws, issue, user })
+        }
+        None => None,
+    })
+}
+
 async fn handle(
     st: &AppState,
     cfg: &InboundMailConfig,
@@ -281,32 +255,7 @@ async fn handle(
     let Some(mail) = parse::read(raw, &cfg.authserv) else {
         return Ok(Outcome::Unreadable);
     };
-    let target = match destination(cfg, recipient) {
-        Some(Destination::Team(local)) => sqlx::query!(
-            "SELECT workspace_id, team_id FROM inbound_addresses WHERE local_part = $1",
-            local
-        )
-        .fetch_optional(&st.pg)
-        .await?
-        .map(|r| Target::Team {
-            ws: r.workspace_id,
-            team: r.team_id,
-        }),
-        Some(Destination::Reply(token)) => sqlx::query!(
-            "SELECT workspace_id, issue_id, user_id FROM inbound_reply_tokens
-             WHERE token_hash = $1 AND expires_at > now()",
-            Sha256::digest(token.as_bytes()).to_vec()
-        )
-        .fetch_optional(&st.pg)
-        .await?
-        .map(|r| Target::Reply {
-            ws: r.workspace_id,
-            issue: r.issue_id,
-            user: r.user_id,
-        }),
-        None => None,
-    };
-    let Some(target) = target else {
+    let Some(target) = target_of(st, cfg, recipient).await? else {
         return Ok(Outcome::UnknownAddress);
     };
     let team = match &target {
@@ -314,38 +263,18 @@ async fn handle(
         Target::Reply { .. } => None,
     };
     let key = mail_key(&target, &mail, raw);
-    let first = sqlx::query!(
-        "INSERT INTO inbound_mails (message_hash, workspace_id, team_id, outcome)
-         VALUES ($1, $2, $3, 'received') ON CONFLICT DO NOTHING",
-        key,
-        target.ws(),
-        team
-    )
-    .execute(&st.pg)
-    .await?
-    .rows_affected()
-        == 1;
-    if !first {
+    if !store::receive_once(&st.pg, &key, target.ws(), team).await? {
         return Ok(Outcome::Duplicate);
     }
-    let outcome = act(st, cfg, &mail, &target).await;
-    let outcome = match outcome {
+    let outcome = match act(st, cfg, &mail, &target).await {
         Ok(o) => o,
         Err(e) => {
             // Let the provider's next attempt run it again.
-            sqlx::query!("DELETE FROM inbound_mails WHERE message_hash = $1", key)
-                .execute(&st.pg)
-                .await?;
+            store::forget(&st.pg, &key).await?;
             return Err(e);
         }
     };
-    sqlx::query!(
-        "UPDATE inbound_mails SET outcome = $2 WHERE message_hash = $1",
-        key,
-        outcome.name()
-    )
-    .execute(&st.pg)
-    .await?;
+    store::record(&st.pg, &key, outcome.name()).await?;
     Ok(outcome)
 }
 
@@ -373,61 +302,55 @@ fn own_address(st: &AppState) -> Option<String> {
     Some(from.email.to_string().to_ascii_lowercase())
 }
 
+/// Why a mail is dropped before anything is looked up about its sender.
+fn dropped(st: &AppState, cfg: &InboundMailConfig, mail: &Inbound) -> Option<Outcome> {
+    if mail.automatic {
+        return Some(Outcome::Automatic);
+    }
+    let sender_domain = mail.from.rsplit_once('@').map_or("", |(_, d)| d);
+    if Some(&mail.from) == own_address(st).as_ref() || sender_domain == cfg.domain {
+        return Some(Outcome::FromThisServer);
+    }
+    (!mail.authenticated).then_some(Outcome::NotAuthenticated)
+}
+
+/// Whether one more mail is within `limit` an hour for `key`.
+async fn within(st: &AppState, key: &str, limit: u32) -> ApiResult<bool> {
+    match throttle::allow_per(st, key, limit, 3600).await {
+        Ok(_) => Ok(true),
+        Err(e) if e.0 == StatusCode::TOO_MANY_REQUESTS => Ok(false),
+        Err(_) => Err(ApiError::internal("throttle")),
+    }
+}
+
+/// The sender's limit, then the team's or issue's.
+async fn within_limits(st: &AppState, mail: &Inbound, target: &Target) -> ApiResult<bool> {
+    let sender = hex(&Sha256::digest(mail.from.as_bytes()));
+    if !within(st, &format!("inbound:sender:{sender}"), PER_SENDER).await? {
+        return Ok(false);
+    }
+    let place = match target {
+        Target::Team { team, .. } => *team,
+        Target::Reply { issue, .. } => *issue,
+    };
+    within(st, &format!("inbound:place:{place}"), PER_TEAM).await
+}
+
 async fn act(
     st: &AppState,
     cfg: &InboundMailConfig,
     mail: &Inbound,
     target: &Target,
 ) -> ApiResult<Outcome> {
-    if mail.automatic {
-        return Ok(Outcome::Automatic);
+    if let Some(outcome) = dropped(st, cfg, mail) {
+        return Ok(outcome);
     }
-    let sender_domain = mail.from.rsplit_once('@').map_or("", |(_, d)| d);
-    if Some(&mail.from) == own_address(st).as_ref() || sender_domain == cfg.domain {
-        return Ok(Outcome::FromThisServer);
-    }
-    if !mail.authenticated {
-        return Ok(Outcome::NotAuthenticated);
-    }
-    let limited = |e: ApiError| e.0 == StatusCode::TOO_MANY_REQUESTS;
-    let sender_key = hex(&Sha256::digest(mail.from.as_bytes()));
-    if let Err(e) = throttle::allow_per(
-        st,
-        &format!("inbound:sender:{sender_key}"),
-        PER_SENDER,
-        3600,
-    )
-    .await
-    {
-        return if limited(e) {
-            Ok(Outcome::RateLimited)
-        } else {
-            Err(ApiError::internal("throttle"))
-        };
+    if !within_limits(st, mail, target).await? {
+        return Ok(Outcome::RateLimited);
     }
     let ws = target.ws();
-    let place = match target {
-        Target::Team { team, .. } => *team,
-        Target::Reply { issue, .. } => *issue,
-    };
-    if let Err(e) = throttle::allow_per(st, &format!("inbound:place:{place}"), PER_TEAM, 3600).await
-    {
-        return if limited(e) {
-            Ok(Outcome::RateLimited)
-        } else {
-            Err(ApiError::internal("throttle"))
-        };
-    }
     // A person, not an agent, of this workspace, by their verified address.
-    let account = sqlx::query_scalar!(
-        "SELECT a.id FROM accounts a JOIN workspace_members m ON m.account_id = a.id
-         WHERE m.workspace_id = $1 AND lower(a.email) = $2 AND a.kind = 0",
-        ws,
-        mail.from
-    )
-    .fetch_optional(&st.pg)
-    .await?;
-    let Some(account) = account else {
+    let Some(account) = store::member_by_email(&st.pg, ws, &mail.from).await? else {
         return Ok(Outcome::NotAMember);
     };
     let ctx = sync_server::AuthCtx {
@@ -439,73 +362,19 @@ async fn act(
     };
     let v = api::view(st, &ctx).await?;
     match target {
-        Target::Team { team, .. } => {
-            // A team they read now.
-            if v.get(ModelKind::Team, *team).is_none() {
-                return Ok(Outcome::NotAMember);
-            }
-            let text = parse::clip(mail.text.trim(), parse::MAX_TEXT);
-            let title = title_of(&mail.subject, text);
-            let mut description = text.to_string();
-            if mail.attachments > 0 {
-                let s = if mail.attachments == 1 { "" } else { "s" };
-                description.push_str(&format!(
-                    "\n\n_{} attachment{s} not imported._",
-                    mail.attachments
-                ));
-            }
-            description.push_str("\n\n_Sent by email._");
-            let new: api::NewIssue = serde_json::from_value(json!({
-                "team": team.to_string(), "title": title, "description": description,
-            }))
-            .map_err(|_| ApiError::internal("issue"))?;
-            match api::create_in(st, &ctx, &v, new, account).await {
-                Ok(_) => Ok(Outcome::Created),
-                Err(e) if e.0.is_client_error() => Ok(Outcome::Refused),
-                Err(e) => Err(e),
-            }
-        }
+        Target::Team { team, .. } => write::issue(st, &ctx, &v, mail, *team).await,
         Target::Reply { issue, user, .. } => {
             // Only the person the notification went to.
             if *user != account {
                 return Ok(Outcome::NotAMember);
             }
-            let Some(row) = v.get(ModelKind::Issue, *issue).cloned() else {
-                return Ok(Outcome::NotAMember);
-            };
-            let words = parse::trim_reply(&mail.text);
-            let words = parse::clip(&words, parse::MAX_TEXT);
-            if words.is_empty() {
-                return Ok(Outcome::Empty);
-            }
-            match api::comment_in(st, &ctx, &row, words).await {
-                Ok(_) => Ok(Outcome::Commented),
-                Err(e) if e.0.is_client_error() => Ok(Outcome::Refused),
-                Err(e) => Err(e),
-            }
+            write::comment(st, &ctx, &v, mail, *issue).await
         }
     }
 }
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
-}
-
-/// An issue's title from a mail: its subject, else its first line, on one line.
-fn title_of(subject: &str, text: &str) -> String {
-    let line = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
-    let from_subject = line(subject);
-    let title = if from_subject.is_empty() {
-        line(text.lines().find(|l| !l.trim().is_empty()).unwrap_or(""))
-    } else {
-        from_subject
-    };
-    let title: String = title.chars().take(MAX_TITLE).collect();
-    if title.is_empty() {
-        "(no subject)".into()
-    } else {
-        title
-    }
 }
 
 /// The `Reply-To` of a notification mail to `user` about `issue` alone: replying comments as
@@ -521,132 +390,14 @@ pub async fn reply_address(
     };
     // A new token for each mail: only its hash is kept, so an old one cannot be given out again.
     let token = random_text(24);
-    sqlx::query!(
-        "INSERT INTO inbound_reply_tokens (token_hash, workspace_id, issue_id, user_id, expires_at)
-         VALUES ($1, $2, $3, $4, now() + make_interval(days => $5))",
-        Sha256::digest(token.as_bytes()).to_vec(),
-        ws,
-        issue,
-        user,
-        REPLY_DAYS
-    )
-    .execute(&st.pg)
-    .await?;
+    let hash = Sha256::digest(token.as_bytes()).to_vec();
+    store::add_reply_token(&st.pg, hash, (ws, issue, user), REPLY_DAYS).await?;
     Ok(Some(format!("{REPLY_PREFIX}{token}@{}", cfg.domain)))
 }
 
 /// Forget outcomes and reply addresses past their time.
 pub async fn prune(pg: &sqlx::PgPool) -> sqlx::Result<()> {
-    sqlx::query!(
-        "DELETE FROM inbound_mails WHERE received_at < now() - make_interval(days => $1)",
-        KEEP_DAYS
-    )
-    .execute(pg)
-    .await?;
-    sqlx::query!("DELETE FROM inbound_reply_tokens WHERE expires_at < now()")
-        .execute(pg)
-        .await?;
-    Ok(())
-}
-
-/// What a team's admins see of its address.
-async fn shown(st: &AppState, ws: Uuid, team: Uuid) -> ApiResult<J> {
-    let Some(cfg) = &st.cfg.inbound_mail else {
-        return Ok(json!({ "enabled": false, "address": null, "refused_last_30_days": 0 }));
-    };
-    let local = sqlx::query_scalar!(
-        "SELECT local_part FROM inbound_addresses WHERE workspace_id = $1 AND team_id = $2",
-        ws,
-        team
-    )
-    .fetch_optional(&st.pg)
-    .await?;
-    let refused = sqlx::query_scalar!(
-        r#"SELECT count(*) AS "n!" FROM inbound_mails
-           WHERE workspace_id = $1 AND team_id = $2 AND outcome NOT IN ('created', 'duplicate')"#,
-        ws,
-        team
-    )
-    .fetch_one(&st.pg)
-    .await?;
-    Ok(json!({
-        "enabled": true,
-        "address": local.map(|l| format!("{l}@{}", cfg.domain)),
-        "refused_last_30_days": refused,
-    }))
-}
-
-async fn the_team(st: &AppState, ws: Uuid, team: Uuid) -> ApiResult<model::Row> {
-    st.store
-        .get(ws, ModelKind::Team, team)
-        .await?
-        .ok_or_else(|| ApiError::not_found("team not found"))
-}
-
-/// `GET /workspaces/{ws}/teams/{team}/inbound-address`: the team's address, if any (admins).
-async fn show(
-    State(st): State<AppState>,
-    a: Authed,
-    Path((ws, team)): Path<(Uuid, Uuid)>,
-) -> ApiResult<Json<J>> {
-    require_admin(&st, &a, ws, false).await?;
-    the_team(&st, ws, team).await?;
-    Ok(Json(shown(&st, ws, team).await?))
-}
-
-/// `POST /workspaces/{ws}/teams/{team}/inbound-address`: a new address; the old one stops working.
-async fn rotate(
-    State(st): State<AppState>,
-    a: Authed,
-    Path((ws, team)): Path<(Uuid, Uuid)>,
-) -> ApiResult<Json<J>> {
-    require_admin(&st, &a, ws, true).await?;
-    if st.cfg.inbound_mail.is_none() {
-        return Err(ApiError::not_found(
-            "issues from email are not set up on this server",
-        ));
-    }
-    let row = the_team(&st, ws, team).await?;
-    let key: String = row
-        .str("key")
-        .chars()
-        .filter(char::is_ascii_alphanumeric)
-        .take(12)
-        .collect::<String>()
-        .to_ascii_lowercase();
-    let local = format!(
-        "{}{}{}",
-        key,
-        if key.is_empty() { "" } else { "-" },
-        random_text(12)
-    );
-    sqlx::query!(
-        "INSERT INTO inbound_addresses (team_id, workspace_id, local_part) VALUES ($1, $2, $3)
-         ON CONFLICT (team_id) DO UPDATE SET local_part = EXCLUDED.local_part, created_at = now()",
-        team,
-        ws,
-        local
-    )
-    .execute(&st.pg)
-    .await?;
-    Ok(Json(shown(&st, ws, team).await?))
-}
-
-/// `DELETE /workspaces/{ws}/teams/{team}/inbound-address`: mail to the team is no longer taken.
-async fn remove(
-    State(st): State<AppState>,
-    a: Authed,
-    Path((ws, team)): Path<(Uuid, Uuid)>,
-) -> ApiResult<Json<J>> {
-    require_admin(&st, &a, ws, true).await?;
-    sqlx::query!(
-        "DELETE FROM inbound_addresses WHERE workspace_id = $1 AND team_id = $2",
-        ws,
-        team
-    )
-    .execute(&st.pg)
-    .await?;
-    Ok(Json(shown(&st, ws, team).await?))
+    store::prune(pg, KEEP_DAYS).await
 }
 
 #[cfg(test)]
@@ -676,66 +427,6 @@ mod tests {
         assert_eq!(destination(&c, "eng-abc@tracklet.test"), None);
         assert_eq!(destination(&c, "@in.tracklet.test"), None);
         assert_eq!(destination(&c, "nobody"), None);
-    }
-
-    #[test]
-    fn signed_requires_a_fresh_matching_signature() {
-        let c = cfg();
-        let raw = b"From: a@b.test\r\n\r\nHi";
-        let at = 1_800_000_000;
-        let headers = |ts: i64, to: &str, sig: &str| {
-            let mut h = HeaderMap::new();
-            h.insert("x-tracklet-timestamp", ts.to_string().parse().unwrap());
-            h.insert("x-tracklet-recipient", to.parse().unwrap());
-            h.insert("x-tracklet-signature", sig.parse().unwrap());
-            h
-        };
-        let good = signature(&c.secret, &at.to_string(), "eng@in.tracklet.test", raw);
-        assert_eq!(
-            signed(
-                &c,
-                &headers(at, "eng@in.tracklet.test", &good),
-                raw,
-                at + 10
-            ),
-            Ok(())
-        );
-        // Another recipient, other bytes, another secret, too old.
-        assert!(signed(&c, &headers(at, "ops@in.tracklet.test", &good), raw, at).is_err());
-        assert!(
-            signed(
-                &c,
-                &headers(at, "eng@in.tracklet.test", &good),
-                b"other",
-                at
-            )
-            .is_err()
-        );
-        let other = signature(
-            "another secret",
-            &at.to_string(),
-            "eng@in.tracklet.test",
-            raw,
-        );
-        assert!(signed(&c, &headers(at, "eng@in.tracklet.test", &other), raw, at).is_err());
-        assert!(
-            signed(
-                &c,
-                &headers(at, "eng@in.tracklet.test", &good),
-                raw,
-                at + WINDOW_SECS + 1
-            )
-            .is_err()
-        );
-        assert!(signed(&c, &HeaderMap::new(), raw, at).is_err());
-    }
-
-    #[test]
-    fn title_of_takes_the_subject_or_the_first_line() {
-        assert_eq!(title_of("  Login\r\n broken ", "x"), "Login broken");
-        assert_eq!(title_of("", "\n\nFirst line\nSecond"), "First line");
-        assert_eq!(title_of("", ""), "(no subject)");
-        assert_eq!(title_of(&"é".repeat(400), "").chars().count(), MAX_TITLE);
     }
 
     #[test]
