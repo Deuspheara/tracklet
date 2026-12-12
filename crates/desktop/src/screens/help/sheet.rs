@@ -80,7 +80,7 @@ impl Tracklet {
             .children(trail.map(|n| icon(n, 14., t.colors.text_tertiary)))
     }
 
-    /// A public page of the server this app syncs with (`/support`, `/privacy`).
+    /// A public page of the server this app syncs with (`/support`, `/privacy`, `/terms`).
     pub(crate) fn server_page(&self, page: &str) -> String {
         let base = &self.sync.config().base_url;
         format!("{}/{page}", base.trim_end_matches('/'))
@@ -235,6 +235,18 @@ impl Tracklet {
                     )
                     .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                         cx.open_url(&this.server_page("privacy"))
+                    })),
+                )
+                .child(
+                    self.render_help_link(
+                        "help-terms",
+                        "file-text",
+                        i18n::t(i18n::MAC_HELP_TERMS),
+                        Some("external-link"),
+                        cx,
+                    )
+                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                        cx.open_url(&this.server_page("terms"))
                     })),
                 )
                 .child(

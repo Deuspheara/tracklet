@@ -1,4 +1,4 @@
-//! Workspace settings page (name, URL, danger zone).
+//! Workspace settings page (name, URL, import and export).
 //!
 //! Owns: `Tracklet::render_workspace_page`.
 //! Entry points: `workspace_page`.
@@ -125,6 +125,7 @@ impl Tracklet {
                         ))
                     })),
             );
+        let jira = self.render_jira_row(am_admin, cx).into_any_element();
         let body = body
             .child(section_head(
                 i18n::t(i18n::MAC_SETTINGS_IMPORT_AND_EXPORT),
@@ -154,6 +155,7 @@ impl Tracklet {
                         cx,
                     )
                     .into_any_element(),
+                    jira,
                     setting_row(
                         i18n::t(i18n::MAC_SETTINGS_EXPORT_ISSUES),
                         Some(i18n::t(
@@ -175,7 +177,8 @@ impl Tracklet {
                     .into_any_element(),
                 ],
                 cx,
-            ));
+            ))
+            .children(am_admin.then(|| self.render_jira_runs(cx)));
         self.render_settings_frame(
             i18n::t(i18n::MAC_SETTINGS_WORKSPACE),
             true,

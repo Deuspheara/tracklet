@@ -20,6 +20,7 @@ impl Tracklet {
         self.settings.team_sel = None;
         // A key made earlier is not shown again.
         self.settings.connect.forget_key();
+        self.forget_jira_token(cx);
         self.set_view(View::Settings(page), window, cx);
         self.settings_seed(cx);
         if page == SettingsPage::Connect {
@@ -71,6 +72,10 @@ impl Tracklet {
             &mut s.webhook_url,
             &mut s.agent_prompt,
             &mut s.limit_value,
+            &mut s.jira.key,
+            &mut s.jira.site,
+            &mut s.jira.email,
+            &mut s.jira.token,
         ] {
             f.focused = f.input.read(cx).is_focused(window);
         }
@@ -166,6 +171,7 @@ impl Tracklet {
         self.settings.menu = None;
         self.settings.error = None;
         self.settings.busy = false;
+        self.forget_jira_token(cx);
         cx.notify();
     }
 
@@ -195,6 +201,7 @@ impl Tracklet {
             Dialog::Token { agent, scopes } => self.token_create(agent, scopes, cx),
             Dialog::RenameAgent { agent } => self.rename_agent(agent, cx),
             Dialog::Webhook { id, events } => self.submit_webhook_dialog(id, events, cx),
+            Dialog::Jira => self.submit_jira_dialog(cx),
             Dialog::AgentLimit(key) => self.submit_agent_limit(key, cx),
             Dialog::Secret { .. } | Dialog::GithubSecret(_) | Dialog::WebhookSecret(_) => {
                 self.close_settings_dialog(cx)

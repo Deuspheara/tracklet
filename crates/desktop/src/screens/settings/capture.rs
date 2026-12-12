@@ -5,6 +5,7 @@
 //! Depends on: `state`, `remote`.
 use super::*;
 use crate::services::api_admin::{ApiTokenInfo, PendingInvite};
+use crate::services::api_imports::{ImportRun, RunState};
 
 impl Tracklet {
     /// `--capture --route settings-<page> [--state <s>]`. Returns false for other routes.
@@ -68,6 +69,19 @@ impl Tracklet {
             self.agent_actions_capture(state, window, cx);
         }
         match state {
+            Some("jira") => {
+                self.open_jira_dialog(window, cx);
+                let typed = [
+                    (&self.settings.jira.key, "ENG"),
+                    (&self.settings.jira.site, "https://acme.atlassian.net"),
+                    (&self.settings.jira.email, "ada@acme.test"),
+                    (&self.settings.jira.token, "sample-token"),
+                ]
+                .map(|(f, text)| (f.input.clone(), text));
+                for (input, text) in typed {
+                    input.update(cx, |i, cx| i.set_text(text, cx));
+                }
+            }
             Some("invite") => self.open_invite(window, cx),
             Some("labels-new") => self.open_label_dialog(None, None, window, cx),
             Some("labels-empty") => self
@@ -252,5 +266,36 @@ impl Tracklet {
         if state == Some("tokens-error") {
             self.settings.tokens.items.clear();
         }
+        let run = |csv, project: &str, state, issues, age: i64, report: &[&str]| ImportRun {
+            csv,
+            project: project.into(),
+            state,
+            issues,
+            report: report.iter().map(|l| l.to_string()).collect(),
+            created_at: now - age,
+        };
+        let seq = self.settings.jira.runs.begin();
+        self.settings.jira.runs.finish(
+            seq,
+            Ok(vec![
+                run(false, "ENG", RunState::Running, 120, 60_000, &[]),
+                run(
+                    true,
+                    "OPS",
+                    RunState::Done,
+                    342,
+                    2 * day,
+                    &["3 people came in without accounts."],
+                ),
+                run(
+                    false,
+                    "WEB",
+                    RunState::Failed,
+                    0,
+                    5 * day,
+                    &["Jira refused the token."],
+                ),
+            ]),
+        );
     }
 }
