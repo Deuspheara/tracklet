@@ -40,6 +40,7 @@ import app.tavren.tracklet.presentation.mayAdopt
 import app.tavren.tracklet.presentation.menu.IssueAction
 import app.tavren.tracklet.presentation.menu.MenuFacts
 import app.tavren.tracklet.presentation.menu.MenuItem
+import app.tavren.tracklet.presentation.menu.branchName
 import app.tavren.tracklet.presentation.menu.copyMenu
 import app.tavren.tracklet.presentation.menu.issueMenu
 import app.tavren.tracklet.presentation.moveOnBoard
@@ -697,7 +698,7 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
     fun clearSelection() = picking.update { it.copy(selection = ListSelection()) }
 
     /**
-     * What Copy ID, Copy URL and Copy title put on the clipboard, one line per issue an action on
+     * What the Copy page's entries put on the clipboard, one line per issue an action on
      * `id` reaches, said over the screen; null when nothing can be copied.
      */
     fun clipboard(action: IssueAction, id: String): String? {
@@ -709,6 +710,11 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
             IssueAction.CopyId -> copied.map { it.identifier }
 
             IssueAction.CopyTitle -> copied.map { it.title }
+
+            IssueAction.CopyBranch -> {
+                val me = shown.directory?.let { it.person(it.myId) }?.name.orEmpty()
+                copied.map { branchName(me, it.identifier, it.title) }
+            }
 
             IssueAction.CopyUrl -> if (workspace == null) {
                 emptyList()
@@ -866,5 +872,6 @@ private val LIST_ACTIONS = setOf(
     IssueAction.Delete,
     IssueAction.CopyId,
     IssueAction.CopyUrl,
+    IssueAction.CopyBranch,
     IssueAction.CopyTitle
 )
