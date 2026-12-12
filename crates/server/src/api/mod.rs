@@ -16,7 +16,6 @@ use model::*;
 use protocol::*;
 use serde::Deserialize;
 use serde_json::{Value as J, json};
-use sync_server::Store;
 use sync_server::transaction as mk_tx;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;

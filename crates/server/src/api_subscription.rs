@@ -41,9 +41,9 @@ pub(crate) fn subscription_json(v: &View, issue: &Row, me: Uuid) -> J {
     let implicit = || {
         issue.id_field("creator_id") == Some(me)
             || issue.id_field("assignee_id") == Some(me)
-            || v.of(ModelKind::Comment).any(|c| {
-                c.id_field("issue_id") == Some(issue.id) && c.id_field("author_id") == Some(me)
-            })
+            || v.referring(ModelKind::Comment, "issue_id", issue.id)
+                .iter()
+                .any(|c| c.id_field("author_id") == Some(me))
             || v.of(ModelKind::Notification).any(|n| {
                 n.id_field("user_id") == Some(me) && n.id_field("issue_id") == Some(issue.id)
             })

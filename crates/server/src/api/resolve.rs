@@ -48,8 +48,9 @@ pub(crate) fn resolve_issue(v: &View, id_or_key: &str) -> Option<Row> {
     let (key, num) = id_or_key.rsplit_once('-')?;
     let num: i64 = num.parse().ok()?;
     let team = resolve_team(v, key)?;
-    v.of(ModelKind::Issue)
-        .find(|r| r.id_field("team_id") == Some(team) && r.int("number") == num)
+    v.unordered(ModelKind::Issue)
+        .filter(|r| r.id_field("team_id") == Some(team) && r.int("number") == num)
+        .min_by_key(|r| (r.int("created_at"), r.id))
         .cloned()
 }
 
