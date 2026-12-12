@@ -3,7 +3,7 @@
 //! Owns: `GET /api/web/workspaces/{ws}/projects`.
 use super::common::ErrorBody;
 use super::issues::dto::Progress;
-use super::issues::present::{is_live, state_of};
+use super::issues::present::is_live;
 use super::workspace::Workspace;
 use crate::state::AppState;
 use axum::Json;
@@ -110,11 +110,18 @@ async fn list_projects(ws: Workspace) -> Json<Vec<Project>> {
 
 fn progress(ws: &Workspace) -> HashMap<Uuid, Progress> {
     let mut progress: HashMap<Uuid, Progress> = HashMap::new();
+    // Looked up once: there are a few states and many issues.
+    let kinds: HashMap<Uuid, i64> = ws
+        .rows(ModelKind::WorkflowState)
+        .map(|s| (s.id, s.int("kind")))
+        .collect();
     for issue in ws.rows(ModelKind::Issue).filter(|r| is_live(r)) {
         let Some(project) = issue.id_field("project_id") else {
             continue;
         };
-        let kind = state_of(ws, issue).map_or(STATE_BACKLOG, |s| s.int("kind"));
+        let state = issue.id_field("state_id");
+        let kind = state.and_then(|s| kinds.get(&s).copied());
+        let kind = kind.unwrap_or(STATE_BACKLOG);
         progress.entry(project).or_default().count(kind);
     }
     progress
