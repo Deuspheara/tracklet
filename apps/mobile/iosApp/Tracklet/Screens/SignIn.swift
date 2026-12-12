@@ -134,8 +134,10 @@ private struct EmailPage: View {
                     .disabled(!state.canContinue || state.busy)
             }
             TermsLink(address: state.termsAddress)
+            // In the page, so that it scrolls: held at the bottom it lay over the button above
+            // once the keyboard left little room.
+            serverChoice.padding(.top, 24)
         } footer: {
-            serverChoice
         }
         .onAppear {
             email = state.email

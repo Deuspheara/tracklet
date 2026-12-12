@@ -33,6 +33,7 @@ import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.colorOf
 import app.tavren.tracklet.feature.issues.R
 import app.tavren.tracklet.model.Companions
+import app.tavren.tracklet.presentation.lookName
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -46,7 +47,7 @@ internal fun MarkPicker(state: ProjectState, actions: ProjectActions) {
         item(key = "icons") {
             Grid {
                 Companions.icons.forEach { icon ->
-                    Choice(icon.replace('-', ' '), icon == state.icon, RoundedCornerShape(12.dp), {
+                    Choice(lookName(icon), icon == state.icon, RoundedCornerShape(12.dp), {
                         actions.icon(icon)
                     }) {
                         ProjectMark(icon, state.color, size = 36.dp)
@@ -58,7 +59,7 @@ internal fun MarkPicker(state: ProjectState, actions: ProjectActions) {
             Grid {
                 Companions.swatches.forEach { swatch ->
                     val chosen = swatch.equals(state.color, ignoreCase = true)
-                    Choice(swatch, chosen, CircleShape, { actions.color(swatch) }) {
+                    Choice(lookName(swatch), chosen, CircleShape, { actions.color(swatch) }) {
                         Box(Modifier.size(28.dp).clip(CircleShape).background(colorOf(swatch)))
                     }
                 }

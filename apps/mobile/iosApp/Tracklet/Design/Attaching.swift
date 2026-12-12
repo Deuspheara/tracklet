@@ -12,6 +12,7 @@ struct AttachSheet: View {
     @State private var choosingFile = false
     @State private var shooting = false
     @State private var reading = false
+    @State private var unreadable = false
 
     var body: some View {
         SheetFrame(title: SharedWords.shared.attachTitle, onClose: onClose, detents: [.medium]) {
@@ -24,16 +25,22 @@ struct AttachSheet: View {
                 }
                 Button(SharedWords.shared.attachChooseFile, systemImage: "paperclip") { choosingFile = true }
                 if reading { ProgressView() }
+                if unreadable { Text(SharedWords.shared.attachUnreadable).foregroundStyle(Palette.danger) }
             }
         }
         .onChange(of: photo) { _, chosen in
             guard let chosen else { return }
             reading = true
+            unreadable = false
             Task {
                 if let data = try? await chosen.loadTransferable(type: Data.self) {
                     let type = chosen.supportedContentTypes.first
                     give(picture: data, extension: type?.preferredFilenameExtension ?? "jpg")
+                } else {
+                    cannotRead()
                 }
+                // So the same photo can be picked again after a failure.
+                photo = nil
                 reading = false
             }
         }
@@ -41,7 +48,11 @@ struct AttachSheet: View {
             guard case .success(let url) = picked else { return }
             let allowed = url.startAccessingSecurityScopedResource()
             defer { if allowed { url.stopAccessingSecurityScopedResource() } }
-            if let data = try? Data(contentsOf: url) { give(url.lastPathComponent, data) }
+            if let data = try? Data(contentsOf: url) {
+                give(url.lastPathComponent, data)
+            } else {
+                cannotRead()
+            }
         }
         .fullScreenCover(isPresented: $shooting) {
             Camera { image in
@@ -60,6 +71,11 @@ struct AttachSheet: View {
         } else if let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.9) {
             give("Image.jpg", jpeg)
         }
+    }
+
+    private func cannotRead() {
+        unreadable = true
+        UIAccessibility.post(notification: .announcement, argument: SharedWords.shared.attachUnreadable)
     }
 
     private func give(_ name: String, _ data: Data) {

@@ -326,7 +326,21 @@ private struct CycleChart: View {
         let course = owner.models.cycleCourse()
         let figures = owner.models.insights()
         Observed(figures.state) { counted in
-            chart(series(counted))
+            let known = series(counted)
+            if known == nil && !counted.loading && counted.failure != nil {
+                VStack(spacing: 8) {
+                    Text(SharedWords.shared.cyclesChartFailed).font(.subheadline).foregroundStyle(.secondary)
+                    Button(SharedWords.shared.cyclesRetry) {
+                        figures.refresh()
+                        course.about(cycleId: cycle.id)
+                    }
+                    .buttonStyle(.borderless)
+                    .frame(minHeight: 44)
+                }
+                .frame(maxWidth: .infinity, minHeight: 180)
+            } else {
+                chart(known)
+            }
         }
         // The days of a cycle moved or started are not those it had.
         .task(id: "\(cycle.id) \(cycle.startsOn) \(cycle.endsOn)") {

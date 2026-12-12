@@ -2,4 +2,5 @@
 "phone.share.saving" = "Enregistrement…";
 "phone.share.done" = "Terminé";
 "phone.share.saved" = "Gardé pour un nouveau ticket.\nOuvrez Tracklet pour le terminer.";
+"phone.share.partly" = "Gardé pour un nouveau ticket, sans certains fichiers.\nOuvrez Tracklet pour le terminer.";
 "phone.share.refused" = "Tracklet n’a pas pu prendre cet élément.";
