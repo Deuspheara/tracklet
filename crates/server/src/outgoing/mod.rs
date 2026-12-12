@@ -10,8 +10,10 @@ pub(crate) mod address;
 mod admin;
 mod events;
 pub(crate) mod filter;
+mod polling;
 mod queue;
 pub(crate) mod send;
+mod store;
 pub(crate) mod subscriptions;
 
 pub use admin::routes as admin_routes;
