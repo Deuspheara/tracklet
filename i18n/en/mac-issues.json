@@ -22,6 +22,7 @@
   "mac.issues.addedLabel": "added label",
   "mac.issues.removedLabel": "removed label",
   "mac.issues.changed": "changed {what} from {from} to {to}",
+  "mac.issues.whatTitle": "title",
   "mac.issues.agentSuffix": "{name} (agent)",
   "mac.issues.copyLink": "Copy link",
   "mac.issues.reply": "Reply",

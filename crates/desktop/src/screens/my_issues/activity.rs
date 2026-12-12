@@ -59,20 +59,23 @@ impl Tracklet {
                     continue;
                 }
                 let what = match field {
-                    "state_id" => format!(
-                        "moved from {} to {}",
-                        name_of(h.get("from_value").and_then(Value::as_str))
-                            .unwrap_or_else(|| "none".into()),
-                        name_of(h.get("to_value").and_then(Value::as_str))
-                            .unwrap_or_else(|| "none".into())
-                    ),
+                    "state_id" => {
+                        let status = |key: &str| {
+                            name_of(h.get(key).and_then(Value::as_str))
+                                .unwrap_or_else(|| i18n::t(i18n::MAC_ISSUES_NONE).into())
+                        };
+                        let line = i18n::t(i18n::FEED_MOVED);
+                        let line = i18n::fill(line, "from", status("from_value"));
+                        i18n::fill(&line, "to", status("to_value"))
+                    }
                     "label_ids" => i18n::t(i18n::MAC_LISTS_CHANGED_LABELS).to_string(),
                     "assignee_id" => i18n::t(i18n::MAC_LISTS_CHANGED_THE_ASSIGNEE).to_string(),
                     "project_id" => i18n::t(i18n::MAC_LISTS_CHANGED_THE_PROJECT).to_string(),
                     "cycle_id" => i18n::t(i18n::MAC_LISTS_CHANGED_THE_CYCLE).to_string(),
-                    _ => format!(
-                        "updated {}",
-                        field.trim_end_matches("_id").replace('_', " ")
+                    _ => i18n::fill(
+                        i18n::t(i18n::MAC_LISTS_UPDATED_FIELD),
+                        "field",
+                        crate::data::history_field(field),
                     ),
                 };
                 ev.push(Event {
@@ -89,7 +92,7 @@ impl Tracklet {
                         at: cm.int("created_at"),
                         issue,
                         actor: cm.id_field("author_id"),
-                        what: "commented".into(),
+                        what: i18n::t(i18n::MAC_LISTS_COMMENTED_SHORT).into(),
                         comment: Some(cm.id),
                     });
                 }

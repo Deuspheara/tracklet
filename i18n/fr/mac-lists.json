@@ -261,6 +261,7 @@
   "mac.lists.addedLabel": "a ajouté l’étiquette {name}",
   "mac.lists.removedLabel": "a retiré l’étiquette {name}",
   "mac.lists.updatedField": "a modifié {field}",
+  "mac.lists.commentedShort": "a commenté",
   "mac.lists.whatPriorityHolds": "Ce que contient Prioritaire",
   "mac.lists.priorityHolds": "Prioritaire contient",
   "mac.lists.agentsCountToo": "Les agents comptent aussi",
