@@ -47,7 +47,7 @@ pub(super) async fn issue(
 ) -> Result<(Row, String), ToolError> {
     let acting = auth(ctx);
     let principal = st.engine.principal(&acting).await.map_err(unavailable)?;
-    if principal.role.is_none() {
+    if !crate::authz::is_member(principal.role) {
         return Err(ToolError::Forbidden(
             "not a member of this workspace".into(),
         ));

@@ -7,6 +7,7 @@
 //! store: every use checks the issuing token and its access again (`attachment_links.rs`).
 //! Owns: the four `/api/attachments` routes, limits and the content-type allow-list.
 //! Not allowed: handing out object store URLs.
+use crate::authz;
 use crate::{
     attachment_links::{Link, base_url},
     billing,
@@ -29,6 +30,7 @@ use object_store::{
 use serde::Deserialize;
 use serde_json::{Value as J, json};
 use std::sync::Arc;
+use sync_server::Scope;
 use sync_server::Store;
 use uuid::Uuid;
 
@@ -154,9 +156,7 @@ fn blobs(st: &AppState) -> ApiResult<Arc<Blobs>> {
 /// The team of `issue`, if `a` may attach files to it now.
 async fn writable_issue(st: &AppState, a: &Authed, ws: Uuid, issue: Uuid) -> ApiResult<Uuid> {
     let ctx = st.ctx_for(a, ws).await?;
-    if !ctx.scopes.has(sync_server::Scope::Write) {
-        return Err(ApiError::forbidden("token cannot write"));
-    }
+    authz::require_scope(ctx.scopes, Scope::Write, "token cannot write")?;
     let row = st
         .store
         .get(ws, ModelKind::Issue, issue)
@@ -180,9 +180,7 @@ pub(crate) async fn readable_attachment(
     id: Uuid,
 ) -> ApiResult<(Row, String)> {
     let ctx = st.ctx_for(a, ws).await?;
-    if !ctx.scopes.has(sync_server::Scope::Read) {
-        return Err(ApiError::forbidden("token cannot read"));
-    }
+    authz::require_scope(ctx.scopes, Scope::Read, "token cannot read")?;
     let row = st
         .store
         .get(ws, ModelKind::Attachment, id)
@@ -253,9 +251,7 @@ async fn presign(
 ) -> ApiResult<Json<J>> {
     // Authorise before saying anything about the file.
     let ctx = st.ctx_for(&a, b.workspace).await?;
-    if !ctx.scopes.has(sync_server::Scope::Write) {
-        return Err(ApiError::forbidden("token cannot write"));
-    }
+    authz::require_scope(ctx.scopes, Scope::Write, "token cannot write")?;
     check_limits(b.size, &b.content_type)?;
     // The row would be refused later; saying so now leaves no unlisted file behind.
     if !model::is_plain_file_name(&b.filename) {

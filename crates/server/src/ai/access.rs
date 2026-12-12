@@ -4,7 +4,9 @@
 //! Owns: `PullAccess`, `pull_requests`.
 //! Not allowed: writing, or answering from anything the caller says about itself: the role,
 //! the teams and the rule are read at each call.
+use crate::authz::{is_admin, is_full_member};
 use crate::state::AppState;
+#[cfg(test)]
 use model::{ROLE_ADMIN, ROLE_MEMBER};
 use serde::{Deserialize, Serialize};
 use sync_server::AuthCtx;
@@ -45,11 +47,11 @@ impl PullAccess {
 
     /// Whether someone with `role`, in a team GitHub is switched on for or not, may.
     fn admits(self, role: Option<i64>, in_github_team: bool) -> Result<(), &'static str> {
-        let Some(role) = role.filter(|r| *r >= ROLE_MEMBER) else {
+        let Some(role) = role.filter(|r| is_full_member(*r)) else {
             return Err("only members read connected repositories");
         };
         match self {
-            _ if role >= ROLE_ADMIN => Ok(()),
+            _ if is_admin(role) => Ok(()),
             PullAccess::Members => Ok(()),
             PullAccess::GithubTeams if in_github_team => Ok(()),
             PullAccess::GithubTeams => Err(

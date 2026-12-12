@@ -23,6 +23,7 @@
 //!
 //! Owns: `run`. Entry point: called by `main`. Not allowed: serving requests.
 use crate::auth::{add_agent, issue_agent_token};
+use crate::authz::is_owner;
 use crate::state::AppState;
 use model::*;
 use protocol::Op;
@@ -570,7 +571,7 @@ async fn import(st: &AppState, args: &[String]) -> anyhow::Result<Vec<String>> {
         .all()
         .await?
         .iter()
-        .find(|r| r.model == ModelKind::Membership && r.int("role") >= ROLE_OWNER)
+        .find(|r| r.model == ModelKind::Membership && is_owner(r.int("role")))
         .and_then(|r| r.id_field("user_id"))
         .ok_or_else(|| anyhow::anyhow!("the workspace has no owner"))?;
     drop(read);
