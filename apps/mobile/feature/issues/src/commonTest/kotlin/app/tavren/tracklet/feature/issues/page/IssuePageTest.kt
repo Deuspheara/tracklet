@@ -128,6 +128,10 @@ class IssuePageTest {
         assertEquals("self-assigned the issue", said("assignee_id", to = "Ada"))
         assertEquals("assigned the issue to Grace", said("assignee_id", to = "Grace"))
         assertEquals("set priority to High", said("priority", to = "High"))
+        assertEquals("changed priority from No priority to Urgent", said("priority", "No priority", "Urgent"))
+        assertEquals("changed priority from Low to Medium", said("priority", "Low", "Medium"))
+        // A value we do not know is shown as sent.
+        assertEquals("set priority to 7", said("priority", to = "7"))
         assertEquals("removed the project", said("project_id", from = "Apollo"))
     }
 
