@@ -3,12 +3,11 @@
 //! page and never redirected, so this server cannot be used to send anyone elsewhere. Only the
 //! person's answer goes back to the client, with `iss` (RFC 9207).
 //!
-//! Owns: `authorize`, `Pending`, `pending`, `approve`, `deny`. Tables: `oauth_requests`,
-//! `oauth_codes`, `oauth_grants`.
+//! Owns: `authorize`, `Pending`, `pending`, `approve`, `deny`. Queries: `store`.
 //! Not allowed: a code for scopes wider than asked, a workspace the person is not in, or a
 //! sign-in limited to another workspace.
 use super::clients::{self, Client, Registration};
-use super::{allowed_scopes, asked_scopes, metadata};
+use super::{allowed_scopes, asked_scopes, metadata, store};
 use crate::error::{ApiError, ApiResult};
 use crate::state::{AppState, Authed, GrantKind, hash_token, new_token};
 use crate::throttle::{self, ClientIp};
@@ -82,75 +81,88 @@ pub async fn authorize(
     ClientIp(ip): ClientIp,
     Query(q): Query<AuthorizeQuery>,
 ) -> Response {
-    let bad = |why: &str| problem(StatusCode::BAD_REQUEST, why);
-    if throttle::allow_per(&st, &format!("oauth:authorize:{ip}"), STARTS, 600)
+    match accept(&st, &ip, &q).await {
+        Ok(id) => {
+            let base = st.cfg.public_url.trim_end_matches('/');
+            Redirect::to(&format!("{base}/app/oauth/consent?request={id}")).into_response()
+        }
+        Err((status, why)) => problem(status, why),
+    }
+}
+
+/// Check what the app asks and keep it for the person to answer: the id of the request, or
+/// what to tell them.
+async fn accept(
+    st: &AppState,
+    ip: &str,
+    q: &AuthorizeQuery,
+) -> Result<String, (StatusCode, &'static str)> {
+    let bad = |why: &'static str| (StatusCode::BAD_REQUEST, why);
+    let later = (StatusCode::SERVICE_UNAVAILABLE, "Try again in a moment.");
+    if throttle::allow_per(st, &format!("oauth:authorize:{ip}"), STARTS, 600)
         .await
         .is_err()
     {
-        return problem(
+        return Err((
             StatusCode::TOO_MANY_REQUESTS,
             "Too many attempts: wait a few minutes.",
-        );
+        ));
     }
     let Some(client_id) = q.client_id.as_deref() else {
-        return bad("The app did not say who it is (client_id).");
+        return Err(bad("The app did not say who it is (client_id)."));
     };
-    let client = match clients::find(&st, client_id, &ip).await {
+    let client = match clients::find(st, client_id, ip).await {
         Ok(c) => c,
-        Err(clients::Unknown::NoSuchClient) => return bad("This app is not known to this server."),
-        Err(clients::Unknown::Unavailable) => {
-            return problem(StatusCode::SERVICE_UNAVAILABLE, "Try again in a moment.");
+        Err(clients::Unknown::NoSuchClient) => {
+            return Err(bad("This app is not known to this server."));
         }
+        Err(clients::Unknown::Unavailable) => return Err(later),
     };
     let Some(asked_redirect) = q.redirect_uri.as_deref() else {
-        return bad("The app did not say where to return (redirect_uri).");
+        return Err(bad("The app did not say where to return (redirect_uri)."));
     };
     if client.redirect_for(asked_redirect).is_none()
         || clients::redirect_ok(asked_redirect).is_err()
     {
-        return bad("The app asked to return to an address it did not register.");
+        return Err(bad(
+            "The app asked to return to an address it did not register.",
+        ));
     }
     if q.response_type.as_deref() != Some("code") {
-        return bad("The app asked for an unsupported response type.");
+        return Err(bad("The app asked for an unsupported response type."));
     }
     let challenge = q.code_challenge.as_deref().unwrap_or("");
     if q.code_challenge_method.as_deref() != Some("S256") || !challenge_ok(challenge) {
-        return bad("The app did not protect the request with PKCE (S256).");
+        return Err(bad("The app did not protect the request with PKCE (S256)."));
     }
     let scopes = match asked_scopes(q.scope.as_deref()) {
         Ok(s) => allowed_scopes(client.grant_kind, s),
-        Err(why) => return bad(why),
+        Err(why) => return Err(bad(why)),
     };
     if let Some(r) = q.resource.as_deref()
         && !metadata::resource_ok(&st.cfg.public_url, r)
     {
-        return bad("The app asked for access to another server.");
+        return Err(bad("The app asked for access to another server."));
     }
     if q.state.as_deref().is_some_and(|s| s.len() > 1_000) {
-        return bad("The app's state is too long.");
+        return Err(bad("The app's state is too long."));
     }
     let id = new_token("tlq");
-    let kept = sqlx::query(
-        "INSERT INTO oauth_requests
-             (id, client_id, redirect_uri, code_challenge, scopes, state, resource, expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, now() + make_interval(mins => $8))",
-    )
-    .bind(hash_token(&id))
-    .bind(&client.id)
-    .bind(asked_redirect)
-    .bind(challenge)
-    .bind(scopes.to_text())
-    .bind(q.state.as_deref())
-    .bind(q.resource.as_deref())
-    .bind(REQUEST_MINUTES)
-    .execute(&st.pg)
-    .await;
-    if let Err(e) = kept {
+    let asked = store::NewRequest {
+        id_hash: hash_token(&id),
+        client_id: &client.id,
+        redirect_uri: asked_redirect,
+        code_challenge: challenge,
+        scopes: scopes.to_text(),
+        state: q.state.as_deref(),
+        resource: q.resource.as_deref(),
+        minutes: REQUEST_MINUTES,
+    };
+    if let Err(e) = store::keep_request(&st.pg, asked).await {
         tracing::error!(error = %e, "an authorization could not be kept");
-        return problem(StatusCode::SERVICE_UNAVAILABLE, "Try again in a moment.");
+        return Err(later);
     }
-    let base = st.cfg.public_url.trim_end_matches('/');
-    Redirect::to(&format!("{base}/app/oauth/consent?request={id}")).into_response()
+    Ok(id)
 }
 
 /// An authorization waiting for the person, as the consent screen shows it.
@@ -172,13 +184,7 @@ fn gone() -> ApiError {
 
 /// The unexpired, unanswered request `id`.
 pub async fn pending(st: &AppState, id: &str) -> ApiResult<Pending> {
-    let row: Option<(String, String, String, String, Option<String>)> = sqlx::query_as(
-        "SELECT client_id, redirect_uri, code_challenge, scopes, state FROM oauth_requests
-         WHERE id = $1 AND used_at IS NULL AND expires_at > now()",
-    )
-    .bind(hash_token(id))
-    .fetch_optional(&st.pg)
-    .await?;
+    let row = store::open_request(&st.pg, &hash_token(id)).await?;
     let (client_id, redirect_uri, code_challenge, scopes, state) = row.ok_or_else(gone)?;
     let client = clients::find(st, &client_id, &client_id)
         .await
@@ -198,14 +204,7 @@ pub async fn pending(st: &AppState, id: &str) -> ApiResult<Pending> {
 
 /// Claim request `id` atomically: answered once.
 async fn claim(tx: &mut sqlx::PgConnection, id: &str) -> ApiResult<()> {
-    let claimed = sqlx::query(
-        "UPDATE oauth_requests SET used_at = now()
-         WHERE id = $1 AND used_at IS NULL AND expires_at > now()",
-    )
-    .bind(hash_token(id))
-    .execute(&mut *tx)
-    .await?;
-    if claimed.rows_affected() == 0 {
+    if !store::claim_request(tx, &hash_token(id)).await? {
         return Err(gone());
     }
     Ok(())
@@ -248,31 +247,19 @@ pub async fn approve(
     let scopes = allowed_scopes(p.client.grant_kind, scopes);
     let mut tx = st.pg.begin().await?;
     claim(&mut tx, id).await?;
-    let grant: Uuid = sqlx::query_scalar(
-        "INSERT INTO oauth_grants (id, client_id, account_id, workspace_id, kind, scopes)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT (client_id, account_id, workspace_id)
-         DO UPDATE SET scopes = $6, kind = $5
-         RETURNING id",
+    let grant = store::grant(
+        &mut tx,
+        &p.client.id,
+        a.account_id,
+        workspace,
+        p.client.grant_kind.as_str(),
+        &scopes.to_text(),
     )
-    .bind(Uuid::now_v7())
-    .bind(&p.client.id)
-    .bind(a.account_id)
-    .bind(workspace)
-    .bind(p.client.grant_kind.as_str())
-    .bind(scopes.to_text())
-    .fetch_one(&mut *tx)
     .await?;
     // Consenting again ends what the earlier consents gave: one set of scopes per grant.
-    let families: Vec<Uuid> = sqlx::query_scalar(
-        "SELECT DISTINCT family_id FROM oauth_refresh WHERE grant_id = $1
-         UNION SELECT family_id FROM api_tokens WHERE grant_id = $1 AND family_id IS NOT NULL",
-    )
-    .bind(grant)
-    .fetch_all(&mut *tx)
-    .await?;
+    let families = store::families(&mut tx, grant).await?;
     for f in families {
-        super::token::end_family(&mut tx, f).await?;
+        store::end_family(&mut tx, f).await?;
     }
     let mut raw = [0u8; 32];
     raw[..16].copy_from_slice(Uuid::new_v4().as_bytes());
@@ -281,20 +268,16 @@ pub async fn approve(
         "tlc_{}",
         base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(raw)
     );
-    sqlx::query(
-        "INSERT INTO oauth_codes
-             (code_hash, grant_id, client_id, redirect_uri, code_challenge, family_id, expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, now() + make_interval(secs => $7))",
-    )
-    .bind(hash_token(&code))
-    .bind(grant)
-    .bind(&p.client.id)
-    .bind(&p.redirect_uri)
-    .bind(&p.code_challenge)
-    .bind(Uuid::now_v7())
-    .bind(f64::from(CODE_SECONDS))
-    .execute(&mut *tx)
-    .await?;
+    let held = store::NewCode {
+        code_hash: hash_token(&code),
+        grant,
+        client_id: &p.client.id,
+        redirect_uri: &p.redirect_uri,
+        code_challenge: &p.code_challenge,
+        family: Uuid::now_v7(),
+        seconds: CODE_SECONDS,
+    };
+    store::keep_code(&mut tx, held).await?;
     tx.commit().await?;
     Ok(answer_url(st, &p, &[("code", &code)]))
 }
