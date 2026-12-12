@@ -29,7 +29,9 @@ use axum::{
     routing::post,
 };
 use connectors::ConnectorError;
-use connectors::teams::{Channel, Teams, is_conversation_id, is_tenant_id, jwt::Refusal};
+use connectors::teams::{
+    Channel, Teams, is_conversation_id, is_tenant_id, jwt::Refusal, jwt::Verified,
+};
 use serde_json::{Value, json};
 use std::sync::Arc;
 use std::time::Duration;
@@ -65,40 +67,21 @@ async fn messages(
     let Some(teams) = st.integrations.teams.clone() else {
         return refuse(StatusCode::NOT_FOUND, "Teams is not set up here");
     };
-    let text = |name: header::HeaderName| headers.get(name).and_then(|v| v.to_str().ok());
-    let kind = text(header::CONTENT_TYPE)
-        .and_then(|t| t.split(';').next())
-        .map(str::trim);
-    if kind != Some("application/json") {
-        return refuse(
-            StatusCode::UNSUPPORTED_MEDIA_TYPE,
-            "unexpected content type",
-        );
-    }
-    let declared = text(header::CONTENT_LENGTH).and_then(|l| l.parse::<usize>().ok());
-    if declared.is_some_and(|l| l > MAX_BODY) {
-        return refuse(StatusCode::PAYLOAD_TOO_LARGE, "too large");
+    if let Some(refusal) = unfit(&headers) {
+        return refusal;
     }
     let Some(mut slot) = st.webhooks.slot(Some(&address)) else {
         return refuse(StatusCode::SERVICE_UNAVAILABLE, "busy");
     };
     // The token first: nothing the body says is used before it holds.
-    let verified = match teams.verify(text(header::AUTHORIZATION), now_secs()).await {
+    let verified = match check_token(&st, &teams, &headers).await {
         Ok(v) => v,
-        Err(Refusal::Unavailable) => {
-            return refuse(StatusCode::SERVICE_UNAVAILABLE, "cannot check tokens now");
-        }
-        Err(e) => return refused(&st, e).await,
+        Err(refusal) => return refusal,
     };
     slot.proven();
-    let bytes = match tokio::time::timeout(READ_TIMEOUT, axum::body::to_bytes(body, MAX_BODY)).await
-    {
-        Ok(Ok(b)) => b,
-        Ok(Err(_)) => return refuse(StatusCode::PAYLOAD_TOO_LARGE, "too large"),
-        Err(_) => return refuse(StatusCode::REQUEST_TIMEOUT, "too slow"),
-    };
-    let Ok(activity) = serde_json::from_slice::<Value>(&bytes) else {
-        return refuse(StatusCode::BAD_REQUEST, "not JSON");
+    let activity = match read(body).await {
+        Ok(activity) => activity,
+        Err(refusal) => return refusal,
     };
     if let Err(e) = verified.fits(&activity) {
         return refused(&st, e).await;
@@ -108,37 +91,93 @@ async fn messages(
         tracing::warn!("a Teams request named a service address that is not Microsoft's");
         return fine();
     };
+    accept(&st, &teams, &service_url, &activity).await;
+    fine()
+}
+
+fn text(headers: &HeaderMap, name: header::HeaderName) -> Option<&str> {
+    headers.get(name).and_then(|v| v.to_str().ok())
+}
+
+/// The refusal for a content type or a declared size that is not a Teams activity's.
+fn unfit(headers: &HeaderMap) -> Option<Response> {
+    let kind = text(headers, header::CONTENT_TYPE)
+        .and_then(|t| t.split(';').next())
+        .map(str::trim);
+    if kind != Some("application/json") {
+        return Some(refuse(
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "unexpected content type",
+        ));
+    }
+    let declared = text(headers, header::CONTENT_LENGTH).and_then(|l| l.parse::<usize>().ok());
+    declared
+        .is_some_and(|l| l > MAX_BODY)
+        .then(|| refuse(StatusCode::PAYLOAD_TOO_LARGE, "too large"))
+}
+
+/// The Bot Connector's token, checked.
+#[allow(clippy::result_large_err)]
+async fn check_token(
+    st: &AppState,
+    teams: &Teams,
+    headers: &HeaderMap,
+) -> Result<Verified, Response> {
+    let token = text(headers, header::AUTHORIZATION);
+    match teams.verify(token, now_secs()).await {
+        Ok(v) => Ok(v),
+        Err(Refusal::Unavailable) => Err(refuse(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "cannot check tokens now",
+        )),
+        Err(e) => Err(refused(st, e).await),
+    }
+}
+
+/// The activity, read within its size and time.
+#[allow(clippy::result_large_err)]
+async fn read(body: Body) -> Result<Value, Response> {
+    let bytes = match tokio::time::timeout(READ_TIMEOUT, axum::body::to_bytes(body, MAX_BODY)).await
+    {
+        Ok(Ok(b)) => b,
+        Ok(Err(_)) => return Err(refuse(StatusCode::PAYLOAD_TOO_LARGE, "too large")),
+        Err(_) => return Err(refuse(StatusCode::REQUEST_TIMEOUT, "too slow")),
+    };
+    serde_json::from_slice(&bytes).map_err(|_| refuse(StatusCode::BAD_REQUEST, "not JSON"))
+}
+
+/// Take a checked activity for its organisation's connection, once.
+async fn accept(st: &AppState, teams: &Arc<Teams>, service_url: &str, activity: &Value) {
     let tenant = activity["channelData"]["tenant"]["id"]
         .as_str()
         .or(activity["conversation"]["tenantId"].as_str())
         .map(str::to_ascii_lowercase)
         .filter(|t| is_tenant_id(t));
     let Some(tenant) = tenant else {
-        return fine();
+        return;
     };
     let (id, conversation) = (
         activity["id"].as_str().unwrap_or_default(),
         activity["conversation"]["id"].as_str().unwrap_or_default(),
     );
     if id.is_empty() || id.len() > 200 || conversation.len() > 300 {
-        return fine();
+        return;
     }
     // The bot's removal is never dropped by a limit: it is what stops posts.
     let removal = activity["type"].as_str() == Some("installationUpdate")
         || activity["channelData"]["eventType"]
             .as_str()
             .is_some_and(|e| e.ends_with("Removed") || e.ends_with("Deleted"));
-    let Some(linked) = connection(&st, &tenant, !removal).await else {
-        return fine();
+    let Some(linked) = connection(st, &tenant, !removal).await else {
+        return;
     };
     // A token holds for an hour: the same activity is taken once.
-    if !slack::first_time(&st, &format!("teams:{conversation}:{id}")).await {
-        return fine();
+    if !slack::first_time(st, &format!("teams:{conversation}:{id}")).await {
+        return;
     }
-    if let Err(e) = take(&st, &teams, linked, &service_url, &activity).await {
+    if let Err(e) = take(st, teams, linked, service_url, activity).await {
         tracing::warn!(connection = %linked.id, error = %e, "a Teams request was not applied");
     }
-    fine()
 }
 
 /// A request whose token or activity did not hold: the operator hears of it.
