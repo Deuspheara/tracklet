@@ -1005,7 +1005,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · commonMain · InsightsViewModel.kt` (91) - Which analysis shows.
 - `feature:issues · commonMain · IssueListViewModel.kt` (877) - What lies over the list.
 - `feature:issues · commonMain · ListSubject.kt` (56) - What a list of issues is of.
-- `feature:issues · commonMain · Feed.kt` (92) - One entry of an issue's activity.
+- `feature:issues · commonMain · Feed.kt` (100) - One entry of an issue's activity.
 - `feature:issues · commonMain · IssuePageViewModel.kt` (618) - What lies over the page.
 - `feature:issues · commonMain · PageSources.kt` (22) - What an issue's page is made from.
 - `feature:issues · commonMain · ProjectViewModel.kt` (240) - `#rrggbb`, or empty.

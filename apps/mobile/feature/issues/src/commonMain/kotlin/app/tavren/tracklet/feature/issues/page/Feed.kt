@@ -63,12 +63,10 @@ fun describe(change: Activity, today: Long = today()): String {
         "milestone_id" -> SharedWords.whatMilestone
         else -> field.replace('_', ' ')
     }
-    fun said(value: String) = if (field ==
-        "due_date"
-    ) {
-        value.toLongOrNull()?.let { formatDay(it, today) } ?: value
-    } else {
-        value
+    fun said(value: String) = when (field) {
+        "due_date" -> value.toLongOrNull()?.let { formatDay(it, today) } ?: value
+        "priority" -> priorityNamed(value)
+        else -> value
     }
     return when {
         field == "state_id" -> SharedWords.feedMoved(from ?: SharedWords.pageNone, to ?: SharedWords.pageNone)
@@ -89,4 +87,14 @@ fun describe(change: Activity, today: Long = today()): String {
 
         else -> SharedWords.feedSet(what, said(to))
     }
+}
+
+/** The server records a priority by its English name; one we do not know is shown as sent. */
+private fun priorityNamed(sent: String): String = when (sent) {
+    "No priority" -> SharedWords.priorityNone
+    "Urgent" -> SharedWords.priorityUrgent
+    "High" -> SharedWords.priorityHigh
+    "Medium" -> SharedWords.priorityMedium
+    "Low" -> SharedWords.priorityLow
+    else -> sent
 }
