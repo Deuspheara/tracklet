@@ -1,6 +1,8 @@
 //! Text input behaviour on GPUI's `TestAppContext`: typing, cursor movement, selection, clipboard, events.
 use super::*;
-use gpui::{Entity, Modifiers, MouseButton, TestAppContext, VisualTestContext, point, px};
+use gpui::{
+    ClipboardItem, Entity, Modifiers, MouseButton, TestAppContext, VisualTestContext, point, px,
+};
 
 type Events = Rc<RefCell<Vec<TextInputEvent>>>;
 
@@ -163,6 +165,20 @@ fn clipboard_cut_copy_paste(cx: &mut TestAppContext) {
     assert_eq!(text(&v, c), "hello ");
     c.simulate_keystrokes("home cmd-v");
     assert_eq!(text(&v, c), "worldhello ");
+}
+
+#[gpui::test]
+fn a_secret_field_keeps_its_text_but_never_shows_or_copies_it(cx: &mut TestAppContext) {
+    let (v, c, _) = input(cx, false);
+    v.update(c, |t, _| t.secret = true);
+    c.simulate_input("abc123");
+    assert_eq!(text(&v, c), "abc123");
+    v.read_with(c, |t, _| assert_eq!(t.shown().as_ref(), "******"));
+    c.write_to_clipboard(ClipboardItem::new_string("before".into()));
+    c.simulate_keystrokes("cmd-a cmd-c cmd-x");
+    assert_eq!(text(&v, c), "abc123");
+    let clip = c.read_from_clipboard().and_then(|i| i.text());
+    assert_eq!(clip.as_deref(), Some("before"));
 }
 
 #[gpui::test]

@@ -75,7 +75,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `i18n/messages_gen.rs` (66) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (93) - Words in the user's language, or else English. Translations live in `i18n/` at the
 - `input/mod.rs` (210) - Text input module: single- or multi-line, wrapped, grapheme-aware, IME-capable `TextInput`
-- `input/tests.rs` (414) - Text input behaviour on GPUI's `TestAppContext`: typing, cursor movement, selection, clipboard, events.
+- `input/tests.rs` (430) - Text input behaviour on GPUI's `TestAppContext`: typing, cursor movement, selection, clipboard, events.
 - `input/rich/art.rs` (247) - Painting what blocks show besides their text: section chevrons, images, link cards, table
 - `input/rich/blocks.rs` (150) - What blocks other than plain text need while they are shaped: a line's neighbours (sections,
 - `input/rich/decorations.rs` (245) - Rich-text per-line decorations: inline runs from marks, selection rectangles, block decorations
@@ -98,7 +98,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `input/text_input/history.rs` (161) - Text undo of a plain `TextInput` (Cmd-Z / Cmd-Shift-Z): snapshots grouped the way editors do
 - `input/text_input/ime.rs` (218) - IME / platform text-input support for `TextInput`: UTF-8 <-> UTF-16 offset conversion, grapheme
 - `input/text_input/layout.rs` (309) - Layout and painting of `TextInput`: point / offset geometry, the GPUI `Element` that shapes and
-- `input/text_input/mod.rs` (205) - The `TextInput` entity: struct, constructors and public API (text, focus, change events).
+- `input/text_input/mod.rs` (224) - The `TextInput` entity: struct, constructors and public API (text, focus, change events).
 - `input/text_input/selecting.rs` (108) - Selecting with the mouse by more than a character: a double click takes the word, a triple
 - `input/text_input/words.rs` (186) - Keys that move, select and delete by more than a character: words, to the edge of a line and
 - `motion/anim.rs` (139) - Element helpers on top of gpui animations: enters (`fade_in`, `slide_fade_in`),
@@ -118,7 +118,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `cli.rs` (231) - Command line of the `tracklet` binary: what a list of arguments asks for, decided before
 - `keymap.rs` (192) - Key bindings live in a JSON file the user can override:
 - `main.rs` (130) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
-- `tests.rs` (407) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
+- `tests.rs` (408) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
 - `app/mod.rs` (223) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
 - `app/actions/agent.rs` (282) - "Start an agent on this issue": which tool, in which folder, with what it is told.
@@ -266,7 +266,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2684) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2712) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (11) - The app's words in the user's language, or else English. `messages_gen` is written from `i18n/`
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -378,7 +378,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/gallery/mod.rs` (166) - Component gallery view (`View::Gallery`): typography, colours and widget samples for design review.
 - `screens/help/mod.rs` (47) - Help side sheet: `?` opens the shortcuts page, the sidebar button the help page.
 - `screens/help/rows_from_keymap.rs` (268) - Shortcut rows generated from the real keymap (`keymap.default.json` plus the user override), so they cannot drift.
-- `screens/help/sheet.rs` (396) - Help sheet rendering: keycaps, chord rows, help links and the overlay itself.
+- `screens/help/sheet.rs` (408) - Help sheet rendering: keycaps, chord rows, help links and the overlay itself.
 - `screens/help/state.rs` (75) - Help sheet state: current page, query input and the `Shortcut` row type.
 - `screens/help/tests.rs` (46) - Unit tests for the shortcut generation.
 - `screens/import/mapping.rs` (486) - The mapping stage: which column feeds which property, the target team, the label option and
@@ -493,27 +493,27 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/search/results.rs` (419) - Search results: hit lookup, result rows, highlighting and selection.
 - `screens/search/state.rs` (94) - Search screen state: tabs, hits (with the words of matching comments) and the `SearchUi` input
 - `screens/search/tests.rs` (21) - Unit tests for the search query parser.
-- `screens/settings/actions.rs` (328) - Settings mutations shared by all pages: navigation, seeding, prefs, submit/confirm, workspace/profile saves.
+- `screens/settings/actions.rs` (335) - Settings mutations shared by all pages: navigation, seeding, prefs, submit/confirm, workspace/profile saves.
 - `screens/settings/agent_rename.rs` (128) - Renaming an agent from the API tokens page (TRK-201): its comments, history, the member list
 - `screens/settings/agents.rs` (96) - The "Coding agents" part of Preferences: which tools, their standing instructions and each
 - `screens/settings/avatar.rs` (148) - The avatar picker of the profile page: character, face and colour (TRK-270).
-- `screens/settings/capture.rs` (256) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
+- `screens/settings/capture.rs` (301) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
 - `screens/settings/connected_apps.rs` (285) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
-- `screens/settings/dialogs.rs` (330) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
+- `screens/settings/dialogs.rs` (331) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
 - `screens/settings/email.rs` (134) - The email part of the Notifications page: on or off, as they come or gathered, and which
-- `screens/settings/mod.rs` (125) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks) and the dialogs they share.
+- `screens/settings/mod.rs` (127) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks, Jira import) and the dialogs they share.
 - `screens/settings/nav.rs` (147) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
 - `screens/settings/notifications.rs` (185) - Notifications settings page: the desktop channel, email, and which kinds raise an alert.
 - `screens/settings/preferences.rs` (224) - Preferences settings page (appearance, behaviour toggles).
 - `screens/settings/prefs.rs` (187) - Local per-user preferences persisted to a JSON file (theme, notification toggles, sidebar).
 - `screens/settings/profile.rs` (160) - Profile settings page (name, avatar, account deletion).
-- `screens/settings/remote.rs` (211) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
+- `screens/settings/remote.rs` (214) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
 - `screens/settings/slack.rs` (154) - The Slack part of the Notifications page (ADR 0032): link your own Slack account in the
-- `screens/settings/state.rs` (369) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
+- `screens/settings/state.rs` (377) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
 - `screens/settings/templates.rs` (237) - Issue templates page: the workspace's templates and each team's, to write, use, duplicate
 - `screens/settings/tokens.rs` (519) - API tokens settings page with the create-token and secret dialogs. An agent token's row names
 - `screens/settings/widgets.rs` (155) - Shared form helpers for settings pages.
-- `screens/settings/workspace.rs` (186) - Workspace settings page (name, URL, danger zone).
+- `screens/settings/workspace.rs` (189) - Workspace settings page (name, URL, import and export).
 - `screens/settings/agent_actions/actions.rs` (316) - What the agent actions page does: load and look again while open, decide, undo, start and
 - `screens/settings/agent_actions/approvals.rs` (130) - What waits for a person's decision, and what agents changed, with its undo.
 - `screens/settings/agent_actions/capture.rs` (165) - Capture-only server answers and open states of the agent actions page
@@ -538,6 +538,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/github/setup.rs` (376) - The parts of the GitHub page about the connection itself: what is missing, connecting, the
 - `screens/settings/github/state.rs` (49) - State of the GitHub settings page: what the server last answered of the webhook and of the
 - `screens/settings/github/teams.rs` (163) - Which teams the integration may link and move, and where each move goes.
+- `screens/settings/jira/actions.rs` (243) - What the Jira import asks of the server: listing imports, starting one, and looking again
+- `screens/settings/jira/mod.rs` (11) - Importing from Jira: the row and past imports on the Workspace page, and the dialog that
+- `screens/settings/jira/state.rs` (51) - State of the Jira import: what is typed in the dialog and what the server last answered.
+- `screens/settings/jira/view.rs` (214) - The Jira import's drawing: its row on the Workspace page, the imports under it and the dialog.
 - `screens/settings/labels/actions.rs` (139) - Label mutations: save, relabel issues, delete, merge. Writes go through `Tracklet::mutate`.
 - `screens/settings/labels/dialogs.rs` (221) - Create/edit label dialog, colour grid and merge dialog.
 - `screens/settings/labels/mod.rs` (314) - Issue labels page: filterable tree (labels named `Group/Name` nest under `Group`).
@@ -621,11 +625,12 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/api_admin.rs` (202) - Account administration endpoints (`crates/server/src/admin.rs`): pending invitations and API /
 - `services/api_ai.rs` (425) - The agent endpoints (`crates/server/src/ai/api.rs`): what waits for a person, what agents
 - `services/api_chats.rs` (289) - Chats with the agent (`crates/server/src/ai/chats.rs`): the person's past chats, one chat with
-- `services/api_client.rs` (258) - Small HTTP client for the server's account-level endpoints that are not part of sync:
+- `services/api_client.rs` (270) - Small HTTP client for the server's account-level endpoints that are not part of sync:
 - `services/api_connected_apps.rs` (124) - The apps a person connected by OAuth (`crates/server/src/oauth/grants.rs`): the list of this
 - `services/api_connectors.rs` (301) - The connector registry's endpoints (`crates/server/src/integrations`, ADR 0030): every
 - `services/api_github.rs` (227) - The GitHub integration endpoints (`crates/server/src/github/admin.rs`): the connection and its
 - `services/api_github_app.rs` (159) - The GitHub App's endpoints (`crates/server/src/integrations/connect.rs`): the connections,
+- `services/api_imports.rs` (140) - Imports from Jira (`crates/server/src/import/runs.rs`): starting one and listing how they went.
 - `services/api_slack.rs` (103) - A person's own Slack settings (`crates/server/src/integrations/slack/link.rs`, ADR 0032):
 - `services/api_webhooks.rs` (218) - The outgoing webhook endpoints (`crates/server/src/outgoing/admin.rs`): the registered
 - `services/bundle.rs` (40) - Whether this process runs from a macOS app bundle (`Tracklet.app`) or as a plain binary.
@@ -635,7 +640,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/launch_config.rs` (100) - Launch settings for an app started from Finder, where shell environment variables are absent:
 - `services/link_previews.rs` (228) - Link previews (TRK-234): the title, provider and thumbnail of a link to Figma, Loom, YouTube,
 - `services/list_prefs.rs` (121) - Persisted layout of the issue lists and boards: collapsed groups per view, hidden and collapsed
-- `services/mod.rs` (37) - Side-effect adapters: HTTP account client, attachments upload/cache, desktop notifications, deep links,
+- `services/mod.rs` (38) - Side-effect adapters: HTTP account client, attachments upload/cache, desktop notifications, deep links,
 - `services/new_issue_link.rs` (146) - Links that open the composer filled in:
 - `services/open_requests.rs` (75) - Requests to open something, coming from outside the window: a `tracklet://` URL handed over by
 - `services/paths.rs` (195) - The user directories Tracklet keeps files in, and the one switch that moves all of them to a
@@ -684,6 +689,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests/integration_tests.rs` (170) - End-to-end smoke flow on `TestAppContext`: G chords, open an issue, due date and milestone by
 - `tests/issue_flows.rs` (409) - Issue feature flows on `TestAppContext`: due date and estimate pickers from the keyboard, relations,
 - `tests/ix_tests.rs` (428) - Interaction polish flows on `TestAppContext`: undoable comment edits, toast Undo buttons, rows
+- `tests/jira_tests.rs` (94) - Importing from Jira against a stand-in server: what is sent, that the token
 - `tests/layout_sweep.rs` (179) - The QA sweep's routes and states, rendered headlessly with the real text system and judged by the
 - `tests/layout_tests.rs` (146) - Layout heuristics on `TestAppContext`: for the main routes of the stress workspace at the three
 - `tests/link_preview_tests.rs` (70) - Link preview cards (TRK-234): a comment's allow-listed link shows a card once the server has

@@ -113,5 +113,6 @@
   "mac.help.privacy": "Privacy policy",
   "mac.help.settings": "Settings",
   "mac.help.or": "or",
-  "mac.help.noMatch": "No shortcuts match \"{query}\""
+  "mac.help.noMatch": "No shortcuts match \"{query}\"",
+  "mac.help.terms": "Terms of service"
 }

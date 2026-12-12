@@ -113,5 +113,6 @@
   "mac.help.privacy": "Politique de confidentialité",
   "mac.help.settings": "Réglages",
   "mac.help.or": "ou",
-  "mac.help.noMatch": "Aucun raccourci pour « {query} »"
+  "mac.help.noMatch": "Aucun raccourci pour « {query} »",
+  "mac.help.terms": "Conditions d’utilisation"
 }
