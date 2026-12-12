@@ -2,6 +2,7 @@
 //! row's references exist, each issue and comment in its author's name.
 //! Owns: `Plan`, `plan`. Not allowed: reading the source or writing.
 use super::bundle::{self as source, Bundle, parse_day, parse_instant};
+use crate::authz::is_admin;
 use model::{Entity as _, *};
 use protocol::Op;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -171,7 +172,7 @@ pub fn plan(rows: &[Row], importer: Uuid, bundle: &Bundle) -> Plan {
     let mut fallback: HashMap<Uuid, Uuid> = HashMap::new();
     let admins: Vec<Uuid> = p
         .of(ModelKind::Membership)
-        .filter(|m| m.get("team_id") == Some(&Value::Null) && m.int("role") >= ROLE_ADMIN)
+        .filter(|m| m.get("team_id") == Some(&Value::Null) && is_admin(m.int("role")))
         .filter_map(|m| m.id_field("user_id"))
         .collect();
     for team in &bundle.teams {

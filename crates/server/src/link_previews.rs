@@ -8,6 +8,7 @@
 //! Owns: `GET /api/link-preview?workspace=&url=` and
 //! `GET /api/link-previews/{id}/thumbnail?workspace=`.
 //! Not allowed: deciding what a link previews as (`previews`).
+use crate::authz;
 use crate::{error::*, previews, state::*};
 use axum::{
     Json, Router,
@@ -17,6 +18,7 @@ use axum::{
 };
 use serde::Deserialize;
 use serde_json::json;
+use sync_server::Scope;
 use uuid::Uuid;
 
 pub fn routes() -> Router<AppState> {
@@ -44,9 +46,7 @@ async fn reader(st: &AppState, a: &Authed, workspace: Option<Uuid>) -> ApiResult
         .or(a.workspace_lock)
         .ok_or_else(|| ApiError::bad("`workspace` is required"))?;
     let ctx = st.ctx_for(a, ws).await?;
-    if !ctx.scopes.has(sync_server::Scope::Read) {
-        return Err(ApiError::forbidden("token cannot read"));
-    }
+    authz::require_scope(ctx.scopes, Scope::Read, "token cannot read")?;
     Ok((ws, ctx.user_id))
 }
 

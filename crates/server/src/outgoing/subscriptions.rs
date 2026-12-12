@@ -12,6 +12,7 @@ use super::filter::Filter;
 use super::{EVENTS, address, secret_of};
 use crate::api::{View, Ws, resolve_ws, view};
 use crate::api_doc::ErrorBody;
+use crate::authz;
 use crate::change_origins::Origin;
 use crate::error::*;
 use crate::github::secret;
@@ -59,10 +60,11 @@ fn owner_of(a: &Authed) -> ApiResult<Origin> {
 }
 
 fn needs_scope(a: &Authed) -> ApiResult<()> {
-    if !a.scopes.has(Scope::Webhooks) {
-        return Err(ApiError::forbidden("the `webhooks` scope is required"));
-    }
-    Ok(())
+    authz::require_scope(
+        a.scopes,
+        Scope::Webhooks,
+        "the `webhooks` scope is required",
+    )
 }
 
 fn split(o: Origin) -> (Option<Uuid>, Option<Uuid>) {
@@ -153,8 +155,8 @@ async fn subscribe(
     )?;
     let ctx = st.ctx_for(&a, ws).await?;
     let key = server_key(&st)?;
-    let role = st.engine.principal(&ctx).await?.role.unwrap_or(0);
-    let private_ok = st.cfg.webhook_allow_private && role >= ROLE_ADMIN;
+    let role = st.engine.principal(&ctx).await?.role;
+    let private_ok = st.cfg.webhook_allow_private && authz::is_admin(role);
     let url = address::check(new.url.trim(), private_ok).map_err(ApiError::bad)?;
     let events = checked_events(&new.events)?;
     let seen = view(&st, &ctx).await?;
