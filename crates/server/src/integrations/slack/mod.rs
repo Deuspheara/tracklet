@@ -16,6 +16,7 @@ pub(crate) mod link;
 pub mod notify;
 mod requests;
 pub(crate) mod say;
+mod store;
 
 use crate::clock::now_secs;
 use crate::state::AppState;
@@ -151,12 +152,8 @@ pub(crate) async fn verified(
 /// Record `key`; false when it was recorded before, or could not be recorded.
 pub(crate) async fn first_time(st: &AppState, key: &str) -> bool {
     let hash = Sha256::digest(key.as_bytes()).to_vec();
-    match sqlx::query("INSERT INTO slack_requests (key_hash) VALUES ($1) ON CONFLICT DO NOTHING")
-        .bind(hash)
-        .execute(&st.pg)
-        .await
-    {
-        Ok(done) => done.rows_affected() == 1,
+    match store::record(&st.pg, hash).await {
+        Ok(first) => first,
         Err(e) => {
             tracing::warn!(error = %e, "a Slack request could not be recorded");
             false
@@ -166,11 +163,7 @@ pub(crate) async fn first_time(st: &AppState, key: &str) -> bool {
 
 /// Forget records older than any signature still good.
 pub async fn prune(pg: &sqlx::PgPool) -> sqlx::Result<()> {
-    sqlx::query("DELETE FROM slack_requests WHERE seen_at < now() - make_interval(mins => $1)")
-        .bind(KEPT_MINUTES)
-        .execute(pg)
-        .await?;
-    Ok(())
+    store::prune(pg, KEPT_MINUTES).await
 }
 
 /// The live connection of Slack workspace `team`, within its allowance of requests.
@@ -189,15 +182,7 @@ pub(crate) async fn connection_unlimited(st: &AppState, team: &str) -> Option<Li
     if !connectors::slack::is_slack_id(team) {
         return None;
     }
-    let row: Option<(Uuid, Uuid)> = sqlx::query_as(
-        "SELECT id, workspace_id FROM connections
-         WHERE provider = 'slack' AND external_id = $1 AND revoked_at IS NULL",
-    )
-    .bind(team)
-    .fetch_optional(&st.pg)
-    .await
-    .ok()
-    .flatten();
+    let row = store::connection_of(&st.pg, team).await.ok().flatten();
     let (id, ws) = row?;
     Some(Linked {
         id,
@@ -208,13 +193,7 @@ pub(crate) async fn connection_unlimited(st: &AppState, team: &str) -> Option<Li
 
 /// The address of a workspace's page `page` (`settings/notifications`).
 pub(crate) async fn page(st: &AppState, ws: Uuid, page: &str) -> String {
-    let slug: Option<String> =
-        sqlx::query_scalar("SELECT slug FROM workspaces_index WHERE workspace_id = $1")
-            .bind(ws)
-            .fetch_optional(&st.pg)
-            .await
-            .ok()
-            .flatten();
+    let slug = store::slug(&st.pg, ws).await.ok().flatten();
     match slug {
         Some(slug) => format!("{}/app/{slug}/{page}", st.cfg.public_url),
         None => st.cfg.public_url.clone(),

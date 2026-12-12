@@ -3,6 +3,8 @@
 //! A snapshot is written per (workspace, sync group) at a sync_id. Clients download the
 //! snapshots of their groups in parallel through presigned URLs, then catch up on deltas
 //! from the smallest snapshot sync_id (per-group floors skip what each snapshot already has).
+mod store;
+
 use crate::{
     error::*,
     state::*,
@@ -111,16 +113,10 @@ pub async fn workspace_groups(
 ) -> Result<Vec<Uuid>, sync_server::StoreError> {
     let mut groups = vec![ws];
     // Teams and users are enumerated from the log-independent entity table.
-    let rows = sqlx::query!(
-        "SELECT id FROM entities WHERE workspace_id = $1 AND model IN ('team','user')",
-        ws
-    )
-    .fetch_all(&st.pg)
-    .await
-    .map_err(|e| sync_server::StoreError::Other(e.to_string()))?;
-    for r in rows {
-        groups.push(r.id);
-    }
+    let found = store::teams_and_users(&st.pg, ws)
+        .await
+        .map_err(|e| sync_server::StoreError::Other(e.to_string()))?;
+    groups.extend(found);
     for role in ROLE_GUEST..=ROLE_OWNER {
         groups.push(role_group(ws, role));
     }
@@ -156,16 +152,14 @@ pub async fn write_snapshots(st: &AppState, ws: Uuid) -> Result<usize, ApiError>
         );
         let key = format!("snapshots/{ws}/{g}/{sync_id}.bin");
         blobs.put(&key, out).await.map_err(ApiError::internal)?;
-        sqlx::query!(
-            "INSERT INTO snapshots (workspace_id, group_id, sync_id, object_key, rows) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",
-            ws,
-            g,
+        let written = store::Written {
+            workspace: ws,
+            group: g,
             sync_id,
-            key,
-            total as i64
-        )
-        .execute(&st.pg)
-        .await?;
+            key: &key,
+            rows: total as i64,
+        };
+        store::note(&st.pg, written).await?;
         n += 1;
     }
     Ok(n)
@@ -177,13 +171,7 @@ pub async fn compact(st: &AppState, ws: Uuid) -> Result<u64, ApiError> {
     use sync_server::Store;
     write_snapshots(st, ws).await?;
     let cutoff = st.engine.clock.now_ms() - st.cfg.retention_days * 86_400_000;
-    let upto: i64 = sqlx::query_scalar!(
-        r#"SELECT COALESCE(MAX(sync_id), 0) AS "s!" FROM sync_actions WHERE workspace_id = $1 AND created_at < $2"#,
-        ws,
-        cutoff
-    )
-    .fetch_one(&st.pg)
-    .await?;
+    let upto = store::last_before(&st.pg, ws, cutoff).await?;
     if upto == 0 {
         return Ok(0);
     }
@@ -212,13 +200,7 @@ pub async fn manifest(
     let mut groups = vec![];
     let mut missing: Vec<Uuid> = vec![];
     for g in &p.groups {
-        let r = sqlx::query!(
-            "SELECT sync_id, object_key, rows FROM snapshots WHERE workspace_id = $1 AND group_id = $2 ORDER BY sync_id DESC LIMIT 1",
-            q.workspace,
-            g
-        )
-        .fetch_optional(&st.pg)
-        .await?;
+        let r = store::newest(&st.pg, q.workspace, *g).await?;
         if let Some(r) = r {
             let url = blobs
                 .presign(&r.object_key)

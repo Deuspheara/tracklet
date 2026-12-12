@@ -1,6 +1,8 @@
 //! Where the caller is signed in: their sessions, and ending one.
 //!
 //! Owns: the `/api/web/devices` routes. Depends on: `signin` (ending a session).
+mod store;
+
 use super::common::{Done, ErrorBody};
 use super::session::WebAuth;
 use crate::{error::*, signin, state::AppState};
@@ -39,17 +41,7 @@ async fn list_devices(
     State(st): State<AppState>,
     WebAuth(a): WebAuth,
 ) -> ApiResult<Json<Vec<Device>>> {
-    let rows = sqlx::query!(
-        r#"SELECT id, name,
-               (extract(epoch FROM created_at) * 1000)::bigint AS "created_at!",
-               (extract(epoch FROM last_used_at) * 1000)::bigint AS used_at
-           FROM api_tokens
-           WHERE account_id = $1 AND kind = 'session' AND (expires_at IS NULL OR expires_at > now())
-           ORDER BY COALESCE(last_used_at, created_at) DESC"#,
-        a.account_id
-    )
-    .fetch_all(&st.pg)
-    .await?;
+    let rows = store::sessions(&st.pg, a.account_id).await?;
     Ok(Json(
         rows.into_iter()
             .map(|r| Device {

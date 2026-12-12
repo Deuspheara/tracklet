@@ -2,6 +2,8 @@
 //!
 //! Owns: `teams`, `statuses`, `labels`, `members`, `me`.
 //! Must not: answer anything outside what the caller may read.
+mod store;
+
 use super::*;
 
 #[utoipa::path(
@@ -130,22 +132,8 @@ fn avatar_json(v: &View, u: &Row) -> J {
     responses((status = 200, description = "The `user`, the `workspaces` the token may use (one when it is kept to one), its `scopes` and `kind` (`oauth`, `personal` or `agent`).", body = Object))
 )]
 pub(crate) async fn me(State(st): State<AppState>, a: Authed) -> ApiResult<Json<J>> {
-    let user = sqlx::query!(
-        "SELECT id, name, email FROM accounts WHERE id = $1",
-        a.account_id
-    )
-    .fetch_one(&st.pg)
-    .await?;
-    let workspaces = sqlx::query!(
-        r#"SELECT w.workspace_id AS "id!", w.slug AS "slug!", w.name AS "name!"
-           FROM workspaces_index w JOIN workspace_members m ON m.workspace_id = w.workspace_id
-           WHERE m.account_id = $1 AND w.deleting_at IS NULL AND ($2::uuid IS NULL OR w.workspace_id = $2)
-           ORDER BY w.name"#,
-        a.account_id,
-        a.workspace_lock
-    )
-    .fetch_all(&st.pg)
-    .await?;
+    let user = store::user(&st.pg, a.account_id).await?;
+    let workspaces = store::of_member(&st.pg, a.account_id, a.workspace_lock).await?;
     let workspaces: Vec<J> = workspaces
         .iter()
         .map(|w| json!({"id": w.id, "slug": w.slug, "name": w.name}))
