@@ -4,6 +4,7 @@
 //! Must not: take a status, a host or an address from a body.
 use super::issue_link::{Shown, write_link};
 use super::request::*;
+use super::store;
 use super::*;
 
 /// The alert action's settings, as Sentry sends them: a list of `{name, value}` (or an object).
@@ -212,14 +213,7 @@ pub async fn alert(st: &AppState, connection: Uuid, body: &[u8]) -> anyhow::Resu
         let why = "the alert's action names no Tracklet team".into();
         return Err(skip(&unplaced, why));
     }
-    let row: Option<(Uuid, String, String, Uuid)> = sqlx::query_as(
-        "SELECT workspace_id, account, external_id, created_by FROM connections
-         WHERE id = $1 AND provider = 'sentry' AND revoked_at IS NULL",
-    )
-    .bind(connection)
-    .fetch_optional(&st.pg)
-    .await?;
-    let Some((ws, org, external, by)) = row else {
+    let Some((ws, org, external, by)) = store::installation(&st.pg, connection).await? else {
         return Ok(false);
     };
     let at = Installed {
@@ -271,19 +265,8 @@ pub async fn alert(st: &AppState, connection: Uuid, body: &[u8]) -> anyhow::Resu
     // One issue per Sentry issue, under the same lock as Create, however often it fires.
     let mut lock = st.pg.begin().await?;
     let key = format!("sentry-create:{connection}:{issue}");
-    sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1))")
-        .bind(&key)
-        .execute(&mut *lock)
-        .await?;
-    let linked: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM sentry_issue_links
-                        WHERE connection_id = $1 AND sentry_issue = $2)",
-    )
-    .bind(connection)
-    .bind(&issue)
-    .fetch_one(&mut *lock)
-    .await?;
-    if linked {
+    store::lock(&mut lock, &key).await?;
+    if store::is_linked(&mut lock, connection, &issue).await? {
         lock.commit().await?;
         return Ok(false);
     }
@@ -310,18 +293,7 @@ pub async fn alert(st: &AppState, connection: Uuid, body: &[u8]) -> anyhow::Resu
         Err(e) if e.0.is_server_error() => return Err(again(e.1)),
         Err(e) => return Err(skip(&place, format!("Tracklet refused the issue: {}", e.1))),
     };
-    sqlx::query(
-        "INSERT INTO sentry_issue_links
-             (connection_id, sentry_issue, issue_id, workspace_id, project, created)
-         VALUES ($1, $2, $3, $4, $5, true) ON CONFLICT DO NOTHING",
-    )
-    .bind(connection)
-    .bind(&issue)
-    .bind(id)
-    .bind(ws)
-    .bind(&seen.project)
-    .execute(&mut *lock)
-    .await?;
+    store::record_link(&mut lock, connection, &issue, id, ws, &seen.project).await?;
     lock.commit().await?;
     let shown = Shown {
         short_id: seen.short_id.clone(),

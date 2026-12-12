@@ -46,6 +46,7 @@ mod issue_link;
 mod links;
 mod new_issue;
 mod request;
+mod store;
 
 use alert::alert_settings;
 pub use alert::{Skipped, alert};

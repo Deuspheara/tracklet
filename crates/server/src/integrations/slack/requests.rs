@@ -6,7 +6,7 @@
 //! Owns: `events`, `command`, `interaction`, `shown`.
 //! Not allowed: answering Slack anything but `200` once the signature held (see `mod.rs`).
 use super::say::{self, Shown};
-use super::{Linked, fine, later, link, verified};
+use super::{Linked, fine, later, link, store, verified};
 use crate::api::{self, NewIssue, View};
 use crate::state::AppState;
 use crate::throttle::ClientIp;
@@ -174,13 +174,7 @@ async fn preview(st: &AppState, slack: &connectors::slack::Slack, linked: &Linke
     if !matches!(slack.open_channel(&c, channel).await, Ok(true)) {
         return;
     }
-    let slug: Option<String> =
-        sqlx::query_scalar("SELECT slug FROM workspaces_index WHERE workspace_id = $1")
-            .bind(linked.ws)
-            .fetch_optional(&st.pg)
-            .await
-            .ok()
-            .flatten();
+    let slug = store::slug(&st.pg, linked.ws).await.ok().flatten();
     let Some(slug) = slug else { return };
     let Ok(v) = api::view(st, &ctx(linked.ws, account)).await else {
         return;
