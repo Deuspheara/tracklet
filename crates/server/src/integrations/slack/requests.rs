@@ -114,9 +114,13 @@ pub(super) async fn events(
         return fine();
     }
     let team = v["team_id"].as_str().unwrap_or_default();
-    let event = &v["event"];
-    // An uninstall is never dropped, by a limit or for want of room: it is done now.
-    let gone = match event["type"].as_str() {
+    happened(&st, slack, team, &v["event"]).await;
+    fine()
+}
+
+/// Why the event ends the connection, when it does.
+fn ends_connection(event: &Value) -> Option<&'static str> {
+    match event["type"].as_str() {
         Some("app_uninstalled") => Some("the app was uninstalled from Slack: connect again"),
         Some("tokens_revoked")
             if event["tokens"]["bot"]
@@ -126,17 +130,22 @@ pub(super) async fn events(
             Some("Slack revoked the app's token: connect again")
         }
         _ => None,
-    };
-    if let Some(why) = gone {
-        if let Some(linked) = super::connection_unlimited(&st, team).await
-            && let Err(e) = crate::integrations::release(&st, linked.id, why).await
+    }
+}
+
+/// What one event of Slack workspace `team` does.
+async fn happened(st: &AppState, slack: Arc<connectors::slack::Slack>, team: &str, event: &Value) {
+    // An uninstall is never dropped, by a limit or for want of room: it is done now.
+    if let Some(why) = ends_connection(event) {
+        if let Some(linked) = super::connection_unlimited(st, team).await
+            && let Err(e) = crate::integrations::release(st, linked.id, why).await
         {
             tracing::warn!(connection = %linked.id, error = %e, "a Slack uninstall was not applied");
         }
-        return fine();
+        return;
     }
-    let Some(linked) = super::connection(&st, team).await else {
-        return fine();
+    let Some(linked) = super::connection(st, team).await else {
+        return;
     };
     match event["type"].as_str() {
         // The composer's previews would show a link before the person chose to post it.
@@ -146,7 +155,6 @@ pub(super) async fn events(
         }
         _ => {}
     }
-    fine()
 }
 
 /// Previews of the Tracklet issues a linked person posted, in a public channel no other
@@ -228,6 +236,13 @@ const HELP: &str = "/tracklet ENG-12: see an issue\n/tracklet new [title]: creat
                     /tracklet link: link your Slack account to Tracklet\n\
                     Or use \"Create a Tracklet issue\" from a message's menu.";
 
+/// The fields of `/tracklet`, by name.
+type Fields = std::collections::BTreeMap<String, String>;
+
+fn get<'a>(f: &'a Fields, k: &str) -> &'a str {
+    f.get(k).map(String::as_str).unwrap_or_default()
+}
+
 pub(super) async fn command(
     State(st): State<AppState>,
     ClientIp(address): ClientIp,
@@ -241,55 +256,71 @@ pub(super) async fn command(
     let Some(f) = form(&bytes) else {
         return (axum::http::StatusCode::BAD_REQUEST, "a field is repeated").into_response();
     };
-    let get = |k: &str| f.get(k).map(String::as_str).unwrap_or_default();
-    let app = slack.settings().app_id.as_str();
-    if get("api_app_id") != app {
+    if get(&f, "api_app_id") != slack.settings().app_id {
         return fine();
     }
     // A person of another organisation in a shared channel is no one here.
-    if f.contains_key("user_team") && get("user_team") != get("team_id") {
+    if f.contains_key("user_team") && get(&f, "user_team") != get(&f, "team_id") {
         return private("Tracklet answers only people of the Slack workspace it is connected to.");
     }
-    let Some(linked) = super::connection(&st, get("team_id")).await else {
+    let Some(linked) = super::connection(&st, get(&f, "team_id")).await else {
         return private("This Slack workspace is not connected to Tracklet.");
     };
-    let settings = super::page(&st, linked.ws, "settings/notifications").await;
-    let text = get("text").trim().to_string();
-    let (word, rest) = text.split_once(char::is_whitespace).unwrap_or((&text, ""));
+    asked(&st, &slack, &linked, &f).await
+}
+
+/// What the person typed after `/tracklet`, answered as their linked account.
+async fn asked(
+    st: &AppState,
+    slack: &connectors::slack::Slack,
+    linked: &Linked,
+    f: &Fields,
+) -> Response {
+    let settings = super::page(st, linked.ws, "settings/notifications").await;
+    let text = get(f, "text").trim();
+    let (word, rest) = text.split_once(char::is_whitespace).unwrap_or((text, ""));
     match word.to_ascii_lowercase().as_str() {
         "" | "help" => return private(HELP),
         "link" => return private(&format!("Link your Slack account here: {settings}")),
         _ => {}
     }
-    let Some(account) = link::person(&st, &linked, get("user_id")).await else {
+    let Some(account) = link::person(st, linked, get(f, "user_id")).await else {
         return private(&format!(
             "Link your Slack account to Tracklet first: {settings}"
         ));
     };
-    let ctx = ctx(linked.ws, account);
-    if word.eq_ignore_ascii_case("new") {
-        let Ok(v) = api::view(&st, &ctx).await else {
-            return private("Tracklet could not be read: try again.");
-        };
-        let meta = json!({}).to_string();
-        let view = new_issue_view(&v, rest.trim(), "", &meta);
-        return match slack
-            .open_view(&linked.reference(), get("trigger_id"), view)
-            .await
-        {
-            Ok(()) => fine(),
-            Err(e) => {
-                tracing::warn!(connection = %linked.id, error = %e, "the Slack form did not open");
-                private("The form could not be opened: try again.")
-            }
-        };
-    }
-    let Ok(v) = api::view(&st, &ctx).await else {
+    let Ok(v) = api::view(st, &ctx(linked.ws, account)).await else {
         return private("Tracklet could not be read: try again.");
     };
-    // Not found and not visible answer the same.
-    match api::resolve_issue(&v, &word.to_ascii_uppercase()) {
-        Some(row) => match shown(&st, linked.ws, &row).await {
+    if word.eq_ignore_ascii_case("new") {
+        return open_form(slack, linked, &v, get(f, "trigger_id"), rest.trim()).await;
+    }
+    look_up(st, linked, &v, word).await
+}
+
+/// `/tracklet new`: the form, titled with what followed.
+async fn open_form(
+    slack: &connectors::slack::Slack,
+    linked: &Linked,
+    v: &View,
+    trigger: &str,
+    title: &str,
+) -> Response {
+    let meta = json!({}).to_string();
+    let view = new_issue_view(v, title, "", &meta);
+    match slack.open_view(&linked.reference(), trigger, view).await {
+        Ok(()) => fine(),
+        Err(e) => {
+            tracing::warn!(connection = %linked.id, error = %e, "the Slack form did not open");
+            private("The form could not be opened: try again.")
+        }
+    }
+}
+
+/// `/tracklet ENG-12`: not found and not visible answer the same.
+async fn look_up(st: &AppState, linked: &Linked, v: &View, word: &str) -> Response {
+    match api::resolve_issue(v, &word.to_ascii_uppercase()) {
+        Some(row) => match shown(st, linked.ws, &row).await {
             Some(issue) => Json(json!({
                 "response_type": "ephemeral",
                 "text": say::escape(&format!("{} {}", issue.identifier, say::clip(&issue.title, 200))),
@@ -363,10 +394,7 @@ pub(super) async fn interaction(
         Ok(v) => v,
         Err(refused) => return refused,
     };
-    let payload = form(&bytes)
-        .and_then(|f| f.get("payload").cloned())
-        .and_then(|p| serde_json::from_str::<Value>(&p).ok());
-    let Some(p) = payload else {
+    let Some(p) = payload(&bytes) else {
         return (axum::http::StatusCode::BAD_REQUEST, "no payload").into_response();
     };
     if !app_ok(&st, &p) {
@@ -381,14 +409,30 @@ pub(super) async fn interaction(
     let Some(linked) = super::connection(&st, team).await else {
         return fine();
     };
+    acted(&st, slack, linked, user, &p).await
+}
+
+/// The `payload` field of an interaction.
+fn payload(bytes: &[u8]) -> Option<Value> {
+    let field = form(bytes).and_then(|f| f.get("payload").cloned())?;
+    serde_json::from_str(&field).ok()
+}
+
+async fn acted(
+    st: &AppState,
+    slack: Arc<connectors::slack::Slack>,
+    linked: Linked,
+    user: &str,
+    p: &Value,
+) -> Response {
     match (p["type"].as_str(), p["callback_id"].as_str()) {
         (Some("message_action"), Some(FROM_MESSAGE)) => {
-            from_message(&st, &slack, &linked, user, &p).await
+            from_message(st, &slack, &linked, user, p).await
         }
         (Some("view_submission"), _)
             if p["view"]["callback_id"].as_str() == Some(NEW_ISSUE_VIEW) =>
         {
-            submit(&st, slack, linked, user, &p).await
+            submit(st, slack, linked, user, p).await
         }
         _ => fine(),
     }
