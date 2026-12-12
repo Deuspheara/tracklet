@@ -957,8 +957,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · AgentSteps.kt` (217) - The steps the agent took: a line each, with what it found, what it waits to do, and undo.
 - `feature:issues · androidMain · Archive.kt` (159) - What a team deleted or archived, on a wide window, with a way to bring an issue back.
 - `feature:issues · androidMain · Import.kt` (238) - Importing issues from a CSV file on a wide window: the file, its columns, the dry run, the report.
-- `feature:issues · androidMain · Cycles.kt` (661) - Cycles on a wide window: the list of them, and a page with the scope chart, stats and issues.
-- `feature:issues · androidMain · NewCycleDialog.kt` (60) - A new cycle of one of the person's teams, starting after its last.
+- `feature:issues · androidMain · CycleDialog.kt` (84) - A cycle to make in one of the person's teams, starting after its last, or the one being changed.
+- `feature:issues · androidMain · Cycles.kt` (675) - Cycles on a wide window: the list of them, and a page with the scope chart, stats and issues.
 - `feature:issues · androidMain · ChartControls.kt` (114) - A laptop's chips under a chart's title, each opening the choices for it.
 - `feature:issues · androidMain · Dashboards.kt` (408) - Dashboards on a wide window: the list of them, and a page of charts for each.
 - `feature:issues · androidMain · DescriptionEditor.kt` (149) - The editor of an issue's description, over its page.
