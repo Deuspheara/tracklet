@@ -2,6 +2,7 @@
 
 import type { Activity, DescriptionVersion, IssueComment, IssueDetail } from "@/api/generated";
 import { t } from "@/i18n";
+import { PRIORITIES } from "@/lib/priority";
 
 export type FeedItem =
   | { kind: "created"; at: number; by: string }
@@ -38,6 +39,9 @@ export function buildFeed(detail: IssueDetail): FeedItem[] {
   ];
 }
 
+/** The server names a recorded priority in English. */
+const SENT_PRIORITIES = ["No priority", "Urgent", "High", "Medium", "Low"];
+
 /** What a recorded change did, after the name of who did it. */
 export function describeChange({ field, from, to, actor_name }: Activity): string {
   const named: Record<string, string> = {
@@ -52,8 +56,11 @@ export function describeChange({ field, from, to, actor_name }: Activity): strin
     milestone: t("feed.what.milestone"),
   };
   const what = named[field] ?? field.replaceAll("_", " ");
-  const day = (value: string) =>
-    field === "due_date" ? new Date(Number(value) * 86_400_000).toISOString().slice(0, 10) : value;
+  const said = (value: string) => {
+    if (field === "priority") return PRIORITIES[SENT_PRIORITIES.indexOf(value)] ?? value;
+    if (field !== "due_date") return value;
+    return new Date(Number(value) * 86_400_000).toISOString().slice(0, 10);
+  };
   // A pull or merge request, branch or commit: `from` is what happened, `to` names it. The server
   // writes `github` for GitHub and `external` for every other forge.
   if (field === "github" || field === "external") return gitEvent(from, to ?? "");
@@ -67,8 +74,8 @@ export function describeChange({ field, from, to, actor_name }: Activity): strin
   if (field === "label_ids") return to ? t("feed.labels", { to }) : t("feed.noLabels");
   if (!to) return t("feed.removed", { what });
   return from
-    ? t("feed.changed", { what, from: day(from), to: day(to) })
-    : t("feed.set", { what, to: day(to) });
+    ? t("feed.changed", { what, from: said(from), to: said(to) })
+    : t("feed.set", { what, to: said(to) });
 }
 
 /** What an activity entry about linked code says, as the desktop words it. */

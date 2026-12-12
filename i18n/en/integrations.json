@@ -27,6 +27,11 @@
   },
   "integrations.standing.none": "Not connected",
   "integrations.standing.notSetUp": "Not set up on this server",
+  "integrations.summary.github": "Pull requests, branches and commits link to the issues they name and move them.",
+  "integrations.summary.gitlab": "Merge requests, branches and commits link to the issues they name and move them. Connecting uses your GitLab access to read merge requests and pushes and to add Tracklet's webhooks to your projects.",
+  "integrations.summary.sentry": "Create or link Tracklet issues from Sentry issues. Done in Tracklet resolves them in Sentry; an issue created from Sentry follows it when Sentry resolves or reopens it. Teams choose which Sentry projects may reach them.",
+  "integrations.summary.slack": "Create issues from messages and with /tracklet, see previews of Tracklet links, and send each team's news to the channels it chooses. People link their own Slack account to be told of their notifications there.",
+  "integrations.summary.teams": "Send each team's news to the Teams channels it chooses. Your Microsoft 365 admin adds the Tracklet app to Teams; Tracklet sees a channel once the app is in its team.",
   "integrations.row.skipped": {
     "one": "{count} skipped",
     "other": "{count} skipped"

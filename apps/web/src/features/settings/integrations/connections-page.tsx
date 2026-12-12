@@ -6,7 +6,8 @@ import { ChevronRight } from "lucide-react";
 import { errorMessage } from "@/api/errors";
 import { List, Row } from "@/components/tracklet/page";
 import { useWorkspace } from "@/features/workspace/context";
-import { t } from "@/i18n";
+import { type Key, language, t, translate } from "@/i18n";
+import { MESSAGES } from "@/i18n/messages.gen";
 import { adminQueries } from "../admin-api";
 import { SettingsPage } from "../settings-page";
 
@@ -19,6 +20,16 @@ export function standingLine(c: {
   if (c.revoked > 0) return t("integrations.standing.lost", { count: c.revoked });
   if (c.connections > 0) return t("integrations.standing.connected", { count: c.connections });
   return c.configured ? t("integrations.standing.none") : t("integrations.standing.notSetUp");
+}
+
+/**
+ * A connector's line about itself. The server writes it in English, which is shown to English
+ * readers as sent; others read our translation, when we have one.
+ */
+export function summaryOf({ id, summary }: { id: string; summary: string }, to = language): string {
+  const key = `integrations.summary.${id}`;
+  if (to === "en" || !Object.hasOwn(MESSAGES[to], key)) return summary;
+  return translate(to, key as Key);
 }
 
 export function ConnectionsPage() {
@@ -49,7 +60,7 @@ export function ConnectionsPage() {
               >
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium text-fg">{c.connector.name}</span>
-                  <span className="block text-xs text-fg-tertiary">{c.connector.summary}</span>
+                  <span className="block text-xs text-fg-tertiary">{summaryOf(c.connector)}</span>
                 </span>
                 <span
                   className={c.revoked > 0 ? "text-xs text-danger" : "text-xs text-fg-tertiary"}
