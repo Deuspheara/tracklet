@@ -77,6 +77,7 @@ internal object NoActions : PageActions {
     override fun toggleSubscription() = Unit
     override fun toggleFavorite() = Unit
     override fun webAddress(): String? = null
+    override fun branchName(): String? = null
 }
 
 class IssuePageScreenshotTest : ScreenshotSuite() {

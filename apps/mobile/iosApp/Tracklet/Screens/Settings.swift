@@ -157,6 +157,9 @@ private struct MainPage: View {
                 if let url = URL(string: signed.privacyAddress) {
                     Link(String(localized: "phone.settings.privacy"), destination: url).tint(.primary)
                 }
+                if let url = URL(string: signed.termsAddress) {
+                    Link(String(localized: "phone.settings.terms"), destination: url).tint(.primary)
+                }
                 Button {
                     model.go(page: .licences)
                 } label: {

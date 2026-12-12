@@ -27,6 +27,7 @@ import app.tavren.tracklet.model.mentioning
 import app.tavren.tracklet.model.rewrite
 import app.tavren.tracklet.presentation.IssueProperty
 import app.tavren.tracklet.presentation.SharedWords
+import app.tavren.tracklet.presentation.menu.branchName as gitBranch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
@@ -219,6 +220,9 @@ interface PageActions :
 
     /** The address of the issue in the browser app, or null while it has none. */
     fun webAddress(): String?
+
+    /** The git branch name of the issue; null while the server has not named it. */
+    fun branchName(): String?
 }
 
 /** How long typing pauses before the server is searched. */
@@ -549,6 +553,12 @@ class IssuePageViewModel(private val name: String, private val from: PageSources
         val issue = state.value.page?.issue?.takeIf { it.identifier.isNotEmpty() } ?: return null
         val workspace = from.session.workspaceSlug ?: return null
         return "${from.session.server}/app/$workspace/issue/${issue.identifier}"
+    }
+
+    override fun branchName(): String? {
+        val issue = state.value.page?.issue?.takeIf { it.identifier.isNotEmpty() } ?: return null
+        val me = state.value.directory?.let { it.person(it.myId) }?.name.orEmpty()
+        return gitBranch(me, issue.identifier, issue.title)
     }
 
     /** Do something to the issue of the page, if it is known. */
