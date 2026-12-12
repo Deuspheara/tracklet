@@ -259,10 +259,19 @@ change, `./ctl.sh upgrade`). A setting that cannot be read stops the server.
 `stripe` works in **test mode only**; a live key stops the server. Set `STRIPE_SECRET_KEY`,
 `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PLAN` (a monthly price) and `STRIPE_PRICE_CREDITS` (a
 one-time price), turn on the billing portal in Stripe, and point a webhook at
-`<PUBLIC_URL>/api/billing/stripe/webhook` with the events `checkout.session.completed` and
-`customer.subscription.created`, `.updated` and `.deleted`. A restricted key (`rk_test_…`) also
+`<PUBLIC_URL>/api/billing/stripe/webhook` with the events `checkout.session.completed`,
+`checkout.session.async_payment_succeeded` and `customer.subscription.created`, `.updated` and
+`.deleted`. A restricted key (`rk_test_…`) also
 needs to read and cancel subscriptions. Before this could take real money: live mode, taxes and
 refunds.
+
+`STRIPE_MANAGED_PAYMENTS=true` sells through [Stripe Managed
+Payments](https://docs.stripe.com/payments/managed-payments): Stripe is the seller, chooses the
+payment methods and handles sales tax. Turn Managed Payments on in the Stripe Dashboard first and
+give both products an eligible tax code (for the plan `txcd_10103001`, software as a service for
+business; for the credit pack `txcd_10105002`, AI as a service for business), or checkout is
+refused. Stripe then sends the receipts itself and may refund a purchase; refunded credit is not
+taken back here.
 
 Deleting an account cancels its subscription at once, with no refund for the rest of the period.
 While Stripe cannot be reached the account is deleted all the same and the cancellation is tried
