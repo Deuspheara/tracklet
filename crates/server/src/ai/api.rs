@@ -9,10 +9,10 @@
 mod shown;
 mod store;
 
-use super::calls::{self, CallError, Decided, NewCall, Verdict};
+use super::calls::{self, Decided, NewCall, Verdict};
 use super::privacy::Viewer;
 use super::runs;
-use super::settings::{self, Change, SaveError};
+use super::settings::{self, Change};
 use crate::admin::{require_admin, role_in_workspace};
 use crate::api_doc::ErrorBody;
 use crate::authz;
@@ -22,7 +22,6 @@ use crate::{error::*, state::*};
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
-    http::StatusCode,
     routing::{get, post, put},
 };
 use serde::Deserialize;
@@ -50,18 +49,6 @@ pub fn public_routes() -> Router<AppState> {
     Router::new()
         .route("/api/v1/ai/tools/{tool}", post(call_tool))
         .route("/api/v1/ai/calls/{id}", get(call_state))
-}
-
-impl From<CallError> for ApiError {
-    fn from(e: CallError) -> Self {
-        let status = match &e {
-            CallError::Retry(_) => StatusCode::SERVICE_UNAVAILABLE,
-            CallError::Missing(_) => StatusCode::NOT_FOUND,
-            CallError::Forbidden(_) => StatusCode::FORBIDDEN,
-            CallError::Conflict(_) => StatusCode::CONFLICT,
-        };
-        ApiError(status, e.to_string())
-    }
 }
 
 /// A member of `ws` signed in as themselves; answers their role.
@@ -112,12 +99,7 @@ async fn set_settings(
 ) -> ApiResult<Json<J>> {
     person(&st, &a, ws).await?;
     require_admin(&st, &a, ws, true).await?;
-    settings::save(&st, ws, a.account_id, &change)
-        .await
-        .map_err(|e| match e {
-            SaveError::Invalid(why) => ApiError::bad(why),
-            SaveError::Database(e) => ApiError::from(e),
-        })?;
+    settings::save(&st, ws, a.account_id, &change).await?;
     Ok(Json(json!({ "saved": true })))
 }
 
