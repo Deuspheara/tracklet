@@ -3,16 +3,20 @@
 //! `api_tokens` rows of kind `oauth`, so the rest of the server reads them like keys, within
 //! what `state::oauth_allows` lets their grant call.
 //!
-//! Owns: `routes`, `prune`, `revoke_grant`, `OAuthError`. Parts: `clients` (who may ask),
-//! `authorize` (the request and the consent's answer), `token` (tokens and revocation),
-//! `metadata` (RFC 8414, RFC 9728), `grants` (what a person allowed).
+//! Owns: `routes`, `OAuthError`. Parts: `clients` (who may ask), `authorize` (the request and
+//! the consent's answer), `token` (the token and revocation routes), `exchange` (what they do),
+//! `metadata` (RFC 8414, RFC 9728), `grants` (what a person allowed), `store` (the queries).
 //! Tables: `oauth_clients`, `oauth_requests`, `oauth_codes`, `oauth_grants`, `oauth_refresh`.
 //! Not allowed: reading the browser's cookie on any `/oauth/*` route.
 pub mod authorize;
 pub mod clients;
+mod exchange;
 pub mod grants;
 pub mod metadata;
+mod store;
 pub mod token;
+
+pub use store::{prune, revoke_grant};
 
 use crate::state::{AppState, GrantKind};
 use crate::throttle::{self, ClientIp};
@@ -27,7 +31,6 @@ use base64::Engine as _;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use sync_server::{Scope, Scopes};
-use uuid::Uuid;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -194,75 +197,6 @@ async fn register(
             .into_response(),
         Err(why) => OAuthError::new("invalid_client_metadata", why).into_response(),
     }
-}
-
-/// End grant `id` of `account`: its families, access tokens, gate run tokens and webhook
-/// subscriptions, in one transaction. Whether there was one.
-pub async fn revoke_grant(st: &AppState, account: Uuid, id: Uuid) -> sqlx::Result<bool> {
-    let mut tx = st.pg.begin().await?;
-    // Calls still waiting for a person cannot act without the grant: close them.
-    sqlx::query(
-        "UPDATE ai_approvals SET status = 'void'
-         WHERE status = 'pending'
-           AND call_id IN (SELECT id FROM ai_tool_calls WHERE grant_id = $1)",
-    )
-    .bind(id)
-    .execute(&mut *tx)
-    .await?;
-    sqlx::query(
-        "UPDATE ai_tool_calls SET status = 'expired', finished_at = now()
-         WHERE grant_id = $1 AND status IN ('proposed', 'waiting')",
-    )
-    .bind(id)
-    .execute(&mut *tx)
-    .await?;
-    // Tokens, codes, refresh tokens and subscriptions go with the grant (foreign keys).
-    let gone = sqlx::query("DELETE FROM oauth_grants WHERE id = $1 AND account_id = $2")
-        .bind(id)
-        .bind(account)
-        .execute(&mut *tx)
-        .await?;
-    tx.commit().await?;
-    Ok(gone.rows_affected() > 0)
-}
-
-/// Forget what has expired: requests, codes, refresh tokens, and clients that registered
-/// themselves or were read from their document and never got a grant within a day.
-pub async fn prune(pg: &sqlx::PgPool) -> sqlx::Result<()> {
-    sqlx::query("DELETE FROM oauth_requests WHERE expires_at < now() - interval '1 hour'")
-        .execute(pg)
-        .await?;
-    sqlx::query("DELETE FROM oauth_codes WHERE expires_at < now() - interval '1 day'")
-        .execute(pg)
-        .await?;
-    sqlx::query("DELETE FROM oauth_refresh WHERE expires_at < now()")
-        .execute(pg)
-        .await?;
-    sqlx::query(
-        "DELETE FROM oauth_clients c WHERE c.registration = 'dynamic'
-           AND c.created_at < now() - interval '1 day'
-           AND NOT EXISTS (SELECT 1 FROM oauth_grants g WHERE g.client_id = c.client_id)",
-    )
-    .execute(pg)
-    .await?;
-    // A document read again is fresh again, and a request still open keeps its client.
-    sqlx::query(
-        "DELETE FROM oauth_clients c WHERE c.registration = 'metadata'
-           AND c.fetched_at < now() - interval '1 day'
-           AND NOT EXISTS (SELECT 1 FROM oauth_grants g WHERE g.client_id = c.client_id)
-           AND NOT EXISTS (SELECT 1 FROM oauth_requests r
-                           WHERE r.client_id = c.client_id AND r.expires_at > now())",
-    )
-    .execute(pg)
-    .await?;
-    // A grant nobody used for 90 days ends.
-    sqlx::query(
-        "DELETE FROM oauth_grants
-         WHERE coalesce(last_used_at, created_at) < now() - interval '90 days'",
-    )
-    .execute(pg)
-    .await?;
-    Ok(())
 }
 
 #[cfg(test)]
