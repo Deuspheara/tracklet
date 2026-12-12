@@ -30,6 +30,8 @@ use uuid::Uuid;
 pub const PROVIDER: &str = "stripe";
 const API: &str = "https://api.stripe.com";
 const TIMEOUT: Duration = Duration::from_secs(15);
+/// The oldest API version that takes Managed Payments.
+const MANAGED_API_VERSION: &str = "2025-03-31.basil";
 /// How many queued cancellations one pass takes.
 const PASS: i64 = 20;
 
@@ -40,6 +42,8 @@ pub struct StripeConfig {
     /// The price ids of the monthly plan and of one credit pack.
     pub price_plan: String,
     pub price_pack: String,
+    /// Sell through Stripe Managed Payments: Stripe is the seller and handles sales tax.
+    pub managed: bool,
     /// `https://api.stripe.com`; tests point it at a stand-in.
     pub api_url: String,
 }
@@ -80,6 +84,11 @@ impl StripeConfig {
                 "STRIPE_PRICE_CREDITS",
                 "BILLING=stripe needs STRIPE_PRICE_CREDITS",
             )?,
+            managed: match var("STRIPE_MANAGED_PAYMENTS").as_deref().map(str::trim) {
+                None | Some("" | "0" | "false") => false,
+                Some("1" | "true") => true,
+                Some(_) => return Err("STRIPE_MANAGED_PAYMENTS is true or false"),
+            },
             api_url: API.into(),
         })
     }
@@ -112,6 +121,9 @@ async fn call(
         .request(method, format!("{}{path}", stripe.api_url))
         .bearer_auth(&stripe.secret_key)
         .timeout(TIMEOUT);
+    if stripe.managed {
+        request = request.header("Stripe-Version", MANAGED_API_VERSION);
+    }
     if let Some(form) = form {
         let body = url::form_urlencoded::Serializer::new(String::new())
             .extend_pairs(form)
@@ -172,8 +184,12 @@ pub async fn checkout(st: &AppState, account: Uuid, what: Purchase) -> ApiResult
         ("success_url", back.as_str()),
         ("cancel_url", back.as_str()),
         ("line_items[0][quantity]", "1"),
-        ("payment_method_types[0]", "card"),
     ];
+    // With Managed Payments, Stripe chooses the payment methods and refuses a list of them.
+    form.push(match stripe.managed {
+        true => ("managed_payments[enabled]", "true"),
+        false => ("payment_method_types[0]", "card"),
+    });
     match what {
         Purchase::Plan => form.extend([
             ("mode", "subscription"),
@@ -322,6 +338,7 @@ mod tests {
         StripeConfig::from_vars(&|name| {
             Some(match name {
                 "STRIPE_SECRET_KEY" => key.to_string(),
+                "STRIPE_MANAGED_PAYMENTS" => "true".to_string(),
                 _ => "x".to_string(),
             })
         })
@@ -334,5 +351,21 @@ mod tests {
         assert!(config("sk_live_abc").is_err());
         assert!(config("").is_err());
         assert!(!format!("{:?}", config("sk_test_abc")).contains("sk_test"));
+    }
+
+    #[test]
+    fn managed_payments_is_off_unless_asked_for() {
+        let managed = |value: Option<&str>| {
+            StripeConfig::from_vars(&|name| match name {
+                "STRIPE_MANAGED_PAYMENTS" => value.map(String::from),
+                "STRIPE_SECRET_KEY" => Some("sk_test_abc".into()),
+                _ => Some("x".into()),
+            })
+            .map(|c| c.managed)
+        };
+        assert_eq!(managed(None), Ok(false));
+        assert_eq!(managed(Some("")), Ok(false));
+        assert_eq!(managed(Some("true")), Ok(true));
+        assert!(managed(Some("yes")).is_err());
     }
 }
