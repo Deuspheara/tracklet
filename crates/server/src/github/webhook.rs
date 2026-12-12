@@ -145,12 +145,8 @@ pub fn routes() -> Router<AppState> {
     Router::new().route("/webhooks/github/{hook}", post(receive))
 }
 
-fn refuse(status: StatusCode, why: &str) -> ApiError {
-    ApiError(status, why.into())
-}
-
 fn too_many() -> ApiError {
-    refuse(StatusCode::TOO_MANY_REQUESTS, "too many deliveries")
+    ApiError::new(StatusCode::TOO_MANY_REQUESTS, "too many deliveries")
 }
 
 fn unknown() -> ApiError {
@@ -173,13 +169,13 @@ fn checked_headers(headers: &HeaderMap) -> ApiResult<&str> {
     let json_body = text(headers, header::CONTENT_TYPE.as_str())
         .is_some_and(|t| t.split(';').next() == Some("application/json"));
     if !json_body {
-        return Err(refuse(
+        return Err(ApiError::new(
             StatusCode::UNSUPPORTED_MEDIA_TYPE,
             "set the webhook's content type to application/json",
         ));
     }
     let signature = text(headers, "x-hub-signature-256")
-        .ok_or_else(|| refuse(StatusCode::UNAUTHORIZED, "the delivery is not signed"))?;
+        .ok_or_else(|| ApiError::new(StatusCode::UNAUTHORIZED, "the delivery is not signed"))?;
     let declared =
         text(headers, header::CONTENT_LENGTH.as_str()).and_then(|l| l.parse::<usize>().ok());
     if declared.is_some_and(|l| l > MAX_BODY) {
@@ -189,7 +185,7 @@ fn checked_headers(headers: &HeaderMap) -> ApiResult<&str> {
 }
 
 fn too_large() -> ApiError {
-    refuse(StatusCode::PAYLOAD_TOO_LARGE, "the delivery is too large")
+    ApiError::new(StatusCode::PAYLOAD_TOO_LARGE, "the delivery is too large")
 }
 
 /// The whole body, within its size and time.
@@ -197,7 +193,7 @@ async fn read(body: Body) -> ApiResult<Bytes> {
     let bytes = tokio::time::timeout(READ_TIMEOUT, axum::body::to_bytes(body, MAX_BODY))
         .await
         .map_err(|_| {
-            refuse(
+            ApiError::new(
                 StatusCode::REQUEST_TIMEOUT,
                 "the delivery arrived too slowly",
             )
@@ -224,13 +220,13 @@ async fn receive(
     let mut slot = st
         .webhooks
         .slot(Some(&address))
-        .ok_or_else(|| refuse(StatusCode::SERVICE_UNAVAILABLE, "busy, deliver again"))?;
+        .ok_or_else(|| ApiError::new(StatusCode::SERVICE_UNAVAILABLE, "busy, deliver again"))?;
     let bytes = read(body).await?;
     let secret = secret::webhook_secret(key, ws, hook, &found.secret_salt);
     if !secret::verify(&secret, &bytes, signature) {
         // At most one write a minute, however many bad requests arrive.
         store::note_rejected(&st.pg, ws).await?;
-        return Err(refuse(
+        return Err(ApiError::new(
             StatusCode::UNAUTHORIZED,
             "the signature does not match the webhook's secret",
         ));

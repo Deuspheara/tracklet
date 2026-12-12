@@ -19,6 +19,7 @@ pub(crate) mod say;
 mod store;
 
 use crate::clock::now_secs;
+use crate::error::plain_refusal;
 use crate::state::AppState;
 use axum::{
     Router,
@@ -70,11 +71,6 @@ impl Linked {
     }
 }
 
-/// A refusal before the signature held: the only errors Slack is ever answered.
-fn refuse(status: StatusCode, why: &str) -> Response {
-    (status, why.to_string()).into_response()
-}
-
 /// `200` with nothing to say.
 pub(crate) fn fine() -> Response {
     StatusCode::OK.into_response()
@@ -95,7 +91,10 @@ pub(crate) async fn verified(
         st.integrations.slack.clone(),
         st.integrations.slack_signing.clone(),
     ) else {
-        return Err(refuse(StatusCode::NOT_FOUND, "Slack is not set up here"));
+        return Err(plain_refusal(
+            StatusCode::NOT_FOUND,
+            "Slack is not set up here",
+        ));
     };
     let text = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
     let wanted = if form {
@@ -107,23 +106,23 @@ pub(crate) async fn verified(
         .and_then(|t| t.split(';').next())
         .map(str::trim);
     if kind != Some(wanted) {
-        return Err(refuse(
+        return Err(plain_refusal(
             StatusCode::UNSUPPORTED_MEDIA_TYPE,
             "unexpected content type",
         ));
     }
     let declared = text(header::CONTENT_LENGTH.as_str()).and_then(|l| l.parse::<usize>().ok());
     if declared.is_some_and(|l| l > MAX_BODY) {
-        return Err(refuse(StatusCode::PAYLOAD_TOO_LARGE, "too large"));
+        return Err(plain_refusal(StatusCode::PAYLOAD_TOO_LARGE, "too large"));
     }
     let Some(mut slot) = st.webhooks.slot(Some(address)) else {
-        return Err(refuse(StatusCode::SERVICE_UNAVAILABLE, "busy"));
+        return Err(plain_refusal(StatusCode::SERVICE_UNAVAILABLE, "busy"));
     };
     let bytes = match tokio::time::timeout(READ_TIMEOUT, axum::body::to_bytes(body, MAX_BODY)).await
     {
         Ok(Ok(b)) => b,
-        Ok(Err(_)) => return Err(refuse(StatusCode::PAYLOAD_TOO_LARGE, "too large")),
-        Err(_) => return Err(refuse(StatusCode::REQUEST_TIMEOUT, "too slow")),
+        Ok(Err(_)) => return Err(plain_refusal(StatusCode::PAYLOAD_TOO_LARGE, "too large")),
+        Err(_) => return Err(plain_refusal(StatusCode::REQUEST_TIMEOUT, "too slow")),
     };
     let signature = text("x-slack-signature");
     if let Err(e) = connectors::slack::sign::verify(
@@ -135,13 +134,13 @@ pub(crate) async fn verified(
     ) {
         // A wrong secret or a stranger: the operator hears of it (once a minute at most).
         let _ = super::alerts::note(&st.pg, super::alerts::BAD_SIGNATURE).await;
-        return Err(refuse(StatusCode::UNAUTHORIZED, &e.to_string()));
+        return Err(plain_refusal(StatusCode::UNAUTHORIZED, &e.to_string()));
     }
     slot.proven();
     // Taken once: a signature seen before is a replay.
     let key = format!("sig:{}", signature.unwrap_or_default());
     if !first_time(st, &key).await {
-        return Err(refuse(
+        return Err(plain_refusal(
             StatusCode::UNAUTHORIZED,
             "this request was taken already",
         ));

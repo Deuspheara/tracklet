@@ -20,6 +20,7 @@ mod store;
 
 use super::slack::{self, fine, later, say::Shown};
 use crate::clock::now_secs;
+use crate::error::plain_refusal;
 use crate::state::AppState;
 use crate::throttle::ClientIp;
 use axum::{
@@ -27,7 +28,7 @@ use axum::{
     body::Body,
     extract::State,
     http::{HeaderMap, StatusCode, header},
-    response::{IntoResponse, Response},
+    response::Response,
     routing::post,
 };
 use connectors::ConnectorError;
@@ -55,11 +56,6 @@ struct Linked {
     id: Uuid,
 }
 
-/// A refusal before the token held: the only errors Teams is ever answered.
-fn refuse(status: StatusCode, why: &str) -> Response {
-    (status, why.to_string()).into_response()
-}
-
 async fn messages(
     State(st): State<AppState>,
     ClientIp(address): ClientIp,
@@ -67,13 +63,13 @@ async fn messages(
     body: Body,
 ) -> Response {
     let Some(teams) = st.integrations.teams.clone() else {
-        return refuse(StatusCode::NOT_FOUND, "Teams is not set up here");
+        return plain_refusal(StatusCode::NOT_FOUND, "Teams is not set up here");
     };
     if let Some(refusal) = unfit(&headers) {
         return refusal;
     }
     let Some(mut slot) = st.webhooks.slot(Some(&address)) else {
-        return refuse(StatusCode::SERVICE_UNAVAILABLE, "busy");
+        return plain_refusal(StatusCode::SERVICE_UNAVAILABLE, "busy");
     };
     // The token first: nothing the body says is used before it holds.
     let verified = match check_token(&st, &teams, &headers).await {
@@ -107,7 +103,7 @@ fn unfit(headers: &HeaderMap) -> Option<Response> {
         .and_then(|t| t.split(';').next())
         .map(str::trim);
     if kind != Some("application/json") {
-        return Some(refuse(
+        return Some(plain_refusal(
             StatusCode::UNSUPPORTED_MEDIA_TYPE,
             "unexpected content type",
         ));
@@ -115,7 +111,7 @@ fn unfit(headers: &HeaderMap) -> Option<Response> {
     let declared = text(headers, header::CONTENT_LENGTH).and_then(|l| l.parse::<usize>().ok());
     declared
         .is_some_and(|l| l > MAX_BODY)
-        .then(|| refuse(StatusCode::PAYLOAD_TOO_LARGE, "too large"))
+        .then(|| plain_refusal(StatusCode::PAYLOAD_TOO_LARGE, "too large"))
 }
 
 /// The Bot Connector's token, checked.
@@ -128,7 +124,7 @@ async fn check_token(
     let token = text(headers, header::AUTHORIZATION);
     match teams.verify(token, now_secs()).await {
         Ok(v) => Ok(v),
-        Err(Refusal::Unavailable) => Err(refuse(
+        Err(Refusal::Unavailable) => Err(plain_refusal(
             StatusCode::SERVICE_UNAVAILABLE,
             "cannot check tokens now",
         )),
@@ -142,10 +138,10 @@ async fn read(body: Body) -> Result<Value, Response> {
     let bytes = match tokio::time::timeout(READ_TIMEOUT, axum::body::to_bytes(body, MAX_BODY)).await
     {
         Ok(Ok(b)) => b,
-        Ok(Err(_)) => return Err(refuse(StatusCode::PAYLOAD_TOO_LARGE, "too large")),
-        Err(_) => return Err(refuse(StatusCode::REQUEST_TIMEOUT, "too slow")),
+        Ok(Err(_)) => return Err(plain_refusal(StatusCode::PAYLOAD_TOO_LARGE, "too large")),
+        Err(_) => return Err(plain_refusal(StatusCode::REQUEST_TIMEOUT, "too slow")),
     };
-    serde_json::from_slice(&bytes).map_err(|_| refuse(StatusCode::BAD_REQUEST, "not JSON"))
+    serde_json::from_slice(&bytes).map_err(|_| plain_refusal(StatusCode::BAD_REQUEST, "not JSON"))
 }
 
 /// Take a checked activity for its organisation's connection, once.
@@ -190,7 +186,7 @@ async fn refused(st: &AppState, e: Refusal) -> Response {
     } else {
         StatusCode::UNAUTHORIZED
     };
-    refuse(status, &e.to_string())
+    plain_refusal(status, &e.to_string())
 }
 
 /// The live connection of tenant `tenant`; within its allowance of requests when `limited`.

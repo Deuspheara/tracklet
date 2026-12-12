@@ -2,7 +2,7 @@
 //!
 //! Owns: finding the connection, and storing the delivery with the signal that has it applied.
 //! Not allowed: applying anything here, or answering with anything about a workspace.
-use super::{refuse, store};
+use super::store;
 use crate::integrations::contract::sync;
 use crate::integrations::outbox::enqueue_sync;
 use crate::{error::*, state::*};
@@ -67,7 +67,10 @@ pub(super) async fn apply(
         Err(reply) => return Ok(reply),
     };
     if shared && !st.webhooks.allow_hook(connection.as_bytes()) {
-        return Err(refuse(StatusCode::TOO_MANY_REQUESTS, "too many deliveries"));
+        return Err(ApiError::new(
+            StatusCode::TOO_MANY_REQUESTS,
+            "too many deliveries",
+        ));
     }
     let mut tx = st.pg.begin().await?;
     store::signed(&mut tx, connection).await?;
