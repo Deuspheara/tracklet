@@ -1,8 +1,11 @@
 //! Accounts and sessions, the development login, creating personal/agent tokens and workspaces,
 //! naming and renaming agents, sending and accepting invitations. Email sign-in lives in `signin.rs`; listing and revoking
 //! tokens and invitations in `admin.rs`.
+mod invitations;
+mod store;
+
 use crate::authz;
-use crate::{error::*, i18n::Lang, mail, state::*, throttle};
+use crate::{error::*, i18n::Lang, state::*};
 use axum::{
     Json, Router,
     extract::{Path, State},
@@ -57,27 +60,17 @@ struct TokenBody {
 
 pub(crate) async fn account_for_email(st: &AppState, email: &str) -> ApiResult<(Uuid, String)> {
     let email = email.to_lowercase();
-    if let Some(r) = sqlx::query!("SELECT id, name FROM accounts WHERE email = $1", email)
-        .fetch_optional(&st.pg)
-        .await?
-    {
-        return Ok((r.id, r.name));
+    if let Some(found) = store::account_by_email(&st.pg, &email).await? {
+        return Ok(found);
     }
     let id = Uuid::now_v7();
     let name = email.split('@').next().unwrap_or("user").to_string();
-    sqlx::query!(
-        "INSERT INTO accounts (id, email, name) VALUES ($1,$2,$3) ON CONFLICT (email) DO NOTHING",
-        id,
-        email,
-        name
-    )
-    .execute(&st.pg)
-    .await?;
-    let r = sqlx::query!("SELECT id, name FROM accounts WHERE email = $1", email)
-        .fetch_one(&st.pg)
-        .await?;
-    crate::billing::account_made(st, r.id, &email).await?;
-    Ok((r.id, r.name))
+    store::insert_account(&st.pg, id, &email, &name).await?;
+    let (id, name) = store::account_by_email(&st.pg, &email)
+        .await?
+        .ok_or(sqlx::Error::RowNotFound)?;
+    crate::billing::account_made(st, id, &email).await?;
+    Ok((id, name))
 }
 
 pub(crate) async fn start_session(
@@ -107,14 +100,13 @@ pub(crate) async fn create_session(
 ) -> ApiResult<String> {
     let session = new_token(if device.is_some() { APP_TOKEN } else { "sess" });
     let limit = crate::review::session_limit(st, account).await?;
-    sqlx::query!(
-        "INSERT INTO api_tokens (token_hash, account_id, kind, scopes, name, expires_at, workspace_id) VALUES ($1,$2,'session','read write comment',$3, now() + interval '90 days', $4)",
+    store::insert_session(
+        &st.pg,
         hash_token(&session),
         account,
         device.unwrap_or(BROWSER_SESSION),
-        limit
+        limit,
     )
-    .execute(&st.pg)
     .await?;
     Ok(session)
 }
@@ -130,19 +122,8 @@ async fn dev_login(State(st): State<AppState>, Json(b): Json<EmailBody>) -> ApiR
 }
 
 async fn me(State(st): State<AppState>, a: Authed) -> ApiResult<Json<Json_>> {
-    let acc = sqlx::query!(
-        "SELECT id, email, name, kind FROM accounts WHERE id = $1",
-        a.account_id
-    )
-    .fetch_one(&st.pg)
-    .await?;
-    let ws = sqlx::query!(
-        r#"SELECT w.workspace_id AS "workspace_id!", w.slug AS "slug!", w.name AS "name!" FROM workspaces_index w JOIN workspace_members m ON m.workspace_id = w.workspace_id WHERE m.account_id = $1 AND w.deleting_at IS NULL AND ($2::uuid IS NULL OR w.workspace_id = $2) ORDER BY w.name"#,
-        a.account_id,
-        a.workspace_lock
-    )
-    .fetch_all(&st.pg)
-    .await?;
+    let acc = store::account(&st.pg, a.account_id).await?;
+    let ws = store::workspaces_of(&st.pg, a.account_id, a.workspace_lock).await?;
     Ok(Json(json!({
         "id": acc.id, "email": acc.email, "name": acc.name,
         "kind": acc.kind,
@@ -166,13 +147,7 @@ pub async fn user_entity_ops(
     role: i64,
     teams: &[Uuid],
 ) -> ApiResult<Vec<Op>> {
-    let acc = sqlx::query!(
-        "SELECT email, name, kind FROM accounts WHERE id = $1",
-        account
-    )
-    .fetch_one(&st.pg)
-    .await?;
-    let (email, name, kind): (String, String, i16) = (acc.email, acc.name, acc.kind);
+    let (email, name, kind) = store::profile(&st.pg, account).await?;
     let ms = Uuid::new_v5(&NS, format!("{account}/ws").as_bytes());
     let mut ops = vec![
         Op::Insert {
@@ -277,27 +252,13 @@ pub(crate) async fn add_workspace(
 ) -> ApiResult<(Uuid, Uuid)> {
     let ws = Uuid::now_v7();
     let team = Uuid::now_v7();
-    let r = sqlx::query!(
-        "INSERT INTO workspaces_index (workspace_id, slug, name) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING",
-        ws,
-        slug,
-        name
-    )
-    .execute(&st.pg)
-    .await?;
-    if r.rows_affected() == 0 {
+    if !store::index_workspace(&st.pg, ws, slug, name).await? {
         return Err(ApiError(
             axum::http::StatusCode::CONFLICT,
             "slug already taken".into(),
         ));
     }
-    sqlx::query!(
-        "INSERT INTO workspace_members (workspace_id, account_id) VALUES ($1,$2)",
-        ws,
-        owner
-    )
-    .execute(&st.pg)
-    .await?;
+    store::add_member(&st.pg, ws, owner).await?;
     let mut ops = vec![Op::Insert {
         model: ModelKind::Workspace,
         id: ws,
@@ -326,11 +287,6 @@ fn default_role() -> i64 {
     ROLE_MEMBER
 }
 
-/// Invitation mails in an hour: to one address, and from one account. Each is a mail sent in
-/// our name to someone who may not have asked for it (TRK-285).
-const INVITES_PER_ADDRESS: u32 = 5;
-const INVITES_PER_ACCOUNT: u32 = 100;
-
 async fn invite(
     State(st): State<AppState>,
     a: Authed,
@@ -346,61 +302,13 @@ async fn invite(
     if !authz::can_be_invited_as(b.role) {
         return Err(bad());
     }
-    let bucket = format!("invite:account:{}", a.account_id);
-    throttle::allow_per(&st, &bucket, INVITES_PER_ACCOUNT, 3600).await?;
-    let bucket = throttle::email_bucket("invite", &email);
-    throttle::allow_per(&st, &bucket, INVITES_PER_ADDRESS, 3600).await?;
-    let token = new_token("inv");
-    // One pending invitation per address: a new one replaces the old, so revoking it revokes all.
-    let mut tx = st.pg.begin().await?;
-    sqlx::query!(
-        "DELETE FROM invitations WHERE workspace_id = $1 AND email = $2 AND accepted_at IS NULL",
-        ws,
-        email
-    )
-    .execute(&mut *tx)
-    .await?;
-    sqlx::query!(
-        "INSERT INTO invitations (token_hash, workspace_id, email, role, team_id, invited_by, expires_at) VALUES ($1,$2,$3,$4,$5,$6, now() + interval '7 days')",
-        hash_token(&token),
-        ws,
+    let who = invitations::Invitee {
         email,
-        b.role as i16,
-        b.team_id,
-        a.account_id
-    )
-    .execute(&mut *tx)
-    .await?;
-    tx.commit().await?;
-    let (inviter, workspace): (String, String) = sqlx::query_as(
-        "SELECT a.name, w.name FROM accounts a, workspaces_index w
-         WHERE a.id = $1 AND w.workspace_id = $2",
-    )
-    .bind(a.account_id)
-    .bind(ws)
-    .fetch_one(&st.pg)
-    .await?;
+        role: b.role,
+        team_id: b.team_id,
+    };
     let lang = Lang::from_headers(&headers);
-    let message = mail::invitation_message(
-        &st.cfg.public_url,
-        &email,
-        &token,
-        &inviter,
-        &workspace,
-        lang,
-    );
-    if let Err(e) = st.mailer.send(&email, message).await {
-        tracing::error!(error = %e, "invitation mail could not be sent");
-        // A development server hands the code back instead.
-        if !st.cfg.dev_auth {
-            return Err(ApiError(
-                axum::http::StatusCode::BAD_GATEWAY,
-                "the invitation was created, but the email could not be sent: copy its link in \
-                 Settings, Members"
-                    .into(),
-            ));
-        }
-    }
+    let token = invitations::send(&st, a.account_id, ws, who, lang).await?;
     Ok(Json(
         json!({ "invited": true, "token": if st.cfg.dev_auth { Some(token) } else { None } }),
     ))
@@ -412,61 +320,7 @@ async fn accept_invite(
     Json(b): Json<TokenBody>,
 ) -> ApiResult<Json<Json_>> {
     a.unlimited()?;
-    let hash = hash_token(&b.token);
-    let gone = || ApiError::bad("invalid or expired invitation");
-    let pending = sqlx::query!(
-        "SELECT email FROM invitations WHERE token_hash = $1 AND accepted_at IS NULL AND expires_at > now()",
-        hash
-    )
-    .fetch_optional(&st.pg)
-    .await?
-    .ok_or_else(gone)?;
-    let acc = sqlx::query!("SELECT email FROM accounts WHERE id = $1", a.account_id)
-        .fetch_one(&st.pg)
-        .await?;
-    // Checked before consuming: a wrong account must not burn someone else's invitation.
-    if acc.email != pending.email {
-        return Err(ApiError::forbidden(
-            "this invitation was sent to a different email",
-        ));
-    }
-    // Atomic claim: loses cleanly against a concurrent revoke or second accept.
-    let r = sqlx::query!(
-        "UPDATE invitations SET accepted_at = now() WHERE token_hash = $1 AND accepted_at IS NULL AND expires_at > now() RETURNING workspace_id, role, team_id",
-        hash
-    )
-    .fetch_optional(&st.pg)
-    .await?
-    .ok_or_else(gone)?;
-    let (ws, role, team): (Uuid, i16, Option<Uuid>) = (r.workspace_id, r.role, r.team_id);
-    sqlx::query!(
-        "INSERT INTO workspace_members (workspace_id, account_id) VALUES ($1,$2) ON CONFLICT DO NOTHING",
-        ws,
-        a.account_id
-    )
-    .execute(&st.pg)
-    .await?;
-    // The invited team may have been deleted since.
-    let mut teams: Vec<Uuid> = team.into_iter().collect();
-    if let Some(t) = team
-        && st.store.get(ws, ModelKind::Team, t).await?.is_none()
-    {
-        teams.clear();
-    }
-    // Someone already in the workspace (or removed from it) keeps their rows and role: the
-    // invitation only adds what is missing.
-    let mut ops = vec![];
-    for op in user_entity_ops(&st, a.account_id, role as i64, &teams).await? {
-        let Op::Insert { model, id, .. } = &op else {
-            continue;
-        };
-        if st.store.get(ws, *model, *id).await?.is_none() {
-            ops.push(op);
-        }
-    }
-    if !ops.is_empty() {
-        system_mutate(&st, ws, a.account_id, ops).await?;
-    }
+    let ws = invitations::accept(&st, a.account_id, &b.token).await?;
     Ok(Json(json!({ "workspace_id": ws })))
 }
 
@@ -530,17 +384,7 @@ async fn rename_agent(
     authz::require_admin(p.role, a.scopes, Scope::Write)?;
     let name = agent_name(&b.name)?;
     // Only an agent that is a member here: a person, or another workspace's agent, is not found.
-    let renamed = sqlx::query_scalar!(
-        "UPDATE accounts SET name = $3 WHERE id = $2 AND kind = 1
-           AND EXISTS (SELECT 1 FROM workspace_members m WHERE m.workspace_id = $1 AND m.account_id = $2)
-         RETURNING id",
-        ws,
-        agent,
-        name
-    )
-    .fetch_optional(&st.pg)
-    .await?;
-    if renamed.is_none() {
+    if !store::rename_agent(&st.pg, ws, agent, name).await? {
         return Err(ApiError::not_found("no such agent in this workspace"));
     }
     if st.store.get(ws, ModelKind::User, agent).await?.is_some() {
@@ -566,21 +410,9 @@ pub(crate) async fn add_agent(
     scopes: &str,
 ) -> ApiResult<(Uuid, String)> {
     let id = Uuid::now_v7();
-    sqlx::query!(
-        "INSERT INTO accounts (id, email, name, kind) VALUES ($1,$2,$3,1)",
-        id,
-        format!("agent+{id}@agents.local"),
-        name
-    )
-    .execute(&st.pg)
-    .await?;
-    sqlx::query!(
-        "INSERT INTO workspace_members (workspace_id, account_id) VALUES ($1,$2)",
-        ws,
-        id
-    )
-    .execute(&st.pg)
-    .await?;
+    let address = format!("agent+{id}@agents.local");
+    store::insert_agent_account(&st.pg, id, address, name).await?;
+    store::add_member(&st.pg, ws, id).await?;
     let ops = user_entity_ops(st, id, ROLE_MEMBER, teams).await?;
     system_mutate(st, ws, actor, ops).await?;
     let token = issue_agent_token(st, ws, id, name, scopes).await?;
@@ -596,16 +428,14 @@ pub(crate) async fn issue_agent_token(
     scopes: &str,
 ) -> ApiResult<String> {
     let token = new_token("agt");
-    sqlx::query!(
-        "INSERT INTO api_tokens (token_hash, account_id, workspace_id, kind, scopes, name) VALUES ($1,$2,$3,'agent',$4,$5)",
-        hash_token(&token),
-        agent,
-        ws,
+    let stored = store::NewToken {
+        hash: hash_token(&token),
+        account: agent,
+        workspace: ws,
         scopes,
-        name
-    )
-    .execute(&st.pg)
-    .await?;
+        name,
+    };
+    store::insert_agent_token(&st.pg, stored).await?;
     Ok(token)
 }
 
@@ -630,15 +460,13 @@ async fn create_token(
         ));
     }
     let token = new_token("pat");
-    sqlx::query!(
-        "INSERT INTO api_tokens (token_hash, account_id, workspace_id, kind, scopes, name) VALUES ($1,$2,$3,'personal',$4,$5)",
-        hash_token(&token),
-        a.account_id,
-        ws,
-        b.scopes,
-        b.name
-    )
-    .execute(&st.pg)
-    .await?;
+    let stored = store::NewToken {
+        hash: hash_token(&token),
+        account: a.account_id,
+        workspace: ws,
+        scopes: &b.scopes,
+        name: &b.name,
+    };
+    store::insert_personal_token(&st.pg, stored).await?;
     Ok(Json(json!({ "token": token })))
 }

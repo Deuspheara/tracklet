@@ -4,6 +4,8 @@
 //! agent token of the workspace, other members only their own personal tokens. Secrets are never
 //! returned by a list (only their hashes are stored); "copy invite link" issues a *new* secret and
 //! invalidates the previous one.
+mod store;
+
 use crate::authz;
 use crate::{error::*, mail::invite_link, state::*};
 use axum::{
@@ -77,18 +79,7 @@ async fn list_invitations(
     Path(ws): Path<Uuid>,
 ) -> ApiResult<Json<J>> {
     require_admin(&st, &a, ws, false).await?;
-    let rows = sqlx::query!(
-        r#"SELECT i.id, i.email, i.role, i.team_id,
-                  (extract(epoch FROM i.created_at) * 1000)::bigint AS "created_at!",
-                  (extract(epoch FROM i.expires_at) * 1000)::bigint AS "expires_at!",
-                  b.name AS "invited_by?"
-           FROM invitations i LEFT JOIN accounts b ON b.id = i.invited_by
-           WHERE i.workspace_id = $1 AND i.accepted_at IS NULL AND i.expires_at > now()
-           ORDER BY i.created_at DESC, i.email"#,
-        ws
-    )
-    .fetch_all(&st.pg)
-    .await?;
+    let rows = store::open_invitations(&st.pg, ws).await?;
     Ok(Json(json!({
         "invitations": rows.iter().map(|r| json!({
             "id": r.id, "email": r.email, "role": r.role, "team_id": r.team_id,
@@ -104,14 +95,7 @@ async fn revoke_invitation(
     Path((ws, id)): Path<(Uuid, Uuid)>,
 ) -> ApiResult<Json<J>> {
     require_admin(&st, &a, ws, true).await?;
-    let r = sqlx::query!(
-        "DELETE FROM invitations WHERE id = $1 AND workspace_id = $2 AND accepted_at IS NULL",
-        id,
-        ws
-    )
-    .execute(&st.pg)
-    .await?;
-    if r.rows_affected() == 0 {
+    if !store::delete_invitation(&st.pg, ws, id).await? {
         return Err(not_found("pending invitation"));
     }
     Ok(Json(json!({ "revoked": true })))
@@ -126,15 +110,7 @@ async fn new_invitation_link(
 ) -> ApiResult<Json<J>> {
     require_admin(&st, &a, ws, true).await?;
     let token = new_token("inv");
-    let r = sqlx::query!(
-        "UPDATE invitations SET token_hash = $1, expires_at = now() + interval '7 days' WHERE id = $2 AND workspace_id = $3 AND accepted_at IS NULL",
-        hash_token(&token),
-        id,
-        ws
-    )
-    .execute(&st.pg)
-    .await?;
-    if r.rows_affected() == 0 {
+    if !store::renew_invitation(&st.pg, ws, id, hash_token(&token)).await? {
         return Err(not_found("pending invitation"));
     }
     Ok(Json(json!({ "token": token, "link": invite_link(&token) })))
@@ -148,21 +124,7 @@ async fn list_tokens(
 ) -> ApiResult<Json<J>> {
     let admin = authz::is_admin(role_in(&st, &a, ws).await?);
     authz::require_scope(a.scopes, Scope::Read, "read scope required")?;
-    let rows = sqlx::query!(
-        r#"SELECT t.id, t.name, t.kind, t.scopes, t.account_id, o.name AS "owner!",
-                  (extract(epoch FROM t.created_at) * 1000)::bigint AS "created_at!",
-                  (extract(epoch FROM t.last_used_at) * 1000)::bigint AS "last_used_at?"
-           FROM api_tokens t JOIN accounts o ON o.id = t.account_id
-           WHERE t.workspace_id = $1 AND t.kind IN ('personal', 'agent')
-             AND (t.expires_at IS NULL OR t.expires_at > now())
-             AND ($2 OR (t.kind = 'personal' AND t.account_id = $3))
-           ORDER BY t.created_at DESC, t.name"#,
-        ws,
-        admin,
-        a.account_id
-    )
-    .fetch_all(&st.pg)
-    .await?;
+    let rows = store::tokens(&st.pg, ws, admin, a.account_id).await?;
     // An agent token also names its agent (its owner), as renamed since the key was made.
     Ok(Json(json!({
         "tokens": rows.iter().map(|r| {
@@ -188,16 +150,7 @@ async fn revoke_token(
     let admin = authz::is_admin(role_in(&st, &a, ws).await?);
     authz::require_scope(a.scopes, Scope::Write, "write scope required")?;
     // A token someone else owns is reported as missing to non-admins.
-    let r = sqlx::query!(
-        "DELETE FROM api_tokens WHERE id = $1 AND workspace_id = $2 AND kind IN ('personal', 'agent') AND ($3 OR (kind = 'personal' AND account_id = $4))",
-        id,
-        ws,
-        admin,
-        a.account_id
-    )
-    .execute(&st.pg)
-    .await?;
-    if r.rows_affected() == 0 {
+    if !store::delete_token(&st.pg, ws, id, admin, a.account_id).await? {
         return Err(not_found("token"));
     }
     st.hub.publish_revoked(ws, id).await;

@@ -13,6 +13,8 @@
 //! Owns: the `/auth/magic-link`, `/auth/verify`, `/auth/peek` and `/auth/sign-out` routes,
 //! `request_erase_code`, `redeem_erase_code`, `prune`. Depends on: `auth` (accounts, sessions), `mail`, `throttle`, `review` (the one
 //! address that has a fixed code instead of mails).
+mod store;
+
 use crate::{
     auth::{account_for_email, normalize_email, start_session},
     error::*,
@@ -142,14 +144,7 @@ async fn may_sign_in(st: &AppState, email: &str) -> ApiResult<bool> {
     {
         return Ok(true);
     }
-    Ok(sqlx::query!(
-        r#"SELECT (EXISTS(SELECT 1 FROM accounts WHERE email = $1 AND kind = 0)
-                OR EXISTS(SELECT 1 FROM invitations WHERE email = $1 AND accepted_at IS NULL AND expires_at > now())) AS "known!""#,
-        email
-    )
-    .fetch_one(&st.pg)
-    .await?
-    .known)
+    Ok(store::is_known(&st.pg, email).await?)
 }
 
 #[derive(Deserialize)]
@@ -169,15 +164,7 @@ pub(crate) async fn request_link(
     Json(b): Json<EmailBody>,
 ) -> ApiResult<Json<J>> {
     let email = normalize_email(&b.email).ok_or_else(|| ApiError::bad("invalid email"))?;
-    let limits = st.cfg.auth_limits;
-    // The address first: someone over their own limit does not use up another person's.
-    throttle::allow(&st, &format!("mail:ip:{ip}"), limits.mail_per_ip).await?;
-    throttle::allow(
-        &st,
-        &throttle::email_bucket("mail", &email),
-        limits.mail_per_email,
-    )
-    .await?;
+    limit_mails(&st, &ip, &email).await?;
     // The review address has a code of its own and no mailbox.
     if review::is_address(&st, &email) {
         return Ok(Json(json!({ "sent": true })));
@@ -187,37 +174,47 @@ pub(crate) async fn request_link(
         return Ok(Json(json!({ "sent": true })));
     }
     let requester = Requester::parse(b.client.as_deref());
+    mail_sign_in(&st, email, requester, Lang::from_headers(&headers)).await?;
+    Ok(Json(json!({ "sent": true })))
+}
+
+/// The limits on asking for a sign-in mail. The address first: someone over their own limit does
+/// not use up another person's.
+async fn limit_mails(st: &AppState, ip: &str, email: &str) -> ApiResult<()> {
+    let limits = st.cfg.auth_limits;
+    throttle::allow(st, &format!("mail:ip:{ip}"), limits.mail_per_ip).await?;
+    throttle::allow(
+        st,
+        &throttle::email_bucket("mail", email),
+        limits.mail_per_email,
+    )
+    .await?;
+    Ok(())
+}
+
+/// Store a new code and link for `email` and mail them in the background.
+async fn mail_sign_in(
+    st: &AppState,
+    email: String,
+    requester: Requester,
+    lang: Lang,
+) -> ApiResult<()> {
     let token = new_token("ml");
     let code = new_code(requester);
-    let mut tx = st.pg.begin().await?;
-    sqlx::query!(
-        r#"UPDATE magic_links SET used_at = now()
-           WHERE email = $1 AND used_at IS NULL AND purpose = 'sign_in' AND token_hash NOT IN (
-               SELECT token_hash FROM magic_links WHERE email = $1 AND used_at IS NULL
-                 AND purpose = 'sign_in'
-               ORDER BY created_at DESC LIMIT $2)"#,
-        email,
-        LIVE_PER_EMAIL - 1
-    )
-    .execute(&mut *tx)
-    .await?;
-    sqlx::query!(
-        "INSERT INTO magic_links (token_hash, code_hash, email, expires_at) VALUES ($1, $2, $3, now() + make_interval(mins => $4))",
-        hash_token(&token),
-        hash_code(&email, &code.replace('-', "")),
-        email,
-        EXPIRY_MINUTES as i32
-    )
-    .execute(&mut *tx)
-    .await?;
-    tx.commit().await?;
+    let stored = store::Mail {
+        token_hash: hash_token(&token),
+        code_hash: hash_code(&email, &code.replace('-', "")),
+        email: &email,
+        minutes: EXPIRY_MINUTES as i32,
+    };
+    store::open_sign_in(&st.pg, stored, LIVE_PER_EMAIL - 1).await?;
     let message = mail::sign_in_message(
         &st.cfg.public_url,
         &code,
         &token,
         EXPIRY_MINUTES,
         requester,
-        Lang::from_headers(&headers),
+        lang,
     );
     let mailer = st.mailer.clone();
     tokio::spawn(async move {
@@ -226,7 +223,7 @@ pub(crate) async fn request_link(
             tracing::error!(error = %e, "sign-in mail could not be sent");
         }
     });
-    Ok(Json(json!({ "sent": true })))
+    Ok(())
 }
 
 /// Either the link token, or the email address with the typed code.
@@ -254,82 +251,63 @@ pub(crate) async fn redeem(st: &AppState, ip: &str, b: VerifyBody) -> ApiResult<
     throttle::allow(st, &format!("verify:ip:{ip}"), limits.verify_per_ip).await?;
     let email = match (b.token, b.email, b.code) {
         (Some(token), ..) => spend_token(&st.pg, token.trim()).await?,
-        (None, Some(email), Some(code)) => {
-            let email = normalize_email(&email).ok_or_else(invalid)?;
-            throttle::allow(
-                st,
-                &throttle::email_bucket("verify", &email),
-                limits.verify_per_email,
-            )
-            .await?;
-            if normalize_code(&code).is_some_and(|c| is_digits(&c)) {
-                // The short window above renews all day; this one does not.
-                throttle::allow_per(
-                    st,
-                    &throttle::email_bucket("digits", &email),
-                    limits.digit_guesses_per_day,
-                    DAY_SECS,
-                )
-                .await?;
-            }
-            match normalize_code(&code) {
-                Some(typed) if review::is_code(st, &email, &typed) => {
-                    review::admit(st, &email).await?;
-                    email
-                }
-                _ => spend_code(&st.pg, &email, &code, SIGN_IN).await?,
-            }
-        }
+        (None, Some(email), Some(code)) => by_code(st, &email, &code).await?,
         _ => return Err(ApiError::bad("send a token, or an email and a code")),
     };
     // Signing in uses up every other sign-in mail of the address.
-    sqlx::query!(
-        "UPDATE magic_links SET used_at = now() WHERE email = $1 AND used_at IS NULL AND purpose = 'sign_in'",
-        email
-    )
-    .execute(&st.pg)
-    .await?;
+    store::retire_sign_ins(&st.pg, &email).await?;
     Ok(email)
 }
 
-async fn spend_token(pg: &PgPool, token: &str) -> ApiResult<String> {
-    sqlx::query_scalar!(
-        "UPDATE magic_links SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() AND purpose = 'sign_in' RETURNING email",
-        hash_token(token)
+/// The address a typed code proves, within the limits on guessing it.
+async fn by_code(st: &AppState, email: &str, code: &str) -> ApiResult<String> {
+    let limits = st.cfg.auth_limits;
+    let email = normalize_email(email).ok_or_else(invalid)?;
+    throttle::allow(
+        st,
+        &throttle::email_bucket("verify", &email),
+        limits.verify_per_email,
     )
-    .fetch_optional(pg)
-    .await?
-    .ok_or_else(invalid)
+    .await?;
+    if normalize_code(code).is_some_and(|c| is_digits(&c)) {
+        // The short window above renews all day; this one does not.
+        throttle::allow_per(
+            st,
+            &throttle::email_bucket("digits", &email),
+            limits.digit_guesses_per_day,
+            DAY_SECS,
+        )
+        .await?;
+    }
+    match normalize_code(code) {
+        Some(typed) if review::is_code(st, &email, &typed) => {
+            review::admit(st, &email).await?;
+            Ok(email)
+        }
+        _ => spend_code(&st.pg, &email, code, SIGN_IN).await,
+    }
+}
+
+async fn spend_token(pg: &PgPool, token: &str) -> ApiResult<String> {
+    store::spend_link(pg, hash_token(token))
+        .await?
+        .ok_or_else(invalid)
 }
 
 async fn spend_code(pg: &PgPool, email: &str, typed: &str, purpose: &str) -> ApiResult<String> {
     let code = normalize_code(typed).ok_or_else(invalid)?;
     // The attempt is counted before the code is compared: the row lock serialises concurrent
     // guesses, so no burst gets more than `MAX_ATTEMPTS` comparisons per code.
-    let open = sqlx::query!(
-        r#"UPDATE magic_links SET attempts = attempts + 1
-           WHERE email = $1 AND used_at IS NULL AND expires_at > now() AND attempts < $2
-             AND purpose = $3
-           RETURNING token_hash, code_hash"#,
-        email,
-        MAX_ATTEMPTS,
-        purpose
-    )
-    .fetch_all(pg)
-    .await?;
+    let open = store::count_attempt(pg, email, MAX_ATTEMPTS, purpose).await?;
     let wanted = hash_code(email, &code);
     let row = open
         .iter()
         .find(|r| r.code_hash.as_deref() == Some(wanted.as_slice()))
         .ok_or_else(invalid)?;
     // Claimed once: a concurrent redemption of the same mail gets nothing.
-    sqlx::query_scalar!(
-        "UPDATE magic_links SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL RETURNING email",
-        row.token_hash
-    )
-    .fetch_optional(pg)
-    .await?
-    .ok_or_else(invalid)
+    store::claim(pg, row.token_hash.clone())
+        .await?
+        .ok_or_else(invalid)
 }
 
 #[derive(Deserialize)]
@@ -350,13 +328,9 @@ pub(crate) async fn peek(
         st.cfg.auth_limits.verify_per_ip,
     )
     .await?;
-    let email = sqlx::query_scalar!(
-        "SELECT email FROM magic_links WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() AND purpose = 'sign_in'",
-        hash_token(b.token.trim())
-    )
-    .fetch_optional(&st.pg)
-    .await?
-    .ok_or_else(invalid)?;
+    let email = store::link_email(&st.pg, hash_token(b.token.trim()))
+        .await?
+        .ok_or_else(invalid)?;
     Ok(Json(json!({ "email": email })))
 }
 
@@ -379,23 +353,10 @@ pub(crate) async fn end_session(st: &AppState, a: &Authed) -> ApiResult<()> {
 
 /// End one of `account`'s sessions, closing what it holds open: false when it has no such one.
 pub(crate) async fn end_session_of(st: &AppState, account: Uuid, session: Uuid) -> ApiResult<bool> {
-    let removed = sqlx::query!(
-        "DELETE FROM api_tokens WHERE id = $1 AND account_id = $2 AND kind = 'session'",
-        session,
-        account
-    )
-    .execute(&st.pg)
-    .await?
-    .rows_affected();
-    if removed == 0 {
+    if !store::delete_session(&st.pg, session, account).await? {
         return Ok(false);
     }
-    let workspaces = sqlx::query_scalar!(
-        "SELECT workspace_id FROM workspace_members WHERE account_id = $1",
-        account
-    )
-    .fetch_all(&st.pg)
-    .await?;
+    let workspaces = store::workspaces_of(&st.pg, account).await?;
     for ws in workspaces {
         st.hub.publish_revoked(ws, session).await;
     }
@@ -424,26 +385,14 @@ pub(crate) async fn request_erase_code(
     }
     // Six digits: the person is in a browser or a phone, whose keyboards offer them from the mail.
     let code = new_code(Requester::Web);
-    let mut tx = st.pg.begin().await?;
-    sqlx::query!(
-        "UPDATE magic_links SET used_at = now() WHERE email = $1 AND used_at IS NULL AND purpose = 'erase'",
-        email
-    )
-    .execute(&mut *tx)
-    .await?;
     // The row's key is a token nobody is given.
-    sqlx::query!(
-        "INSERT INTO magic_links (token_hash, code_hash, email, expires_at, purpose)
-         VALUES ($1, $2, $3, now() + make_interval(mins => $4), $5)",
-        hash_token(&new_token("ml")),
-        hash_code(email, &code),
+    let stored = store::Mail {
+        token_hash: hash_token(&new_token("ml")),
+        code_hash: hash_code(email, &code),
         email,
-        EXPIRY_MINUTES as i32,
-        ERASE
-    )
-    .execute(&mut *tx)
-    .await?;
-    tx.commit().await?;
+        minutes: EXPIRY_MINUTES as i32,
+    };
+    store::open_erase(&st.pg, stored, ERASE).await?;
     let message = mail::erase_message(&st.cfg.public_url, &code, EXPIRY_MINUTES, lang);
     let mailer = st.mailer.clone();
     let to = email.to_string();
@@ -484,27 +433,13 @@ pub(crate) async fn redeem_erase_code(
             spend_code(&st.pg, email, typed, ERASE).await?;
         }
     }
-    sqlx::query!(
-        "UPDATE magic_links SET used_at = now() WHERE email = $1 AND used_at IS NULL AND purpose = 'erase'",
-        email
-    )
-    .execute(&st.pg)
-    .await?;
+    store::retire_erase_codes(&st.pg, email).await?;
     Ok(())
 }
 
 /// Delete what has expired: sign-in mails and counters older than a day, dead sessions.
 pub async fn prune(pg: &PgPool) -> Result<(), sqlx::Error> {
-    sqlx::query!("DELETE FROM magic_links WHERE expires_at < now() - interval '1 day'")
-        .execute(pg)
-        .await?;
-    sqlx::query!("DELETE FROM auth_throttle WHERE window_start < now() - interval '1 day'")
-        .execute(pg)
-        .await?;
-    sqlx::query!("DELETE FROM api_tokens WHERE kind = 'session' AND expires_at < now()")
-        .execute(pg)
-        .await?;
-    Ok(())
+    store::delete_expired(pg).await
 }
 
 #[cfg(test)]
