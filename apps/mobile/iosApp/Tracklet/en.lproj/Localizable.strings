@@ -159,6 +159,7 @@
 "phone.settings.openBrowser" = "Open in the browser";
 "phone.settings.help" = "Help and support";
 "phone.settings.privacy" = "Privacy policy";
+"phone.settings.terms" = "Terms of use";
 "phone.settings.licences" = "Licences";
 "phone.settings.deleteAccount" = "Delete account";
 "phone.settings.themeAuto" = "Automatic";

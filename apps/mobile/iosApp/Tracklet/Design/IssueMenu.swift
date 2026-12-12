@@ -51,7 +51,7 @@ struct IssueMenu: View {
         switch action {
         case .open:
             open()
-        case .copyId, .copyUrl, .copyTitle:
+        case .copyId, .copyUrl, .copyBranch, .copyTitle:
             // The list says what was copied.
             guard let text = model.clipboard(action: action, id: id) else { return }
             UIPasteboard.general.string = text
@@ -95,6 +95,7 @@ struct IssueMenu: View {
         case .delete: "trash"
         case .copyId: "number"
         case .copyUrl: "link"
+        case .copyBranch: "arrow.triangle.branch"
         case .copyTitle: "textformat"
         default: "circle"
         }

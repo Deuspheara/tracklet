@@ -133,6 +133,11 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
                 actions.browse(signed.privacyAddress)
             }
         }
+        item(key = "terms") {
+            ValueRow(stringResource(R.string.phone_settings_terms), "", Trail.Away) {
+                actions.browse(signed.termsAddress)
+            }
+        }
         item(key = "licences") {
             ValueRow(stringResource(R.string.phone_settings_licences), "", Trail.Deeper) {
                 actions.go(SettingsPage.Licences)

@@ -89,6 +89,10 @@ struct IssuePageScreen: View {
             guard let address = model.webAddress() else { return false }
             UIPasteboard.general.string = address
             model.announce(words: SharedWords.shared.pageLinkCopied)
+        case .copyGitBranch:
+            guard let name = model.branchName() else { return false }
+            UIPasteboard.general.string = name
+            model.announce(words: SharedWords.shared.saidCopied)
         default: return false
         }
         return true
@@ -149,6 +153,11 @@ struct IssuePageScreen: View {
                     Button(SharedWords.shared.rowCopyId, systemImage: "number") {
                         UIPasteboard.general.string = page.issue.identifier
                         model.announce(words: SharedWords.shared.pageIdCopied(id: page.issue.identifier))
+                    }
+                    Button(SharedWords.shared.rowCopyBranch, systemImage: "arrow.triangle.branch") {
+                        guard let name = model.branchName() else { return }
+                        UIPasteboard.general.string = name
+                        model.announce(words: SharedWords.shared.saidCopied)
                     }
                 }
                 Section {

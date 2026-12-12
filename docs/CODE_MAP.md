@@ -923,6 +923,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · Shortcuts.kt` (243) - The commands both apps can run from the keyboard, with the desktop app's keys. The registry is a
 - `core:presentation · commonMain · PaneLayout.kt` (92) - How a window of a given width is laid out, the same on Android and the iPad (plan of TRK-214,
 - `core:presentation · commonMain · Panes.kt` (48) - What is open over a place of a wide window, and in which pane: a list of issues on the left,
+- `core:presentation · commonMain · BranchName.kt` (20) - The git branch name of an issue, as the desktop makes it with its default pattern,
 - `core:presentation · commonMain · IssueMenu.kt` (154) - The menu of one or more issues, the desktop app's (`crates/desktop/src/screens/menus/items.rs`):
 - `core:presentation · commonMain · Palette.kt` (82) - The command palette's order and search, the desktop app's (`crates/desktop/src/app/actions/palette.rs`):
 - `core:presentation · commonMain · ListSelection.kt` (100) - The cursor and the multi-selection of a list of issues, as the desktop app keeps them
@@ -977,7 +978,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · Activity.kt` (279) - A recorded change, on the line that joins the changes.
 - `feature:issues · androidMain · CommentBar.kt` (149) - The comment bar: a floating field, with the send button once there is something to send.
 - `feature:issues · androidMain · Head.kt` (278) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
-- `feature:issues · androidMain · IssuePageScreen.kt` (415) - What the page can lead to.
+- `feature:issues · androidMain · IssuePageScreen.kt` (423) - What the page can lead to.
 - `feature:issues · androidMain · Moderation.kt` (151) - What can be done with a comment someone else wrote.
 - `feature:issues · androidMain · Overlays.kt` (166) - The card over the page, when one is open.
 - `feature:issues · androidMain · Sections.kt` (214) - A quiet card of related things under a heading.
@@ -1002,10 +1003,10 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · commonMain · DocumentsViewModel.kt` (334) - A document being rewritten.
 - `feature:issues · commonMain · InitiativesViewModel.kt` (162) - Nothing has arrived yet.
 - `feature:issues · commonMain · InsightsViewModel.kt` (91) - Which analysis shows.
-- `feature:issues · commonMain · IssueListViewModel.kt` (870) - What lies over the list.
+- `feature:issues · commonMain · IssueListViewModel.kt` (877) - What lies over the list.
 - `feature:issues · commonMain · ListSubject.kt` (56) - What a list of issues is of.
 - `feature:issues · commonMain · Feed.kt` (92) - One entry of an issue's activity.
-- `feature:issues · commonMain · IssuePageViewModel.kt` (608) - What lies over the page.
+- `feature:issues · commonMain · IssuePageViewModel.kt` (618) - What lies over the page.
 - `feature:issues · commonMain · PageSources.kt` (22) - What an issue's page is made from.
 - `feature:issues · commonMain · ProjectViewModel.kt` (240) - `#rrggbb`, or empty.
 - `feature:issues · commonMain · TimelineViewModel.kt` (114) - The day it is, counted since 1970-01-01.
@@ -1015,13 +1016,13 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:search · commonMain · SearchViewModel.kt` (199) - How long typing must pause before the server is asked.
 - `feature:settings · androidMain · AvatarPage.kt` (136) - The page where a person chooses the character, the face and the colour they are drawn with.
 - `feature:settings · androidMain · DeletePage.kt` (202) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
-- `feature:settings · androidMain · Pages.kt` (343) - What each page of the settings lists.
+- `feature:settings · androidMain · Pages.kt` (348) - What each page of the settings lists.
 - `feature:settings · androidMain · Rows.kt` (204) - The kinds of line the settings are made of.
 - `feature:settings · androidMain · SettingsScreen.kt` (210) - Everything the settings can ask for.
 - `feature:settings · commonMain · CrashWords.kt` (9) - What the settings say about crash reports, the same on both phones (docs/sentry.md).
 - `feature:settings · commonMain · DeletionWords.kt` (42) - What the page that deletes the account says, the same on both phones.
 - `feature:settings · commonMain · SettingsModule.kt` (8)
-- `feature:settings · commonMain · SettingsViewModel.kt` (387) - The pages of the settings.
+- `feature:settings · commonMain · SettingsViewModel.kt` (388) - The pages of the settings.
 - `iosApp/ShareExtension/ShareViewController.swift` (157) - The group the app and this extension both belong to.
 - `iosApp/Tracklet/KeychainVault.swift` (43) - The shared code's vault in the Keychain. Values stay on this device and are readable after its
 - `iosApp/Tracklet/Push.swift` (98) - iOS's part of push: the permission, the device's token, and what pressing a notification opens.
@@ -1035,7 +1036,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Design/Components.swift` (183) - The small pieces screens share: empty states, rows of choices and the glass of the system.
 - `iosApp/Tracklet/Design/Diagrams.swift` (116) - A diagram written as text: its drawing, or the text while that is asked for and for what
 - `iosApp/Tracklet/Design/Glyphs.swift` (101) - The glyph of a workflow status, in its colour. `name` is what is read aloud.
-- `iosApp/Tracklet/Design/IssueMenu.swift` (140) - The desktop's menu of one or more issues (`issueMenu` in the shared code), as a list's rows
+- `iosApp/Tracklet/Design/IssueMenu.swift` (141) - The desktop's menu of one or more issues (`issueMenu` in the shared code), as a list's rows
 - `iosApp/Tracklet/Design/LinkPreviews.swift` (108) - Compact cards under a text for its links to Figma, Loom, YouTube, Vimeo or Miro, as the web app
 - `iosApp/Tracklet/Design/Markup.swift` (97) - Writing rich text: the caret, naming people and the format bar.
 - `iosApp/Tracklet/Design/RichText.swift` (227) - Descriptions and comments, line by line, as the other Tracklet apps write them.
@@ -1054,7 +1055,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/IssueActivity.swift` (291) - An issue's activity: recorded changes, comments, reactions and the comment bar.
 - `iosApp/Tracklet/Screens/IssueLists.swift` (480) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
 - `iosApp/Tracklet/Screens/IssueOverlays.swift` (261) - What lies over the page when something is open: a sheet, the editor of the description, or
-- `iosApp/Tracklet/Screens/IssuePage.swift` (494) - The page of the issue `name`, an id or an identifier.
+- `iosApp/Tracklet/Screens/IssuePage.swift` (503) - The page of the issue `name`, an id or an identifier.
 - `iosApp/Tracklet/Screens/IssueSections.swift` (178) - The cards of an issue's page: sub-issues, relations, files and links.
 - `iosApp/Tracklet/Screens/IssueVersions.swift` (56) - What one version of an issue's description changed, line by line, as the server drew it.
 - `iosApp/Tracklet/Screens/ListSheets.swift` (344) - The sheets of a list: display options, filter and the choices of a property.
@@ -1064,7 +1065,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/ProjectEdits.swift` (148) - Which of a project's two days is being picked on the calendar.
 - `iosApp/Tracklet/Screens/ProjectMark.swift` (64) - The choice of a project's icon and colour.
 - `iosApp/Tracklet/Screens/Search.swift` (108) - Issues by their identifier or their words; projects, views and teams by their names.
-- `iosApp/Tracklet/Screens/Settings.swift` (552) - The settings, in the system's sheet.
+- `iosApp/Tracklet/Screens/Settings.swift` (555) - The settings, in the system's sheet.
 - `iosApp/Tracklet/Screens/ShortcutHelp.swift` (89) - The keyboard shortcuts (`?` or ⌘/), read from the shared registry so that they cannot drift
 - `iosApp/Tracklet/Screens/SignIn.swift` (294) - Signing in: a welcome, the address, the code from the mail, and the question about a link
 - `iosApp/Tracklet/Screens/Triage.swift` (200) - The issues waiting in a team's triage queue: accept, decline or put off each.
