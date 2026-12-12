@@ -77,7 +77,7 @@ export function InitiativesPage() {
             return (
               <Fragment key={of.stored}>
                 {status === null && (
-                  <li className="flex h-9 items-center gap-2 bg-group-header px-6 font-medium text-fg-secondary">
+                  <li className="flex h-9 items-center gap-2 bg-group px-6 font-medium text-fg-secondary">
                     <StatusIcon kind={of.kind} />
                     {of.label} <span className="text-fg-tertiary">{rows.length}</span>
                   </li>

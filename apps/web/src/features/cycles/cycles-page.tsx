@@ -111,7 +111,7 @@ function Cycles({ team, teams }: { team?: DirectoryTeam; teams: DirectoryTeam[] 
           if (found.length === 0) return null;
           return (
             <section key={status} aria-label={title}>
-              <h2 className="flex h-9 items-center gap-2 bg-group-header px-6 font-medium text-fg-secondary">
+              <h2 className="flex h-9 items-center gap-2 bg-group px-6 font-medium text-fg-secondary">
                 {title} <span className="text-fg-tertiary">{found.length}</span>
               </h2>
               <ul>

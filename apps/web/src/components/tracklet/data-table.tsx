@@ -81,7 +81,7 @@ export function DataTable<T extends RowData>({
         {sections.map(({ heading, rows }) => (
           <tbody key={heading?.key ?? ""}>
             {heading && (
-              <tr className="h-9 bg-group-header">
+              <tr className="h-9 bg-group">
                 <th
                   scope="rowgroup"
                   colSpan={columns.length}

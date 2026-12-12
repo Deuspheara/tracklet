@@ -17,7 +17,7 @@ export function DocumentPreview({ documentId }: { documentId: string }) {
       <Link
         to="/$slug/document/$id"
         params={{ slug, id: document.id }}
-        className="text-text-link hover:underline"
+        className="text-link hover:underline"
       >
         {t("inbox.openDocument")}
       </Link>

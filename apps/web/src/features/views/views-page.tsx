@@ -38,7 +38,7 @@ export function ViewsPage({ teamKey }: { teamKey?: string }) {
           if (found.length === 0) return null;
           return (
             <section key={scope} aria-label={SCOPES[scope]}>
-              <h2 className="flex h-9 items-center bg-group-header px-6 font-medium text-fg-secondary">
+              <h2 className="flex h-9 items-center bg-group px-6 font-medium text-fg-secondary">
                 {SCOPES[scope]}
               </h2>
               <ul>
