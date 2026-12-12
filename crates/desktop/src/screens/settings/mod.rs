@@ -1,4 +1,4 @@
-//! Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks) and the dialogs they share.
+//! Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks, Jira import) and the dialogs they share.
 //!
 //! Owns: Dispatch of the settings pages and the page frame; per-page code lives in the sibling files.
 //! Entry points: `settings_page`, `settings_frame`, `settings_nav`, `settings_overlay` (all `Tracklet` methods).
@@ -24,6 +24,7 @@ mod connections;
 mod dialogs;
 mod email;
 mod github;
+mod jira;
 mod labels;
 mod members;
 mod nav;
@@ -46,6 +47,7 @@ pub use agent_actions::AgentActions;
 pub use connect::ConnectSettings;
 pub use connections::ConnectionsSettings;
 pub use github::GithubSettings;
+pub use jira::JiraSettings;
 pub(crate) use preferences::{beta_updates_wanted, crash_reports_wanted, global_shortcut_wanted};
 pub use prefs::*;
 pub use state::*;

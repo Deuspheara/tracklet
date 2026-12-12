@@ -125,6 +125,8 @@ pub enum Dialog {
     },
     /// A webhook's new signing secret, shown once.
     WebhookSecret(WebhookSecret),
+    /// An import from Jira.
+    Jira,
     /// The new value of one of the agent limits, by its name.
     AgentLimit(&'static str),
     Confirm(Confirm),
@@ -194,6 +196,7 @@ pub struct SettingsState {
     pub connect: ConnectSettings,
     pub webhooks: WebhookSettings,
     pub agents: AgentActions,
+    pub jira: JiraSettings,
     /// Off in captures and tests, which seed the lists instead of calling a server.
     pub remote_enabled: bool,
     /// Tests point the pages at a stand-in server.
@@ -267,12 +270,13 @@ impl SettingsState {
             connect: Default::default(),
             webhooks: Default::default(),
             agents: Default::default(),
+            jira: JiraSettings::new(cx),
             remote_enabled: persist && !cfg!(test),
             #[cfg(test)]
             api: None,
             _subs: vec![],
         };
-        let all: [(&'static str, GEntity<TextInput>); 16] = [
+        let all: [(&'static str, GEntity<TextInput>); 20] = [
             ("member_q", s.member_q.input.clone()),
             ("label_q", s.label_q.input.clone()),
             ("invite", s.invite.input.clone()),
@@ -289,6 +293,10 @@ impl SettingsState {
             ("webhook_url", s.webhook_url.input.clone()),
             ("agent_prompt", s.agent_prompt.input.clone()),
             ("limit_value", s.limit_value.input.clone()),
+            ("jira_key", s.jira.key.input.clone()),
+            ("jira_site", s.jira.site.input.clone()),
+            ("jira_email", s.jira.email.input.clone()),
+            ("jira_token", s.jira.token.input.clone()),
         ];
         for (key, input) in all {
             s._subs.push(cx.subscribe_in(

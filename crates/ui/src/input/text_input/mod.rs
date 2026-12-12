@@ -28,6 +28,8 @@ pub struct TextInput {
     pub(in crate::input) wrap: bool,
     /// Enter sends a multi-line field (a message box); Shift-Enter still breaks the line.
     pub(in crate::input) send_on_enter: bool,
+    /// A token or password: drawn as `*`, never copied or read out.
+    pub(in crate::input) secret: bool,
     pub(in crate::input) selected_range: Range<usize>,
     pub(in crate::input) selection_reversed: bool,
     pub(in crate::input) marked_range: Option<Range<usize>>,
@@ -76,6 +78,7 @@ impl TextInput {
             multiline,
             wrap: false,
             send_on_enter: false,
+            secret: false,
             selected_range: 0..0,
             selection_reversed: false,
             marked_range: None,
@@ -113,6 +116,22 @@ impl TextInput {
     pub fn sending_on_enter(mut self) -> Self {
         self.send_on_enter = true;
         self
+    }
+
+    /// A single-line field for a token or password: its text shows as `*`, is not copied or cut,
+    /// and is not read out.
+    pub fn secret(mut self) -> Self {
+        self.secret = true;
+        self
+    }
+
+    /// The text as it may be shown: masked byte for byte in a secret field, so offsets hold.
+    pub(in crate::input) fn shown(&self) -> SharedString {
+        if self.secret {
+            "*".repeat(self.content.len()).into()
+        } else {
+            self.content.clone()
+        }
     }
 
     /// Change what the empty field says.

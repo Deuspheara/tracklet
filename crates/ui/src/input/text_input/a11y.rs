@@ -29,14 +29,14 @@ impl TextInput {
             .name
             .clone()
             .unwrap_or_else(|| self.placeholder.clone());
-        let (text, range) = (self.content.clone(), self.selected_range.clone());
+        let (text, range) = (self.shown(), self.selected_range.clone());
         let reversed = self.selection_reversed;
         let (entity, focus) = (cx.entity(), self.focus_handle.clone());
         root.id(("text-input", cx.entity_id()))
             .role(role)
             .aria_label(name)
             .aria_placeholder(self.placeholder.clone())
-            .aria_value(self.content.clone())
+            .aria_value(self.shown())
             // Called only while assistive technology reads the window.
             .a11y_synthetic_children(move |builder| {
                 let (anchor, head) = if reversed {
