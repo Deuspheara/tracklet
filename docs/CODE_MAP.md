@@ -266,7 +266,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2735) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2739) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (11) - The app's words in the user's language, or else English. `messages_gen` is written from `i18n/`
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -424,7 +424,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/insights/parts/panel.rs` (189) - The panel's frame: header with the issue count and close button, tabs, selectors, and the
 - `screens/insights/parts/table.rs` (291) - The values of the breakdown as a table: one row per value, its segments when expanded.
 - `screens/insights/parts/trend.rs` (158) - The time series: created vs completed per day, week or month, as grouped columns and a
-- `screens/issue_detail/activity.rs` (528) - Activity feed: collects comments, history events, sub-issues and attachments, merges consecutive events and renders the feed.
+- `screens/issue_detail/activity.rs` (543) - Activity feed: collects comments, history events, sub-issues and attachments, merges consecutive events and renders the feed.
 - `screens/issue_detail/comment_card.rs` (268) - One comment of the activity feed: author header with hover actions, rich body, reply thread controls.
 - `screens/issue_detail/composer.rs` (122) - Comment composer at the end of the issue's activity.
 - `screens/issue_detail/content.rs` (194) - Scrolling content column of the issue detail: title, description, attachments, sub-issues, activity.
@@ -529,7 +529,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/connections/capture.rs` (199) - Capture-only seeding of the connections pages: the list, and the stand-in's, GitLab's and
 - `screens/settings/connections/mod.rs` (316) - The connections pages (ADR 0030): every connector the server knows, and one connector's
 - `screens/settings/connections/state.rs` (42) - State of the connections pages: the list of connectors, which one is open, and what the
-- `screens/settings/connections/teams.rs` (173) - Which of the open connector's resources each team takes: all of them (the default), or the
+- `screens/settings/connections/teams.rs` (185) - Which of the open connector's resources each team takes: all of them (the default), or the
 - `screens/settings/github/actions.rs` (271) - What the GitHub page does: load, connect, a new secret, disconnect and the team rules, and
 - `screens/settings/github/app.rs` (332) - The GitHub App on the GitHub page: connect an account, how each connection is doing, the
 - `screens/settings/github/capture.rs` (138) - Capture-only server answers and open states of the GitHub page

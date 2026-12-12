@@ -61,7 +61,8 @@ const macReads = keysOf(
 );
 // Lines the Mac app says in the web app's words: activity, and what each connection does.
 for (const key of keysOf((name) => name === "issues.json" || name === "integrations.json"))
-  if (/^(feed\.(what\.|moved$)|integrations\.summary\.)/.test(key)) macReads.add(key);
+  if (/^(feed\.(what\.|moved$)|issue\.cycleNumber$|integrations\.summary\.)/.test(key))
+    macReads.add(key);
 const uiOnly = keysOf((name) => name === "mac-ui.json");
 const serverOnly = keysOf((name) => name.startsWith("server-"));
 const tables = languages.map((language) => (language === "en" ? english : read(language)));
