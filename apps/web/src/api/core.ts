@@ -3,7 +3,7 @@
  * GitHub, upload links. These answer plain JSON, which each caller checks with a schema.
  */
 import type { z } from "zod";
-import { ApiError } from "./errors";
+import { ApiError } from "./api-error";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 

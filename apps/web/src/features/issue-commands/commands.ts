@@ -49,6 +49,7 @@ import { useUndo } from "@/features/undo/use-undo";
 import { useWorkspace } from "@/features/workspace/context";
 import { invalidate } from "@/features/workspace/live";
 import { t } from "@/i18n";
+import { mayDelete } from "@/lib/roles";
 import { RELATION_ACTIONS } from "./choices";
 import { openPick } from "./pick-store";
 import type { Pick, Subject } from "./types";
@@ -296,7 +297,7 @@ export function useIssueCommands() {
           link.click();
         },
       },
-      {
+      issues.every((i) => mayDelete(directory.me, i.creator_id)) && {
         id: "delete",
         label: single ? t("cmd.deleteOne") : t("cmd.deleteCount", { count: issues.length }),
         menu: t("cmd.delete"),

@@ -2,12 +2,13 @@
 
 import { Paperclip, Trash2 } from "lucide-react";
 import type { IssueAttachment } from "@/api/generated";
-import { remove, useWrite } from "@/api/records";
+import { remove, useRecords, useWrite } from "@/api/records";
 import { ConfirmButton } from "@/components/tracklet/form";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { fileHref } from "@/features/files/links";
 import { useWorkspace } from "@/features/workspace/context";
 import { locale, t } from "@/i18n";
+import { ADMIN, mayDelete } from "@/lib/roles";
 import { Section } from "./section";
 
 const size = (bytes: number) =>
@@ -21,9 +22,24 @@ const size = (bytes: number) =>
         }),
       });
 
-export function AttachmentsSection({ files }: { files: IssueAttachment[] }) {
-  const { id: ws } = useWorkspace();
+export function AttachmentsSection({
+  issueId,
+  files,
+}: {
+  issueId: string;
+  files: IssueAttachment[];
+}) {
+  const { id: ws, directory } = useWorkspace();
   const { send } = useWrite();
+  const admin = directory.me.role >= ADMIN;
+  // The issue's answer does not say who added a file: asked only when it matters.
+  const rows = useRecords(
+    "attachment",
+    { field: "issue_id", value: issueId },
+    { enabled: !admin && files.length > 0 },
+  );
+  const removable = (id: string) =>
+    mayDelete(directory.me, rows.data?.find((row) => row.id === id)?.creator_id);
   // Without a file there is only the paperclip under the description.
   if (files.length === 0) return null;
   return (
@@ -40,19 +56,24 @@ export function AttachmentsSection({ files }: { files: IssueAttachment[] }) {
             <span className="truncate text-fg">{file.filename}</span>
             <span className="ml-auto shrink-0 text-xs text-fg-tertiary">{size(file.size)}</span>
           </a>
-          <ConfirmButton
-            title={t("file.removeTitle")}
-            description={t("file.removeNote", { name: file.filename })}
-            confirm={t("common.remove")}
-            onConfirm={() => send(remove("attachment", file.id))}
-            trigger={(open) => (
-              <div className="mr-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
-                <IconButton label={t("common.removeName", { name: file.filename })} onClick={open}>
-                  <Trash2 size={14} />
-                </IconButton>
-              </div>
-            )}
-          />
+          {removable(file.id) && (
+            <ConfirmButton
+              title={t("file.removeTitle")}
+              description={t("file.removeNote", { name: file.filename })}
+              confirm={t("common.remove")}
+              onConfirm={() => send(remove("attachment", file.id))}
+              trigger={(open) => (
+                <div className="mr-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+                  <IconButton
+                    label={t("common.removeName", { name: file.filename })}
+                    onClick={open}
+                  >
+                    <Trash2 size={14} />
+                  </IconButton>
+                </div>
+              )}
+            />
+          )}
         </div>
       ))}
     </Section>

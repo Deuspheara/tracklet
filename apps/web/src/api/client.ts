@@ -3,7 +3,7 @@
  * `bun run api`; screens import its query and mutation options, never `fetch`.
  */
 
-import { ApiError } from "./errors";
+import { ApiError } from "./api-error";
 import { CURSOR_HEADER, heard, reflect } from "./freshness";
 import { client } from "./generated/client.gen";
 
