@@ -170,7 +170,7 @@ function Results({ words, onOpen }: { words: string; onOpen: () => void }) {
 
 function Heading({ children }: { children: ReactNode }) {
   return (
-    <h2 className="flex h-9 items-center gap-2 bg-group-header px-6 font-medium text-fg-secondary">
+    <h2 className="flex h-9 items-center gap-2 bg-group px-6 font-medium text-fg-secondary">
       {children}
     </h2>
   );

@@ -141,7 +141,7 @@ function Section({ title, children }: { title: string; children: ReactNode[] }) 
   if (children.length === 0) return null;
   return (
     <section aria-label={title}>
-      <h2 className="flex h-9 items-center gap-2 bg-group-header px-5 font-medium text-fg-secondary">
+      <h2 className="flex h-9 items-center gap-2 bg-group px-5 font-medium text-fg-secondary">
         {title}
         <span className="font-normal text-fg-tertiary">{children.length}</span>
       </h2>

@@ -74,7 +74,9 @@
   --color-row-hover: var(--t-row-hover);
   --color-row-selected: var(--t-row-selected);
   --color-sidebar-active: var(--t-sidebar-active);
+  --color-card-hover: var(--t-card-hover);
   --color-control: var(--t-control);
+  --color-control-hover: var(--t-control-hover);
   --color-control-active: var(--t-control-active);
   --color-popover-hover: var(--t-popover-hover);
   --color-overlay: var(--t-overlay);
