@@ -159,6 +159,7 @@
 "phone.settings.openBrowser" = "Ouvrir dans le navigateur";
 "phone.settings.help" = "Aide et assistance";
 "phone.settings.privacy" = "Politique de confidentialité";
+"phone.settings.terms" = "Conditions d’utilisation";
 "phone.settings.licences" = "Licences";
 "phone.settings.deleteAccount" = "Supprimer le compte";
 "phone.settings.themeAuto" = "Automatique";

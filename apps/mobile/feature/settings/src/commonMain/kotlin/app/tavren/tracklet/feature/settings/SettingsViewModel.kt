@@ -78,8 +78,9 @@ data class Signed(
     /** Where the browser shows this workspace. */
     val webAddress: String? get() = workspace?.let { "$server/app/${it.slug}" }
 
-    /** The server's privacy policy and help page, which say so themselves when unpublished. */
+    /** The server's privacy policy, terms and help page, which say so themselves when unpublished. */
     val privacyAddress: String get() = "$server/privacy"
+    val termsAddress: String get() = "$server/terms"
     val supportAddress: String get() = "$server/support"
 }
 

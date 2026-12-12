@@ -35,6 +35,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
@@ -252,6 +253,7 @@ class IssuePageTest {
     @Test
     fun theAddressSharedIsTheBrowserApps() = test { model ->
         assertEquals("https://server.test/app/demo/issue/ENG-1", model.webAddress())
+        assertTrue("/eng-1-" in model.branchName().orEmpty())
     }
 
     @Test
