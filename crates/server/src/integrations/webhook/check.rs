@@ -2,7 +2,6 @@
 //!
 //! Owns: the headers, the bounded read and the signature.
 //! Not allowed: touching a connection.
-use super::refuse;
 use crate::{error::*, state::*};
 use axum::body::{Body, Bytes};
 use axum::http::{HeaderMap, StatusCode, header};
@@ -16,7 +15,7 @@ fn text<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
 }
 
 fn large() -> ApiError {
-    refuse(StatusCode::PAYLOAD_TOO_LARGE, "the delivery is too large")
+    ApiError::new(StatusCode::PAYLOAD_TOO_LARGE, "the delivery is too large")
 }
 
 /// The rate limit per address, then what the headers alone prove, before a slot is taken and
@@ -28,23 +27,26 @@ pub(super) fn headers(
     headers: &HeaderMap,
 ) -> ApiResult<()> {
     if !st.webhooks.allow_address(address, hook.shared_senders()) {
-        return Err(refuse(StatusCode::TOO_MANY_REQUESTS, "too many deliveries"));
+        return Err(ApiError::new(
+            StatusCode::TOO_MANY_REQUESTS,
+            "too many deliveries",
+        ));
     }
     let json_body = text(headers, header::CONTENT_TYPE.as_str())
         .is_some_and(|t| t.split(';').next() == Some("application/json"));
     if !json_body {
-        return Err(refuse(
+        return Err(ApiError::new(
             StatusCode::UNSUPPORTED_MEDIA_TYPE,
             "set the webhook's content type to application/json",
         ));
     }
     if text(headers, hook.signature_header()).is_none() {
         let why = "the delivery is not signed";
-        return Err(refuse(StatusCode::UNAUTHORIZED, why));
+        return Err(ApiError::new(StatusCode::UNAUTHORIZED, why));
     }
     let header = |name: &str| text(headers, name).map(str::to_string);
     if let Err(e) = hook.precheck(&header) {
-        return Err(refuse(StatusCode::UNAUTHORIZED, &e.to_string()));
+        return Err(ApiError::new(StatusCode::UNAUTHORIZED, e.to_string()));
     }
     let declared =
         text(headers, header::CONTENT_LENGTH.as_str()).and_then(|l| l.parse::<usize>().ok());
@@ -62,7 +64,7 @@ pub(super) async fn body(body: Body) -> ApiResult<Bytes> {
     )
     .await
     .map_err(|_| {
-        refuse(
+        ApiError::new(
             StatusCode::REQUEST_TIMEOUT,
             "the delivery arrived too slowly",
         )
@@ -85,7 +87,7 @@ pub(super) async fn signature(
             // operator hears of it, and no connection is blamed.
             use crate::integrations::alerts;
             alerts::note(&st.pg, alerts::BAD_SIGNATURE).await?;
-            Err(refuse(StatusCode::UNAUTHORIZED, &why))
+            Err(ApiError::new(StatusCode::UNAUTHORIZED, &why))
         }
         Err(e) => Err(ApiError::bad(e.to_string())),
     }
