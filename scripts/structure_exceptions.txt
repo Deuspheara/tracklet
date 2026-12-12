@@ -14,7 +14,6 @@ crates/server/src/auth.rs 644
 crates/server/src/billing_stripe.rs 639
 crates/server/src/import/jira.rs 699
 crates/server/src/inbound/mod.rs 799
-crates/server/src/integrations/connect.rs 679
 crates/server/tests/it/account_deletion.rs 680
 crates/server/tests/it/admin.rs 767
 crates/server/tests/it/ai.rs 1010
