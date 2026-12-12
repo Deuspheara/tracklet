@@ -3480,6 +3480,11 @@ object SharedWords {
         "Les pièces jointes sont limitées à 25 Mo."
     )
 
+    val attachUnreadable: String get() = spoken(
+        "This file could not be read.",
+        "Impossible de lire ce fichier."
+    )
+
     fun triageSnoozedCount(count: Int): String = counted(
         count,
         one = listOf(
@@ -3699,6 +3704,11 @@ object SharedWords {
     val cyclesChartLoading: String get() = spoken(
         "Loading the chart",
         "Chargement du graphique"
+    )
+
+    val cyclesChartFailed: String get() = spoken(
+        "The chart could not be loaded.",
+        "Impossible de charger le graphique."
     )
 
     val cyclesNoIssues: String get() = spoken(
@@ -4916,5 +4926,170 @@ object SharedWords {
     val timelineNoLead: String get() = spoken(
         "No lead",
         "Sans responsable"
+    )
+
+    val lookCat: String get() = spoken(
+        "Cat",
+        "Chat"
+    )
+
+    val lookBlob: String get() = spoken(
+        "Blob",
+        "Goutte"
+    )
+
+    val lookPeach: String get() = spoken(
+        "Peach",
+        "Pêche"
+    )
+
+    val lookSprout: String get() = spoken(
+        "Sprout",
+        "Pousse"
+    )
+
+    val lookRobot: String get() = spoken(
+        "Robot",
+        "Robot"
+    )
+
+    val lookGhost: String get() = spoken(
+        "Ghost",
+        "Fantôme"
+    )
+
+    val lookWink: String get() = spoken(
+        "Wink",
+        "Clin d’œil"
+    )
+
+    val lookSmile: String get() = spoken(
+        "Smile",
+        "Sourire"
+    )
+
+    val lookHappy: String get() = spoken(
+        "Happy",
+        "Joyeux"
+    )
+
+    val lookOwl: String get() = spoken(
+        "Owl eyes",
+        "Yeux de hibou"
+    )
+
+    val lookVisor: String get() = spoken(
+        "Visor",
+        "Visière"
+    )
+
+    val lookWow: String get() = spoken(
+        "Surprised",
+        "Étonné"
+    )
+
+    val lookPhone: String get() = spoken(
+        "Phone",
+        "Téléphone"
+    )
+
+    val lookBug: String get() = spoken(
+        "Bug",
+        "Insecte"
+    )
+
+    val lookRocket: String get() = spoken(
+        "Rocket",
+        "Fusée"
+    )
+
+    val lookGlobe: String get() = spoken(
+        "Globe",
+        "Globe"
+    )
+
+    val lookPalette: String get() = spoken(
+        "Palette",
+        "Palette"
+    )
+
+    val lookServers: String get() = spoken(
+        "Servers",
+        "Serveurs"
+    )
+
+    val lookBulb: String get() = spoken(
+        "Light bulb",
+        "Ampoule"
+    )
+
+    val lookPicture: String get() = spoken(
+        "Picture",
+        "Image"
+    )
+
+    val lookLock: String get() = spoken(
+        "Lock",
+        "Cadenas"
+    )
+
+    val lookBubble: String get() = spoken(
+        "Speech bubble",
+        "Bulle de discussion"
+    )
+
+    val lookMegaphone: String get() = spoken(
+        "Megaphone",
+        "Porte-voix"
+    )
+
+    val lookStar: String get() = spoken(
+        "Star",
+        "Étoile"
+    )
+
+    val lookBlue: String get() = spoken(
+        "Blue",
+        "Bleu"
+    )
+
+    val lookIndigo: String get() = spoken(
+        "Indigo",
+        "Indigo"
+    )
+
+    val lookPurple: String get() = spoken(
+        "Purple",
+        "Violet"
+    )
+
+    val lookPink: String get() = spoken(
+        "Pink",
+        "Rose"
+    )
+
+    val lookOrange: String get() = spoken(
+        "Orange",
+        "Orange"
+    )
+
+    val lookYellow: String get() = spoken(
+        "Yellow",
+        "Jaune"
+    )
+
+    val lookGreen: String get() = spoken(
+        "Green",
+        "Vert"
+    )
+
+    val lookTurquoise: String get() = spoken(
+        "Turquoise",
+        "Turquoise"
+    )
+
+    val lookCyan: String get() = spoken(
+        "Sky blue",
+        "Bleu ciel"
     )
 }

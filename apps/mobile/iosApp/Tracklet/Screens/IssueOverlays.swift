@@ -180,7 +180,9 @@ private struct OverlaySheet: View {
                     }
                 }
             case .version:
-                VersionSheet(look: state.looked.version) { model.close() }
+                VersionSheet(look: state.looked.version, onRetry: { model.open(overlay: OverlayVersion(id: $0)) }) {
+                    model.close()
+                }
             case .report(let asked):
                 frame(ReportSheet.title(of: asked)) {
                     ReportSheet(report: asked, directory: directory, model: model)

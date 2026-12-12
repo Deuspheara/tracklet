@@ -491,11 +491,18 @@ private fun ScopeCard(
     val known = if (desktop) progressSeries(cycle, days, today) else null
     val series = known ?: figures.insights?.let { scopeSeries(cycle, it.trend, it.unit, today) }
     val unit = if (known != null) TrendUnit.Day else figures.insights?.unit ?: TrendUnit.Day
-    ScopeChart(cycle, series, today, unit)
+    val failed = series == null && !figures.loading && figures.failure != null
+    ScopeChart(cycle, series, today, unit, retry = if (failed) model::refresh else null)
 }
 
 @Composable
-internal fun ScopeChart(cycle: CycleSummary, series: ScopeSeries?, today: Long, unit: TrendUnit) {
+internal fun ScopeChart(
+    cycle: CycleSummary,
+    series: ScopeSeries?,
+    today: Long,
+    unit: TrendUnit,
+    retry: (() -> Unit)? = null
+) {
     val scopeColour = Tracklet.colors.textTertiary
     val doneColour = Tracklet.colors.accent
     val startedColour = Tracklet.colors.warn
@@ -510,7 +517,16 @@ internal fun ScopeChart(cycle: CycleSummary, series: ScopeSeries?, today: Long, 
         verticalArrangement = Arrangement.spacedBy(Space.sm)
     ) {
         Text(SharedWords.cyclesScope, style = Tracklet.type.bodyStrong, color = Tracklet.colors.text)
-        if (series == null) {
+        if (series == null && retry != null) {
+            Column(
+                Modifier.fillMaxWidth().height(CHART_HEIGHT),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(SharedWords.cyclesChartFailed, style = Tracklet.type.body, color = Tracklet.colors.textSecondary)
+                WordButton(SharedWords.cyclesRetry, retry)
+            }
+        } else if (series == null) {
             Box(Modifier.fillMaxWidth().height(CHART_HEIGHT), contentAlignment = Alignment.Center) {
                 Loading(SharedWords.cyclesChartLoading)
             }

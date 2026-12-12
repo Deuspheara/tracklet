@@ -16,7 +16,7 @@ struct MarkSheet: View {
                     ProjectMark(icon: state.icon, color: state.color, size: 64, name: state.name)
                     LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(Companions.shared.icons, id: \.self) { icon in
-                            choice(icon.replacingOccurrences(of: "-", with: " "), chosen: icon == state.icon) {
+                            choice(LookNamesKt.lookName(choice: icon), chosen: icon == state.icon) {
                                 model.icon(icon: icon)
                             } content: {
                                 ProjectMark(icon: icon, color: state.color, size: 36)
@@ -25,7 +25,7 @@ struct MarkSheet: View {
                     }
                     LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(Companions.shared.swatches, id: \.self) { swatch in
-                            choice(swatch, chosen: swatch.lowercased() == state.color.lowercased(), round: true) {
+                            choice(LookNamesKt.lookName(choice: swatch), chosen: swatch.lowercased() == state.color.lowercased(), round: true) {
                                 model.color(color: swatch)
                             } content: {
                                 Circle().fill(Color(server: swatch)).frame(width: 28, height: 28)

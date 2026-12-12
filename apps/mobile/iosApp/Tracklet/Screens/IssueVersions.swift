@@ -5,6 +5,7 @@ import SwiftUI
 
 struct VersionSheet: View {
     let look: VersionLook?
+    let onRetry: (String) -> Void
     let onClose: () -> Void
 
     var body: some View {
@@ -27,6 +28,7 @@ struct VersionSheet: View {
                     }
                 } else if look?.failed == true {
                     Text(SharedWords.shared.versionFailed).foregroundStyle(.secondary)
+                    Button(SharedWords.shared.cyclesRetry) { if let id = look?.id { onRetry(id) } }
                 } else {
                     ProgressView()
                 }
