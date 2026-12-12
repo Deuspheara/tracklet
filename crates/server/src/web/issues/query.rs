@@ -122,16 +122,21 @@ pub fn paginate<T>(
     after: Option<&SortKey>,
     limit: usize,
 ) -> (Vec<T>, Option<String>) {
-    items.sort_by(|a, b| a.0.cmp(&b.0));
-    let start = after.map_or(0, |a| items.partition_point(|(key, _)| key <= a));
-    let mut rest = items.split_off(start);
-    let more = rest.len() > limit;
-    rest.truncate(limit);
-    let next = match rest.last() {
+    if let Some(after) = after {
+        items.retain(|(key, _)| key > after);
+    }
+    let more = items.len() > limit;
+    // Only the page is put in order: a list can hold tens of thousands of issues.
+    if more {
+        items.select_nth_unstable_by(limit, |a, b| a.0.cmp(&b.0));
+        items.truncate(limit);
+    }
+    items.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+    let next = match items.last() {
         Some((key, _)) if more => Some(key.cursor()),
         _ => None,
     };
-    (rest.into_iter().map(|(_, item)| item).collect(), next)
+    (items.into_iter().map(|(_, item)| item).collect(), next)
 }
 
 #[cfg(test)]
