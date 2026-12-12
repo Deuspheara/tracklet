@@ -1,8 +1,8 @@
 /* Tracklet's public site. Near-black ground, hairlines and large, readable pictures of the app.
    Faces and the indigo come from the app (assets/, crates/ui/src/theme.rs). */
-@font-face { font-family: "Tracklet"; src: url("/static/fonts/Inter-Regular450.ttf") format("truetype"); font-weight: 400 450; font-display: swap; }
-@font-face { font-family: "Tracklet"; src: url("/static/fonts/Inter-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
-@font-face { font-family: "Tracklet"; src: url("/static/fonts/Inter-SemiBold.ttf") format("truetype"); font-weight: 600 700; font-display: swap; }
+@font-face { font-family: "Tracklet"; src: url("/static/fonts/Inter-Regular450.woff2") format("woff2"); font-weight: 400 450; font-display: swap; }
+@font-face { font-family: "Tracklet"; src: url("/static/fonts/Inter-Medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Tracklet"; src: url("/static/fonts/Inter-SemiBold.woff2") format("woff2"); font-weight: 600 700; font-display: swap; }
 
 :root {
   color-scheme: dark;
@@ -60,7 +60,7 @@ a:hover { color: #fff; }
 .lede { max-width: 31em; font-size: clamp(1.05rem, 1.5vw, 1.2rem); color: var(--ink-3); }
 .hero-cta .fine { margin-top: 10px; text-align: right; }
 
-/* ── Pictures of the app: large, plain, nothing laid over them ───── */
+/* ── Pictures of the app: large, plain, nothing laid over them ── */
 .shot img { width: 100%; border-radius: clamp(8px, 1.1vw, 14px); border: 1px solid var(--line-2); background: #09090a; }
 .shot-hero { position: relative; margin-top: clamp(44px, 5.5vw, 72px); isolation: isolate; }
 .shot-hero::before { content: ""; position: absolute; z-index: -1; inset: -1px 8% auto; height: 1px; background: linear-gradient(90deg, transparent, var(--indigo-ink), transparent); transform: translateY(-1px); }
@@ -78,34 +78,59 @@ a:hover { color: #fff; }
 .section { padding-top: clamp(80px, 11vw, 152px); }
 main > .section:last-child { padding-bottom: clamp(80px, 11vw, 152px); }
 .section > .wrap { border-top: 1px solid var(--line); padding-top: clamp(40px, 5vw, 72px); }
+/* The home page is one track: each chapter is a step further along it. */
+.chapter > .wrap { border-top: 0; padding-top: 0; }
+.track { --of: 6; position: relative; display: flex; align-items: center; gap: 10px; margin-bottom: clamp(28px, 3.4vw, 48px); padding-top: 22px; font-size: .88rem; font-weight: 500; color: var(--ink-2); }
+.track::before, .track::after { content: ""; position: absolute; left: 0; top: 0; height: 1px; }
+.track::before { right: 0; background: var(--line-2); }
+.track::after { width: calc(var(--at) * 100% / var(--of)); background: linear-gradient(90deg, rgb(96 101 219 / .25), var(--indigo-ink)); }
+.at-1 { --at: 1; } .at-2 { --at: 2; } .at-3 { --at: 3; } .at-4 { --at: 4; } .at-5 { --at: 5; } .at-6 { --at: 6; }
+/* The mark beside each step goes from backlog to done, as an issue does in the app. */
+.state { position: relative; width: 15px; height: 15px; padding: 2px; border-radius: 50%; border: 1.5px solid var(--indigo-ink); }
+.at-1 .state { border-style: dashed; }
+.at-3 .state { background: conic-gradient(var(--indigo-ink) .25turn, transparent 0) content-box; }
+.at-4 .state { background: conic-gradient(var(--indigo-ink) .5turn, transparent 0) content-box; }
+.at-5 .state { background: conic-gradient(var(--indigo-ink) .75turn, transparent 0) content-box; }
+.at-6 .state { background: var(--indigo); border-color: var(--indigo); }
+.at-6 .state::after { content: ""; position: absolute; left: 4px; top: 2px; width: 3px; height: 6px; border: solid #fff; border-width: 0 1.5px 1.5px 0; rotate: 45deg; }
 .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 64px; align-items: start; margin-bottom: clamp(36px, 4.6vw, 64px); }
 .intro h2 { max-width: 12ch; font-size: clamp(2rem, 4vw, 3.15rem); line-height: 1.06; letter-spacing: -0.032em; }
 .intro p { max-width: 28em; font-size: 1.15rem; color: var(--ink-3); }
 
 .frame { overflow: hidden; border-radius: 14px; border: 1px solid var(--line); background: #121213; }
 .frame img { width: 100%; }
-.close-up figcaption { margin-top: 16px; max-width: 30em; color: var(--ink-3); font-size: .95rem; }
-.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px 24px; margin-top: 24px; }
-
-.split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: clamp(32px, 5vw, 72px); align-items: start; }
-.split .tall .frame { padding: clamp(8px, 2vw, 24px); }
 .points li { padding: 20px 0; border-top: 1px solid var(--line); }
 .points li:first-child { border-top: 0; padding-top: 0; }
 h3 { font-size: 1.02rem; line-height: 1.35; letter-spacing: -0.008em; }
 .points p, .facts p, .steps p { margin-top: 6px; color: var(--ink-3); font-size: .95rem; }
 .more { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; font-size: .95rem; font-weight: 500; }
 
-.split-keys { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); align-items: center; }
 .keys > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; border-top: 1px solid var(--line); }
 .keys > div:first-child { border-top: 0; }
 .keys dt { order: 2; display: flex; gap: 6px; }
 .keys dd { color: var(--ink-2); font-size: .95rem; }
 kbd { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 8px; font: 500 .82rem/1 var(--text); color: var(--ink-2); background: var(--panel); border: 1px solid var(--line-2); border-radius: 7px; }
 
+.points-row, .keys-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 32px; }
+.points-row li, .points-row li:first-child { padding: 20px 0 0; border-top: 1px solid var(--line-2); }
+.keys-row > div, .keys-row > div:first-child { border-top: 1px solid var(--line); }
+
+/* ── Feature videos: the real app, filmed and edited by apps/web/scripts/site-film.ts. ── */
+.film { margin-top: clamp(32px, 4vw, 56px); }
+.film video { display: block; width: 100%; height: auto; border-radius: clamp(10px, 1.4vw, 18px); border: 1px solid var(--line-2); background: #0b0c10; }
+.film .narrow, .film .still { display: none; }
+@media (max-width: 700px) {
+  .film .wide { display: none; }
+  .film .narrow { display: block; }
+}
+/* With reduced motion the video has no source: the still stays, and the video is a link. */
+@media (prefers-reduced-motion: reduce) { .film .still { display: block; } }
+
 /* Phones */
 .stage { display: flex; justify-content: center; align-items: flex-start; gap: clamp(12px, 3.4vw, 48px); padding: clamp(28px, 5vw, 72px) clamp(14px, 4vw, 64px) 0; border-radius: 20px; background: linear-gradient(180deg, #17181c, var(--panel)); border: 1px solid var(--line); height: clamp(330px, 52vw, 640px); overflow: hidden; }
+.stage picture { display: contents; }
 .stage img { width: min(30%, 300px); border-radius: clamp(18px, 3.2vw, 42px); border: clamp(4px, .6vw, 7px) solid #25262c; background: #fff; }
-.stage img:nth-child(2) { margin-top: clamp(24px, 4vw, 56px); }
+.stage picture:nth-child(2) img { margin-top: clamp(24px, 4vw, 56px); }
 .note { margin-top: 14px; }
 
 /* Facts and steps */
@@ -141,16 +166,17 @@ kbd { display: inline-grid; place-items: center; min-width: 30px; height: 30px; 
 .foot nav a:hover { color: var(--ink); }
 .foot .fine { grid-column: 1 / -1; margin-top: 16px; }
 
-/* Content rises a little as it is reached; it is never hidden. */
+/* The one thing tied to the scroll is a section's track filling. No example moves with it. */
 @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
-  .section .intro, .section .shot, .section .close-up, .stage, .facts, .steps { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 30%; }
+  .track::after { animation: advance linear both; animation-timeline: view(); animation-range: entry 0% cover 40%; }
 } }
-@keyframes rise { from { opacity: .6; translate: 0 22px; } }
+@keyframes advance { from { width: calc((var(--at) - 1) * 100% / var(--of)); } }
 
 /* ── Narrower screens ────────────────────────────────────────────── */
 @media (max-width: 920px) {
-  .intro, .split, .split-keys, .pair { grid-template-columns: minmax(0, 1fr); }
-  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .intro { grid-template-columns: minmax(0, 1fr); }
+  .facts, .points-row, .keys-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .points-row { row-gap: 24px; }
   .steps { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .steps li { display: grid; grid-template-columns: 44px minmax(0, 1fr); padding-bottom: 20px; }
   .steps li::before { grid-row: span 2; margin: 0; }
@@ -168,7 +194,8 @@ kbd { display: inline-grid; place-items: center; min-width: 30px; height: 30px; 
   .foot .brand { grid-column: 1 / -1; }
 }
 @media (max-width: 460px) {
-  .facts, .facts-two { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .facts, .facts-two, .points-row, .keys-row { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .keys-row { gap: 0; }
 }
 @media (max-width: 920px) { .facts-two { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) {
