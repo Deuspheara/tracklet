@@ -10,7 +10,6 @@ crates/model/src/richtext.rs 867
 crates/server/src/ai/link.rs 660
 crates/server/src/ai/read.rs 635
 crates/server/src/ai/runs.rs 604
-crates/server/src/auth.rs 644
 crates/server/src/billing_stripe.rs 639
 crates/server/src/import/jira.rs 699
 crates/server/src/inbound/mod.rs 799
