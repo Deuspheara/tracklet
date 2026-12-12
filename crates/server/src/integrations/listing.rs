@@ -2,9 +2,9 @@
 //! whether it can be connected here and how many connections the workspace has. The connections
 //! page of the web and desktop apps is drawn from it (ADR 0030).
 //!
-//! Owns: the route. Tables: `connections` (counted).
+//! Owns: the route. Counts `connections` (through `connect::store`).
 //! Not allowed: anything per connection (that is `connect`), or secrets.
-use super::connect::allow;
+use super::connect::{allow, store};
 use crate::{error::*, state::*};
 use axum::{
     Json, Router,
@@ -20,15 +20,7 @@ pub fn routes() -> Router<AppState> {
 
 async fn list(State(st): State<AppState>, a: Authed, Path(ws): Path<Uuid>) -> ApiResult<Json<J>> {
     allow(&st, &a, ws, false).await?;
-    let counts = sqlx::query!(
-        r#"SELECT provider,
-                  count(*) AS "connections!",
-                  count(*) FILTER (WHERE revoked_at IS NOT NULL) AS "revoked!"
-           FROM connections WHERE workspace_id = $1 GROUP BY provider"#,
-        ws
-    )
-    .fetch_all(&st.pg)
-    .await?;
+    let counts = store::counts(&st.pg, ws).await?;
     let connectors: Vec<J> = st
         .integrations
         .connectors
