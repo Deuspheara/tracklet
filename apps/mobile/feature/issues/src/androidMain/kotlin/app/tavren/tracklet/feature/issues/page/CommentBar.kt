@@ -88,7 +88,7 @@ internal fun CommentBar(doing: Doing, directory: Directory, actions: PageActions
                 doing.comment,
                 actions::writeComment,
                 if (doing.replyTo == null) SharedWords.pageComment else SharedWords.pageReply,
-                directory.people,
+                directory.members(),
                 actions::mention,
                 modifier = Modifier.weight(1f),
                 fieldModifier = Modifier
@@ -132,7 +132,7 @@ private fun BoxedComment(doing: Doing, directory: Directory, actions: PageAction
             doing.comment,
             actions::writeComment,
             if (doing.replyTo == null) SharedWords.pageLeaveComment else SharedWords.pageReply,
-            directory.people,
+            directory.members(),
             actions::mention,
             modifier = Modifier.weight(1f),
             fieldModifier = Modifier.heightIn(min = 44.dp, max = 160.dp).padding(Space.md),

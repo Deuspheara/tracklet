@@ -95,5 +95,7 @@
   "mac.app.navigation": "Navigation",
   "mac.app.general": "General",
   "mac.app.views": "Views",
-  "mac.app.links": "Links"
+  "mac.app.links": "Links",
+  "mac.app.changeRejected": "Change rejected: {reason}",
+  "mac.app.onlyTheCreatorDeletes": "Only the person who created this, or an admin, can delete it"
 }

@@ -50,10 +50,18 @@ impl Work<'_> {
             &g_old,
             &g_new,
         )?;
+        // The apps delete an initiative by archiving it.
+        if model == ModelKind::Initiative && diff.get("archived_at").is_some_and(|v| !v.is_null()) {
+            self.may_delete(&old).await?;
+        }
         if model == ModelKind::Membership
             && let Some(u) = old.id_field("user_id")
         {
             self.touch_user(u).await?;
+            // Made a guest: the agents they added cannot keep writing.
+            if old.id_field("team_id").is_none() && new.int("role") < ROLE_MEMBER {
+                self.limit_agents(&old).await?;
+            }
         }
         self.tx.put(new.clone()).await?;
         if g_old == g_new {
@@ -171,6 +179,9 @@ impl Work<'_> {
             &old.groups,
             &old.groups,
         )?;
+        if model == ModelKind::Initiative && archive {
+            self.may_delete(&old).await?;
+        }
         let v = if archive {
             Value::Int(self.ts)
         } else {

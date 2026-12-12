@@ -10,6 +10,7 @@ import { ProjectIcon } from "@/features/avatars/icons";
 import { labelsFor } from "@/features/workspace/lookups";
 import { t } from "@/i18n";
 import { PRIORITIES } from "@/lib/priority";
+import { isMember } from "@/lib/roles";
 import type { Option } from "./picker";
 
 /** The choice that clears a property. */
@@ -34,9 +35,7 @@ const person = (u: Directory["users"][number]): Option => ({
 /** An issue is assigned to a person; an agent is its delegate, as on the desktop. */
 export const assigneeOptions = (directory: Directory): Option[] => [
   { id: NONE, label: t("pick.noAssignee"), icon: <NoAvatar size={16} /> },
-  ...directory.users
-    .filter((u) => !u.is_agent && u.role !== null && u.role !== undefined)
-    .map(person),
+  ...directory.users.filter((u) => !u.is_agent && isMember(u)).map(person),
 ];
 
 /**
@@ -44,7 +43,7 @@ export const assigneeOptions = (directory: Directory): Option[] => [
  * nothing to offer then.
  */
 export const delegateOptions = (directory: Directory): Option[] => {
-  const agents = directory.users.filter((u) => u.is_agent).map(person);
+  const agents = directory.users.filter((u) => u.is_agent && isMember(u)).map(person);
   if (agents.length === 0) return [];
   return [{ id: NONE, label: t("pick.noAgent"), icon: <NoAvatar size={16} /> }, ...agents];
 };

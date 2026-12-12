@@ -276,6 +276,8 @@
   "phone.refused.comment": "Votre commentaire n’a pas été envoyé",
   "phone.refused.change": "Une modification n’a pas été enregistrée",
   "phone.refused.attach": "{name} n’a pas été joint",
+  "phone.refused.notYours": "Seule la personne qui l’a créé, ou un administrateur, peut le supprimer.",
+  "phone.refused.otherTeam": "Une équipe dont vous ne faites pas partie s’en sert. Demandez à un de ses membres, ou rejoignez-la d’abord.",
   "phone.nav.unread": "{name}, non lus : {count}",
   "phone.nav.switchViewIn": "Changer de vue, dans {name}",
   "phone.nav.notOpened": "Impossible d’ouvrir {name}.",

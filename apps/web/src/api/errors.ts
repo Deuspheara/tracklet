@@ -1,26 +1,22 @@
-/** A refused or failed request. */
-export class ApiError extends Error {
-  /** HTTP status; 0 when the server could not be reached. */
-  readonly status: number;
-  /** The parsed answer, for errors that carry more than a message. */
-  readonly body: unknown;
+import { type Key, t } from "@/i18n";
+import { ApiError } from "./api-error";
 
-  constructor(message: string, status: number, body: unknown) {
-    super(message);
-    this.name = "ApiError";
-    this.status = status;
-    this.body = body;
-  }
-
-  static from(body: unknown, status = 0): ApiError {
-    const said =
-      typeof body === "object" && body !== null && "error" in body ? String(body.error) : null;
-    const message = said ?? (status === 0 ? "Cannot reach the server" : "Something went wrong");
-    return new ApiError(message, status, body);
-  }
-}
+export { ApiError };
 
 export const errorStatus = (error: unknown) => (error instanceof ApiError ? error.status : null);
 
-export const errorMessage = (error: unknown) =>
-  error instanceof Error ? error.message : "Something went wrong";
+/** Refusals people can meet, which the server words in English only. */
+const REFUSALS: Record<string, Key> = {
+  "permission denied: only the person who created this, or an admin, can delete it":
+    "refused.deleteNotYours",
+  "permission denied: this is used by a team you are not in; ask someone in that team, or join it first":
+    "refused.otherTeam",
+  "permission denied: cannot write into a group you do not belong to": "refused.otherTeamWrite",
+  "you can only add an agent to teams you are in": "refused.agentTeams",
+};
+
+export const errorMessage = (error: unknown) => {
+  if (!(error instanceof Error)) return "Something went wrong";
+  const key = Object.hasOwn(REFUSALS, error.message) ? REFUSALS[error.message] : undefined;
+  return key ? t(key) : error.message;
+};

@@ -276,6 +276,8 @@
   "phone.refused.comment": "Your comment was not sent",
   "phone.refused.change": "A change was not saved",
   "phone.refused.attach": "{name} was not attached",
+  "phone.refused.notYours": "Only the person who created this, or an admin, can delete it.",
+  "phone.refused.otherTeam": "A team you are not in uses this. Ask someone in that team, or join it first.",
   "phone.nav.unread": "{name}, {count} unread",
   "phone.nav.switchViewIn": "Switch view, in {name}",
   "phone.nav.notOpened": "{name} could not be opened.",

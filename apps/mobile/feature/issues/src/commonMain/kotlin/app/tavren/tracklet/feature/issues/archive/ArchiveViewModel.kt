@@ -11,6 +11,7 @@ import app.tavren.tracklet.model.Failure
 import app.tavren.tracklet.model.TeamArchive
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.presentation.SharedWords
+import app.tavren.tracklet.presentation.message
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -77,7 +78,7 @@ class ArchiveViewModel(
                 change()
                 announcements.say(Announcement(said))
             } catch (failed: TrackletException) {
-                val why = (failed.failure as? Failure.Refused)?.reason ?: SharedWords.archiveNotRestored
+                val why = (failed.failure as? Failure.Refused)?.message() ?: SharedWords.archiveNotRestored
                 announcements.say(Announcement(why))
             }
             load()

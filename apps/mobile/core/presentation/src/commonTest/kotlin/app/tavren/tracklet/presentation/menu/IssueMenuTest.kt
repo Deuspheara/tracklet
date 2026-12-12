@@ -26,6 +26,11 @@ class IssueMenuTest {
     }
 
     @Test
+    fun deleteIsLeftOutWhenItWouldBeRefused() {
+        assertFalse(IssueAction.Delete in actions(MenuFacts(count = 1, onIssuePage = false, mayDelete = false)))
+    }
+
+    @Test
     fun severalIssuesSayHowManyAndLeaveOutWhatActsOnOne() {
         val menu = issueMenu(MenuFacts(count = 3, onIssuePage = false))
         assertEquals(MenuItem.Header("3 issues selected"), menu.first())

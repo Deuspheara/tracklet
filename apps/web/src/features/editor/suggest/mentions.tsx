@@ -6,6 +6,7 @@ import { Avatar } from "@/components/tracklet/avatar";
 import { StatusIcon } from "@/components/tracklet/status-icon";
 import type { Workspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
+import { isMember } from "@/lib/roles";
 import type { Command } from "./extension";
 
 const PEOPLE = 6;
@@ -32,7 +33,7 @@ export async function mentionCommands(
 ): Promise<Command[]> {
   const words = query.trim().toLowerCase();
   const people = [...workspace.lookups.users.values()]
-    .filter((u) => u.name.toLowerCase().includes(words))
+    .filter((u) => isMember(u) && u.name.toLowerCase().includes(words))
     .slice(0, PEOPLE)
     .map(
       (u): Command => ({

@@ -16,6 +16,7 @@ import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.TimelineRows
 import app.tavren.tracklet.presentation.TimelineZoom
 import app.tavren.tracklet.presentation.WallClock
+import app.tavren.tracklet.presentation.said
 import app.tavren.tracklet.presentation.timelineRows
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -102,8 +103,8 @@ class TimelineViewModel(
         viewModelScope.launch {
             try {
                 timeline.setDates(id, start, target)
-            } catch (_: TrackletException) {
-                announcements.say(Announcement(SharedWords.timelineNotChanged))
+            } catch (refused: TrackletException) {
+                announcements.say(Announcement(refused.failure.said(SharedWords.timelineNotChanged)))
             }
         }
     }

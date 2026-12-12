@@ -5,6 +5,7 @@
 //! Depends on: `state`, `api_client`.
 use super::*;
 use crate::i18n;
+use std::collections::HashSet;
 
 impl Tracklet {
     /// Settings go.
@@ -262,9 +263,34 @@ impl Tracklet {
         cx.notify();
     }
 
-    /// Every team this person sees: what a new agent is made a member of.
+    /// The teams this person is in: what a new agent is made a member of. The server refuses
+    /// any other.
     pub(crate) fn settings_team_ids(&self) -> Vec<Uuid> {
-        self.lookup.teams.iter().map(|t| t.id).collect()
+        let me = Some(self.me);
+        let mine: HashSet<Uuid> = self.sync.read(|c| {
+            c.pool
+                .all(ModelKind::Membership)
+                .filter(|r| r.id_field("user_id") == me)
+                .filter_map(|r| r.id_field("team_id"))
+                .collect()
+        });
+        let teams = self.lookup.teams.iter().map(|t| t.id);
+        teams.filter(|t| mine.contains(t)).collect()
+    }
+
+    /// Whether this person may delete the row: what they made, or anything for an admin. Only
+    /// for models that carry `creator_id`; the server decides in the end.
+    pub(crate) fn may_delete(&self, model: ModelKind, id: Uuid) -> bool {
+        self.settings_my_role() >= ROLE_ADMIN
+            || self.sync.read(|c| {
+                let row = c.pool.get(model, id);
+                row.and_then(|r| r.id_field("creator_id")) == Some(self.me)
+            })
+    }
+
+    /// Issues are deleted in one transaction, so one refusal loses them all.
+    pub(crate) fn may_delete_issues(&self, ids: &[Uuid]) -> bool {
+        ids.iter().all(|id| self.may_delete(ModelKind::Issue, *id))
     }
 
     /// Settings my role.

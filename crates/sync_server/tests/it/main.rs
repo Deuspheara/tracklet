@@ -29,6 +29,7 @@ mod recurring;
 mod reminders;
 mod repair;
 mod restore_pg;
+mod roles;
 mod sub_teams;
 mod team_estimate;
 mod templates;

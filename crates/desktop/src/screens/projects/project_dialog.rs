@@ -163,7 +163,7 @@ impl Tracklet {
         let color = self.proj.p_color.clone();
         let empty = self.proj.name.read(cx).text().trim().is_empty();
         let l = self.lookup.clone();
-        let mut users: Vec<&UserInfo> = l.users.values().filter(|u| !u.is_agent).collect();
+        let mut users: Vec<&UserInfo> = l.members().filter(|u| !u.is_agent).collect();
         users.sort_by(|a, b| a.name.cmp(&b.name));
         let lead = self.proj.p_lead;
         let mut leads: Vec<AnyElement> = vec![];

@@ -105,7 +105,7 @@ impl Tracklet {
                     _ => self.init_ui.owner,
                 };
                 let l = self.lookup.clone();
-                let mut users: Vec<&UserInfo> = l.users.values().filter(|u| !u.is_agent).collect();
+                let mut users: Vec<&UserInfo> = l.members().filter(|u| !u.is_agent).collect();
                 users.sort_by(|a, b| (&a.name, a.id).cmp(&(&b.name, b.id)));
                 let owners =
                     std::iter::once((None, i18n::t(i18n::MAC_INITIATIVES_NO_OWNER).to_string()))

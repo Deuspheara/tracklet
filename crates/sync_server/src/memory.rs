@@ -19,6 +19,7 @@ pub struct WsState {
     counters: HashMap<Uuid, i64>,
     /// Deleted rows kept for an undo; never pruned here (tests and simulation are short).
     buried: HashMap<(ModelKind, Uuid), Row>,
+    authors: HashMap<(ModelKind, Uuid), Uuid>,
 }
 
 #[derive(Clone, Default)]
@@ -48,6 +49,7 @@ pub struct MemTx {
     counters: HashMap<Uuid, i64>,
     txs: Vec<(Uuid, StoredTx)>,
     buried: HashMap<(ModelKind, Uuid), Option<Row>>,
+    authors: HashMap<(ModelKind, Uuid), Uuid>,
     savepoints: Vec<Snapshot>,
 }
 
@@ -58,6 +60,7 @@ struct Snapshot {
     counters: HashMap<Uuid, i64>,
     txs: usize,
     buried: HashMap<(ModelKind, Uuid), Option<Row>>,
+    authors: HashMap<(ModelKind, Uuid), Uuid>,
 }
 
 #[async_trait]
@@ -71,6 +74,7 @@ impl Store for MemStore {
             counters: HashMap::new(),
             txs: vec![],
             buried: HashMap::new(),
+            authors: HashMap::new(),
             savepoints: vec![],
         }))
     }
@@ -225,6 +229,15 @@ impl StoreTx for MemTx {
         self.buried.insert((model, id), None);
         Ok(())
     }
+    async fn author(&mut self, model: ModelKind, id: Uuid) -> StoreResult<Option<Uuid>> {
+        let key = (model, id);
+        let kept = self.guard.authors.get(&key);
+        Ok(kept.or_else(|| self.authors.get(&key)).copied())
+    }
+    async fn set_author(&mut self, model: ModelKind, id: Uuid, user: Uuid) -> StoreResult<()> {
+        self.authors.entry((model, id)).or_insert(user);
+        Ok(())
+    }
     async fn all(&mut self) -> StoreResult<Vec<Row>> {
         let mut out: BTreeMap<(ModelKind, Uuid), Row> = self
             .guard
@@ -267,6 +280,7 @@ impl StoreTx for MemTx {
             counters: self.counters.clone(),
             txs: self.txs.len(),
             buried: self.buried.clone(),
+            authors: self.authors.clone(),
         });
         Ok(())
     }
@@ -280,6 +294,7 @@ impl StoreTx for MemTx {
         self.counters = s.counters;
         self.txs.truncate(s.txs);
         self.buried = s.buried;
+        self.authors = s.authors;
         Ok(())
     }
     async fn release_savepoint(&mut self) -> StoreResult<()> {
@@ -313,6 +328,9 @@ impl StoreTx for MemTx {
             };
         }
         g.counters.extend(self.counters.drain());
+        for (key, user) in self.authors.drain() {
+            g.authors.entry(key).or_insert(user);
+        }
         for (id, r) in self.txs.drain(..) {
             g.txs.insert(id, r);
         }

@@ -188,7 +188,7 @@ internal fun FilterMenu(
                 Priorities(filter, onChange)
             }
         )
-        if (directory?.people?.isNotEmpty() == true) {
+        if (directory?.members(filter.assigneeIds)?.isNotEmpty() == true) {
             add(
                 FilterField(SharedWords.propertyAssignee, filter.assigneeIds.size, TrackletIcons.Person) {
                     Assignees(filter, directory, onChange)
@@ -286,7 +286,9 @@ private fun ColumnScope.Priorities(filter: IssueFilter, onChange: (IssueFilter) 
 private fun ColumnScope.Assignees(filter: IssueFilter, directory: Directory, onChange: (IssueFilter) -> Unit) {
     var words by remember { mutableStateOf("") }
     val style = popoverStyle(LocalLook.current)
-    val people = directory.people.sortedBy { it.name.lowercase() }.filter { it.name.contains(words.trim(), true) }
+    val people = directory.members(filter.assigneeIds).sortedBy {
+        it.name.lowercase()
+    }.filter { it.name.contains(words.trim(), true) }
     val nobody = SharedWords.propertyNoAssignee.contains(words.trim(), true)
     fun toggle(id: String) = onChange(filter.copy(assigneeIds = toggled(filter.assigneeIds, id)))
     PopoverSearch(PickerSearch(words, { words = it }, SharedWords.viewAssignees), style)

@@ -7,12 +7,17 @@ import { IconButton } from "@/components/tracklet/icon-button";
 import { List, Row, Section } from "@/components/tracklet/page";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
+import { isMember } from "@/lib/roles";
 
 export function TeamMembersSection({ team, editable }: { team: DirectoryTeam; editable: boolean }) {
   const { directory, lookups } = useWorkspace();
   const memberships = useRecords("membership", { field: "team_id", value: team.id });
   const { send } = useWrite();
-  const outside = directory.users.filter((u) => u.role != null && !team.member_ids.includes(u.id));
+  // Agents go only into teams the person adding them is in.
+  const mine = team.member_ids.includes(directory.me.user_id);
+  const outside = directory.users.filter(
+    (u) => isMember(u) && !team.member_ids.includes(u.id) && (mine || !u.is_agent),
+  );
 
   return (
     <Section

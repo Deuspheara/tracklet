@@ -33,7 +33,7 @@ const BATCH: i64 = 10_000;
 /// Every table naming a workspace in `workspace_id`, in the order their rows go, but for
 /// `workspace_members` and `workspaces_index`, which go last. A new such table must be added here:
 /// a test reads the schema.
-pub const TABLES: [&str; 40] = [
+pub const TABLES: [&str; 42] = [
     // Sync data.
     "sync_actions",
     "entity_refs",
@@ -67,6 +67,8 @@ pub const TABLES: [&str; 40] = [
     "github_integrations",
     "webhooks",
     "change_origins",
+    "row_authors",
+    "agent_creators",
     // AI (runs take their messages).
     "ai_writes",
     "ai_approvals",
@@ -245,6 +247,15 @@ async fn close(st: &AppState, ws: Uuid) -> anyhow::Result<()> {
     )
     .execute(&st.pg)
     .await?;
+    // Named first: a workspace's keys are deleted with the membership they rest on.
+    let tokens: Vec<Uuid> = sqlx::query_scalar!(
+        r#"SELECT t.id AS "id!" FROM api_tokens t JOIN workspace_members m ON m.account_id = t.account_id
+           WHERE m.workspace_id = $1
+           UNION SELECT id FROM api_tokens WHERE workspace_id = $1"#,
+        ws
+    )
+    .fetch_all(&st.pg)
+    .await?;
     // Through the engine, so that every replica and every socket learns that nobody is a member.
     let memberships: Vec<Uuid> = sqlx::query_scalar!(
         "SELECT id FROM entities WHERE workspace_id = $1 AND model = $2",
@@ -270,14 +281,6 @@ async fn close(st: &AppState, ws: Uuid) -> anyhow::Result<()> {
             other => anyhow::bail!("the memberships could not be deleted: {other:?}"),
         }
     }
-    let tokens: Vec<Uuid> = sqlx::query_scalar!(
-        r#"SELECT t.id AS "id!" FROM api_tokens t JOIN workspace_members m ON m.account_id = t.account_id
-           WHERE m.workspace_id = $1
-           UNION SELECT id FROM api_tokens WHERE workspace_id = $1"#,
-        ws
-    )
-    .fetch_all(&st.pg)
-    .await?;
     for token in tokens {
         st.hub.publish_revoked(ws, token).await;
     }

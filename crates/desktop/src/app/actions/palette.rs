@@ -24,6 +24,7 @@ impl Tracklet {
         let q = self.palette.read(cx).text().trim().to_lowercase();
         let l = self.lookup.clone();
         let mut items: Vec<PaletteItem> = vec![];
+        let deletable = self.may_delete_issues(&self.targets());
         let mut act = |label: &str, hint: &str, cmd: PaletteCmd| {
             items.push(PaletteItem {
                 label: label.into(),
@@ -184,11 +185,13 @@ impl Tracklet {
             "",
             PaletteCmd::Issue(IssueCmd::Unarchive),
         );
-        act(
-            i18n::t(i18n::MAC_SHELL_DELETE_ISSUE2),
-            "⌘⌫",
-            PaletteCmd::Issue(IssueCmd::Delete),
-        );
+        if deletable {
+            act(
+                i18n::t(i18n::MAC_SHELL_DELETE_ISSUE2),
+                "⌘⌫",
+                PaletteCmd::Issue(IssueCmd::Delete),
+            );
+        }
         act(i18n::t(i18n::MAC_SHELL_UNDO), "⌘Z", PaletteCmd::Undo);
         act(i18n::t(i18n::MAC_SHELL_REDO), "⇧⌘Z", PaletteCmd::Redo);
         act(

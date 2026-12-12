@@ -264,6 +264,10 @@ impl Tracklet {
         )
         .child(ui::trigger_bounds("dash-add"))
         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.add_tile(id, cx)));
-        vec![more.into_any_element(), add.into_any_element()]
+        // The menu only holds "Delete".
+        let more = self
+            .may_delete(ModelKind::Dashboard, id)
+            .then(|| more.into_any_element());
+        more.into_iter().chain([add.into_any_element()]).collect()
     }
 }
