@@ -1066,7 +1066,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/Search.swift` (108) - Issues by their identifier or their words; projects, views and teams by their names.
 - `iosApp/Tracklet/Screens/Settings.swift` (552) - The settings, in the system's sheet.
 - `iosApp/Tracklet/Screens/ShortcutHelp.swift` (89) - The keyboard shortcuts (`?` or ⌘/), read from the shared registry so that they cannot drift
-- `iosApp/Tracklet/Screens/SignIn.swift` (292) - Signing in: a welcome, the address, the code from the mail, and the question about a link
+- `iosApp/Tracklet/Screens/SignIn.swift` (294) - Signing in: a welcome, the address, the code from the mail, and the question about a link
 - `iosApp/Tracklet/Screens/Triage.swift` (200) - The issues waiting in a team's triage queue: accept, decline or put off each.
 - `iosApp/Tracklet/Shell/CommandPalette.swift` (432) - The iPad's command palette (⌘K), as in the TRK-228 prototype (style v2) and the desktop app's
 - `iosApp/Tracklet/Shell/Keyboard.swift` (343) - A hardware keyboard, as on the desktop: the shared registry's keys (`Shortcuts`), sequences such
