@@ -246,6 +246,11 @@ test("an issue is worked on from the keyboard, the command menu and the right bu
   await row.hover();
   await page.keyboard.press("e");
   await expect(page.getByText(`${made.identifier} archived`)).toBeVisible();
+  // The notice covers the list: it has to be opaque.
+  await expect(page.locator("[data-sonner-toast]")).not.toHaveCSS(
+    "background-color",
+    "rgba(0, 0, 0, 0)",
+  );
   await expect(row).toHaveCount(0);
 });
 
