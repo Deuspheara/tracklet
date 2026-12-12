@@ -151,5 +151,7 @@
   "mac.issues.addDescription": "Add description…",
   "mac.issues.leaveComment": "Leave a comment…  (⌘↵ to send)",
   "mac.issues.pointOne": "1 point",
-  "mac.issues.pointMany": "{n} points"
+  "mac.issues.pointMany": "{n} points",
+  "mac.issues.aCycle": "a cycle",
+  "mac.issues.anIssue": "an issue"
 }
