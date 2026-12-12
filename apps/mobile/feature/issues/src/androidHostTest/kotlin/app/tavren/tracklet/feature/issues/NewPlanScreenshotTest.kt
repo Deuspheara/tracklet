@@ -5,8 +5,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.TrackletTheme
+import app.tavren.tracklet.feature.issues.cycles.CycleDialog
 import app.tavren.tracklet.feature.issues.cycles.CyclesState
-import app.tavren.tracklet.feature.issues.cycles.NewCycleDialog
 import app.tavren.tracklet.feature.issues.initiatives.NewInitiativeDialog
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
@@ -26,6 +26,6 @@ class NewPlanScreenshotTest : ScreenshotSuite() {
 
     @Test
     fun cycle() = screenshot("new-cycle-laptop", width = 1000, height = 640) {
-        Laptop { NewCycleDialog(CyclesState(teams = mapOf("t" to "Store"), today = 20_798), {}, {}) }
+        Laptop { CycleDialog(CyclesState(teams = mapOf("t" to "Store"), today = 20_798), {}) }
     }
 }
