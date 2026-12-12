@@ -4,7 +4,11 @@
 //! Owns: `GET|POST|DELETE /workspaces/{id}/github`, `POST .../github/secret`,
 //! `PUT .../github/teams/{team}`. Tables: `github_integrations`, `github_team_rules`.
 //! Not allowed: returning a secret anywhere but in the answer that created it.
-use super::{plan::Rule, secret};
+use super::{
+    not_connected,
+    rules::{self, teams_with_rules},
+    secret, store,
+};
 use crate::{admin::require_admin, config::Config, error::*, state::*};
 use axum::{
     Json, Router,
@@ -12,9 +16,7 @@ use axum::{
     http::StatusCode,
     routing::{get, post, put},
 };
-use model::*;
 use serde_json::{Value as J, json};
-use sync_server::Store;
 use uuid::Uuid;
 
 pub fn routes() -> Router<AppState> {
@@ -47,10 +49,6 @@ fn server_key(cfg: &Config) -> ApiResult<&str> {
     })
 }
 
-fn not_connected() -> ApiError {
-    ApiError::not_found("GitHub is not connected")
-}
-
 /// Where GitHub should deliver to.
 fn webhook_url(cfg: &Config, hook: Uuid) -> String {
     let base = cfg.webhook_public_url.as_deref().unwrap_or(&cfg.public_url);
@@ -76,97 +74,10 @@ fn is_local(address: &str) -> bool {
     }
 }
 
-/// Every team of the workspace with its statuses.
-async fn teams(st: &AppState, ws: Uuid) -> ApiResult<Vec<(Row, Vec<Row>)>> {
-    let ids = sqlx::query_scalar!(
-        "SELECT id FROM entities WHERE workspace_id = $1 AND model = 'team'",
-        ws
-    )
-    .fetch_all(&st.pg)
-    .await?;
-    let mut out = vec![];
-    for id in ids {
-        let Some(team) = st.store.get(ws, ModelKind::Team, id).await? else {
-            continue;
-        };
-        let mut states = st
-            .store
-            .by_index(ws, ModelKind::WorkflowState, "team_id", id)
-            .await?;
-        states.sort_by_key(|s| (s.int("kind"), s.str("position").to_string()));
-        out.push((team, states));
-    }
-    out.sort_by_key(|(t, _)| t.str("name").to_lowercase());
-    Ok(out)
-}
-
-/// Every team with its statuses and its rule.
-pub(super) async fn teams_with_rules(st: &AppState, ws: Uuid) -> ApiResult<Vec<J>> {
-    let rules = sqlx::query!(
-        "SELECT team_id, enabled, on_start, on_review, on_merge FROM github_team_rules
-         WHERE workspace_id = $1",
-        ws
-    )
-    .fetch_all(&st.pg)
-    .await?;
-    Ok(teams(st, ws)
-        .await?
-        .iter()
-        .map(|(team, states)| {
-            let rule = rules.iter().find(|r| r.team_id == team.id);
-            json!({
-                "id": team.id,
-                "name": team.str("name"),
-                "key": team.str("key"),
-                "enabled": rule.is_some_and(|r| r.enabled),
-                "on_start": rule.and_then(|r| r.on_start),
-                "on_review": rule.and_then(|r| r.on_review),
-                "on_merge": rule.and_then(|r| r.on_merge),
-                "states": states.iter().map(|s| json!({
-                    "id": s.id, "name": s.str("name"), "kind": s.int("kind"),
-                })).collect::<Vec<_>>(),
-            })
-        })
-        .collect())
-}
-
-/// Whether the workspace has a way in from GitHub: the webhook, or a connection of the app.
-/// The connectors whose links move issues by these rules: GitHub's and GitLab's (ADR 0031).
-fn code_link_providers(st: &AppState) -> Vec<String> {
-    st.integrations
-        .connectors
-        .iter()
-        .filter(|(_, e)| e.applier == crate::integrations::Applier::CodeLinks)
-        .map(|(id, _)| id.clone())
-        .collect()
-}
-
-/// Whether the workspace has anything these rules serve: the webhook, or a code connection.
-async fn reachable(st: &AppState, ws: Uuid) -> ApiResult<bool> {
-    Ok(sqlx::query_scalar!(
-        r#"SELECT EXISTS(SELECT 1 FROM github_integrations WHERE workspace_id = $1)
-               OR EXISTS(SELECT 1 FROM connections
-                         WHERE workspace_id = $1 AND provider = ANY($2)) AS "yes!""#,
-        ws,
-        &code_link_providers(st)
-    )
-    .fetch_one(&st.pg)
-    .await?)
-}
-
 /// `GET`: the connection, the latest deliveries and every team's rule. Never the secret.
 async fn status(State(st): State<AppState>, a: Authed, Path(ws): Path<Uuid>) -> ApiResult<Json<J>> {
     allow(&st, &a, ws, false).await?;
-    let found = sqlx::query!(
-        r#"SELECT hook_id,
-                  (extract(epoch FROM last_delivery_at) * 1000)::bigint AS "delivered_at?",
-                  last_delivery,
-                  (extract(epoch FROM rejected_at) * 1000)::bigint AS "rejected_at?"
-           FROM github_integrations WHERE workspace_id = $1"#,
-        ws
-    )
-    .fetch_optional(&st.pg)
-    .await?;
+    let found = store::integration(&st.pg, ws).await?;
     let teams = if found.is_some() {
         teams_with_rules(&st, ws).await?
     } else {
@@ -194,17 +105,7 @@ async fn connect(
     allow(&st, &a, ws, true).await?;
     let key = server_key(&st.cfg)?;
     let (hook, salt) = (Uuid::new_v4(), secret::new_salt());
-    let made = sqlx::query!(
-        "INSERT INTO github_integrations (workspace_id, hook_id, secret_salt, created_by)
-         VALUES ($1, $2, $3, $4) ON CONFLICT (workspace_id) DO NOTHING",
-        ws,
-        hook,
-        salt,
-        a.account_id
-    )
-    .execute(&st.pg)
-    .await?;
-    if made.rows_affected() == 0 {
+    if !store::create(&st.pg, ws, hook, &salt, a.account_id).await? {
         return Err(ApiError(
             StatusCode::CONFLICT,
             "GitHub is already connected".into(),
@@ -222,15 +123,9 @@ async fn rotate(State(st): State<AppState>, a: Authed, Path(ws): Path<Uuid>) -> 
     allow(&st, &a, ws, true).await?;
     let key = server_key(&st.cfg)?;
     let salt = secret::new_salt();
-    let hook = sqlx::query_scalar!(
-        "UPDATE github_integrations SET secret_salt = $2, rotated_at = now(), rejected_at = NULL
-         WHERE workspace_id = $1 RETURNING hook_id",
-        ws,
-        salt
-    )
-    .fetch_optional(&st.pg)
-    .await?
-    .ok_or_else(not_connected)?;
+    let hook = store::resalt(&st.pg, ws, &salt)
+        .await?
+        .ok_or_else(not_connected)?;
     tracing::info!(%ws, account = %a.account_id, "GitHub webhook secret replaced");
     Ok(Json(json!({
         "webhook_url": webhook_url(&st.cfg, hook),
@@ -245,41 +140,13 @@ async fn disconnect(
     Path(ws): Path<Uuid>,
 ) -> ApiResult<Json<J>> {
     allow(&st, &a, ws, true).await?;
-    let gone = sqlx::query!(
-        "DELETE FROM github_integrations WHERE workspace_id = $1",
-        ws
-    )
-    .execute(&st.pg)
-    .await?;
-    if gone.rows_affected() == 0 {
+    if !store::delete(&st.pg, ws).await? {
         return Err(not_connected());
     }
     // The rules stay while a connection of the app uses them.
-    sqlx::query!(
-        "DELETE FROM github_team_rules WHERE workspace_id = $1 AND NOT EXISTS(
-             SELECT 1 FROM connections WHERE workspace_id = $1 AND provider = $2)",
-        ws,
-        connectors::Provider::Github.name()
-    )
-    .execute(&st.pg)
-    .await?;
+    store::delete_unused_rules(&st.pg, ws, connectors::Provider::Github.name()).await?;
     tracing::info!(%ws, account = %a.account_id, "GitHub disconnected");
     Ok(Json(json!({ "disconnected": true })))
-}
-
-/// The rule a team starts with: In Progress, a review status when it has one, and Done.
-fn default_rule(states: &[Row]) -> Rule {
-    let first = |kind| states.iter().find(|s| s.int("kind") == kind).map(|s| s.id);
-    let started = first(STATE_STARTED);
-    let review = states
-        .iter()
-        .find(|s| s.int("kind") == STATE_STARTED && s.str("name").to_lowercase().contains("review"))
-        .map(|s| s.id);
-    Rule {
-        on_start: started,
-        on_review: review.or(started),
-        on_merge: first(STATE_DONE),
-    }
 }
 
 /// `PUT .../teams/{team}` with `enabled` and, optionally, the statuses (`null`: do not move).
@@ -294,76 +161,7 @@ async fn set_team(
     let enabled = body["enabled"]
         .as_bool()
         .ok_or_else(|| ApiError::bad("`enabled` is required"))?;
-    if st.store.get(ws, ModelKind::Team, team).await?.is_none() {
-        return Err(ApiError::not_found("team not found"));
-    }
-    let mut states = st
-        .store
-        .by_index(ws, ModelKind::WorkflowState, "team_id", team)
-        .await?;
-    states.sort_by_key(|s| (s.int("kind"), s.str("position").to_string()));
-    if !reachable(&st, ws).await? {
-        return Err(not_connected());
-    }
-    let old = sqlx::query!(
-        "SELECT enabled, on_start, on_review, on_merge FROM github_team_rules
-         WHERE workspace_id = $1 AND team_id = $2",
-        ws,
-        team
-    )
-    .fetch_optional(&st.pg)
-    .await?;
-    let newly = enabled && !old.as_ref().is_some_and(|r| r.enabled);
-    let base = old.map_or_else(
-        || default_rule(&states),
-        |r| Rule {
-            on_start: r.on_start,
-            on_review: r.on_review,
-            on_merge: r.on_merge,
-        },
-    );
-    let pick = |name: &str, kept: Option<Uuid>| -> ApiResult<Option<Uuid>> {
-        let Some(sent) = body.get(name) else {
-            return Ok(kept);
-        };
-        if sent.is_null() {
-            return Ok(None);
-        }
-        let id = sent.as_str().and_then(|s| s.parse::<Uuid>().ok());
-        let state = states.iter().find(|s| Some(s.id) == id);
-        match state {
-            Some(s) if s.int("kind") != STATE_CANCELED => Ok(Some(s.id)),
-            _ => Err(ApiError::bad(format!(
-                "`{name}` is not a status this team can be moved to"
-            ))),
-        }
-    };
-    let rule = Rule {
-        on_start: pick("on_start", base.on_start)?,
-        on_review: pick("on_review", base.on_review)?,
-        on_merge: pick("on_merge", base.on_merge)?,
-    };
-    sqlx::query!(
-        "INSERT INTO github_team_rules
-             (workspace_id, team_id, enabled, on_start, on_review, on_merge)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT (workspace_id, team_id) DO UPDATE
-             SET enabled = $3, on_start = $4, on_review = $5, on_merge = $6",
-        ws,
-        team,
-        enabled,
-        rule.on_start,
-        rule.on_review,
-        rule.on_merge
-    )
-    .execute(&st.pg)
-    .await?;
-    if newly {
-        // Code connections look again at what is open: the team's issues were passed by.
-        for provider in code_link_providers(&st) {
-            crate::integrations::sync::read_again(&st, ws, &provider).await?;
-        }
-    }
+    let rule = rules::change(&st, ws, team, enabled, &body).await?;
     Ok(Json(json!({
         "id": team, "enabled": enabled,
         "on_start": rule.on_start, "on_review": rule.on_review, "on_merge": rule.on_merge,

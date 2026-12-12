@@ -6,11 +6,11 @@
 //! Owns: `Guard`, `MAX_BODY`, `receive`. Tables: `github_integrations`, `github_deliveries`.
 //! Not allowed: answering with anything about the workspace beyond counts of what changed.
 use super::payload::{self, Event};
-use super::{apply, secret};
+use super::{apply, secret, store};
 use crate::{error::*, ratelimit::RateLimiter, state::*, throttle::ClientIp};
 use axum::{
     Json, Router,
-    body::Body,
+    body::{Body, Bytes},
     extract::{Path, State},
     http::{HeaderMap, StatusCode, header},
     routing::post,
@@ -163,15 +163,47 @@ fn text<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
 
 /// Remember, for the settings page, what happened to the latest delivery.
 async fn note(pg: &sqlx::PgPool, ws: Uuid, what: &str) -> ApiResult<()> {
-    sqlx::query!(
-        "UPDATE github_integrations SET last_delivery_at = now(), last_delivery = $2
-         WHERE workspace_id = $1",
-        ws,
-        what
-    )
-    .execute(pg)
-    .await?;
+    store::note_delivery(pg, ws, what).await?;
     Ok(())
+}
+
+/// What the headers have to say before anything is read: the signature. JSON, signed, and not
+/// declared larger than we take.
+fn checked_headers(headers: &HeaderMap) -> ApiResult<&str> {
+    let json_body = text(headers, header::CONTENT_TYPE.as_str())
+        .is_some_and(|t| t.split(';').next() == Some("application/json"));
+    if !json_body {
+        return Err(refuse(
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "set the webhook's content type to application/json",
+        ));
+    }
+    let signature = text(headers, "x-hub-signature-256")
+        .ok_or_else(|| refuse(StatusCode::UNAUTHORIZED, "the delivery is not signed"))?;
+    let declared =
+        text(headers, header::CONTENT_LENGTH.as_str()).and_then(|l| l.parse::<usize>().ok());
+    if declared.is_some_and(|l| l > MAX_BODY) {
+        return Err(too_large());
+    }
+    Ok(signature)
+}
+
+fn too_large() -> ApiError {
+    refuse(StatusCode::PAYLOAD_TOO_LARGE, "the delivery is too large")
+}
+
+/// The whole body, within its size and time.
+async fn read(body: Body) -> ApiResult<Bytes> {
+    let bytes = tokio::time::timeout(READ_TIMEOUT, axum::body::to_bytes(body, MAX_BODY))
+        .await
+        .map_err(|_| {
+            refuse(
+                StatusCode::REQUEST_TIMEOUT,
+                "the delivery arrived too slowly",
+            )
+        })?
+        .map_err(|_| too_large())?;
+    Ok(bytes)
 }
 
 async fn receive(
@@ -186,54 +218,18 @@ async fn receive(
     }
     let key = st.cfg.secret_key.as_deref().ok_or_else(unknown)?;
     let hook: Uuid = hook.parse().map_err(|_| unknown())?;
-    let found = sqlx::query!(
-        "SELECT workspace_id, secret_salt FROM github_integrations WHERE hook_id = $1",
-        hook
-    )
-    .fetch_optional(&st.pg)
-    .await?
-    .ok_or_else(unknown)?;
+    let found = store::hook(&st.pg, hook).await?.ok_or_else(unknown)?;
     let ws = found.workspace_id;
-    let json_body = text(&headers, header::CONTENT_TYPE.as_str())
-        .is_some_and(|t| t.split(';').next() == Some("application/json"));
-    if !json_body {
-        return Err(refuse(
-            StatusCode::UNSUPPORTED_MEDIA_TYPE,
-            "set the webhook's content type to application/json",
-        ));
-    }
-    let signature = text(&headers, "x-hub-signature-256")
-        .ok_or_else(|| refuse(StatusCode::UNAUTHORIZED, "the delivery is not signed"))?;
-    let large = || refuse(StatusCode::PAYLOAD_TOO_LARGE, "the delivery is too large");
-    let declared =
-        text(&headers, header::CONTENT_LENGTH.as_str()).and_then(|l| l.parse::<usize>().ok());
-    if declared.is_some_and(|l| l > MAX_BODY) {
-        return Err(large());
-    }
+    let signature = checked_headers(&headers)?;
     let mut slot = st
         .webhooks
         .slot(Some(&address))
         .ok_or_else(|| refuse(StatusCode::SERVICE_UNAVAILABLE, "busy, deliver again"))?;
-    let bytes = tokio::time::timeout(READ_TIMEOUT, axum::body::to_bytes(body, MAX_BODY))
-        .await
-        .map_err(|_| {
-            refuse(
-                StatusCode::REQUEST_TIMEOUT,
-                "the delivery arrived too slowly",
-            )
-        })?
-        .map_err(|_| large())?;
+    let bytes = read(body).await?;
     let secret = secret::webhook_secret(key, ws, hook, &found.secret_salt);
     if !secret::verify(&secret, &bytes, signature) {
         // At most one write a minute, however many bad requests arrive.
-        sqlx::query!(
-            "UPDATE github_integrations SET rejected_at = now()
-             WHERE workspace_id = $1
-               AND (rejected_at IS NULL OR rejected_at < now() - interval '1 minute')",
-            ws
-        )
-        .execute(&st.pg)
-        .await?;
+        store::note_rejected(&st.pg, ws).await?;
         return Err(refuse(
             StatusCode::UNAUTHORIZED,
             "the signature does not match the webhook's secret",
@@ -245,54 +241,45 @@ async fn receive(
     }
     let name = text(&headers, "x-github-event")
         .ok_or_else(|| ApiError::bad("the X-GitHub-Event header is missing"))?;
-    let event = payload::parse(name, &bytes).map_err(ApiError::bad)?;
-    match event {
+    match payload::parse(name, &bytes).map_err(ApiError::bad)? {
         Event::Ping => {
             note(&st.pg, ws, "ping").await?;
             Ok(Json(json!({ "ok": true })))
         }
         Event::Ignored(why) => Ok(Json(json!({ "ok": true, "ignored": why }))),
-        Event::Pull(_) | Event::Push(_) => {
-            // One delivery of a workspace at a time: here first, then across replicas.
-            let turn = st.webhooks.turn(ws);
-            let _turn = turn.lock().await;
-            let mut lock = super::lock(&st.pg, ws).await?;
-            // The signature covers only the body, so that is what identifies a delivery.
-            let hash = Sha256::digest(&bytes).to_vec();
-            let seen = sqlx::query!(
-                r#"SELECT EXISTS(SELECT 1 FROM github_deliveries
-                                 WHERE workspace_id = $1 AND body_hash = $2) AS "seen!""#,
-                ws,
-                hash
-            )
-            .fetch_one(&mut *lock)
-            .await?
-            .seen;
-            if seen {
-                return Ok(Json(json!({ "ok": true, "duplicate": true })));
-            }
-            let github = connectors::Provider::Github;
-            let done = apply::apply(&st, ws, github.name(), &event).await?;
-            // Recorded only now: a delivery that failed can be sent again.
-            let recorded = sqlx::query!(
-                "INSERT INTO github_deliveries (workspace_id, body_hash)
-                 SELECT workspace_id, $2 FROM github_integrations WHERE workspace_id = $1
-                 ON CONFLICT DO NOTHING",
-                ws,
-                hash
-            )
-            .execute(&mut *lock)
-            .await?;
-            lock.commit().await?;
-            if recorded.rows_affected() > 0 {
-                let what = format!("{name}: {} linked, {} moved", done.linked, done.moved);
-                note(&st.pg, ws, &what).await?;
-            }
-            Ok(Json(
-                json!({ "ok": true, "linked": done.linked, "moved": done.moved }),
-            ))
-        }
+        event @ (Event::Pull(_) | Event::Push(_)) => deliver(&st, ws, name, &event, &bytes).await,
     }
+}
+
+/// Apply a pull request or push, once.
+async fn deliver(
+    st: &AppState,
+    ws: Uuid,
+    name: &str,
+    event: &Event,
+    bytes: &[u8],
+) -> ApiResult<Json<J>> {
+    // One delivery of a workspace at a time: here first, then across replicas.
+    let turn = st.webhooks.turn(ws);
+    let _turn = turn.lock().await;
+    let mut lock = super::lock(&st.pg, ws).await?;
+    // The signature covers only the body, so that is what identifies a delivery.
+    let hash = Sha256::digest(bytes).to_vec();
+    if store::seen(&mut lock, ws, &hash).await? {
+        return Ok(Json(json!({ "ok": true, "duplicate": true })));
+    }
+    let github = connectors::Provider::Github;
+    let done = apply::apply(st, ws, github.name(), event).await?;
+    // Recorded only now: a delivery that failed can be sent again.
+    let recorded = store::record(&mut lock, ws, &hash).await?;
+    lock.commit().await?;
+    if recorded {
+        let what = format!("{name}: {} linked, {} moved", done.linked, done.moved);
+        note(&st.pg, ws, &what).await?;
+    }
+    Ok(Json(
+        json!({ "ok": true, "linked": done.linked, "moved": done.moved }),
+    ))
 }
 
 #[cfg(test)]
