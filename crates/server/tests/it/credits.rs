@@ -345,7 +345,7 @@ async fn the_plan_follows_the_subscription_whatever_order_the_news_come_in(pool:
     assert!(tell("e0", "created", 100, "sub_1", "incomplete").await);
     // Another subscription that ends takes nothing from this one.
     assert!(tell("e2", "deleted", 110, "sub_0", "canceled").await);
-    assert_eq!(status(&srv, &cookie).await["monthly_credits"], 1_000);
+    assert_eq!(status(&srv, &cookie).await["monthly_credits"], 400);
     let buy = Some(json!({ "product": "plan" }));
     let (s, _) = web(&srv, Method::POST, "/billing/checkout", &cookie, buy).await;
     assert_eq!(s, 409);

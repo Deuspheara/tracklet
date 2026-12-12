@@ -29,7 +29,7 @@ const MOCK: &str = "mock";
 const PLAN: &str = "agents";
 const MB: i64 = 1024 * 1024;
 
-/// What the plan and its absence give. Placeholders: the operator sets the real ones.
+/// What the plan and its absence give. The defaults are today's offer; the operator can set others.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Quotas {
     /// AI credits each month without and with the plan.
@@ -46,7 +46,7 @@ impl Default for Quotas {
     fn default() -> Self {
         Quotas {
             free_credits: 0,
-            plan_credits: 1_000,
+            plan_credits: 400,
             pack_credits: 500,
             free_storage_mb: 1_024,
             plan_storage_mb: 20_480,

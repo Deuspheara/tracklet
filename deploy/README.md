@@ -248,8 +248,8 @@ account has
 ```
 BILLING=mock                          # or stripe
 BILLING_MOCK_ACCOUNTS=you@example.com # mock: who has the plan
-BILLING_FREE_AI_CREDITS=0             # the numbers are placeholders
-BILLING_PLAN_AI_CREDITS=1000
+BILLING_FREE_AI_CREDITS=0             # the defaults; change them here
+BILLING_PLAN_AI_CREDITS=400
 BILLING_PACK_AI_CREDITS=500
 BILLING_FREE_STORAGE_MB=1024
 BILLING_PLAN_STORAGE_MB=20480
@@ -260,7 +260,9 @@ change, `./ctl.sh upgrade`). A setting that cannot be read stops the server.
 
 `stripe` works in **test mode only**; a live key stops the server. Set `STRIPE_SECRET_KEY`,
 `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PLAN` (a monthly price) and `STRIPE_PRICE_CREDITS` (a
-one-time price), turn on the billing portal in Stripe, and point a webhook at
+one-time price). The server holds no prices: they are set in Stripe. The offer is, per person, a
+plan at 9 € a month and a pack of 500 credits at 9 €, both with VAT included (tax behaviour
+*inclusive* on each price; otherwise tax is added on top). Turn on the billing portal in Stripe, and point a webhook at
 `<PUBLIC_URL>/api/billing/stripe/webhook` with the events `checkout.session.completed`,
 `checkout.session.async_payment_succeeded` and `customer.subscription.created`, `.updated` and
 `.deleted`. A restricted key (`rk_test_…`) also
