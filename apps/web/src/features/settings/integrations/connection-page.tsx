@@ -14,6 +14,7 @@ import { ago } from "@/lib/dates";
 import { adminQueries, connectAddress, useAdminAction } from "../admin-api";
 import { SettingsPage } from "../settings-page";
 import { ConnectionRow, type Shown } from "./connection-row";
+import { summaryOf } from "./connections-page";
 import { TeamRule } from "./github-page";
 import { TeamResources } from "./team-resources";
 
@@ -57,7 +58,7 @@ export function ConnectionPage({
     <SettingsPage
       title={described?.name ?? t("integrations.connection")}
       crumbs={[t("settings.connections")]}
-      description={described?.summary}
+      description={described && summaryOf(described)}
       actions={
         status?.configured && (
           <Button disabled={connect.isPending} onClick={start}>
