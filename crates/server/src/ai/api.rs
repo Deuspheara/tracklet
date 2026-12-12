@@ -6,10 +6,11 @@
 //! `POST .../ai/calls/{call}/undo`, `POST .../ai/runs`, `GET .../ai/chats`, `GET .../ai/chats/{chat}`, `GET .../ai/runs/{run}`,
 //! `POST .../ai/runs/{run}/cancel`, `POST /api/v1/ai/tools/{tool}`, `GET /api/v1/ai/calls/{id}`.
 //! Not allowed: deciding anything the pipeline decides.
-use super::budget;
+mod shown;
+mod store;
+
 use super::calls::{self, CallError, Decided, NewCall, Verdict};
-use super::limits::Limit;
-use super::privacy::{HIDDEN, Viewer};
+use super::privacy::Viewer;
 use super::runs;
 use super::settings::{self, Change, SaveError};
 use crate::admin::{require_admin, role_in_workspace};
@@ -26,13 +27,11 @@ use axum::{
 };
 use serde::Deserialize;
 use serde_json::{Value as J, json};
+use store::Reader;
 use sync_server::Scope;
 use tools::Grant;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
-
-/// Rows of each list a page shows.
-const LISTED: i64 = 50;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -87,114 +86,21 @@ async fn overview(
     let mut viewer = Viewer::new(&st, &st.ctx_for(&a, ws).await?).await?;
     calls::expire(&st.pg).await?;
     let settings = settings::load(&st, ws).await?;
-    let approvals = sqlx::query!(
-        r#"SELECT p.id, p.why, p.preview, c.tool, c.run_id, p.requested_for,
-                  b.name AS "requested_name?",
-                  (extract(epoch FROM p.created_at) * 1000)::bigint AS "created!",
-                  (extract(epoch FROM p.expires_at) * 1000)::bigint AS "expires!"
-           FROM ai_approvals p
-           JOIN ai_tool_calls c ON c.id = p.call_id
-           LEFT JOIN accounts b ON b.id = p.requested_for
-           WHERE p.workspace_id = $1 AND p.status = 'pending' AND ($2 OR p.requested_for = $3)
-           ORDER BY p.created_at LIMIT $4"#,
-        ws,
+    let reader = Reader {
+        workspace: ws,
+        account: a.account_id,
         admin,
-        a.account_id,
-        LISTED
-    )
-    .fetch_all(&st.pg)
-    .await?;
-    let done = sqlx::query!(
-        r#"SELECT c.id, c.tool, c.status, c.preview, c.problem, c.run_id, c.on_behalf_of,
-                  c.undo IS NOT NULL AS "undoable!", b.name AS "behalf_name?",
-                  (extract(epoch FROM c.created_at) * 1000)::bigint AS "created!"
-           FROM ai_tool_calls c LEFT JOIN accounts b ON b.id = c.on_behalf_of
-           WHERE c.workspace_id = $1 AND ($2 OR c.on_behalf_of = $3)
-             -- Reading is logged but not listed.
-             AND coalesce(c.preview->>'effect', '') <> 'read'
-           ORDER BY c.created_at DESC LIMIT $4"#,
-        ws,
-        admin,
-        a.account_id,
-        LISTED
-    )
-    .fetch_all(&st.pg)
-    .await?;
-    let started = sqlx::query!(
-        r#"SELECT id, prompt, status, summary, problem, created_by, stopped_by, cost_micro_usd,
-                  (extract(epoch FROM created_at) * 1000)::bigint AS "created!"
-           FROM ai_runs WHERE workspace_id = $1 AND ($2 OR created_by = $3)
-           ORDER BY created_at DESC LIMIT $4"#,
-        ws,
-        admin,
-        a.account_id,
-        LISTED
-    )
-    .fetch_all(&st.pg)
-    .await?;
-    let mut waiting = vec![];
-    for p in approvals {
-        let open = p.requested_for == a.account_id || viewer.sees(Some(&p.preview)).await?;
-        let summary = if open {
-            p.preview["summary"].clone()
-        } else {
-            json!(HIDDEN)
-        };
-        waiting.push(json!({
-            "id": p.id, "why": p.why, "tool": p.tool, "run_id": p.run_id,
-            "summary": summary, "effect": p.preview["effect"],
-            "rows": p.preview["rows"], "requested_for": p.requested_for,
-            "requested_name": p.requested_name, "hidden": !open,
-            "created_at": p.created, "expires_at": p.expires,
-        }));
-    }
-    let mut calls = vec![];
-    for c in done {
-        let open = c.on_behalf_of == a.account_id || viewer.sees(c.preview.as_ref()).await?;
-        let preview = c.preview.unwrap_or_default();
-        let (summary, problem) = if open {
-            (preview["summary"].clone(), c.problem)
-        } else {
-            (json!(HIDDEN), None)
-        };
-        calls.push(json!({
-            "id": c.id, "tool": c.tool, "status": c.status, "run_id": c.run_id,
-            "summary": summary, "problem": problem, "hidden": !open,
-            "on_behalf_of": c.on_behalf_of, "on_behalf_name": c.behalf_name,
-            "can_undo": open && c.undoable && c.status == "done",
-            "created_at": c.created,
-        }));
-    }
-    let mut runs_listed = vec![];
-    for r in started {
-        let open = r.created_by == a.account_id || viewer.sees_run(r.id).await?;
-        let (prompt, summary) = if open {
-            (r.prompt, r.summary)
-        } else {
-            (HIDDEN.to_string(), None)
-        };
-        runs_listed.push(json!({
-            "id": r.id, "prompt": prompt, "status": r.status, "summary": summary,
-            "problem": r.problem, "created_by": r.created_by, "created_at": r.created,
-            "stopped_by": r.stopped_by, "cost_micro_usd": r.cost_micro_usd, "hidden": !open,
-        }));
-    }
+    };
+    let approvals = shown::approvals(&st, reader, &mut viewer).await?;
+    let calls = shown::calls(&st, reader, &mut viewer).await?;
+    let started = shown::runs(&st, reader, &mut viewer).await?;
     Ok(Json(json!({
-        "settings": {
-            "enabled": settings.enabled,
-            "confirm_writes": settings.confirm_writes,
-            "pull_request_access": settings.pull_requests,
-            "link_without_approval": settings.link_without_approval,
-            "per_run": settings.limits.get(Limit::RunRows),
-            "per_hour": settings.limits.get(Limit::HourRows),
-            "batch": settings.limits.get(Limit::BatchRows),
-            "limits": settings.listed(&st.cfg.ai_ceilings),
-        },
+        "settings": shown::rules(&st, &settings),
         "runs_unavailable": runs::unavailable_to(&st, a.account_id).await?,
         "model": st.cfg.model.as_ref().map(|m| m.model.clone()),
-        "approvals": waiting,
+        "approvals": approvals,
         "calls": calls,
-        "runs": runs_listed,
+        "runs": started,
     })))
 }
 
@@ -281,18 +187,15 @@ async fn start_run(
 /// The run `id` of `ws`, if `a` may see it.
 async fn visible(st: &AppState, a: &Authed, ws: Uuid, id: Uuid) -> ApiResult<()> {
     let admin = authz::is_admin(person(st, a, ws).await?);
-    sqlx::query_scalar!(
-        "SELECT id FROM ai_runs WHERE id = $1 AND workspace_id = $2
-             AND ($3 OR created_by = $4)",
-        id,
-        ws,
+    let reader = Reader {
+        workspace: ws,
+        account: a.account_id,
         admin,
-        a.account_id
-    )
-    .fetch_optional(&st.pg)
-    .await?
-    .map(|_| ())
-    .ok_or_else(|| ApiError::not_found("no such run"))
+    };
+    if !store::has_run(&st.pg, reader, id).await? {
+        return Err(ApiError::not_found("no such run"));
+    }
+    Ok(())
 }
 
 async fn run(
@@ -301,62 +204,7 @@ async fn run(
     Path((ws, id)): Path<(Uuid, Uuid)>,
 ) -> ApiResult<Json<J>> {
     visible(&st, &a, ws, id).await?;
-    let r = sqlx::query!(
-        r#"SELECT prompt, status, summary, problem, model, turns, input_tokens, output_tokens,
-                  created_by, stopped_by
-           FROM ai_runs WHERE id = $1"#,
-        id
-    )
-    .fetch_one(&st.pg)
-    .await?;
-    let messages = sqlx::query!(
-        "SELECT role, content, model FROM ai_messages WHERE run_id = $1 ORDER BY seq",
-        id
-    )
-    .fetch_all(&st.pg)
-    .await?;
-    let open = r.created_by == a.account_id || {
-        let ctx = st.ctx_for(&a, ws).await?;
-        Viewer::new(&st, &ctx).await?.sees_run(id).await?
-    };
-    let (prompt, summary) = if open {
-        (r.prompt, r.summary)
-    } else {
-        (HIDDEN.to_string(), None)
-    };
-    let used = budget::used(&st.pg, id).await?;
-    let limits = settings::load(&st, ws).await?.limits;
-    // What was said, without reasoning or raw results.
-    let said: Vec<J> = messages
-        .iter()
-        .filter(|_| open)
-        .flat_map(|m| {
-            let blocks = m.content.as_array().cloned().unwrap_or_default();
-            blocks.into_iter().filter_map(|b| {
-                let text = match b["type"].as_str()? {
-                    "text" => b["text"].as_str()?.to_string(),
-                    "tool_use" => format!("Used {}", b["name"].as_str()?),
-                    _ => return None,
-                };
-                Some(json!({ "role": m.role, "text": text, "model": m.model }))
-            })
-        })
-        .collect();
-    Ok(Json(json!({
-        "id": id, "prompt": prompt, "status": r.status, "summary": summary,
-        "problem": r.problem, "model": r.model, "turns": r.turns,
-        "tokens": r.input_tokens + r.output_tokens, "said": said, "hidden": !open,
-        "stopped_by": r.stopped_by, "cost_micro_usd": used.micro_usd,
-        // Without the time approvals waited.
-        "working_ms": used.working_ms,
-        // As they are now.
-        "limits": {
-            "run_turns": limits.get(Limit::RunTurns),
-            "run_tokens": limits.get(Limit::RunTokens),
-            "run_cost_cents": limits.get(Limit::RunCost),
-            "run_minutes": limits.get(Limit::RunMinutes),
-        },
-    })))
+    Ok(Json(shown::run(&st, &a, ws, id).await?))
 }
 
 async fn cancel_run(
@@ -404,13 +252,7 @@ async fn answer(
     let mut body = serde_json::to_value(state).map_err(ApiError::internal)?;
     body["call"] = json!(call);
     if waiting {
-        let slug = sqlx::query_scalar!(
-            "SELECT slug FROM workspaces_index WHERE workspace_id = $1",
-            ws
-        )
-        .fetch_optional(&st.pg)
-        .await?
-        .unwrap_or_default();
+        let slug = store::slug(&st.pg, ws).await?.unwrap_or_default();
         body["approve_at"] = json!(approval_page(st, &slug));
     }
     Ok(Json(body))
@@ -439,15 +281,28 @@ async fn call_tool(
         .or(a.workspace_lock)
         .ok_or_else(|| ApiError::bad("`workspace` is required"))?;
     st.ctx_for(&a, ws).await?;
-    // An AI assistant signed in by OAuth makes every change here, through the gate.
+    may_call(&a, &tool)?;
+    let id = Uuid::now_v7();
+    let call = keyed_call(&a, ws, id, tool, body.input);
+    let state = calls::start(&st, call).await?;
+    answer(&st, ws, id, state).await
+}
+
+/// An AI assistant signed in by OAuth makes every change here, through the gate; a key only the
+/// tools made for keys.
+fn may_call(a: &Authed, tool: &str) -> ApiResult<()> {
     let assistant = a
         .oauth_grant()
         .is_some_and(|g| g.kind == crate::state::GrantKind::Assistant);
-    if !super::KEYED.contains(&tool.as_str()) && !assistant {
+    if !crate::ai::KEYED.contains(&tool) && !assistant {
         return Err(ApiError::not_found("no such tool"));
     }
-    let id = Uuid::now_v7();
-    let call = NewCall {
+    Ok(())
+}
+
+/// The call of `tool` by `a`'s key, within the key's scopes.
+fn keyed_call(a: &Authed, ws: Uuid, id: Uuid, tool: String, input: J) -> NewCall {
+    NewCall {
         id,
         workspace: ws,
         on_behalf_of: a.account_id,
@@ -459,11 +314,9 @@ async fn call_tool(
         token: Some(a.token_id),
         app_grant: a.oauth_grant().map(|g| g.id),
         tool,
-        input: body.input,
+        input,
         model_ref: None,
-    };
-    let state = calls::start(&st, call).await?;
-    answer(&st, ws, id, state).await
+    }
 }
 
 #[derive(Deserialize, IntoParams)]
@@ -494,16 +347,9 @@ async fn call_state(
         .or(a.workspace_lock)
         .ok_or_else(|| ApiError::bad("`workspace` is required"))?;
     st.ctx_for(&a, ws).await?;
-    sqlx::query_scalar!(
-        "SELECT id FROM ai_tool_calls
-         WHERE id = $1 AND workspace_id = $2 AND on_behalf_of = $3 AND run_id IS NULL",
-        id,
-        ws,
-        a.account_id
-    )
-    .fetch_optional(&st.pg)
-    .await?
-    .ok_or_else(|| ApiError::not_found("no such call"))?;
+    if !store::has_keyed_call(&st.pg, ws, a.account_id, id).await? {
+        return Err(ApiError::not_found("no such call"));
+    }
     let state = calls::advance(&st, id).await?;
     answer(&st, ws, id, state).await
 }
