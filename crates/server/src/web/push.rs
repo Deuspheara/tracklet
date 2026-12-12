@@ -7,6 +7,8 @@
 //!
 //! Owns: `/api/web/push`, `/api/web/workspaces/{ws}/push-preferences`,
 //! `/api/web/workspaces/{ws}/chat-link/{provider}`. Depends on: `push`, `integrations::slack`.
+mod store;
+
 use super::common::{Done, ErrorBody};
 use super::session::WebAuth;
 use super::workspace::Workspace;
@@ -125,11 +127,7 @@ fn available(st: &AppState) -> Vec<PushPlatform> {
 #[utoipa::path(get, path = "/push", operation_id = "getPush",
     responses((status = 200, body = PushState), (status = 401, body = ErrorBody)))]
 async fn push_state(State(st): State<AppState>, WebAuth(a): WebAuth) -> ApiResult<Json<PushState>> {
-    let registered: bool =
-        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM push_devices WHERE session_id = $1)")
-            .bind(a.token_id)
-            .fetch_one(&st.pg)
-            .await?;
+    let registered = store::is_registered(&st.pg, a.token_id).await?;
     Ok(Json(PushState {
         available: available(&st),
         registered,
@@ -155,28 +153,14 @@ async fn register_push(
         return Err(ApiError::bad("not a device token"));
     }
     let platform = push::Platform::from(b.platform).word();
-    let mut tx = st.pg.begin().await?;
-    // A phone that signed in again, as someone else perhaps, is no longer the old session's.
-    sqlx::query("DELETE FROM push_devices WHERE platform = $1 AND token = $2 AND session_id <> $3")
-        .bind(platform)
-        .bind(&b.token)
-        .bind(a.token_id)
-        .execute(&mut *tx)
-        .await?;
-    sqlx::query(
-        "INSERT INTO push_devices (session_id, account_id, platform, token, sandbox)
-         VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (session_id) DO UPDATE
-         SET platform = EXCLUDED.platform, token = EXCLUDED.token, sandbox = EXCLUDED.sandbox",
-    )
-    .bind(a.token_id)
-    .bind(a.account_id)
-    .bind(platform)
-    .bind(&b.token)
-    .bind(b.sandbox)
-    .execute(&mut *tx)
-    .await?;
-    tx.commit().await?;
+    let registration = store::Registration {
+        session: a.token_id,
+        account: a.account_id,
+        platform,
+        token: &b.token,
+        sandbox: b.sandbox,
+    };
+    store::register(&st.pg, registration).await?;
     Ok(Json(Done { done: true }))
 }
 
@@ -184,10 +168,7 @@ async fn register_push(
 #[utoipa::path(delete, path = "/push", operation_id = "forgetPush",
     responses((status = 200, body = Done), (status = 401, body = ErrorBody)))]
 async fn forget_push(State(st): State<AppState>, WebAuth(a): WebAuth) -> ApiResult<Json<Done>> {
-    sqlx::query("DELETE FROM push_devices WHERE session_id = $1")
-        .bind(a.token_id)
-        .execute(&st.pg)
-        .await?;
+    store::forget(&st.pg, a.token_id).await?;
     Ok(Json(Done { done: true }))
 }
 
@@ -214,15 +195,7 @@ async fn set_push_preferences(
     if b.chat.iter().flatten().any(|c| c.provider != "slack") {
         return Err(ApiError::bad("unknown chat product"));
     }
-    sqlx::query(
-        "INSERT INTO push_prefs (workspace_id, user_id, kinds) VALUES ($1, $2, $3)
-         ON CONFLICT (workspace_id, user_id) DO UPDATE SET kinds = EXCLUDED.kinds",
-    )
-    .bind(ws.id())
-    .bind(ws.user_id())
-    .bind(b.kinds)
-    .execute(&ws.state().pg)
-    .await?;
+    store::set_kinds(&ws.state().pg, ws.id(), ws.user_id(), b.kinds).await?;
     for c in b.chat.iter().flatten() {
         match c.provider.as_str() {
             "slack" => {

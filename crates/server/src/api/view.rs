@@ -69,8 +69,9 @@ impl View {
 }
 
 pub(crate) async fn view(st: &AppState, ctx: &sync_server::AuthCtx) -> ApiResult<View> {
-    if !ctx.system && !ctx.scopes.has(sync_server::Scope::Read) {
-        return Err(ApiError::forbidden("token lacks read scope"));
+    if !ctx.system {
+        let read = sync_server::Scope::Read;
+        crate::authz::require_scope(ctx.scopes, read, "token lacks read scope")?;
     }
     let p = st.engine.principal(ctx).await?;
     View::open(st, ctx.workspace_id, Some(p.groups.into_iter().collect())).await

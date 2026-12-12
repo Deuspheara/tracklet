@@ -11,6 +11,8 @@
 //! (`review::provision`), for the next review.
 //! Owns: the `/api/web/account/deletion*` routes. Depends on: `erase`, `erase_workspace`,
 //! `signin`, `review`.
+mod store;
+
 use super::common::{Done, ErrorBody};
 use super::session::{WebAuth, WithCookie, set_cookie};
 use crate::throttle::ClientIp;
@@ -141,11 +143,7 @@ fn outcome(space: &erase::Space) -> Outcome {
 
 /// The person's plan, refusing who is not a person.
 async fn plan_of(st: &AppState, a: &crate::state::Authed) -> ApiResult<erase::Plan> {
-    let kind = || async {
-        sqlx::query_scalar!("SELECT kind FROM accounts WHERE id = $1", a.account_id)
-            .fetch_optional(&st.pg)
-            .await
-    };
+    let kind = || store::kind(&st.pg, a.account_id);
     let human: Option<i16> = kind().await?;
     match human {
         // Deleted since the session was checked: signed out, as the next request will be.
@@ -167,16 +165,7 @@ async fn plan_of(st: &AppState, a: &crate::state::Authed) -> ApiResult<erase::Pl
 
 async fn describe(st: &AppState, plan: &erase::Plan) -> ApiResult<DeletionPreview> {
     let account = plan.account;
-    let counts = sqlx::query!(
-        r#"SELECT
-             (SELECT count(*) FROM api_tokens WHERE account_id = $1 AND kind = 'session') AS "sessions!",
-             (SELECT count(*) FROM push_devices WHERE account_id = $1) AS "devices!",
-             (SELECT count(*) FROM api_tokens WHERE account_id = $1 AND kind = 'personal') AS "api_keys!",
-             (SELECT count(*) FROM oauth_grants WHERE account_id = $1) AS "connected_apps!""#,
-        account
-    )
-    .fetch_one(&st.pg)
-    .await?;
+    let goes = store::goes(&st.pg, account).await?;
     Ok(DeletionPreview {
         email: plan.email.clone(),
         workspaces: plan
@@ -191,12 +180,7 @@ async fn describe(st: &AppState, plan: &erase::Plan) -> ApiResult<DeletionPrevie
                 personal_rows: s.personal,
             })
             .collect(),
-        goes: Goes {
-            sessions: counts.sessions,
-            devices: counts.devices,
-            api_keys: counts.api_keys,
-            connected_apps: counts.connected_apps,
-        },
+        goes,
         deleted_name: erase::DELETED_NAME.into(),
         workspace_deletion_supported: true,
     })
