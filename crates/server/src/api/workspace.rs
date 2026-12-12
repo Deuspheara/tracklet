@@ -5,6 +5,7 @@
 mod store;
 
 use super::*;
+use std::collections::HashSet;
 
 #[utoipa::path(
     get, path = "/api/v1/teams", operation_id = "listTeams", tag = "workspace",
@@ -103,8 +104,15 @@ pub(crate) async fn members(
 ) -> ApiResult<Json<J>> {
     let ctx = st.ctx_for(&a, resolve_ws(&a, &q)?).await?;
     let v = view(&st, &ctx).await?;
+    let held: HashSet<Uuid> = v
+        .of(ModelKind::Membership)
+        .filter(|m| m.id_field("team_id").is_none())
+        .filter_map(|m| m.id_field("user_id"))
+        .collect();
     let mut out: Vec<J> = v
         .of(ModelKind::User)
+        // Someone removed keeps their name on their past work, and is no longer a member.
+        .filter(|u| held.contains(&u.id))
         .map(|u| {
             json!({
                 "id": u.id, "name": u.str("name"), "email": u.str("email"),

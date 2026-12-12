@@ -4,6 +4,9 @@
 //! Must not: check permissions on cascaded rows: the caller was checked on the top row.
 use super::*;
 
+const HIDDEN_TEAM: &str = "permission denied: this is used by a team you are not in; \
+     ask someone in that team, or join it first";
+
 /// Whether deleting a `model` row also deletes the `k` rows that point at it through `field`;
 /// otherwise the reference is taken off them.
 fn cascades(model: ModelKind, k: ModelKind, field: &str) -> bool {
@@ -100,6 +103,10 @@ impl Work<'_> {
                     &old.groups,
                     &[],
                 )?;
+                // Moving an issue to another team deletes it here and writes it there.
+                if !(model == ModelKind::Issue && self.moves.claim(&old)) {
+                    self.may_delete(&old).await?;
+                }
             }
             let mut old = old;
             self.before_delete(&mut old, top).await?;
@@ -119,6 +126,11 @@ impl Work<'_> {
                 ModelKind::Membership => {
                     if let Some(u) = old.id_field("user_id") {
                         self.touch_user(u).await?;
+                        if old.id_field("team_id").is_none() {
+                            self.leave_everything(u).await?;
+                        } else {
+                            self.limit_agents(&old).await?;
+                        }
                     }
                 }
                 _ => {}
@@ -164,6 +176,20 @@ impl Work<'_> {
         })
     }
 
+    /// Whether changing `r` would change the work of a team the actor is not in.
+    fn in_a_team_not_yours(&self, r: &Row) -> bool {
+        !self.p.system
+            && matches!(
+                r.model,
+                ModelKind::Issue
+                    | ModelKind::RecurringIssue
+                    | ModelKind::IssueTemplate
+                    | ModelKind::Document
+            )
+            && r.id_field("team_id")
+                .is_some_and(|t| !self.p.groups.contains(&t))
+    }
+
     /// Take the deleted row `id` of `model` off `r`, a row of kind `k` that points at it without
     /// being cascaded: clear an optional or listed reference, delete the user's own rows, else
     /// refuse.
@@ -175,6 +201,9 @@ impl Work<'_> {
         fm: &FieldMeta,
         r: &Row,
     ) -> Result<(), Reject> {
+        if self.in_a_team_not_yours(r) {
+            return rej(HIDDEN_TEAM);
+        }
         match fm.ty {
             FieldType::OptId | FieldType::Ids => {
                 let mut f = Fields::new();

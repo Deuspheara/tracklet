@@ -41,6 +41,7 @@ mod push;
 mod registry;
 mod reindex;
 mod review;
+mod roles;
 mod sentry;
 mod signin;
 mod skipped;

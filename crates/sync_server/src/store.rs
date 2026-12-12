@@ -74,6 +74,14 @@ pub trait StoreTx: Send {
         Ok(out)
     }
     async fn put(&mut self, row: Row) -> StoreResult<()>;
+    /// Who made a row whose model records no creator, when known. Server-only: never synced.
+    async fn author(&mut self, model: ModelKind, id: Uuid) -> StoreResult<Option<Uuid>>;
+    /// Record who made a row. The first record stands, also after a delete and its undo.
+    async fn set_author(&mut self, model: ModelKind, id: Uuid, user: Uuid) -> StoreResult<()>;
+    /// The agents `user` added to this workspace.
+    async fn agents_of(&mut self, _user: Uuid) -> StoreResult<Vec<Uuid>> {
+        Ok(vec![])
+    }
     async fn remove(&mut self, model: ModelKind, id: Uuid) -> StoreResult<()>;
     async fn find(&mut self, model: ModelKind, field: &str, value: Uuid) -> StoreResult<Vec<Row>>;
     /// Every live row of the workspace (maintenance only: `engine/repair.rs`).

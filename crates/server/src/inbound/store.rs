@@ -76,7 +76,8 @@ pub(super) async fn member_by_email(
 ) -> sqlx::Result<Option<Uuid>> {
     sqlx::query_scalar!(
         "SELECT a.id FROM accounts a JOIN workspace_members m ON m.account_id = a.id
-         WHERE m.workspace_id = $1 AND lower(a.email) = $2 AND a.kind = 0",
+         WHERE m.workspace_id = $1 AND lower(a.email) = $2 AND a.kind = 0
+           AND holds_role($1, a.id)",
         ws,
         email
     )

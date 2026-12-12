@@ -274,6 +274,25 @@ pub(super) struct NewToken<'a> {
     pub(super) name: &'a str,
 }
 
+/// Who added an agent: it loses what they lose.
+pub(super) async fn record_agent_creator(
+    pg: &PgPool,
+    ws: Uuid,
+    agent: Uuid,
+    by: Uuid,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "INSERT INTO agent_creators (workspace_id, agent_id, created_by) VALUES ($1,$2,$3)
+         ON CONFLICT DO NOTHING",
+        ws,
+        agent,
+        by
+    )
+    .execute(pg)
+    .await?;
+    Ok(())
+}
+
 pub(super) async fn insert_agent_token(pg: &PgPool, t: NewToken<'_>) -> sqlx::Result<()> {
     sqlx::query!(
         "INSERT INTO api_tokens (token_hash, account_id, workspace_id, kind, scopes, name) VALUES ($1,$2,$3,'agent',$4,$5)",

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO row_authors (workspace_id, model, row_id, user_id) VALUES ($1,$2,$3,$4)\n             ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f7caa20c95433a314df4e7d1f43935e6655944d390414acb7fa466121cfe00aa"
+}
