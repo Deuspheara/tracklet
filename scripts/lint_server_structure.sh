@@ -2,7 +2,8 @@
 # Structure lint for the backend crates (see docs/CODE_STRUCTURE.md, "Server"):
 # - a Rust file has at most MAX lines (tests included), unless scripts/structure_exceptions.txt
 #   lists it with a ceiling; the list only shrinks;
-# - no module is named misc, utils, util, helpers or *_parts.
+# - no module is named misc, utils, util, helpers or *_parts;
+# - the layers hold (scripts/lint_server_layers.py).
 set -u
 cd "$(dirname "$0")/.."
 MAX=${MAX_LINES:-600}
@@ -32,4 +33,5 @@ done
 while read -r f cap; do
   [ -f "$f" ] || { echo "listed but gone: remove $f from $LIST"; bad=1; }
 done < <(grep -v '^#' "$LIST" | grep -v '^$')
+python3 -I scripts/lint_server_layers.py || bad=1
 exit $bad
