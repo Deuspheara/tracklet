@@ -30,6 +30,7 @@ mod mcp_planning;
 mod moderation;
 mod notify_mail;
 mod oauth;
+mod oauth_revoke;
 mod operator;
 mod permissions;
 mod planning_api;
