@@ -5,6 +5,7 @@ use reqwest::Method;
 use serde_json::{Value as J, json};
 use server::config::S3Config;
 use sqlx::PgPool;
+use sync_server::{Store, testkit::system_ctx, transaction};
 use uuid::Uuid;
 
 async fn login(srv: &Srv, email: &str) -> String {
@@ -259,4 +260,69 @@ async fn roles_and_token_scopes_are_refused_as_before(pool: PgPool) {
         "token cannot read",
     )
     .await;
+}
+
+/// Someone taken out of a workspace no longer finds it in their lists, and an invitation to a
+/// workspace being deleted lets nobody in.
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_left_or_closing_workspace_is_not_joined(pool: PgPool) {
+    let srv = replica(pool.clone(), |c| c.dev_auth = true).await;
+    let owner = login(&srv, "alice@example.com").await;
+    let made = ok(
+        &srv,
+        Method::POST,
+        "/workspaces",
+        &owner,
+        json!({"name": "Acme", "slug": "acme", "team_name": "Engineering", "team_key": "ENG"}),
+    )
+    .await;
+    let ws = Uuid::parse_str(made["id"].as_str().unwrap()).unwrap();
+    let invite = |email: &str| json!({"email": email, "role": ROLE_MEMBER});
+    let path = format!("/workspaces/{ws}/invitations");
+    let inv = ok(&srv, Method::POST, &path, &owner, invite("mel@example.com")).await;
+    let member = login(&srv, "mel@example.com").await;
+    let accept = json!({"token": inv["token"]});
+    ok(&srv, Method::POST, "/invitations/accept", &member, accept).await;
+    let listed = async |path: &str| {
+        let (s, j) = srv.call(Method::GET, path, Some(&member), None).await;
+        assert_eq!(s, 200, "{path}: {j}");
+        j["workspaces"].as_array().unwrap().len()
+    };
+    assert_eq!((listed("/me").await, listed("/api/v1/me").await), (1, 1));
+
+    let mel: Uuid = sqlx::query_scalar("SELECT id FROM accounts WHERE email = 'mel@example.com'")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    let rows = srv
+        .state
+        .store
+        .by_index(ws, ModelKind::Membership, "user_id", mel)
+        .await
+        .unwrap();
+    let ops = rows
+        .iter()
+        .map(|r| protocol::Op::Delete {
+            model: ModelKind::Membership,
+            id: r.id,
+        })
+        .collect();
+    srv.state
+        .engine
+        .mutate(&system_ctx(ws, Uuid::nil()), transaction(ops))
+        .await
+        .unwrap();
+    assert_eq!((listed("/me").await, listed("/api/v1/me").await), (0, 0));
+
+    let inv = ok(&srv, Method::POST, &path, &owner, invite("eve@example.com")).await;
+    sqlx::query("UPDATE workspaces_index SET deleting_at = now()")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let late = login(&srv, "eve@example.com").await;
+    let body = Some(json!({"token": inv["token"]}));
+    let (s, j) = srv
+        .call(Method::POST, "/invitations/accept", Some(&late), body)
+        .await;
+    assert_eq!(s, 400, "{j}");
 }

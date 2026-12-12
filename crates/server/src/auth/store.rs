@@ -84,7 +84,7 @@ pub(super) async fn workspaces_of(
 ) -> sqlx::Result<Vec<WorkspaceRow>> {
     sqlx::query_as!(
         WorkspaceRow,
-        r#"SELECT w.workspace_id AS "workspace_id!", w.slug AS "slug!", w.name AS "name!" FROM workspaces_index w JOIN workspace_members m ON m.workspace_id = w.workspace_id WHERE m.account_id = $1 AND w.deleting_at IS NULL AND ($2::uuid IS NULL OR w.workspace_id = $2) ORDER BY w.name"#,
+        r#"SELECT w.workspace_id AS "workspace_id!", w.slug AS "slug!", w.name AS "name!" FROM workspaces_index w JOIN workspace_members m ON m.workspace_id = w.workspace_id WHERE m.account_id = $1 AND w.deleting_at IS NULL AND holds_role(w.workspace_id, $1) AND ($2::uuid IS NULL OR w.workspace_id = $2) ORDER BY w.name"#,
         account,
         lock
     )
@@ -221,7 +221,7 @@ pub(super) struct Claimed {
 pub(super) async fn claim_invitation(pg: &PgPool, hash: &[u8]) -> sqlx::Result<Option<Claimed>> {
     sqlx::query_as!(
         Claimed,
-        "UPDATE invitations SET accepted_at = now() WHERE token_hash = $1 AND accepted_at IS NULL AND expires_at > now() RETURNING workspace_id, role, team_id",
+        "UPDATE invitations i SET accepted_at = now() WHERE token_hash = $1 AND accepted_at IS NULL AND expires_at > now() AND NOT EXISTS (SELECT 1 FROM workspaces_index w WHERE w.workspace_id = i.workspace_id AND w.deleting_at IS NOT NULL) RETURNING workspace_id, role, team_id",
         hash
     )
     .fetch_optional(pg)
