@@ -56,13 +56,13 @@
 		handle @site {
 			root * /srv/site
 			header {
-				Content-Security-Policy "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+				Content-Security-Policy "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 				X-Content-Type-Options "nosniff"
 				Referrer-Policy "strict-origin-when-cross-origin"
 			}
-			# Pictures and faces rarely change; the pages that name them are checked every time.
-			@media path /static/img/* /static/fonts/*
-			@rest not path /static/img/* /static/fonts/*
+			# Pictures, faces and videos rarely change; the pages that name them are checked every time.
+			@media path /static/img/* /static/fonts/* /static/film/*
+			@rest not path /static/img/* /static/fonts/* /static/film/*
 			header @media Cache-Control "public, max-age=604800"
 			header @rest Cache-Control "no-cache"
 			encode zstd gzip
