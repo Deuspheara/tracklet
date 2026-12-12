@@ -159,6 +159,7 @@
   "mac.integrations.notReadYet": "Pas encore lu.",
   "mac.integrations.readAt": "lu {time}",
   "mac.integrations.lastChange": "dernière modification {time}",
+  "mac.integrations.nextRead": "prochaine lecture {time}",
   "mac.integrations.connectingInstallsTheAppOnA": "La connexion installe l’application sur un compte ou une organisation GitHub.",
   "mac.integrations.githubApp": "Application GitHub",
   "mac.integrations.integrationsDelayed": "Les intégrations ont du retard depuis : {since}.",

@@ -20,6 +20,24 @@ pub fn priority_name(p: i64) -> &'static str {
         .unwrap_or("No priority")
 }
 
+/// What a history entry calls the field it changed, as a sentence names it ("the priority").
+pub fn history_field(field: &str) -> String {
+    let named = match field {
+        "title" => i18n::MAC_ISSUES_WHAT_TITLE,
+        "state_id" => i18n::FEED_WHAT_STATUS,
+        "project_id" => i18n::FEED_WHAT_PROJECT,
+        "cycle_id" => i18n::FEED_WHAT_CYCLE,
+        "parent_id" => i18n::FEED_WHAT_PARENT,
+        "due_date" => i18n::FEED_WHAT_DUE_DATE,
+        "delegate_agent_id" => i18n::FEED_WHAT_DELEGATE,
+        "priority" => i18n::FEED_WHAT_PRIORITY,
+        "estimate" => i18n::FEED_WHAT_ESTIMATE,
+        "milestone" | "milestone_id" => i18n::FEED_WHAT_MILESTONE,
+        other => return other.trim_end_matches("_id").replace('_', " "),
+    };
+    i18n::t(named).into()
+}
+
 /// The short name of a month, 1 to 12.
 pub fn month_short(month: usize) -> &'static str {
     const MONTHS: [i18n::Msg; 12] = [

@@ -199,7 +199,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/filter_cases.rs` (48) - The filter cases the server runs too (`crates/rules/cases/filter.json`). Where the two answer
 - `data/filter_match.rs` (208) - Which issues a clause holds for, and the values of the relation and date filters.
 - `data/filter_set.rs` (294) - The filter of a list: its clauses and nested groups, the single-valued keys the tab pills
-- `data/format.rs` (201) - Display formatting helpers: names for kinds/priorities, update health, wall clock, day and
+- `data/format.rs` (219) - Display formatting helpers: names for kinds/priorities, update health, wall clock, day and
 - `data/inbox_priority.rs` (25) - The inbox's tabs. What the Priority tab holds is `rules::PriorityRule`.
 - `data/initiative_tree.rs` (153) - How initiatives sit under one another: who is under whom, where one may be moved, and the
 - `data/initiatives.rs` (239) - Initiatives read from the pool: rows, project memberships in both directions, posted updates
@@ -266,7 +266,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2712) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2735) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (11) - The app's words in the user's language, or else English. `messages_gen` is written from `i18n/`
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -393,7 +393,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/inbox/persist.rs` (89) - Persisted triage state of notifications (snooze / archive) as `NotificationState` rows.
 - `screens/inbox/preview_actions.rs` (144) - Buttons of the inbox preview header and chip row: issue menu, favourite, subscribe, copy, and
 - `screens/inbox/preview_comment.rs` (109) - One comment of the inbox preview: author, time, text and its reaction chips.
-- `screens/inbox/preview_pane.rs` (567) - Inbox preview pane: embedded issue view for the selected notification.
+- `screens/inbox/preview_pane.rs` (579) - Inbox preview pane: embedded issue view for the selected notification.
 - `screens/inbox/priority.rs` (128) - The inbox tabs (All, Priority, Other) and the menu that says what Priority holds.
 - `screens/inbox/row.rs` (239) - Inbox list row and its label helpers.
 - `screens/inbox/state.rs` (128) - Inbox screen state: menus, undo, local snooze / archive sets and the `NRow` view model.
@@ -424,7 +424,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/insights/parts/panel.rs` (189) - The panel's frame: header with the issue count and close button, tabs, selectors, and the
 - `screens/insights/parts/table.rs` (291) - The values of the breakdown as a table: one row per value, its segments when expanded.
 - `screens/insights/parts/trend.rs` (158) - The time series: created vs completed per day, week or month, as grouped columns and a
-- `screens/issue_detail/activity.rs` (530) - Activity feed: collects comments, history events, sub-issues and attachments, merges consecutive events and renders the feed.
+- `screens/issue_detail/activity.rs` (528) - Activity feed: collects comments, history events, sub-issues and attachments, merges consecutive events and renders the feed.
 - `screens/issue_detail/comment_card.rs` (268) - One comment of the activity feed: author header with hover actions, rich body, reply thread controls.
 - `screens/issue_detail/composer.rs` (122) - Comment composer at the end of the issue's activity.
 - `screens/issue_detail/content.rs` (194) - Scrolling content column of the issue detail: title, description, attachments, sub-issues, activity.
@@ -442,7 +442,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/menus/items.rs` (361) - Context menu content: which entries (and submenu pages) the menu shows for the target issues.
 - `screens/menus/keys.rs` (89) - Issue-feature keyboard actions (due date, estimate, relations, sub-issue, duplicate, delete, subscribe, copy id).
 - `screens/menus/mod.rs` (111) - Issue context menu (right click on rows and board cards) and the actions it runs; the bulk bar reuses its pages.
-- `screens/my_issues/activity.rs` (199) - My issues Activity tab: timeline of `IssueHistory` changes and comments on my issues.
+- `screens/my_issues/activity.rs` (202) - My issues Activity tab: timeline of `IssueHistory` changes and comments on my issues.
 - `screens/my_issues/mod.rs` (89) - My issues: tabs Assigned / Created / Subscribed / Activity over the shared issue list.
 - `screens/my_issues/state.rs` (43) - My issues state: the selected tab and its helpers.
 - `screens/my_issues/tabs.rs` (39) - My issues tab switching, tab pills and subscription query.
@@ -527,11 +527,11 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/connections/account.rs` (249) - The accounts of the open connector: connect another, and one row per connection with its
 - `screens/settings/connections/actions.rs` (228) - What the connections pages do: load the list, open a connector, connect it in the browser,
 - `screens/settings/connections/capture.rs` (199) - Capture-only seeding of the connections pages: the list, and the stand-in's, GitLab's and
-- `screens/settings/connections/mod.rs` (286) - The connections pages (ADR 0030): every connector the server knows, and one connector's
+- `screens/settings/connections/mod.rs` (316) - The connections pages (ADR 0030): every connector the server knows, and one connector's
 - `screens/settings/connections/state.rs` (42) - State of the connections pages: the list of connectors, which one is open, and what the
 - `screens/settings/connections/teams.rs` (173) - Which of the open connector's resources each team takes: all of them (the default), or the
 - `screens/settings/github/actions.rs` (271) - What the GitHub page does: load, connect, a new secret, disconnect and the team rules, and
-- `screens/settings/github/app.rs` (331) - The GitHub App on the GitHub page: connect an account, how each connection is doing, the
+- `screens/settings/github/app.rs` (332) - The GitHub App on the GitHub page: connect an account, how each connection is doing, the
 - `screens/settings/github/capture.rs` (138) - Capture-only server answers and open states of the GitHub page
 - `screens/settings/github/dialog.rs` (119) - The dialog that shows a new webhook's address and secret, once.
 - `screens/settings/github/mod.rs` (120) - The GitHub settings page: the GitHub App's connections, which teams may be linked and moved,

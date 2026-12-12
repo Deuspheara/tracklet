@@ -52,7 +52,9 @@ impl Tracklet {
                 let sname = |v: Option<&str>| {
                     v.and_then(|v| Uuid::parse_str(v).ok())
                         .and_then(|i| l.states.get(&i))
-                        .map_or("none".to_string(), |s| s.name.clone())
+                        .map_or(i18n::t(i18n::MAC_ISSUES_NONE).to_string(), |s| {
+                            s.name.clone()
+                        })
                 };
                 let from = h.get("from_value").and_then(Value::as_str);
                 let to = h.get("to_value").and_then(Value::as_str);
@@ -66,7 +68,11 @@ impl Tracklet {
                             sk.map_or(t.colors.accent, |s| s.color),
                             14.,
                         ),
-                        format!("moved from {} to {}", sname(from), sname(to)),
+                        {
+                            let line = i18n::t(i18n::FEED_MOVED);
+                            let line = i18n::fill(line, "from", sname(from));
+                            i18n::fill(&line, "to", sname(to))
+                        },
                     )
                 } else {
                     let nm = |v: Option<&str>| -> String {
@@ -78,6 +84,11 @@ impl Tracklet {
                             "assignee_id" | "delegate_agent_id" => {
                                 id.map(|i| l.user_name(i)).unwrap_or_default()
                             }
+                            "label_ids" => id
+                                .and_then(|i| l.labels.get(&i))
+                                .map(|x| x.name.clone())
+                                .or_else(|| v.map(str::to_string))
+                                .unwrap_or_default(),
                             _ => v.map(str::to_string).unwrap_or_default(),
                         }
                     };
@@ -98,9 +109,10 @@ impl Tracklet {
                         ("label_ids", Some(_), None) => {
                             i18n::fill(i18n::t(i18n::MAC_LISTS_REMOVED_LABEL), "name", nm(from))
                         }
-                        _ => format!(
-                            "updated {}",
-                            field.trim_end_matches("_id").replace('_', " ")
+                        _ => i18n::fill(
+                            i18n::t(i18n::MAC_LISTS_UPDATED_FIELD),
+                            "field",
+                            crate::data::history_field(&field),
                         ),
                     };
                     (

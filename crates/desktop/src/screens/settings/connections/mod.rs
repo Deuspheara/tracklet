@@ -8,7 +8,7 @@
 //! Depends on: `widgets`, `services::api_connectors`.
 use super::*;
 use crate::i18n;
-use crate::services::api_connectors::{ConnectorStatus, ConnectorSummary};
+use crate::services::api_connectors::{ConnectorInfo, ConnectorStatus, ConnectorSummary};
 
 mod account;
 mod actions;
@@ -44,6 +44,27 @@ pub(crate) fn standing_line(c: &ConnectorSummary) -> String {
         i18n::t(i18n::MAC_INTEGRATIONS_NOT_CONNECTED).into()
     } else {
         i18n::t(i18n::MAC_INTEGRATIONS_NOT_SET_UP_ON_THIS_SERVER).into()
+    }
+}
+
+/// Our words for what a connector does, by its id. The server only says it in English.
+fn summary_message(id: &str) -> Option<i18n::Msg> {
+    Some(match id {
+        "github" => i18n::INTEGRATIONS_SUMMARY_GITHUB,
+        "gitlab" => i18n::INTEGRATIONS_SUMMARY_GITLAB,
+        "sentry" => i18n::INTEGRATIONS_SUMMARY_SENTRY,
+        "slack" => i18n::INTEGRATIONS_SUMMARY_SLACK,
+        "teams" => i18n::INTEGRATIONS_SUMMARY_TEAMS,
+        _ => return None,
+    })
+}
+
+/// A connector's line about itself. English readers get the server's text as sent; others get
+/// our translation, when we have one.
+fn summary_of(info: &ConnectorInfo) -> &str {
+    match summary_message(&info.id) {
+        Some(ours) if i18n::code() != "en" => i18n::t(ours),
+        _ => &info.summary,
     }
 }
 
@@ -121,7 +142,7 @@ impl Tracklet {
                     .child(probed(open, key));
                 setting_row(
                     &c.info.name,
-                    Some(&c.info.summary),
+                    Some(summary_of(&c.info)),
                     control.into_any_element(),
                     cx,
                 )
@@ -188,7 +209,7 @@ impl Tracklet {
                         .text_size(t.text.body)
                         .line_height(px(20.))
                         .text_color(t.colors.text_meta)
-                        .child(status.info.summary.clone()),
+                        .child(summary_of(&status.info).to_string()),
                 )
                 .child(self.render_connector_body(&status, cx));
         }
@@ -282,5 +303,14 @@ mod tests {
         assert_eq!(standing_line(&c), "2 connected");
         c.revoked = 1;
         assert_eq!(standing_line(&c), "1 lost access");
+    }
+
+    #[test]
+    fn known_connectors_have_our_words_and_others_keep_the_servers() {
+        for id in ["github", "gitlab", "sentry", "slack", "teams"] {
+            let ours = summary_message(id).expect(id);
+            assert_ne!(ours.0[1], ours.english(), "{id} is not translated");
+        }
+        assert!(summary_message("standin").is_none());
     }
 }
