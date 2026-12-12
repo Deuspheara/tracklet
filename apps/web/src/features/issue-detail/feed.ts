@@ -54,8 +54,9 @@ export function describeChange({ field, from, to, actor_name }: Activity): strin
   const what = named[field] ?? field.replaceAll("_", " ");
   const day = (value: string) =>
     field === "due_date" ? new Date(Number(value) * 86_400_000).toISOString().slice(0, 10) : value;
-  // A pull request, branch or commit: `from` is what happened, `to` names it.
-  if (field === "github") return gitEvent(from, to ?? "");
+  // A pull or merge request, branch or commit: `from` is what happened, `to` names it. The server
+  // writes `github` for GitHub and `external` for every other forge.
+  if (field === "github" || field === "external") return gitEvent(from, to ?? "");
   if (field === "state_id")
     return t("feed.moved", { from: from ?? t("common.none"), to: to ?? t("common.none") });
   if (field === "assignee_id") {

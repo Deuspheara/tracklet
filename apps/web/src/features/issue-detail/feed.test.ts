@@ -54,6 +54,11 @@ describe("changes read as sentences", () => {
       change("github", "ready", "pull request a/b#1"),
       "saw pull request a/b#1 marked ready for review",
     ],
+    [change("external", "linked", "merge request acme/web!4"), "linked merge request acme/web!4"],
+    [
+      change("external", "merged", "merge request acme/web!4"),
+      "saw merge request acme/web!4 merged",
+    ],
   ])("%o", (activity, sentence) => {
     expect(describeChange(activity)).toBe(sentence);
   });
