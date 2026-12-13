@@ -30,7 +30,12 @@ pub struct BillingStatus {
     pub enabled: bool,
     /// Whether this server can take a payment.
     pub sells: bool,
+    /// Whether the plan is sold another way to a person outside the EU: the buyer is asked where
+    /// they live, and told that tax is added there.
+    pub sells_outside_eu: bool,
     pub plan: bool,
+    /// The person pays for the plan as a buyer outside the EU: tax is added to its price.
+    pub plan_taxed: bool,
     /// A workspace gives this person a seat: the plan needs no payment of theirs.
     pub seat: bool,
     /// The workspace whose seat that is; null without a seat. With seats in several workspaces,
@@ -65,7 +70,12 @@ async fn billing_status(
     Ok(Json(BillingStatus {
         enabled,
         sells: matches!(st.cfg.billing, BillingConfig::Stripe(_)),
+        sells_outside_eu: matches!(
+            &st.cfg.billing,
+            BillingConfig::Stripe(stripe) if stripe.outside_eu.is_some()
+        ),
         plan: wallet.plan,
+        plan_taxed: billing_stripe::plan_taxed(&st, a.account_id).await?,
         seat: seat_workspace_id.is_some(),
         seat_workspace_id,
         member_since: billing_stripe::member_since(&st, a.account_id).await?,
@@ -88,6 +98,9 @@ pub enum Product {
 #[derive(Deserialize, ToSchema)]
 pub struct Checkout {
     pub product: Product,
+    /// The buyer says they live outside the European Union.
+    #[serde(default)]
+    pub outside_eu: bool,
 }
 
 #[derive(Deserialize, IntoParams)]
@@ -115,8 +128,12 @@ async fn billing_checkout(
     Json(b): Json<Checkout>,
 ) -> ApiResult<Json<PaymentPage>> {
     let what = match b.product {
-        Product::Plan => Purchase::Plan,
-        Product::Credits => Purchase::Credits,
+        Product::Plan => Purchase::Plan {
+            outside_eu: b.outside_eu,
+        },
+        Product::Credits => Purchase::Credits {
+            outside_eu: b.outside_eu,
+        },
     };
     let url = billing_stripe::checkout(&st, a.account_id, what, from.workspace).await?;
     Ok(Json(PaymentPage { url }))
