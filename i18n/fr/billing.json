@@ -32,6 +32,15 @@
   "billing.choice.team.button": "Choisir Équipe",
   "billing.choice.includes": "400 crédits IA par mois et 20 Go de fichiers",
   "billing.choice.includesSeat": "400 crédits IA par mois et 20 Go de fichiers pour chaque place",
-  "billing.choice.tax": "Prix taxes comprises.",
+  "billing.refused.pageOpening": "Une page de paiement est en cours d’ouverture. Réessayez dans un instant.",
+  "billing.refused.haveSubscription": "Vous avez déjà un abonnement. Modifiez-le avec « Gérer les paiements ».",
+  "billing.refused.otherChange": "Une autre modification est en cours. Réessayez dans un instant.",
+  "billing.refused.haveTeam": "Cet espace de travail a déjà un abonnement d’équipe.",
+  "billing.refused.noTeam": "Cet espace de travail n’a pas d’abonnement d’équipe.",
+  "billing.refused.takeSeatsBack": "Retirez des places à des membres avant d’en réduire le nombre.",
+  "billing.refused.renewing": "L’abonnement est en cours de renouvellement. Réessayez une fois le paiement reçu.",
+  "billing.refused.declined": "Le paiement des places supplémentaires a été refusé.",
+  "billing.refused.notThrough": "Le paiement des places supplémentaires n’a pas abouti.",
+  "billing.refused.noFreeSeat": "Toutes les places sont prises.",
   "legal.terms": "Conditions d’utilisation"
 }

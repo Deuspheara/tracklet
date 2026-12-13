@@ -13,6 +13,18 @@ const REFUSALS: Record<string, Key> = {
     "refused.otherTeam",
   "permission denied: cannot write into a group you do not belong to": "refused.otherTeamWrite",
   "you can only add an agent to teams you are in": "refused.agentTeams",
+  "you have the plan already": "billing.error.havePlan",
+  "a payment page is being opened: try again shortly": "billing.refused.pageOpening",
+  "you have a subscription already: change it on the billing portal":
+    "billing.refused.haveSubscription",
+  "another change is being made: try again shortly": "billing.refused.otherChange",
+  "this workspace has a team plan already": "billing.refused.haveTeam",
+  "this workspace has no team plan": "billing.refused.noTeam",
+  "take seats back before lowering their number": "billing.refused.takeSeatsBack",
+  "the plan is renewing: try again once its payment is in": "billing.refused.renewing",
+  "the payment for more seats was declined": "billing.refused.declined",
+  "the payment for more seats did not go through": "billing.refused.notThrough",
+  "every seat is taken": "billing.refused.noFreeSeat",
 };
 
 export const errorMessage = (error: unknown) => {

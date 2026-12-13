@@ -72,7 +72,6 @@ test("shows usage without buttons where nothing is sold", async () => {
 });
 
 test.each([
-  ["Get the plan", "checkout", 409, "You already have the plan."],
   ["Buy credits", "checkout", 502, "The payment page could not be reached. Try again in a moment."],
   ["Buy credits", "checkout", 404, "Nothing is sold on this server."],
   ["Manage payments", "portal", 404, "You have not bought anything yet."],
@@ -84,6 +83,22 @@ test.each([
   await user.click(await screen.findByRole("button", { name: button }));
   expect(await screen.findByRole("alert")).toHaveTextContent(said);
   expect(assign).not.toHaveBeenCalled();
+});
+
+test.each([
+  ["you have the plan already", "You already have the plan."],
+  [
+    "you have a subscription already: change it on the billing portal",
+    "You already have a subscription. Change it with Manage payments.",
+  ],
+  ["a reason this app does not know", "a reason this app does not know"],
+])("a checkout refused because %s says so", async (error, said) => {
+  server.use(
+    http.post(api("/billing/checkout"), () => HttpResponse.json({ error }, { status: 409 })),
+  );
+  const user = show();
+  await user.click(await screen.findByRole("button", { name: "Get the plan" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(said);
 });
 
 test("writes sizes as the reader does", () => {

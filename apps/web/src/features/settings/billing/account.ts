@@ -4,7 +4,7 @@
  * payment provider's page shows them.
  */
 import { useQuery } from "@tanstack/react-query";
-import { errorStatus } from "@/api/errors";
+import { errorMessage, errorStatus } from "@/api/errors";
 import { billingStatusOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { type Language, language, t } from "@/i18n";
 
@@ -27,8 +27,9 @@ export function refusal(error: unknown, asked: "plan" | "credits" | "portal"): s
   switch (errorStatus(error)) {
     case 404:
       return t(asked === "portal" ? "billing.error.nothingBought" : "billing.error.notSold");
+    // The server says which of its reasons it is.
     case 409:
-      return t("billing.error.havePlan");
+      return errorMessage(error);
     default:
       return t("billing.error.provider");
   }

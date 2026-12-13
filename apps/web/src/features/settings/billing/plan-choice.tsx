@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { language, t } from "@/i18n";
 
-/** A month of the individual plan, and of one seat, tax included. */
+/** A month of the individual plan, and of one seat. */
 const PRICE = 9;
 
 const price = () =>
@@ -93,7 +93,6 @@ export function PlanChoice({
           <Button disabled={busy}>{t("billing.choice.team.button")}</Button>
         </Choice>
       </ul>
-      <p className="text-xs text-fg-tertiary">{t("billing.choice.tax")}</p>
     </div>
   );
 }
