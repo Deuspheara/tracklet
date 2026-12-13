@@ -8,9 +8,26 @@ import { errorMessage, errorStatus } from "@/api/errors";
 import { billingStatusOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { type Language, language, t } from "@/i18n";
 
-/** Asked again on each visit: a payment is made on another page, and no event reports it. */
-export const useBillingStatus = (refetchInterval?: () => number | false) =>
-  useQuery({ ...billingStatusOptions(), staleTime: 0, refetchInterval });
+/**
+ * A payment is made on another page and no event reports it, so where the plan or the credits are
+ * read (`fresh`) it is asked again on each visit. The shell, on every screen, keeps its answer: the
+ * way back from a payment loads the app anew.
+ */
+export const useBillingStatus = ({
+  fresh = false,
+  refetchInterval,
+}: {
+  fresh?: boolean;
+  refetchInterval?: () => number | false;
+} = {}) =>
+  useQuery({
+    ...billingStatusOptions(),
+    staleTime: fresh ? 0 : KEPT,
+    refetchOnWindowFocus: fresh,
+    refetchInterval,
+  });
+
+const KEPT = 5 * 60 * 1000;
 
 const MB = 1024 * 1024;
 

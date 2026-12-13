@@ -47,7 +47,7 @@ export function AccountBillingPage({
     return () => clearTimeout(timer);
   }, [updating, onWaited]);
   const waiting = () => (updating ? EVERY : false);
-  const status = useBillingStatus(waiting);
+  const status = useBillingStatus({ fresh: true, refetchInterval: waiting });
   const client = useQueryClient();
   const { id, slug, directory, session } = useWorkspace();
   const workspace = session.workspaces.find((w) => w.id === id)?.name ?? slug;

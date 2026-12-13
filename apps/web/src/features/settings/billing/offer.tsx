@@ -96,7 +96,7 @@ export function PlanInvitation({ place }: { place: "corner" | "foot" }) {
 /** Under the agent's box, once no AI credit is left. */
 export function NoCreditsLeft() {
   const { slug } = useWorkspace();
-  const billing = useBillingStatus().data;
+  const billing = useBillingStatus({ fresh: true }).data;
   if (BILLING_PREVIEW || !billing?.enabled || billing.credits_left > 0) return null;
   const paying = billing.plan || billing.seat;
   return (
