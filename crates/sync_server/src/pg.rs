@@ -4,12 +4,15 @@
 //! by `sqlx::test` integration tests.
 use crate::store::*;
 use async_trait::async_trait;
+use codes::{action_code, action_from};
 use model::*;
-use protocol::{Action, SyncAction};
+use protocol::SyncAction;
 use sqlx::{PgPool, Postgres, Transaction};
 use std::collections::HashMap;
 use uuid::Uuid;
 
+mod codes;
+mod files;
 mod reads;
 
 #[derive(Clone)]
@@ -28,26 +31,6 @@ fn enc<T: serde::Serialize>(v: &T) -> StoreResult<Vec<u8>> {
 }
 fn dec<T: serde::de::DeserializeOwned>(b: &[u8]) -> StoreResult<T> {
     rmp_serde::from_slice(b).map_err(|e| StoreError::Other(format!("decode: {e}")))
-}
-fn action_code(a: Action) -> i16 {
-    match a {
-        Action::Insert => 0,
-        Action::Update => 1,
-        Action::Delete => 2,
-        Action::Archive => 3,
-        Action::Unarchive => 4,
-        Action::Covering => 5,
-    }
-}
-fn action_from(c: i16) -> Action {
-    match c {
-        0 => Action::Insert,
-        1 => Action::Update,
-        2 => Action::Delete,
-        3 => Action::Archive,
-        4 => Action::Unarchive,
-        _ => Action::Covering,
-    }
 }
 fn kind(name: &str) -> StoreResult<ModelKind> {
     ModelKind::from_name(name).ok_or_else(|| StoreError::Other(format!("unknown model {name}")))
@@ -460,6 +443,7 @@ impl StoreTx for PgTx {
         )
         .execute(&mut *self.tx)
         .await?;
+        files::written(&mut self.tx, self.ws, &row).await?;
         self.invalidate(row.model);
         self.rows.insert((row.model, row.id), Some(row));
         Ok(())
@@ -501,6 +485,11 @@ impl StoreTx for PgTx {
     }
 
     async fn remove(&mut self, model: ModelKind, id: Uuid) -> StoreResult<()> {
+        if model == ModelKind::Attachment
+            && let Some(row) = self.get(model, id).await?
+        {
+            files::removed(&mut self.tx, self.ws, &row).await?;
+        }
         sqlx::query!(
             "WITH d AS (DELETE FROM entities WHERE workspace_id = $1 AND model = $2 AND id = $3)
              DELETE FROM entity_refs WHERE workspace_id = $1 AND model = $2 AND id = $3",

@@ -150,6 +150,11 @@ async fn maintenance(st: AppState) {
             Ok(filed) => tracing::info!(%ws, filed, "recurring issues filed"),
             Err(e) => tracing::warn!(?e, %ws, "recurring issues failed"),
         }
+        match crate::billing::erase_unlisted(&st, ws).await {
+            Ok(0) => {}
+            Ok(erased) => tracing::info!(%ws, erased, "unattached files erased"),
+            Err(e) => tracing::warn!(error = %e, %ws, "erasing unattached files failed"),
+        }
         if let Err(e) = crate::snapshots::compact(&st, ws).await {
             tracing::warn!(?e, %ws, "snapshot/compaction failed");
         }
