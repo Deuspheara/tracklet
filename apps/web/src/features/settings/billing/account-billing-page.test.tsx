@@ -18,6 +18,7 @@ const billing = {
   sells: true,
   sells_outside_eu: false,
   plan: false,
+  plan_taxed: false,
   seat: false,
   credits_left: 1,
   monthly_credits: 0,
@@ -87,6 +88,36 @@ test("asks where the buyer lives when that changes who sells, the EU chosen at f
 
   await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("https://pay.test/c"));
   expect(asked).toEqual([{ product: "plan", outside_eu: true }]);
+});
+
+test("sells credits to a buyer outside the EU the way they say they live", async () => {
+  const asked: unknown[] = [];
+  server.use(
+    http.post(api("/billing/checkout"), async ({ request }) => {
+      asked.push(await request.json());
+      return HttpResponse.json({ url: "https://pay.test/c" });
+    }),
+  );
+  const user = show({ sells_outside_eu: true, plan: true });
+
+  // Subscribed: the question stands beside the payments.
+  await user.click(await screen.findByRole("radio", { name: "Outside the European Union" }));
+  await user.click(screen.getByRole("button", { name: "Buy credits" }));
+
+  await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("https://pay.test/c"));
+  expect(asked).toEqual([{ product: "credits", outside_eu: true }]);
+});
+
+test("tells a subscriber outside the EU that tax is added to their price", async () => {
+  show({ sells_outside_eu: true, plan: true, plan_taxed: true });
+  expect(await screen.findByText(/a month, plus your country’s tax/)).toBeInTheDocument();
+  expect(screen.getByRole("radio", { name: "Outside the European Union" })).toBeChecked();
+});
+
+test("says nothing of tax to a subscriber in the EU", async () => {
+  show({ sells_outside_eu: true, plan: true });
+  expect(await screen.findByText("You have the plan")).toBeInTheDocument();
+  expect(screen.queryByText(/plus your country’s tax/)).not.toBeInTheDocument();
 });
 
 test("asks nothing about where the buyer lives when everyone buys alike", async () => {

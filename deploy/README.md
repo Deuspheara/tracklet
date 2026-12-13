@@ -294,17 +294,19 @@ refunded, as far as they are not spent yet: the balance never goes below zero fo
 chargeback gives back what was taken. A refunded month of the plan keeps the plan until the
 subscription is cancelled in Stripe.
 
-`STRIPE_PRICE_PLAN_OUTSIDE_EU` sells the plan of a buyer outside the EU through [Stripe Managed
+`STRIPE_PRICE_PLAN_OUTSIDE_EU` and `STRIPE_PRICE_CREDITS_OUTSIDE_EU`, set together, sell the plan
+and the credit packs of a buyer outside the EU through [Stripe Managed
 Payments](https://docs.stripe.com/payments/managed-payments): Stripe is the seller, chooses the
 payment methods, adds and pays their sales tax, sends the receipts and may refund a purchase. The
 buyer says on the Billing screen whether they live in the EU; nothing checks it against the address
-they give Stripe. Buyers in the EU, credit packs and team plans are sold as before. To turn it on:
+they give Stripe. Buyers in the EU and team plans are sold as before. To turn it on:
 
 1. Turn Managed Payments on in the Stripe Dashboard.
-2. Give the plan's product an eligible tax code (`txcd_10103001`, software as a service for
-   business), or checkout is refused.
-3. Make a monthly EUR price on it with the same amount as the plan's and "tax behaviour" set to
-   exclusive, so that tax is added on top, and put its id in the variable.
+2. Give the products of the plan and of the pack an eligible tax code (`txcd_10103001`, software
+   as a service for business), or checkout is refused.
+3. Make two more EUR prices, a monthly one on the plan's product and a one-time one on the pack's,
+   each with the same amount as the one above and "tax behaviour" set to exclusive, so that tax is
+   added on top. Put their ids in the two variables.
 
 Deleting an account cancels its subscription at once, with no refund for the rest of the period.
 While Stripe cannot be reached the account is deleted all the same and the cancellation is tried

@@ -61,11 +61,19 @@ pub struct StripeConfig {
     pub price_pack: String,
     /// The price id of one seat of a team plan, per month. Unset: no team plans are sold.
     pub price_seat: Option<String>,
-    /// The price id of the monthly plan for a person outside the EU, sold through Stripe
-    /// Managed Payments: Stripe is the seller and handles sales tax. Unset: everyone buys alike.
-    pub price_plan_outside_eu: Option<String>,
+    /// What a person outside the EU pays, sold through Stripe Managed Payments: Stripe is the
+    /// seller and handles sales tax. Unset: everyone buys alike.
+    pub outside_eu: Option<OutsideEu>,
     /// `https://api.stripe.com`; tests point it at a stand-in.
     pub api_url: String,
+}
+
+/// The price ids for a buyer outside the EU. Both or neither: what such a person buys for
+/// themselves is sold one way.
+#[derive(Clone, PartialEq, Eq)]
+pub struct OutsideEu {
+    pub price_plan: String,
+    pub price_pack: String,
 }
 
 /// The keys are never printed.
@@ -90,6 +98,27 @@ impl StripeConfig {
         if !secret_key.starts_with("sk_test_") && !secret_key.starts_with("rk_test_") {
             return Err("STRIPE_SECRET_KEY is not a test key: only test mode is supported");
         }
+        let set = |name: &str| {
+            var(name)
+                .map(|v| v.trim().to_string())
+                .filter(|v| !v.is_empty())
+        };
+        let outside_eu = match (
+            set("STRIPE_PRICE_PLAN_OUTSIDE_EU"),
+            set("STRIPE_PRICE_CREDITS_OUTSIDE_EU"),
+        ) {
+            (Some(price_plan), Some(price_pack)) => Some(OutsideEu {
+                price_plan,
+                price_pack,
+            }),
+            (None, None) => None,
+            _ => {
+                return Err(
+                    "set both STRIPE_PRICE_PLAN_OUTSIDE_EU and STRIPE_PRICE_CREDITS_OUTSIDE_EU, \
+                     or neither",
+                );
+            }
+        };
         Ok(StripeConfig {
             secret_key,
             webhook_secret: need(
@@ -104,12 +133,8 @@ impl StripeConfig {
                 "STRIPE_PRICE_CREDITS",
                 "BILLING=stripe needs STRIPE_PRICE_CREDITS",
             )?,
-            price_seat: var("STRIPE_PRICE_SEAT")
-                .map(|v| v.trim().to_string())
-                .filter(|v| !v.is_empty()),
-            price_plan_outside_eu: var("STRIPE_PRICE_PLAN_OUTSIDE_EU")
-                .map(|v| v.trim().to_string())
-                .filter(|v| !v.is_empty()),
+            price_seat: set("STRIPE_PRICE_SEAT"),
+            outside_eu,
             api_url: API.into(),
         })
     }
@@ -122,12 +147,14 @@ pub enum Purchase {
     Plan {
         outside_eu: bool,
     },
-    Credits,
+    Credits {
+        outside_eu: bool,
+    },
 }
 
 /// Where Stripe could be the seller, a page it must not be the seller on says so.
 fn own_sale(stripe: &StripeConfig) -> Option<(&'static str, &'static str)> {
-    let selling = stripe.price_plan_outside_eu.is_some();
+    let selling = stripe.outside_eu.is_some();
     selling.then_some((MANAGED, "false"))
 }
 
@@ -266,7 +293,7 @@ async fn open_page(
 ) -> ApiResult<(String, Option<String>)> {
     let news = match what {
         Purchase::Plan { .. } => PAID,
-        Purchase::Credits => ADDED,
+        Purchase::Credits { .. } => ADDED,
     };
     let done = billing_screen(st, account, from, news).await?;
     let cancelled = billing_screen(st, account, from, None).await?;
@@ -279,9 +306,11 @@ async fn open_page(
         ("cancel_url", cancelled.as_str()),
         ("line_items[0][quantity]", "1"),
     ];
-    // The plan outside the EU is the one sale that Stripe makes itself.
+    // What a person outside the EU buys for themselves is what Stripe sells itself.
+    let prices = stripe.outside_eu.as_ref();
     let outside = match what {
-        Purchase::Plan { outside_eu: true } => stripe.price_plan_outside_eu.as_deref(),
+        Purchase::Plan { outside_eu: true } => prices.map(|p| p.price_plan.as_str()),
+        Purchase::Credits { outside_eu: true } => prices.map(|p| p.price_pack.as_str()),
         _ => None,
     };
     match outside {
@@ -301,11 +330,18 @@ async fn open_page(
             ),
             ("subscription_data[metadata][account_id]", id.as_str()),
         ]),
-        Purchase::Credits => form.extend([
+        Purchase::Credits { .. } => form.extend([
             ("mode", "payment"),
-            ("line_items[0][price]", stripe.price_pack.as_str()),
+            (
+                "line_items[0][price]",
+                outside.unwrap_or(&stripe.price_pack),
+            ),
             ("metadata[credits]", credits.as_str()),
         ]),
+    }
+    // Kept on the subscription, so that its news says how it was bought.
+    if matches!(what, Purchase::Plan { .. }) && outside.is_some() {
+        form.push(("subscription_data[metadata][outside_eu]", "true"));
     }
     let email = match customer {
         Some(_) => None,
@@ -317,7 +353,9 @@ async fn open_page(
     match &customer {
         Some(customer) => form.push(("customer", customer.as_str())),
         // A one-time payment makes no customer unless asked, and the portal needs one.
-        None if what == Purchase::Credits => form.push(("customer_creation", "always")),
+        None if matches!(what, Purchase::Credits { .. }) => {
+            form.push(("customer_creation", "always"))
+        }
         None => {}
     }
     page(st, "/v1/checkout/sessions", &form).await
@@ -358,6 +396,15 @@ pub async fn member_since(st: &AppState, account: Uuid) -> sqlx::Result<Option<i
     let own = store::own_since(&st.pg, account, PROVIDER).await?;
     let seat = team_store::seated_since(&st.pg, account).await?;
     Ok(own.into_iter().chain(seat).min())
+}
+
+/// Whether tax is added to the price of the plan `account` pays for: it bought it as a buyer
+/// outside the EU.
+pub async fn plan_taxed(st: &AppState, account: Uuid) -> sqlx::Result<bool> {
+    if st.cfg.billing.provider() != Some(PROVIDER) {
+        return Ok(false);
+    }
+    store::bought_outside_eu(&st.pg, account).await
 }
 
 /// The first step of the transaction that deletes `account`: note what the provider must stop
@@ -477,17 +524,21 @@ mod tests {
 
     #[test]
     fn nothing_is_sold_by_stripe_unless_a_price_outside_the_eu_is_set() {
-        let price = |value: Option<&str>| {
+        let prices = |plan: Option<&str>, pack: Option<&str>| {
             StripeConfig::from_vars(&|name| match name {
-                "STRIPE_PRICE_PLAN_OUTSIDE_EU" => value.map(String::from),
+                "STRIPE_PRICE_PLAN_OUTSIDE_EU" => plan.map(String::from),
+                "STRIPE_PRICE_CREDITS_OUTSIDE_EU" => pack.map(String::from),
                 "STRIPE_SECRET_KEY" => Some("sk_test_abc".to_string()),
                 _ => Some("x".to_string()),
             })
-            .unwrap()
-            .price_plan_outside_eu
+            .map(|config| config.outside_eu.map(|p| (p.price_plan, p.price_pack)))
         };
-        assert_eq!(price(None), None);
-        assert_eq!(price(Some(" ")), None);
-        assert_eq!(price(Some("price_out")).as_deref(), Some("price_out"));
+        assert_eq!(prices(None, None), Ok(None));
+        assert_eq!(prices(Some(" "), None), Ok(None));
+        let both = Some(("plan_out".to_string(), "pack_out".to_string()));
+        assert_eq!(prices(Some("plan_out"), Some("pack_out")), Ok(both));
+        // One without the other would sell the same person two ways.
+        assert!(prices(Some("plan_out"), None).is_err());
+        assert!(prices(None, Some("pack_out")).is_err());
     }
 }

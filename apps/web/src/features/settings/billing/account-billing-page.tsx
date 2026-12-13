@@ -20,6 +20,7 @@ import { refusal, size, useBillingStatus } from "./account";
 import { MemberCard } from "./member-card";
 import { Meter } from "./parts";
 import { Choice, PlanChoice } from "./plan-choice";
+import { monthly } from "./price";
 import { Residence } from "./residence";
 import { TeamBuy } from "./team-buy";
 import { TeamPlan } from "./team-plan";
@@ -108,6 +109,7 @@ export function AccountBillingPage({
             seat={billing.seat}
             sells={billing.sells}
             asksResidence={billing.sells_outside_eu}
+            taxedPlan={billing.plan_taxed}
             said={planSaid()}
             onStale={stale}
             card={
@@ -133,6 +135,11 @@ export function AccountBillingPage({
                   ) : (
                     // Beside the two offers, the current one already says it.
                     !choice && <p className="font-medium text-fg">{t("billing.plan.active")}</p>
+                  )}
+                  {billing.plan_taxed && !choice && (
+                    <p className="text-fg-tertiary">
+                      {t("billing.plan.taxed", { price: monthly() })}
+                    </p>
                   )}
                 </div>
               )
@@ -183,6 +190,7 @@ function Purchases({
   seat,
   sells,
   asksResidence,
+  taxedPlan,
   said,
   card,
   children,
@@ -195,8 +203,10 @@ function Purchases({
   plan: boolean;
   seat: boolean;
   sells: boolean;
-  /** The plan is sold another way outside the EU. */
+  /** The plan and credits are sold another way outside the EU. */
   asksResidence: boolean;
+  /** The person pays for the plan as a buyer outside the EU. */
+  taxedPlan: boolean;
   /** What is said under the plan's title. */
   said?: string;
   /** The member card, for someone who pays or has a seat. */
@@ -206,9 +216,18 @@ function Purchases({
   onStale: () => void;
 }) {
   const [buying, setBuying] = useState(false);
-  const [outside, setOutside] = useState(false);
+  // Unanswered: what their subscription was bought as, else the EU.
+  const [picked, setOutside] = useState<boolean>();
+  const outside = picked ?? taxedPlan;
   const taxed = asksResidence && outside;
-  const per = t(taxed ? "billing.choice.individual.priceTaxed" : "billing.choice.individual.price");
+  const per = t(
+    // A plan already paid for is priced as it was bought, whatever is picked for credits.
+    (plan ? taxedPlan : taxed)
+      ? "billing.choice.individual.priceTaxed"
+      : "billing.choice.individual.price",
+  );
+  // Asked beside the plan while it is offered, else beside the credits.
+  const offered = !plan && !seat;
   const residence = asksResidence ? (
     <Residence outside={outside} onChange={setOutside} />
   ) : undefined;
@@ -238,7 +257,7 @@ function Purchases({
 
   const buy = (product: "plan" | "credits") => {
     portal.reset();
-    const outside_eu = product === "plan" && taxed ? true : undefined;
+    const outside_eu = taxed ? true : undefined;
     checkout.mutate({ query, body: { product, outside_eu } });
   };
 
@@ -303,6 +322,7 @@ function Purchases({
       {children}
       {sells && (
         <Section title={t("billing.payments")}>
+          {!offered && residence}
           <List empty="">
             {[
               <Setting key="credits" title={t("billing.payments.credits")}>

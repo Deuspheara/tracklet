@@ -123,6 +123,10 @@ export type BillingStatus = {
     monthly_credits: number;
     plan: boolean;
     /**
+     * The person pays for the plan as a buyer outside the EU: tax is added to its price.
+     */
+    plan_taxed: boolean;
+    /**
      * A workspace gives this person a seat: the plan needs no payment of theirs.
      */
     seat: boolean;
@@ -230,7 +234,7 @@ export type ChatPreference = {
 
 export type Checkout = {
     /**
-     * For the plan: the buyer says they live outside the European Union.
+     * The buyer says they live outside the European Union.
      */
     outside_eu?: boolean;
     product: Product;

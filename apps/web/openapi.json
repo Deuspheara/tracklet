@@ -5196,6 +5196,7 @@
           "sells",
           "sells_outside_eu",
           "plan",
+          "plan_taxed",
           "seat",
           "credits_left",
           "monthly_credits",
@@ -5225,6 +5226,10 @@
           },
           "plan": {
             "type": "boolean"
+          },
+          "plan_taxed": {
+            "type": "boolean",
+            "description": "The person pays for the plan as a buyer outside the EU: tax is added to its price."
           },
           "seat": {
             "type": "boolean",
@@ -5418,7 +5423,7 @@
         "properties": {
           "outside_eu": {
             "type": "boolean",
-            "description": "For the plan: the buyer says they live outside the European Union."
+            "description": "The buyer says they live outside the European Union."
           },
           "product": {
             "$ref": "#/components/schemas/Product"

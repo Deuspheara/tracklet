@@ -13,7 +13,7 @@ use hmac::{Hmac, KeyInit, Mac};
 use reqwest::{Method, header};
 use serde_json::{Value as J, json};
 use server::billing::{self, BillingConfig, MICRO_PER_CREDIT};
-use server::billing_stripe::{self, StripeConfig};
+use server::billing_stripe::{self, OutsideEu, StripeConfig};
 use server::operator::erase_account;
 use sha2::Sha256;
 use sqlx::PgPool;
@@ -63,7 +63,10 @@ pub(crate) async fn shop(pool: PgPool, outside_eu: Option<&str>) -> (Srv, Forms)
             price_plan: "price_plan".into(),
             price_pack: "price_pack".into(),
             price_seat: None,
-            price_plan_outside_eu: outside_eu.map(String::from),
+            outside_eu: outside_eu.map(|price| OutsideEu {
+                price_plan: price.into(),
+                price_pack: format!("{price}_pack"),
+            }),
             api_url,
         });
     })
@@ -423,7 +426,7 @@ fn stripe(api_url: String) -> BillingConfig {
         price_plan: "price_plan".into(),
         price_pack: "price_pack".into(),
         price_seat: None,
-        price_plan_outside_eu: None,
+        outside_eu: None,
         api_url,
     })
 }

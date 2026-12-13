@@ -17,6 +17,7 @@ const free = {
   enabled: true,
   sells: true,
   sells_outside_eu: false,
+  plan_taxed: false,
   plan: false,
   seat: false,
   credits_left: 0,
