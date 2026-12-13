@@ -121,7 +121,11 @@ export function AccountBillingPage({
                   />
                   {billing.seat ? (
                     <div>
-                      <p className="font-medium text-fg">{t("billing.seat")}</p>
+                      <p className="font-medium text-fg">
+                        {seatedIn && billing.seat_workspace_id !== id
+                          ? t("billing.seat.from", { name: seatedIn })
+                          : t("billing.seat")}
+                      </p>
                       <p className="text-fg-tertiary">{t("billing.seat.text")}</p>
                     </div>
                   ) : (

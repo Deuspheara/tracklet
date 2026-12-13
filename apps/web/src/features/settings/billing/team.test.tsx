@@ -268,6 +268,8 @@ test("names the workspace whose seat it is, not the one on screen", async () => 
   show({ ...none, sells: false }, { seat: true, seat_workspace_id: "ws-zeta" });
   expect(await screen.findByText("Zeta")).toBeInTheDocument();
   expect(screen.queryByText("Acme")).not.toBeInTheDocument();
+  expect(screen.getByText("Zeta gives you a seat")).toBeInTheDocument();
+  expect(screen.queryByText("Your workspace gives you a seat")).not.toBeInTheDocument();
 });
 
 test("says a team payment failed and leads to the portal instead of selling again", async () => {

@@ -48,6 +48,7 @@
   "billing.plan.seat": "Une place d’un espace de travail",
   "billing.seat": "Votre espace de travail vous donne une place",
   "billing.seat.text": "Vous n’avez rien à payer. Si vous payez aussi l’abonnement individuel, vous pouvez le résilier avec « Gérer les paiements ».",
+  "billing.seat.from": "{name} vous donne une place",
   "billing.returned": "Mise à jour de votre abonnement. Un paiement ou un changement peut mettre un instant à apparaître ici.",
   "billing.team.title": "Abonnement d’équipe",
   "billing.team.buy": "Acheter des places",

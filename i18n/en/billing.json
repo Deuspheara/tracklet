@@ -48,6 +48,7 @@
   "billing.plan.seat": "A seat from a workspace",
   "billing.seat": "Your workspace gives you a seat",
   "billing.seat.text": "You have nothing to pay. If you also pay for the individual plan, you can cancel it with Manage payments.",
+  "billing.seat.from": "{name} gives you a seat",
   "billing.returned": "Updating your plan. A payment or a change can take a moment to show here.",
   "billing.team.title": "Team plan",
   "billing.team.buy": "Buy seats",
