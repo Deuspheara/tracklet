@@ -219,6 +219,12 @@ test("tells a seated person they have nothing to pay", async () => {
   expect(screen.queryByRole("button", { name: "Get the plan" })).not.toBeInTheDocument();
 });
 
+test("offers an admin seated elsewhere the team plan, not a plan of their own", async () => {
+  show({ ...none, sells: true }, { plan: true, seat: true });
+  expect(await screen.findByRole("button", { name: "Choose Team" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Get the plan" })).not.toBeInTheDocument();
+});
+
 test("says it is updating to someone coming back from a payment", async () => {
   show(none, {}, "paid");
   expect(await screen.findByText(/Updating your plan/)).toBeInTheDocument();

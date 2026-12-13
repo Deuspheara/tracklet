@@ -204,10 +204,10 @@ async fn billing_screen(
 ) -> ApiResult<String> {
     let base = st.cfg.public_url.trim_end_matches('/');
     let Some(slug) = store::slug(&st.pg, account, from).await? else {
-        return Ok(format!("{base}/"));
+        return Ok(format!("{base}/app/"));
     };
     let query = news.map_or_else(String::new, |news| format!("?billing={news}"));
-    Ok(format!("{base}/{slug}/settings/billing{query}"))
+    Ok(format!("{base}/app/{slug}/settings/billing{query}"))
 }
 
 /// The email to fill in on a payment page that has no customer yet. Not an Apple relay address:

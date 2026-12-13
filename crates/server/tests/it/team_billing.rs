@@ -227,6 +227,24 @@ async fn an_admin_buys_seats_and_gives_them_to_members(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn someone_with_a_seat_is_not_sold_the_plan_too(pool: PgPool) {
+    let team = team(pool).await;
+    team.bought(1, 1).await;
+    assert_eq!(team.give(team.owner).await, 200);
+    let buy = Some(json!({ "product": "plan" }));
+    let (s, j) = web(
+        &team.shop.srv,
+        Method::POST,
+        "/billing/checkout",
+        &team.shop.cookie,
+        buy,
+    )
+    .await;
+    assert_eq!(s, 409, "{j}");
+    assert!(team.shop.stripe.opened.lock().unwrap().is_empty());
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn a_removed_member_gives_the_seat_back(pool: PgPool) {
     let team = team(pool.clone()).await;
     team.bought(1, 1).await;

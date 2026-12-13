@@ -39,14 +39,14 @@ async fn a_person_comes_back_to_billing(pool: PgPool) {
     let page = pay(format!("?workspace={zeta}")).await;
     assert_eq!(
         after(&page, "success_url"),
-        "/zeta/settings/billing?billing=added"
+        "/app/zeta/settings/billing?billing=added"
     );
-    assert_eq!(after(&page, "cancel_url"), "/zeta/settings/billing");
+    assert_eq!(after(&page, "cancel_url"), "/app/zeta/settings/billing");
     assert_eq!(page["customer_email"], "buyer@example.test");
     // None named, or one that is not theirs: a workspace of theirs all the same.
     for query in [String::new(), format!("?workspace={}", Uuid::now_v7())] {
         let page = pay(query).await;
-        assert_eq!(after(&page, "cancel_url"), "/acme/settings/billing");
+        assert_eq!(after(&page, "cancel_url"), "/app/acme/settings/billing");
     }
     // The portal is there once something was bought.
     sqlx::query(
@@ -67,7 +67,7 @@ async fn a_person_comes_back_to_billing(pool: PgPool) {
     let portal = team.shop.stripe.portals.lock().unwrap().pop().unwrap();
     assert_eq!(
         after(&portal, "return_url"),
-        "/zeta/settings/billing?billing=portal"
+        "/app/zeta/settings/billing?billing=portal"
     );
 }
 
@@ -79,9 +79,9 @@ async fn a_team_purchase_comes_back_to_its_workspace(pool: PgPool) {
     let page = team.shop.stripe.opened.lock().unwrap()[0].clone();
     assert_eq!(
         after(&page, "success_url"),
-        "/acme/settings/billing?billing=added"
+        "/app/acme/settings/billing?billing=added"
     );
-    assert_eq!(after(&page, "cancel_url"), "/acme/settings/billing");
+    assert_eq!(after(&page, "cancel_url"), "/app/acme/settings/billing");
     // The admin types the address the team's invoices go to.
     assert!(!page.contains_key("customer_email"));
     team.bought(2, 1).await;
@@ -93,7 +93,7 @@ async fn a_team_purchase_comes_back_to_its_workspace(pool: PgPool) {
     let portal = team.shop.stripe.portals.lock().unwrap()[0].clone();
     assert_eq!(
         after(&portal, "return_url"),
-        "/acme/settings/billing?billing=portal"
+        "/app/acme/settings/billing?billing=portal"
     );
 }
 
@@ -120,6 +120,23 @@ async fn an_apple_relay_address_is_not_filled_in(pool: PgPool) {
     assert!(!page.contains_key("customer_email"));
     assert_eq!(
         after(&page, "success_url"),
-        "/acme/settings/billing?billing=paid"
+        "/app/acme/settings/billing?billing=paid"
     );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn someone_in_no_workspace_comes_back_to_the_app(pool: PgPool) {
+    let shop = crate::selling::shop(pool).await;
+    let buy = Some(json!({ "product": "credits" }));
+    let (s, j) = web(
+        &shop.srv,
+        Method::POST,
+        "/billing/checkout",
+        &shop.cookie,
+        buy,
+    )
+    .await;
+    assert_eq!(s, 200, "{j}");
+    let page = shop.stripe.opened.lock().unwrap()[0].clone();
+    assert_eq!(after(&page, "cancel_url"), "/app/");
 }
