@@ -1,0 +1,279 @@
+//! One subscription for a workspace, with a number of seats at the monthly price each. An admin
+//! buys it, changes the number and gives the seats; the caller checks who asks.
+//!
+//! More seats are charged at once, for what is left of the period, and count only once paid.
+//! Fewer seats lower the next invoice and give nothing back, so seats already paid for in the
+//! period can be taken again without paying twice.
+//!
+//! Owns: `checkout`, `portal`, `overview`, `set_quantity`, `give`, `take`, `close`. Depends on:
+//! `team_store`, `one_plan::running`. Not allowed: SQL; checking the caller's role.
+use super::one_plan::running;
+use super::team_store::{self as store, Given, Team};
+use super::{StripeConfig, call, config, page, queue, reference, unreachable};
+use crate::billing::{BillingConfig, MICRO_PER_CREDIT};
+use crate::{error::*, state::AppState};
+use axum::http::{Method, StatusCode};
+use uuid::Uuid;
+
+/// The most seats one subscription takes here.
+const MOST_SEATS: i32 = 1_000;
+
+fn refused(why: &str) -> ApiError {
+    ApiError(StatusCode::CONFLICT, why.into())
+}
+
+/// The seat's price, on a server that sells seats.
+fn seat_price(st: &AppState) -> ApiResult<(&StripeConfig, &str)> {
+    let stripe = config(st)?;
+    match &stripe.price_seat {
+        Some(price) => Ok((stripe, price)),
+        None => Err(ApiError::not_found(
+            "team plans are not sold on this server",
+        )),
+    }
+}
+
+fn counted(seats: i32) -> ApiResult<i32> {
+    match seats {
+        1..=MOST_SEATS => Ok(seats),
+        _ => Err(ApiError::bad("seats is a number from 1 to 1000")),
+    }
+}
+
+async fn claim(st: &AppState, ws: Uuid) -> ApiResult<()> {
+    // Two requests at once would each find nothing running, or charge for seats twice.
+    match store::claim(&st.pg, ws).await? {
+        true => Ok(()),
+        false => Err(refused("another change is being made: try again shortly")),
+    }
+}
+
+/// The address of a page to subscribe `seats` seats on, for a workspace with nothing running.
+pub async fn checkout(st: &AppState, ws: Uuid, seats: i32) -> ApiResult<String> {
+    let (stripe, price) = seat_price(st)?;
+    let seats = counted(seats)?.to_string();
+    claim(st, ws).await?;
+    let made = open(st, stripe, price, ws, &seats).await;
+    let session = made.as_ref().ok().and_then(|(_, id)| id.as_deref());
+    store::release(&st.pg, ws, session).await?;
+    Ok(made?.0)
+}
+
+async fn open(
+    st: &AppState,
+    stripe: &StripeConfig,
+    price: &str,
+    ws: Uuid,
+    seats: &str,
+) -> ApiResult<(String, Option<String>)> {
+    let (customer, subscription, session) = store::team(&st.pg, ws)
+        .await?
+        .map_or((None, None, None), |t| {
+            (t.customer_id, t.subscription_id, t.plan_session)
+        });
+    let kept = (customer.clone(), subscription, session);
+    match running(st, stripe, kept).await? {
+        None => {}
+        // A payment failed: the portal is where it is put right.
+        Some(state) if matches!(state.as_str(), "past_due" | "unpaid") => {
+            return Ok((portal(st, ws).await?, None));
+        }
+        Some(_) => return Err(refused("this workspace has a team plan already")),
+    }
+    let back = format!("{}/", st.cfg.public_url.trim_end_matches('/'));
+    let id = ws.to_string();
+    let mut form = vec![
+        ("mode", "subscription"),
+        ("client_reference_id", id.as_str()),
+        ("success_url", back.as_str()),
+        ("cancel_url", back.as_str()),
+        ("line_items[0][price]", price),
+        ("line_items[0][quantity]", seats),
+        ("metadata[workspace_id]", id.as_str()),
+        ("subscription_data[metadata][workspace_id]", id.as_str()),
+        // The company's name, if the buyer has one.
+        ("name_collection[business][enabled]", "true"),
+        ("name_collection[business][optional]", "true"),
+    ];
+    match stripe.managed {
+        // Stripe is the seller: it collects tax details itself and refuses these settings.
+        true => form.push(("managed_payments[enabled]", "true")),
+        false => {
+            form.push(("payment_method_types[0]", "card"));
+            form.push(("tax_id_collection[enabled]", "true"));
+        }
+    }
+    if let Some(customer) = &customer {
+        form.push(("customer", customer.as_str()));
+        if !stripe.managed {
+            // Required to collect a tax id for a customer that exists.
+            form.push(("customer_update[name]", "auto"));
+            form.push(("customer_update[address]", "auto"));
+        }
+    }
+    page(st, "/v1/checkout/sessions", &form).await
+}
+
+/// The address of Stripe's page for the workspace's payment method, invoices and cancellation.
+pub async fn portal(st: &AppState, ws: Uuid) -> ApiResult<String> {
+    config(st)?;
+    let customer = store::team(&st.pg, ws)
+        .await?
+        .and_then(|t| t.customer_id)
+        .ok_or_else(|| ApiError::not_found("this workspace has bought nothing here"))?;
+    let back = format!("{}/", st.cfg.public_url.trim_end_matches('/'));
+    let form = [
+        ("customer", customer.as_str()),
+        ("return_url", back.as_str()),
+    ];
+    Ok(page(st, "/v1/billing_portal/sessions", &form).await?.0)
+}
+
+/// What an admin is shown.
+pub struct Overview {
+    pub sells: bool,
+    pub running: bool,
+    pub seats: i32,
+    /// When the paid period ends (Unix seconds); none until the first invoice is paid.
+    pub paid_until: Option<i64>,
+    pub holders: Vec<Uuid>,
+}
+
+pub async fn overview(st: &AppState, ws: Uuid) -> ApiResult<Overview> {
+    let team = store::team(&st.pg, ws).await?;
+    let running = team.as_ref().is_some_and(|t| t.running);
+    Ok(Overview {
+        sells: seat_price(st).is_ok(),
+        running,
+        seats: team.as_ref().filter(|_| running).map_or(0, |t| t.quantity),
+        paid_until: team.and_then(|t| t.paid_until).filter(|_| running),
+        holders: store::holders(&st.pg, ws).await?,
+    })
+}
+
+/// Change the number of seats. `Some`: the page where the charge for more seats must still be
+/// confirmed; until it is, the number stays as it was.
+pub async fn set_quantity(st: &AppState, ws: Uuid, seats: i32) -> ApiResult<Option<String>> {
+    let (stripe, _) = seat_price(st)?;
+    let seats = counted(seats)?;
+    claim(st, ws).await?;
+    let changed = change(st, stripe, ws, seats).await;
+    store::release(&st.pg, ws, None).await?;
+    changed
+}
+
+async fn change(
+    st: &AppState,
+    stripe: &StripeConfig,
+    ws: Uuid,
+    seats: i32,
+) -> ApiResult<Option<String>> {
+    let team = store::team(&st.pg, ws).await?.filter(|t| t.running);
+    let Some(team) = team else {
+        return Err(refused("this workspace has no team plan"));
+    };
+    if seats == team.quantity {
+        return Ok(None);
+    }
+    if (seats as usize) < store::holders(&st.pg, ws).await?.len() {
+        return Err(refused("take seats back before lowering their number"));
+    }
+    // Up to what the period was paid for, nothing is charged.
+    let paid = team.paid_seats.max(team.quantity);
+    if seats <= paid {
+        return update(st, stripe, ws, &team, seats, false).await;
+    }
+    if team.quantity < paid {
+        update(st, stripe, ws, &team, paid, false).await?;
+    }
+    update(st, stripe, ws, &team, seats, true).await
+}
+
+async fn update(
+    st: &AppState,
+    stripe: &StripeConfig,
+    ws: Uuid,
+    team: &Team,
+    seats: i32,
+    charge: bool,
+) -> ApiResult<Option<String>> {
+    let (Some(subscription), Some(item)) = (&team.subscription_id, &team.item_id) else {
+        return Err(refused("this workspace has no team plan"));
+    };
+    if !reference(subscription, "sub_") || !reference(item, "si_") {
+        return Err(refused("this workspace has no team plan"));
+    }
+    let path = format!("/v1/subscriptions/{subscription}");
+    let count = seats.to_string();
+    let mut form = vec![
+        ("items[0][id]", item.as_str()),
+        ("items[0][quantity]", count.as_str()),
+    ];
+    if charge {
+        form.extend([
+            ("proration_behavior", "always_invoice"),
+            // The change is made only if its invoice is paid.
+            ("payment_behavior", "pending_if_incomplete"),
+            ("expand[0]", "latest_invoice"),
+        ]);
+    } else {
+        form.push(("proration_behavior", "none"));
+    }
+    let (status, answer) = call(st, stripe, Method::POST, &path, Some(&form))
+        .await
+        .map_err(|why| unreachable(&path, why))?;
+    if status == StatusCode::PAYMENT_REQUIRED {
+        return Err(refused("the payment for more seats was declined"));
+    }
+    if !status.is_success() {
+        return Err(unreachable(&path, format!("status {}", status.as_u16())));
+    }
+    // What Stripe says the subscription has now: the old number while the charge is pending.
+    let now = answer["items"]["data"][0]["quantity"]
+        .as_i64()
+        .and_then(|q| i32::try_from(q).ok());
+    if let Some(now) = now {
+        let monthly = st.cfg.quotas.plan_credits.saturating_mul(MICRO_PER_CREDIT);
+        store::keep_quantity(&st.pg, ws, now, monthly).await?;
+    }
+    if answer["pending_update"].is_null() {
+        return Ok(None);
+    }
+    match answer["latest_invoice"]["hosted_invoice_url"].as_str() {
+        Some(url) => Ok(Some(url.to_string())),
+        None => Err(refused("the payment for more seats did not go through")),
+    }
+}
+
+/// Give a member a seat.
+pub async fn give(st: &AppState, ws: Uuid, account: Uuid) -> ApiResult<()> {
+    config(st)?;
+    match store::give(&st.pg, ws, account).await? {
+        Given::Yes => Ok(()),
+        Given::NotAMember => Err(ApiError::not_found("no such member")),
+        Given::NoPlan => Err(refused("this workspace has no team plan")),
+        Given::NoFreeSeat => Err(refused("every seat is taken")),
+    }
+}
+
+/// Take a member's seat back.
+pub async fn take(st: &AppState, ws: Uuid, account: Uuid) -> ApiResult<()> {
+    config(st)?;
+    Ok(store::take(&st.pg, ws, account).await?)
+}
+
+/// The workspace is being deleted: note what the provider must stop charging.
+pub async fn close(st: &AppState, ws: Uuid) -> sqlx::Result<()> {
+    let selling = matches!(st.cfg.billing, BillingConfig::Stripe(_));
+    let mut tx = st.pg.begin().await?;
+    let known = store::closing(&mut tx, ws).await?;
+    if known.is_none() && !selling {
+        return Ok(());
+    }
+    super::store::note_closed(&mut tx, ws).await?;
+    if let Some((customer, subscription)) = known {
+        queue(&mut tx, customer.as_deref()).await?;
+        queue(&mut tx, subscription.as_deref()).await?;
+    }
+    tx.commit().await
+}

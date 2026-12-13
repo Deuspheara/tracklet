@@ -22,9 +22,22 @@ use uuid::Uuid;
 
 /// Stripe's payment pages and subscriptions, by id, with their status.
 #[derive(Default)]
-struct Stripe {
+pub(crate) struct Stripe {
     sessions: Mutex<BTreeMap<String, J>>,
     subscriptions: Mutex<BTreeMap<String, String>>,
+    /// The forms the payment pages were opened with, and those that changed subscriptions.
+    pub(crate) opened: Mutex<Vec<Form>>,
+    pub(crate) updated: Mutex<Vec<Form>>,
+    /// A charge for more seats then waits for the payer.
+    pub(crate) charges_wait: std::sync::atomic::AtomicBool,
+}
+
+pub(crate) type Form = BTreeMap<String, String>;
+
+fn form(body: &str) -> Form {
+    url::form_urlencoded::parse(body.as_bytes())
+        .into_owned()
+        .collect()
 }
 
 impl Stripe {
@@ -32,19 +45,19 @@ impl Stripe {
         self.sessions.lock().unwrap()[id].clone()
     }
 
-    fn pages(&self) -> usize {
+    pub(crate) fn pages(&self) -> usize {
         self.sessions.lock().unwrap().len()
     }
 
     /// The person paid on a page; Stripe's event may still be on its way.
-    fn pay(&self, session: &str, subscription: &str) {
+    pub(crate) fn pay(&self, session: &str, subscription: &str) {
         let paid = json!({ "status": "complete", "subscription": subscription });
         self.sessions.lock().unwrap().insert(session.into(), paid);
         self.set(subscription, "active");
     }
 
     /// Whether the subscription gets cancelled: the server asks for it after it answered.
-    async fn cancelled(&self, subscription: &str) -> bool {
+    pub(crate) async fn cancelled(&self, subscription: &str) -> bool {
         for _ in 0..100 {
             if self.subscriptions.lock().unwrap()[subscription] == "canceled" {
                 return true;
@@ -54,7 +67,7 @@ impl Stripe {
         false
     }
 
-    fn set(&self, subscription: &str, status: &str) {
+    pub(crate) fn set(&self, subscription: &str, status: &str) {
         let mut all = self.subscriptions.lock().unwrap();
         all.insert(subscription.into(), status.into());
     }
@@ -62,7 +75,8 @@ impl Stripe {
 
 async fn stripe() -> (String, Arc<Stripe>) {
     let kept = Arc::new(Stripe::default());
-    async fn open(State(kept): State<Arc<Stripe>>) -> Json<J> {
+    async fn open(State(kept): State<Arc<Stripe>>, body: String) -> Json<J> {
+        kept.opened.lock().unwrap().push(form(&body));
         let mut all = kept.sessions.lock().unwrap();
         let id = format!("cs_{}", all.len() + 1);
         all.insert(id.clone(), json!({ "status": "open" }));
@@ -106,6 +120,19 @@ async fn stripe() -> (String, Arc<Stripe>) {
         kept.set(&id, "canceled");
         Json(json!({ "id": id, "status": "canceled" }))
     }
+    async fn change(State(kept): State<Arc<Stripe>>, body: String) -> Json<J> {
+        let asked = form(&body);
+        kept.updated.lock().unwrap().push(asked.clone());
+        let charged = asked.contains_key("payment_behavior");
+        if charged && kept.charges_wait.load(std::sync::atomic::Ordering::SeqCst) {
+            return Json(json!({
+                "pending_update": {},
+                "latest_invoice": { "hosted_invoice_url": "https://pay.example.test/invoice" },
+            }));
+        }
+        let seats: i64 = asked["items[0][quantity]"].parse().unwrap();
+        Json(json!({ "items": { "data": [{ "quantity": seats }] }, "pending_update": null }))
+    }
     async fn portal() -> Json<J> {
         Json(json!({ "url": "https://pay.example.test/portal" }))
     }
@@ -115,7 +142,7 @@ async fn stripe() -> (String, Arc<Stripe>) {
         .route("/v1/checkout/sessions/{id}", get(page))
         .route("/v1/checkout/sessions/{id}/expire", post(expire))
         .route("/v1/subscriptions", get(list))
-        .route("/v1/subscriptions/{id}", get(one).delete(end))
+        .route("/v1/subscriptions/{id}", get(one).delete(end).post(change))
         .with_state(kept.clone());
     let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", l.local_addr().unwrap());
@@ -123,14 +150,14 @@ async fn stripe() -> (String, Arc<Stripe>) {
     (url, kept)
 }
 
-struct Shop {
-    srv: Srv,
-    stripe: Arc<Stripe>,
-    account: Uuid,
-    cookie: String,
+pub(crate) struct Shop {
+    pub(crate) srv: Srv,
+    pub(crate) stripe: Arc<Stripe>,
+    pub(crate) account: Uuid,
+    pub(crate) cookie: String,
 }
 
-async fn shop(pool: PgPool) -> Shop {
+pub(crate) async fn shop(pool: PgPool) -> Shop {
     let (api_url, stripe) = stripe().await;
     let srv = replica(pool, |c| {
         c.dev_auth = true;
@@ -139,6 +166,7 @@ async fn shop(pool: PgPool) -> Shop {
             webhook_secret: "whsec_x".into(),
             price_plan: "price_plan".into(),
             price_pack: "price_pack".into(),
+            price_seat: Some("price_seat".into()),
             managed: false,
             api_url,
         });
@@ -165,14 +193,14 @@ impl Shop {
     }
 
     /// News that the invoice `id`, for the period that began at `from`, is paid.
-    async fn invoice_paid(&self, id: &str, from: i64) {
+    pub(crate) async fn invoice_paid(&self, id: &str, from: i64) {
         let object = invoice(self.account, "sub_1", id, from);
         let event = format!("paid_{id}");
         self.tell(&event, "invoice.paid", now(), object).await;
     }
 
     /// News that the payment `intent` paid the invoice `id`.
-    async fn paid_with(&self, id: &str, intent: &str) {
+    pub(crate) async fn paid_with(&self, id: &str, intent: &str) {
         let object = json!({ "invoice": id, "status": "paid",
             "payment": { "type": "payment_intent", "payment_intent": intent } });
         let event = format!("with_{intent}");
@@ -180,7 +208,7 @@ impl Shop {
             .await;
     }
 
-    async fn tell(&self, id: &str, kind: &str, at: i64, object: J) {
+    pub(crate) async fn tell(&self, id: &str, kind: &str, at: i64, object: J) {
         let told = news(id, kind, at, object);
         assert_eq!(event(&self.srv, "whsec_x", &told).await, 200);
     }
@@ -202,7 +230,14 @@ impl Shop {
     }
 
     /// News of the plan's subscription, in the billing period that began at `from`.
-    async fn subscription(&self, id: &str, at: i64, state: &str, from: i64, price: (i64, &str)) {
+    pub(crate) async fn subscription(
+        &self,
+        id: &str,
+        at: i64,
+        state: &str,
+        from: i64,
+        price: (i64, &str),
+    ) {
         let object = json!({ "id": "sub_1", "customer": "cus_1", "status": state,
             "metadata": { "account_id": self.account },
             "items": { "data": [{ "current_period_start": from,
@@ -225,12 +260,12 @@ impl Shop {
         self.tell(id, "charge.refunded", now(), charge).await;
     }
 
-    async fn closed(&self, id: &str, intent: &str, status: &str) {
+    pub(crate) async fn closed(&self, id: &str, intent: &str, status: &str) {
         let dispute = json!({ "payment_intent": intent, "amount": 900, "status": status });
         self.tell(id, "charge.dispute.closed", now(), dispute).await;
     }
 
-    async fn dispute(&self, id: &str, kind: &str, at: i64, intent: &str) {
+    pub(crate) async fn dispute(&self, id: &str, kind: &str, at: i64, intent: &str) {
         let kind = format!("charge.dispute.{kind}");
         let dispute = json!({ "payment_intent": intent, "amount": 900 });
         self.tell(id, &kind, at, dispute).await;

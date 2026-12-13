@@ -533,6 +533,338 @@
         }
       }
     },
+    "/api/web/billing/team/{workspace_id}": {
+      "get": {
+        "summary": "The workspace's team plan.",
+        "operationId": "billingTeam",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamBillingStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/billing/team/{workspace_id}/checkout": {
+      "post": {
+        "summary": "Start paying for a team plan, on the provider's page.",
+        "operationId": "billingTeamCheckout",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Seats"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/billing/team/{workspace_id}/portal": {
+      "post": {
+        "summary": "Change the payment method, read invoices or cancel, on the provider's page.",
+        "operationId": "billingTeamPortal",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentPage"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/billing/team/{workspace_id}/seats": {
+      "put": {
+        "summary": "Change the number of seats. More seats are charged at once.",
+        "operationId": "billingTeamSeats",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Seats"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatsChange"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/billing/team/{workspace_id}/seats/{account_id}": {
+      "put": {
+        "summary": "Give a member a seat.",
+        "operationId": "billingTeamGiveSeat",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Take a member's seat back.",
+        "operationId": "billingTeamTakeSeat",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/web/connected-apps": {
       "get": {
         "summary": "The apps you connected, in every workspace, newest first.",
@@ -4839,6 +5171,7 @@
           "enabled",
           "sells",
           "plan",
+          "seat",
           "credits_left",
           "monthly_credits",
           "storage_used_bytes"
@@ -4859,6 +5192,10 @@
           },
           "plan": {
             "type": "boolean"
+          },
+          "seat": {
+            "type": "boolean",
+            "description": "A workspace gives this person a seat: the plan needs no payment of theirs."
           },
           "sells": {
             "type": "boolean",
@@ -8182,6 +8519,31 @@
           }
         }
       },
+      "Seats": {
+        "type": "object",
+        "required": [
+          "seats"
+        ],
+        "properties": {
+          "seats": {
+            "type": "integer",
+            "format": "int32",
+            "description": "From 1 to 1000."
+          }
+        }
+      },
+      "SeatsChange": {
+        "type": "object",
+        "properties": {
+          "pay_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the charge for more seats must still be confirmed; until then the number is the\nold one. Absent: the change is made."
+          }
+        }
+      },
       "Segment": {
         "type": "object",
         "required": [
@@ -8361,6 +8723,45 @@
             }
           }
         ]
+      },
+      "TeamBillingStatus": {
+        "type": "object",
+        "required": [
+          "sells",
+          "running",
+          "seats",
+          "holders"
+        ],
+        "properties": {
+          "holders": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The members who hold a seat."
+          },
+          "paid_until": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "When the paid period ends (Unix seconds); absent until the first payment is confirmed."
+          },
+          "running": {
+            "type": "boolean",
+            "description": "Whether the workspace has a team plan now."
+          },
+          "seats": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sells": {
+            "type": "boolean",
+            "description": "Whether this server sells team plans."
+          }
+        }
       },
       "TriageDecision": {
         "allOf": [

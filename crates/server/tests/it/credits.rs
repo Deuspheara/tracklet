@@ -62,6 +62,7 @@ async fn shop(pool: PgPool, managed: bool) -> (Srv, Forms) {
             webhook_secret: "whsec_x".into(),
             price_plan: "price_plan".into(),
             price_pack: "price_pack".into(),
+            price_seat: None,
             managed,
             api_url,
         });
@@ -442,6 +443,7 @@ fn stripe(api_url: String) -> BillingConfig {
         webhook_secret: "whsec_x".into(),
         price_plan: "price_plan".into(),
         price_pack: "price_pack".into(),
+        price_seat: None,
         managed: false,
         api_url,
     })

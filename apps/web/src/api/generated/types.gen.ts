@@ -118,6 +118,10 @@ export type BillingStatus = {
     monthly_credits: number;
     plan: boolean;
     /**
+     * A workspace gives this person a seat: the plan needs no payment of theirs.
+     */
+    seat: boolean;
+    /**
      * Whether this server can take a payment.
      */
     sells: boolean;
@@ -1545,6 +1549,21 @@ export type RolledOver = {
     name: string;
 };
 
+export type Seats = {
+    /**
+     * From 1 to 1000.
+     */
+    seats: number;
+};
+
+export type SeatsChange = {
+    /**
+     * Where the charge for more seats must still be confirmed; until then the number is the
+     * old one. Absent: the change is made.
+     */
+    pay_url?: string | null;
+};
+
 export type Segment = {
     /**
      * As a list heading's key.
@@ -1625,6 +1644,26 @@ export type StartRepeating = Repeat & {
      * The caller's date, in days since 1970-01-01.
      */
     today: number;
+};
+
+export type TeamBillingStatus = {
+    /**
+     * The members who hold a seat.
+     */
+    holders: Array<string>;
+    /**
+     * When the paid period ends (Unix seconds); absent until the first payment is confirmed.
+     */
+    paid_until?: number | null;
+    /**
+     * Whether the workspace has a team plan now.
+     */
+    running: boolean;
+    seats: number;
+    /**
+     * Whether this server sells team plans.
+     */
+    sells: boolean;
 };
 
 export type TriageDecision = Verdict & {
@@ -2018,6 +2057,140 @@ export type BillingPortalResponses = {
 };
 
 export type BillingPortalResponse = BillingPortalResponses[keyof BillingPortalResponses];
+
+export type BillingTeamData = {
+    body?: never;
+    path: {
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/web/billing/team/{workspace_id}';
+};
+
+export type BillingTeamErrors = {
+    401: ErrorBody;
+    403: ErrorBody;
+};
+
+export type BillingTeamError = BillingTeamErrors[keyof BillingTeamErrors];
+
+export type BillingTeamResponses = {
+    200: TeamBillingStatus;
+};
+
+export type BillingTeamResponse = BillingTeamResponses[keyof BillingTeamResponses];
+
+export type BillingTeamCheckoutData = {
+    body: Seats;
+    path: {
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/web/billing/team/{workspace_id}/checkout';
+};
+
+export type BillingTeamCheckoutErrors = {
+    403: ErrorBody;
+    404: ErrorBody;
+    409: ErrorBody;
+    502: ErrorBody;
+};
+
+export type BillingTeamCheckoutError = BillingTeamCheckoutErrors[keyof BillingTeamCheckoutErrors];
+
+export type BillingTeamCheckoutResponses = {
+    200: PaymentPage;
+};
+
+export type BillingTeamCheckoutResponse = BillingTeamCheckoutResponses[keyof BillingTeamCheckoutResponses];
+
+export type BillingTeamPortalData = {
+    body?: never;
+    path: {
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/web/billing/team/{workspace_id}/portal';
+};
+
+export type BillingTeamPortalErrors = {
+    403: ErrorBody;
+    404: ErrorBody;
+    502: ErrorBody;
+};
+
+export type BillingTeamPortalError = BillingTeamPortalErrors[keyof BillingTeamPortalErrors];
+
+export type BillingTeamPortalResponses = {
+    200: PaymentPage;
+};
+
+export type BillingTeamPortalResponse = BillingTeamPortalResponses[keyof BillingTeamPortalResponses];
+
+export type BillingTeamSeatsData = {
+    body: Seats;
+    path: {
+        workspace_id: string;
+    };
+    query?: never;
+    url: '/api/web/billing/team/{workspace_id}/seats';
+};
+
+export type BillingTeamSeatsErrors = {
+    403: ErrorBody;
+    409: ErrorBody;
+    502: ErrorBody;
+};
+
+export type BillingTeamSeatsError = BillingTeamSeatsErrors[keyof BillingTeamSeatsErrors];
+
+export type BillingTeamSeatsResponses = {
+    200: SeatsChange;
+};
+
+export type BillingTeamSeatsResponse = BillingTeamSeatsResponses[keyof BillingTeamSeatsResponses];
+
+export type BillingTeamTakeSeatData = {
+    body?: never;
+    path: {
+        workspace_id: string;
+        account_id: string;
+    };
+    query?: never;
+    url: '/api/web/billing/team/{workspace_id}/seats/{account_id}';
+};
+
+export type BillingTeamTakeSeatErrors = {
+    403: ErrorBody;
+};
+
+export type BillingTeamTakeSeatError = BillingTeamTakeSeatErrors[keyof BillingTeamTakeSeatErrors];
+
+export type BillingTeamTakeSeatResponses = {
+    200: unknown;
+};
+
+export type BillingTeamGiveSeatData = {
+    body?: never;
+    path: {
+        workspace_id: string;
+        account_id: string;
+    };
+    query?: never;
+    url: '/api/web/billing/team/{workspace_id}/seats/{account_id}';
+};
+
+export type BillingTeamGiveSeatErrors = {
+    403: ErrorBody;
+    404: ErrorBody;
+    409: ErrorBody;
+};
+
+export type BillingTeamGiveSeatError = BillingTeamGiveSeatErrors[keyof BillingTeamGiveSeatErrors];
+
+export type BillingTeamGiveSeatResponses = {
+    200: unknown;
+};
 
 export type ListConnectedAppsData = {
     body?: never;

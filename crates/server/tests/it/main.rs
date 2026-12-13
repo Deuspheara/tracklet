@@ -49,6 +49,7 @@ mod skipped;
 mod slack;
 mod stored_json;
 mod subscription;
+mod team_billing;
 mod teams;
 mod v1_reads;
 mod web;

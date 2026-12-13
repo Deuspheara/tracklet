@@ -2,7 +2,7 @@
 //!
 //! Owns: `POST /api/billing/stripe/webhook` and what each event means. Not allowed: SQL
 //! (`store`), or logging an event's body.
-use super::{PROVIDER, cancel_due, config, queue, store};
+use super::{PROVIDER, cancel_due, config, queue, store, team_events};
 use crate::billing::{MICRO_PER_CREDIT, Quotas};
 use crate::{error::*, state::AppState};
 use axum::{
@@ -126,8 +126,13 @@ async fn apply(tx: &mut PgConnection, q: &Quotas, kind: &str, event: &J) -> sqlx
         }
         "customer.subscription.created"
         | "customer.subscription.updated"
-        | "customer.subscription.deleted" => subscription(tx, q, kind, at, object).await,
-        "invoice.paid" => invoice_paid(tx, object).await,
+        | "customer.subscription.deleted" => {
+            match team_events::of(tx, &object["metadata"], &object["customer"]).await? {
+                Some(ws) => team_events::subscription(tx, q, kind, at, ws, object).await,
+                None => subscription(tx, q, kind, at, object).await,
+            }
+        }
+        "invoice.paid" => invoice_paid(tx, q, object).await,
         "invoice_payment.paid" => invoice_payment(tx, object).await,
         "charge.refunded" => refunded(tx, object).await,
         "charge.dispute.funds_withdrawn" => disputed(tx, object, at, true).await,
@@ -158,6 +163,10 @@ async fn closed(tx: &mut PgConnection, id: Option<Uuid>) -> sqlx::Result<bool> {
 
 /// A finished checkout: remember the customer, and add the credit of a paid pack.
 async fn paid(tx: &mut PgConnection, q: &Quotas, session: &J) -> sqlx::Result<()> {
+    // A team's checkout names its workspace.
+    if let Some(ws) = uuid(&session["metadata"]["workspace_id"]) {
+        return team_events::checked_out(tx, ws, session).await;
+    }
     let named = uuid(&session["client_reference_id"]);
     let Some(account) = account(tx, named).await? else {
         if closed(tx, named).await? {
@@ -259,7 +268,7 @@ async fn entitle(tx: &mut PgConnection, account: Uuid) -> sqlx::Result<()> {
 }
 
 /// A subscription's invoice was paid: the period it is for is open.
-async fn invoice_paid(tx: &mut PgConnection, invoice: &J) -> sqlx::Result<()> {
+async fn invoice_paid(tx: &mut PgConnection, q: &Quotas, invoice: &J) -> sqlx::Result<()> {
     // Newer API versions name the subscription under `parent`, older ones on the invoice.
     let newer = &invoice["parent"]["subscription_details"];
     let subscription = newer["subscription"]
@@ -269,6 +278,13 @@ async fn invoice_paid(tx: &mut PgConnection, invoice: &J) -> sqlx::Result<()> {
         return Ok(());
     };
     let older = &invoice["subscription_details"];
+    let metadata = match newer["metadata"].is_null() {
+        true => &older["metadata"],
+        false => &newer["metadata"],
+    };
+    if let Some(ws) = team_events::of(tx, metadata, &invoice["customer"]).await? {
+        return team_events::invoice_paid(tx, q, ws, subscription, invoice).await;
+    }
     let named =
         uuid(&newer["metadata"]["account_id"]).or_else(|| uuid(&older["metadata"]["account_id"]));
     let customer = invoice["customer"].as_str();
@@ -301,7 +317,7 @@ async fn invoice_paid(tx: &mut PgConnection, invoice: &J) -> sqlx::Result<()> {
         .max()
         .filter(|_| opens);
     let payment = invoice["payment_intent"].as_str();
-    store::keep_invoice(tx, id, account, subscription, start, payment).await?;
+    store::keep_invoice(tx, id, Some(account), subscription, start, payment).await?;
     entitle(tx, account).await
 }
 

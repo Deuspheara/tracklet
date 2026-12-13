@@ -1,7 +1,8 @@
 //! Stripe, in test mode only: the pages where a person pays (hosted by Stripe, so no card data
 //! reaches this server) and the signed events that say what was paid.
 //!
-//! A person has one running subscription at most (`one_plan`).
+//! A person has one running subscription at most (`one_plan`); a workspace may have one with
+//! seats (`team`).
 //!
 //! An event is applied once, in one transaction with its id, and events of live mode are refused.
 //! Events arrive in any order: subscription news older than what is kept is ignored.
@@ -13,12 +14,15 @@
 //! Owns: `StripeConfig`, `Purchase`, `checkout`, `portal`, `close_account`, `cancel_due`, and
 //! what `webhook` and `store` do for them: tables `billing_customers`, `billing_events`,
 //! `billing_closed`, `billing_cancellations`, `billing_entitlements`, `billing_payments`,
-//! `billing_invoices`,
+//! `billing_invoices`, `billing_teams`, `billing_seats`,
 //! bought credit in `ai_wallets`. Depends on: `billing`.
 //! Not allowed: SQL (`store`); a live key; sending Stripe a person's address or name; logging an
 //! event's body.
 mod one_plan;
 mod store;
+pub mod team;
+mod team_events;
+mod team_store;
 mod webhook;
 
 pub use webhook::routes;
@@ -46,6 +50,8 @@ pub struct StripeConfig {
     /// The price ids of the monthly plan and of one credit pack.
     pub price_plan: String,
     pub price_pack: String,
+    /// The price id of one seat of a team plan, per month. Unset: no team plans are sold.
+    pub price_seat: Option<String>,
     /// Sell through Stripe Managed Payments: Stripe is the seller and handles sales tax.
     pub managed: bool,
     /// `https://api.stripe.com`; tests point it at a stand-in.
@@ -88,6 +94,9 @@ impl StripeConfig {
                 "STRIPE_PRICE_CREDITS",
                 "BILLING=stripe needs STRIPE_PRICE_CREDITS",
             )?,
+            price_seat: var("STRIPE_PRICE_SEAT")
+                .map(|v| v.trim().to_string())
+                .filter(|v| !v.is_empty()),
             managed: match var("STRIPE_MANAGED_PAYMENTS").as_deref().map(str::trim) {
                 None | Some("" | "0" | "false") => false,
                 Some("1" | "true") => true,

@@ -2,7 +2,7 @@
 //! said that nothing of theirs runs, and the page before it can no longer be paid. One whose
 //! payment failed leads to the billing portal instead.
 //!
-//! Owns: `open`. Depends on: `store`. Not allowed: cancelling anything.
+//! Owns: `open`, `running`. Depends on: `store`. Not allowed: cancelling anything.
 use super::{Purchase, StripeConfig, call, open_page, reference, store, unreachable};
 use crate::{error::*, state::AppState};
 use axum::http::{Method, StatusCode};
@@ -19,7 +19,8 @@ pub(super) async fn open(st: &AppState, stripe: &StripeConfig, account: Uuid) ->
     if !store::claim_checkout(&st.pg, account).await? {
         return Err(refused("a payment page is being opened: try again shortly"));
     }
-    let made = match running(st, stripe, account).await {
+    let kept = store::at_stripe(&st.pg, account).await?;
+    let made = match running(st, stripe, kept).await {
         Ok(None) => open_page(st, stripe, account, Purchase::Plan).await,
         // A payment failed: the portal is where it is put right.
         Ok(Some(state)) if matches!(state.as_str(), "past_due" | "unpaid") => {
@@ -35,10 +36,14 @@ pub(super) async fn open(st: &AppState, stripe: &StripeConfig, account: Uuid) ->
     Ok(made?.0)
 }
 
-/// The state of a subscription of this account that runs, or may still come from an open page.
-async fn running(st: &AppState, stripe: &StripeConfig, account: Uuid) -> ApiResult<Option<String>> {
+/// The state of a subscription of this account or workspace that runs, or may still come from an
+/// open page. `kept`: its customer, subscription and last payment page.
+pub(super) async fn running(
+    st: &AppState,
+    stripe: &StripeConfig,
+    (customer, subscription, session): (Option<String>, Option<String>, Option<String>),
+) -> ApiResult<Option<String>> {
     let state = |s: &J| s["status"].as_str().unwrap_or_default().to_string();
-    let (customer, subscription, session) = store::at_stripe(&st.pg, account).await?;
     let mut named = vec![subscription];
     // The page before is closed; one that was paid names its subscription.
     if let Some(id) = session.filter(|id| reference(id, "cs_")) {

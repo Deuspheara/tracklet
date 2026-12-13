@@ -27,6 +27,8 @@ pub struct BillingStatus {
     /// Whether this server can take a payment.
     pub sells: bool,
     pub plan: bool,
+    /// A workspace gives this person a seat: the plan needs no payment of theirs.
+    pub seat: bool,
     /// AI credits that may still be spent, and the monthly allowance.
     pub credits_left: i64,
     pub monthly_credits: i64,
@@ -48,11 +50,13 @@ async fn billing_status(
     } else {
         Default::default()
     };
+    let seat = enabled && billing::seated(&st, a.account_id).await?;
     let (storage_used_bytes, storage_limit_bytes) = billing::storage(&st, a.account_id).await?;
     Ok(Json(BillingStatus {
         enabled,
         sells: matches!(st.cfg.billing, BillingConfig::Stripe(_)),
         plan: wallet.plan,
+        seat,
         credits_left: wallet.left_micro().max(0) / MICRO_PER_CREDIT,
         monthly_credits: wallet.monthly_micro / MICRO_PER_CREDIT,
         storage_used_bytes,

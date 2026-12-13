@@ -191,7 +191,7 @@ pub(super) async fn keep_subscription(
 pub(super) async fn keep_invoice(
     tx: &mut PgConnection,
     invoice: &str,
-    account: Uuid,
+    account: Option<Uuid>,
     subscription: &str,
     period_start: Option<i64>,
     payment: Option<&str>,

@@ -297,6 +297,17 @@ While Stripe cannot be reached the account is deleted all the same and the cance
 again every 5 minutes. Keep `BILLING=stripe` while anyone subscribes: with it off, the
 cancellation waits until it is set again.
 
+`STRIPE_PRICE_SEAT` (a monthly price per unit, 9 € with VAT included, with the same tax code as
+the plan) adds team plans: a workspace admin pays one subscription for a number of seats and
+gives them to members, each of whom then has what the plan gives a person. A price below
+`BILLING_PLAN_PRICE_CENTS` a seat gives nothing. A seat added is charged at once and counts once
+paid; a seat removed is not refunded. In the billing portal's settings, leave changing the plan
+and its quantity off: seats are changed in Tracklet, which keeps the number above the seats
+given. Each paid period brings the seats' credits to the workspace as a whole, so moving a seat
+between members does not bring more. A person with their own subscription may hold a seat; their
+own plan is used first and is not cancelled for them. Deleting a workspace cancels its
+subscription.
+
 The phone apps sell nothing and must not point to a way to pay (Apple and Google rules).
 
 **Limits.** An admin sets them per workspace in Settings, **Agent actions** (or `PUT
