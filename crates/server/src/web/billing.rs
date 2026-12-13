@@ -8,10 +8,14 @@ use super::session::WebAuth;
 use crate::billing::{self, BillingConfig, MICRO_PER_CREDIT};
 use crate::billing_stripe::{self, Purchase};
 use crate::{error::*, state::AppState};
-use axum::{Json, extract::State};
+use axum::{
+    Json,
+    extract::{Query, State},
+};
 use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
+use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::{router::OpenApiRouter, routes};
+use uuid::Uuid;
 
 pub fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
@@ -27,6 +31,14 @@ pub struct BillingStatus {
     /// Whether this server can take a payment.
     pub sells: bool,
     pub plan: bool,
+    /// A workspace gives this person a seat: the plan needs no payment of theirs.
+    pub seat: bool,
+    /// The workspace whose seat that is; null without a seat. With seats in several workspaces,
+    /// the one in use now.
+    pub seat_workspace_id: Option<Uuid>,
+    /// Unix seconds: the start of the first paid period of the person's current subscription, or
+    /// when the seat they hold was given, the earlier of the two. Null when not paying.
+    pub member_since: Option<i64>,
     /// AI credits that may still be spent, and the monthly allowance.
     pub credits_left: i64,
     pub monthly_credits: i64,
@@ -48,11 +60,15 @@ async fn billing_status(
     } else {
         Default::default()
     };
+    let seat_workspace_id = billing::seat_workspace(&st, a.account_id).await?;
     let (storage_used_bytes, storage_limit_bytes) = billing::storage(&st, a.account_id).await?;
     Ok(Json(BillingStatus {
         enabled,
         sells: matches!(st.cfg.billing, BillingConfig::Stripe(_)),
         plan: wallet.plan,
+        seat: seat_workspace_id.is_some(),
+        seat_workspace_id,
+        member_since: billing_stripe::member_since(&st, a.account_id).await?,
         credits_left: wallet.left_micro().max(0) / MICRO_PER_CREDIT,
         monthly_credits: wallet.monthly_micro / MICRO_PER_CREDIT,
         storage_used_bytes,
@@ -74,6 +90,14 @@ pub struct Checkout {
     pub product: Product,
 }
 
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct From {
+    /// The workspace the person is in: the provider's page brings them back to its Billing
+    /// settings. Absent, or not theirs: another of theirs.
+    pub workspace: Option<Uuid>,
+}
+
 #[derive(Serialize, ToSchema)]
 pub struct PaymentPage {
     /// Where to send the browser.
@@ -82,28 +106,31 @@ pub struct PaymentPage {
 
 /// Start paying for the plan or a pack of credits, on the provider's page.
 #[utoipa::path(post, path = "/billing/checkout", operation_id = "billingCheckout",
-    request_body = Checkout,
+    params(From), request_body = Checkout,
     responses((status = 200, body = PaymentPage), (status = 404, body = ErrorBody), (status = 409, body = ErrorBody), (status = 502, body = ErrorBody)))]
 async fn billing_checkout(
     State(st): State<AppState>,
     WebAuth(a): WebAuth,
+    Query(from): Query<From>,
     Json(b): Json<Checkout>,
 ) -> ApiResult<Json<PaymentPage>> {
     let what = match b.product {
         Product::Plan => Purchase::Plan,
         Product::Credits => Purchase::Credits,
     };
-    let url = billing_stripe::checkout(&st, a.account_id, what).await?;
+    let url = billing_stripe::checkout(&st, a.account_id, what, from.workspace).await?;
     Ok(Json(PaymentPage { url }))
 }
 
 /// Change or cancel what you pay for, on the provider's page.
 #[utoipa::path(post, path = "/billing/portal", operation_id = "billingPortal",
+    params(From),
     responses((status = 200, body = PaymentPage), (status = 404, body = ErrorBody), (status = 502, body = ErrorBody)))]
 async fn billing_portal(
     State(st): State<AppState>,
     WebAuth(a): WebAuth,
+    Query(from): Query<From>,
 ) -> ApiResult<Json<PaymentPage>> {
-    let url = billing_stripe::portal(&st, a.account_id).await?;
+    let url = billing_stripe::portal(&st, a.account_id, from.workspace).await?;
     Ok(Json(PaymentPage { url }))
 }

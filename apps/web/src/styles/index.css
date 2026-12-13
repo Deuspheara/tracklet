@@ -5,6 +5,7 @@
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "./tokens.css";
 @import "./editor.css";
+@import "./paid.css";
 
 @custom-variant dark (&:is(.dark *));
 

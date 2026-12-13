@@ -1,11 +1,11 @@
-import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { afterEach, expect, test, vi } from "vitest";
 import { ApiError } from "@/api/errors";
 import { refused } from "@/features/files/upload";
-import { testClient } from "@/test/render";
+import { ids } from "@/test/fixtures";
+import { InWorkspace, testClient } from "@/test/render";
 import { api, server } from "@/test/server";
 import { size } from "./account";
 import { AccountBillingPage } from "./account-billing-page";
@@ -17,6 +17,7 @@ const billing = {
   enabled: true,
   sells: true,
   plan: false,
+  seat: false,
   credits_left: 1,
   monthly_credits: 0,
   storage_used_bytes: 512 * MB,
@@ -24,13 +25,18 @@ const billing = {
 };
 const assign = vi.fn();
 
-function show(answer: Partial<typeof billing> = {}) {
+function show(answer: Partial<typeof billing> = {}, teamSells = false) {
   vi.stubGlobal("location", { ...window.location, assign });
   server.use(http.get(api("/billing"), () => HttpResponse.json({ ...billing, ...answer })));
+  server.use(
+    http.get(api(`/billing/team/${ids.ws}`), () =>
+      HttpResponse.json({ sells: teamSells, running: false, seats: 0, paid_seats: 0, holders: [] }),
+    ),
+  );
   render(
-    <QueryClientProvider client={testClient()}>
+    <InWorkspace client={testClient()}>
       <AccountBillingPage />
-    </QueryClientProvider>,
+    </InWorkspace>,
   );
   return userEvent.setup();
 }
@@ -44,6 +50,8 @@ test("shows what is used and leaves for the provider's checkout page", async () 
   const asked: unknown[] = [];
   server.use(
     http.post(api("/billing/checkout"), async ({ request }) => {
+      // Named, so the provider brings the reader back to this workspace.
+      expect(new URL(request.url).searchParams.get("workspace")).toBe(ids.ws);
       asked.push(await request.json());
       return HttpResponse.json({ url: "https://pay.test/c" });
     }),
@@ -52,7 +60,7 @@ test("shows what is used and leaves for the provider's checkout page", async () 
 
   expect(await screen.findByText(/1 credit left/)).toBeInTheDocument();
   expect(screen.getByRole("meter", { name: "File storage" })).toHaveTextContent("512 MB of 1 GB");
-  await user.click(screen.getByRole("button", { name: "Get the plan" }));
+  await user.click(await screen.findByRole("button", { name: "Get the plan" }));
 
   await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("https://pay.test/c"));
   expect(asked).toEqual([{ product: "plan" }]);
@@ -67,7 +75,6 @@ test("shows usage without buttons where nothing is sold", async () => {
 });
 
 test.each([
-  ["Get the plan", "checkout", 409, "You already have the plan."],
   ["Buy credits", "checkout", 502, "The payment page could not be reached. Try again in a moment."],
   ["Buy credits", "checkout", 404, "Nothing is sold on this server."],
   ["Manage payments", "portal", 404, "You have not bought anything yet."],
@@ -81,6 +88,22 @@ test.each([
   expect(assign).not.toHaveBeenCalled();
 });
 
+test.each([
+  ["you have the plan already", "You already have the plan."],
+  [
+    "you have a subscription already: change it on the billing portal",
+    "You already have a subscription. Change it with Manage payments.",
+  ],
+  ["a reason this app does not know", "a reason this app does not know"],
+])("a checkout refused because %s says so", async (error, said) => {
+  server.use(
+    http.post(api("/billing/checkout"), () => HttpResponse.json({ error }, { status: 409 })),
+  );
+  const user = show();
+  await user.click(await screen.findByRole("button", { name: "Get the plan" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(said);
+});
+
 test("writes sizes as the reader does", () => {
   expect(size(1.5 * 1024 * MB, "en")).toBe("1.5 GB");
   expect(size(1.5 * 1024 * MB, "fr")).toMatch(/^1,5\sGo$/);
@@ -91,4 +114,19 @@ test("tells a full storage from another refusal of a file", () => {
   expect(refused("a.png", full)).toBe("a.png was not attached: your storage is full.");
   const big = new ApiError("attachments are limited to 25 MB", 413, null);
   expect(refused("a.png", big)).toBe("a.png was not attached: attachments are limited to 25 MB");
+});
+
+test("offers Individual or Team where team plans are sold", async () => {
+  show({}, true);
+
+  expect(await screen.findByRole("listitem", { name: "Individual" })).toHaveTextContent("€9");
+  expect(screen.getByRole("listitem", { name: "Team" })).toHaveTextContent("per seat a month");
+  expect(screen.getByRole("button", { name: "Choose Team" })).toBeEnabled();
+});
+
+test("says nothing of teams where they are not sold", async () => {
+  show();
+
+  expect(await screen.findByRole("button", { name: "Get the plan" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Choose Team" })).not.toBeInTheDocument();
 });

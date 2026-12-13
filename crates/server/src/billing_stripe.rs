@@ -1,6 +1,9 @@
 //! Stripe, in test mode only: the pages where a person pays (hosted by Stripe, so no card data
 //! reaches this server) and the signed events that say what was paid.
 //!
+//! A person has one running subscription at most (`one_plan`); a workspace may have one with
+//! seats (`team`).
+//!
 //! An event is applied once, in one transaction with its id, and events of live mode are refused.
 //! Events arrive in any order: subscription news older than what is kept is ignored.
 //!
@@ -8,15 +11,27 @@
 //! deletes it and cancelled until the provider confirms, so a provider that is down neither
 //! blocks the deletion nor gets the cancellation lost.
 //!
-//! Owns: `StripeConfig`, `Purchase`, `checkout`, `portal`, `close_account`, `cancel_due`, and
+//! Events can be lost for good: once a night what Stripe lists is compared with what is kept here
+//! (`reconcile`).
+//!
+//! Owns: `StripeConfig`, `Purchase`, `checkout`, `portal`, `close_account`, `cancel_due`,
+//! `reconcile`, and
 //! what `webhook` and `store` do for them: tables `billing_customers`, `billing_events`,
-//! `billing_closed`, `billing_cancellations`, `billing_entitlements`, bought credit in
-//! `ai_wallets`. Depends on: `billing`.
-//! Not allowed: SQL (`store`); a live key; sending Stripe a person's address or name; logging an
-//! event's body.
+//! `billing_closed`, `billing_cancellations`, `billing_entitlements`, `billing_payments`,
+//! `billing_invoices`, `billing_teams`, `billing_seats`,
+//! bought credit in `ai_wallets`. Depends on: `billing`.
+//! Not allowed: SQL (`store`); a live key; sending Stripe a person's name, or any address but the
+//! email of a person buying for themselves, to fill in their payment page; logging an event's
+//! body.
+mod one_plan;
+mod reconcile;
 mod store;
+pub mod team;
+mod team_events;
+mod team_store;
 mod webhook;
 
+pub use reconcile::{Report, reconcile};
 pub use webhook::routes;
 
 use crate::billing::BillingConfig;
@@ -42,6 +57,8 @@ pub struct StripeConfig {
     /// The price ids of the monthly plan and of one credit pack.
     pub price_plan: String,
     pub price_pack: String,
+    /// The price id of one seat of a team plan, per month. Unset: no team plans are sold.
+    pub price_seat: Option<String>,
     /// Sell through Stripe Managed Payments: Stripe is the seller and handles sales tax.
     pub managed: bool,
     /// `https://api.stripe.com`; tests point it at a stand-in.
@@ -84,6 +101,9 @@ impl StripeConfig {
                 "STRIPE_PRICE_CREDITS",
                 "BILLING=stripe needs STRIPE_PRICE_CREDITS",
             )?,
+            price_seat: var("STRIPE_PRICE_SEAT")
+                .map(|v| v.trim().to_string())
+                .filter(|v| !v.is_empty()),
             managed: match var("STRIPE_MANAGED_PAYMENTS").as_deref().map(str::trim) {
                 None | Some("" | "0" | "false") => false,
                 Some("1" | "true") => true,
@@ -147,27 +167,70 @@ async fn call(
     Ok((status, answer))
 }
 
-/// Post a form to Stripe and give the `url` of what it made.
-async fn page(st: &AppState, path: &str, form: &[(&str, &str)]) -> ApiResult<String> {
+/// What a person is told when Stripe did not answer as asked.
+fn unreachable(path: &str, why: String) -> ApiError {
+    tracing::warn!(why, path, "the payment provider did not answer as asked");
+    ApiError(
+        StatusCode::BAD_GATEWAY,
+        "the payment provider could not be reached".into(),
+    )
+}
+
+/// Post a form to Stripe and give the `url` of the page it made, and the page's id.
+async fn page(
+    st: &AppState,
+    path: &str,
+    form: &[(&str, &str)],
+) -> ApiResult<(String, Option<String>)> {
     let stripe = config(st)?;
-    let failed = |why: String| {
-        tracing::warn!(why, path, "the payment provider did not answer as asked");
-        ApiError(
-            StatusCode::BAD_GATEWAY,
-            "the payment provider could not be reached".into(),
-        )
-    };
     let (status, answer) = call(st, stripe, Method::POST, path, Some(form))
         .await
-        .map_err(failed)?;
+        .map_err(|why| unreachable(path, why))?;
     match answer["url"].as_str() {
-        Some(url) if status.is_success() => Ok(url.to_string()),
-        _ => Err(failed(format!("status {}", status.as_u16()))),
+        Some(url) if status.is_success() => {
+            Ok((url.to_string(), answer["id"].as_str().map(String::from)))
+        }
+        _ => Err(unreachable(path, format!("status {}", status.as_u16()))),
     }
 }
 
-/// The address of Stripe's page where `account` pays for `what`.
-pub async fn checkout(st: &AppState, account: Uuid, what: Purchase) -> ApiResult<String> {
+/// What the Billing screen is told on arrival: Stripe's news of it may still be on the way.
+const PAID: Option<&str> = Some("paid");
+/// Credits or a team plan: the screen cannot see by the account's plan whether these are in.
+const ADDED: Option<&str> = Some("added");
+const FROM_PORTAL: Option<&str> = Some("portal");
+
+/// Where Stripe's pages send people back: the Billing settings of the workspace `from`, or of
+/// another of `account`'s when they are not in it.
+async fn billing_screen(
+    st: &AppState,
+    account: Uuid,
+    from: Option<Uuid>,
+    news: Option<&str>,
+) -> ApiResult<String> {
+    let base = st.cfg.public_url.trim_end_matches('/');
+    let Some(slug) = store::slug(&st.pg, account, from).await? else {
+        return Ok(format!("{base}/app/"));
+    };
+    let query = news.map_or_else(String::new, |news| format!("?billing={news}"));
+    Ok(format!("{base}/app/{slug}/settings/billing{query}"))
+}
+
+/// The email to fill in on a payment page that has no customer yet. Not an Apple relay address:
+/// it forwards only the mail of senders known to Apple, so receipts would be lost.
+async fn buyer_email(st: &AppState, account: Uuid) -> ApiResult<Option<String>> {
+    let email = store::email(&st.pg, account).await?;
+    Ok(email.filter(|e| !e.ends_with("@privaterelay.appleid.com")))
+}
+
+/// The address of Stripe's page where `account` pays for `what`. `from`: the workspace they
+/// are in, to come back to.
+pub async fn checkout(
+    st: &AppState,
+    account: Uuid,
+    what: Purchase,
+    from: Option<Uuid>,
+) -> ApiResult<String> {
     let stripe = config(st)?;
     if what == Purchase::Plan && crate::billing::wallet(st, account).await?.plan {
         return Err(ApiError(
@@ -175,14 +238,33 @@ pub async fn checkout(st: &AppState, account: Uuid, what: Purchase) -> ApiResult
             "you have the plan already".into(),
         ));
     }
-    let back = format!("{}/", st.cfg.public_url.trim_end_matches('/'));
+    if what == Purchase::Plan {
+        return one_plan::open(st, stripe, account, from).await;
+    }
+    Ok(open_page(st, stripe, account, what, from).await?.0)
+}
+
+/// Make the page where `account` pays for `what`: its address and id.
+async fn open_page(
+    st: &AppState,
+    stripe: &StripeConfig,
+    account: Uuid,
+    what: Purchase,
+    from: Option<Uuid>,
+) -> ApiResult<(String, Option<String>)> {
+    let news = match what {
+        Purchase::Plan => PAID,
+        Purchase::Credits => ADDED,
+    };
+    let done = billing_screen(st, account, from, news).await?;
+    let cancelled = billing_screen(st, account, from, None).await?;
     let id = account.to_string();
     let credits = st.cfg.quotas.pack_credits.to_string();
     let customer = store::customer(&st.pg, account).await?;
     let mut form = vec![
         ("client_reference_id", id.as_str()),
-        ("success_url", back.as_str()),
-        ("cancel_url", back.as_str()),
+        ("success_url", done.as_str()),
+        ("cancel_url", cancelled.as_str()),
         ("line_items[0][quantity]", "1"),
     ];
     // With Managed Payments, Stripe chooses the payment methods and refuses a list of them.
@@ -202,6 +284,13 @@ pub async fn checkout(st: &AppState, account: Uuid, what: Purchase) -> ApiResult
             ("metadata[credits]", credits.as_str()),
         ]),
     }
+    let email = match customer {
+        Some(_) => None,
+        None => buyer_email(st, account).await?,
+    };
+    if let Some(email) = &email {
+        form.push(("customer_email", email.as_str()));
+    }
     match &customer {
         Some(customer) => form.push(("customer", customer.as_str())),
         // A one-time payment makes no customer unless asked, and the portal needs one.
@@ -212,17 +301,17 @@ pub async fn checkout(st: &AppState, account: Uuid, what: Purchase) -> ApiResult
 }
 
 /// The address of Stripe's page where `account` changes or cancels what it pays for.
-pub async fn portal(st: &AppState, account: Uuid) -> ApiResult<String> {
+pub async fn portal(st: &AppState, account: Uuid, from: Option<Uuid>) -> ApiResult<String> {
     config(st)?;
     let customer = store::customer(&st.pg, account)
         .await?
         .ok_or_else(|| ApiError::not_found("you have bought nothing here"))?;
-    let back = format!("{}/", st.cfg.public_url.trim_end_matches('/'));
+    let back = billing_screen(st, account, from, FROM_PORTAL).await?;
     let form = [
         ("customer", customer.as_str()),
         ("return_url", back.as_str()),
     ];
-    page(st, "/v1/billing_portal/sessions", &form).await
+    Ok(page(st, "/v1/billing_portal/sessions", &form).await?.0)
 }
 
 /// Whether `id` is a reference of the kind `prefix` names, safe to put in a path.
@@ -235,6 +324,17 @@ async fn queue(tx: &mut PgConnection, target: Option<&str>) -> sqlx::Result<()> 
         return Ok(());
     };
     store::enqueue(tx, target).await
+}
+
+/// Since when `account` has paid for the plan or held the seat that gives it (Unix seconds), the
+/// earlier of the two. `None` when neither gives it now.
+pub async fn member_since(st: &AppState, account: Uuid) -> sqlx::Result<Option<i64>> {
+    if st.cfg.billing.provider() != Some(PROVIDER) {
+        return Ok(None);
+    }
+    let own = store::own_since(&st.pg, account, PROVIDER).await?;
+    let seat = team_store::seated_since(&st.pg, account).await?;
+    Ok(own.into_iter().chain(seat).min())
 }
 
 /// The first step of the transaction that deletes `account`: note what the provider must stop
