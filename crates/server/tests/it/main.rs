@@ -37,6 +37,7 @@ mod notify_mail;
 mod oauth;
 mod oauth_revoke;
 mod operator;
+mod outside_eu;
 mod permissions;
 mod planning_api;
 mod presence;

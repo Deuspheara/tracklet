@@ -423,7 +423,8 @@ async fn subscription(
         return Ok(());
     }
     let customer = sub["customer"].as_str();
-    store::keep_subscription(tx, account, id, at, customer, active).await?;
+    let outside_eu = sub["metadata"]["outside_eu"] == "true";
+    store::keep_subscription(tx, account, id, at, customer, active, outside_eu).await?;
     entitle(tx, account).await
 }
 

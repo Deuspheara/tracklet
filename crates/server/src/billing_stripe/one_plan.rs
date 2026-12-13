@@ -18,6 +18,7 @@ pub(super) async fn open(
     st: &AppState,
     stripe: &StripeConfig,
     account: Uuid,
+    outside_eu: bool,
     from: Option<Uuid>,
 ) -> ApiResult<String> {
     // Two requests at once would each find nothing running.
@@ -26,7 +27,7 @@ pub(super) async fn open(
     }
     let kept = store::at_stripe(&st.pg, account).await?;
     let made = match running(st, stripe, kept).await {
-        Ok(None) => open_page(st, stripe, account, Purchase::Plan, from).await,
+        Ok(None) => open_page(st, stripe, account, Purchase::Plan { outside_eu }, from).await,
         // A payment failed: the portal is where it is put right.
         Ok(Some(state)) if matches!(state.as_str(), "past_due" | "unpaid") => {
             super::portal(st, account, from)

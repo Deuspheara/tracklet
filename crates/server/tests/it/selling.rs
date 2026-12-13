@@ -194,7 +194,7 @@ pub(crate) async fn shop(pool: PgPool) -> Shop {
             price_plan: "price_plan".into(),
             price_pack: "price_pack".into(),
             price_seat: Some("price_seat".into()),
-            managed: false,
+            outside_eu: None,
             api_url,
         });
     })

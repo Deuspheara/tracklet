@@ -3,7 +3,7 @@
 //! Stripe says it is over.
 use crate::credits::{invoice, now, spend, status};
 use crate::selling::{Shop, shop};
-use crate::support::{Srv, replica};
+use crate::support::{Srv, replica, server};
 use crate::team_billing::{Team, team};
 
 use axum::{
@@ -14,10 +14,12 @@ use axum::{
 use reqwest::Method;
 use serde_json::{Value as J, json};
 use server::billing::{BillingConfig, MICRO_PER_CREDIT};
-use server::billing_stripe::{Report, StripeConfig, reconcile};
+use server::billing_stripe::{Report, StripeConfig, reconcile, reconcile_within};
+use server::integrations::alerts;
 use sqlx::PgPool;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 use uuid::Uuid;
 
 /// What Stripe has. It lists one item a page, so that every list takes several.
@@ -29,11 +31,16 @@ struct Books {
     sessions: Vec<J>,
     /// Requests whose address contains this fail.
     fails: Option<&'static str>,
+    /// No request is answered.
+    hangs: bool,
 }
 
 type Stripe = Arc<Mutex<Books>>;
 
 async fn list(State(books): State<Stripe>, uri: Uri) -> (StatusCode, Json<J>) {
+    if books.lock().unwrap().hangs {
+        std::future::pending::<()>().await;
+    }
     let books = books.lock().unwrap();
     if books
         .fails
@@ -74,26 +81,30 @@ async fn list(State(books): State<Stripe>, uri: Uri) -> (StatusCode, Json<J>) {
     )
 }
 
-/// A replica of the server whose Stripe is `books`: it shares the database with the one the
-/// events go to.
-async fn checker(pool: PgPool) -> (Srv, Stripe) {
+/// A stand-in for Stripe that lists `books`, and how the server is told to sell through it.
+async fn stand_in() -> (BillingConfig, Stripe) {
     let books = Stripe::default();
     let app = Router::new().fallback(list).with_state(books.clone());
     let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", l.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
-    let srv = replica(pool, |c| {
-        c.billing = BillingConfig::Stripe(StripeConfig {
-            secret_key: "sk_test_x".into(),
-            webhook_secret: "whsec_x".into(),
-            price_plan: "price_plan".into(),
-            price_pack: "price_pack".into(),
-            price_seat: Some("price_seat".into()),
-            managed: false,
-            api_url: url,
-        });
-    })
-    .await;
+    let billing = BillingConfig::Stripe(StripeConfig {
+        secret_key: "sk_test_x".into(),
+        webhook_secret: "whsec_x".into(),
+        price_plan: "price_plan".into(),
+        price_pack: "price_pack".into(),
+        price_seat: Some("price_seat".into()),
+        outside_eu: None,
+        api_url: url,
+    });
+    (billing, books)
+}
+
+/// A replica of the server whose Stripe is `books`: it shares the database with the one the
+/// events go to.
+async fn checker(pool: PgPool) -> (Srv, Stripe) {
+    let (billing, books) = stand_in().await;
+    let srv = replica(pool, |c| c.billing = billing).await;
     (srv, books)
 }
 
@@ -347,4 +358,83 @@ async fn a_server_that_does_not_sell_asks_nothing(pool: PgPool) {
     })
     .await;
     assert_eq!(reconcile(&srv.state).await, NOTHING);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_operator_is_mailed_once_a_day_while_the_comparison_keeps_failing(pool: PgPool) {
+    let shop = shop(pool.clone()).await;
+    let (billing, books) = stand_in().await;
+    let (check, inbox) = server(pool.clone(), |c| {
+        c.billing = billing;
+        c.alert_email = Some("ops@example.test".into());
+    })
+    .await;
+    bought(&shop).await;
+    books.lock().unwrap().fails = Some("/v1/");
+    let mut state = check.state.clone();
+    let started = Instant::now();
+
+    assert_eq!(alerts::check(&state, started).await.unwrap(), 0);
+    assert!(reconcile(&state).await.failed);
+    assert_eq!(alerts::check(&state, started).await.unwrap(), 1);
+    let mailed = inbox.next().await;
+    assert_eq!(mailed.to, "ops@example.test");
+    assert!(
+        mailed.body.contains("comparison of payments"),
+        "{}",
+        mailed.body
+    );
+    for private in [
+        "cus_",
+        "sub_",
+        "sk_test",
+        "whsec",
+        &shop.account.to_string(),
+    ] {
+        assert!(!mailed.body.contains(private), "{private}");
+    }
+
+    // It fails again the same day: nothing more is sent.
+    assert!(reconcile(&state).await.failed);
+    assert_eq!(alerts::check(&state, started).await.unwrap(), 0);
+    inbox.none().await;
+
+    // Still failing a day later: told again.
+    sqlx::query("UPDATE operator_alerts SET sent_at = now() - interval '25 hours'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(alerts::check(&state, started).await.unwrap(), 1);
+    inbox.next().await;
+
+    // With no address set it is only logged.
+    Arc::make_mut(&mut state.cfg).alert_email = None;
+    sqlx::query("UPDATE operator_alerts SET sent_at = NULL")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(alerts::check(&state, started).await.unwrap(), 1);
+    inbox.none().await;
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_comparison_that_hangs_fails_and_the_operator_is_told(pool: PgPool) {
+    let shop = shop(pool.clone()).await;
+    let (billing, books) = stand_in().await;
+    let (check, inbox) = server(pool, |c| {
+        c.billing = billing;
+        c.alert_email = Some("ops@example.test".into());
+    })
+    .await;
+    bought(&shop).await;
+    books.lock().unwrap().hangs = true;
+    let started = Instant::now();
+
+    // Given up well before a single request would be.
+    let report = reconcile_within(&check.state, Duration::from_millis(500)).await;
+    assert!(report.failed);
+    assert!(started.elapsed() < Duration::from_secs(10));
+    assert!(plan(&shop).await);
+    assert_eq!(alerts::check(&check.state, started).await.unwrap(), 1);
+    assert!(inbox.next().await.body.contains("comparison of payments"));
 }

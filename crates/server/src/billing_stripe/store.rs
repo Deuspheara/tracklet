@@ -197,11 +197,12 @@ pub(super) async fn keep_subscription(
     at: i64,
     customer: Option<&str>,
     running: bool,
+    outside_eu: bool,
 ) -> sqlx::Result<()> {
     sqlx::query(
         "UPDATE billing_customers
          SET subscription_id = $2, event_at = $3, customer_id = coalesce($4, customer_id),
-             running = $5
+             running = $5, outside_eu = $6
          WHERE account_id = $1",
     )
     .bind(account)
@@ -209,9 +210,21 @@ pub(super) async fn keep_subscription(
     .bind(at)
     .bind(customer)
     .bind(running)
+    .bind(outside_eu)
     .execute(&mut *tx)
     .await?;
     Ok(())
+}
+
+/// Whether the account's running subscription was bought as a buyer outside the EU.
+pub(super) async fn bought_outside_eu(pg: &PgPool, account: Uuid) -> sqlx::Result<bool> {
+    let found = sqlx::query_scalar(
+        "SELECT running AND outside_eu FROM billing_customers WHERE account_id = $1",
+    )
+    .bind(account)
+    .fetch_optional(pg)
+    .await?;
+    Ok(found.unwrap_or(false))
 }
 
 pub(super) async fn keep_invoice(
