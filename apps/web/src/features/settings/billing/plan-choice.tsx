@@ -56,6 +56,8 @@ export function PlanChoice({
   onIndividual,
   buying,
   onTeam,
+  individualPer,
+  residence,
 }: {
   /** The account already has the individual plan. */
   plan: boolean;
@@ -67,21 +69,28 @@ export function PlanChoice({
   /** The team's seats are being chosen under the two cards. */
   buying: boolean;
   onTeam: () => void;
+  /** What is said after the individual price. */
+  individualPer: string;
+  /** What is asked before the individual plan is bought. */
+  residence?: ReactNode;
 }) {
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
       <Choice
         name={t("billing.choice.individual")}
-        per={t("billing.choice.individual.price")}
+        per={individualPer}
         text={t("billing.choice.individual.text")}
         includes={t("billing.choice.includes")}
         current={plan && !seat}
         ink={!plan && !seat}
       >
         {sells && !plan && (
-          <Button className="paid-button" disabled={busy} onClick={onIndividual}>
-            {t("billing.subscribe")}
-          </Button>
+          <>
+            {residence}
+            <Button className="paid-button" disabled={busy} onClick={onIndividual}>
+              {t("billing.subscribe")}
+            </Button>
+          </>
         )}
       </Choice>
       <Choice

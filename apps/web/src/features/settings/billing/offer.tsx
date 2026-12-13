@@ -37,6 +37,9 @@ export function PlanInvitation({ place }: { place: "corner" | "foot" }) {
   const [closed, setClosed] = useState(() => closedLately(account));
   const offered = billing?.enabled && billing.sells && !billing.plan && !billing.seat;
   if (BILLING_PREVIEW || closed || !offered) return null;
+  const said = t(billing.sells_outside_eu ? "billing.invite.textTaxed" : "billing.invite.text", {
+    price: monthly(),
+  });
   const close = () => {
     setClosed(true);
     try {
@@ -71,9 +74,7 @@ export function PlanInvitation({ place }: { place: "corner" | "foot" }) {
           </p>
           <span className="-mt-1 -mr-1">{hide}</span>
         </div>
-        <p className="font-mono text-xs text-fg-secondary">
-          {t("billing.invite.text", { price: monthly() })}
-        </p>
+        <p className="font-mono text-xs text-fg-secondary">{said}</p>
         {see}
       </aside>
     );
@@ -84,8 +85,7 @@ export function PlanInvitation({ place }: { place: "corner" | "foot" }) {
       className="paid-card flex shrink-0 items-center gap-3 border-t px-4 py-2.5"
     >
       <p className="min-w-0 flex-1 text-fg-secondary">
-        <span className="font-medium text-fg">{t("billing.invite.title")}</span>{" "}
-        {t("billing.invite.text", { price: monthly() })}
+        <span className="font-medium text-fg">{t("billing.invite.title")}</span> {said}
       </p>
       {see}
       {hide}

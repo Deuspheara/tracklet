@@ -1,8 +1,8 @@
-//! Telling the operator when background work stops moving. The production stack runs no
+//! Telling the operator when background work stops moving or fails. The production stack runs no
 //! monitoring of its own, so the server looks at the few things that matter and mails
 //! `OPERATOR_ALERT_EMAIL` (or `SUPPORT_EMAIL`), once a day for each.
 //!
-//! Owns: `check`, `note`, `heartbeat`, `BAD_SIGNATURE`. Tables: `operator_alerts`,
+//! Owns: `check`, `note`, `heartbeat`, `BAD_SIGNATURE`, `PAYMENTS_UNCHECKED`. Tables: `operator_alerts`,
 //! `service_heartbeats`.
 //! Not allowed: naming a workspace, a person or content in what is mailed.
 use crate::state::AppState;
@@ -11,6 +11,8 @@ use std::time::{Duration, Instant};
 
 /// A delivery to the app's webhook whose signature was wrong.
 pub const BAD_SIGNATURE: &str = "bad_signature";
+/// A comparison of payments with Stripe that did not go through.
+pub const PAYMENTS_UNCHECKED: &str = "payments_unchecked";
 /// A signal waiting this long means Temporal is not taking work.
 const STUCK_SECS: f64 = 5.0 * 60.0;
 /// A worker not seen this long is not working.
@@ -44,21 +46,36 @@ pub async fn heartbeat(pg: &PgPool, name: &str) -> sqlx::Result<()> {
     Ok(())
 }
 
+/// Whether `kind` was noted in the last hour.
+async fn lately(pg: &PgPool, kind: &str) -> sqlx::Result<bool> {
+    sqlx::query_scalar!(
+        r#"SELECT EXISTS(SELECT 1 FROM operator_alerts
+               WHERE kind = $1 AND noted_at > now() - interval '1 hour') AS "yes!""#,
+        kind
+    )
+    .fetch_one(pg)
+    .await
+}
+
 /// What is wrong now, each with the words to say it in.
 async fn problems(st: &AppState, up: Duration) -> sqlx::Result<Vec<(&'static str, String)>> {
     let mut found = vec![];
-    let refused = sqlx::query_scalar!(
-        r#"SELECT EXISTS(SELECT 1 FROM operator_alerts
-               WHERE kind = $1 AND noted_at > now() - interval '1 hour') AS "yes!""#,
-        BAD_SIGNATURE
-    )
-    .fetch_one(&st.pg)
-    .await?;
+    let refused = lately(&st.pg, BAD_SIGNATURE).await?;
     if refused {
         found.push((
             BAD_SIGNATURE,
             "A delivery to the GitHub App webhook had a wrong signature: the webhook secret \
              differs, or someone else is sending."
+                .into(),
+        ));
+    }
+    // A comparison that keeps failing is tried, and so noted, every half hour.
+    let unchecked = lately(&st.pg, PAYMENTS_UNCHECKED).await?;
+    if unchecked {
+        found.push((
+            PAYMENTS_UNCHECKED,
+            "The nightly comparison of payments with Stripe failed, so a paid plan, seat or credit \
+             may not have arrived. It is tried again until it goes through."
                 .into(),
         ));
     }

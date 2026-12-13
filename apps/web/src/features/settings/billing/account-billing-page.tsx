@@ -20,6 +20,8 @@ import { refusal, size, useBillingStatus } from "./account";
 import { MemberCard } from "./member-card";
 import { Meter } from "./parts";
 import { Choice, PlanChoice } from "./plan-choice";
+import { monthly } from "./price";
+import { Residence } from "./residence";
 import { TeamBuy } from "./team-buy";
 import { TeamPlan } from "./team-plan";
 import { TeamUnpaid } from "./team-unpaid";
@@ -106,6 +108,8 @@ export function AccountBillingPage({
             plan={billing.plan}
             seat={billing.seat}
             sells={billing.sells}
+            asksResidence={billing.sells_outside_eu}
+            taxedPlan={billing.plan_taxed}
             said={planSaid()}
             onStale={stale}
             card={
@@ -131,6 +135,11 @@ export function AccountBillingPage({
                   ) : (
                     // Beside the two offers, the current one already says it.
                     !choice && <p className="font-medium text-fg">{t("billing.plan.active")}</p>
+                  )}
+                  {billing.plan_taxed && !choice && (
+                    <p className="text-fg-tertiary">
+                      {t("billing.plan.taxed", { price: monthly() })}
+                    </p>
                   )}
                 </div>
               )
@@ -180,6 +189,8 @@ function Purchases({
   plan,
   seat,
   sells,
+  asksResidence,
+  taxedPlan,
   said,
   card,
   children,
@@ -192,6 +203,10 @@ function Purchases({
   plan: boolean;
   seat: boolean;
   sells: boolean;
+  /** The plan and credits are sold another way outside the EU. */
+  asksResidence: boolean;
+  /** The person pays for the plan as a buyer outside the EU. */
+  taxedPlan: boolean;
   /** What is said under the plan's title. */
   said?: string;
   /** The member card, for someone who pays or has a seat. */
@@ -201,6 +216,21 @@ function Purchases({
   onStale: () => void;
 }) {
   const [buying, setBuying] = useState(false);
+  // Unanswered: what their subscription was bought as, else the EU.
+  const [picked, setOutside] = useState<boolean>();
+  const outside = picked ?? taxedPlan;
+  const taxed = asksResidence && outside;
+  const per = t(
+    // A plan already paid for is priced as it was bought, whatever is picked for credits.
+    (plan ? taxedPlan : taxed)
+      ? "billing.choice.individual.priceTaxed"
+      : "billing.choice.individual.price",
+  );
+  // Asked beside the plan while it is offered, else beside the credits.
+  const offered = !plan && !seat;
+  const residence = asksResidence ? (
+    <Residence outside={outside} onChange={setOutside} />
+  ) : undefined;
   // So the provider brings the reader back here.
   const query = { workspace: useWorkspace().id };
   const leave = ({ url }: { url: string }) => window.location.assign(url);
@@ -227,7 +257,8 @@ function Purchases({
 
   const buy = (product: "plan" | "credits") => {
     portal.reset();
-    checkout.mutate({ query, body: { product } });
+    const outside_eu = taxed ? true : undefined;
+    checkout.mutate({ query, body: { product, outside_eu } });
   };
 
   const paying = plan || seat;
@@ -250,6 +281,8 @@ function Purchases({
               onIndividual={() => buy("plan")}
               buying={buying}
               onTeam={() => setBuying(!buying)}
+              individualPer={per}
+              residence={residence}
             />
             {buying && <TeamBuy onCancel={() => setBuying(false)} onStale={onStale} />}
           </>
@@ -257,11 +290,12 @@ function Purchases({
           <ul>
             <Choice
               name={t("billing.choice.individual")}
-              per={t("billing.choice.individual.price")}
+              per={per}
               text={t("billing.choice.individual.text")}
               includes={t("billing.choice.includes")}
               ink
             >
+              {residence}
               <Button className="paid-button" disabled={busy} onClick={() => buy("plan")}>
                 {t("billing.subscribe")}
               </Button>
@@ -288,6 +322,7 @@ function Purchases({
       {children}
       {sells && (
         <Section title={t("billing.payments")}>
+          {!offered && residence}
           <List empty="">
             {[
               <Setting key="credits" title={t("billing.payments.credits")}>
