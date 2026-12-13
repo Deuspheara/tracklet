@@ -43,6 +43,17 @@ impl Stripe {
         self.set(subscription, "active");
     }
 
+    /// Whether the subscription gets cancelled: the server asks for it after it answered.
+    async fn cancelled(&self, subscription: &str) -> bool {
+        for _ in 0..100 {
+            if self.subscriptions.lock().unwrap()[subscription] == "canceled" {
+                return true;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        false
+    }
+
     fn set(&self, subscription: &str, status: &str) {
         let mut all = self.subscriptions.lock().unwrap();
         all.insert(subscription.into(), status.into());
@@ -91,6 +102,10 @@ async fn stripe() -> (String, Arc<Stripe>) {
             }
         }
     }
+    async fn end(State(kept): State<Arc<Stripe>>, Path(id): Path<String>) -> Json<J> {
+        kept.set(&id, "canceled");
+        Json(json!({ "id": id, "status": "canceled" }))
+    }
     async fn portal() -> Json<J> {
         Json(json!({ "url": "https://pay.example.test/portal" }))
     }
@@ -100,7 +115,7 @@ async fn stripe() -> (String, Arc<Stripe>) {
         .route("/v1/checkout/sessions/{id}", get(page))
         .route("/v1/checkout/sessions/{id}/expire", post(expire))
         .route("/v1/subscriptions", get(list))
-        .route("/v1/subscriptions/{id}", get(one))
+        .route("/v1/subscriptions/{id}", get(one).delete(end))
         .with_state(kept.clone());
     let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", l.local_addr().unwrap());
@@ -208,6 +223,11 @@ impl Shop {
     async fn refunded(&self, id: &str, intent: &str, back: i64) {
         let charge = json!({ "payment_intent": intent, "amount": 900, "amount_refunded": back });
         self.tell(id, "charge.refunded", now(), charge).await;
+    }
+
+    async fn closed(&self, id: &str, intent: &str, status: &str) {
+        let dispute = json!({ "payment_intent": intent, "amount": 900, "status": status });
+        self.tell(id, "charge.dispute.closed", now(), dispute).await;
     }
 
     async fn dispute(&self, id: &str, kind: &str, at: i64, intent: &str) {
@@ -417,4 +437,22 @@ async fn a_failed_payment_leads_to_the_billing_portal(pool: PgPool) {
     assert_eq!(status, 200, "{answer}");
     assert_eq!(answer["url"], "https://pay.example.test/portal");
     assert_eq!(shop.stripe.pages(), 0, "no second subscription is offered");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_lost_dispute_ends_the_subscription_it_paid(pool: PgPool) {
+    let shop = shop(pool).await;
+    let from = now() - 3600;
+    shop.stripe.set("sub_1", "active");
+    shop.subscription("e1", 100, "active", from, PRICE).await;
+    shop.invoice_paid("in_1", from).await;
+    shop.paid_with("in_1", "pi_1").await;
+    shop.dispute("e2", "funds_withdrawn", 200, "pi_1").await;
+    // Won by this server, or a pack that was lost: nothing is cancelled.
+    shop.closed("e3", "pi_1", "won").await;
+    shop.closed("e4", "pi_9", "lost").await;
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    assert_eq!(shop.stripe.subscriptions.lock().unwrap()["sub_1"], "active");
+    shop.closed("e5", "pi_1", "lost").await;
+    assert!(shop.stripe.cancelled("sub_1").await);
 }

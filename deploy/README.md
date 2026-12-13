@@ -270,7 +270,8 @@ plan at 9 € a month and a pack of 500 credits at 9 €, both with VAT included
 `<PUBLIC_URL>/api/billing/stripe/webhook` with the events `checkout.session.completed`,
 `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `.updated` and
 `.deleted`, `invoice.paid`, `invoice_payment.paid`, `charge.refunded`,
-`charge.dispute.funds_withdrawn` and `charge.dispute.funds_reinstated`. Without `invoice.paid`
+`charge.dispute.funds_withdrawn`, `charge.dispute.funds_reinstated` and
+`charge.dispute.closed`. Without `invoice.paid`
 nobody gets the plan; without `invoice_payment.paid` a chargeback on it is not noticed. A restricted key (`rk_test_…`) needs to write checkout
 sessions and billing portal sessions, and to read and cancel subscriptions. Before this could take
 real money: live mode and taxes.
@@ -279,7 +280,7 @@ A person has one subscription at a time: a new payment page closes the one befor
 opened while a subscription runs, unpaid ones included; after a failed payment the button leads to
 the billing portal. The plan and each monthly allowance start once the invoice is paid. A
 chargeback on a month of the plan suspends it until the chargeback is won or a later month is paid;
-the subscription keeps running unless it is cancelled in Stripe. A refund or a chargeback takes back the share of a pack's credits that was
+a lost chargeback cancels the subscription it was on. A refund or a chargeback takes back the share of a pack's credits that was
 refunded, as far as they are not spent yet: the balance never goes below zero for it, and a won
 chargeback gives back what was taken. A refunded month of the plan keeps the plan until the
 subscription is cancelled in Stripe.

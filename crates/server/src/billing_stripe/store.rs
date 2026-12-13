@@ -241,6 +241,20 @@ pub(super) async fn invoiced(tx: &mut PgConnection, payment: &str) -> sqlx::Resu
     .await
 }
 
+/// The subscription whose invoice `payment` paid.
+pub(super) async fn invoiced_subscription(
+    tx: &mut PgConnection,
+    payment: &str,
+) -> sqlx::Result<Option<String>> {
+    sqlx::query_scalar(
+        "SELECT subscription FROM billing_invoices
+         WHERE payment = $1 AND subscription IS NOT NULL LIMIT 1",
+    )
+    .bind(payment)
+    .fetch_optional(&mut *tx)
+    .await
+}
+
 /// Whether the account's subscription runs, has a paid period, and no payment of it was taken
 /// back by a chargeback since that period began.
 pub(super) async fn entitled(tx: &mut PgConnection, account: Uuid) -> sqlx::Result<bool> {

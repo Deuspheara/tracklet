@@ -132,6 +132,7 @@ async fn apply(tx: &mut PgConnection, q: &Quotas, kind: &str, event: &J) -> sqlx
         "charge.refunded" => refunded(tx, object).await,
         "charge.dispute.funds_withdrawn" => disputed(tx, object, at, true).await,
         "charge.dispute.funds_reinstated" => disputed(tx, object, at, false).await,
+        "charge.dispute.closed" => dispute_closed(tx, object).await,
         _ => Ok(()),
     }
 }
@@ -234,6 +235,18 @@ async fn disputed(tx: &mut PgConnection, dispute: &J, at: i64, taken: bool) -> s
         }
         None => Ok(()),
     }
+}
+
+/// A chargeback this server lost ends the subscription it was about: it is charged no more.
+async fn dispute_closed(tx: &mut PgConnection, dispute: &J) -> sqlx::Result<()> {
+    let (Some("lost"), Some(intent)) = (
+        dispute["status"].as_str(),
+        dispute["payment_intent"].as_str(),
+    ) else {
+        return Ok(());
+    };
+    let subscription = store::invoiced_subscription(tx, intent).await?;
+    queue(tx, subscription.as_deref()).await
 }
 
 /// Give or take the plan by all that is known of the account's subscription.
