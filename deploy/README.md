@@ -22,6 +22,8 @@ nano .env                                            # fill in the SMTP_ lines
 ./ctl.sh test-email you@example.com                  # must arrive
 ```
 `https://tracklet.example.com/healthz` now answers `ok`. Keep a copy of `.env` somewhere safe.
+After a change to `.env` alone (the mail password, who may sign up), `./ctl.sh apply` restarts what
+the change touches, without building. New code still needs `./ctl.sh upgrade`.
 
 `SIGNUP_ALLOWED` in `.env` decides who may create an account (`init` sets it to your address).
 Invited people can always sign in. Add `@yourcompany.com` to let a whole domain in; leave it
