@@ -49,7 +49,8 @@ export function AccountBillingPage({
   const waiting = () => (updating ? EVERY : false);
   const status = useBillingStatus(waiting);
   const client = useQueryClient();
-  const { id, directory, session } = useWorkspace();
+  const { id, slug, directory, session } = useWorkspace();
+  const workspace = session.workspaces.find((w) => w.id === id)?.name ?? slug;
   const teamPath = { path: { workspace_id: id } };
   const team = useQuery({
     ...billingTeamOptions(teamPath),
@@ -109,6 +110,7 @@ export function AccountBillingPage({
                   )}
                   <MemberCard
                     name={session.account.name}
+                    workspace={workspace}
                     seat={billing.seat}
                     since={billing.member_since}
                     arrive={from === "paid"}
@@ -250,6 +252,7 @@ function Purchases({
               per={t("billing.choice.individual.price")}
               text={t("billing.choice.individual.text")}
               includes={t("billing.choice.includes")}
+              ink
             >
               <Button className="paid-button" disabled={busy} onClick={() => buy("plan")}>
                 {t("billing.subscribe")}

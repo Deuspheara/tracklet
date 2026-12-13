@@ -34,7 +34,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const settings = useRouterState({
     select: (s) => s.matches.some((m) => m.routeId.startsWith("/$slug/settings")),
   });
-  const sidebar = settings ? <SettingsNav /> : <Sidebar online={online} />;
   // A tablet shows the rail, and the full sidebar from 1200px; below that, the full sidebar
   // slides over the page when asked. Settings keep their own sidebar.
   const tablet = useForm() === "tablet" && !settings;
@@ -48,6 +47,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const overlaid = narrow || (tablet && !large);
   const sidebarOpen = overlaid ? overlay : wide;
   const railed = tablet && !(large && wide);
+  // The settings have the offer on their own page. Elsewhere it sits in the corner of a docked
+  // sidebar, and at the foot of the page on a phone or a tablet's rail.
+  const docked = sidebarOpen && !overlaid;
+  const sidebar = settings ? (
+    <SettingsNav />
+  ) : (
+    <Sidebar online={online} foot={docked ? <PlanInvitation place="corner" /> : undefined} />
+  );
   const [storedWidth, resizeSidebar] = useSidebarWidth();
   const sidebarWidth = tablet ? TABLET_SIDEBAR_W : storedWidth;
 
@@ -103,8 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           className={`flex min-w-0 flex-1 flex-col overflow-hidden bg-canvas md:my-2 md:mr-2 md:rounded-lg md:border md:border-panel ${(sidebarOpen && !overlaid) || railed ? "" : "md:ml-2"}`}
         >
           {children}
-          {/* The settings have the offer on their own page. */}
-          {!settings && <PlanInvitation />}
+          {!settings && (narrow || railed) && <PlanInvitation place="foot" />}
         </main>
       </div>
       <CommandKeys shell={shell} />

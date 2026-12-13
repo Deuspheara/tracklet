@@ -29,7 +29,7 @@ function show(answer: Partial<typeof free> = {}) {
   const client = testClient();
   const view = render(
     <InWorkspace client={client}>
-      <PlanInvitation />
+      <PlanInvitation place="corner" />
       <NoCreditsLeft />
     </InWorkspace>,
   );
@@ -86,10 +86,12 @@ test("says nothing of credits while some are left", async () => {
 });
 
 test("writes on the card only what the server says", () => {
-  const { rerender } = render(<MemberCard name="Ada" seat={false} />);
-  expect(screen.getByRole("figure")).toHaveTextContent("AdaIndividual plan");
-  expect(screen.queryByText(/since/)).not.toBeInTheDocument();
+  const { rerender } = render(<MemberCard name="Ada" workspace="Acme" seat={false} />);
+  const card = screen.getByRole("figure");
+  expect(card).toHaveTextContent("MemberAda");
+  expect(card).toHaveTextContent("WorkspaceAll of yoursPlanIndividual");
+  expect(screen.queryByText("Since")).not.toBeInTheDocument();
 
-  rerender(<MemberCard name="Ada" seat since={Date.UTC(2027, 0, 5, 12) / 1000} />);
-  expect(screen.getByRole("figure")).toHaveTextContent("Team seatMember since January 5, 2027");
+  rerender(<MemberCard name="Ada" workspace="Acme" seat since={Date.UTC(2027, 0, 5, 12) / 1000} />);
+  expect(card).toHaveTextContent("WorkspaceAcmeSinceJan 5, 2027PlanTeam seat");
 });

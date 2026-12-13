@@ -12,6 +12,7 @@ export function Choice({
   text,
   includes,
   current,
+  ink = false,
   children,
 }: {
   name: string;
@@ -19,24 +20,22 @@ export function Choice({
   text: string;
   includes: string;
   current?: boolean;
+  /** The one offer printed in solid ink. */
+  ink?: boolean;
   children?: ReactNode;
 }) {
   return (
     <li
       aria-label={name}
-      className={cn(
-        "paid-card flex flex-col gap-3 rounded-lg border p-4 pt-5",
-        current && "border-brand",
-      )}
+      data-ink={ink || undefined}
+      className={cn("paid-card flex flex-col gap-3 rounded-lg border p-5", current && "border-fg")}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h4 className="text-title font-semibold text-fg">{name}</h4>
+        <h4 className="font-mono text-xs tracking-wider text-fg uppercase">{name}</h4>
         {current && <span className="text-xs text-fg-tertiary">{t("billing.choice.current")}</span>}
       </div>
-      <p className="text-fg-tertiary">
-        <span className="paid-ink inline-block text-[32px] leading-10 font-semibold tabular-nums">
-          {monthly()}
-        </span>{" "}
+      <p className="border-b border-current/20 pb-3 text-fg-tertiary">
+        <span className="paid-figure inline-block text-[44px] leading-12 text-fg">{monthly()}</span>{" "}
         {per}
       </p>
       <p className="text-fg-secondary">{text}</p>
@@ -77,6 +76,7 @@ export function PlanChoice({
         text={t("billing.choice.individual.text")}
         includes={t("billing.choice.includes")}
         current={plan && !seat}
+        ink={!plan && !seat}
       >
         {sells && !plan && (
           <Button className="paid-button" disabled={busy} onClick={onIndividual}>
@@ -90,13 +90,7 @@ export function PlanChoice({
         text={t("billing.choice.team.text")}
         includes={t("billing.choice.includesSeat")}
       >
-        <Button
-          variant={buying ? "outline" : "default"}
-          className={buying ? undefined : "paid-button"}
-          aria-expanded={buying}
-          disabled={busy}
-          onClick={onTeam}
-        >
+        <Button variant="outline" aria-expanded={buying} disabled={busy} onClick={onTeam}>
           {t("billing.choice.team.button")}
         </Button>
       </Choice>

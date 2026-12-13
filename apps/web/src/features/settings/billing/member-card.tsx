@@ -3,18 +3,11 @@
  * Nothing on it is made up, and what the server does not say is left off.
  */
 
+import { Check } from "lucide-react";
 import type { PointerEvent } from "react";
-import { WorkspaceMark } from "@/components/tracklet/logo";
+import { Glyph } from "@/components/tracklet/glyph";
 import { language, t } from "@/i18n";
-
-/** The short track of a moving thing over a few exposures, which is what a tracklet is. */
-const TRACK = [
-  { x: 212, y: 166, r: 2, o: 0.25 },
-  { x: 223, y: 131, r: 2.5, o: 0.4 },
-  { x: 243, y: 100, r: 3, o: 0.6 },
-  { x: 272, y: 74, r: 3.5, o: 0.8 },
-  { x: 314, y: 55, r: 5, o: 1 },
-];
+import done from "../../../../../../assets/icons/tracklet/status-done.svg?raw";
 
 const still = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
@@ -28,30 +21,39 @@ function lean(event: PointerEvent<HTMLDivElement>) {
   card.style.setProperty("--rx", `${((0.5 - y) * 14).toFixed(2)}deg`);
   card.style.setProperty("--ry", `${((x - 0.5) * 18).toFixed(2)}deg`);
   card.style.setProperty("--mx", `${(x * 100).toFixed(1)}%`);
-  card.style.setProperty("--my", `${(y * 100).toFixed(1)}%`);
 }
 
 function rest(event: PointerEvent<HTMLDivElement>) {
   const card = event.currentTarget;
   delete card.dataset.held;
-  for (const name of ["--rx", "--ry", "--mx", "--my"]) card.style.removeProperty(name);
+  for (const name of ["--rx", "--ry", "--mx"]) card.style.removeProperty(name);
 }
 
 export function MemberCard({
   name,
+  workspace,
   seat,
   since,
   arrive = false,
 }: {
   name: string;
-  /** A workspace gives the seat; otherwise the account pays for itself. */
+  /** The workspace that gives the seat. */
+  workspace: string;
+  /** A workspace gives the seat; otherwise the account pays for itself, in all its workspaces. */
   seat: boolean;
   /** Unix seconds. */
   since?: number | null;
-  /** The payment was just made: the card makes its entrance. */
+  /** The payment was just made: the seal is stamped. */
   arrive?: boolean;
 }) {
-  const plan = t(seat ? "billing.card.seat" : "billing.card.individual");
+  const fields = [
+    [t("billing.card.workspace"), seat ? workspace : t("billing.card.everywhere")],
+    since != null && [
+      t("billing.card.since"),
+      new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(since * 1000),
+    ],
+    [t("billing.card.plan"), t(seat ? "billing.card.seat" : "billing.choice.individual")],
+  ].filter((field) => field !== false);
   return (
     <figure className="member-card-stage" data-arrive={arrive || undefined}>
       <div
@@ -61,51 +63,30 @@ export function MemberCard({
         onPointerLeave={rest}
         onPointerCancel={rest}
       >
-        <svg viewBox="0 0 340 214" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          {[60, 100, 140, 180, 220, 260].map((r) => (
-            <circle
-              key={r}
-              cx="350"
-              cy="190"
-              r={r}
-              fill="none"
-              stroke="#fff"
-              strokeOpacity={r === 140 ? 0.22 : 0.07}
-            />
-          ))}
-          <g className="member-card-track" fill="#ffc69a">
-            {TRACK.map((dot, i) => (
-              <g key={dot.x} style={{ "--i": i } as React.CSSProperties}>
-                {i === TRACK.length - 1 && (
-                  <circle cx={dot.x} cy={dot.y} r="13" fillOpacity="0.22" />
-                )}
-                <circle cx={dot.x} cy={dot.y} r={dot.r} fillOpacity={dot.o} />
-              </g>
-            ))}
-          </g>
-        </svg>
-        <div className="member-card-foil" />
-        <div className="member-card-glare" />
-        <figcaption className="relative flex h-full flex-col justify-between p-5">
-          <span className="flex items-center gap-2 text-title font-semibold">
-            <WorkspaceMark size={18} />
-            Tracklet
-          </span>
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="truncate text-heading font-semibold">{name}</span>
-            <span className="flex flex-wrap gap-x-3 text-xs text-white/75">
-              <span>{plan}</span>
-              {since != null && (
-                <span>
-                  {t("billing.card.since", {
-                    date: new Intl.DateTimeFormat(language, { dateStyle: "long" }).format(
-                      since * 1000,
-                    ),
-                  })}
-                </span>
-              )}
+        <figcaption className="flex h-full flex-col p-5">
+          <span className="flex items-center gap-2.5">
+            <span className="member-card-seal" aria-hidden>
+              <Check size={23} strokeWidth={3.5} />
+            </span>
+            <span className="paid-figure text-title">Tracklet</span>
+            {/* The mark an issue wears once it is done: the plan is on. */}
+            <span className="member-card-value ml-auto flex items-center gap-1.5">
+              <Glyph svg={done} size={13} color="var(--ink)" />
+              {t("billing.card.active")}
             </span>
           </span>
+          <span className="mt-auto flex min-w-0 flex-col">
+            <span className="member-card-label">{t("billing.card.member")}</span>
+            <span className="paid-figure truncate text-[30px] leading-9">{name}</span>
+          </span>
+          <dl className="mt-2.5 flex gap-4 border-t border-(--edge) pt-2.5">
+            {fields.map(([label, value]) => (
+              <div key={label} className="flex min-w-0 flex-col first:flex-1">
+                <dt className="member-card-label">{label}</dt>
+                <dd className="member-card-value">{value}</dd>
+              </div>
+            ))}
+          </dl>
         </figcaption>
       </div>
     </figure>

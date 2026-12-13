@@ -14,6 +14,7 @@ import {
   SquarePen,
   Target,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { FavoriteLinks } from "@/features/favorites/favorite-links";
 import { useWorkspace } from "@/features/workspace/context";
@@ -28,7 +29,7 @@ import { useShellData } from "./use-shell-data";
 import { ViewsSection } from "./views-section";
 import { WorkspaceMenu } from "./workspace-menu";
 
-export function Sidebar({ online }: { online: boolean }) {
+export function Sidebar({ online, foot }: { online: boolean; foot?: ReactNode }) {
   const { slug, directory, me } = useWorkspace();
   const { createIssue } = useShell();
   // Your own teams; someone who belongs to none still reaches every team they can read.
@@ -146,6 +147,7 @@ export function Sidebar({ online }: { online: boolean }) {
           </div>
         )}
       </nav>
+      {foot}
       <SidebarFooter online={online} />
     </div>
   );
