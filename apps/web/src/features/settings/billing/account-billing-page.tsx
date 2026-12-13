@@ -110,15 +110,18 @@ export function AccountBillingPage({
                   <MemberCard
                     name={session.account.name}
                     seat={billing.seat}
-                    since={(billing as { member_since?: number | null }).member_since}
+                    since={billing.member_since}
                     arrive={from === "paid"}
                   />
-                  <div>
-                    <p className="font-medium text-fg">
-                      {t(billing.seat ? "billing.seat" : "billing.plan.active")}
-                    </p>
-                    {billing.seat && <p className="text-fg-tertiary">{t("billing.seat.text")}</p>}
-                  </div>
+                  {billing.seat ? (
+                    <div>
+                      <p className="font-medium text-fg">{t("billing.seat")}</p>
+                      <p className="text-fg-tertiary">{t("billing.seat.text")}</p>
+                    </div>
+                  ) : (
+                    // Beside the two offers, the current one already says it.
+                    !choice && <p className="font-medium text-fg">{t("billing.plan.active")}</p>
+                  )}
                 </div>
               )
             }

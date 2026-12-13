@@ -88,8 +88,8 @@ test("says nothing of credits while some are left", async () => {
 test("writes on the card only what the server says", () => {
   const { rerender } = render(<MemberCard name="Ada" seat={false} />);
   expect(screen.getByRole("figure")).toHaveTextContent("AdaIndividual plan");
-  expect(screen.queryByText(/Since/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/since/)).not.toBeInTheDocument();
 
   rerender(<MemberCard name="Ada" seat since={Date.UTC(2027, 0, 5, 12) / 1000} />);
-  expect(screen.getByRole("figure")).toHaveTextContent("Team seatSince January 5, 2027");
+  expect(screen.getByRole("figure")).toHaveTextContent("Team seatMember since January 5, 2027");
 });
