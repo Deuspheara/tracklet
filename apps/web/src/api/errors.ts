@@ -24,11 +24,18 @@ const REFUSALS: Record<string, Key> = {
   "the plan is renewing: try again once its payment is in": "billing.refused.renewing",
   "the payment for more seats was declined": "billing.refused.declined",
   "the payment for more seats did not go through": "billing.refused.notThrough",
+  "the payment for seats added earlier is not in yet: try again shortly":
+    "billing.refused.earlierPayment",
   "every seat is taken": "billing.refused.noFreeSeat",
 };
+
+/** The one refusal with a number in it. */
+const BACK_TO_PAID = /^set the number back to (\d+) first, which is free, then add seats$/;
 
 export const errorMessage = (error: unknown) => {
   if (!(error instanceof Error)) return "Something went wrong";
   const key = Object.hasOwn(REFUSALS, error.message) ? REFUSALS[error.message] : undefined;
-  return key ? t(key) : error.message;
+  if (key) return t(key);
+  const paid = BACK_TO_PAID.exec(error.message)?.[1];
+  return paid ? t("billing.refused.backToPaid", { paid }) : error.message;
 };

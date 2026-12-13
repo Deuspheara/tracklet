@@ -44,6 +44,14 @@ test.each([
     "Le paiement des places supplémentaires n’a pas abouti.",
   ],
   ["every seat is taken", "Toutes les places sont prises."],
+  [
+    "the payment for seats added earlier is not in yet: try again shortly",
+    "Le paiement des places ajoutées précédemment n’est pas encore arrivé. Réessayez dans un instant.",
+  ],
+  [
+    "set the number back to 3 first, which is free, then add seats",
+    "Remettez d’abord le nombre de places à 3 (c’est gratuit), puis ajoutez-en.",
+  ],
 ])("says in French why: %s", (reason, said) => {
   expect(refusal(new ApiError(reason, 409, null), "plan")).toBe(said);
 });

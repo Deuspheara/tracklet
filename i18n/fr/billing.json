@@ -42,5 +42,7 @@
   "billing.refused.declined": "Le paiement des places supplémentaires a été refusé.",
   "billing.refused.notThrough": "Le paiement des places supplémentaires n’a pas abouti.",
   "billing.refused.noFreeSeat": "Toutes les places sont prises.",
+  "billing.refused.backToPaid": "Remettez d’abord le nombre de places à {paid} (c’est gratuit), puis ajoutez-en.",
+  "billing.refused.earlierPayment": "Le paiement des places ajoutées précédemment n’est pas encore arrivé. Réessayez dans un instant.",
   "legal.terms": "Conditions d’utilisation"
 }
