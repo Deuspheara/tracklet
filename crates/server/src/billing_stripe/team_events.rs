@@ -95,15 +95,13 @@ pub(super) async fn subscription(
         .as_i64()
         .and_then(|n| i32::try_from(n).ok())
     {
-        Some(quantity) if !deleted => {
-            let monthly = q.plan_credits.saturating_mul(MICRO_PER_CREDIT);
-            store::keep_quantity(&mut *tx, ws, quantity, monthly).await
-        }
+        Some(quantity) if !deleted => store::keep_quantity(&mut *tx, ws, quantity).await,
         _ => Ok(()),
     }
 }
 
-/// A paid invoice of a workspace's subscription. One for a first or a next period opens it.
+/// A paid invoice of a workspace's subscription. One for a first or a next period opens it; one
+/// for a change within a period pays for the seats added.
 pub(super) async fn invoice_paid(
     tx: &mut PgConnection,
     q: &Quotas,
@@ -124,15 +122,15 @@ pub(super) async fn invoice_paid(
     let Some(id) = invoice["id"].as_str() else {
         return Ok(());
     };
-    let opens = matches!(
-        invoice["billing_reason"].as_str(),
-        Some("subscription_create" | "subscription_cycle")
-    );
-    // The line of the latest period: its seats are what was paid for.
+    let reason = invoice["billing_reason"].as_str();
+    let opens = matches!(reason, Some("subscription_create" | "subscription_cycle"));
+    // The line of the latest period, and of its lines the one with most seats. A change within a
+    // period also has a line that gives back the old number: that one is not a charge.
     let line = invoice["lines"]["data"]
         .as_array()
         .into_iter()
         .flatten()
+        .filter(|line| opens || line["amount"].as_i64().is_some_and(|amount| amount > 0))
         .filter_map(|line| {
             let start = line["period"]["start"].as_i64()?;
             let end = line["period"]["end"].as_i64()?;
@@ -141,15 +139,19 @@ pub(super) async fn invoice_paid(
                 .and_then(|n| i32::try_from(n).ok())?;
             Some((start, end, seats))
         })
-        .max()
-        .filter(|_| opens);
+        .max();
     let payment = invoice["payment_intent"].as_str();
-    let start = line.map(|line| line.0);
+    let start = line.filter(|_| opens).map(|line| line.0);
     // Kept with no account: a chargeback finds the subscription through it.
     own::keep_invoice(tx, id, None, subscription, start, payment).await?;
-    if let Some((start, end, seats)) = line {
-        let monthly = q.plan_credits.saturating_mul(MICRO_PER_CREDIT);
-        store::open_period(tx, ws, subscription, (start, end), seats, monthly).await?;
+    let monthly = q.plan_credits.saturating_mul(MICRO_PER_CREDIT);
+    match line {
+        Some((start, end, seats)) if opens => {
+            store::open_period(tx, ws, subscription, (start, end), seats, monthly).await
+        }
+        Some((_, end, seats)) if reason == Some("subscription_update") => {
+            store::pay_for(&mut *tx, ws, subscription, seats, Some(end), monthly).await
+        }
+        _ => Ok(()),
     }
-    Ok(())
 }

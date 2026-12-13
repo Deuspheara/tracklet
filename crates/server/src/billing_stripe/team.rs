@@ -3,7 +3,8 @@
 //!
 //! More seats are charged at once, for what is left of the period, and count only once paid.
 //! Fewer seats lower the next invoice and give nothing back, so seats already paid for in the
-//! period can be taken again without paying twice.
+//! period can be taken again without paying twice. From just before a period ends until its next
+//! invoice is paid, the number does not change: what was paid for is not settled.
 //!
 //! Owns: `checkout`, `portal`, `overview`, `set_quantity`, `give`, `take`, `close`. Depends on:
 //! `team_store`, `one_plan::running`. Not allowed: SQL; checking the caller's role.
@@ -13,10 +14,20 @@ use super::{StripeConfig, call, config, page, queue, reference, unreachable};
 use crate::billing::{BillingConfig, MICRO_PER_CREDIT};
 use crate::{error::*, state::AppState};
 use axum::http::{Method, StatusCode};
+use std::time::{SystemTime, UNIX_EPOCH};
 use uuid::Uuid;
 
 /// The most seats one subscription takes here.
 const MOST_SEATS: i32 = 1_000;
+
+/// How long before the paid period ends the seats stop changing: Stripe's clock, not ours, says
+/// when the next period's invoice is drawn up.
+const RENEWAL_MARGIN: i64 = 300;
+
+fn unix_now() -> i64 {
+    let since = SystemTime::now().duration_since(UNIX_EPOCH);
+    since.map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
+}
 
 fn refused(why: &str) -> ApiError {
     ApiError(StatusCode::CONFLICT, why.into())
@@ -172,18 +183,25 @@ async fn change(
     let Some(team) = team else {
         return Err(refused("this workspace has no team plan"));
     };
-    if seats == team.quantity {
+    if seats == team.quantity && seats <= team.paid_seats {
         return Ok(None);
     }
     if (seats as usize) < store::holders(&st.pg, ws).await?.len() {
         return Err(refused("take seats back before lowering their number"));
     }
+    let renews_at = team.paid_until.map(|end| end - RENEWAL_MARGIN);
+    if renews_at.is_none_or(|at| at <= unix_now()) {
+        return Err(refused(
+            "the plan is renewing: try again once its payment is in",
+        ));
+    }
     // Up to what the period was paid for, nothing is charged.
-    let paid = team.paid_seats.max(team.quantity);
+    let paid = team.paid_seats;
     if seats <= paid {
         return update(st, stripe, ws, &team, seats, false).await;
     }
-    if team.quantity < paid {
+    // The charge for more is reckoned from what Stripe has: bring that to what was paid.
+    if team.quantity != paid {
         update(st, stripe, ws, &team, paid, false).await?;
     }
     update(st, stripe, ws, &team, seats, true).await
@@ -233,10 +251,13 @@ async fn update(
         .as_i64()
         .and_then(|q| i32::try_from(q).ok());
     if let Some(now) = now {
-        let monthly = st.cfg.quotas.plan_credits.saturating_mul(MICRO_PER_CREDIT);
-        store::keep_quantity(&st.pg, ws, now, monthly).await?;
+        store::keep_quantity(&st.pg, ws, now).await?;
     }
     if answer["pending_update"].is_null() {
+        if let Some(now) = now.filter(|_| charge) {
+            let monthly = st.cfg.quotas.plan_credits.saturating_mul(MICRO_PER_CREDIT);
+            store::pay_for(&st.pg, ws, subscription, now, None, monthly).await?;
+        }
         return Ok(None);
     }
     match answer["latest_invoice"]["hosted_invoice_url"].as_str() {

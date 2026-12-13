@@ -88,36 +88,55 @@ pub(super) async fn keep_subscription(
     Ok(())
 }
 
-/// The subscription has `quantity` seats now. Seats beyond what the period was paid for add
-/// their share of the allowance for what is left of it; fewer seats take nothing back.
+/// The number of seats Stripe says the subscription has. It says nothing of what was paid.
 pub(super) async fn keep_quantity<'c>(
     db: impl sqlx::PgExecutor<'c>,
     ws: Uuid,
     quantity: i32,
+) -> sqlx::Result<()> {
+    sqlx::query("UPDATE billing_teams SET quantity = $2 WHERE workspace_id = $1")
+        .bind(ws)
+        .bind(quantity)
+        .execute(db)
+        .await?;
+    Ok(())
+}
+
+/// A charge for going to `seats` within `subscription`'s paid period went through. Seats beyond
+/// what the period was paid for add their share of the allowance for what is left of it. `until`:
+/// the end of the period the charge was for, where the news of it names one.
+pub(super) async fn pay_for<'c>(
+    db: impl sqlx::PgExecutor<'c>,
+    ws: Uuid,
+    subscription: &str,
+    seats: i32,
+    until: Option<i64>,
     monthly_micro: i64,
 ) -> sqlx::Result<()> {
     sqlx::query(
-        "UPDATE billing_teams SET quantity = $2,
-             pool_micro = pool_micro + CASE
-                 WHEN period_sub = subscription_id AND $2 > paid_seats AND period_end > period_start
-                 THEN trunc(($2 - paid_seats)::numeric * $3
+        "UPDATE billing_teams
+         SET pool_micro = pool_micro + CASE WHEN period_end > period_start
+                 THEN trunc(($3 - paid_seats)::numeric * $5
                       * greatest(least(period_end - extract(epoch FROM now())::bigint,
                                        period_end - period_start), 0)
                       / (period_end - period_start))::bigint
                  ELSE 0 END,
-             paid_seats = CASE WHEN period_sub = subscription_id
-                 THEN greatest(paid_seats, $2) ELSE paid_seats END
-         WHERE workspace_id = $1",
+             paid_seats = $3
+         WHERE workspace_id = $1 AND period_sub = $2 AND $3 > paid_seats
+             AND ($4::bigint IS NULL OR period_end = $4)",
     )
     .bind(ws)
-    .bind(quantity)
+    .bind(subscription)
+    .bind(seats)
+    .bind(until)
     .bind(monthly_micro)
     .execute(db)
     .await?;
     Ok(())
 }
 
-/// A paid invoice opened a period for `seats` seats of `subscription`.
+/// A paid invoice opened a period for `seats` seats of `subscription`. It never replaces one
+/// that starts later: an old invoice may arrive late, another subscription's included.
 pub(super) async fn open_period(
     tx: &mut PgConnection,
     ws: Uuid,
@@ -131,8 +150,7 @@ pub(super) async fn open_period(
          SET period_sub = $2, period_start = $3, period_end = $4, paid_seats = $5,
              pool_micro = $5::bigint * $6, spent_micro = 0,
              quantity = CASE WHEN quantity = 0 THEN $5 ELSE quantity END
-         WHERE workspace_id = $1
-           AND (period_sub IS DISTINCT FROM $2 OR period_start IS NULL OR period_start < $3)",
+         WHERE workspace_id = $1 AND (period_start IS NULL OR period_start < $3)",
     )
     .bind(ws)
     .bind(subscription)

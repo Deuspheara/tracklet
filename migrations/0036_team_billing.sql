@@ -45,7 +45,9 @@ CREATE FUNCTION billing_team_of(account uuid) RETURNS uuid
       AND holds_role(s.workspace_id, account)
       AND (SELECT count(*) FROM billing_seats o
            WHERE o.workspace_id = s.workspace_id
-             AND (o.given_at, o.account_id) <= (s.given_at, s.account_id)) <= t.quantity
+             AND (o.given_at, o.account_id) <= (s.given_at, s.account_id))
+          -- A number Stripe has but nobody paid for seats nobody.
+          <= least(t.quantity, t.paid_seats)
       AND NOT EXISTS (
           SELECT 1 FROM billing_invoices i JOIN billing_payments p ON p.payment = i.payment
           WHERE i.subscription = t.subscription_id

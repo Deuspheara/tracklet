@@ -302,7 +302,8 @@ cancellation waits until it is set again.
 the plan) adds team plans: a workspace admin pays one subscription for a number of seats and
 gives them to members, each of whom then has what the plan gives a person. A price below
 `BILLING_PLAN_PRICE_CENTS` a seat gives nothing. A seat added is charged at once and counts once
-paid; a seat removed is not refunded. In the billing portal's settings, leave changing the plan
+paid; a seat removed is not refunded. The number cannot be changed from just before a period
+ends until its invoice is paid. In the billing portal's settings, leave changing the plan
 and its quantity off: seats are changed in Tracklet, which keeps the number above the seats
 given. Each paid period brings the seats' credits to the workspace as a whole, so moving a seat
 between members does not bring more. A person with their own subscription may hold a seat; their

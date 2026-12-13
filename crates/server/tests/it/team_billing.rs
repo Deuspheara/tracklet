@@ -109,6 +109,32 @@ impl Team {
             .await;
     }
 
+    /// The paid period ends sooner by `seconds`, as if that much time had gone by.
+    async fn later(&self, pool: &PgPool, seconds: i64) {
+        sqlx::query(
+            "UPDATE billing_teams
+             SET period_start = period_start - $1, period_end = period_end - $1",
+        )
+        .bind(seconds)
+        .execute(pool)
+        .await
+        .unwrap();
+    }
+
+    /// News that a charge for going to `seats` seats within the period ending at `to` is paid.
+    async fn increase_paid(&self, id: &str, seats: i64, to: i64) {
+        let mut object = invoice(self.owner, "sub_team", id, now());
+        object["customer"] = json!("cus_team");
+        object["billing_reason"] = json!("subscription_update");
+        object["parent"]["subscription_details"]["metadata"] = json!({ "workspace_id": self.ws });
+        let period = json!({ "start": now(), "end": to });
+        object["lines"] = json!({ "data": [
+            { "quantity": seats - 1, "amount": -300, "period": period },
+            { "quantity": seats, "amount": 600, "period": period }] });
+        let event = format!("paid_{id}");
+        self.shop.tell(&event, "invoice.paid", now(), object).await;
+    }
+
     /// News that the invoice for `seats` seats from `from` to `to` is paid.
     async fn invoice_paid(&self, id: &str, seats: i64, from: i64, to: i64) {
         let mut object = invoice(self.owner, "sub_team", id, from);
@@ -329,4 +355,120 @@ async fn a_deleted_workspace_is_charged_no_more(pool: PgPool) {
             .await
             .unwrap();
     assert_eq!(queued, ["cus_team", "sub_team"]);
+}
+
+async fn credit_pool(pool: &PgPool) -> i64 {
+    sqlx::query_scalar("SELECT pool_micro / $1 FROM billing_teams")
+        .bind(MICRO_PER_CREDIT)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn seats_do_not_change_while_a_renewal_is_unpaid(pool: PgPool) {
+    let team = team(pool.clone()).await;
+    let from = team.bought(2, 29).await;
+    assert_eq!(team.give(team.bea).await, 200);
+    assert_eq!(team.set_seats(1).await.0, 200);
+    team.later(&pool, DAY + 60).await;
+    let asked = team.shop.stripe.updated.lock().unwrap().len();
+    let (s, j) = team.set_seats(2).await;
+    assert_eq!(s, 409, "{j}");
+    assert_eq!(team.shop.stripe.updated.lock().unwrap().len(), asked);
+    // The renewal is paid, for one seat: changes are taken again, and charged.
+    let next = from + 29 * DAY - 60;
+    team.invoice_paid("in_2", 1, next, next + 30 * DAY).await;
+    assert_eq!(team.set_seats(2).await.0, 200);
+    let asked = team
+        .shop
+        .stripe
+        .updated
+        .lock()
+        .unwrap()
+        .last()
+        .unwrap()
+        .clone();
+    assert_eq!(asked["proration_behavior"], "always_invoice");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_number_of_seats_that_was_not_paid_for_seats_nobody_more(pool: PgPool) {
+    let team = team(pool.clone()).await;
+    team.bought(1, 1).await;
+    team.subscription("s2", 200, 2).await;
+    assert_eq!(team.give(team.bea).await, 200);
+    assert_eq!(team.give(team.owner).await, 200);
+    assert_eq!(team.bea().await, (true, true, 400));
+    assert_eq!(team.owner().await, NONE);
+    assert_eq!(credit_pool(&pool).await, 400);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn an_increase_confirmed_later_counts_once_its_charge_is_paid(pool: PgPool) {
+    let team = team(pool.clone()).await;
+    let from = team.bought(1, 15).await;
+    assert_eq!(team.give(team.bea).await, 200);
+    team.shop.stripe.charges_wait.store(true, Ordering::SeqCst);
+    assert_eq!(team.set_seats(2).await.0, 200);
+    team.increase_paid("in_up", 2, from + 30 * DAY).await;
+    team.subscription("s2", 200, 2).await;
+    assert_eq!(team.give(team.owner).await, 200);
+    assert_eq!(team.owner().await, (true, true, 400));
+    let credits = credit_pool(&pool).await;
+    assert!((599..=600).contains(&credits), "{credits}");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_late_invoice_of_an_old_subscription_leaves_the_seats_on(pool: PgPool) {
+    let team = team(pool).await;
+    let from = team.bought(1, 10).await;
+    assert_eq!(team.give(team.bea).await, 200);
+    let paid = |subscription: &str, id: &str, at: i64| {
+        let mut object = invoice(team.owner, subscription, id, at);
+        object["customer"] = json!("cus_team");
+        object["parent"]["subscription_details"]["metadata"] = json!({ "workspace_id": team.ws });
+        object["lines"] = json!({ "data": [
+            { "quantity": 1, "period": { "start": at, "end": at + 30 * DAY } }] });
+        object
+    };
+    let renewed = json!({ "id": "sub_new", "customer": "cus_team", "status": "active",
+        "metadata": { "workspace_id": team.ws },
+        "items": { "data": [{ "id": "si_2", "quantity": 1,
+            "price": { "unit_amount": 900, "currency": "eur" } }] } });
+    let shop = &team.shop;
+    shop.tell("n1", "customer.subscription.updated", 500, renewed)
+        .await;
+    let new = paid("sub_new", "in_new", now() - DAY);
+    shop.tell("p_new", "invoice.paid", now(), new).await;
+    assert_eq!(team.bea().await, (true, true, 400));
+    let old = paid("sub_team", "in_old", from);
+    shop.tell("p_old", "invoice.paid", now(), old).await;
+    assert_eq!(team.bea().await, (true, true, 400));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_late_invoice_of_an_old_subscription_leaves_an_own_plan_on(pool: PgPool) {
+    let shop = shop(pool).await;
+    let renewed = json!({ "id": "sub_new", "customer": "cus_own", "status": "active",
+        "metadata": { "account_id": shop.account },
+        "items": { "data": [{ "price": { "unit_amount": 900, "currency": "eur" } }] } });
+    shop.tell("n1", "customer.subscription.updated", 500, renewed)
+        .await;
+    let paid = |subscription: &str, id: &str, at: i64| {
+        let mut object = invoice(shop.account, subscription, id, at);
+        object["customer"] = json!("cus_own");
+        object
+    };
+    let new = paid("sub_new", "in_new", now() - DAY);
+    shop.tell("p_new", "invoice.paid", now(), new).await;
+    spend(&shop.srv, shop.account, 100 * MICRO_PER_CREDIT).await;
+    let old = paid("sub_old", "in_old", now() - 40 * DAY);
+    shop.tell("p_old", "invoice.paid", now(), old).await;
+    let j = status(&shop.srv, &shop.cookie).await;
+    assert_eq!(
+        (&j["plan"], &j["credits_left"]),
+        (&json!(true), &json!(300)),
+        "{j}"
+    );
 }
