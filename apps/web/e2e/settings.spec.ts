@@ -132,22 +132,24 @@ test("an agent is named when its key is made and renamed later", async ({ page }
 test("an admin sets who reaches pull requests and what bounds agents", async ({ page }) => {
   await page.goto("/demo/settings/agents");
   const rule = page.getByRole("combobox", { name: "Pull requests through agents" });
-  const money = page.getByRole("textbox", { name: "Money for a run" });
+  const spend = page.getByRole("textbox", { name: "Credits for a run" });
   await rule.selectOption({ label: "Admins only" });
-  await money.fill("1.25");
-  await money.press("Enter");
-  const reset = page.getByRole("button", { name: "Money for a run: back to the default" });
+  await spend.fill("125");
+  await spend.press("Enter");
+  const reset = page.getByRole("button", { name: "Credits for a run: back to the default" });
   await expect(reset).toBeVisible();
   await page.reload();
   await expect(rule).toHaveValue("admins");
-  await expect(money).toHaveValue("1.25");
-  await expect(page.getByText("A run stops after 15 minutes of work or $1.25.")).toBeVisible();
+  await expect(spend).toHaveValue("125");
+  await expect(
+    page.getByText("A run stops after 15 minutes of work or 125 credits."),
+  ).toBeVisible();
   // More than this server allows is said, and not saved.
-  await money.fill("3");
-  await money.press("Enter");
-  await expect(page.getByRole("alert")).toContainText("from $0.01 to $2.00");
+  await spend.fill("300");
+  await spend.press("Enter");
+  await expect(page.getByRole("alert")).toContainText("from 1 credit to 200 credits");
   await reset.click();
-  await expect(money).toHaveValue("2.00");
+  await expect(spend).toHaveValue("200");
   await rule.selectOption({ label: "Teams that use GitHub" });
   // The choice shows once the server has it.
   await expect(rule).toHaveValue("github_teams");

@@ -10,7 +10,7 @@ import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
 import { adminQueries, done, useAdminAction } from "../admin-api";
-import { cost } from "./limits";
+import { credits } from "./limits";
 import { going, type Run, runWord, sentence, usage } from "./words";
 
 export function Runs({
@@ -85,7 +85,7 @@ export function RunRow({ run }: { run: Run }) {
         </p>
         <p className="text-xs text-fg-tertiary">
           {runWord(run)} · {ago(run.created_at)}
-          {run.cost_micro_usd > 0 && ` · ${cost(run.cost_micro_usd)}`}
+          {!!run.cost_credits && ` · ${credits(run.cost_credits)}`}
         </p>
         {run.summary && <p className="whitespace-pre-wrap text-fg-secondary">{run.summary}</p>}
         {run.problem && <p className="text-xs text-danger">{sentence(run.problem)}</p>}

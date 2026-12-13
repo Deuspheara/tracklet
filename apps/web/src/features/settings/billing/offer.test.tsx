@@ -82,6 +82,12 @@ test("offers a subscriber out of credits more of them, not the plan", async () =
   expect(await screen.findByRole("link", { name: "Buy credits" })).toBeInTheDocument();
 });
 
+test("says credits are out, with no way to buy, where nothing is sold", async () => {
+  await show({ plan: true, sells: false }).answered().toBe(true);
+  expect(await screen.findByText(/no AI credits left/)).toBeInTheDocument();
+  expect(screen.queryByRole("link")).not.toBeInTheDocument();
+});
+
 test("says nothing of credits while some are left", async () => {
   await show({ credits_left: 3 }).answered().toBe(true);
   expect(screen.queryByText(/no AI credits left/)).not.toBeInTheDocument();
