@@ -243,7 +243,8 @@ account has
   plan unless you set one, plus bought packs, which carry over. A run stops before its next
   request to the model once nothing is left; the request already under way can overshoot.
 - **Storage** for what it uploads. Only uploads made since this feature was installed are counted,
-  and deleting an attachment does not yet free its space.
+  and deleting an attachment frees its space; the file itself is erased 30 days later. An upload
+  never attached stops counting after a day and is kept.
 
 ```
 BILLING=mock                          # or stripe
