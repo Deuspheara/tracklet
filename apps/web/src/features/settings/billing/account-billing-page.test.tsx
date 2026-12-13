@@ -30,7 +30,7 @@ function show(answer: Partial<typeof billing> = {}, teamSells = false) {
   server.use(http.get(api("/billing"), () => HttpResponse.json({ ...billing, ...answer })));
   server.use(
     http.get(api(`/billing/team/${ids.ws}`), () =>
-      HttpResponse.json({ sells: teamSells, running: false, seats: 0, holders: [] }),
+      HttpResponse.json({ sells: teamSells, running: false, seats: 0, paid_seats: 0, holders: [] }),
     ),
   );
   render(
@@ -50,6 +50,8 @@ test("shows what is used and leaves for the provider's checkout page", async () 
   const asked: unknown[] = [];
   server.use(
     http.post(api("/billing/checkout"), async ({ request }) => {
+      // Named, so the provider brings the reader back to this workspace.
+      expect(new URL(request.url).searchParams.get("workspace")).toBe(ids.ws);
       asked.push(await request.json());
       return HttpResponse.json({ url: "https://pay.test/c" });
     }),

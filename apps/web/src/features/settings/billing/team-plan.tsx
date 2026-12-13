@@ -61,6 +61,19 @@ export function TeamPlan({ team, onChange }: { team: TeamBillingStatus; onChange
   const found = people.filter((u) => `${u.name} ${u.email}`.toLowerCase().includes(wanted));
   const seats = seatsIn(typed);
   const tooFew = seats !== null && seats < used;
+  // Seats taken off stay paid for until the period ends: beyond them, go back to that number first.
+  const paid = team.paid_seats;
+  const past = seats !== null && team.seats < paid && seats > paid;
+  const about = () => {
+    if (tooFew) return t("billing.team.belowGiven", { count: used });
+    if (team.seats < paid) return t("billing.team.belowPaid", { count: paid });
+    if (paid > 0 && team.seats > paid) return t("billing.team.unconfirmed");
+    return t("billing.team.changing");
+  };
+  const asking = (to: number) => {
+    if (to < team.seats) return "billing.team.ask.fewer";
+    return to <= paid ? "billing.team.ask.paid" : "billing.team.ask.more";
+  };
   const failedSeat = give.error ?? take.error;
   const failedChange = change.error
     ? errorStatus(change.error) === 502
@@ -90,24 +103,18 @@ export function TeamPlan({ team, onChange }: { team: TeamBillingStatus; onChange
                 {t("billing.team.portal")}
               </Button>
             </Setting>,
-            <Setting
-              key="seats"
-              title={t("billing.team.seats")}
-              description={
-                tooFew ? t("billing.team.belowGiven", { count: used }) : t("billing.team.changing")
-              }
-            >
+            <Setting key="seats" title={t("billing.team.seats")} description={about()}>
               <form
                 className="flex gap-2"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (seats && seats !== team.seats && !tooFew) setAsked(seats);
+                  if (seats && seats !== team.seats && !tooFew && !past) setAsked(seats);
                 }}
               >
                 <SeatCount value={typed} onChange={setTyped} />
                 <Button
                   type="submit"
-                  disabled={change.isPending || !seats || seats === team.seats || tooFew}
+                  disabled={change.isPending || !seats || seats === team.seats || tooFew || past}
                 >
                   {t("billing.team.change")}
                 </Button>
@@ -194,11 +201,7 @@ export function TeamPlan({ team, onChange }: { team: TeamBillingStatus; onChange
           {asked !== null && (
             <>
               <DialogTitle>{t("billing.team.ask", { count: asked })}</DialogTitle>
-              <DialogDescription>
-                {t(asked > team.seats ? "billing.team.ask.more" : "billing.team.ask.fewer", {
-                  total: monthly(asked),
-                })}
-              </DialogDescription>
+              <DialogDescription>{t(asking(asked), { total: monthly(asked) })}</DialogDescription>
               <div className="mt-1 flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setAsked(null)}>
                   {t("common.cancel")}

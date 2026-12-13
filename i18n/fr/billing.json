@@ -48,7 +48,7 @@
   "billing.plan.seat": "Une place d’un espace de travail",
   "billing.seat": "Votre espace de travail vous donne une place",
   "billing.seat.text": "Vous n’avez rien à payer. Si vous payez aussi l’abonnement individuel, vous pouvez le résilier avec « Gérer les paiements ».",
-  "billing.returned": "Merci. Un nouveau paiement peut mettre un instant à apparaître ici.",
+  "billing.returned": "Mise à jour de votre abonnement. Un paiement ou un changement peut mettre un instant à apparaître ici.",
   "billing.team.title": "Abonnement d’équipe",
   "billing.team.buy": "Acheter des places",
   "billing.team.seats": "Nombre de places",
@@ -73,6 +73,9 @@
   "billing.team.given": {"one": "{count} place attribuée sur {seats}.", "other": "{count} places attribuées sur {seats}."},
   "billing.team.full": {"one": "La place est prise. Retirez-la ou ajoutez des places.", "other": "Les {count} places sont prises. Retirez-en une ou ajoutez des places."},
   "billing.team.seatOf": "Place pour {name}",
+  "billing.team.belowPaid": {"one": "{count} place est payée sur cette période : revenir à {count} est gratuit. Pour aller au-delà, faites-le d’abord.", "other": "{count} places sont payées sur cette période : revenir à {count} est gratuit. Pour aller au-delà, faites-le d’abord."},
+  "billing.team.unconfirmed": "Le débit des nouvelles places n’est pas encore confirmé.",
+  "billing.team.ask.paid": "Rien n’est débité maintenant : ces places sont déjà payées sur cette période. Ensuite, {total} par mois.",
   "billing.team.selfless": "Pour profiter vous-même de l’abonnement d’équipe, donnez-vous une place ci-dessous.",
   "legal.terms": "Conditions d’utilisation"
 }

@@ -1,7 +1,7 @@
 /** Settings → Billing: the account's plan and usage, and the way to the provider's pages. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notFound } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { errorStatus } from "@/api/errors";
 import {
   billingCheckoutMutation,
@@ -24,13 +24,28 @@ import { TeamPlan } from "./team-plan";
 
 /** How long a payment just made is waited for, and how often it is asked about. */
 const WAITED = 30_000;
-const EVERY = 3_000;
+const EVERY = 2_000;
 
-/** `from`: the provider's page the reader is coming back from. */
-export function AccountBillingPage({ from }: { from?: "paid" | "portal" }) {
-  const [since] = useState(() => Date.now());
-  // Its news of a payment may still be on the way.
-  const waiting = () => (from === "paid" && Date.now() - since < WAITED ? EVERY : false);
+/** `from`: the provider's page the reader is coming back from. `onWaited`: its news is in. */
+export function AccountBillingPage({
+  from,
+  onWaited,
+}: {
+  from?: "paid" | "portal";
+  onWaited?: () => void;
+}) {
+  const [waited, setWaited] = useState(false);
+  const updating = from !== undefined && !waited;
+  // Its news of a payment or a change may still be on the way.
+  useEffect(() => {
+    if (!updating) return;
+    const timer = setTimeout(() => {
+      setWaited(true);
+      onWaited?.();
+    }, WAITED);
+    return () => clearTimeout(timer);
+  }, [updating, onWaited]);
+  const waiting = () => (updating ? EVERY : false);
   const status = useBillingStatus(waiting);
   const client = useQueryClient();
   const { id, directory } = useWorkspace();
@@ -64,7 +79,7 @@ export function AccountBillingPage({ from }: { from?: "paid" | "portal" }) {
       title={t("settings.billing")}
       description={t(choice || running ? "billing.choice.description" : "billing.description")}
     >
-      {from === "paid" && (
+      {updating && (
         <p role="status" className="rounded-lg border border-subtle bg-raised px-4 py-3 text-fg">
           {t("billing.returned")}
         </p>
@@ -140,6 +155,8 @@ function Purchases({
   onStale: () => void;
 }) {
   const [buying, setBuying] = useState(false);
+  // So the provider brings the reader back here.
+  const query = { workspace: useWorkspace().id };
   const leave = ({ url }: { url: string }) => window.location.assign(url);
   const checkout = useMutation({
     ...billingCheckoutMutation(),
@@ -164,7 +181,7 @@ function Purchases({
 
   const buy = (product: "plan" | "credits") => {
     portal.reset();
-    checkout.mutate({ body: { product } });
+    checkout.mutate({ query, body: { product } });
   };
 
   const others = (
@@ -182,7 +199,7 @@ function Purchases({
         disabled={busy}
         onClick={() => {
           checkout.reset();
-          portal.mutate({});
+          portal.mutate({ query });
         }}
       >
         {t("billing.manage")}

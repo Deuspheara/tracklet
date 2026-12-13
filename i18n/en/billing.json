@@ -48,7 +48,7 @@
   "billing.plan.seat": "A seat from a workspace",
   "billing.seat": "Your workspace gives you a seat",
   "billing.seat.text": "You have nothing to pay. If you also pay for the individual plan, you can cancel it with Manage payments.",
-  "billing.returned": "Thank you. A new payment can take a moment to show here.",
+  "billing.returned": "Updating your plan. A payment or a change can take a moment to show here.",
   "billing.team.title": "Team plan",
   "billing.team.buy": "Buy seats",
   "billing.team.seats": "Number of seats",
@@ -73,6 +73,9 @@
   "billing.team.given": {"one": "{count} of {seats} seats given.", "other": "{count} of {seats} seats given."},
   "billing.team.full": {"one": "The seat is taken. Take it back or add seats.", "other": "All {count} seats are taken. Take one back or add seats."},
   "billing.team.seatOf": "Seat for {name}",
+  "billing.team.belowPaid": {"one": "{count} seat is paid for this period, so going back to {count} is free. To go higher, do that first.", "other": "{count} seats are paid for this period, so going back to {count} is free. To go higher, do that first."},
+  "billing.team.unconfirmed": "The charge for the new seats is not confirmed yet.",
+  "billing.team.ask.paid": "Nothing is charged now: these seats are already paid for in this period. Then {total} a month.",
   "billing.team.selfless": "To use the team plan yourself, give yourself a seat below.",
   "legal.terms": "Terms of use"
 }

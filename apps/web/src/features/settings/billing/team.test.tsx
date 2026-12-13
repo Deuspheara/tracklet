@@ -23,12 +23,19 @@ const billing = {
   storage_used_bytes: 0,
   storage_limit_bytes: 1024,
 };
-const none: TeamBillingStatus = { sells: true, running: false, seats: 0, holders: [] };
+const none: TeamBillingStatus = {
+  sells: true,
+  running: false,
+  seats: 0,
+  paid_seats: 0,
+  holders: [],
+};
 // 13 January 2027.
 const running: TeamBillingStatus = {
   sells: true,
   running: true,
   seats: 2,
+  paid_seats: 2,
   paid_until: 1_799_841_600,
   holders: [ids.me],
 };
@@ -206,13 +213,31 @@ test("opens the team's invoices on the provider's page", async () => {
 });
 
 test("tells a seated person they have nothing to pay", async () => {
-  show({ sells: false, running: false, seats: 0, holders: [] }, { plan: true, seat: true });
+  show({ ...none, sells: false }, { plan: true, seat: true });
   expect(await screen.findByText("Your workspace gives you a seat")).toBeInTheDocument();
   expect(screen.getByText(/you can cancel it with Manage payments/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Get the plan" })).not.toBeInTheDocument();
 });
 
-test("thanks someone coming back from a payment", async () => {
+test("says it is updating to someone coming back from a payment", async () => {
   show(none, {}, "paid");
-  expect(await screen.findByText(/A new payment can take a moment/)).toBeInTheDocument();
+  expect(await screen.findByText(/Updating your plan/)).toBeInTheDocument();
+});
+
+test("goes back to the seats already paid for before going past them", async () => {
+  const user = show({ ...running, paid_seats: 4 });
+  const seats = await screen.findByRole("spinbutton", { name: "Number of seats" });
+  expect(screen.getByText(/4 seats are paid for this period/)).toBeInTheDocument();
+  await user.clear(seats);
+  await user.type(seats, "5");
+  expect(screen.getByRole("button", { name: "Change" })).toBeDisabled();
+  await user.clear(seats);
+  await user.type(seats, "4");
+  await user.click(screen.getByRole("button", { name: "Change" }));
+  expect(await screen.findByRole("dialog")).toHaveTextContent("Nothing is charged now");
+});
+
+test("says when new seats are not paid for yet", async () => {
+  show({ ...running, seats: 3 });
+  expect(await screen.findByText(/not confirmed yet/)).toBeInTheDocument();
 });
