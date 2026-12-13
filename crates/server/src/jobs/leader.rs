@@ -32,6 +32,8 @@ pub enum Job {
     Chat = 7,
     /// Cancelling the subscriptions of deleted accounts.
     Billing = 8,
+    /// Comparing what is kept of payments with Stripe.
+    Reconcile = 9,
 }
 
 impl Job {
@@ -45,6 +47,7 @@ impl Job {
             Job::Alerts => "alerts",
             Job::Chat => "chat",
             Job::Billing => "billing",
+            Job::Reconcile => "reconcile",
         }
     }
 }

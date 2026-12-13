@@ -108,7 +108,7 @@ async fn close(st: &AppState, stripe: &StripeConfig, id: &str) -> ApiResult<Opti
 }
 
 /// What Stripe says at `path`; `None` when it knows nothing by that name.
-async fn ask(
+pub(super) async fn ask(
     st: &AppState,
     stripe: &StripeConfig,
     method: Method,

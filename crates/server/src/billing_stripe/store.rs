@@ -4,6 +4,7 @@
 //! `billing_cancellations`, `billing_entitlements`, `billing_payments`, `billing_invoices`,
 //! bought credit in `ai_wallets`), and reading an an account's email and workspace addresses.
 //! Not allowed: calling Stripe, or deciding what an event means.
+use super::reconcile::Kept;
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
@@ -297,6 +298,51 @@ pub(super) async fn entitled(tx: &mut PgConnection, account: Uuid) -> sqlx::Resu
     .fetch_optional(&mut *tx)
     .await
     .map(|found: Option<Option<bool>>| found.flatten() == Some(true))
+}
+
+/// What is kept of the account's plan; `None` for an account that is not here.
+pub(super) async fn kept(
+    conn: &mut PgConnection,
+    account: Uuid,
+    provider: &str,
+) -> sqlx::Result<Option<Kept>> {
+    sqlx::query_as(
+        "SELECT c.subscription_id AS current, e.account_id IS NOT NULL AS access,
+             concat_ws('|', c.customer_id, c.subscription_id, c.running,
+                 e.account_id IS NOT NULL,
+                 (SELECT string_agg(concat_ws(':', i.invoice, i.period_start, i.payment), ','
+                          ORDER BY i.invoice)
+                  FROM billing_invoices i
+                  WHERE i.account_id = a.id AND i.subscription = c.subscription_id)) AS state
+         FROM accounts a
+         LEFT JOIN billing_customers c ON c.account_id = a.id
+         LEFT JOIN billing_entitlements e ON e.account_id = a.id AND e.provider = $2
+         WHERE a.id = $1",
+    )
+    .bind(account)
+    .bind(provider)
+    .fetch_optional(conn)
+    .await
+}
+
+/// Whether the payment's credit was added.
+pub(super) async fn granted(conn: &mut PgConnection, payment: &str) -> sqlx::Result<bool> {
+    sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM billing_payments WHERE payment = $1 AND granted_micro > 0)",
+    )
+    .bind(payment)
+    .fetch_one(conn)
+    .await
+}
+
+pub(super) async fn invoice_has_payment(pg: &PgPool, invoice: &str) -> sqlx::Result<bool> {
+    sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM billing_invoices
+                       WHERE invoice = $1 AND payment IS NOT NULL)",
+    )
+    .bind(invoice)
+    .fetch_one(pg)
+    .await
 }
 
 /// When the first paid period of the account's subscription began (Unix seconds), while it

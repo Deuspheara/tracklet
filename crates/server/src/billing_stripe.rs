@@ -11,7 +11,11 @@
 //! deletes it and cancelled until the provider confirms, so a provider that is down neither
 //! blocks the deletion nor gets the cancellation lost.
 //!
-//! Owns: `StripeConfig`, `Purchase`, `checkout`, `portal`, `close_account`, `cancel_due`, and
+//! Events can be lost for good: once a night what Stripe lists is compared with what is kept here
+//! (`reconcile`).
+//!
+//! Owns: `StripeConfig`, `Purchase`, `checkout`, `portal`, `close_account`, `cancel_due`,
+//! `reconcile`, and
 //! what `webhook` and `store` do for them: tables `billing_customers`, `billing_events`,
 //! `billing_closed`, `billing_cancellations`, `billing_entitlements`, `billing_payments`,
 //! `billing_invoices`, `billing_teams`, `billing_seats`,
@@ -20,12 +24,14 @@
 //! email of a person buying for themselves, to fill in their payment page; logging an event's
 //! body.
 mod one_plan;
+mod reconcile;
 mod store;
 pub mod team;
 mod team_events;
 mod team_store;
 mod webhook;
 
+pub use reconcile::{Report, reconcile};
 pub use webhook::routes;
 
 use crate::billing::BillingConfig;

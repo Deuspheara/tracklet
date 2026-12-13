@@ -274,8 +274,15 @@ plan at 9 € a month and a pack of 500 credits at 9 €, both with VAT included
 `charge.dispute.funds_withdrawn`, `charge.dispute.funds_reinstated` and
 `charge.dispute.closed`. Without `invoice.paid`
 nobody gets the plan; without `invoice_payment.paid` a chargeback on it is not noticed. A restricted key (`rk_test_…`) needs to write checkout
-sessions and billing portal sessions, and to read and cancel subscriptions. Before this could take
+sessions and billing portal sessions, to read and cancel subscriptions, and to read invoices and
+invoice payments. Before this could take
 real money: live mode and taxes.
+
+An event can be lost for good: Stripe stops retrying after three days. So once a night, from 02:00
+UTC, the server lists Stripe's subscriptions, their paid invoices and the last 35 days of paid
+checkouts, and applies what is missing. It gives what was paid for. It takes a plan away only for
+a subscription that is canceled or unpaid, and takes nothing from a list it could not read whole.
+It does not look for lost refunds or chargebacks.
 
 A person has one subscription at a time: a new payment page closes the one before, and none is
 opened while a subscription runs, unpaid ones included; after a failed payment the button leads to

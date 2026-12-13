@@ -10,6 +10,7 @@ mod api_v1_doc;
 mod attachments;
 mod avatars;
 mod billing;
+mod billing_reconcile;
 mod billing_return;
 mod billing_since;
 mod billing_team_state;

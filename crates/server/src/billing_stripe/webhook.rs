@@ -115,8 +115,14 @@ async fn receive(
     Ok(StatusCode::OK)
 }
 
-/// Apply a new event, in the transaction that keeps its id.
-async fn apply(tx: &mut PgConnection, q: &Quotas, kind: &str, event: &J) -> sqlx::Result<()> {
+/// Apply an event, in the transaction that keeps its id (or, for one made from what Stripe lists,
+/// `reconcile`'s).
+pub(super) async fn apply(
+    tx: &mut PgConnection,
+    q: &Quotas,
+    kind: &str,
+    event: &J,
+) -> sqlx::Result<()> {
     let at = event["created"].as_i64().unwrap_or(0);
     let object = &event["data"]["object"];
     match kind {

@@ -1,0 +1,328 @@
+//! The nightly comparison with Stripe (real axum + Postgres, a stand-in that lists what Stripe
+//! has): what a lost event left unpaid for is given, once, and nothing is taken away unless
+//! Stripe says it is over.
+use crate::credits::{invoice, now, spend, status};
+use crate::selling::{Shop, shop};
+use crate::support::{Srv, replica};
+use crate::team_billing::{Team, team};
+
+use axum::{
+    Json, Router,
+    extract::State,
+    http::{StatusCode, Uri},
+};
+use reqwest::Method;
+use serde_json::{Value as J, json};
+use server::billing::{BillingConfig, MICRO_PER_CREDIT};
+use server::billing_stripe::{Report, StripeConfig, reconcile};
+use sqlx::PgPool;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+use uuid::Uuid;
+
+/// What Stripe has. It lists one item a page, so that every list takes several.
+#[derive(Default)]
+struct Books {
+    subscriptions: Vec<J>,
+    invoices: Vec<J>,
+    payments: Vec<J>,
+    sessions: Vec<J>,
+    /// Requests whose address contains this fail.
+    fails: Option<&'static str>,
+}
+
+type Stripe = Arc<Mutex<Books>>;
+
+async fn list(State(books): State<Stripe>, uri: Uri) -> (StatusCode, Json<J>) {
+    let books = books.lock().unwrap();
+    if books
+        .fails
+        .is_some_and(|part| uri.to_string().contains(part))
+    {
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": {} })),
+        );
+    }
+    let query: HashMap<String, String> =
+        url::form_urlencoded::parse(uri.query().unwrap_or_default().as_bytes())
+            .into_owned()
+            .collect();
+    let all: Vec<J> = match uri.path() {
+        "/v1/subscriptions" => books.subscriptions.clone(),
+        "/v1/checkout/sessions" => books.sessions.clone(),
+        "/v1/invoices" => (books.invoices.iter())
+            .filter(|i| {
+                i["parent"]["subscription_details"]["subscription"] == query["subscription"]
+            })
+            .cloned()
+            .collect(),
+        "/v1/invoice_payments" => (books.payments.iter())
+            .filter(|p| p["invoice"] == query["invoice"])
+            .cloned()
+            .collect(),
+        _ => return (StatusCode::NOT_FOUND, Json(json!({ "error": {} }))),
+    };
+    let from = query.get("starting_after").map_or(0, |after| {
+        1 + all.iter().position(|item| item["id"] == *after).unwrap()
+    });
+    let data: Vec<J> = all.iter().skip(from).take(1).cloned().collect();
+    let more = all.len() > from + data.len();
+    (
+        StatusCode::OK,
+        Json(json!({ "data": data, "has_more": more })),
+    )
+}
+
+/// A replica of the server whose Stripe is `books`: it shares the database with the one the
+/// events go to.
+async fn checker(pool: PgPool) -> (Srv, Stripe) {
+    let books = Stripe::default();
+    let app = Router::new().fallback(list).with_state(books.clone());
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+    let srv = replica(pool, |c| {
+        c.billing = BillingConfig::Stripe(StripeConfig {
+            secret_key: "sk_test_x".into(),
+            webhook_secret: "whsec_x".into(),
+            price_plan: "price_plan".into(),
+            price_pack: "price_pack".into(),
+            price_seat: Some("price_seat".into()),
+            managed: false,
+            api_url: url,
+        });
+    })
+    .await;
+    (srv, books)
+}
+
+const REPAIRED: Report = Report {
+    repaired: 1,
+    failed: false,
+};
+const NOTHING: Report = Report {
+    repaired: 0,
+    failed: false,
+};
+
+/// The person's subscription, as Stripe lists it.
+fn own(account: Uuid, state: &str, cents: i64) -> J {
+    json!({ "id": "sub_1", "customer": "cus_1", "status": state, "created": 100,
+        "metadata": { "account_id": account },
+        "items": { "data": [{ "price": { "unit_amount": cents, "currency": "eur" } }] } })
+}
+
+fn teams(ws: Uuid, state: &str, seats: i64) -> J {
+    json!({ "id": "sub_team", "customer": "cus_team", "status": state, "created": 100,
+        "metadata": { "workspace_id": ws },
+        "items": { "data": [{ "id": "si_1", "quantity": seats,
+            "price": { "unit_amount": 900, "currency": "eur" } }] } })
+}
+
+async fn plan(shop: &Shop) -> bool {
+    status(&shop.srv, &shop.cookie).await["plan"]
+        .as_bool()
+        .unwrap()
+}
+
+async fn credits(shop: &Shop) -> i64 {
+    status(&shop.srv, &shop.cookie).await["credits_left"]
+        .as_i64()
+        .unwrap()
+}
+
+/// The person pays for a month, and the server hears of it.
+async fn bought(shop: &Shop) {
+    let from = now() - 100;
+    let price = (900, "eur");
+    shop.subscription("e1", from, "active", from, price).await;
+    shop.invoice_paid("in_1", from).await;
+    assert!(plan(shop).await);
+}
+
+async fn kept(pool: &PgPool) -> (i64, i64) {
+    sqlx::query_as(
+        "SELECT event_at, (SELECT count(*) FROM billing_invoices) FROM billing_customers",
+    )
+    .fetch_one(pool)
+    .await
+    .unwrap()
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_plan_whose_events_were_lost_is_given_once(pool: PgPool) {
+    let shop = shop(pool.clone()).await;
+    let (check, books) = checker(pool.clone()).await;
+    let from = now() - 100;
+    {
+        let mut books = books.lock().unwrap();
+        books.subscriptions = vec![own(shop.account, "active", 900)];
+        books.invoices = vec![invoice(shop.account, "sub_1", "in_1", from)];
+        books.payments = vec![
+            json!({ "id": "inpay_1", "invoice": "in_1", "status": "paid",
+            "payment": { "type": "payment_intent", "payment_intent": "pi_sub" } }),
+        ];
+    }
+    assert!(!plan(&shop).await);
+    // What paid the invoice cannot be had yet: the plan is given all the same.
+    books.lock().unwrap().fails = Some("invoice_payments");
+    assert_eq!(reconcile(&check.state).await, REPAIRED);
+    assert!(plan(&shop).await);
+    books.lock().unwrap().fails = None;
+    assert_eq!(reconcile(&check.state).await, REPAIRED, "the payment");
+    let paid_with: Option<String> = sqlx::query_scalar("SELECT payment FROM billing_invoices")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(paid_with.as_deref(), Some("pi_sub"), "for a chargeback");
+
+    spend(&shop.srv, shop.account, 5 * MICRO_PER_CREDIT).await;
+    let left = credits(&shop).await;
+    let before = kept(&pool).await;
+    assert_eq!(reconcile(&check.state).await, NOTHING);
+    assert_eq!(kept(&pool).await, before);
+
+    // The events come after all, older than what was listed.
+    let incomplete = own(shop.account, "incomplete", 900);
+    shop.tell(
+        "late_made",
+        "customer.subscription.created",
+        from,
+        incomplete,
+    )
+    .await;
+    shop.invoice_paid("in_1", from).await;
+    assert!(plan(&shop).await);
+    assert_eq!(credits(&shop).await, left, "no second allowance");
+
+    // A renewal whose event is lost.
+    books.lock().unwrap().invoices = vec![invoice(
+        shop.account,
+        "sub_1",
+        "in_2",
+        from + 40 * 24 * 3600,
+    )];
+    assert_eq!(reconcile(&check.state).await, REPAIRED);
+    assert!(plan(&shop).await);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_team_plan_whose_events_were_lost_is_given_once(pool: PgPool) {
+    let team = team(pool.clone()).await;
+    let Team {
+        shop, ws, owner, ..
+    } = &team;
+    let (ws, owner) = (*ws, *owner);
+    let (check, books) = checker(pool.clone()).await;
+    let (from, to) = (now() - 100, now() + 30 * 24 * 3600);
+    let mut paid = invoice(owner, "sub_team", "in_t", from);
+    paid["customer"] = json!("cus_team");
+    paid["parent"]["subscription_details"]["metadata"] = json!({ "workspace_id": ws });
+    paid["payment_intent"] = json!("pi_team");
+    paid["lines"] = json!({ "data": [{ "quantity": 2, "amount": 1800,
+        "period": { "start": from, "end": to } }] });
+    {
+        let mut books = books.lock().unwrap();
+        books.subscriptions = vec![teams(ws, "active", 2)];
+        books.invoices = vec![paid.clone()];
+    }
+    assert_eq!(reconcile(&check.state).await, REPAIRED);
+    let told = async || team.ask(Method::GET, "", None).await.1;
+    assert_eq!(told().await["running"], true);
+    assert_eq!(told().await["seats"], 2);
+    assert_eq!(team.give(owner).await, 200);
+
+    spend(&shop.srv, owner, 5 * MICRO_PER_CREDIT).await;
+    let pool_of = async || -> (i64, i64) {
+        sqlx::query_as("SELECT pool_micro, spent_micro FROM billing_teams")
+            .fetch_one(&pool)
+            .await
+            .unwrap()
+    };
+    let before = pool_of().await;
+    assert_eq!(before.1, 5 * MICRO_PER_CREDIT);
+    shop.tell("late_paid", "invoice.paid", now(), paid).await;
+    assert_eq!(reconcile(&check.state).await, NOTHING);
+    assert_eq!(pool_of().await, before);
+
+    // Stripe gave up on the payment, then got it: neither event arrived.
+    for (state, running) in [("unpaid", false), ("active", true)] {
+        books.lock().unwrap().subscriptions = vec![teams(ws, state, 2)];
+        // Listed a second after the last news, as a later night is.
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        assert_eq!(reconcile(&check.state).await, REPAIRED, "{state}");
+        assert_eq!(told().await["running"], running);
+        assert_eq!(told().await["payment_failed"], !running);
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_credit_pack_whose_event_was_lost_is_added_once(pool: PgPool) {
+    let shop = shop(pool.clone()).await;
+    let (check, books) = checker(pool).await;
+    let session = json!({ "id": "cs_9", "client_reference_id": shop.account, "customer": "cus_1",
+        "mode": "payment", "payment_status": "paid", "payment_intent": "pi_1",
+        "amount_total": 900, "currency": "eur", "metadata": { "credits": "500" } });
+    books.lock().unwrap().sessions = vec![
+        json!({ "id": "cs_8", "mode": "payment", "payment_status": "unpaid" }),
+        session.clone(),
+    ];
+    let before = credits(&shop).await;
+    assert_eq!(reconcile(&check.state).await, REPAIRED);
+    assert_eq!(credits(&shop).await, before + 500);
+    shop.tell("late", "checkout.session.completed", now(), session)
+        .await;
+    assert_eq!(reconcile(&check.state).await, NOTHING);
+    assert_eq!(credits(&shop).await, before + 500);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn nothing_is_taken_from_a_list_that_did_not_arrive(pool: PgPool) {
+    let shop = shop(pool.clone()).await;
+    let (check, books) = checker(pool).await;
+    bought(&shop).await;
+    // Another server's, so that the list takes two pages.
+    books.lock().unwrap().subscriptions = vec![
+        own(shop.account, "canceled", 900),
+        json!({ "id": "sub_elsewhere", "status": "active", "metadata": {} }),
+    ];
+    for fails in ["/v1/", "starting_after"] {
+        books.lock().unwrap().fails = Some(fails);
+        assert!(reconcile(&check.state).await.failed, "{fails}");
+        assert!(plan(&shop).await, "{fails}");
+    }
+    books.lock().unwrap().fails = None;
+    assert_eq!(reconcile(&check.state).await, REPAIRED);
+    assert!(!plan(&shop).await);
+    assert_eq!(reconcile(&check.state).await, NOTHING);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn only_what_stripe_calls_over_or_unpaid_ends_a_plan(pool: PgPool) {
+    let shop = shop(pool.clone()).await;
+    let (check, books) = checker(pool).await;
+    bought(&shop).await;
+    // A payment being retried, another price, and nothing listed at all.
+    for listed in [
+        vec![own(shop.account, "past_due", 900)],
+        vec![own(shop.account, "active", 500)],
+        vec![],
+    ] {
+        books.lock().unwrap().subscriptions = listed;
+        assert_eq!(reconcile(&check.state).await, NOTHING);
+        assert!(plan(&shop).await);
+    }
+    books.lock().unwrap().subscriptions = vec![own(shop.account, "unpaid", 900)];
+    assert_eq!(reconcile(&check.state).await, REPAIRED);
+    assert!(!plan(&shop).await);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_server_that_does_not_sell_asks_nothing(pool: PgPool) {
+    let srv = replica(pool, |c| {
+        c.billing = BillingConfig::Mock { accounts: vec![] }
+    })
+    .await;
+    assert_eq!(reconcile(&srv.state).await, NOTHING);
+}

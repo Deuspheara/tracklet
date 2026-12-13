@@ -2,6 +2,7 @@
 //!
 //! Owns: the SQL of `billing_teams` and `billing_seats`. Not allowed: calling Stripe, or
 //! deciding what an event means.
+use super::reconcile::Kept;
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
@@ -188,6 +189,25 @@ pub(super) async fn team(pg: &PgPool, ws: Uuid) -> sqlx::Result<Option<Team>> {
     )
     .bind(ws)
     .fetch_optional(pg)
+    .await
+}
+
+/// What is kept of the workspace's plan; `None` for a workspace that is not here.
+pub(super) async fn kept(conn: &mut PgConnection, ws: Uuid) -> sqlx::Result<Option<Kept>> {
+    sqlx::query_as(
+        "SELECT t.subscription_id AS current, coalesce(t.running, false) AS access,
+             concat_ws('|', t.customer_id, t.subscription_id, t.item_id, t.quantity, t.running,
+                 t.payment_failed, t.period_sub, t.period_start, t.period_end, t.paid_seats,
+                 t.pool_micro,
+                 (SELECT string_agg(concat_ws(':', i.invoice, i.period_start, i.payment), ','
+                          ORDER BY i.invoice)
+                  FROM billing_invoices i WHERE i.subscription = t.subscription_id)) AS state
+         FROM workspaces_index w
+         LEFT JOIN billing_teams t ON t.workspace_id = w.workspace_id
+         WHERE w.workspace_id = $1 AND w.deleting_at IS NULL",
+    )
+    .bind(ws)
+    .fetch_optional(conn)
     .await
 }
 
