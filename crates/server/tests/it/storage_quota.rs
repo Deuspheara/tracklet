@@ -123,12 +123,14 @@ async fn a_deleted_attachment_gives_its_room_back(pool: PgPool) {
 }
 
 impl Case {
-    /// Make every mark and upload two days older.
-    async fn two_days_pass(&self) {
+    /// Make every mark and upload `days` older.
+    async fn days_pass(&self, days: i32) {
         sqlx::query(
-            "UPDATE storage_files SET created_at = created_at - interval '2 days',
-                 unlisted_at = unlisted_at - interval '2 days'",
+            "UPDATE storage_files SET created_at = created_at - make_interval(days => $1),
+                 unlisted_at = unlisted_at - make_interval(days => $1),
+                 removed_at = removed_at - make_interval(days => $1)",
         )
+        .bind(days)
         .execute(&self.pool)
         .await
         .unwrap();
@@ -147,7 +149,7 @@ impl Case {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
-async fn a_file_is_erased_a_day_after_nothing_names_it(pool: PgPool) {
+async fn a_file_is_erased_a_month_after_its_last_row_is_deleted(pool: PgPool) {
     let Some(c) = case(pool).await else { return };
     let key = c.upload("a.png").await.unwrap();
     let row = c.attach(&key).await;
@@ -157,11 +159,11 @@ async fn a_file_is_erased_a_day_after_nothing_names_it(pool: PgPool) {
     c.delete(ModelKind::Attachment, twin).await;
     assert_eq!(c.erase().await, 0);
     assert_eq!(c.used().await, SIZE as i64);
-    c.two_days_pass().await;
+    c.days_pass(31).await;
     assert_eq!(c.erase().await, 0);
     assert!(c.in_store(&key).await);
 
-    // Undone within the day: counted again.
+    // Undone within the month: counted again.
     let gone = c.srv.st.store.get(c.ws, ModelKind::Attachment, row).await;
     let gone = gone.unwrap().unwrap();
     c.delete(ModelKind::Attachment, row).await;
@@ -177,23 +179,31 @@ async fn a_file_is_erased_a_day_after_nothing_names_it(pool: PgPool) {
     assert_eq!(c.used().await, SIZE as i64);
 
     c.delete(ModelKind::Attachment, row).await;
-    c.two_days_pass().await;
+    c.days_pass(29).await;
+    assert_eq!(c.erase().await, 0);
+    assert!(c.in_store(&key).await, "kept for the undo");
+    c.days_pass(2).await;
     assert_eq!(c.erase().await, 1);
     assert!(!c.in_store(&key).await);
 }
 
+/// A client that was offline attaches its file whenever it comes back, and uploads made before
+/// there were marks look the same: neither is ever erased.
 #[sqlx::test(migrations = "../../migrations")]
-async fn an_upload_never_attached_stops_counting(pool: PgPool) {
+async fn an_upload_never_attached_stops_counting_and_is_kept(pool: PgPool) {
     let Some(c) = case(pool).await else { return };
     let key = c.upload("a.png").await.unwrap();
     assert_eq!(c.erase().await, 0);
     assert_eq!(c.used().await, SIZE as i64, "it may still be attached");
-    c.two_days_pass().await;
-    assert_eq!(c.erase().await, 0);
+    for _ in 0..3 {
+        c.days_pass(40).await;
+        assert_eq!(c.erase().await, 0);
+    }
     assert_eq!(c.used().await, 0);
-    c.two_days_pass().await;
-    assert_eq!(c.erase().await, 1);
-    assert!(!c.in_store(&key).await);
+    assert!(c.in_store(&key).await);
+
+    c.attach(&key).await;
+    assert_eq!(c.used().await, SIZE as i64);
 }
 
 /// Files waiting to be erased may take as much room as the quota, and no more.
@@ -207,7 +217,7 @@ async fn deleting_and_uploading_in_turn_stores_no_more(pool: PgPool) {
     }
     assert_eq!(c.used().await, 0);
     assert_eq!(c.upload("more.png").await, Err(413));
-    c.two_days_pass().await;
+    c.days_pass(31).await;
     assert_eq!(c.erase().await, 3);
     assert!(c.upload("more.png").await.is_ok());
 }
