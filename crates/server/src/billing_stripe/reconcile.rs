@@ -5,7 +5,7 @@
 //! is over or unpaid, and nothing is judged from a list that did not arrive whole. A team's
 //! payment that Stripe is still retrying is only noted: its seats stay.
 //!
-//! Owns: `reconcile`, `Report`. Depends on: `webhook::apply`, `store`, `team_store`. Not allowed:
+//! Owns: `reconcile`, `reconcile_within`, `Report`. Depends on: `webhook::apply`, `store`, `team_store`. Not allowed:
 //! SQL; changing anything at Stripe; logging an address or what Stripe sent.
 use super::one_plan::ask;
 use super::team_store;
@@ -16,9 +16,12 @@ use crate::state::AppState;
 use axum::http::Method;
 use serde_json::{Value as J, json};
 use std::collections::BTreeMap;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use uuid::Uuid;
 
+/// Longer than this and a run is stuck. Under the half hour between tries, so that one that
+/// hangs every time stays noted for the operator.
+const LIMIT: Duration = Duration::from_secs(20 * 60);
 /// How far back paid checkout pages are looked at, for credit whose news was lost.
 const PAGES_SINCE_SECS: i64 = 35 * 24 * 3600;
 /// A list longer than this many pages of a hundred is not believed to end.
@@ -52,12 +55,24 @@ enum Owner {
 /// Put right what Stripe's lost events left wrong. Nothing on a server that does not sell
 /// through Stripe.
 pub async fn reconcile(st: &AppState) -> Report {
+    reconcile_within(st, LIMIT).await
+}
+
+/// `reconcile`, given up as failed when it takes longer than `limit`.
+pub async fn reconcile_within(st: &AppState, limit: Duration) -> Report {
     let mut report = Report::default();
     let BillingConfig::Stripe(stripe) = &st.cfg.billing else {
         return report;
     };
-    subscriptions(st, stripe, &mut report).await;
-    credit(st, stripe, &mut report).await;
+    // What is not finished is left for the next run: each repair stands on its own.
+    let pass = async {
+        subscriptions(st, stripe, &mut report).await;
+        credit(st, stripe, &mut report).await;
+    };
+    if tokio::time::timeout(limit, pass).await.is_err() {
+        tracing::warn!("the comparison with Stripe did not finish in time");
+        report.failed = true;
+    }
     if report.failed
         && let Err(e) = alerts::note(&st.pg, alerts::PAYMENTS_UNCHECKED).await
     {

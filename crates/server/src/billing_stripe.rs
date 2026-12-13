@@ -31,7 +31,7 @@ mod team_events;
 mod team_store;
 mod webhook;
 
-pub use reconcile::{Report, reconcile};
+pub use reconcile::{Report, reconcile, reconcile_within};
 pub use webhook::routes;
 
 use crate::billing::BillingConfig;

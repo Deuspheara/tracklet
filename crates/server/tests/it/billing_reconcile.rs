@@ -14,12 +14,12 @@ use axum::{
 use reqwest::Method;
 use serde_json::{Value as J, json};
 use server::billing::{BillingConfig, MICRO_PER_CREDIT};
-use server::billing_stripe::{Report, StripeConfig, reconcile};
+use server::billing_stripe::{Report, StripeConfig, reconcile, reconcile_within};
 use server::integrations::alerts;
 use sqlx::PgPool;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use uuid::Uuid;
 
 /// What Stripe has. It lists one item a page, so that every list takes several.
@@ -31,11 +31,16 @@ struct Books {
     sessions: Vec<J>,
     /// Requests whose address contains this fail.
     fails: Option<&'static str>,
+    /// No request is answered.
+    hangs: bool,
 }
 
 type Stripe = Arc<Mutex<Books>>;
 
 async fn list(State(books): State<Stripe>, uri: Uri) -> (StatusCode, Json<J>) {
+    if books.lock().unwrap().hangs {
+        std::future::pending::<()>().await;
+    }
     let books = books.lock().unwrap();
     if books
         .fails
@@ -410,4 +415,26 @@ async fn the_operator_is_mailed_once_a_day_while_the_comparison_keeps_failing(po
         .unwrap();
     assert_eq!(alerts::check(&state, started).await.unwrap(), 1);
     inbox.none().await;
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_comparison_that_hangs_fails_and_the_operator_is_told(pool: PgPool) {
+    let shop = shop(pool.clone()).await;
+    let (billing, books) = stand_in().await;
+    let (check, inbox) = server(pool, |c| {
+        c.billing = billing;
+        c.alert_email = Some("ops@example.test".into());
+    })
+    .await;
+    bought(&shop).await;
+    books.lock().unwrap().hangs = true;
+    let started = Instant::now();
+
+    // Given up well before a single request would be.
+    let report = reconcile_within(&check.state, Duration::from_millis(500)).await;
+    assert!(report.failed);
+    assert!(started.elapsed() < Duration::from_secs(10));
+    assert!(plan(&shop).await);
+    assert_eq!(alerts::check(&check.state, started).await.unwrap(), 1);
+    assert!(inbox.next().await.body.contains("comparison of payments"));
 }
