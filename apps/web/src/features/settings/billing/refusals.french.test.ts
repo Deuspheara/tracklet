@@ -37,7 +37,7 @@ test.each([
   ],
   [
     "the payment for more seats was declined",
-    "Le paiement des places supplémentaires a été refusé.",
+    "Votre carte a été refusée et rien n’a changé. Pour en utiliser une autre, ouvrez «\u00a0Factures et carte\u00a0», puis réessayez.",
   ],
   [
     "the payment for more seats did not go through",

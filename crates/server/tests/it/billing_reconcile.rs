@@ -258,6 +258,28 @@ async fn a_team_plan_whose_events_were_lost_is_given_once(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn a_lost_news_of_a_failed_team_payment_is_noted_and_cuts_nothing(pool: PgPool) {
+    let team = team(pool.clone()).await;
+    let (check, books) = checker(pool).await;
+    team.bought(1, 1).await;
+    assert_eq!(team.give(team.owner).await, 200);
+    let told = async || team.ask(Method::GET, "", None).await.1;
+    let before = told().await;
+    for (state, failed) in [("past_due", true), ("active", false)] {
+        books.lock().unwrap().subscriptions = vec![teams(team.ws, state, 1)];
+        // Listed a second after the last news, as a later night is.
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        assert_eq!(reconcile(&check.state).await, REPAIRED, "{state}");
+        let now = told().await;
+        assert_eq!(now["payment_failed"], failed, "{state}");
+        for key in ["running", "seats", "paid_seats", "paid_until", "holders"] {
+            assert_eq!(now[key], before[key], "{state}: {key}");
+        }
+        assert_eq!(reconcile(&check.state).await, NOTHING, "{state}");
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn a_credit_pack_whose_event_was_lost_is_added_once(pool: PgPool) {
     let shop = shop(pool.clone()).await;
     let (check, books) = checker(pool).await;

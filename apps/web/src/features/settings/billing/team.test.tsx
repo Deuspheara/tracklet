@@ -205,7 +205,7 @@ test("says why the number of seats was not changed", async () => {
     within(await screen.findByRole("dialog")).getByRole("button", { name: "Change" }),
   );
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "The payment for more seats was declined.",
+    "Your card was declined and nothing changed.",
   );
 });
 
@@ -278,4 +278,26 @@ test("says a team payment failed and leads to the portal instead of selling agai
   expect(screen.queryByRole("button", { name: "Choose Team" })).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Manage team payments" }));
   await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("https://pay.test/portal"));
+});
+
+test("does not say the seats stopped while a failed payment is still being retried", async () => {
+  show({ ...running, payment_failed: true });
+  expect(await screen.findByText("The team plan’s last payment failed.")).toBeInTheDocument();
+  expect(screen.getByText(/Your seats stay on for now/)).toBeInTheDocument();
+  expect(screen.queryByText(/No seat counts/)).not.toBeInTheDocument();
+});
+
+test("asks about the team again when the reader comes back from the payment's tab", async () => {
+  show(running);
+  await screen.findByRole("spinbutton", { name: "Number of seats" });
+  server.use(
+    http.get(api(`/billing/team/${ids.ws}`), () =>
+      HttpResponse.json({ ...running, seats: 3, paid_seats: 3 }),
+    ),
+  );
+  // What a browser sends when its tab is shown again.
+  window.dispatchEvent(new Event("visibilitychange"));
+  await vi.waitFor(() =>
+    expect(screen.getByRole("spinbutton", { name: "Number of seats" })).toHaveValue(3),
+  );
 });

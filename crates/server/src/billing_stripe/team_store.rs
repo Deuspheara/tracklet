@@ -91,6 +91,25 @@ pub(super) async fn keep_subscription(
     Ok(())
 }
 
+/// A payment of the running `subscription` is due, as Stripe said at `at`: newer news wins.
+pub(super) async fn keep_payment_failed(
+    tx: &mut PgConnection,
+    ws: Uuid,
+    subscription: &str,
+    at: i64,
+) -> sqlx::Result<()> {
+    sqlx::query(
+        "UPDATE billing_teams SET payment_failed = true
+         WHERE workspace_id = $1 AND subscription_id = $2 AND running AND event_at <= $3",
+    )
+    .bind(ws)
+    .bind(subscription)
+    .bind(at)
+    .execute(&mut *tx)
+    .await?;
+    Ok(())
+}
+
 /// The number of seats Stripe says the subscription has. It says nothing of what was paid.
 pub(super) async fn keep_quantity<'c>(
     db: impl sqlx::PgExecutor<'c>,

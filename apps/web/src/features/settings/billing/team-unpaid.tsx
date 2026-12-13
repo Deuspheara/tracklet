@@ -1,4 +1,7 @@
-/** A team plan whose payment failed, for the workspace's admins: the way to put it right. */
+/**
+ * A team plan whose payment failed, for the workspace's admins: the way to put it right.
+ * `running`: its seats still count while the payment is tried again.
+ */
 import { useMutation } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
 import { billingTeamPortalMutation } from "@/api/generated/@tanstack/react-query.gen";
@@ -8,7 +11,7 @@ import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { refusal } from "./account";
 
-export function TeamUnpaid() {
+export function TeamUnpaid({ running }: { running: boolean }) {
   const { id } = useWorkspace();
   const portal = useMutation({
     ...billingTeamPortalMutation(),
@@ -26,7 +29,9 @@ export function TeamUnpaid() {
                 <TriangleAlert size={15} aria-hidden className="shrink-0 text-danger" />
                 {t("billing.team.failed")}
               </p>
-              <p className="text-xs text-fg-tertiary">{t("billing.team.failed.text")}</p>
+              <p className="text-xs text-fg-tertiary">
+                {t(running ? "billing.team.failed.running" : "billing.team.failed.text")}
+              </p>
             </div>
             <Button
               disabled={portal.isPending || portal.isSuccess}

@@ -2,7 +2,8 @@
 //! applied by the same code as its events, so an event that comes late changes nothing twice.
 //!
 //! A repair gives what was paid for. It takes the plan away only for a subscription Stripe says
-//! is over or unpaid, and nothing is judged from a list that did not arrive whole.
+//! is over or unpaid, and nothing is judged from a list that did not arrive whole. A team's
+//! payment that Stripe is still retrying is only noted: its seats stay.
 //!
 //! Owns: `reconcile`, `Report`. Depends on: `webhook::apply`, `store`, `team_store`. Not allowed:
 //! SQL; changing anything at Stripe; logging an address or what Stripe sent.
@@ -181,7 +182,11 @@ async fn compare(
             .max_by_key(|s| s["created"].as_i64());
         told.extend(newest);
     }
-    if told.is_empty() {
+    // A lost news of a failed payment. Applying it whole would cut the seats early.
+    let owing = current
+        .filter(|s| kept.access && s["status"] == "past_due")
+        .and_then(|s| s["id"].as_str());
+    if told.is_empty() && owing.is_none() {
         return Ok(false);
     }
     // Asked before the transaction, which holds rows that events wait for.
@@ -211,6 +216,11 @@ async fn compare(
                 .await
                 .map_err(failed)?;
         }
+    }
+    if let (Owner::Workspace(ws), Some(subscription)) = (owner, owing) {
+        team_store::keep_payment_failed(&mut tx, ws, subscription, asked)
+            .await
+            .map_err(failed)?;
     }
     let now = match owner {
         Owner::Person(account) => store::kept(&mut tx, account, super::PROVIDER).await,

@@ -98,7 +98,7 @@ export function AccountBillingPage({
       ) : null}
       {billing && (
         <>
-          {unpaid && <TeamUnpaid />}
+          {unpaid && <TeamUnpaid running={running !== null} />}
           <Purchases
             choice={choice}
             // An admin's offer is not known until the team's answer is in.

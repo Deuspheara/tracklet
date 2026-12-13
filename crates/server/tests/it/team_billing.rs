@@ -286,11 +286,19 @@ async fn more_seats_are_paid_at_once_and_fewer_give_nothing_back(pool: PgPool) {
     assert_eq!(s, 200, "{j}");
     assert_eq!(j["pay_url"], "https://pay.example.test/invoice");
     assert_eq!(team.seats().await["seats"], 2);
+    assert!(team.shop.stripe.voided.lock().unwrap().is_empty());
+    // The card is refused: it is said so, and the charge is dropped.
+    team.shop.stripe.card_declined.store(true, Ordering::SeqCst);
+    let (s, j) = team.set_seats(3).await;
+    assert_eq!(s, 409, "{j}");
+    assert_eq!(j["error"], "the payment for more seats was declined");
+    assert_eq!(*team.shop.stripe.voided.lock().unwrap(), ["in_wait"]);
+    assert_eq!(team.seats().await["seats"], 2);
     team.shop.stripe.charges_wait.store(false, Ordering::SeqCst);
     let (s, j) = team.set_seats(3).await;
     assert_eq!((s, &j["pay_url"]), (200, &J::Null), "{j}");
     assert_eq!(team.seats().await["seats"], 3);
-    let asked = team.shop.stripe.updated.lock().unwrap()[1].clone();
+    let asked = team.shop.stripe.updated.lock().unwrap()[2].clone();
     assert_eq!(asked["items[0][id]"], "si_1");
     assert_eq!(asked["proration_behavior"], "always_invoice");
     assert_eq!(asked["payment_behavior"], "pending_if_incomplete");
@@ -298,7 +306,7 @@ async fn more_seats_are_paid_at_once_and_fewer_give_nothing_back(pool: PgPool) {
     // Fewer, and back to what was paid for: nothing is charged.
     assert_eq!(team.set_seats(2).await.0, 200);
     assert_eq!(team.set_seats(3).await.0, 200);
-    for asked in &team.shop.stripe.updated.lock().unwrap()[2..] {
+    for asked in &team.shop.stripe.updated.lock().unwrap()[3..] {
         assert_eq!(asked["proration_behavior"], "none");
     }
 }

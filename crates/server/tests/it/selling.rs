@@ -32,6 +32,9 @@ pub(crate) struct Stripe {
     pub(crate) portals: Mutex<Vec<Form>>,
     /// A charge for more seats then waits for the payer.
     pub(crate) charges_wait: std::sync::atomic::AtomicBool,
+    /// The card of a waiting charge was refused, and the API version is a newer one.
+    pub(crate) card_declined: std::sync::atomic::AtomicBool,
+    pub(crate) voided: Mutex<Vec<String>>,
 }
 
 pub(crate) type Form = BTreeMap<String, String>;
@@ -127,10 +130,12 @@ async fn stripe() -> (String, Arc<Stripe>) {
         kept.updated.lock().unwrap().push(asked.clone());
         let charged = asked.contains_key("payment_behavior");
         if charged && kept.charges_wait.load(std::sync::atomic::Ordering::SeqCst) {
-            return Json(json!({
-                "pending_update": {},
-                "latest_invoice": { "hosted_invoice_url": "https://pay.example.test/invoice" },
-            }));
+            let mut invoice = json!({ "id": "in_wait", "payment_intent": "pi_wait",
+                "hosted_invoice_url": "https://pay.example.test/invoice" });
+            if kept.card_declined.load(std::sync::atomic::Ordering::SeqCst) {
+                invoice.as_object_mut().unwrap().remove("payment_intent");
+            }
+            return Json(json!({ "pending_update": {}, "latest_invoice": invoice }));
         }
         let seats: i64 = asked["items[0][quantity]"].parse().unwrap();
         Json(json!({ "items": { "data": [{ "quantity": seats }] }, "pending_update": null }))
@@ -139,7 +144,26 @@ async fn stripe() -> (String, Arc<Stripe>) {
         kept.portals.lock().unwrap().push(form(&body));
         Json(json!({ "url": "https://pay.example.test/portal" }))
     }
+    async fn payments() -> Json<J> {
+        Json(json!({ "data": [{ "payment": { "payment_intent": "pi_wait" } }] }))
+    }
+    async fn intent(State(kept): State<Arc<Stripe>>) -> Json<J> {
+        let declined = kept.card_declined.load(std::sync::atomic::Ordering::SeqCst);
+        let status = if declined {
+            "requires_payment_method"
+        } else {
+            "requires_action"
+        };
+        Json(json!({ "status": status }))
+    }
+    async fn void(State(kept): State<Arc<Stripe>>, Path(id): Path<String>) -> Json<J> {
+        kept.voided.lock().unwrap().push(id);
+        Json(json!({ "status": "void" }))
+    }
     let app = Router::new()
+        .route("/v1/invoice_payments", get(payments))
+        .route("/v1/payment_intents/{id}", get(intent))
+        .route("/v1/invoices/{id}/void", post(void))
         .route("/v1/billing_portal/sessions", post(portal))
         .route("/v1/checkout/sessions", post(open))
         .route("/v1/checkout/sessions/{id}", get(page))

@@ -8,7 +8,7 @@
 //!
 //! Owns: `checkout`, `portal`, `overview`, `set_quantity`, `give`, `take`, `close`. Depends on:
 //! `team_store`, `one_plan::running`. Not allowed: SQL; checking the caller's role.
-use super::one_plan::running;
+use super::one_plan::{ask, running};
 use super::team_store::{self as store, Given, Team};
 use super::{
     ADDED, FROM_PORTAL, StripeConfig, billing_screen, call, config, page, queue, reference,
@@ -17,6 +17,7 @@ use super::{
 use crate::billing::{BillingConfig, MICRO_PER_CREDIT};
 use crate::{error::*, state::AppState};
 use axum::http::{Method, StatusCode};
+use serde_json::Value as J;
 use std::time::{SystemTime, UNIX_EPOCH};
 use uuid::Uuid;
 
@@ -281,9 +282,57 @@ async fn update(
         }
         return Ok(None);
     }
-    match answer["latest_invoice"]["hosted_invoice_url"].as_str() {
+    let invoice = &answer["latest_invoice"];
+    // Voiding the invoice drops the change that waits for it, so that nothing is left to pay.
+    if declined(st, stripe, invoice).await && void(st, stripe, invoice).await {
+        return Err(refused("the payment for more seats was declined"));
+    }
+    match invoice["hosted_invoice_url"].as_str() {
         Some(url) => Ok(Some(url.to_string())),
         None => Err(refused("the payment for more seats did not go through")),
+    }
+}
+
+/// Whether the card was refused. A bank that asks the payer to confirm has not refused it: the
+/// invoice's page is where they do. Not knowing counts as not refused.
+async fn declined(st: &AppState, stripe: &StripeConfig, invoice: &J) -> bool {
+    matches!(
+        intent(st, stripe, invoice).await,
+        Ok(Some(intent)) if intent["status"] == "requires_payment_method"
+    )
+}
+
+/// The payment that was tried for an invoice. Newer API versions do not name it on the invoice.
+async fn intent(st: &AppState, stripe: &StripeConfig, invoice: &J) -> ApiResult<Option<J>> {
+    let mut id = invoice["payment_intent"].as_str().map(String::from);
+    if id.is_none()
+        && let Some(invoice) = invoice["id"].as_str().filter(|id| reference(id, "in_"))
+    {
+        let path = format!("/v1/invoice_payments?invoice={invoice}");
+        let listed = ask(st, stripe, Method::GET, &path).await?;
+        id = listed.and_then(|l| {
+            let intent = l["data"][0]["payment"]["payment_intent"].as_str();
+            intent.map(String::from)
+        });
+    }
+    let Some(id) = id.filter(|id| reference(id, "pi_")) else {
+        return Ok(None);
+    };
+    let path = format!("/v1/payment_intents/{id}");
+    ask(st, stripe, Method::GET, &path).await
+}
+
+async fn void(st: &AppState, stripe: &StripeConfig, invoice: &J) -> bool {
+    let Some(id) = invoice["id"].as_str().filter(|id| reference(id, "in_")) else {
+        return false;
+    };
+    let path = format!("/v1/invoices/{id}/void");
+    match call(st, stripe, Method::POST, &path, Some(&[])).await {
+        Ok((status, _)) if status.is_success() => true,
+        _ => {
+            tracing::warn!(invoice = id, "a declined charge could not be voided");
+            false
+        }
     }
 }
 
