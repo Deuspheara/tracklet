@@ -196,7 +196,9 @@ async fn a_removed_member_gives_the_seat_back(pool: PgPool) {
     assert_eq!(team.give(team.owner).await, 409, "every seat is taken");
     let membership: Uuid = sqlx::query_scalar(
         "SELECT id FROM entity_refs
-         WHERE workspace_id = $1 AND model = 'membership' AND field = 'user_id' AND value = $2",
+         WHERE workspace_id = $1 AND model = 'membership' AND field = 'user_id' AND value = $2
+             AND NOT EXISTS (SELECT 1 FROM entity_refs t
+                 WHERE t.id = entity_refs.id AND t.field = 'team_id')",
     )
     .bind(team.ws)
     .bind(team.bea)
