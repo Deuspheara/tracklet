@@ -17,6 +17,7 @@ const billing = {
   enabled: true,
   sells: true,
   plan: false,
+  seat: false,
   credits_left: 1,
   monthly_credits: 0,
   storage_used_bytes: 512 * MB,

@@ -3,17 +3,8 @@ import { cn } from "cn";
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { language, t } from "@/i18n";
-
-/** A month of the individual plan, and of one seat. */
-const PRICE = 9;
-
-const price = () =>
-  new Intl.NumberFormat(language, {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
-  }).format(PRICE);
+import { t } from "@/i18n";
+import { monthly } from "./price";
 
 function Choice({
   name,
@@ -43,7 +34,7 @@ function Choice({
         {current && <span className="text-xs text-fg-tertiary">{t("billing.choice.current")}</span>}
       </div>
       <p className="text-fg-tertiary">
-        <span className="text-heading font-semibold text-fg tabular-nums">{price()}</span> {per}
+        <span className="text-heading font-semibold text-fg tabular-nums">{monthly()}</span> {per}
       </p>
       <p className="text-fg-secondary">{text}</p>
       <p className="mb-1 flex gap-2 text-fg-secondary">
@@ -58,41 +49,53 @@ function Choice({
 export function PlanChoice({
   plan,
   sells,
+  seat,
   busy,
   onIndividual,
+  buying,
+  onTeam,
 }: {
   /** The account already has the individual plan. */
   plan: boolean;
   sells: boolean;
+  /** A workspace gives this person a seat: nothing of theirs to pay. */
+  seat: boolean;
   busy: boolean;
   onIndividual: () => void;
+  /** The team's seats are being chosen under the two cards. */
+  buying: boolean;
+  onTeam: () => void;
 }) {
   return (
-    <div className="flex flex-col gap-2">
-      <ul className="grid gap-3 sm:grid-cols-2">
-        <Choice
-          name={t("billing.choice.individual")}
-          per={t("billing.choice.individual.price")}
-          text={t("billing.choice.individual.text")}
-          includes={t("billing.choice.includes")}
-          current={plan}
+    <ul className="grid gap-3 sm:grid-cols-2">
+      <Choice
+        name={t("billing.choice.individual")}
+        per={t("billing.choice.individual.price")}
+        text={t("billing.choice.individual.text")}
+        includes={t("billing.choice.includes")}
+        current={plan && !seat}
+      >
+        {sells && !plan && (
+          <Button disabled={busy} onClick={onIndividual}>
+            {t("billing.subscribe")}
+          </Button>
+        )}
+      </Choice>
+      <Choice
+        name={t("billing.choice.team")}
+        per={t("billing.choice.team.price")}
+        text={t("billing.choice.team.text")}
+        includes={t("billing.choice.includesSeat")}
+      >
+        <Button
+          variant={buying ? "outline" : "default"}
+          aria-expanded={buying}
+          disabled={busy}
+          onClick={onTeam}
         >
-          {sells && !plan && (
-            <Button disabled={busy} onClick={onIndividual}>
-              {t("billing.subscribe")}
-            </Button>
-          )}
-        </Choice>
-        <Choice
-          name={t("billing.choice.team")}
-          per={t("billing.choice.team.price")}
-          text={t("billing.choice.team.text")}
-          includes={t("billing.choice.includesSeat")}
-        >
-          {/* Sample: the number of seats and the payment are the next screen. */}
-          <Button disabled={busy}>{t("billing.choice.team.button")}</Button>
-        </Choice>
-      </ul>
-    </div>
+          {t("billing.choice.team.button")}
+        </Button>
+      </Choice>
+    </ul>
   );
 }

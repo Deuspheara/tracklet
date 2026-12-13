@@ -1,7 +1,7 @@
 /**
  * What the server counts and sells for the signed-in account (`/api/web/billing`). A server that
- * limits nothing says `enabled: false`, and none of this is shown. No price is written here: the
- * payment provider's page shows them.
+ * limits nothing says `enabled: false`, and none of this is shown. The prices the screen says are
+ * in `price.ts`.
  */
 import { useQuery } from "@tanstack/react-query";
 import { errorMessage, errorStatus } from "@/api/errors";
@@ -9,7 +9,8 @@ import { billingStatusOptions } from "@/api/generated/@tanstack/react-query.gen"
 import { type Language, language, t } from "@/i18n";
 
 /** Asked again on each visit: a payment is made on another page, and no event reports it. */
-export const useBillingStatus = () => useQuery({ ...billingStatusOptions(), staleTime: 0 });
+export const useBillingStatus = (refetchInterval?: () => number | false) =>
+  useQuery({ ...billingStatusOptions(), staleTime: 0, refetchInterval });
 
 const MB = 1024 * 1024;
 

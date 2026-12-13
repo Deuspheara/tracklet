@@ -1,12 +1,14 @@
 /** Settings → Billing: the account's plan and usage, and the way to the provider's pages. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notFound } from "@tanstack/react-router";
+import { useState } from "react";
 import { errorStatus } from "@/api/errors";
 import {
   billingCheckoutMutation,
   billingPortalMutation,
   billingStatusQueryKey,
   billingTeamOptions,
+  billingTeamQueryKey,
 } from "@/api/generated/@tanstack/react-query.gen";
 import { List, Section, Setting } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
@@ -17,35 +19,69 @@ import { SettingsPage } from "../settings-page";
 import { refusal, size, useBillingStatus } from "./account";
 import { Meter } from "./parts";
 import { PlanChoice } from "./plan-choice";
+import { TeamBuy } from "./team-buy";
+import { TeamPlan } from "./team-plan";
 
-export function AccountBillingPage() {
-  const status = useBillingStatus();
+/** How long a payment just made is waited for, and how often it is asked about. */
+const WAITED = 30_000;
+const EVERY = 3_000;
+
+/** `from`: the provider's page the reader is coming back from. */
+export function AccountBillingPage({ from }: { from?: "paid" | "portal" }) {
+  const [since] = useState(() => Date.now());
+  // Its news of a payment may still be on the way.
+  const waiting = () => (from === "paid" && Date.now() - since < WAITED ? EVERY : false);
+  const status = useBillingStatus(waiting);
   const client = useQueryClient();
   const { id, directory } = useWorkspace();
+  const teamPath = { path: { workspace_id: id } };
   const team = useQuery({
-    ...billingTeamOptions({ path: { workspace_id: id } }),
+    ...billingTeamOptions(teamPath),
     // Only admins may ask, and buy.
     enabled: directory.me.role >= ADMIN && status.data?.enabled === true,
     staleTime: 0,
+    refetchInterval: waiting,
   });
   // A server from before billing has no such route: the same as one that sells nothing.
   if (status.data?.enabled === false || errorStatus(status.error) === 404) throw notFound();
   const billing = status.data;
-  // A running team plan and a seat have screens of their own, not made yet.
-  const choice = team.data?.sells === true && !team.data.running && billing?.seat !== true;
+  const running = team.data?.running ? team.data : null;
+  const choice = team.data?.sells === true && !team.data.running;
+  const stale = () => {
+    void client.invalidateQueries({ queryKey: billingStatusQueryKey() });
+    void client.invalidateQueries({ queryKey: billingTeamQueryKey(teamPath) });
+  };
+  const planSaid = () => {
+    if (!billing) return undefined;
+    if (running) return billing.seat ? undefined : t("billing.team.selfless");
+    if (!choice) return undefined;
+    if (billing.seat) return t("billing.choice.seated");
+    return t(billing.plan ? "billing.choice.paid" : "billing.choice.free");
+  };
 
   return (
     <SettingsPage
       title={t("settings.billing")}
-      description={t(choice ? "billing.choice.description" : "billing.description")}
+      description={t(choice || running ? "billing.choice.description" : "billing.description")}
     >
-      {status.isError && !billing && (
+      {from === "paid" && (
+        <p role="status" className="rounded-lg border border-subtle bg-raised px-4 py-3 text-fg">
+          {t("billing.returned")}
+        </p>
+      )}
+      {(status.isError && !billing) || (team.isError && !team.data) ? (
         <p role="alert" className="text-danger">
           {t("billing.error.load")}
         </p>
-      )}
+      ) : null}
       {billing && (
         <>
+          {billing.seat && (
+            <div className="rounded-lg border border-brand bg-raised px-4 py-3">
+              <p className="font-medium text-fg">{t("billing.seat")}</p>
+              <p className="text-fg-tertiary">{t("billing.seat.text")}</p>
+            </div>
+          )}
           <Section title={t("billing.usage")}>
             <List empty="">
               <li className="flex justify-between gap-3 px-4 py-3">
@@ -71,19 +107,17 @@ export function AccountBillingPage() {
               />
             </List>
           </Section>
-          <Section
-            title={t("billing.plan")}
-            description={
-              choice ? t(billing.plan ? "billing.choice.paid" : "billing.choice.free") : undefined
-            }
-          >
+          <Section title={t("billing.plan")} description={planSaid()}>
             <Purchases
               choice={choice}
               plan={billing.plan}
+              seat={billing.seat}
               sells={billing.sells}
-              onStale={() => client.invalidateQueries({ queryKey: billingStatusQueryKey() })}
+              onStale={stale}
             />
           </Section>
+          {/* Started again when the number of seats changes, as the field shows it. */}
+          {running && <TeamPlan key={running.seats} team={running} onChange={stale} />}
         </>
       )}
     </SettingsPage>
@@ -94,15 +128,18 @@ export function AccountBillingPage() {
 function Purchases({
   choice,
   plan,
+  seat,
   sells,
   onStale,
 }: {
   /** Team plans are sold here too: show the two side by side. */
   choice: boolean;
   plan: boolean;
+  seat: boolean;
   sells: boolean;
   onStale: () => void;
 }) {
+  const [buying, setBuying] = useState(false);
   const leave = ({ url }: { url: string }) => window.location.assign(url);
   const checkout = useMutation({
     ...billingCheckoutMutation(),
@@ -157,13 +194,27 @@ function Purchases({
     <>
       {choice ? (
         <>
-          <PlanChoice plan={plan} sells={sells} busy={busy} onIndividual={() => buy("plan")} />
-          {sells && others}
+          <PlanChoice
+            plan={plan}
+            sells={sells}
+            seat={seat}
+            busy={busy}
+            onIndividual={() => buy("plan")}
+            buying={buying}
+            onTeam={() => setBuying(!buying)}
+          />
+          {buying && <TeamBuy onCancel={() => setBuying(false)} onStale={onStale} />}
+          {sells && <div className="mt-3">{others}</div>}
         </>
       ) : (
         <List empty="">
           {[
-            <Setting key="plan" title={t(plan ? "billing.plan.active" : "billing.plan.free")}>
+            <Setting
+              key="plan"
+              title={t(
+                seat ? "billing.plan.seat" : plan ? "billing.plan.active" : "billing.plan.free",
+              )}
+            >
               {sells && others}
             </Setting>,
           ]}
