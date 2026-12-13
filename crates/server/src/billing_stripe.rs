@@ -17,7 +17,8 @@
 //! `billing_invoices`, `billing_teams`, `billing_seats`,
 //! bought credit in `ai_wallets`. Depends on: `billing`.
 //! Not allowed: SQL (`store`); a live key; sending Stripe a person's name, or any address but the
-//! buyer's own email to fill in their payment page; logging an event's body.
+//! email of a person buying for themselves, to fill in their payment page; logging an event's
+//! body.
 mod one_plan;
 mod store;
 pub mod team;

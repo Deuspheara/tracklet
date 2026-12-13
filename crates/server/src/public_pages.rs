@@ -30,8 +30,9 @@ agent reads to do it (issues, and the titles and descriptions of pull requests) 
 Anthropic, which runs the model.</li>";
 /// Said only where something is sold.
 const PAYING: &str = "<li>If you pay for the plan or for credits, you do so on pages of \
-Stripe, which takes your payment details; this server never sees them. It gives Stripe your email \
-address to fill in that page. It keeps Stripe\u{2019}s reference to you, what you pay for and what you have left.</li>";
+Stripe, which takes your payment details; this server never sees them. The first time you pay for \
+yourself, it gives Stripe your email address to fill in that page; it does not for a team plan. \
+It keeps Stripe\u{2019}s reference to you, what you pay for and what you have left.</li>";
 /// Added to the deletion page where something is sold.
 const PLAN_CANCELLED: &str = "<li>A paid plan: it is cancelled, without a refund for the rest of \
 the period. Stripe keeps its own records of past payments.</li>";

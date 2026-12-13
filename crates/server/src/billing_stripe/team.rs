@@ -11,8 +11,8 @@
 use super::one_plan::running;
 use super::team_store::{self as store, Given, Team};
 use super::{
-    FROM_PORTAL, PAID, StripeConfig, billing_screen, buyer_email, call, config, page, queue,
-    reference, unreachable,
+    FROM_PORTAL, PAID, StripeConfig, billing_screen, call, config, page, queue, reference,
+    unreachable,
 };
 use crate::billing::{BillingConfig, MICRO_PER_CREDIT};
 use crate::{error::*, state::AppState};
@@ -117,13 +117,6 @@ async fn open(
             form.push(("payment_method_types[0]", "card"));
             form.push(("tax_id_collection[enabled]", "true"));
         }
-    }
-    let email = match customer {
-        Some(_) => None,
-        None => buyer_email(st, admin).await?,
-    };
-    if let Some(email) = &email {
-        form.push(("customer_email", email.as_str()));
     }
     if let Some(customer) = &customer {
         form.push(("customer", customer.as_str()));

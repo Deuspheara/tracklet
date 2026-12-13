@@ -82,7 +82,8 @@ async fn a_team_purchase_comes_back_to_its_workspace(pool: PgPool) {
         "/acme/settings/billing?billing=paid"
     );
     assert_eq!(after(&page, "cancel_url"), "/acme/settings/billing");
-    assert_eq!(page["customer_email"], "buyer@example.test");
+    // The admin types the address the team's invoices go to.
+    assert!(!page.contains_key("customer_email"));
     team.bought(2, 1).await;
     assert_eq!(team.ask(Method::POST, "/portal", None).await.0, 200);
     let portal = team.shop.stripe.portals.lock().unwrap()[0].clone();
@@ -100,8 +101,17 @@ async fn an_apple_relay_address_is_not_filled_in(pool: PgPool) {
         .execute(&team.shop.srv.state.pg)
         .await
         .unwrap();
-    let buy = Some(json!({ "seats": 2 }));
-    assert_eq!(team.ask(Method::POST, "/checkout", buy).await.0, 200);
+    let buy = Some(json!({ "product": "plan" }));
+    let cookie = &team.shop.cookie;
+    let (s, j) = web(
+        &team.shop.srv,
+        Method::POST,
+        "/billing/checkout",
+        cookie,
+        buy,
+    )
+    .await;
+    assert_eq!(s, 200, "{j}");
     let page = team.shop.stripe.opened.lock().unwrap()[0].clone();
     assert!(!page.contains_key("customer_email"));
 }
