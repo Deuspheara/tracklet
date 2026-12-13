@@ -2,7 +2,7 @@
 //!
 //! Owns: the SQL of `billing_stripe` (`billing_customers`, `billing_events`, `billing_closed`,
 //! `billing_cancellations`, `billing_entitlements`, `billing_payments`, `billing_invoices`,
-//! bought credit in `ai_wallets`).
+//! bought credit in `ai_wallets`), and reading an the addresses of an account's workspaces.
 //! Not allowed: calling Stripe, or deciding what an event means.
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
@@ -13,6 +13,24 @@ pub(super) async fn customer(pg: &PgPool, account: Uuid) -> sqlx::Result<Option<
         .fetch_optional(pg)
         .await
         .map(Option::flatten)
+}
+
+/// The address name of the workspace `preferred` if `account` is in it, else of their first.
+pub(super) async fn slug(
+    pg: &PgPool,
+    account: Uuid,
+    preferred: Option<Uuid>,
+) -> sqlx::Result<Option<String>> {
+    sqlx::query_scalar(
+        "SELECT w.slug FROM workspaces_index w
+         JOIN workspace_members m ON m.workspace_id = w.workspace_id
+         WHERE m.account_id = $1 AND w.deleting_at IS NULL AND holds_role(w.workspace_id, $1)
+         ORDER BY w.workspace_id = $2 DESC NULLS LAST, w.name LIMIT 1",
+    )
+    .bind(account)
+    .bind(preferred)
+    .fetch_optional(pg)
+    .await
 }
 
 pub(super) async fn enqueue(tx: &mut PgConnection, target: &str) -> sqlx::Result<()> {

@@ -187,8 +187,34 @@ async fn page(
     }
 }
 
-/// The address of Stripe's page where `account` pays for `what`.
-pub async fn checkout(st: &AppState, account: Uuid, what: Purchase) -> ApiResult<String> {
+/// What the Billing screen is told on arrival: Stripe's news of it may still be on the way.
+const PAID: Option<&str> = Some("paid");
+const FROM_PORTAL: Option<&str> = Some("portal");
+
+/// Where Stripe's pages send people back: the Billing settings of the workspace `from`, or of
+/// another of `account`'s when they are not in it.
+async fn billing_screen(
+    st: &AppState,
+    account: Uuid,
+    from: Option<Uuid>,
+    news: Option<&str>,
+) -> ApiResult<String> {
+    let base = st.cfg.public_url.trim_end_matches('/');
+    let Some(slug) = store::slug(&st.pg, account, from).await? else {
+        return Ok(format!("{base}/"));
+    };
+    let query = news.map_or_else(String::new, |news| format!("?billing={news}"));
+    Ok(format!("{base}/{slug}/settings/billing{query}"))
+}
+
+/// The address of Stripe's page where `account` pays for `what`. `from`: the workspace they
+/// are in, to come back to.
+pub async fn checkout(
+    st: &AppState,
+    account: Uuid,
+    what: Purchase,
+    from: Option<Uuid>,
+) -> ApiResult<String> {
     let stripe = config(st)?;
     if what == Purchase::Plan && crate::billing::wallet(st, account).await?.plan {
         return Err(ApiError(
@@ -197,9 +223,9 @@ pub async fn checkout(st: &AppState, account: Uuid, what: Purchase) -> ApiResult
         ));
     }
     if what == Purchase::Plan {
-        return one_plan::open(st, stripe, account).await;
+        return one_plan::open(st, stripe, account, from).await;
     }
-    Ok(open_page(st, stripe, account, what).await?.0)
+    Ok(open_page(st, stripe, account, what, from).await?.0)
 }
 
 /// Make the page where `account` pays for `what`: its address and id.
@@ -208,15 +234,17 @@ async fn open_page(
     stripe: &StripeConfig,
     account: Uuid,
     what: Purchase,
+    from: Option<Uuid>,
 ) -> ApiResult<(String, Option<String>)> {
-    let back = format!("{}/", st.cfg.public_url.trim_end_matches('/'));
+    let done = billing_screen(st, account, from, PAID).await?;
+    let cancelled = billing_screen(st, account, from, None).await?;
     let id = account.to_string();
     let credits = st.cfg.quotas.pack_credits.to_string();
     let customer = store::customer(&st.pg, account).await?;
     let mut form = vec![
         ("client_reference_id", id.as_str()),
-        ("success_url", back.as_str()),
-        ("cancel_url", back.as_str()),
+        ("success_url", done.as_str()),
+        ("cancel_url", cancelled.as_str()),
         ("line_items[0][quantity]", "1"),
     ];
     // With Managed Payments, Stripe chooses the payment methods and refuses a list of them.
@@ -246,12 +274,12 @@ async fn open_page(
 }
 
 /// The address of Stripe's page where `account` changes or cancels what it pays for.
-pub async fn portal(st: &AppState, account: Uuid) -> ApiResult<String> {
+pub async fn portal(st: &AppState, account: Uuid, from: Option<Uuid>) -> ApiResult<String> {
     config(st)?;
     let customer = store::customer(&st.pg, account)
         .await?
         .ok_or_else(|| ApiError::not_found("you have bought nothing here"))?;
-    let back = format!("{}/", st.cfg.public_url.trim_end_matches('/'));
+    let back = billing_screen(st, account, from, FROM_PORTAL).await?;
     let form = [
         ("customer", customer.as_str()),
         ("return_url", back.as_str()),

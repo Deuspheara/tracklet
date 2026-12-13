@@ -10,7 +10,10 @@
 //! `team_store`, `one_plan::running`. Not allowed: SQL; checking the caller's role.
 use super::one_plan::running;
 use super::team_store::{self as store, Given, Team};
-use super::{StripeConfig, call, config, page, queue, reference, unreachable};
+use super::{
+    FROM_PORTAL, PAID, StripeConfig, billing_screen, call, config, page, queue, reference,
+    unreachable,
+};
 use crate::billing::{BillingConfig, MICRO_PER_CREDIT};
 use crate::{error::*, state::AppState};
 use axum::http::{Method, StatusCode};
@@ -60,11 +63,11 @@ async fn claim(st: &AppState, ws: Uuid) -> ApiResult<()> {
 }
 
 /// The address of a page to subscribe `seats` seats on, for a workspace with nothing running.
-pub async fn checkout(st: &AppState, ws: Uuid, seats: i32) -> ApiResult<String> {
+pub async fn checkout(st: &AppState, ws: Uuid, admin: Uuid, seats: i32) -> ApiResult<String> {
     let (stripe, price) = seat_price(st)?;
     let seats = counted(seats)?.to_string();
     claim(st, ws).await?;
-    let made = open(st, stripe, price, ws, &seats).await;
+    let made = open(st, stripe, price, (ws, admin), &seats).await;
     let session = made.as_ref().ok().and_then(|(_, id)| id.as_deref());
     store::release(&st.pg, ws, session).await?;
     Ok(made?.0)
@@ -74,7 +77,7 @@ async fn open(
     st: &AppState,
     stripe: &StripeConfig,
     price: &str,
-    ws: Uuid,
+    (ws, admin): (Uuid, Uuid),
     seats: &str,
 ) -> ApiResult<(String, Option<String>)> {
     let (customer, subscription, session) = store::team(&st.pg, ws)
@@ -87,17 +90,18 @@ async fn open(
         None => {}
         // A payment failed: the portal is where it is put right.
         Some(state) if matches!(state.as_str(), "past_due" | "unpaid") => {
-            return Ok((portal(st, ws).await?, None));
+            return Ok((portal(st, ws, admin).await?, None));
         }
         Some(_) => return Err(refused("this workspace has a team plan already")),
     }
-    let back = format!("{}/", st.cfg.public_url.trim_end_matches('/'));
+    let done = billing_screen(st, admin, Some(ws), PAID).await?;
+    let cancelled = billing_screen(st, admin, Some(ws), None).await?;
     let id = ws.to_string();
     let mut form = vec![
         ("mode", "subscription"),
         ("client_reference_id", id.as_str()),
-        ("success_url", back.as_str()),
-        ("cancel_url", back.as_str()),
+        ("success_url", done.as_str()),
+        ("cancel_url", cancelled.as_str()),
         ("line_items[0][price]", price),
         ("line_items[0][quantity]", seats),
         ("metadata[workspace_id]", id.as_str()),
@@ -126,13 +130,13 @@ async fn open(
 }
 
 /// The address of Stripe's page for the workspace's payment method, invoices and cancellation.
-pub async fn portal(st: &AppState, ws: Uuid) -> ApiResult<String> {
+pub async fn portal(st: &AppState, ws: Uuid, admin: Uuid) -> ApiResult<String> {
     config(st)?;
     let customer = store::team(&st.pg, ws)
         .await?
         .and_then(|t| t.customer_id)
         .ok_or_else(|| ApiError::not_found("this workspace has bought nothing here"))?;
-    let back = format!("{}/", st.cfg.public_url.trim_end_matches('/'));
+    let back = billing_screen(st, admin, Some(ws), FROM_PORTAL).await?;
     let form = [
         ("customer", customer.as_str()),
         ("return_url", back.as_str()),

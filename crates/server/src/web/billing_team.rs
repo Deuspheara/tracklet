@@ -91,7 +91,7 @@ async fn team_checkout(
     Json(b): Json<Seats>,
 ) -> ApiResult<Json<PaymentPage>> {
     admin(&st, ws, a.account_id).await?;
-    let url = team::checkout(&st, ws, b.seats).await?;
+    let url = team::checkout(&st, ws, a.account_id, b.seats).await?;
     Ok(Json(PaymentPage { url }))
 }
 
@@ -105,7 +105,7 @@ async fn team_portal(
     Path(ws): Path<Uuid>,
 ) -> ApiResult<Json<PaymentPage>> {
     admin(&st, ws, a.account_id).await?;
-    let url = team::portal(&st, ws).await?;
+    let url = team::portal(&st, ws, a.account_id).await?;
     Ok(Json(PaymentPage { url }))
 }
 

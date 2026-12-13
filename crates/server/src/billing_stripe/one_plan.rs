@@ -14,17 +14,24 @@ fn refused(why: &str) -> ApiError {
 }
 
 /// The address of a page to subscribe on, for an account with nothing running.
-pub(super) async fn open(st: &AppState, stripe: &StripeConfig, account: Uuid) -> ApiResult<String> {
+pub(super) async fn open(
+    st: &AppState,
+    stripe: &StripeConfig,
+    account: Uuid,
+    from: Option<Uuid>,
+) -> ApiResult<String> {
     // Two requests at once would each find nothing running.
     if !store::claim_checkout(&st.pg, account).await? {
         return Err(refused("a payment page is being opened: try again shortly"));
     }
     let kept = store::at_stripe(&st.pg, account).await?;
     let made = match running(st, stripe, kept).await {
-        Ok(None) => open_page(st, stripe, account, Purchase::Plan).await,
+        Ok(None) => open_page(st, stripe, account, Purchase::Plan, from).await,
         // A payment failed: the portal is where it is put right.
         Ok(Some(state)) if matches!(state.as_str(), "past_due" | "unpaid") => {
-            super::portal(st, account).await.map(|url| (url, None))
+            super::portal(st, account, from)
+                .await
+                .map(|url| (url, None))
         }
         Ok(Some(_)) => Err(refused(
             "you have a subscription already: change it on the billing portal",

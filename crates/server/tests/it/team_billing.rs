@@ -11,15 +11,15 @@ use std::sync::atomic::Ordering;
 use uuid::Uuid;
 
 /// A workspace whose owner is the shop's buyer, and a member of it.
-struct Team {
-    shop: Shop,
+pub(crate) struct Team {
+    pub(crate) shop: Shop,
     ws: Uuid,
-    owner: Uuid,
+    pub(crate) owner: Uuid,
     bea: Uuid,
     bea_cookie: String,
 }
 
-async fn token(shop: &Shop, email: &str) -> String {
+pub(crate) async fn token(shop: &Shop, email: &str) -> String {
     let body = Some(json!({ "email": email }));
     let (s, j) = shop
         .srv
@@ -29,7 +29,7 @@ async fn token(shop: &Shop, email: &str) -> String {
     j["session_token"].as_str().unwrap().into()
 }
 
-async fn team(pool: PgPool) -> Team {
+pub(crate) async fn team(pool: PgPool) -> Team {
     let shop = shop(pool).await;
     let owner = token(&shop, "buyer@example.test").await;
     let body = json!({ "name": "Acme", "slug": "acme", "team_name": "Eng", "team_key": "ENG" });
@@ -72,7 +72,7 @@ async fn team(pool: PgPool) -> Team {
 const DAY: i64 = 24 * 3600;
 
 impl Team {
-    async fn ask(&self, method: Method, path: &str, body: Option<J>) -> (u16, J) {
+    pub(crate) async fn ask(&self, method: Method, path: &str, body: Option<J>) -> (u16, J) {
         let path = format!("/billing/team/{}{path}", self.ws);
         web(&self.shop.srv, method, &path, &self.shop.cookie, body).await
     }
@@ -147,7 +147,7 @@ impl Team {
     }
 
     /// Seats bought and paid for, in a period that began `ago` days before now.
-    async fn bought(&self, seats: i64, ago: i64) -> i64 {
+    pub(crate) async fn bought(&self, seats: i64, ago: i64) -> i64 {
         let from = now() - ago * DAY;
         self.shop.stripe.set("sub_team", "active");
         self.subscription("s1", 100, seats).await;

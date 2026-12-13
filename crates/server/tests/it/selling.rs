@@ -28,6 +28,8 @@ pub(crate) struct Stripe {
     /// The forms the payment pages were opened with, and those that changed subscriptions.
     pub(crate) opened: Mutex<Vec<Form>>,
     pub(crate) updated: Mutex<Vec<Form>>,
+    /// The forms the billing portal was asked with.
+    pub(crate) portals: Mutex<Vec<Form>>,
     /// A charge for more seats then waits for the payer.
     pub(crate) charges_wait: std::sync::atomic::AtomicBool,
 }
@@ -133,7 +135,8 @@ async fn stripe() -> (String, Arc<Stripe>) {
         let seats: i64 = asked["items[0][quantity]"].parse().unwrap();
         Json(json!({ "items": { "data": [{ "quantity": seats }] }, "pending_update": null }))
     }
-    async fn portal() -> Json<J> {
+    async fn portal(State(kept): State<Arc<Stripe>>, body: String) -> Json<J> {
+        kept.portals.lock().unwrap().push(form(&body));
         Json(json!({ "url": "https://pay.example.test/portal" }))
     }
     let app = Router::new()

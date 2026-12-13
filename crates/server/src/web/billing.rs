@@ -8,10 +8,14 @@ use super::session::WebAuth;
 use crate::billing::{self, BillingConfig, MICRO_PER_CREDIT};
 use crate::billing_stripe::{self, Purchase};
 use crate::{error::*, state::AppState};
-use axum::{Json, extract::State};
+use axum::{
+    Json,
+    extract::{Query, State},
+};
 use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
+use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::{router::OpenApiRouter, routes};
+use uuid::Uuid;
 
 pub fn routes() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
@@ -78,6 +82,14 @@ pub struct Checkout {
     pub product: Product,
 }
 
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct From {
+    /// The workspace the person is in: the provider's page brings them back to its Billing
+    /// settings. Absent, or not theirs: another of theirs.
+    pub workspace: Option<Uuid>,
+}
+
 #[derive(Serialize, ToSchema)]
 pub struct PaymentPage {
     /// Where to send the browser.
@@ -86,28 +98,31 @@ pub struct PaymentPage {
 
 /// Start paying for the plan or a pack of credits, on the provider's page.
 #[utoipa::path(post, path = "/billing/checkout", operation_id = "billingCheckout",
-    request_body = Checkout,
+    params(From), request_body = Checkout,
     responses((status = 200, body = PaymentPage), (status = 404, body = ErrorBody), (status = 409, body = ErrorBody), (status = 502, body = ErrorBody)))]
 async fn billing_checkout(
     State(st): State<AppState>,
     WebAuth(a): WebAuth,
+    Query(from): Query<From>,
     Json(b): Json<Checkout>,
 ) -> ApiResult<Json<PaymentPage>> {
     let what = match b.product {
         Product::Plan => Purchase::Plan,
         Product::Credits => Purchase::Credits,
     };
-    let url = billing_stripe::checkout(&st, a.account_id, what).await?;
+    let url = billing_stripe::checkout(&st, a.account_id, what, from.workspace).await?;
     Ok(Json(PaymentPage { url }))
 }
 
 /// Change or cancel what you pay for, on the provider's page.
 #[utoipa::path(post, path = "/billing/portal", operation_id = "billingPortal",
+    params(From),
     responses((status = 200, body = PaymentPage), (status = 404, body = ErrorBody), (status = 502, body = ErrorBody)))]
 async fn billing_portal(
     State(st): State<AppState>,
     WebAuth(a): WebAuth,
+    Query(from): Query<From>,
 ) -> ApiResult<Json<PaymentPage>> {
-    let url = billing_stripe::portal(&st, a.account_id).await?;
+    let url = billing_stripe::portal(&st, a.account_id, from.workspace).await?;
     Ok(Json(PaymentPage { url }))
 }

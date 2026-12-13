@@ -448,6 +448,18 @@
       "post": {
         "summary": "Start paying for the plan or a pack of credits, on the provider's page.",
         "operationId": "billingCheckout",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "query",
+            "description": "The workspace the person is in: the provider's page brings them back to its Billing\nsettings. Absent, or not theirs: another of theirs.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -502,6 +514,18 @@
       "post": {
         "summary": "Change or cancel what you pay for, on the provider's page.",
         "operationId": "billingPortal",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "query",
+            "description": "The workspace the person is in: the provider's page brings them back to its Billing\nsettings. Absent, or not theirs: another of theirs.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

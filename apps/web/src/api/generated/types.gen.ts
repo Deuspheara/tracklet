@@ -2020,7 +2020,13 @@ export type BillingStatusResponse = BillingStatusResponses[keyof BillingStatusRe
 export type BillingCheckoutData = {
     body: Checkout;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * The workspace the person is in: the provider's page brings them back to its Billing
+         * settings. Absent, or not theirs: another of theirs.
+         */
+        workspace?: string;
+    };
     url: '/api/web/billing/checkout';
 };
 
@@ -2041,7 +2047,13 @@ export type BillingCheckoutResponse = BillingCheckoutResponses[keyof BillingChec
 export type BillingPortalData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * The workspace the person is in: the provider's page brings them back to its Billing
+         * settings. Absent, or not theirs: another of theirs.
+         */
+        workspace?: string;
+    };
     url: '/api/web/billing/portal';
 };
 
