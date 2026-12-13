@@ -13,6 +13,7 @@
 //! Owns: `StripeConfig`, `Purchase`, `checkout`, `portal`, `close_account`, `cancel_due`, and
 //! what `webhook` and `store` do for them: tables `billing_customers`, `billing_events`,
 //! `billing_closed`, `billing_cancellations`, `billing_entitlements`, `billing_payments`,
+//! `billing_invoices`,
 //! bought credit in `ai_wallets`. Depends on: `billing`.
 //! Not allowed: SQL (`store`); a live key; sending Stripe a person's address or name; logging an
 //! event's body.

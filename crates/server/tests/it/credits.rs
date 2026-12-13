@@ -151,6 +151,14 @@ pub(crate) fn news(id: &str, kind: &str, created: i64, object: J) -> J {
             "data": { "object": object } })
 }
 
+/// The invoice of the period of `sub` that began at `from`, as current API versions send it.
+pub(crate) fn invoice(account: Uuid, sub: &str, id: &str, from: i64) -> J {
+    json!({ "id": id, "customer": "cus_1", "billing_reason": "subscription_cycle",
+            "parent": { "type": "subscription_details", "subscription_details":
+                { "subscription": sub, "metadata": { "account_id": account } } },
+            "lines": { "data": [{ "period": { "start": from } }] } })
+}
+
 fn subscription(account: Uuid, id: &str, status: &str) -> J {
     json!({ "id": id, "customer": "cus_1", "status": status,
             "metadata": { "account_id": account },
@@ -349,6 +357,11 @@ async fn the_plan_follows_the_subscription_whatever_order_the_news_come_in(pool:
         );
         status(&srv, &cookie).await["plan"].as_bool().unwrap()
     };
+    for (sub, paid) in [("sub_1", "in_1"), ("sub_2", "in_2")] {
+        let object = invoice(account, sub, paid, now());
+        let told = news(paid, "invoice.paid", 90, object);
+        assert_eq!(event(&srv, "whsec_x", &told).await, 200);
+    }
     assert!(tell("e1", "updated", 100, "sub_1", "active").await);
     // Late news of how it began.
     assert!(tell("e0", "created", 100, "sub_1", "incomplete").await);

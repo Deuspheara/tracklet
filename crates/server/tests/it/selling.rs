@@ -1,7 +1,7 @@
 //! What selling must not get wrong (real axum + Postgres, a stand-in for Stripe): one running
 //! subscription per person, credit taken back with the money, an allowance for each billing
 //! period, and nothing given for another price.
-use crate::credits::{browser, event, news, now, spend, status, web};
+use crate::credits::{browser, event, invoice, news, now, spend, status, web};
 use crate::support;
 
 use axum::{
@@ -91,7 +91,11 @@ async fn stripe() -> (String, Arc<Stripe>) {
             }
         }
     }
+    async fn portal() -> Json<J> {
+        Json(json!({ "url": "https://pay.example.test/portal" }))
+    }
     let app = Router::new()
+        .route("/v1/billing_portal/sessions", post(portal))
         .route("/v1/checkout/sessions", post(open))
         .route("/v1/checkout/sessions/{id}", get(page))
         .route("/v1/checkout/sessions/{id}/expire", post(expire))
@@ -136,11 +140,29 @@ async fn shop(pool: PgPool) -> Shop {
 
 impl Shop {
     async fn buy_plan(&self) -> u16 {
+        self.asked_for_plan().await.0
+    }
+
+    async fn asked_for_plan(&self) -> (u16, J) {
         let buy = Some(json!({ "product": "plan" }));
         let path = "/billing/checkout";
-        web(&self.srv, Method::POST, path, &self.cookie, buy)
-            .await
-            .0
+        web(&self.srv, Method::POST, path, &self.cookie, buy).await
+    }
+
+    /// News that the invoice `id`, for the period that began at `from`, is paid.
+    async fn invoice_paid(&self, id: &str, from: i64) {
+        let object = invoice(self.account, "sub_1", id, from);
+        let event = format!("paid_{id}");
+        self.tell(&event, "invoice.paid", now(), object).await;
+    }
+
+    /// News that the payment `intent` paid the invoice `id`.
+    async fn paid_with(&self, id: &str, intent: &str) {
+        let object = json!({ "invoice": id, "status": "paid",
+            "payment": { "type": "payment_intent", "payment_intent": intent } });
+        let event = format!("with_{intent}");
+        self.tell(&event, "invoice_payment.paid", now(), object)
+            .await;
     }
 
     async fn tell(&self, id: &str, kind: &str, at: i64, object: J) {
@@ -223,8 +245,8 @@ async fn an_unpaid_subscription_is_not_bought_a_second_time(pool: PgPool) {
         shop.subscription(id, now(), state, now(), PRICE).await;
     }
     assert!(!shop.has_plan().await);
-    assert_eq!(shop.buy_plan().await, 409);
-    assert_eq!(shop.stripe.pages(), 0);
+    assert_eq!(shop.buy_plan().await, 200);
+    assert_eq!(shop.stripe.pages(), 0, "the portal, not a new subscription");
     // Once it has ended, the plan is for sale again.
     shop.stripe.set("sub_1", "canceled");
     assert_eq!(shop.buy_plan().await, 200);
@@ -271,6 +293,7 @@ async fn the_allowance_is_for_a_billing_period_not_a_calendar_month(pool: PgPool
     let day = 24 * 3600;
     let (first, second) = (now() - 40 * day, now() - 10 * day);
     shop.subscription("e1", 100, "active", first, PRICE).await;
+    shop.invoice_paid("in_1", first).await;
     shop.use_up(100).await;
     assert_eq!(shop.credits().await, 300);
     let same: bool = sqlx::query_scalar(
@@ -283,6 +306,8 @@ async fn the_allowance_is_for_a_billing_period_not_a_calendar_month(pool: PgPool
     assert!(same, "counted for another period than the one that is paid");
     // Renewed: a new allowance, whatever the calendar says.
     shop.subscription("e2", 200, "active", second, PRICE).await;
+    assert_eq!(shop.credits().await, 300, "the renewal is not paid yet");
+    shop.invoice_paid("in_2", second).await;
     assert_eq!(shop.credits().await, 400);
     // Unpaid for a while, spending bought credit: what was used in the period stays used.
     shop.use_up(100).await;
@@ -306,5 +331,90 @@ async fn another_amount_or_currency_gives_nothing(pool: PgPool) {
         assert!(!shop.has_plan().await);
     }
     shop.subscription("e5", 300, "active", now(), PRICE).await;
+    shop.invoice_paid("in_1", now()).await;
     assert!(shop.has_plan().await);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_plan_waits_for_its_first_invoice_to_be_paid(pool: PgPool) {
+    let shop = shop(pool).await;
+    shop.subscription("e1", 100, "active", now(), PRICE).await;
+    assert!(!shop.has_plan().await);
+    assert_eq!(shop.credits().await, 0);
+    shop.invoice_paid("in_1", now()).await;
+    assert!(shop.has_plan().await);
+    assert_eq!(shop.credits().await, 400);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_disputed_plan_payment_suspends_the_plan(pool: PgPool) {
+    let shop = shop(pool).await;
+    let day = 24 * 3600;
+    shop.invoice_paid("in_1", now() - day).await;
+    shop.paid_with("in_1", "pi_1").await;
+    shop.subscription("e1", 100, "active", now() - day, PRICE)
+        .await;
+    assert_eq!(shop.credits().await, 400);
+    shop.use_up(100).await;
+    shop.dispute("e2", "funds_withdrawn", now() - 60, "pi_1")
+        .await;
+    assert!(!shop.has_plan().await);
+    assert_eq!(shop.credits().await, 0);
+    // Later news of the subscription does not bring it back; winning the dispute does.
+    shop.subscription("e3", 200, "active", now() - day, PRICE)
+        .await;
+    assert!(!shop.has_plan().await);
+    shop.dispute("e4", "funds_reinstated", now() - 30, "pi_1")
+        .await;
+    assert!(shop.has_plan().await);
+    assert_eq!(shop.credits().await, 300);
+    // A lost one holds until a later period is paid for.
+    shop.dispute("e5", "funds_withdrawn", now(), "pi_1").await;
+    assert!(!shop.has_plan().await);
+    shop.invoice_paid("in_2", now() + day).await;
+    assert!(shop.has_plan().await);
+    assert_eq!(shop.credits().await, 400);
+}
+
+/// API versions before 2025 name the subscription and the payment on the invoice itself.
+#[sqlx::test(migrations = "../../migrations")]
+async fn an_older_invoice_is_understood(pool: PgPool) {
+    let shop = shop(pool).await;
+    shop.subscription("e1", 100, "active", now(), PRICE).await;
+    let old = json!({ "id": "in_1", "customer": "cus_1", "billing_reason": "subscription_create",
+        "subscription": "sub_1", "payment_intent": "pi_1",
+        "subscription_details": { "metadata": { "account_id": shop.account } },
+        "lines": { "data": [{ "period": { "start": now() - 60 } }] } });
+    shop.tell("e2", "invoice.paid", now(), old).await;
+    assert!(shop.has_plan().await);
+    shop.dispute("e3", "funds_withdrawn", now(), "pi_1").await;
+    assert!(!shop.has_plan().await);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_won_dispute_leaves_an_earlier_refund_in_place(pool: PgPool) {
+    let shop = shop(pool).await;
+    shop.pack("e1", "pi_1", PRICE).await;
+    shop.refunded("e2", "pi_1", 450).await;
+    shop.use_up(250).await;
+    shop.dispute("e3", "funds_withdrawn", 100, "pi_1").await;
+    shop.dispute("e4", "funds_reinstated", 200, "pi_1").await;
+    assert_eq!(
+        shop.credits().await,
+        0,
+        "half of the pack is still refunded"
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_failed_payment_leads_to_the_billing_portal(pool: PgPool) {
+    let shop = shop(pool).await;
+    for (id, at, state) in [("e1", 100, "active"), ("e2", 200, "past_due")] {
+        shop.stripe.set("sub_1", state);
+        shop.subscription(id, at, state, now(), PRICE).await;
+    }
+    let (status, answer) = shop.asked_for_plan().await;
+    assert_eq!(status, 200, "{answer}");
+    assert_eq!(answer["url"], "https://pay.example.test/portal");
+    assert_eq!(shop.stripe.pages(), 0, "no second subscription is offered");
 }

@@ -1,8 +1,8 @@
 //! The queries behind selling through Stripe.
 //!
 //! Owns: the SQL of `billing_stripe` (`billing_customers`, `billing_events`, `billing_closed`,
-//! `billing_cancellations`, `billing_entitlements`, `billing_payments`, bought credit in
-//! `ai_wallets`).
+//! `billing_cancellations`, `billing_entitlements`, `billing_payments`, `billing_invoices`,
+//! bought credit in `ai_wallets`).
 //! Not allowed: calling Stripe, or deciding what an event means.
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
@@ -170,22 +170,94 @@ pub(super) async fn keep_subscription(
     id: &str,
     at: i64,
     customer: Option<&str>,
-    period_start: Option<i64>,
+    running: bool,
 ) -> sqlx::Result<()> {
     sqlx::query(
         "UPDATE billing_customers
          SET subscription_id = $2, event_at = $3, customer_id = coalesce($4, customer_id),
-             period_start = coalesce($5, period_start)
+             running = $5
          WHERE account_id = $1",
     )
     .bind(account)
     .bind(id)
     .bind(at)
     .bind(customer)
-    .bind(period_start)
+    .bind(running)
     .execute(&mut *tx)
     .await?;
     Ok(())
+}
+
+pub(super) async fn keep_invoice(
+    tx: &mut PgConnection,
+    invoice: &str,
+    account: Uuid,
+    subscription: &str,
+    period_start: Option<i64>,
+    payment: Option<&str>,
+) -> sqlx::Result<()> {
+    sqlx::query(
+        "INSERT INTO billing_invoices (invoice, account_id, subscription, period_start, payment)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (invoice) DO UPDATE SET account_id = $2, subscription = $3,
+             period_start = coalesce($4, billing_invoices.period_start),
+             payment = coalesce($5, billing_invoices.payment)",
+    )
+    .bind(invoice)
+    .bind(account)
+    .bind(subscription)
+    .bind(period_start)
+    .bind(payment)
+    .execute(&mut *tx)
+    .await?;
+    Ok(())
+}
+
+/// Keep which payment paid an invoice, and give the invoice's account if it is known yet.
+pub(super) async fn keep_invoice_payment(
+    tx: &mut PgConnection,
+    invoice: &str,
+    payment: &str,
+) -> sqlx::Result<Option<Uuid>> {
+    sqlx::query_scalar(
+        "INSERT INTO billing_invoices (invoice, payment) VALUES ($1, $2)
+         ON CONFLICT (invoice) DO UPDATE SET payment = $2
+         RETURNING account_id",
+    )
+    .bind(invoice)
+    .bind(payment)
+    .fetch_one(&mut *tx)
+    .await
+}
+
+/// The account whose invoice `payment` paid.
+pub(super) async fn invoiced(tx: &mut PgConnection, payment: &str) -> sqlx::Result<Option<Uuid>> {
+    sqlx::query_scalar(
+        "SELECT account_id FROM billing_invoices
+         WHERE payment = $1 AND account_id IS NOT NULL LIMIT 1",
+    )
+    .bind(payment)
+    .fetch_optional(&mut *tx)
+    .await
+}
+
+/// Whether the account's subscription runs, has a paid period, and no payment of it was taken
+/// back by a chargeback since that period began.
+pub(super) async fn entitled(tx: &mut PgConnection, account: Uuid) -> sqlx::Result<bool> {
+    sqlx::query_scalar(
+        "SELECT c.running AND paid.since IS NOT NULL AND NOT EXISTS(
+             SELECT 1 FROM billing_invoices i JOIN billing_payments p ON p.payment = i.payment
+             WHERE i.account_id = c.account_id AND i.subscription = c.subscription_id
+               AND p.disputed AND p.disputed_at >= paid.since)
+         FROM billing_customers c CROSS JOIN LATERAL (
+             SELECT max(period_start) AS since FROM billing_invoices
+             WHERE account_id = c.account_id AND subscription = c.subscription_id) paid
+         WHERE c.account_id = $1",
+    )
+    .bind(account)
+    .fetch_optional(&mut *tx)
+    .await
+    .map(|found: Option<Option<bool>>| found.flatten() == Some(true))
 }
 
 pub(super) async fn grant_plan(

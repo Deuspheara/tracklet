@@ -1,5 +1,6 @@
 //! One running subscription per person. A page to pay for the plan is opened only after Stripe
-//! said that nothing of theirs runs, and the page before it can no longer be paid.
+//! said that nothing of theirs runs, and the page before it can no longer be paid. One whose
+//! payment failed leads to the billing portal instead.
 //!
 //! Owns: `open`. Depends on: `store`. Not allowed: cancelling anything.
 use super::{Purchase, StripeConfig, call, open_page, reference, store, unreachable};
@@ -18,8 +19,15 @@ pub(super) async fn open(st: &AppState, stripe: &StripeConfig, account: Uuid) ->
     if !store::claim_checkout(&st.pg, account).await? {
         return Err(refused("a payment page is being opened: try again shortly"));
     }
-    let made = match nothing_runs(st, stripe, account).await {
-        Ok(()) => open_page(st, stripe, account, Purchase::Plan).await,
+    let made = match running(st, stripe, account).await {
+        Ok(None) => open_page(st, stripe, account, Purchase::Plan).await,
+        // A payment failed: the portal is where it is put right.
+        Ok(Some(state)) if matches!(state.as_str(), "past_due" | "unpaid") => {
+            super::portal(st, account).await.map(|url| (url, None))
+        }
+        Ok(Some(_)) => Err(refused(
+            "you have a subscription already: change it on the billing portal",
+        )),
         Err(e) => Err(e),
     };
     let session = made.as_ref().ok().and_then(|(_, id)| id.as_deref());
@@ -27,9 +35,9 @@ pub(super) async fn open(st: &AppState, stripe: &StripeConfig, account: Uuid) ->
     Ok(made?.0)
 }
 
-/// Fails when a subscription of this account runs, or may still come from an open page.
-async fn nothing_runs(st: &AppState, stripe: &StripeConfig, account: Uuid) -> ApiResult<()> {
-    let taken = || refused("you have a subscription already: change it on the billing portal");
+/// The state of a subscription of this account that runs, or may still come from an open page.
+async fn running(st: &AppState, stripe: &StripeConfig, account: Uuid) -> ApiResult<Option<String>> {
+    let state = |s: &J| s["status"].as_str().unwrap_or_default().to_string();
     let (customer, subscription, session) = store::at_stripe(&st.pg, account).await?;
     let mut named = vec![subscription];
     // The page before is closed; one that was paid names its subscription.
@@ -39,11 +47,9 @@ async fn nothing_runs(st: &AppState, stripe: &StripeConfig, account: Uuid) -> Ap
     for id in named.into_iter().flatten() {
         if reference(&id, "sub_") {
             let path = format!("/v1/subscriptions/{id}");
-            if ask(st, stripe, Method::GET, &path)
-                .await?
-                .is_some_and(|s| runs(&s))
-            {
-                return Err(taken());
+            let found = ask(st, stripe, Method::GET, &path).await?;
+            if let Some(found) = found.filter(runs) {
+                return Ok(Some(state(&found)));
             }
         }
     }
@@ -52,12 +58,12 @@ async fn nothing_runs(st: &AppState, stripe: &StripeConfig, account: Uuid) -> Ap
         if let Some(found) = ask(st, stripe, Method::GET, &path).await? {
             let data = found["data"].as_array();
             let data = data.ok_or_else(|| unreachable(&path, "no list".into()))?;
-            if data.iter().any(runs) {
-                return Err(taken());
+            if let Some(found) = data.iter().find(|s| runs(s)) {
+                return Ok(Some(state(found)));
             }
         }
     }
-    Ok(())
+    Ok(None)
 }
 
 /// Anything not over for good counts: unpaid and paused subscriptions can charge again.

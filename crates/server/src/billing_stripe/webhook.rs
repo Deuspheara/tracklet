@@ -127,6 +127,8 @@ async fn apply(tx: &mut PgConnection, q: &Quotas, kind: &str, event: &J) -> sqlx
         "customer.subscription.created"
         | "customer.subscription.updated"
         | "customer.subscription.deleted" => subscription(tx, q, kind, at, object).await,
+        "invoice.paid" => invoice_paid(tx, object).await,
+        "invoice_payment.paid" => invoice_payment(tx, object).await,
         "charge.refunded" => refunded(tx, object).await,
         "charge.dispute.funds_withdrawn" => disputed(tx, object, at, true).await,
         "charge.dispute.funds_reinstated" => disputed(tx, object, at, false).await,
@@ -220,8 +222,92 @@ async fn disputed(tx: &mut PgConnection, dispute: &J, at: i64, taken: bool) -> s
     let Some(intent) = dispute["payment_intent"].as_str() else {
         return Ok(());
     };
+    // The account is locked before its payment's rows, as its deletion does.
+    let invoiced = store::invoiced(tx, intent).await?;
+    let invoiced = account(tx, invoiced).await?;
     store::keep_dispute(tx, intent, taken, at).await?;
-    settle(tx, intent).await
+    settle(tx, intent).await?;
+    match invoiced {
+        Some(account) => {
+            store::lock_subscription(tx, account).await?;
+            entitle(tx, account).await
+        }
+        None => Ok(()),
+    }
+}
+
+/// Give or take the plan by all that is known of the account's subscription.
+async fn entitle(tx: &mut PgConnection, account: Uuid) -> sqlx::Result<()> {
+    if store::entitled(tx, account).await? {
+        store::grant_plan(tx, account, PROVIDER).await
+    } else {
+        store::take_plan(tx, account, PROVIDER).await
+    }
+}
+
+/// A subscription's invoice was paid: the period it is for is open.
+async fn invoice_paid(tx: &mut PgConnection, invoice: &J) -> sqlx::Result<()> {
+    // Newer API versions name the subscription under `parent`, older ones on the invoice.
+    let newer = &invoice["parent"]["subscription_details"];
+    let subscription = newer["subscription"]
+        .as_str()
+        .or_else(|| invoice["subscription"].as_str());
+    let (Some(id), Some(subscription)) = (invoice["id"].as_str(), subscription) else {
+        return Ok(());
+    };
+    let older = &invoice["subscription_details"];
+    let named =
+        uuid(&newer["metadata"]["account_id"]).or_else(|| uuid(&older["metadata"]["account_id"]));
+    let customer = invoice["customer"].as_str();
+    let known = match account(tx, named).await? {
+        Some(known) => Some(known),
+        None => {
+            let owner = store::owner_of(tx, customer).await?;
+            account(tx, owner).await?
+        }
+    };
+    let Some(account) = known else {
+        if closed(tx, named).await? {
+            queue(tx, customer).await?;
+            queue(tx, Some(subscription)).await?;
+        }
+        return Ok(());
+    };
+    store::lock_subscription(tx, account).await?;
+    store::keep_customer(tx, account, customer).await?;
+    // Only an invoice for a first or a next period opens one, not one for a change within it.
+    let opens = matches!(
+        invoice["billing_reason"].as_str(),
+        Some("subscription_create" | "subscription_cycle")
+    );
+    let lines = invoice["lines"]["data"].as_array();
+    let start = lines
+        .into_iter()
+        .flatten()
+        .filter_map(|line| line["period"]["start"].as_i64())
+        .max()
+        .filter(|_| opens);
+    let payment = invoice["payment_intent"].as_str();
+    store::keep_invoice(tx, id, account, subscription, start, payment).await?;
+    entitle(tx, account).await
+}
+
+/// Which payment paid which invoice, so that a chargeback finds its subscription.
+async fn invoice_payment(tx: &mut PgConnection, paid: &J) -> sqlx::Result<()> {
+    let (Some(invoice), Some(intent)) = (
+        paid["invoice"].as_str(),
+        paid["payment"]["payment_intent"].as_str(),
+    ) else {
+        return Ok(());
+    };
+    let invoiced = store::keep_invoice_payment(tx, invoice, intent).await?;
+    match account(tx, invoiced).await? {
+        Some(account) => {
+            store::lock_subscription(tx, account).await?;
+            entitle(tx, account).await
+        }
+        None => Ok(()),
+    }
 }
 
 /// Make the account's bought credit match what was refunded or disputed of one payment. Credit
@@ -236,10 +322,11 @@ async fn settle(tx: &mut PgConnection, intent: &str) -> sqlx::Result<()> {
     };
     let share = if p.disputed { WHOLE } else { p.refunded_ppm };
     let due = (i128::from(p.granted_micro) * i128::from(share) / i128::from(WHOLE)) as i64;
-    // Down to nothing at most when taking; only what was taken when giving back.
+    // Down to nothing at most when taking.
     let change = match due - p.due_micro {
         more if more > 0 => more.min(store::bought_left(tx, account).await?.max(0)),
-        less => less.max(-p.taken_micro),
+        // What was taken beyond what is still due.
+        _ => -(p.taken_micro - due).max(0),
     };
     store::add_bought_credit(tx, account, -change).await?;
     store::keep_settled(tx, intent, due, p.taken_micro + change).await
@@ -300,16 +387,9 @@ async fn subscription(
     if stale || other {
         return Ok(());
     }
-    // Newer API versions say the period on the item, older ones on the subscription.
-    let period = item["current_period_start"]
-        .as_i64()
-        .or_else(|| sub["current_period_start"].as_i64());
-    store::keep_subscription(tx, account, id, at, sub["customer"].as_str(), period).await?;
-    if active {
-        store::grant_plan(tx, account, PROVIDER).await
-    } else {
-        store::take_plan(tx, account, PROVIDER).await
-    }
+    let customer = sub["customer"].as_str();
+    store::keep_subscription(tx, account, id, at, customer, active).await?;
+    entitle(tx, account).await
 }
 
 #[cfg(test)]
