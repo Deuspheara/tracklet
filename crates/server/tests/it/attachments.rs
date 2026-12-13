@@ -17,10 +17,10 @@ use std::sync::Arc;
 use sync_server::{AuthCtx, Store};
 use uuid::Uuid;
 
-struct Srv {
-    base: String,
-    http: reqwest::Client,
-    st: AppState,
+pub(crate) struct Srv {
+    pub(crate) base: String,
+    pub(crate) http: reqwest::Client,
+    pub(crate) st: AppState,
 }
 
 fn s3_cfg() -> S3Config {
@@ -37,7 +37,7 @@ async fn start(pool: PgPool) -> Option<Srv> {
     start_with(pool, |_| {}).await
 }
 
-async fn start_with(pool: PgPool, tweak: impl FnOnce(&mut Config)) -> Option<Srv> {
+pub(crate) async fn start_with(pool: PgPool, tweak: impl FnOnce(&mut Config)) -> Option<Srv> {
     let s3 = s3_cfg();
     let addr = s3.endpoint.trim_start_matches("http://").to_string();
     if tokio::net::TcpStream::connect(&addr).await.is_err() {
@@ -62,7 +62,7 @@ async fn start_with(pool: PgPool, tweak: impl FnOnce(&mut Config)) -> Option<Srv
 }
 
 impl Srv {
-    async fn post(&self, path: &str, tok: Option<&str>, body: J) -> (u16, J) {
+    pub(crate) async fn post(&self, path: &str, tok: Option<&str>, body: J) -> (u16, J) {
         let mut r = self.http.post(format!("{}{path}", self.base)).json(&body);
         if let Some(t) = tok {
             r = r.bearer_auth(t);
@@ -80,7 +80,7 @@ impl Srv {
             .unwrap();
         (resp.status().as_u16(), resp.json().await.unwrap_or(J::Null))
     }
-    async fn login(&self, email: &str) -> (String, Uuid) {
+    pub(crate) async fn login(&self, email: &str) -> (String, Uuid) {
         let (s, j) = self
             .post("/auth/dev-login", None, json!({"email": email}))
             .await;
@@ -91,7 +91,7 @@ impl Srv {
         )
     }
     /// Insert an Attachment row through the real mutation pipeline, as `user`.
-    async fn insert_attachment(
+    pub(crate) async fn insert_attachment(
         &self,
         ws: Uuid,
         user: Uuid,
@@ -137,7 +137,7 @@ impl Srv {
     }
 }
 
-fn presign_body(ws: Uuid, issue: Uuid, name: &str, size: i64, ct: &str) -> J {
+pub(crate) fn presign_body(ws: Uuid, issue: Uuid, name: &str, size: i64, ct: &str) -> J {
     json!({"workspace": ws, "issue_id": issue, "filename": name, "size": size, "content_type": ct})
 }
 

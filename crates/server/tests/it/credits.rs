@@ -22,7 +22,7 @@ use std::sync::{Arc, Mutex};
 use support::{Srv, replica};
 use uuid::Uuid;
 
-type Forms = Arc<Mutex<Vec<(String, String)>>>;
+pub(crate) type Forms = Arc<Mutex<Vec<(String, String)>>>;
 
 /// Stripe's API, as far as it is asked: it keeps each form and answers with a page.
 async fn provider() -> (String, Forms) {
@@ -62,6 +62,7 @@ async fn shop(pool: PgPool, managed: bool) -> (Srv, Forms) {
             webhook_secret: "whsec_x".into(),
             price_plan: "price_plan".into(),
             price_pack: "price_pack".into(),
+            price_seat: None,
             managed,
             api_url,
         });
@@ -71,7 +72,7 @@ async fn shop(pool: PgPool, managed: bool) -> (Srv, Forms) {
 }
 
 /// A signed-in browser: its account and its cookie.
-async fn browser(srv: &Srv, email: &str) -> (Uuid, String) {
+pub(crate) async fn browser(srv: &Srv, email: &str) -> (Uuid, String) {
     let r = srv
         .http
         .post(format!("{}/api/web/auth/dev", srv.base))
@@ -91,7 +92,13 @@ async fn browser(srv: &Srv, email: &str) -> (Uuid, String) {
     (account, cookie)
 }
 
-async fn web(srv: &Srv, method: Method, path: &str, cookie: &str, body: Option<J>) -> (u16, J) {
+pub(crate) async fn web(
+    srv: &Srv,
+    method: Method,
+    path: &str,
+    cookie: &str,
+    body: Option<J>,
+) -> (u16, J) {
     let mut r = srv
         .http
         .request(method, format!("{}/api/web{path}", srv.base))
@@ -104,13 +111,13 @@ async fn web(srv: &Srv, method: Method, path: &str, cookie: &str, body: Option<J
     (r.status().as_u16(), r.json().await.unwrap_or(J::Null))
 }
 
-async fn status(srv: &Srv, cookie: &str) -> J {
+pub(crate) async fn status(srv: &Srv, cookie: &str) -> J {
     let (s, j) = web(srv, Method::GET, "/billing", cookie, None).await;
     assert_eq!(s, 200, "{j}");
     j
 }
 
-fn now() -> i64 {
+pub(crate) fn now() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
@@ -118,7 +125,7 @@ fn now() -> i64 {
 }
 
 /// Send an event signed with `secret`, and give the status.
-async fn event(srv: &Srv, secret: &str, event: &J) -> u16 {
+pub(crate) async fn event(srv: &Srv, secret: &str, event: &J) -> u16 {
     let body = event.to_string();
     let t = now();
     let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes()).unwrap();
@@ -140,17 +147,26 @@ async fn event(srv: &Srv, secret: &str, event: &J) -> u16 {
         .as_u16()
 }
 
-fn news(id: &str, kind: &str, created: i64, object: J) -> J {
+pub(crate) fn news(id: &str, kind: &str, created: i64, object: J) -> J {
     json!({ "id": id, "type": kind, "created": created, "livemode": false,
             "data": { "object": object } })
 }
 
-fn subscription(account: Uuid, id: &str, status: &str) -> J {
-    json!({ "id": id, "customer": "cus_1", "status": status,
-            "metadata": { "account_id": account } })
+/// The invoice of the period of `sub` that began at `from`, as current API versions send it.
+pub(crate) fn invoice(account: Uuid, sub: &str, id: &str, from: i64) -> J {
+    json!({ "id": id, "customer": "cus_1", "billing_reason": "subscription_cycle",
+            "parent": { "type": "subscription_details", "subscription_details":
+                { "subscription": sub, "metadata": { "account_id": account } } },
+            "lines": { "data": [{ "period": { "start": from } }] } })
 }
 
-async fn spend(srv: &Srv, account: Uuid, micro: i64) {
+fn subscription(account: Uuid, id: &str, status: &str) -> J {
+    json!({ "id": id, "customer": "cus_1", "status": status,
+            "metadata": { "account_id": account },
+            "items": { "data": [{ "price": { "unit_amount": 900, "currency": "eur" } }] } })
+}
+
+pub(crate) async fn spend(srv: &Srv, account: Uuid, micro: i64) {
     let mut tx = srv.state.pg.begin().await.unwrap();
     billing::spend(&srv.state, &mut tx, account, micro)
         .await
@@ -243,14 +259,19 @@ async fn a_paid_pack_adds_credit_once(pool: PgPool) {
         form.contains("mode=payment") && form.contains("price_pack"),
         "{form}"
     );
-    // Nothing about the person goes to the provider.
-    assert!(!form.contains("buyer"), "{form}");
+    // Their email, to fill in the page, and nothing else about the person.
+    assert!(
+        form.contains("customer_email=buyer%40example.test"),
+        "{form}"
+    );
+    assert_eq!(form.matches("buyer").count(), 1, "{form}");
     // Asking is not paying.
     assert_eq!(status(&srv, &cookie).await["credits_left"], 0);
 
     let paid = |id: &str, state: &str| {
         let session = json!({ "client_reference_id": account, "customer": "cus_1",
-            "mode": "payment", "payment_status": state, "metadata": { "credits": "500" } });
+            "mode": "payment", "payment_status": state, "amount_total": 900, "currency": "eur",
+            "metadata": { "credits": "500" } });
         news(id, "checkout.session.completed", now(), session)
     };
     // Not signed with the secret, of live mode, or not paid: no credit.
@@ -309,7 +330,8 @@ async fn a_slow_payment_adds_credit_when_it_arrives(pool: PgPool) {
     let (account, cookie) = browser(&srv, "slow@example.test").await;
     let session = |state: &str| {
         json!({ "client_reference_id": account, "customer": "cus_1",
-            "mode": "payment", "payment_status": state, "metadata": { "credits": "500" } })
+            "mode": "payment", "payment_status": state, "amount_total": 900, "currency": "eur",
+            "metadata": { "credits": "500" } })
     };
     let done = news(
         "evt_1",
@@ -340,12 +362,17 @@ async fn the_plan_follows_the_subscription_whatever_order_the_news_come_in(pool:
         );
         status(&srv, &cookie).await["plan"].as_bool().unwrap()
     };
+    for (sub, paid) in [("sub_1", "in_1"), ("sub_2", "in_2")] {
+        let object = invoice(account, sub, paid, now());
+        let told = news(paid, "invoice.paid", 90, object);
+        assert_eq!(event(&srv, "whsec_x", &told).await, 200);
+    }
     assert!(tell("e1", "updated", 100, "sub_1", "active").await);
     // Late news of how it began.
     assert!(tell("e0", "created", 100, "sub_1", "incomplete").await);
     // Another subscription that ends takes nothing from this one.
     assert!(tell("e2", "deleted", 110, "sub_0", "canceled").await);
-    assert_eq!(status(&srv, &cookie).await["monthly_credits"], 1_000);
+    assert_eq!(status(&srv, &cookie).await["monthly_credits"], 400);
     let buy = Some(json!({ "product": "plan" }));
     let (s, _) = web(&srv, Method::POST, "/billing/checkout", &cookie, buy).await;
     assert_eq!(s, 409);
@@ -420,6 +447,7 @@ fn stripe(api_url: String) -> BillingConfig {
         webhook_secret: "whsec_x".into(),
         price_plan: "price_plan".into(),
         price_pack: "price_pack".into(),
+        price_seat: None,
         managed: false,
         api_url,
     })

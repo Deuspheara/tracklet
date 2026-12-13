@@ -1,7 +1,8 @@
 //! The server's periodic jobs, each run by one replica at a time (`leader`): snapshots and
 //! compaction, pruning, automations and recurring issues (every 10 minutes), reminders and
 //! notification mails (every minute), phone pushes and Slack messages (10 s), outgoing webhooks
-//! (5 s), cancelling deleted accounts' subscriptions (5 minutes), handing
+//! (5 s), cancelling deleted accounts' subscriptions (5 minutes), comparing payments with Stripe
+//! (once a night), handing
 //! signals to Temporal (2 s) and telling the operator what stopped (every minute).
 //!
 //! Owns: the loops and their periods. Entry points: `spawn`, `every`, `Leader`.
@@ -15,6 +16,7 @@ use crate::clock::now_ms;
 use crate::push::Senders;
 use crate::state::AppState;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::time::Duration;
 use sync_server::Store;
 use tokio::time::Instant;
@@ -81,6 +83,14 @@ pub fn spawn(st: &AppState, senders: Senders) {
         tokio::spawn(every(leader.clone(), Job::Billing, minutes(5), move || {
             billing(s.clone())
         }));
+        // Payments whose news never arrived are put right once a night.
+        let (s, done) = (st.clone(), Arc::new(AtomicI64::new(-1)));
+        tokio::spawn(every(
+            leader.clone(),
+            Job::Reconcile,
+            minutes(30),
+            move || reconcile(s.clone(), done.clone()),
+        ));
     }
     let (s, started) = (st.clone(), std::time::Instant::now());
     tokio::spawn(every(leader, Job::Alerts, minutes(1), move || {
@@ -150,6 +160,11 @@ async fn maintenance(st: AppState) {
             Ok(filed) => tracing::info!(%ws, filed, "recurring issues filed"),
             Err(e) => tracing::warn!(?e, %ws, "recurring issues failed"),
         }
+        match crate::billing::erase_unlisted(&st, ws).await {
+            Ok(0) => {}
+            Ok(erased) => tracing::info!(%ws, erased, "unattached files erased"),
+            Err(e) => tracing::warn!(error = %e, %ws, "erasing unattached files failed"),
+        }
         if let Err(e) = crate::snapshots::compact(&st, ws).await {
             tracing::warn!(?e, %ws, "snapshot/compaction failed");
         }
@@ -159,6 +174,26 @@ async fn maintenance(st: AppState) {
 async fn billing(st: AppState) {
     if let Err(e) = crate::billing_stripe::cancel_due(&st).await {
         tracing::warn!(error = %e, "cancelling subscriptions failed");
+    }
+}
+
+/// The hour (UTC) the nightly comparison with Stripe runs from.
+const NIGHT: i64 = 2;
+
+/// The day to compare for at `now` (Unix seconds), unless that of `done` still holds. A server
+/// that starts later in the day compares at once, and one that failed tries again.
+fn night(now: i64, done: i64) -> Option<i64> {
+    let day = now.div_euclid(86_400);
+    (day != done && now.rem_euclid(86_400) >= NIGHT * 3600).then_some(day)
+}
+
+/// `done`: the last day whose comparison went through.
+async fn reconcile(st: AppState, done: Arc<AtomicI64>) {
+    let Some(day) = night(now_ms() / 1000, done.load(Ordering::Relaxed)) else {
+        return;
+    };
+    if !crate::billing_stripe::reconcile(&st).await.failed {
+        done.store(day, Ordering::Relaxed);
     }
 }
 
@@ -209,5 +244,20 @@ async fn dispatch(st: AppState) {
 async fn alerts(st: AppState, started: std::time::Instant) {
     if let Err(e) = crate::integrations::alerts::check(&st, started).await {
         tracing::warn!(?e, "could not check the background work");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::night;
+
+    #[test]
+    fn the_comparison_runs_once_a_day_from_the_night() {
+        let at = |day: i64, hour: i64| day * 86_400 + hour * 3600;
+        assert_eq!(night(at(10, 1), 9), None);
+        assert_eq!(night(at(10, 2), 9), Some(10));
+        assert_eq!(night(at(10, 23), 9), Some(10), "a server started late");
+        assert_eq!(night(at(10, 3), 10), None, "done today");
+        assert_eq!(night(at(11, 2), 10), Some(11));
     }
 }

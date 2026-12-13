@@ -33,7 +33,7 @@ const BATCH: i64 = 10_000;
 /// Every table naming a workspace in `workspace_id`, in the order their rows go, but for
 /// `workspace_members` and `workspaces_index`, which go last. A new such table must be added here:
 /// a test reads the schema.
-pub const TABLES: [&str; 42] = [
+pub const TABLES: [&str; 44] = [
     // Sync data.
     "sync_actions",
     "entity_refs",
@@ -55,6 +55,8 @@ pub const TABLES: [&str; 42] = [
     "inbound_reply_tokens",
     "inbound_mails",
     "content_reports",
+    "billing_seats",
+    "billing_teams",
     "chat_prefs",
     "push_prefs",
     // Integrations (connections take their streams, events, tokens, effects and dead letters).
@@ -247,6 +249,8 @@ async fn close(st: &AppState, ws: Uuid) -> anyhow::Result<()> {
     )
     .execute(&st.pg)
     .await?;
+    // Its seats are charged no more.
+    crate::billing_stripe::team::close(st, ws).await?;
     // Named first: a workspace's keys are deleted with the membership they rest on.
     let tokens: Vec<Uuid> = sqlx::query_scalar!(
         r#"SELECT t.id AS "id!" FROM api_tokens t JOIN workspace_members m ON m.account_id = t.account_id
