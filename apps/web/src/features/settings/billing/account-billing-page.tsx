@@ -1,7 +1,7 @@
 /** Settings → Billing: the account's plan and usage, and the way to the provider's pages. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notFound } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { errorStatus } from "@/api/errors";
 import {
   billingCheckoutMutation,
@@ -17,8 +17,9 @@ import { t } from "@/i18n";
 import { ADMIN } from "@/lib/roles";
 import { SettingsPage } from "../settings-page";
 import { refusal, size, useBillingStatus } from "./account";
+import { MemberCard } from "./member-card";
 import { Meter } from "./parts";
-import { PlanChoice } from "./plan-choice";
+import { Choice, PlanChoice } from "./plan-choice";
 import { TeamBuy } from "./team-buy";
 import { TeamPlan } from "./team-plan";
 
@@ -48,7 +49,7 @@ export function AccountBillingPage({
   const waiting = () => (updating ? EVERY : false);
   const status = useBillingStatus(waiting);
   const client = useQueryClient();
-  const { id, directory } = useWorkspace();
+  const { id, directory, session } = useWorkspace();
   const teamPath = { path: { workspace_id: id } };
   const team = useQuery({
     ...billingTeamOptions(teamPath),
@@ -91,46 +92,63 @@ export function AccountBillingPage({
       ) : null}
       {billing && (
         <>
-          {billing.seat && (
-            <div className="rounded-lg border border-brand bg-raised px-4 py-3">
-              <p className="font-medium text-fg">{t("billing.seat")}</p>
-              <p className="text-fg-tertiary">{t("billing.seat.text")}</p>
-            </div>
-          )}
-          <Section title={t("billing.usage")}>
-            <List empty="">
-              <li className="flex justify-between gap-3 px-4 py-3">
-                <span className="font-medium text-fg">{t("billing.credits")}</span>
-                <span className="text-right text-fg-tertiary tabular-nums">
-                  {t("billing.credits.left", { count: billing.credits_left })}
-                  <br />
-                  {t("billing.credits.monthly", { count: billing.monthly_credits })}
-                </span>
-              </li>
-              <Meter
-                label={t("billing.storage")}
-                used={billing.storage_used_bytes}
-                limit={billing.storage_limit_bytes ?? Number.POSITIVE_INFINITY}
-                said={
-                  billing.storage_limit_bytes == null
-                    ? t("billing.storage.used", { used: size(billing.storage_used_bytes) })
-                    : t("billing.storage.of", {
-                        used: size(billing.storage_used_bytes),
-                        limit: size(billing.storage_limit_bytes),
-                      })
-                }
-              />
-            </List>
-          </Section>
-          <Section title={t("billing.plan")} description={planSaid()}>
-            <Purchases
-              choice={choice}
-              plan={billing.plan}
-              seat={billing.seat}
-              sells={billing.sells}
-              onStale={stale}
-            />
-          </Section>
+          <Purchases
+            choice={choice}
+            // An admin's offer is not known until the team's answer is in.
+            deciding={team.isLoading}
+            plan={billing.plan}
+            seat={billing.seat}
+            sells={billing.sells}
+            said={planSaid()}
+            onStale={stale}
+            card={
+              (billing.plan || billing.seat) && (
+                <div className="flex flex-col gap-3">
+                  {from === "paid" && (
+                    <p className="font-medium text-fg">{t("billing.card.welcome")}</p>
+                  )}
+                  <MemberCard
+                    name={session.account.name}
+                    seat={billing.seat}
+                    since={(billing as { member_since?: number | null }).member_since}
+                    arrive={from === "paid"}
+                  />
+                  <div>
+                    <p className="font-medium text-fg">
+                      {t(billing.seat ? "billing.seat" : "billing.plan.active")}
+                    </p>
+                    {billing.seat && <p className="text-fg-tertiary">{t("billing.seat.text")}</p>}
+                  </div>
+                </div>
+              )
+            }
+          >
+            <Section title={t("billing.usage")}>
+              <List empty="">
+                <li className="flex justify-between gap-3 px-4 py-3">
+                  <span className="font-medium text-fg">{t("billing.credits")}</span>
+                  <span className="text-right text-fg-tertiary tabular-nums">
+                    {t("billing.credits.left", { count: billing.credits_left })}
+                    <br />
+                    {t("billing.credits.monthly", { count: billing.monthly_credits })}
+                  </span>
+                </li>
+                <Meter
+                  label={t("billing.storage")}
+                  used={billing.storage_used_bytes}
+                  limit={billing.storage_limit_bytes ?? Number.POSITIVE_INFINITY}
+                  said={
+                    billing.storage_limit_bytes == null
+                      ? t("billing.storage.used", { used: size(billing.storage_used_bytes) })
+                      : t("billing.storage.of", {
+                          used: size(billing.storage_used_bytes),
+                          limit: size(billing.storage_limit_bytes),
+                        })
+                  }
+                />
+              </List>
+            </Section>
+          </Purchases>
           {/* Started again when the number of seats changes, as the field shows it. */}
           {running && <TeamPlan key={running.seats} team={running} onChange={stale} />}
         </>
@@ -139,19 +157,34 @@ export function AccountBillingPage({
   );
 }
 
-/** The plan the account is on, and the buttons that leave for the provider. */
+/**
+ * The plan the account is on, then what it uses, then the payments: the buttons that leave for the
+ * provider.
+ */
 function Purchases({
   choice,
+  deciding,
   plan,
   seat,
   sells,
+  said,
+  card,
+  children,
   onStale,
 }: {
   /** Team plans are sold here too: show the two side by side. */
   choice: boolean;
+  /** Whether team plans are sold is still being asked. */
+  deciding: boolean;
   plan: boolean;
   seat: boolean;
   sells: boolean;
+  /** What is said under the plan's title. */
+  said?: string;
+  /** The member card, for someone who pays or has a seat. */
+  card?: ReactNode;
+  /** What stands between the plan and the payments. */
+  children: ReactNode;
   onStale: () => void;
 }) {
   const [buying, setBuying] = useState(false);
@@ -184,63 +217,85 @@ function Purchases({
     checkout.mutate({ query, body: { product } });
   };
 
-  const others = (
-    <div className="flex flex-wrap justify-end gap-2">
-      {!plan && !choice && (
-        <Button disabled={busy} onClick={() => buy("plan")}>
-          {t("billing.subscribe")}
-        </Button>
-      )}
-      <Button variant="outline" disabled={busy} onClick={() => buy("credits")}>
-        {t("billing.buyCredits")}
-      </Button>
-      <Button
-        variant="ghost"
-        disabled={busy}
-        onClick={() => {
-          checkout.reset();
-          portal.mutate({ query });
-        }}
-      >
-        {t("billing.manage")}
-      </Button>
-    </div>
-  );
-
+  const paying = plan || seat;
   return (
     <>
-      {choice ? (
-        <>
-          <PlanChoice
-            plan={plan}
-            sells={sells}
-            seat={seat}
-            busy={busy}
-            onIndividual={() => buy("plan")}
-            buying={buying}
-            onTeam={() => setBuying(!buying)}
-          />
-          {buying && <TeamBuy onCancel={() => setBuying(false)} onStale={onStale} />}
-          {sells && <div className="mt-3">{others}</div>}
-        </>
-      ) : (
-        <List empty="">
-          {[
-            <Setting
-              key="plan"
-              title={t(
-                seat ? "billing.plan.seat" : plan ? "billing.plan.active" : "billing.plan.free",
-              )}
+      <Section
+        title={t("billing.plan")}
+        description={
+          said ?? (paying || choice ? undefined : sells ? t("billing.offer.free") : undefined)
+        }
+      >
+        {card}
+        {choice ? (
+          <>
+            <PlanChoice
+              plan={plan}
+              sells={sells}
+              seat={seat}
+              busy={busy}
+              onIndividual={() => buy("plan")}
+              buying={buying}
+              onTeam={() => setBuying(!buying)}
+            />
+            {buying && <TeamBuy onCancel={() => setBuying(false)} onStale={onStale} />}
+          </>
+        ) : !paying && sells && !deciding ? (
+          <ul>
+            <Choice
+              name={t("billing.choice.individual")}
+              per={t("billing.choice.individual.price")}
+              text={t("billing.choice.individual.text")}
+              includes={t("billing.choice.includes")}
             >
-              {sells && others}
-            </Setting>,
-          ]}
-        </List>
-      )}
-      {failed && (
-        <p role="alert" className="mt-2 text-danger">
-          {failed}
-        </p>
+              <Button className="paid-button" disabled={busy} onClick={() => buy("plan")}>
+                {t("billing.subscribe")}
+              </Button>
+            </Choice>
+          </ul>
+        ) : (
+          !paying &&
+          !sells && (
+            <List empty="">
+              {[
+                <Setting key="plan" title={t("billing.plan.free")}>
+                  {null}
+                </Setting>,
+              ]}
+            </List>
+          )
+        )}
+        {failed && (
+          <p role="alert" className="text-danger">
+            {failed}
+          </p>
+        )}
+      </Section>
+      {children}
+      {sells && (
+        <Section title={t("billing.payments")}>
+          <List empty="">
+            {[
+              <Setting key="credits" title={t("billing.payments.credits")}>
+                <Button variant="outline" disabled={busy} onClick={() => buy("credits")}>
+                  {t("billing.buyCredits")}
+                </Button>
+              </Setting>,
+              <Setting key="manage" title={t("billing.payments.manage")}>
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    checkout.reset();
+                    portal.mutate({ query });
+                  }}
+                >
+                  {t("billing.manage")}
+                </Button>
+              </Setting>,
+            ]}
+          </List>
+        </Section>
       )}
     </>
   );

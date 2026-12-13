@@ -32,9 +32,19 @@ const PERSONAL = [
   { to: "/$slug/settings/preferences", label: t("settings.preferences"), icon: SlidersHorizontal },
   { to: "/$slug/settings/profile", label: t("settings.profile"), icon: CircleUserRound },
   { to: "/$slug/settings/notifications", label: t("settings.notifications"), icon: Bell },
+] as const;
+
+const ACCESS = [
   { to: "/$slug/settings/connect", label: t("settings.connect"), icon: Plug },
   { to: "/$slug/settings/agents", label: t("settings.agentActions"), icon: Bot },
   { to: "/$slug/settings/connected-apps", label: t("settings.connectedApps"), icon: AppWindow },
+  { to: "/$slug/settings/tokens", label: t("settings.apiTokens"), icon: Code },
+] as const;
+
+const SPACE = [
+  { to: "/$slug/settings/workspace", label: t("settings.general"), icon: Building2 },
+  { to: "/$slug/settings/teams", label: t("nav.teams"), icon: Users },
+  { to: "/$slug/settings/members", label: t("nav.members"), icon: UserPlus },
 ] as const;
 
 const ISSUES = [
@@ -43,24 +53,11 @@ const ISSUES = [
   { to: "/$slug/settings/import", label: t("settings.import"), icon: ArrowDownUp },
 ] as const;
 
-const ADMINISTRATION = [
-  {
-    to: "/$slug/settings/workspace",
-    label: t("settings.workspace"),
-    icon: Building2,
-    admin: false,
-  },
-  { to: "/$slug/settings/teams", label: t("nav.teams"), icon: Users, admin: false },
-  { to: "/$slug/settings/members", label: t("nav.members"), icon: UserPlus, admin: false },
-  { to: "/$slug/settings/tokens", label: t("settings.apiTokens"), icon: Code, admin: false },
-  {
-    to: "/$slug/settings/connections",
-    label: t("settings.connections"),
-    icon: Blocks,
-    admin: true,
-  },
-  { to: "/$slug/settings/github", label: t("settings.github"), icon: GitBranch, admin: true },
-  { to: "/$slug/settings/webhooks", label: t("settings.webhooks"), icon: Webhook, admin: true },
+/** For admins alone. */
+const INTEGRATIONS = [
+  { to: "/$slug/settings/connections", label: t("settings.connections"), icon: Blocks },
+  { to: "/$slug/settings/github", label: t("settings.github"), icon: GitBranch },
+  { to: "/$slug/settings/webhooks", label: t("settings.webhooks"), icon: Webhook },
 ] as const;
 
 const BILLING = {
@@ -75,15 +72,11 @@ export function SettingsNav() {
   // Billing is the account's own, whatever the role; the preview is of the workspace's.
   const billed = useBillingStatus().data?.enabled && !BILLING_PREVIEW;
   const groups = [
-    { title: null, pages: billed ? [...PERSONAL, BILLING] : PERSONAL },
+    { title: t("settings.account"), pages: billed ? [BILLING, ...PERSONAL] : PERSONAL },
+    { title: t("settings.agentsAccess"), pages: ACCESS },
+    { title: t("settings.workspace"), pages: BILLING_PREVIEW ? [...SPACE, BILLING] : SPACE },
     { title: t("settings.issues"), pages: ISSUES },
-    {
-      title: t("settings.administration"),
-      pages: [
-        ...ADMINISTRATION.filter((p) => admin || !p.admin),
-        ...(BILLING_PREVIEW ? [BILLING] : []),
-      ],
-    },
+    ...(admin ? [{ title: t("settings.integrations"), pages: INTEGRATIONS }] : []),
   ];
   return (
     <nav
@@ -99,12 +92,10 @@ export function SettingsNav() {
         {t("settings.backToApp")}
       </Link>
       {groups.map((group) => (
-        <div key={group.title ?? "personal"} className="flex flex-col">
-          {group.title && (
-            <h2 className="mx-3.5 mt-2 flex h-7 items-center px-1.5 text-xs font-medium text-fg-meta">
-              {group.title}
-            </h2>
-          )}
+        <div key={group.title} className="flex flex-col">
+          <h2 className="mx-3.5 mt-2 flex h-7 items-center px-1.5 text-xs font-medium text-fg-meta">
+            {group.title}
+          </h2>
           {group.pages.map((page) => (
             <SidebarLink
               key={page.to}

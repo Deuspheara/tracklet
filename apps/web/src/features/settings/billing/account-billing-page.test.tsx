@@ -60,7 +60,7 @@ test("shows what is used and leaves for the provider's checkout page", async () 
 
   expect(await screen.findByText(/1 credit left/)).toBeInTheDocument();
   expect(screen.getByRole("meter", { name: "File storage" })).toHaveTextContent("512 MB of 1 GB");
-  await user.click(screen.getByRole("button", { name: "Get the plan" }));
+  await user.click(await screen.findByRole("button", { name: "Get the plan" }));
 
   await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("https://pay.test/c"));
   expect(asked).toEqual([{ product: "plan" }]);

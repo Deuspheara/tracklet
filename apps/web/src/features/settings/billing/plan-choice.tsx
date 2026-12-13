@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { t } from "@/i18n";
 import { monthly } from "./price";
 
-function Choice({
+export function Choice({
   name,
   per,
   text,
@@ -25,8 +25,8 @@ function Choice({
     <li
       aria-label={name}
       className={cn(
-        "flex flex-col gap-3 rounded-lg border bg-raised p-4",
-        current ? "border-brand" : "border-subtle",
+        "paid-card flex flex-col gap-3 rounded-lg border p-4 pt-5",
+        current && "border-brand",
       )}
     >
       <div className="flex items-baseline justify-between gap-2">
@@ -34,7 +34,10 @@ function Choice({
         {current && <span className="text-xs text-fg-tertiary">{t("billing.choice.current")}</span>}
       </div>
       <p className="text-fg-tertiary">
-        <span className="text-heading font-semibold text-fg tabular-nums">{monthly()}</span> {per}
+        <span className="paid-ink inline-block text-[32px] leading-10 font-semibold tabular-nums">
+          {monthly()}
+        </span>{" "}
+        {per}
       </p>
       <p className="text-fg-secondary">{text}</p>
       <p className="mb-1 flex gap-2 text-fg-secondary">
@@ -76,7 +79,7 @@ export function PlanChoice({
         current={plan && !seat}
       >
         {sells && !plan && (
-          <Button disabled={busy} onClick={onIndividual}>
+          <Button className="paid-button" disabled={busy} onClick={onIndividual}>
             {t("billing.subscribe")}
           </Button>
         )}
@@ -89,6 +92,7 @@ export function PlanChoice({
       >
         <Button
           variant={buying ? "outline" : "default"}
+          className={buying ? undefined : "paid-button"}
           aria-expanded={buying}
           disabled={busy}
           onClick={onTeam}

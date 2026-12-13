@@ -7,6 +7,7 @@ import { HelpDialog } from "@/features/help/help-dialog";
 import { IssueCommandHost } from "@/features/issue-commands/command-host";
 import { CreateIssueDialog } from "@/features/issues/create/create-issue-dialog";
 import { CommandPalette } from "@/features/palette/command-palette";
+import { PlanInvitation } from "@/features/settings/billing/offer";
 import { SettingsNav } from "@/features/settings/nav";
 import { useWorkspace } from "@/features/workspace/context";
 import { useLiveUpdates } from "@/features/workspace/live";
@@ -102,6 +103,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           className={`flex min-w-0 flex-1 flex-col overflow-hidden bg-canvas md:my-2 md:mr-2 md:rounded-lg md:border md:border-panel ${(sidebarOpen && !overlaid) || railed ? "" : "md:ml-2"}`}
         >
           {children}
+          {/* The settings have the offer on their own page. */}
+          {!settings && <PlanInvitation />}
         </main>
       </div>
       <CommandKeys shell={shell} />
