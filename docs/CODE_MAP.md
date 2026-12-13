@@ -118,7 +118,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `cli.rs` (231) - Command line of the `tracklet` binary: what a list of arguments asks for, decided before
 - `keymap.rs` (192) - Key bindings live in a JSON file the user can override:
 - `main.rs` (130) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
-- `tests.rs` (409) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
+- `tests.rs` (410) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
 - `app/mod.rs` (223) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
 - `app/actions/agent.rs` (282) - "Start an agent on this issue": which tool, in which folder, with what it is told.
@@ -183,7 +183,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/state/overlay.rs` (12) - Which overlay is open.
 - `app/state/palette.rs` (144) - Command palette data: `PaletteCmd`, `PaletteItem`.
 - `app/state/picker.rs` (342) - Picker popover state: `PickerKind`, `Opt`, `Picker`.
-- `app/state/route_key.rs` (150) - Stable strings for views: what the per-route memory, the persisted last route and the pinned
+- `app/state/route_key.rs` (152) - Stable strings for views: what the per-route memory, the persisted last route and the pinned
 - `app/state/tabs.rs` (222) - The tabs of the window, each with its own back / forward history. The history of the tab
 - `app/state/toast_clock.rs` (134) - Toast ages, which stand still while the pointer is on a toast, and which toasts have been
 - `data/activity.rs` (183) - When each issue last changed and how long it has had its status, from the server's
@@ -216,7 +216,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/text_merge.rs` (169) - Three-way merge of a plain-text edit: what the user changed in an editor, replayed on top of
 - `data/trash.rs` (26) - Deleted issues: an archived issue with an `IssueTrash` mark, restorable for `TRASH_DAYS` days
 - `data/triage.rs` (33) - A team's triage queue as the app reads it (rules and waiting issues are in `Lookup`).
-- `data/view_kind.rs` (90) - The top-level `View` enum (which page is showing) and `SettingsPage`.
+- `data/view_kind.rs` (92) - The top-level `View` enum (which page is showing) and `SettingsPage`.
 - `data/view_scope.rs` (55) - Saved-view scope (personal / team / workspace) and the sidebar row shape.
 - `data/csv_import/mod.rs` (155) - Importing issues from a table: which column feeds which property, and the plan of what would
 - `data/csv_import/plan.rs` (403) - The dry run: from a table and a column mapping to the issues and labels an import would
@@ -266,13 +266,13 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2741) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2763) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (11) - The app's words in the user's language, or else English. `messages_gen` is written from `i18n/`
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
 - `platform/web.rs` (537) - The browser side of `platform`: files in `localStorage`, requests on the page's event loop,
 - `root/external.rs` (288) - Links and notification clicks at the window root: kept while signing in or connecting, then
-- `root/mod.rs` (396) - Root view: owns the sign-in/connecting/ready stage machine and the auth network calls.
+- `root/mod.rs` (399) - Root view: owns the sign-in/connecting/ready stage machine and the auth network calls.
 - `root/offline.rs` (59) - Starting without the server: what the server answers at startup, and the saved session's local
 - `root/onboarding.rs` (83) - Workspace onboarding of a signed-in account: accepting an invitation, creating another
 - `root/session.rs` (376) - The saved session's profile, local data paths, the connect flow and the cold-start UI snapshot.
@@ -284,21 +284,21 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/mod.rs` (94) - Rendering, one folder per screen (shell, team_list, board, inbox, issue_detail, settings, ...), plus
 - `screens/pulse.rs` (194) - Pulse: every project and initiative update in one feed, newest first, under its day.
 - `screens/toasts.rs` (77) - Toast stack shown bottom-right.
-- `screens/agent/actions.rs` (472) - What the agent screen does: load the chats and keep the shown one current while the reply is
+- `screens/agent/actions.rs` (475) - What the agent screen does: load the chats and keep the shown one current while the reply is
 - `screens/agent/answer.rs` (288) - The agent's words made ready to draw. Their source repeats text other people wrote, so
-- `screens/agent/capture.rs` (352) - Capture-only server answers of the agent screen (`--route agent [--state chat|chat-top|
+- `screens/agent/capture.rs` (354) - Capture-only server answers of the agent screen (`--route agent [--state chat|chat-top|
 - `screens/agent/mod.rs` (71) - The agent screen: chats with the agent. A new one starts from one prompt box in the middle of
 - `screens/agent/results.rs` (186) - What a tool answered, read for showing: which card fits it. The same reading as the web app's
 - `screens/agent/state.rs` (115) - State of the agent screen: the chats as last listed, the chat shown, the message being
 - `screens/agent/words.rs` (261) - How a step the agent takes is said, while it happens and after: the web app's words
 - `screens/agent/parts/cards.rs` (392) - What the agent found or did, shown as the app shows it elsewhere: a list of issues, one
-- `screens/agent/parts/composer.rs` (115) - The one box the agent is asked from: what to say, and the button that sends it or stops the
+- `screens/agent/parts/composer.rs` (175) - The one box the agent is asked from: what to say, and the button that sends it or stops the
 - `screens/agent/parts/conversation.rs` (127) - The open chat: its turns in a reading column that follows what is written unless the person
 - `screens/agent/parts/history.rs` (275) - The person's chats, under when they were used: a column beside the conversation, or a menu in
 - `screens/agent/parts/mod.rs` (12) - Drawing of the agent screen: the list of chats (`history`), the page of a new chat (`start`),
 - `screens/agent/parts/start.rs` (118) - The page of a new chat: one question, the message box in the middle of it, and a few ways to
 - `screens/agent/parts/steps.rs` (267) - The agent's reasoning and the steps it took: one quiet line each, which opens on what is
-- `screens/agent/parts/turn.rs` (166) - One message of the person's and everything the agent did and said in answer: the bubble, the
+- `screens/agent/parts/turn.rs` (164) - One message of the person's and everything the agent did and said in answer: the bubble, the
 - `screens/archive/mod.rs` (337) - A team's archive: recently deleted issues (restorable for 30 days), archived issues,
 - `screens/auth/actions.rs` (475) - Auth form behaviour: construction, answers from `root`, navigation, submit, keys. The email
 - `screens/auth/capture_steps.rs` (158) - Capture-only entry points for the auth routes (no shell, no fixture workspace).
@@ -497,24 +497,25 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/agent_rename.rs` (128) - Renaming an agent from the API tokens page (TRK-201): its comments, history, the member list
 - `screens/settings/agents.rs` (96) - The "Coding agents" part of Preferences: which tools, their standing instructions and each
 - `screens/settings/avatar.rs` (148) - The avatar picker of the profile page: character, face and colour (TRK-270).
-- `screens/settings/capture.rs` (301) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
+- `screens/settings/capture.rs` (305) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
 - `screens/settings/connected_apps.rs` (285) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
 - `screens/settings/dialogs.rs` (331) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
 - `screens/settings/email.rs` (134) - The email part of the Notifications page: on or off, as they come or gathered, and which
-- `screens/settings/mod.rs` (127) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks, Jira import) and the dialogs they share.
-- `screens/settings/nav.rs` (147) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
+- `screens/settings/mod.rs` (129) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks, Jira import) and the dialogs they share.
+- `screens/settings/nav.rs` (148) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
 - `screens/settings/notifications.rs` (185) - Notifications settings page: the desktop channel, email, and which kinds raise an alert.
 - `screens/settings/preferences.rs` (224) - Preferences settings page (appearance, behaviour toggles).
 - `screens/settings/prefs.rs` (187) - Local per-user preferences persisted to a JSON file (theme, notification toggles, sidebar).
 - `screens/settings/profile.rs` (160) - Profile settings page (name, avatar, account deletion).
-- `screens/settings/remote.rs` (214) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
+- `screens/settings/remote.rs` (215) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
 - `screens/settings/slack.rs` (154) - The Slack part of the Notifications page (ADR 0032): link your own Slack account in the
-- `screens/settings/state.rs` (377) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
+- `screens/settings/state.rs` (383) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
+- `screens/settings/subscription.rs` (211) - Settings, Subscription: the plan, the AI credits and the storage of the person's account, as
 - `screens/settings/templates.rs` (237) - Issue templates page: the workspace's templates and each team's, to write, use, duplicate
 - `screens/settings/tokens.rs` (519) - API tokens settings page with the create-token and secret dialogs. An agent token's row names
 - `screens/settings/widgets.rs` (155) - Shared form helpers for settings pages.
 - `screens/settings/workspace.rs` (189) - Workspace settings page (name, URL, import and export).
-- `screens/settings/agent_actions/actions.rs` (316) - What the agent actions page does: load and look again while open, decide, undo, start and
+- `screens/settings/agent_actions/actions.rs` (315) - What the agent actions page does: load and look again while open, decide, undo, start and
 - `screens/settings/agent_actions/approvals.rs` (130) - What waits for a person's decision, and what agents changed, with its undo.
 - `screens/settings/agent_actions/capture.rs` (165) - Capture-only server answers and open states of the agent actions page
 - `screens/settings/agent_actions/mod.rs` (102) - The agent actions settings page: what waits for a person, runs, what agents changed (and
@@ -566,7 +567,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/webhooks/dialog.rs` (174) - The webhook dialogs: the address and events of one, and the signing secret, shown once.
 - `screens/settings/webhooks/mod.rs` (337) - The webhooks settings page: the registered addresses with their switch, what they hear and
 - `screens/settings/webhooks/state.rs` (28) - State of the webhooks settings page: what the server last answered.
-- `screens/shared/agent_words.rs` (452) - How what agents ask, do and may use is said and typed: the same words as the web app
+- `screens/shared/agent_words.rs` (442) - How what agents ask, do and may use is said and typed: the same words as the web app
 - `screens/shared/approval.rs` (107) - One thing an agent waits to do: what exactly, why a person is asked, yes or no. The agent
 - `screens/shared/comment_anchor.rs` (56) - The place of one comment in a scrolling activity feed, and the scroll that brings it into view.
 - `screens/shared/drag.rs` (29) - Drag payload and drag ghost shown while moving an issue between rows, columns or groups.
@@ -589,7 +590,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/shared/row_flash.rs` (59) - Row feedback overlay: a short dip-and-return on the destination row, optionally with a highlight.
 - `screens/shared/status_time.rs` (70) - The hover on a status: how long the issue has had each status it has been in.
 - `screens/shared/team_badge.rs` (36) - The mark of a team: its icon, or its initial, in its colour on nothing.
-- `screens/shared/titles.rs` (350) - Window/pane title of the current view.
+- `screens/shared/titles.rs` (351) - Window/pane title of the current view.
 - `screens/shell/active.rs` (130) - Which sidebar row stands for the page showing: exactly one row is lit on every route.
 - `screens/shell/capture.rs` (136) - Capture-only states of the shell (`just capture <route> <theme> <state>`): collapsed / resizing
 - `screens/shell/entity_menu.rs` (170) - Context menu of a saved view (sidebar row) or a project (list row): favourite star plus the
@@ -623,9 +624,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/views/rows.rs` (198) - Rows of the views page: scope groups, and one row per view with its filters, layout, star and
 - `services/agent.rs` (255) - Starting a coding agent on an issue: the prompt it receives, the script that starts it in a
 - `services/api_admin.rs` (202) - Account administration endpoints (`crates/server/src/admin.rs`): pending invitations and API /
-- `services/api_ai.rs` (425) - The agent endpoints (`crates/server/src/ai/api.rs`): what waits for a person, what agents
-- `services/api_chats.rs` (289) - Chats with the agent (`crates/server/src/ai/chats.rs`): the person's past chats, one chat with
-- `services/api_client.rs` (270) - Small HTTP client for the server's account-level endpoints that are not part of sync:
+- `services/api_ai.rs` (448) - The agent endpoints (`crates/server/src/ai/api.rs`): what waits for a person, what agents
+- `services/api_billing.rs` (75) - The person's plan, credits and storage (`GET /me/billing`).
+- `services/api_chats.rs` (292) - Chats with the agent (`crates/server/src/ai/chats.rs`): the person's past chats, one chat with
+- `services/api_client.rs` (300) - Small HTTP client for the server's account-level endpoints that are not part of sync:
 - `services/api_connected_apps.rs` (124) - The apps a person connected by OAuth (`crates/server/src/oauth/grants.rs`): the list of this
 - `services/api_connectors.rs` (301) - The connector registry's endpoints (`crates/server/src/integrations`, ADR 0030): every
 - `services/api_github.rs` (227) - The GitHub integration endpoints (`crates/server/src/github/admin.rs`): the connection and its
@@ -640,7 +642,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/launch_config.rs` (100) - Launch settings for an app started from Finder, where shell environment variables are absent:
 - `services/link_previews.rs` (228) - Link previews (TRK-234): the title, provider and thumbnail of a link to Figma, Loom, YouTube,
 - `services/list_prefs.rs` (121) - Persisted layout of the issue lists and boards: collapsed groups per view, hidden and collapsed
-- `services/mod.rs` (38) - Side-effect adapters: HTTP account client, attachments upload/cache, desktop notifications, deep links,
+- `services/mod.rs` (39) - Side-effect adapters: HTTP account client, attachments upload/cache, desktop notifications, deep links,
 - `services/new_issue_link.rs` (146) - Links that open the composer filled in:
 - `services/open_requests.rs` (75) - Requests to open something, coming from outside the window: a `tracklet://` URL handed over by
 - `services/paths.rs` (195) - The user directories Tracklet keeps files in, and the one switch that moves all of them to a
@@ -659,7 +661,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/notify/deliver.rs` (172) - Notification delivery: native banners (`Sink`, `Osascript`) and the `Tracklet` glue that feeds
 - `services/notify/mod.rs` (21) - Native + in-app notifications for new unread Notification rows arriving via sync.
 - `services/notify/target.rs` (133) - What a clicked system notification opens, carried inside the notification's tag so that it
-- `tests/a11y_tests.rs` (206) - Controls built on the foundation, on real screens: each one that shows has a name for
+- `tests/a11y_tests.rs` (207) - Controls built on the foundation, on real screens: each one that shows has a name for
 - `tests/activity_tests.rs` (122) - "Last updated" and "time in status" on a real list: ordering and filtering follow the server's
 - `tests/agent_actions_tests.rs` (277) - The agent actions page with real clicks and keys against a stand-in server: deciding with
 - `tests/agent_chat_tests.rs` (426) - The agent screen with real clicks and keys against a stand-in server: asking from the sidebar,
@@ -717,6 +719,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests/sidebar_click_tests.rs` (329) - Real clicks on the sidebar: every row goes where it says, from any view, and lights up.
 - `tests/signin_tests.rs` (231) - Email sign-in screens on `TestAppContext`: the code field, resend, the confirmation of an
 - `tests/stand_in.rs` (45) - A stand-in for the server's HTTP endpoints, for the settings pages that call them.
+- `tests/subscription_tests.rs` (123) - Credits on the agent screen and Settings, Subscription, against a stand-in server: one that
 - `tests/tab_tests.rs` (147) - Tabs with real clicks and keys (own histories, pinning, closing, ⌘-click, bringing pinned
 - `tests/team_tests.rs` (121) - Teams with real clicks: a sub-team made from the dialog, appearance, members, and the sidebar
 - `tests/template_tests.rs` (291) - Issue templates with real clicks and keys: writing one in Settings, creating from it in the

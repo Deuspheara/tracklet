@@ -38,6 +38,7 @@ fn pages(view: &Entity<Tracklet>, vcx: &mut VisualTestContext) -> Vec<View> {
         for page in [
             SettingsPage::Preferences,
             SettingsPage::Notifications,
+            SettingsPage::Subscription,
             SettingsPage::Labels,
             SettingsPage::Teams,
             SettingsPage::Members,

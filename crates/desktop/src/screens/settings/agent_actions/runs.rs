@@ -115,8 +115,8 @@ impl Tracklet {
             words::run_word(&r.status, r.stopped_by.as_deref()),
             since(r.created_at)
         );
-        if r.cost_micro_usd > 0 {
-            line.push_str(&format!(" \u{b7} {}", words::cost(r.cost_micro_usd)));
+        if let Some(cost) = r.cost_credits.and_then(words::cost) {
+            line.push_str(&format!(" \u{b7} {cost}"));
         }
         let details = button(
             SharedString::from(format!("agent-run-{i}")),

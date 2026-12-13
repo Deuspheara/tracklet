@@ -5,7 +5,9 @@
 //! Owns: `Chats`, `ChatSummary`, `Chat`, `Turn`, `Block`, `Step` and the matching `ApiClient`
 //! methods.
 //! Not allowed: rendering, or wording what is shown.
-use super::api_ai::{Approval, Limit, going, id_of, list, parse_approval, parse_limit, text};
+use super::api_ai::{
+    Approval, Limit, going, id_of, list, parse_approval, parse_limit, problem, text,
+};
 use crate::api_client::ApiClient;
 use crate::i18n;
 use reqwest::Method;
@@ -70,7 +72,8 @@ pub struct Turn {
     /// The limit that ended it, by name.
     pub stopped_by: Option<String>,
     pub created_at: i64,
-    pub cost_micro_usd: i64,
+    /// Credits used; `None` from a server that does not count them.
+    pub cost_credits: Option<i64>,
     pub blocks: Vec<Block>,
     /// The reply being written now.
     pub live: Vec<Block>,
@@ -86,7 +89,7 @@ impl Turn {
             problem: None,
             stopped_by: None,
             created_at: now_ms,
-            cost_micro_usd: 0,
+            cost_credits: None,
             blocks: vec![],
             live: vec![],
         }
@@ -176,10 +179,10 @@ fn parse_turn(v: &Value) -> Option<Turn> {
         id: id_of(&v["id"])?,
         prompt: text(&v["prompt"])?,
         status: text(&v["status"])?,
-        problem: text(&v["problem"]),
+        problem: problem(&v["problem"]),
         stopped_by: text(&v["stopped_by"]),
         created_at: v["created_at"].as_i64()?,
-        cost_micro_usd: v["cost_micro_usd"].as_i64().unwrap_or(0),
+        cost_credits: v["cost_credits"].as_i64(),
         blocks: parse_blocks(&v["blocks"])?,
         live: parse_blocks(&v["live"])?,
     })
@@ -245,7 +248,7 @@ mod tests {
             "id": id, "batch": 50,
             "turns": [{
                 "id": id, "prompt": "p", "status": "waiting", "problem": null,
-                "stopped_by": null, "created_at": 1, "cost_micro_usd": 2,
+                "stopped_by": null, "created_at": 1, "cost_micro_usd": 2, "cost_credits": 1,
                 "blocks": [
                     {"type": "thinking", "text": "hm"},
                     {"type": "text", "text": "One"},

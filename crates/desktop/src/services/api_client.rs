@@ -11,6 +11,14 @@ pub(crate) fn rt() -> &'static crate::platform::ApiRuntime {
     crate::platform::api_runtime()
 }
 
+/// Why the server said no.
+fn refusal(j: &Value) -> String {
+    j["error"]
+        .as_str()
+        .unwrap_or(i18n::t(i18n::MAC_SERVICES_THE_SERVER_REJECTED_THE_REQUEST))
+        .to_string()
+}
+
 #[derive(Clone, Debug)]
 pub struct ApiClient {
     pub base: String,
@@ -62,6 +70,36 @@ impl ApiClient {
         path: String,
         body: Option<Value>,
     ) -> Result<Value, String> {
+        let (status, j) = self.answer(wait, method, path, body).await?;
+        if status.is_success() {
+            Ok(j)
+        } else {
+            Err(refusal(&j))
+        }
+    }
+
+    /// `call` for an address an older server may not have: `Ok(None)` then.
+    pub(crate) async fn call_if_known(
+        &self,
+        method: reqwest::Method,
+        path: String,
+    ) -> Result<Option<Value>, String> {
+        let wait = std::time::Duration::from_secs(15);
+        let (status, j) = self.answer(wait, method, path, None).await?;
+        match status {
+            reqwest::StatusCode::NOT_FOUND => Ok(None),
+            s if s.is_success() => Ok(Some(j)),
+            _ => Err(refusal(&j)),
+        }
+    }
+
+    async fn answer(
+        &self,
+        wait: std::time::Duration,
+        method: reqwest::Method,
+        path: String,
+        body: Option<Value>,
+    ) -> Result<(reqwest::StatusCode, Value), String> {
         let url = format!("{}{path}", self.base);
         let token = self.token.clone();
         let handle = rt().handle().clone();
@@ -80,16 +118,8 @@ impl ApiClient {
                     .send()
                     .await
                     .map_err(|e| format!("cannot reach the server: {e}"))?;
-                let ok = r.status().is_success();
-                let j: Value = r.json().await.unwrap_or_default();
-                if ok {
-                    Ok(j)
-                } else {
-                    Err(j["error"]
-                        .as_str()
-                        .unwrap_or(i18n::t(i18n::MAC_SERVICES_THE_SERVER_REJECTED_THE_REQUEST))
-                        .to_string())
-                }
+                let status = r.status();
+                Ok((status, r.json().await.unwrap_or_default()))
             })
             .await
             .map_err(|e| e.to_string())?

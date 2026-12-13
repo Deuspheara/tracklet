@@ -149,9 +149,7 @@ impl Tracklet {
                     .text_size(t.text.small)
                     .text_color(t.colors.text_tertiary)
                     .child(copy)
-                    .when(turn.cost_micro_usd > 0, |d| {
-                        d.child(agent_words::cost(turn.cost_micro_usd))
-                    }),
+                    .children(turn.cost_credits.and_then(agent_words::cost)),
             );
         }
         div()

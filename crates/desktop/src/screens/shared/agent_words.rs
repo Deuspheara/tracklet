@@ -2,7 +2,7 @@
 //! (`apps/web/src/features/settings/agents`). Used by the agent screen and the agent actions
 //! page.
 //!
-//! Owns: `LimitKind`, `LIMITS`, `dollars`, `cost`, `typed`, `said`, `read`, `explain`,
+//! Owns: `LimitKind`, `LIMITS`, `credits`, `credits_left`, `cost`, `typed`, `said`, `read`, `explain`,
 //! `bounds`, `reason`, `sentence`, `status_word`, `run_word`, `usage`, `batch_offer`, `until`.
 //! Pure functions.
 //! Not allowed: gpui, state access.
@@ -16,8 +16,8 @@ pub struct LimitKind {
     pub of_runs: bool,
     pub title: i18n::Msg,
     pub hint: i18n::Msg,
-    /// Typed in dollars, kept in cents.
-    pub money: bool,
+    /// Counted in credits (the server keeps one as a cent of model cost).
+    pub credits: bool,
 }
 
 const fn kind(key: &'static str, of_runs: bool, title: i18n::Msg, hint: i18n::Msg) -> LimitKind {
@@ -26,14 +26,14 @@ const fn kind(key: &'static str, of_runs: bool, title: i18n::Msg, hint: i18n::Ms
         of_runs,
         title,
         hint,
-        money: false,
+        credits: false,
     }
 }
 
 /// In the order they are listed. A limit the server has and this list lacks is not shown.
 pub const LIMITS: [LimitKind; 8] = [
     LimitKind {
-        money: true,
+        credits: true,
         ..kind(
             "run_cost_cents",
             true,
@@ -102,32 +102,35 @@ pub fn grouped(n: i64) -> String {
     out
 }
 
-/// `$2.00`
-pub fn dollars(cents: i64) -> String {
-    format!("${}.{:02}", grouped(cents / 100), cents % 100)
+/// `1 credit`, `1,200 credits`.
+pub fn credits(n: i64) -> String {
+    counted(n, i18n::MAC_AGENT_CREDIT, i18n::MAC_AGENT_CREDITS)
 }
 
-/// What a run cost: cents, or "under $0.01".
-pub fn cost(micro_usd: i64) -> String {
-    if micro_usd > 0 && micro_usd < 10_000 {
-        return i18n::t(i18n::MAC_AGENT_UNDER_CENT).into();
-    }
-    dollars((micro_usd + 5_000) / 10_000)
+/// `1 credit left`.
+pub fn credits_left(n: i64) -> String {
+    counted(n, i18n::MAC_AGENT_CREDIT_LEFT, i18n::MAC_AGENT_CREDITS_LEFT)
+}
+
+fn counted(n: i64, one: i18n::Msg, many: i18n::Msg) -> String {
+    let words = if n == 1 { one } else { many };
+    i18n::fill(i18n::t(words), "count", grouped(n))
+}
+
+/// What a run cost; nothing when nothing was spent.
+pub fn cost(spent: i64) -> Option<String> {
+    (spent > 0).then(|| credits(spent))
 }
 
 /// A stored value as it is typed in its field.
-pub fn typed(kind: &LimitKind, value: i64) -> String {
-    if kind.money {
-        format!("{}.{:02}", value / 100, value % 100)
-    } else {
-        grouped(value)
-    }
+pub fn typed(value: i64) -> String {
+    grouped(value)
 }
 
 /// A stored value as it is read.
 pub fn said(kind: &LimitKind, value: i64) -> String {
-    if kind.money {
-        dollars(value)
+    if kind.credits {
+        credits(value)
     } else {
         grouped(value)
     }
@@ -137,28 +140,13 @@ pub fn said(kind: &LimitKind, value: i64) -> String {
 pub fn read(kind: &LimitKind, limit: &Limit, text: &str) -> Result<i64, String> {
     let clean: String = text
         .trim()
-        .trim_start_matches('$')
         .chars()
         .filter(|c| !matches!(c, ',' | ' '))
         .collect();
-    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
-    let number = |s: &str| digits(s).then(|| s.parse::<i64>().ok()).flatten();
-    let value = if kind.money {
-        let (whole, cents) = match clean.split_once('.') {
-            Some((whole, cents)) if (1..=2).contains(&cents.len()) => {
-                let tens = if cents.len() == 1 { 10 } else { 1 };
-                (whole, number(cents).map(|c| c * tens))
-            }
-            Some(_) => ("", None),
-            None => (clean.as_str(), Some(0)),
-        };
-        number(whole)
-            .zip(cents)
-            .and_then(|(w, c)| w.checked_mul(100)?.checked_add(c))
-    } else {
-        number(&clean)
-    };
-    value
+    let digits = !clean.is_empty() && clean.bytes().all(|b| b.is_ascii_digit());
+    digits
+        .then(|| clean.parse::<i64>().ok())
+        .flatten()
         .filter(|v| (limit.min..=limit.max).contains(v))
         .ok_or_else(|| {
             i18n::fill(
@@ -207,8 +195,8 @@ pub fn bounds(limits: &[Limit]) -> String {
             "unit",
             unit,
         ),
-        "money",
-        dollars(cents),
+        "credits",
+        credits(cents),
     )
 }
 
@@ -320,23 +308,27 @@ pub fn usage(run: &RunDetail) -> String {
         format!("{seconds}s")
     };
     [
-        run.model.clone(),
-        i18n::fill(
+        Some(run.model.clone()),
+        Some(i18n::fill(
             i18n::t(i18n::MAC_AGENT_TURNS),
             "count",
             of(grouped(run.turns), grouped(run.max_turns)),
-        ),
-        format!(
+        )),
+        Some(format!(
             "{} tokens",
             of(grouped(run.tokens), grouped(run.max_tokens))
-        ),
-        of(cost(run.cost_micro_usd), dollars(run.max_cost_cents)),
-        i18n::fill(
+        )),
+        run.cost_credits
+            .map(|spent| of(credits(spent), credits(run.max_cost_cents))),
+        Some(i18n::fill(
             i18n::t(i18n::MAC_AGENT_WORKED),
             "time",
             of(worked, format!("{} min", run.max_minutes)),
-        ),
+        )),
     ]
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>()
     .join(" \u{b7} ")
 }
 
@@ -357,21 +349,19 @@ mod tests {
     }
 
     #[test]
-    fn money_is_typed_in_dollars_and_kept_in_cents() {
+    fn credits_are_typed_and_read_as_whole_numbers() {
         let money = limit_kind("run_cost_cents").unwrap();
         let range = limit(1, 100_000, None);
-        for (text, cents) in [
-            ("$1,000.00", 100_000),
-            ("0.01", 1),
-            ("2.5", 250),
-            ("3", 300),
-        ] {
-            assert_eq!(read(money, &range, text), Ok(cents), "{text}");
+        for (text, kept) in [("1,000", 1_000), ("1", 1), ("250", 250)] {
+            assert_eq!(read(money, &range, text), Ok(kept), "{text}");
         }
-        for wrong in ["0", "1000.01", "1.005", "-1", "two", "1.", ".5", ""] {
+        for wrong in ["0", "100001", "$2", "2.5", "-1", "two", ""] {
             assert!(read(money, &range, wrong).is_err(), "{wrong}");
         }
-        assert_eq!(typed(money, 205), "2.05");
+        assert_eq!(typed(1_205), "1,205");
+        assert_eq!(cost(0), None);
+        assert_eq!(cost(1).as_deref(), Some("1 credit"));
+        assert_eq!(credits_left(312), "312 credits left");
         let tokens = limit_kind("run_tokens").unwrap();
         assert_eq!(
             read(tokens, &limit(1, 400_000, None), "400,000"),
@@ -383,8 +373,8 @@ mod tests {
         );
         assert_eq!(
             explain(money, &limit(1, 100_000, Some(50))),
-            "US dollars of model calls, at list prices. Default $2.00, changed here; at most \
-             $1,000.00 on this server."
+            "What one run may spend on the model. Default 200 credits, changed here; at most \
+             100,000 credits on this server."
         );
     }
 
@@ -429,7 +419,7 @@ mod tests {
             model: "m".into(),
             turns: 2,
             tokens: 12_000,
-            cost_micro_usd: 48_000,
+            cost_credits: Some(5),
             working_ms: 65_000,
             max_turns: 20,
             max_tokens: 400_000,
@@ -439,14 +429,14 @@ mod tests {
         };
         assert_eq!(
             usage(&run),
-            "m \u{b7} 2 of 20 turns \u{b7} 12,000 of 400,000 tokens \u{b7} $0.05 of $2.00 \
+            "m \u{b7} 2 of 20 turns \u{b7} 12,000 of 400,000 tokens \u{b7} 5 credits of 200 credits \
              \u{b7} 1 min 5s of 15 min worked"
         );
         run.status = "done".into();
         run.working_ms = 4_000;
         assert_eq!(
             usage(&run),
-            "m \u{b7} 2 turns \u{b7} 12,000 tokens \u{b7} $0.05 \u{b7} 4s worked"
+            "m \u{b7} 2 turns \u{b7} 12,000 tokens \u{b7} 5 credits \u{b7} 4s worked"
         );
     }
 }
