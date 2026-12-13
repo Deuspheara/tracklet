@@ -83,12 +83,12 @@ impl Team {
         j
     }
 
-    async fn give(&self, member: Uuid) -> u16 {
+    pub(crate) async fn give(&self, member: Uuid) -> u16 {
         let path = format!("/seats/{member}");
         self.ask(Method::PUT, &path, None).await.0
     }
 
-    async fn take(&self, member: Uuid) {
+    pub(crate) async fn take(&self, member: Uuid) {
         let path = format!("/seats/{member}");
         assert_eq!(self.ask(Method::DELETE, &path, None).await.0, 200);
     }

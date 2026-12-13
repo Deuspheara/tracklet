@@ -115,6 +115,11 @@ export type BillingStatus = {
      * Off: nothing is limited and nothing is sold, and the other fields say nothing.
      */
     enabled: boolean;
+    /**
+     * Unix seconds: the start of the first paid period of the person's current subscription, or
+     * when the seat they hold was given, the earlier of the two. Null when not paying.
+     */
+    member_since?: number | null;
     monthly_credits: number;
     plan: boolean;
     /**

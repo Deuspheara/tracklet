@@ -314,6 +314,17 @@ async fn queue(tx: &mut PgConnection, target: Option<&str>) -> sqlx::Result<()> 
     store::enqueue(tx, target).await
 }
 
+/// Since when `account` has paid for the plan or held the seat that gives it (Unix seconds), the
+/// earlier of the two. `None` when neither gives it now.
+pub async fn member_since(st: &AppState, account: Uuid) -> sqlx::Result<Option<i64>> {
+    if st.cfg.billing.provider() != Some(PROVIDER) {
+        return Ok(None);
+    }
+    let own = store::own_since(&st.pg, account, PROVIDER).await?;
+    let seat = team_store::seated_since(&st.pg, account).await?;
+    Ok(own.into_iter().chain(seat).min())
+}
+
 /// The first step of the transaction that deletes `account`: note what the provider must stop
 /// charging. A server that does not sell and never did writes nothing here.
 pub async fn close_account(

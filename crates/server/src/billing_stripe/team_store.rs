@@ -252,6 +252,17 @@ pub(super) async fn give(pg: &PgPool, ws: Uuid, account: Uuid) -> sqlx::Result<G
     Ok(Given::Yes)
 }
 
+/// When the seat that gives `account` the plan now was given (Unix seconds).
+pub(super) async fn seated_since(pg: &PgPool, account: Uuid) -> sqlx::Result<Option<i64>> {
+    sqlx::query_scalar(
+        "SELECT floor(extract(epoch FROM given_at))::bigint FROM billing_seats
+         WHERE account_id = $1 AND workspace_id = billing_team_of($1)",
+    )
+    .bind(account)
+    .fetch_optional(pg)
+    .await
+}
+
 pub(super) async fn take(pg: &PgPool, ws: Uuid, account: Uuid) -> sqlx::Result<()> {
     sqlx::query("DELETE FROM billing_seats WHERE workspace_id = $1 AND account_id = $2")
         .bind(ws)

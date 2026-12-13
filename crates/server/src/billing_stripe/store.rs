@@ -299,6 +299,27 @@ pub(super) async fn entitled(tx: &mut PgConnection, account: Uuid) -> sqlx::Resu
     .map(|found: Option<Option<bool>>| found.flatten() == Some(true))
 }
 
+/// When the first paid period of the account's subscription began (Unix seconds), while it
+/// gives the plan.
+pub(super) async fn own_since(
+    pg: &PgPool,
+    account: Uuid,
+    provider: &str,
+) -> sqlx::Result<Option<i64>> {
+    sqlx::query_scalar(
+        "SELECT min(i.period_start)
+         FROM billing_entitlements e
+         JOIN billing_customers c ON c.account_id = e.account_id
+         JOIN billing_invoices i
+             ON i.account_id = c.account_id AND i.subscription = c.subscription_id
+         WHERE e.account_id = $1 AND e.provider = $2 AND e.agent_runs",
+    )
+    .bind(account)
+    .bind(provider)
+    .fetch_one(pg)
+    .await
+}
+
 pub(super) async fn grant_plan(
     tx: &mut PgConnection,
     account: Uuid,

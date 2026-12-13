@@ -33,6 +33,9 @@ pub struct BillingStatus {
     pub plan: bool,
     /// A workspace gives this person a seat: the plan needs no payment of theirs.
     pub seat: bool,
+    /// Unix seconds: the start of the first paid period of the person's current subscription, or
+    /// when the seat they hold was given, the earlier of the two. Null when not paying.
+    pub member_since: Option<i64>,
     /// AI credits that may still be spent, and the monthly allowance.
     pub credits_left: i64,
     pub monthly_credits: i64,
@@ -61,6 +64,7 @@ async fn billing_status(
         sells: matches!(st.cfg.billing, BillingConfig::Stripe(_)),
         plan: wallet.plan,
         seat,
+        member_since: billing_stripe::member_since(&st, a.account_id).await?,
         credits_left: wallet.left_micro().max(0) / MICRO_PER_CREDIT,
         monthly_credits: wallet.monthly_micro / MICRO_PER_CREDIT,
         storage_used_bytes,

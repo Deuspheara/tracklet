@@ -5210,6 +5210,14 @@
             "type": "boolean",
             "description": "Off: nothing is limited and nothing is sold, and the other fields say nothing."
           },
+          "member_since": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Unix seconds: the start of the first paid period of the person's current subscription, or\nwhen the seat they hold was given, the earlier of the two. Null when not paying."
+          },
           "monthly_credits": {
             "type": "integer",
             "format": "int64"
