@@ -154,6 +154,15 @@
 "phone.settings.display" = "Affichage";
 "phone.settings.notifications" = "Notifications";
 "phone.settings.devices" = "Appareils connectés";
+"phone.settings.subscription" = "Abonnement";
+"phone.settings.plan" = "Formule";
+"phone.settings.planFree" = "Gratuite";
+"phone.settings.planIndividual" = "Individuelle";
+"phone.settings.planTeam" = "Place d’équipe";
+"phone.settings.creditsLeft" = "Crédits IA restants";
+"phone.settings.creditsMonthly" = "Inclus chaque mois";
+"phone.settings.storage" = "Stockage utilisé";
+"phone.settings.storageOf" = "%1$@ sur %2$@";
 "phone.settings.emailOn" = "E-mails activés";
 "phone.settings.emailOff" = "E-mails désactivés";
 "phone.settings.openBrowser" = "Ouvrir dans le navigateur";

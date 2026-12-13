@@ -134,6 +134,7 @@ internal fun SettingsContent(
                     when (page) {
                         SettingsPage.Main -> MainPage(state, actions)
                         SettingsPage.Notifications -> NotificationsPage(state, actions)
+                        SettingsPage.Subscription -> SubscriptionPage(state)
                         SettingsPage.Avatar -> AvatarPage(state, actions)
                         SettingsPage.Devices -> DevicesPage(state, actions)
                         SettingsPage.Blocked -> BlockedPage(state, actions)

@@ -12,6 +12,7 @@ import app.tavren.tracklet.data.SessionState
 import app.tavren.tracklet.data.SettingsRepository
 import app.tavren.tracklet.data.Sync
 import app.tavren.tracklet.model.Account
+import app.tavren.tracklet.model.AccountPlan
 import app.tavren.tracklet.model.AppInfo
 import app.tavren.tracklet.model.AvatarLook
 import app.tavren.tracklet.model.BlockedPerson
@@ -120,6 +121,10 @@ private class FakeSettings : SettingsRepository {
 
     /** Failures of the next deletions only, one each. */
     val deletionFailures = ArrayDeque<Failure>()
+
+    var plan: AccountPlan? = null
+
+    override suspend fun accountPlan(): AccountPlan? = plan
 
     override suspend fun deletionPreview(): DeletionPreview {
         failure?.let { throw TrackletException(it) }
