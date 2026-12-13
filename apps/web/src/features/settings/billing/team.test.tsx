@@ -18,6 +18,7 @@ const billing = {
   sells: true,
   plan: false,
   seat: false,
+  seat_workspace_id: null as string | null,
   credits_left: 0,
   monthly_credits: 0,
   storage_used_bytes: 0,
@@ -94,7 +95,7 @@ function show(
   const workspace = { id: ids.ws, slug: "acme", name: "Acme" };
   const session = {
     account: { id: ids.me, email: "ada@acme.test", name: "Ada" },
-    workspaces: [workspace],
+    workspaces: [workspace, { id: "ws-zeta", slug: "zeta", name: "Zeta" }],
   };
   render(
     <QueryClientProvider client={testClient()}>
@@ -261,4 +262,18 @@ test("does not thank a subscriber for a plan when they bought something else", a
   expect(await screen.findByText(/Updating your plan/)).toBeInTheDocument();
   await screen.findByRole("button", { name: "Buy credits" });
   expect(screen.queryByText("Thank you. Your plan is on.")).not.toBeInTheDocument();
+});
+
+test("names the workspace whose seat it is, not the one on screen", async () => {
+  show({ ...none, sells: false }, { seat: true, seat_workspace_id: "ws-zeta" });
+  expect(await screen.findByText("Zeta")).toBeInTheDocument();
+  expect(screen.queryByText("Acme")).not.toBeInTheDocument();
+});
+
+test("says a team payment failed and leads to the portal instead of selling again", async () => {
+  const user = show({ ...none, payment_failed: true });
+  expect(await screen.findByText("The team plan’s last payment failed.")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Choose Team" })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Manage team payments" }));
+  await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("https://pay.test/portal"));
 });

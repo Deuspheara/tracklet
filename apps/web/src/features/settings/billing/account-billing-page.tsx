@@ -22,6 +22,7 @@ import { Meter } from "./parts";
 import { Choice, PlanChoice } from "./plan-choice";
 import { TeamBuy } from "./team-buy";
 import { TeamPlan } from "./team-plan";
+import { TeamUnpaid } from "./team-unpaid";
 
 /** How long a payment just made is waited for, and how often it is asked about. */
 const WAITED = 30_000;
@@ -49,8 +50,7 @@ export function AccountBillingPage({
   const waiting = () => (updating ? EVERY : false);
   const status = useBillingStatus({ fresh: true, refetchInterval: waiting });
   const client = useQueryClient();
-  const { id, slug, directory, session } = useWorkspace();
-  const workspace = session.workspaces.find((w) => w.id === id)?.name ?? slug;
+  const { id, directory, session } = useWorkspace();
   const teamPath = { path: { workspace_id: id } };
   const team = useQuery({
     ...billingTeamOptions(teamPath),
@@ -63,7 +63,10 @@ export function AccountBillingPage({
   if (status.data?.enabled === false || errorStatus(status.error) === 404) throw notFound();
   const billing = status.data;
   const running = team.data?.running ? team.data : null;
-  const choice = team.data?.sells === true && !team.data.running;
+  // A team plan that could not be charged is put right on the provider's page, not bought again.
+  const unpaid = team.data?.payment_failed === true;
+  const choice = team.data?.sells === true && !team.data.running && !unpaid;
+  const seatedIn = session.workspaces.find((w) => w.id === billing?.seat_workspace_id)?.name;
   // The plan just bought is in: nothing left to say is on the way.
   const welcomed = from === "paid" && (billing?.plan || billing?.seat);
   const stale = () => {
@@ -95,6 +98,7 @@ export function AccountBillingPage({
       ) : null}
       {billing && (
         <>
+          {unpaid && <TeamUnpaid />}
           <Purchases
             choice={choice}
             // An admin's offer is not known until the team's answer is in.
@@ -110,7 +114,7 @@ export function AccountBillingPage({
                   {welcomed && <p className="font-medium text-fg">{t("billing.card.welcome")}</p>}
                   <MemberCard
                     name={session.account.name}
-                    workspace={workspace}
+                    workspace={seatedIn}
                     seat={billing.seat}
                     since={billing.member_since}
                     arrive={from === "paid"}

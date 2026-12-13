@@ -37,8 +37,8 @@ export function MemberCard({
   arrive = false,
 }: {
   name: string;
-  /** The workspace that gives the seat. */
-  workspace: string;
+  /** The name of the workspace that gives the seat; left off while unknown. */
+  workspace?: string;
   /** A workspace gives the seat; otherwise the account pays for itself, in all its workspaces. */
   seat: boolean;
   /** Unix seconds. */
@@ -47,7 +47,10 @@ export function MemberCard({
   arrive?: boolean;
 }) {
   const fields = [
-    [t("billing.card.workspace"), seat ? workspace : t("billing.card.everywhere")],
+    (!seat || workspace !== undefined) && [
+      t("billing.card.workspace"),
+      seat ? workspace : t("billing.card.everywhere"),
+    ],
     since != null && [
       t("billing.card.since"),
       new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(since * 1000),
