@@ -472,3 +472,41 @@ async fn a_late_invoice_of_an_old_subscription_leaves_an_own_plan_on(pool: PgPoo
         "{j}"
     );
 }
+
+/// The numbers of seats Stripe was told, in order.
+fn told(team: &Team) -> Vec<String> {
+    let updated = team.shop.stripe.updated.lock().unwrap();
+    updated
+        .iter()
+        .map(|form| form["items[0][quantity]"].clone())
+        .collect()
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_failed_increase_does_not_raise_the_next_bill(pool: PgPool) {
+    let team = team(pool).await;
+    team.bought(10, 1).await;
+    assert_eq!(team.set_seats(1).await.0, 200);
+    // Past what was paid, in one go: nothing is sent, so the next invoice stays at one seat.
+    team.shop.stripe.charges_wait.store(true, Ordering::SeqCst);
+    let (s, j) = team.set_seats(11).await;
+    assert_eq!(s, 409, "{j}");
+    assert_eq!(told(&team), ["1"]);
+    // The admin takes the paid seats back, then adds: the charge may fail and Stripe keeps ten,
+    // the number they chose.
+    assert_eq!(team.set_seats(10).await.0, 200);
+    assert_eq!(team.set_seats(11).await.0, 200);
+    assert_eq!(told(&team), ["1", "10", "11"]);
+    assert_eq!(team.seats().await["seats"], 10);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn an_increase_whose_invoice_is_not_in_yet_is_not_charged_again(pool: PgPool) {
+    let team = team(pool).await;
+    team.bought(1, 1).await;
+    // Stripe already has two seats; the news that they were paid for is still on its way.
+    team.subscription("s2", 200, 2).await;
+    assert_eq!(team.set_seats(2).await.0, 200);
+    assert_eq!(team.set_seats(3).await.0, 409);
+    assert_eq!(told(&team), Vec::<String>::new());
+}

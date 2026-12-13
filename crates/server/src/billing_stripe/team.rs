@@ -183,7 +183,7 @@ async fn change(
     let Some(team) = team else {
         return Err(refused("this workspace has no team plan"));
     };
-    if seats == team.quantity && seats <= team.paid_seats {
+    if seats == team.quantity {
         return Ok(None);
     }
     if (seats as usize) < store::holders(&st.pg, ws).await?.len() {
@@ -200,9 +200,17 @@ async fn change(
     if seats <= paid {
         return update(st, stripe, ws, &team, seats, false).await;
     }
-    // The charge for more is reckoned from what Stripe has: bring that to what was paid.
-    if team.quantity != paid {
-        update(st, stripe, ws, &team, paid, false).await?;
+    // More is charged from the number Stripe has, so that must be the paid one. Bringing it there
+    // here would stay if the charge then failed, and the next invoice would bill it.
+    if team.quantity < paid {
+        return Err(refused(&format!(
+            "set the number back to {paid} first, which is free, then add seats"
+        )));
+    }
+    if team.quantity > paid {
+        return Err(refused(
+            "the payment for seats added earlier is not in yet: try again shortly",
+        ));
     }
     update(st, stripe, ws, &team, seats, true).await
 }
