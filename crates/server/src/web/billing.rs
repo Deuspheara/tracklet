@@ -5,7 +5,7 @@
 //! `crate::billing`, `billing_stripe`. Not allowed: showing another account's numbers.
 use super::common::ErrorBody;
 use super::session::WebAuth;
-use crate::billing::{self, BillingConfig, MICRO_PER_CREDIT};
+use crate::billing::{self, BillingConfig};
 use crate::billing_stripe::{self, Purchase};
 use crate::{error::*, state::AppState};
 use axum::{
@@ -59,30 +59,23 @@ async fn billing_status(
     State(st): State<AppState>,
     WebAuth(a): WebAuth,
 ) -> ApiResult<Json<BillingStatus>> {
-    let enabled = st.cfg.billing.provider().is_some();
-    let wallet = if enabled {
-        billing::wallet(&st, a.account_id).await?
-    } else {
-        Default::default()
-    };
-    let seat_workspace_id = billing::seat_workspace(&st, a.account_id).await?;
-    let (storage_used_bytes, storage_limit_bytes) = billing::storage(&st, a.account_id).await?;
+    let mine = billing::mine(&st, a.account_id).await?;
     Ok(Json(BillingStatus {
-        enabled,
+        enabled: mine.enabled,
         sells: matches!(st.cfg.billing, BillingConfig::Stripe(_)),
         sells_outside_eu: matches!(
             &st.cfg.billing,
             BillingConfig::Stripe(stripe) if stripe.outside_eu.is_some()
         ),
-        plan: wallet.plan,
+        plan: mine.plan,
         plan_taxed: billing_stripe::plan_taxed(&st, a.account_id).await?,
-        seat: seat_workspace_id.is_some(),
-        seat_workspace_id,
-        member_since: billing_stripe::member_since(&st, a.account_id).await?,
-        credits_left: wallet.left_micro().max(0) / MICRO_PER_CREDIT,
-        monthly_credits: wallet.monthly_micro / MICRO_PER_CREDIT,
-        storage_used_bytes,
-        storage_limit_bytes,
+        seat: mine.seat,
+        seat_workspace_id: mine.seat_workspace_id,
+        member_since: mine.member_since,
+        credits_left: mine.credits_left,
+        monthly_credits: mine.monthly_credits,
+        storage_used_bytes: mine.storage_used_bytes,
+        storage_limit_bytes: mine.storage_limit_bytes,
     }))
 }
 
