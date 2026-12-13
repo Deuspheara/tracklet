@@ -3,6 +3,7 @@
 #   ctl.sh init <domain> <acme email>   write deploy/.env with fresh secrets
 #   ctl.sh up                           build this checkout and start (or update) everything
 #   ctl.sh upgrade                      back up, then `up`; prints how to go back
+#   ctl.sh apply                        apply changed settings in .env, without building
 #   ctl.sh status | logs [service]
 #   ctl.sh test-email <address>         check the SMTP settings
 #   ctl.sh test-error                   send one error report (check SENTRY_DSN)
@@ -181,6 +182,7 @@ core_services() {
 # upload works, which must not make an upgrade look failed.
 waited() { if offsite; then grep -vx backup; else cat; fi; }
 
+# Arguments are passed to `compose up`.
 start() {
   if monitoring; then
     # Tracklet first and on its own: trouble in monitoring must not look like a failed
@@ -188,14 +190,14 @@ start() {
     local core
     core=$(core_services | waited) || return 1
     # shellcheck disable=SC2086
-    compose up -d --wait --wait-timeout 300 $core || return 1
+    compose up -d --wait --wait-timeout 300 "$@" $core || return 1
   elif offsite; then
     local rest
     rest=$(compose config --services | waited) || return 1
     # shellcheck disable=SC2086
-    compose up -d --wait --wait-timeout 300 --remove-orphans $rest || return 1
+    compose up -d --wait --wait-timeout 300 --remove-orphans "$@" $rest || return 1
   else
-    compose up -d --wait --wait-timeout 300 --remove-orphans || return 1
+    compose up -d --wait --wait-timeout 300 --remove-orphans "$@" || return 1
   fi
   [ "$(setting TEMPORAL)" != 1 ] || set_setting TEMPORAL_VERSION "$(temporal_pinned)"
   echo "running version $(setting TRACKLET_VERSION)"
@@ -203,12 +205,12 @@ start() {
     local all
     all=$(compose config --services | waited) || return 1
     # shellcheck disable=SC2086
-    compose up -d --wait --wait-timeout 300 --remove-orphans $all ||
+    compose up -d --wait --wait-timeout 300 --remove-orphans "$@" $all ||
       echo "ctl: warning: Tracklet runs, but monitoring did not become healthy: ctl.sh status" >&2
   fi
   # Anew each time: the settings file is replaced, not rewritten, and the container holds one.
   if offsite; then
-    compose up -d --no-deps --force-recreate backup || return 1
+    compose up -d --no-deps --force-recreate "$@" backup || return 1
   fi
 }
 
@@ -238,6 +240,18 @@ case "$cmd" in
     set_setting TRACKLET_VERSION "$(checkout_version)"
     TRACKLET_BUILD=$(checkout_build) compose build server storage-init
     start
+    ;;
+  apply)
+    version=$(setting TRACKLET_VERSION)
+    [ -n "$version" ] || die "nothing is running yet: ctl.sh up"
+    image=$(setting TRACKLET_IMAGE)
+    docker image inspect "${image:-tracklet-server}:$version" >/dev/null 2>&1 ||
+      die "no image of version $version here: ctl.sh up"
+    ensure_secret_key
+    ensure_temporal
+    ensure_monitoring
+    ensure_offsite
+    start --no-build
     ;;
   upgrade)
     old=$(setting TRACKLET_VERSION)
@@ -319,5 +333,5 @@ case "$cmd" in
     ;;
   down) compose down ;;
   compose) compose "$@" ;;
-  *) sed -n '2,16p' "$0" >&2; exit 1 ;;
+  *) sed -n '2,17p' "$0" >&2; exit 1 ;;
 esac
