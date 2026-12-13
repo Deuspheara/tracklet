@@ -66,7 +66,7 @@ export function PlanInvitation({ place }: { place: "corner" | "foot" }) {
         className="paid-card mx-2 mt-2 flex shrink-0 flex-col gap-2 rounded-lg border p-3"
       >
         <div className="flex items-start gap-2">
-          <p className="paid-figure min-w-0 flex-1 text-[17px] leading-5 text-fg">
+          <p className="paid-figure min-w-0 flex-1 text-balance text-[17px] leading-5 text-fg">
             {t("billing.invite.title")}
           </p>
           <span className="-mt-1 -mr-1">{hide}</span>

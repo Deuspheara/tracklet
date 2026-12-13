@@ -89,7 +89,7 @@ test("writes on the card only what the server says", () => {
   const { rerender } = render(<MemberCard name="Ada" workspace="Acme" seat={false} />);
   const card = screen.getByRole("figure");
   expect(card).toHaveTextContent("MemberAda");
-  expect(card).toHaveTextContent("WorkspaceAll of yoursPlanIndividual");
+  expect(card).toHaveTextContent("WorkspaceAll workspacesPlanIndividual");
   expect(screen.queryByText("Since")).not.toBeInTheDocument();
 
   rerender(<MemberCard name="Ada" workspace="Acme" seat since={Date.UTC(2027, 0, 5, 12) / 1000} />);

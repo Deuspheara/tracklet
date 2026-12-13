@@ -71,7 +71,7 @@ export function MemberCard({
             <span className="paid-figure text-title">Tracklet</span>
             {/* The mark an issue wears once it is done: the plan is on. */}
             <span className="member-card-value ml-auto flex items-center gap-1.5">
-              <Glyph svg={done} size={13} color="var(--ink)" />
+              <Glyph svg={done} size={13} color="var(--t-accent)" />
               {t("billing.card.active")}
             </span>
           </span>
@@ -79,7 +79,7 @@ export function MemberCard({
             <span className="member-card-label">{t("billing.card.member")}</span>
             <span className="paid-figure truncate text-[30px] leading-9">{name}</span>
           </span>
-          <dl className="mt-2.5 flex gap-4 border-t border-(--edge) pt-2.5">
+          <dl className="mt-2.5 flex gap-3 border-t border-(--t-border-strong) pt-2.5">
             {fields.map(([label, value]) => (
               <div key={label} className="flex min-w-0 flex-col first:flex-1">
                 <dt className="member-card-label">{label}</dt>

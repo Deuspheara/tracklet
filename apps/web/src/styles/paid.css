@@ -1,50 +1,43 @@
 /*
- * What is paid for: printed matter. Paper or solid black, a hairline edge, and one solid ink.
+ * What is paid for: flat surfaces, a hairline edge and the app's accent, solid.
  */
-:root {
-  --t-paid-ink: #b83a16;
-  --t-paid-stock: #f5f2ea;
-  --t-paid-edge: rgb(22 21 15 / 0.18);
-}
-.dark {
-  --t-paid-stock: #0b0b0b;
-  --t-paid-edge: rgb(255 255 255 / 0.16);
-}
-
 .paid-card {
-  background: var(--t-paid-stock);
-  border-color: var(--t-paid-edge);
+  background: var(--t-raised);
+  border-color: var(--t-border-strong);
 }
-/* The plan itself, printed solid: the one primary offer on a page. */
+/* The plan itself, filled with the accent: the one primary offer on a page. */
 .paid-card[data-ink] {
-  --t-text: #fff;
-  --t-text-secondary: #fff;
-  --t-text-tertiary: rgb(255 255 255 / 0.86);
-  --t-text-meta: rgb(255 255 255 / 0.86);
-  background: #b83a16;
+  --t-text: var(--t-accent-fg);
+  --t-text-secondary: var(--t-accent-fg);
+  --t-text-tertiary: var(--t-accent-fg);
+  --t-text-meta: var(--t-accent-fg);
+  background: var(--t-accent);
   border-color: transparent;
 }
 .paid-figure {
-  font-family: "IBM Plex Sans Condensed", var(--font-sans);
   font-weight: 600;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 .paid-button {
-  background: var(--t-paid-ink);
-  color: #fff;
-}
-.paid-card[data-ink] .paid-button {
-  background: #fff;
-  color: #16150f;
+  background: var(--t-accent);
+  color: var(--t-accent-fg);
 }
 .paid-button:hover:not(:disabled) {
-  filter: brightness(0.93);
+  background: var(--t-accent-hover);
+}
+.paid-card[data-ink] .paid-button {
+  background: var(--t-accent-fg);
+  color: var(--t-accent);
+}
+.paid-card[data-ink] .paid-button:hover:not(:disabled) {
+  opacity: 0.92;
 }
 .paid-dot {
   width: 8px;
   height: 8px;
   border-radius: 2px;
-  background: var(--t-paid-ink);
+  background: var(--t-accent);
 }
 
 /* The member card. It leans toward the pointer or the finger. */
@@ -57,33 +50,21 @@
   --rx: 0deg;
   --ry: 0deg;
   --mx: 50%;
-  --stock: #f5f2ea;
-  --text: #16150f;
-  --label: #66625a;
-  --ink: #b83a16;
-  --edge: rgb(22 21 15 / 0.2);
   aspect-ratio: 340 / 214;
   overflow: hidden;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--t-border-strong);
   border-radius: 12px;
-  color: var(--text);
+  color: var(--t-text);
   /* A very light paper grain, drawn by the browser. */
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E"),
-    var(--stock);
+    var(--t-raised);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
   transform: rotateX(var(--rx)) rotateY(var(--ry));
   transition: transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
   /* A finger moving up or down still scrolls the page; sideways, it tilts the card. */
   touch-action: pan-y;
   user-select: none;
-}
-.member-card[data-stock="black"] {
-  --stock: #0b0b0b;
-  --text: #f4f2ec;
-  --label: #a19e95;
-  --ink: #ff6b42;
-  --edge: rgb(255 255 255 / 0.18);
 }
 .member-card[data-held] {
   transition: transform 80ms linear;
@@ -100,8 +81,8 @@
   justify-content: center;
   overflow: hidden;
   border-radius: 8px;
-  background: var(--ink);
-  color: var(--stock);
+  background: var(--t-accent);
+  color: var(--t-accent-fg);
 }
 .member-card-seal::after {
   content: "";
@@ -110,9 +91,9 @@
   background: linear-gradient(
     115deg,
     transparent 32%,
-    rgb(150 205 255 / 0.8) 42%,
-    rgb(255 255 255 / 0.95) 50%,
-    rgb(255 214 120 / 0.85) 58%,
+    color-mix(in srgb, var(--t-accent-fg) 45%, transparent) 42%,
+    color-mix(in srgb, var(--t-accent-fg) 90%, transparent) 50%,
+    color-mix(in srgb, var(--t-accent-fg) 45%, transparent) 58%,
     transparent 68%
   );
   background-size: 300% 100%;
@@ -130,7 +111,7 @@
   line-height: 14px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--label);
+  color: var(--t-text-tertiary);
 }
 .member-card-value {
   overflow: hidden;
