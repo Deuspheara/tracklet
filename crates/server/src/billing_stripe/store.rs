@@ -2,7 +2,7 @@
 //!
 //! Owns: the SQL of `billing_stripe` (`billing_customers`, `billing_events`, `billing_closed`,
 //! `billing_cancellations`, `billing_entitlements`, `billing_payments`, `billing_invoices`,
-//! bought credit in `ai_wallets`), and reading an the addresses of an account's workspaces.
+//! bought credit in `ai_wallets`), and reading an an account's email and workspace addresses.
 //! Not allowed: calling Stripe, or deciding what an event means.
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
@@ -13,6 +13,13 @@ pub(super) async fn customer(pg: &PgPool, account: Uuid) -> sqlx::Result<Option<
         .fetch_optional(pg)
         .await
         .map(Option::flatten)
+}
+
+pub(super) async fn email(pg: &PgPool, account: Uuid) -> sqlx::Result<Option<String>> {
+    sqlx::query_scalar("SELECT email FROM accounts WHERE id = $1")
+        .bind(account)
+        .fetch_optional(pg)
+        .await
 }
 
 /// The address name of the workspace `preferred` if `account` is in it, else of their first.

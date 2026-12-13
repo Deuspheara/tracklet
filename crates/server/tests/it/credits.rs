@@ -259,8 +259,12 @@ async fn a_paid_pack_adds_credit_once(pool: PgPool) {
         form.contains("mode=payment") && form.contains("price_pack"),
         "{form}"
     );
-    // Nothing about the person goes to the provider.
-    assert!(!form.contains("buyer"), "{form}");
+    // Their email, to fill in the page, and nothing else about the person.
+    assert!(
+        form.contains("customer_email=buyer%40example.test"),
+        "{form}"
+    );
+    assert_eq!(form.matches("buyer").count(), 1, "{form}");
     // Asking is not paying.
     assert_eq!(status(&srv, &cookie).await["credits_left"], 0);
 

@@ -17,7 +17,7 @@ use base64::Engine as _;
 use sha2::{Digest, Sha256};
 
 /// When the wording below last changed.
-const UPDATED: &str = "10 December 2026";
+const UPDATED: &str = "13 December 2026";
 /// How long the log of changes keeps what it recorded.
 // PLACEHOLDER (TRK-172): the period is the operator's to set (Quentin). Until then the page says
 // only that it is shortened, as before; put the number of days here when it is decided.
@@ -30,8 +30,8 @@ agent reads to do it (issues, and the titles and descriptions of pull requests) 
 Anthropic, which runs the model.</li>";
 /// Said only where something is sold.
 const PAYING: &str = "<li>If you pay for the plan or for credits, you do so on pages of \
-Stripe, which takes your payment details; this server never sees them. It keeps Stripe\u{2019}s \
-reference to you, what you pay for and what you have left.</li>";
+Stripe, which takes your payment details; this server never sees them. It gives Stripe your email \
+address to fill in that page. It keeps Stripe\u{2019}s reference to you, what you pay for and what you have left.</li>";
 /// Added to the deletion page where something is sold.
 const PLAN_CANCELLED: &str = "<li>A paid plan: it is cancelled, without a refund for the rest of \
 the period. Stripe keeps its own records of past payments.</li>";

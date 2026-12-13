@@ -16,8 +16,8 @@
 //! `billing_closed`, `billing_cancellations`, `billing_entitlements`, `billing_payments`,
 //! `billing_invoices`, `billing_teams`, `billing_seats`,
 //! bought credit in `ai_wallets`. Depends on: `billing`.
-//! Not allowed: SQL (`store`); a live key; sending Stripe a person's address or name; logging an
-//! event's body.
+//! Not allowed: SQL (`store`); a live key; sending Stripe a person's name, or any address but the
+//! buyer's own email to fill in their payment page; logging an event's body.
 mod one_plan;
 mod store;
 pub mod team;
@@ -207,6 +207,13 @@ async fn billing_screen(
     Ok(format!("{base}/{slug}/settings/billing{query}"))
 }
 
+/// The email to fill in on a payment page that has no customer yet. Not an Apple relay address:
+/// it forwards only the mail of senders known to Apple, so receipts would be lost.
+async fn buyer_email(st: &AppState, account: Uuid) -> ApiResult<Option<String>> {
+    let email = store::email(&st.pg, account).await?;
+    Ok(email.filter(|e| !e.ends_with("@privaterelay.appleid.com")))
+}
+
 /// The address of Stripe's page where `account` pays for `what`. `from`: the workspace they
 /// are in, to come back to.
 pub async fn checkout(
@@ -263,6 +270,13 @@ async fn open_page(
             ("line_items[0][price]", stripe.price_pack.as_str()),
             ("metadata[credits]", credits.as_str()),
         ]),
+    }
+    let email = match customer {
+        Some(_) => None,
+        None => buyer_email(st, account).await?,
+    };
+    if let Some(email) = &email {
+        form.push(("customer_email", email.as_str()));
     }
     match &customer {
         Some(customer) => form.push(("customer", customer.as_str())),
