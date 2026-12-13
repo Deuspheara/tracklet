@@ -1,5 +1,6 @@
 //! Every integration test of `server` in one binary: one link instead of 39, and nextest
 //! still runs each test in a process of its own. Add a file here and a `mod` line below.
+mod storage_quota;
 mod support;
 
 mod account_deletion;
@@ -9,6 +10,10 @@ mod api_v1_doc;
 mod attachments;
 mod avatars;
 mod billing;
+mod billing_reconcile;
+mod billing_return;
+mod billing_since;
+mod billing_team_state;
 mod branch;
 mod bulk;
 mod connectors;
@@ -42,12 +47,14 @@ mod registry;
 mod reindex;
 mod review;
 mod roles;
+mod selling;
 mod sentry;
 mod signin;
 mod skipped;
 mod slack;
 mod stored_json;
 mod subscription;
+mod team_billing;
 mod teams;
 mod v1_reads;
 mod web;

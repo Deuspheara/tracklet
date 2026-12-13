@@ -243,16 +243,19 @@ account has
   plan unless you set one, plus bought packs, which carry over. A run stops before its next
   request to the model once nothing is left; the request already under way can overshoot.
 - **Storage** for what it uploads. Only uploads made since this feature was installed are counted,
-  and deleting an attachment does not yet free its space.
+  and deleting an attachment frees its space; the file itself is erased 30 days later. An upload
+  never attached stops counting after a day and is kept.
 
 ```
 BILLING=mock                          # or stripe
 BILLING_MOCK_ACCOUNTS=you@example.com # mock: who has the plan
-BILLING_FREE_AI_CREDITS=0             # the numbers are placeholders
-BILLING_PLAN_AI_CREDITS=1000
+BILLING_FREE_AI_CREDITS=0             # the defaults; change them here
+BILLING_PLAN_AI_CREDITS=400
 BILLING_PACK_AI_CREDITS=500
 BILLING_FREE_STORAGE_MB=1024
 BILLING_PLAN_STORAGE_MB=20480
+BILLING_PLAN_PRICE_CENTS=900          # stripe: the least a month of the plan costs, in euro cents
+BILLING_PACK_PRICE_CENTS=900          # stripe: the same for a pack
 ```
 
 `mock` takes no money: the listed accounts have the plan, applied when the server starts (after a
@@ -260,25 +263,60 @@ change, `./ctl.sh upgrade`). A setting that cannot be read stops the server.
 
 `stripe` works in **test mode only**; a live key stops the server. Set `STRIPE_SECRET_KEY`,
 `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PLAN` (a monthly price) and `STRIPE_PRICE_CREDITS` (a
-one-time price), turn on the billing portal in Stripe, and point a webhook at
+one-time price). Prices are set in Stripe, in euros; a payment
+below `BILLING_PLAN_PRICE_CENTS` or `BILLING_PACK_PRICE_CENTS`, or in another currency, gives
+nothing and is logged. The offer is, per person, a
+plan at 9 € a month and a pack of 500 credits at 9 €, both with VAT included (tax behaviour
+*inclusive* on each price; otherwise tax is added on top). Turn on the billing portal in Stripe, and point a webhook at
 `<PUBLIC_URL>/api/billing/stripe/webhook` with the events `checkout.session.completed`,
-`checkout.session.async_payment_succeeded` and `customer.subscription.created`, `.updated` and
-`.deleted`. A restricted key (`rk_test_…`) also
-needs to read and cancel subscriptions. Before this could take real money: live mode, taxes and
-refunds.
+`checkout.session.async_payment_succeeded`, `customer.subscription.created`, `.updated` and
+`.deleted`, `invoice.paid`, `invoice_payment.paid`, `charge.refunded`,
+`charge.dispute.funds_withdrawn`, `charge.dispute.funds_reinstated` and
+`charge.dispute.closed`. Without `invoice.paid`
+nobody gets the plan; without `invoice_payment.paid` a chargeback on it is not noticed. A restricted key (`rk_test_…`) needs to write checkout
+sessions and billing portal sessions, to read and cancel subscriptions, and to read invoices and
+invoice payments. Before this could take
+real money: live mode and taxes.
+
+An event can be lost for good: Stripe stops retrying after three days. So once a night, from 02:00
+UTC, the server lists Stripe's subscriptions, their paid invoices and the last 35 days of paid
+checkouts, and applies what is missing. It gives what was paid for. It takes a plan away only for
+a subscription that is canceled or unpaid, and takes nothing from a list it could not read whole.
+It does not look for lost refunds or chargebacks.
+
+A person has one subscription at a time: a new payment page closes the one before, and none is
+opened while a subscription runs, unpaid ones included; after a failed payment the button leads to
+the billing portal. The plan and each monthly allowance start once the invoice is paid. A
+chargeback on a month of the plan suspends it until the chargeback is won or a later month is paid;
+a lost chargeback cancels the subscription it was on. A refund or a chargeback takes back the share of a pack's credits that was
+refunded, as far as they are not spent yet: the balance never goes below zero for it, and a won
+chargeback gives back what was taken. A refunded month of the plan keeps the plan until the
+subscription is cancelled in Stripe.
 
 `STRIPE_MANAGED_PAYMENTS=true` sells through [Stripe Managed
 Payments](https://docs.stripe.com/payments/managed-payments): Stripe is the seller, chooses the
 payment methods and handles sales tax. Turn Managed Payments on in the Stripe Dashboard first and
 give both products an eligible tax code (for the plan `txcd_10103001`, software as a service for
 business; for the credit pack `txcd_10105002`, AI as a service for business), or checkout is
-refused. Stripe then sends the receipts itself and may refund a purchase; refunded credit is not
-taken back here.
+refused. Stripe then sends the receipts itself and may refund a purchase.
 
 Deleting an account cancels its subscription at once, with no refund for the rest of the period.
 While Stripe cannot be reached the account is deleted all the same and the cancellation is tried
 again every 5 minutes. Keep `BILLING=stripe` while anyone subscribes: with it off, the
 cancellation waits until it is set again.
+
+`STRIPE_PRICE_SEAT` (a monthly price per unit, 9 € with VAT included, with the same tax code as
+the plan) adds team plans: a workspace admin pays one subscription for a number of seats and
+gives them to members, each of whom then has what the plan gives a person. A price below
+`BILLING_PLAN_PRICE_CENTS` a seat gives nothing. A seat added is charged at once and counts once
+paid; a seat removed is not refunded. The number cannot be changed from just before a period
+ends until its invoice is paid, and after lowering it, the paid number is taken back (free) before
+more is added. In the billing portal's settings, leave changing the plan
+and its quantity off: seats are changed in Tracklet, which keeps the number above the seats
+given. Each paid period brings the seats' credits to the workspace as a whole, so moving a seat
+between members does not bring more. A person with their own subscription may hold a seat; their
+own plan is used first and is not cancelled for them. Deleting a workspace cancels its
+subscription.
 
 The phone apps sell nothing and must not point to a way to pay (Apple and Google rules).
 

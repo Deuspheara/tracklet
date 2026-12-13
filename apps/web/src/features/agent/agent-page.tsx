@@ -9,6 +9,7 @@ import { History as Changes, SquarePen } from "lucide-react";
 import { useRef, useState } from "react";
 import { errorMessage } from "@/api/errors";
 import { bounds } from "@/features/settings/agents/limits";
+import { NoCreditsLeft } from "@/features/settings/billing/offer";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
@@ -104,6 +105,7 @@ export function AgentPage({ chat }: { chat?: string }) {
                   </p>
                 )}
                 {composer}
+                <NoCreditsLeft />
               </div>
             </>
           ) : (
@@ -119,6 +121,7 @@ export function AgentPage({ chat }: { chat?: string }) {
                 ) : (
                   <>
                     {composer}
+                    <NoCreditsLeft />
                     <ul className="flex flex-wrap justify-center gap-2">
                       {STARTS.map((each) => (
                         <li key={each.label}>

@@ -21,6 +21,7 @@ mod account;
 mod activity;
 mod archive;
 mod billing;
+mod billing_team;
 mod blocked;
 mod bridge;
 mod cache;
@@ -124,6 +125,7 @@ fn api() -> OpenApiRouter<AppState> {
         .merge(session::routes())
         .merge(account::routes())
         .merge(billing::routes())
+        .merge(billing_team::routes())
         .merge(errors::routes())
         .merge(shell::routes())
         .merge(devices::routes())

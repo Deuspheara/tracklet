@@ -1,7 +1,7 @@
 /** The workspace name at the top of the sidebar: switch workspace, theme, sign out. */
 
 import { Link } from "@tanstack/react-router";
-import { Check, ChevronDown, LogOut, Settings, UserPlus } from "lucide-react";
+import { Check, ChevronDown, CreditCard, LogOut, Settings, UserPlus } from "lucide-react";
 import { WorkspaceMark } from "@/components/tracklet/logo";
 import {
   DropdownMenu,
@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useSignOut } from "@/features/session/session";
+import { useBillingStatus } from "@/features/settings/billing/account";
 import { setTheme, type ThemeChoice, useTheme } from "@/features/theme/theme";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
@@ -29,6 +30,7 @@ export function WorkspaceMenu() {
   const { directory, session, slug } = useWorkspace();
   const theme = useTheme();
   const signOut = useSignOut();
+  const billing = useBillingStatus().data;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex min-w-0 items-center gap-1.5 rounded-md p-1 hover:bg-row-hover">
@@ -64,6 +66,13 @@ export function WorkspaceMenu() {
           <Settings size={14} />
           {t("nav.settings")}
         </DropdownMenuItem>
+        {billing?.enabled && billing.sells && (
+          <DropdownMenuItem render={<Link to="/$slug/settings/billing" params={{ slug }} />}>
+            <CreditCard size={14} />
+            {t("billing.menu")}
+            <span aria-hidden className="paid-dot ml-auto" />
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem render={<Link to="/$slug/settings/members" params={{ slug }} />}>
           <UserPlus size={14} />
           {t("nav.invite")}

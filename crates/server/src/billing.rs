@@ -7,7 +7,8 @@
 //! `stripe` (`billing_stripe`) takes test keys only.
 //!
 //! Owns: `BillingConfig`, `Quotas`, `reconcile`, `account_made`, `agent_runs`, `wallet`,
-//! `spend`, `storage`, `keep_file`, `forget_file`, `NOT_ENTITLED`, `STORAGE_FULL`. Tables:
+//! `spend`, `storage`, `keep_file`, `forget_file`, `erase_unlisted` (`files`), `NOT_ENTITLED`,
+//! `STORAGE_FULL`. Tables:
 //! `billing_entitlements`, `ai_wallets`, `storage_files`. Entry points: the server's start,
 //! `auth::account_for_email`, `ai::runs`, `attachments`, `web::billing`.
 //! Not allowed: calling a payment provider (`billing_stripe` does); logging an address.
@@ -15,6 +16,10 @@ use crate::billing_stripe::StripeConfig;
 use crate::state::AppState;
 use sqlx::{PgConnection, PgExecutor};
 use uuid::Uuid;
+
+mod files;
+
+pub use files::erase_unlisted;
 
 /// What a person without AI credit is told. No price and no way to pay is named: the phone apps
 /// show this text, and their stores do not let it point to another payment.
@@ -29,7 +34,7 @@ const MOCK: &str = "mock";
 const PLAN: &str = "agents";
 const MB: i64 = 1024 * 1024;
 
-/// What the plan and its absence give. Placeholders: the operator sets the real ones.
+/// What the plan and its absence give. The defaults are today's offer; the operator can set others.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Quotas {
     /// AI credits each month without and with the plan.
@@ -40,16 +45,21 @@ pub struct Quotas {
     /// Storage without and with the plan.
     pub free_storage_mb: i64,
     pub plan_storage_mb: i64,
+    /// What the plan and one pack cost, in euro cents: a payment of less gives nothing.
+    pub plan_price_cents: i64,
+    pub pack_price_cents: i64,
 }
 
 impl Default for Quotas {
     fn default() -> Self {
         Quotas {
             free_credits: 0,
-            plan_credits: 1_000,
+            plan_credits: 400,
             pack_credits: 500,
             free_storage_mb: 1_024,
             plan_storage_mb: 20_480,
+            plan_price_cents: 900,
+            pack_price_cents: 900,
         }
     }
 }
@@ -65,6 +75,8 @@ impl Quotas {
             ("BILLING_PACK_AI_CREDITS", &mut q.pack_credits),
             ("BILLING_FREE_STORAGE_MB", &mut q.free_storage_mb),
             ("BILLING_PLAN_STORAGE_MB", &mut q.plan_storage_mb),
+            ("BILLING_PLAN_PRICE_CENTS", &mut q.plan_price_cents),
+            ("BILLING_PACK_PRICE_CENTS", &mut q.pack_price_cents),
         ] {
             if let Some(set) = var(name) {
                 *value = set
@@ -210,7 +222,7 @@ pub async fn agent_runs(st: &AppState, account: Uuid) -> sqlx::Result<bool> {
     })
 }
 
-/// An account's AI credit this month.
+/// An account's AI credit in its current period.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Wallet {
     pub plan: bool,
@@ -229,20 +241,49 @@ impl Wallet {
     }
 }
 
+/// Where an account's plan comes from. Both may be so: its own counts first.
+#[derive(Clone, Copy, Default, sqlx::FromRow)]
+struct PlanOf {
+    own: bool,
+    /// The workspace whose seat gives it.
+    seat: Option<Uuid>,
+}
+
+impl PlanOf {
+    fn any(self) -> bool {
+        self.own || self.seat.is_some()
+    }
+
+    /// The workspace whose shared allowance this account draws on.
+    fn team(self) -> Option<Uuid> {
+        self.seat.filter(|_| !self.own)
+    }
+}
+
 /// Takes the caller's connection where it holds one: asking the pool for a second while a lock is
 /// held would stall everyone when the pool runs out.
-async fn has_plan<'c>(st: &AppState, db: impl PgExecutor<'c>, account: Uuid) -> sqlx::Result<bool> {
+async fn plan_of<'c>(
+    st: &AppState,
+    db: impl PgExecutor<'c>,
+    account: Uuid,
+) -> sqlx::Result<PlanOf> {
     let Some(provider) = st.cfg.billing.provider() else {
-        return Ok(false);
+        return Ok(PlanOf::default());
     };
-    sqlx::query_scalar(
+    sqlx::query_as(
         "SELECT EXISTS(SELECT 1 FROM billing_entitlements
-             WHERE account_id = $1 AND provider = $2 AND agent_runs)",
+                 WHERE account_id = $1 AND provider = $2 AND agent_runs) AS own,
+             CASE WHEN $2 = 'stripe' THEN billing_team_of($1) END AS seat",
     )
     .bind(account)
     .bind(provider)
     .fetch_one(db)
     .await
+}
+
+/// The workspace whose seat gives `account` the plan now, if any.
+pub async fn seat_workspace(st: &AppState, account: Uuid) -> sqlx::Result<Option<Uuid>> {
+    Ok(plan_of(st, &st.pg, account).await?.seat)
 }
 
 fn monthly_micro(st: &AppState, plan: bool) -> i64 {
@@ -252,25 +293,32 @@ fn monthly_micro(st: &AppState, plan: bool) -> i64 {
 }
 
 pub async fn wallet(st: &AppState, account: Uuid) -> sqlx::Result<Wallet> {
-    let plan = has_plan(st, &st.pg, account).await?;
+    let of = plan_of(st, &st.pg, account).await?;
+    let plan = of.any();
     let (used_micro, bought_micro): (i64, i64) = sqlx::query_as(
-        "SELECT CASE WHEN period = date_trunc('month', now() AT TIME ZONE 'utc')::date
-                     THEN used_micro ELSE 0 END, bought_micro
+        "SELECT CASE WHEN period = billing_period($1, $2) THEN used_micro ELSE 0 END, bought_micro
          FROM ai_wallets WHERE account_id = $1",
     )
     .bind(account)
+    .bind(plan)
     .fetch_optional(&st.pg)
     .await?
     .unwrap_or_default();
+    let monthly = monthly_micro(st, plan);
+    // Seated members cannot use more together than their workspace paid for.
+    let used_micro = match of.team() {
+        Some(ws) => used_micro.max(monthly.saturating_sub(pool_left(&st.pg, ws, false).await?)),
+        None => used_micro,
+    };
     Ok(Wallet {
         plan,
-        monthly_micro: monthly_micro(st, plan),
+        monthly_micro: monthly,
         used_micro,
         bought_micro,
     })
 }
 
-/// Count what a turn of `account`'s run cost: from the month's allowance first, the rest from
+/// Count what a turn of `account`'s run cost: from the period's allowance first, the rest from
 /// bought credit. Part of the transaction that keeps the turn.
 pub async fn spend(
     st: &AppState,
@@ -281,40 +329,71 @@ pub async fn spend(
     if st.cfg.billing.provider().is_none() {
         return Ok(());
     }
-    let monthly = monthly_micro(st, has_plan(st, &mut *tx, account).await?);
+    let of = plan_of(st, &mut *tx, account).await?;
+    let plan = of.any();
+    let monthly = monthly_micro(st, plan);
     sqlx::query(
         "INSERT INTO ai_wallets (account_id, period)
-         VALUES ($1, date_trunc('month', now() AT TIME ZONE 'utc')::date)
-         ON CONFLICT (account_id) DO NOTHING",
+         VALUES ($1, billing_period($1, $2)) ON CONFLICT (account_id) DO NOTHING",
     )
     .bind(account)
+    .bind(plan)
     .execute(&mut *tx)
     .await?;
     let (used, bought): (i64, i64) = sqlx::query_as(
-        "SELECT CASE WHEN period = date_trunc('month', now() AT TIME ZONE 'utc')::date
-                     THEN used_micro ELSE 0 END, bought_micro
+        "SELECT CASE WHEN period = billing_period($1, $2) THEN used_micro ELSE 0 END, bought_micro
          FROM ai_wallets WHERE account_id = $1 FOR UPDATE",
     )
     .bind(account)
+    .bind(plan)
     .fetch_one(&mut *tx)
     .await?;
-    let allowed = micro.clamp(0, (monthly - used).max(0));
+    let mut left = (monthly - used).max(0);
+    if let Some(ws) = of.team() {
+        left = left.min(pool_left(&mut *tx, ws, true).await?);
+    }
+    let allowed = micro.clamp(0, left);
+    if let Some(ws) = of.team() {
+        sqlx::query(
+            "UPDATE billing_teams SET spent_micro = spent_micro + $2 WHERE workspace_id = $1",
+        )
+        .bind(ws)
+        .bind(allowed)
+        .execute(&mut *tx)
+        .await?;
+    }
+    // A turn paid with bought credit alone leaves what another period used as it was.
     sqlx::query(
-        "UPDATE ai_wallets SET period = date_trunc('month', now() AT TIME ZONE 'utc')::date,
-             used_micro = $2, bought_micro = $3
+        "UPDATE ai_wallets SET bought_micro = $3,
+             period = CASE WHEN $4 THEN billing_period($1, $5) ELSE period END,
+             used_micro = CASE WHEN $4 THEN $2 ELSE used_micro END
          WHERE account_id = $1",
     )
     .bind(account)
     .bind(used.saturating_add(allowed))
     .bind(bought.saturating_sub(micro.max(0) - allowed))
+    .bind(allowed > 0)
+    .bind(plan)
     .execute(&mut *tx)
     .await?;
     Ok(())
 }
 
+/// What is left of the allowance a workspace's seats share, locked when it is to be spent.
+async fn pool_left<'c>(db: impl PgExecutor<'c>, ws: Uuid, lock: bool) -> sqlx::Result<i64> {
+    let sql = if lock {
+        "SELECT greatest(pool_micro - spent_micro, 0) FROM billing_teams
+         WHERE workspace_id = $1 FOR UPDATE"
+    } else {
+        "SELECT greatest(pool_micro - spent_micro, 0) FROM billing_teams WHERE workspace_id = $1"
+    };
+    sqlx::query_scalar(sql).bind(ws).fetch_one(db).await
+}
+
 async fn used_bytes<'c>(db: impl PgExecutor<'c>, account: Uuid) -> sqlx::Result<i64> {
     sqlx::query_scalar(
-        "SELECT coalesce(sum(size), 0)::bigint FROM storage_files WHERE account_id = $1",
+        "SELECT coalesce(sum(size), 0)::bigint FROM storage_files
+         WHERE account_id = $1 AND unlisted_at IS NULL",
     )
     .bind(account)
     .fetch_one(db)
@@ -335,7 +414,7 @@ fn storage_limit(st: &AppState, plan: bool) -> Option<i64> {
 /// What `account` has stored, and how much it may. `None`: no limit here.
 pub async fn storage(st: &AppState, account: Uuid) -> sqlx::Result<(i64, Option<i64>)> {
     let used = used_bytes(&st.pg, account).await?;
-    let plan = has_plan(st, &st.pg, account).await?;
+    let plan = plan_of(st, &st.pg, account).await?.any();
     Ok((used, storage_limit(st, plan)))
 }
 
@@ -364,8 +443,11 @@ pub async fn keep_file(
         return Ok(Some(false));
     }
     let used = used_bytes(&mut *tx, account).await?;
-    let limit = storage_limit(st, has_plan(st, &mut *tx, account).await?);
-    if limit.is_some_and(|limit| used.saturating_add(size) > limit) {
+    let limit = storage_limit(st, plan_of(st, &mut *tx, account).await?.any());
+    if let Some(limit) = limit
+        && (used.saturating_add(size) > limit
+            || !files::room_to_hold(&mut tx, account, size, limit).await?)
+    {
         return Ok(None);
     }
     sqlx::query(
