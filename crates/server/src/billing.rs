@@ -7,7 +7,8 @@
 //! `stripe` (`billing_stripe`) takes test keys only.
 //!
 //! Owns: `BillingConfig`, `Quotas`, `reconcile`, `account_made`, `agent_runs`, `wallet`,
-//! `spend`, `storage`, `keep_file`, `forget_file`, `NOT_ENTITLED`, `STORAGE_FULL`. Tables:
+//! `spend`, `storage`, `keep_file`, `forget_file`, `erase_unlisted` (`files`), `NOT_ENTITLED`,
+//! `STORAGE_FULL`. Tables:
 //! `billing_entitlements`, `ai_wallets`, `storage_files`. Entry points: the server's start,
 //! `auth::account_for_email`, `ai::runs`, `attachments`, `web::billing`.
 //! Not allowed: calling a payment provider (`billing_stripe` does); logging an address.
@@ -15,6 +16,10 @@ use crate::billing_stripe::StripeConfig;
 use crate::state::AppState;
 use sqlx::{PgConnection, PgExecutor};
 use uuid::Uuid;
+
+mod files;
+
+pub use files::erase_unlisted;
 
 /// What a person without AI credit is told. No price and no way to pay is named: the phone apps
 /// show this text, and their stores do not let it point to another payment.
@@ -387,7 +392,8 @@ async fn pool_left<'c>(db: impl PgExecutor<'c>, ws: Uuid, lock: bool) -> sqlx::R
 
 async fn used_bytes<'c>(db: impl PgExecutor<'c>, account: Uuid) -> sqlx::Result<i64> {
     sqlx::query_scalar(
-        "SELECT coalesce(sum(size), 0)::bigint FROM storage_files WHERE account_id = $1",
+        "SELECT coalesce(sum(size), 0)::bigint FROM storage_files
+         WHERE account_id = $1 AND unlisted_at IS NULL",
     )
     .bind(account)
     .fetch_one(db)
@@ -438,7 +444,10 @@ pub async fn keep_file(
     }
     let used = used_bytes(&mut *tx, account).await?;
     let limit = storage_limit(st, plan_of(st, &mut *tx, account).await?.any());
-    if limit.is_some_and(|limit| used.saturating_add(size) > limit) {
+    if let Some(limit) = limit
+        && (used.saturating_add(size) > limit
+            || !files::room_to_hold(&mut tx, account, size, limit).await?)
+    {
         return Ok(None);
     }
     sqlx::query(
