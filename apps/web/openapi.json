@@ -8754,6 +8754,7 @@
           "sells",
           "running",
           "seats",
+          "paid_seats",
           "holders"
         ],
         "properties": {
@@ -8764,6 +8765,11 @@
               "format": "uuid"
             },
             "description": "The members who hold a seat."
+          },
+          "paid_seats": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The seats paid for in this period. Above `seats` after lowering: going back to it is free,\nand it must be set before adding more. Below `seats`: a charge is not confirmed yet."
           },
           "paid_until": {
             "type": [

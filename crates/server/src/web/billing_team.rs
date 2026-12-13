@@ -41,6 +41,9 @@ pub struct TeamBillingStatus {
     /// Whether the workspace has a team plan now.
     pub running: bool,
     pub seats: i32,
+    /// The seats paid for in this period. Above `seats` after lowering: going back to it is free,
+    /// and it must be set before adding more. Below `seats`: a charge is not confirmed yet.
+    pub paid_seats: i32,
     /// When the paid period ends (Unix seconds); absent until the first payment is confirmed.
     pub paid_until: Option<i64>,
     /// The members who hold a seat.
@@ -75,6 +78,7 @@ async fn team_status(
         sells: found.sells,
         running: found.running,
         seats: found.seats,
+        paid_seats: found.paid_seats,
         paid_until: found.paid_until,
         holders: found.holders,
     }))

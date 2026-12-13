@@ -156,6 +156,8 @@ pub struct Overview {
     pub sells: bool,
     pub running: bool,
     pub seats: i32,
+    /// The seats a charge has paid for in the period.
+    pub paid_seats: i32,
     /// When the paid period ends (Unix seconds); none until the first invoice is paid.
     pub paid_until: Option<i64>,
     pub holders: Vec<Uuid>,
@@ -168,6 +170,10 @@ pub async fn overview(st: &AppState, ws: Uuid) -> ApiResult<Overview> {
         sells: seat_price(st).is_ok(),
         running,
         seats: team.as_ref().filter(|_| running).map_or(0, |t| t.quantity),
+        paid_seats: team
+            .as_ref()
+            .filter(|_| running)
+            .map_or(0, |t| t.paid_seats),
         paid_until: team.and_then(|t| t.paid_until).filter(|_| running),
         holders: store::holders(&st.pg, ws).await?,
     })

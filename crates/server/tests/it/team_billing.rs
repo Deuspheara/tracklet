@@ -177,6 +177,18 @@ impl Team {
 const NONE: (bool, bool, i64) = (false, false, 0);
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn what_is_paid_for_is_told_apart_from_the_number_of_seats(pool: PgPool) {
+    let team = team(pool).await;
+    team.bought(3, 1).await;
+    assert_eq!(team.set_seats(1).await.0, 200);
+    let told = team.seats().await;
+    assert_eq!(
+        (&told["seats"], &told["paid_seats"]),
+        (&json!(1), &json!(3))
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn an_admin_buys_seats_and_gives_them_to_members(pool: PgPool) {
     let team = team(pool).await;
     let path = format!("/billing/team/{}", team.ws);

@@ -1652,6 +1652,11 @@ export type TeamBillingStatus = {
      */
     holders: Array<string>;
     /**
+     * The seats paid for in this period. Above `seats` after lowering: going back to it is free,
+     * and it must be set before adding more. Below `seats`: a charge is not confirmed yet.
+     */
+    paid_seats: number;
+    /**
      * When the paid period ends (Unix seconds); absent until the first payment is confirmed.
      */
     paid_until?: number | null;
