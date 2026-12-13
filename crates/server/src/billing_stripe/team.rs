@@ -11,7 +11,7 @@
 use super::one_plan::running;
 use super::team_store::{self as store, Given, Team};
 use super::{
-    FROM_PORTAL, PAID, StripeConfig, billing_screen, call, config, page, queue, reference,
+    ADDED, FROM_PORTAL, StripeConfig, billing_screen, call, config, page, queue, reference,
     unreachable,
 };
 use crate::billing::{BillingConfig, MICRO_PER_CREDIT};
@@ -94,7 +94,7 @@ async fn open(
         }
         Some(_) => return Err(refused("this workspace has a team plan already")),
     }
-    let done = billing_screen(st, admin, Some(ws), PAID).await?;
+    let done = billing_screen(st, admin, Some(ws), ADDED).await?;
     let cancelled = billing_screen(st, admin, Some(ws), None).await?;
     let id = ws.to_string();
     let mut form = vec![

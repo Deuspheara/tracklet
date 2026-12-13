@@ -6,7 +6,9 @@ import { BillingPage } from "@/features/settings/billing/billing-page";
 import { BILLING_PREVIEW } from "@/features/settings/billing/preview";
 
 export const Route = createFileRoute("/$slug/settings/billing")({
-  validateSearch: z.object({ billing: z.enum(["paid", "portal"]).optional().catch(undefined) }),
+  validateSearch: z.object({
+    billing: z.enum(["paid", "added", "portal"]).optional().catch(undefined),
+  }),
   component: Billing,
 });
 

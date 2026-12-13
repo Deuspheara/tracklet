@@ -39,7 +39,7 @@ async fn a_person_comes_back_to_billing(pool: PgPool) {
     let page = pay(format!("?workspace={zeta}")).await;
     assert_eq!(
         after(&page, "success_url"),
-        "/zeta/settings/billing?billing=paid"
+        "/zeta/settings/billing?billing=added"
     );
     assert_eq!(after(&page, "cancel_url"), "/zeta/settings/billing");
     assert_eq!(page["customer_email"], "buyer@example.test");
@@ -79,12 +79,16 @@ async fn a_team_purchase_comes_back_to_its_workspace(pool: PgPool) {
     let page = team.shop.stripe.opened.lock().unwrap()[0].clone();
     assert_eq!(
         after(&page, "success_url"),
-        "/acme/settings/billing?billing=paid"
+        "/acme/settings/billing?billing=added"
     );
     assert_eq!(after(&page, "cancel_url"), "/acme/settings/billing");
     // The admin types the address the team's invoices go to.
     assert!(!page.contains_key("customer_email"));
     team.bought(2, 1).await;
+    // A workspace with a team plan is not sold a second one.
+    let again = team.ask(Method::POST, "/checkout", Some(json!({ "seats": 2 })));
+    assert_eq!(again.await.0, 409);
+    assert_eq!(team.shop.stripe.opened.lock().unwrap().len(), 1);
     assert_eq!(team.ask(Method::POST, "/portal", None).await.0, 200);
     let portal = team.shop.stripe.portals.lock().unwrap()[0].clone();
     assert_eq!(
@@ -114,4 +118,8 @@ async fn an_apple_relay_address_is_not_filled_in(pool: PgPool) {
     assert_eq!(s, 200, "{j}");
     let page = team.shop.stripe.opened.lock().unwrap()[0].clone();
     assert!(!page.contains_key("customer_email"));
+    assert_eq!(
+        after(&page, "success_url"),
+        "/acme/settings/billing?billing=paid"
+    );
 }

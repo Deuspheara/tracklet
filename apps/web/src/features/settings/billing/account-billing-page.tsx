@@ -32,7 +32,7 @@ export function AccountBillingPage({
   from,
   onWaited,
 }: {
-  from?: "paid" | "portal";
+  from?: "paid" | "added" | "portal";
   onWaited?: () => void;
 }) {
   const [waited, setWaited] = useState(false);
@@ -64,6 +64,8 @@ export function AccountBillingPage({
   const billing = status.data;
   const running = team.data?.running ? team.data : null;
   const choice = team.data?.sells === true && !team.data.running;
+  // The plan just bought is in: nothing left to say is on the way.
+  const welcomed = from === "paid" && (billing?.plan || billing?.seat);
   const stale = () => {
     void client.invalidateQueries({ queryKey: billingStatusQueryKey() });
     void client.invalidateQueries({ queryKey: billingTeamQueryKey(teamPath) });
@@ -81,7 +83,7 @@ export function AccountBillingPage({
       title={t("settings.billing")}
       description={t(choice || running ? "billing.choice.description" : "billing.description")}
     >
-      {updating && (
+      {updating && !welcomed && (
         <p role="status" className="rounded-lg border border-subtle bg-raised px-4 py-3 text-fg">
           {t("billing.returned")}
         </p>
@@ -105,9 +107,7 @@ export function AccountBillingPage({
             card={
               (billing.plan || billing.seat) && (
                 <div className="flex flex-col gap-3">
-                  {from === "paid" && (
-                    <p className="font-medium text-fg">{t("billing.card.welcome")}</p>
-                  )}
+                  {welcomed && <p className="font-medium text-fg">{t("billing.card.welcome")}</p>}
                   <MemberCard
                     name={session.account.name}
                     workspace={workspace}

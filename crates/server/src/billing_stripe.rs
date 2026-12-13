@@ -190,6 +190,8 @@ async fn page(
 
 /// What the Billing screen is told on arrival: Stripe's news of it may still be on the way.
 const PAID: Option<&str> = Some("paid");
+/// Credits or a team plan: the screen cannot see by the account's plan whether these are in.
+const ADDED: Option<&str> = Some("added");
 const FROM_PORTAL: Option<&str> = Some("portal");
 
 /// Where Stripe's pages send people back: the Billing settings of the workspace `from`, or of
@@ -244,7 +246,11 @@ async fn open_page(
     what: Purchase,
     from: Option<Uuid>,
 ) -> ApiResult<(String, Option<String>)> {
-    let done = billing_screen(st, account, from, PAID).await?;
+    let news = match what {
+        Purchase::Plan => PAID,
+        Purchase::Credits => ADDED,
+    };
+    let done = billing_screen(st, account, from, news).await?;
     let cancelled = billing_screen(st, account, from, None).await?;
     let id = account.to_string();
     let credits = st.cfg.quotas.pack_credits.to_string();

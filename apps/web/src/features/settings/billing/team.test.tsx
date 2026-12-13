@@ -66,7 +66,7 @@ let asked: string[] = [];
 function show(
   team: TeamBillingStatus,
   answer: Partial<typeof billing> = {},
-  from?: "paid" | "portal",
+  from?: "paid" | "added" | "portal",
 ) {
   vi.stubGlobal("location", { ...window.location, assign });
   const note = async (request: Request) => {
@@ -240,4 +240,17 @@ test("goes back to the seats already paid for before going past them", async () 
 test("says when new seats are not paid for yet", async () => {
   show({ ...running, seats: 3 });
   expect(await screen.findByText(/not confirmed yet/)).toBeInTheDocument();
+});
+
+test("stops saying it is updating once the plan just bought is in", async () => {
+  show(none, { plan: true }, "paid");
+  expect(await screen.findByText("Thank you. Your plan is on.")).toBeInTheDocument();
+  expect(screen.queryByText(/Updating your plan/)).not.toBeInTheDocument();
+});
+
+test("does not thank a subscriber for a plan when they bought something else", async () => {
+  show(none, { plan: true }, "added");
+  expect(await screen.findByText(/Updating your plan/)).toBeInTheDocument();
+  await screen.findByRole("button", { name: "Buy credits" });
+  expect(screen.queryByText("Thank you. Your plan is on.")).not.toBeInTheDocument();
 });
