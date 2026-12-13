@@ -136,6 +136,11 @@ export type BillingStatus = {
      */
     sells: boolean;
     /**
+     * Whether the plan is sold another way to a person outside the EU: the buyer is asked where
+     * they live, and told that tax is added there.
+     */
+    sells_outside_eu: boolean;
+    /**
      * Absent: no limit.
      */
     storage_limit_bytes?: number | null;
@@ -224,6 +229,10 @@ export type ChatPreference = {
 };
 
 export type Checkout = {
+    /**
+     * For the plan: the buyer says they live outside the European Union.
+     */
+    outside_eu?: boolean;
     product: Product;
 };
 

@@ -20,6 +20,7 @@ import { refusal, size, useBillingStatus } from "./account";
 import { MemberCard } from "./member-card";
 import { Meter } from "./parts";
 import { Choice, PlanChoice } from "./plan-choice";
+import { Residence } from "./residence";
 import { TeamBuy } from "./team-buy";
 import { TeamPlan } from "./team-plan";
 import { TeamUnpaid } from "./team-unpaid";
@@ -106,6 +107,7 @@ export function AccountBillingPage({
             plan={billing.plan}
             seat={billing.seat}
             sells={billing.sells}
+            asksResidence={billing.sells_outside_eu}
             said={planSaid()}
             onStale={stale}
             card={
@@ -180,6 +182,7 @@ function Purchases({
   plan,
   seat,
   sells,
+  asksResidence,
   said,
   card,
   children,
@@ -192,6 +195,8 @@ function Purchases({
   plan: boolean;
   seat: boolean;
   sells: boolean;
+  /** The plan is sold another way outside the EU. */
+  asksResidence: boolean;
   /** What is said under the plan's title. */
   said?: string;
   /** The member card, for someone who pays or has a seat. */
@@ -201,6 +206,12 @@ function Purchases({
   onStale: () => void;
 }) {
   const [buying, setBuying] = useState(false);
+  const [outside, setOutside] = useState(false);
+  const taxed = asksResidence && outside;
+  const per = t(taxed ? "billing.choice.individual.priceTaxed" : "billing.choice.individual.price");
+  const residence = asksResidence ? (
+    <Residence outside={outside} onChange={setOutside} />
+  ) : undefined;
   // So the provider brings the reader back here.
   const query = { workspace: useWorkspace().id };
   const leave = ({ url }: { url: string }) => window.location.assign(url);
@@ -227,7 +238,8 @@ function Purchases({
 
   const buy = (product: "plan" | "credits") => {
     portal.reset();
-    checkout.mutate({ query, body: { product } });
+    const outside_eu = product === "plan" && taxed ? true : undefined;
+    checkout.mutate({ query, body: { product, outside_eu } });
   };
 
   const paying = plan || seat;
@@ -250,6 +262,8 @@ function Purchases({
               onIndividual={() => buy("plan")}
               buying={buying}
               onTeam={() => setBuying(!buying)}
+              individualPer={per}
+              residence={residence}
             />
             {buying && <TeamBuy onCancel={() => setBuying(false)} onStale={onStale} />}
           </>
@@ -257,11 +271,12 @@ function Purchases({
           <ul>
             <Choice
               name={t("billing.choice.individual")}
-              per={t("billing.choice.individual.price")}
+              per={per}
               text={t("billing.choice.individual.text")}
               includes={t("billing.choice.includes")}
               ink
             >
+              {residence}
               <Button className="paid-button" disabled={busy} onClick={() => buy("plan")}>
                 {t("billing.subscribe")}
               </Button>

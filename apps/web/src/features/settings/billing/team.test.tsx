@@ -16,6 +16,7 @@ const assign = vi.fn();
 const billing = {
   enabled: true,
   sells: true,
+  sells_outside_eu: false,
   plan: false,
   seat: false,
   seat_workspace_id: null as string | null,

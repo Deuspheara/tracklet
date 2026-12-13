@@ -16,6 +16,7 @@ vi.mock("@tanstack/react-router", () => ({
 const free = {
   enabled: true,
   sells: true,
+  sells_outside_eu: false,
   plan: false,
   seat: false,
   credits_left: 0,

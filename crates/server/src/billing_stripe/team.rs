@@ -11,8 +11,8 @@
 use super::one_plan::{ask, running};
 use super::team_store::{self as store, Given, Team};
 use super::{
-    ADDED, FROM_PORTAL, StripeConfig, billing_screen, call, config, page, queue, reference,
-    unreachable,
+    ADDED, FROM_PORTAL, StripeConfig, billing_screen, call, config, own_sale, page, queue,
+    reference, unreachable,
 };
 use crate::billing::{BillingConfig, MICRO_PER_CREDIT};
 use crate::{error::*, state::AppState};
@@ -111,21 +111,14 @@ async fn open(
         ("name_collection[business][enabled]", "true"),
         ("name_collection[business][optional]", "true"),
     ];
-    match stripe.managed {
-        // Stripe is the seller: it collects tax details itself and refuses these settings.
-        true => form.push(("managed_payments[enabled]", "true")),
-        false => {
-            form.push(("payment_method_types[0]", "card"));
-            form.push(("tax_id_collection[enabled]", "true"));
-        }
-    }
+    form.push(("payment_method_types[0]", "card"));
+    form.push(("tax_id_collection[enabled]", "true"));
+    form.extend(own_sale(stripe));
     if let Some(customer) = &customer {
         form.push(("customer", customer.as_str()));
-        if !stripe.managed {
-            // Required to collect a tax id for a customer that exists.
-            form.push(("customer_update[name]", "auto"));
-            form.push(("customer_update[address]", "auto"));
-        }
+        // Required to collect a tax id for a customer that exists.
+        form.push(("customer_update[name]", "auto"));
+        form.push(("customer_update[address]", "auto"));
     }
     page(st, "/v1/checkout/sessions", &form).await
 }

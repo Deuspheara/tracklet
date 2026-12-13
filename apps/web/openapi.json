@@ -5194,6 +5194,7 @@
         "required": [
           "enabled",
           "sells",
+          "sells_outside_eu",
           "plan",
           "seat",
           "credits_left",
@@ -5240,6 +5241,10 @@
           "sells": {
             "type": "boolean",
             "description": "Whether this server can take a payment."
+          },
+          "sells_outside_eu": {
+            "type": "boolean",
+            "description": "Whether the plan is sold another way to a person outside the EU: the buyer is asked where\nthey live, and told that tax is added there."
           },
           "storage_limit_bytes": {
             "type": [
@@ -5411,6 +5416,10 @@
           "product"
         ],
         "properties": {
+          "outside_eu": {
+            "type": "boolean",
+            "description": "For the plan: the buyer says they live outside the European Union."
+          },
           "product": {
             "$ref": "#/components/schemas/Product"
           }

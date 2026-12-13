@@ -89,7 +89,7 @@ async fn checker(pool: PgPool) -> (Srv, Stripe) {
             price_plan: "price_plan".into(),
             price_pack: "price_pack".into(),
             price_seat: Some("price_seat".into()),
-            managed: false,
+            price_plan_outside_eu: None,
             api_url: url,
         });
     })

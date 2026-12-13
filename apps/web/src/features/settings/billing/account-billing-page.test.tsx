@@ -16,6 +16,7 @@ const MB = 1024 * 1024;
 const billing = {
   enabled: true,
   sells: true,
+  sells_outside_eu: false,
   plan: false,
   seat: false,
   credits_left: 1,
@@ -66,6 +67,32 @@ test("shows what is used and leaves for the provider's checkout page", async () 
   expect(asked).toEqual([{ product: "plan" }]);
   // Nothing can be bought twice while the browser is on its way.
   expect(screen.getByRole("button", { name: "Buy credits" })).toBeDisabled();
+});
+
+test("asks where the buyer lives when that changes who sells, the EU chosen at first", async () => {
+  const asked: unknown[] = [];
+  server.use(
+    http.post(api("/billing/checkout"), async ({ request }) => {
+      asked.push(await request.json());
+      return HttpResponse.json({ url: "https://pay.test/c" });
+    }),
+  );
+  const user = show({ sells_outside_eu: true });
+
+  expect(await screen.findByRole("radio", { name: "In the European Union" })).toBeChecked();
+  expect(screen.queryByText(/tax/)).not.toBeInTheDocument();
+  await user.click(screen.getByRole("radio", { name: "Outside the European Union" }));
+  expect(screen.getByText(/a month, plus your country’s tax/)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Get the plan" }));
+
+  await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("https://pay.test/c"));
+  expect(asked).toEqual([{ product: "plan", outside_eu: true }]);
+});
+
+test("asks nothing about where the buyer lives when everyone buys alike", async () => {
+  show();
+  expect(await screen.findByRole("button", { name: "Get the plan" })).toBeInTheDocument();
+  expect(screen.queryByRole("radio")).not.toBeInTheDocument();
 });
 
 test("shows usage without buttons where nothing is sold", async () => {

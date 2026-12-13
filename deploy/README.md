@@ -274,8 +274,9 @@ plan at 9 € a month and a pack of 500 credits at 9 €, both with VAT included
 `charge.dispute.funds_withdrawn`, `charge.dispute.funds_reinstated` and
 `charge.dispute.closed`. Without `invoice.paid`
 nobody gets the plan; without `invoice_payment.paid` a chargeback on it is not noticed. A restricted key (`rk_test_…`) needs to write checkout
-sessions and billing portal sessions, to read and cancel subscriptions, and to read invoices and
-invoice payments. Before this could take
+sessions and billing portal sessions, to read, change and cancel subscriptions, to read invoices
+and void them (a declined charge for more seats), and to read invoice payments and PaymentIntents.
+Before this could take
 real money: live mode and taxes.
 
 An event can be lost for good: Stripe stops retrying after three days. So once a night, from 02:00
@@ -293,12 +294,17 @@ refunded, as far as they are not spent yet: the balance never goes below zero fo
 chargeback gives back what was taken. A refunded month of the plan keeps the plan until the
 subscription is cancelled in Stripe.
 
-`STRIPE_MANAGED_PAYMENTS=true` sells through [Stripe Managed
+`STRIPE_PRICE_PLAN_OUTSIDE_EU` sells the plan of a buyer outside the EU through [Stripe Managed
 Payments](https://docs.stripe.com/payments/managed-payments): Stripe is the seller, chooses the
-payment methods and handles sales tax. Turn Managed Payments on in the Stripe Dashboard first and
-give both products an eligible tax code (for the plan `txcd_10103001`, software as a service for
-business; for the credit pack `txcd_10105002`, AI as a service for business), or checkout is
-refused. Stripe then sends the receipts itself and may refund a purchase.
+payment methods, adds and pays their sales tax, sends the receipts and may refund a purchase. The
+buyer says on the Billing screen whether they live in the EU; nothing checks it against the address
+they give Stripe. Buyers in the EU, credit packs and team plans are sold as before. To turn it on:
+
+1. Turn Managed Payments on in the Stripe Dashboard.
+2. Give the plan's product an eligible tax code (`txcd_10103001`, software as a service for
+   business), or checkout is refused.
+3. Make a monthly EUR price on it with the same amount as the plan's and "tax behaviour" set to
+   exclusive, so that tax is added on top, and put its id in the variable.
 
 Deleting an account cancels its subscription at once, with no refund for the rest of the period.
 While Stripe cannot be reached the account is deleted all the same and the cancellation is tried

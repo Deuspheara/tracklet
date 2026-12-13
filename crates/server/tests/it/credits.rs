@@ -50,10 +50,10 @@ async fn provider() -> (String, Forms) {
 }
 
 async fn selling(pool: PgPool) -> (Srv, Forms) {
-    shop(pool, false).await
+    shop(pool, None).await
 }
 
-async fn shop(pool: PgPool, managed: bool) -> (Srv, Forms) {
+pub(crate) async fn shop(pool: PgPool, outside_eu: Option<&str>) -> (Srv, Forms) {
     let (api_url, forms) = provider().await;
     let srv = replica(pool, |c| {
         c.dev_auth = true;
@@ -63,7 +63,7 @@ async fn shop(pool: PgPool, managed: bool) -> (Srv, Forms) {
             price_plan: "price_plan".into(),
             price_pack: "price_pack".into(),
             price_seat: None,
-            managed,
+            price_plan_outside_eu: outside_eu.map(String::from),
             api_url,
         });
     })
@@ -300,31 +300,6 @@ async fn a_paid_pack_adds_credit_once(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
-async fn managed_payments_leaves_the_payment_methods_to_stripe(pool: PgPool) {
-    for (managed, product) in [(true, "plan"), (true, "credits"), (false, "credits")] {
-        let (srv, forms) = shop(pool.clone(), managed).await;
-        let email = format!("{product}-{managed}@example.test");
-        let (_, cookie) = browser(&srv, &email).await;
-        let buy = Some(json!({ "product": product }));
-        let (s, j) = web(&srv, Method::POST, "/billing/checkout", &cookie, buy).await;
-        assert_eq!(s, 200, "{j}");
-        let form = forms.lock().unwrap()[0].1.clone();
-        let asked = [
-            "managed_payments%5Benabled%5D=true",
-            "stripe-version=2025-03-31.basil",
-        ];
-        for part in asked {
-            assert_eq!(form.contains(part), managed, "{form}");
-        }
-        assert_eq!(form.contains("payment_method_types"), !managed, "{form}");
-        // Refused by Stripe on a managed checkout.
-        for part in ["automatic_tax", "tax_id_collection", "customer_update"] {
-            assert!(!form.contains(part), "{form}");
-        }
-    }
-}
-
-#[sqlx::test(migrations = "../../migrations")]
 async fn a_slow_payment_adds_credit_when_it_arrives(pool: PgPool) {
     let (srv, _) = selling(pool).await;
     let (account, cookie) = browser(&srv, "slow@example.test").await;
@@ -448,7 +423,7 @@ fn stripe(api_url: String) -> BillingConfig {
         price_plan: "price_plan".into(),
         price_pack: "price_pack".into(),
         price_seat: None,
-        managed: false,
+        price_plan_outside_eu: None,
         api_url,
     })
 }

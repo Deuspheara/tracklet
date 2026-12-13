@@ -47,6 +47,8 @@ const API: &str = "https://api.stripe.com";
 const TIMEOUT: Duration = Duration::from_secs(15);
 /// The oldest API version that takes Managed Payments.
 const MANAGED_API_VERSION: &str = "2025-03-31.basil";
+/// Whether Stripe is the seller on a payment page.
+const MANAGED: &str = "managed_payments[enabled]";
 /// How many queued cancellations one pass takes.
 const PASS: i64 = 20;
 
@@ -59,8 +61,9 @@ pub struct StripeConfig {
     pub price_pack: String,
     /// The price id of one seat of a team plan, per month. Unset: no team plans are sold.
     pub price_seat: Option<String>,
-    /// Sell through Stripe Managed Payments: Stripe is the seller and handles sales tax.
-    pub managed: bool,
+    /// The price id of the monthly plan for a person outside the EU, sold through Stripe
+    /// Managed Payments: Stripe is the seller and handles sales tax. Unset: everyone buys alike.
+    pub price_plan_outside_eu: Option<String>,
     /// `https://api.stripe.com`; tests point it at a stand-in.
     pub api_url: String,
 }
@@ -104,11 +107,9 @@ impl StripeConfig {
             price_seat: var("STRIPE_PRICE_SEAT")
                 .map(|v| v.trim().to_string())
                 .filter(|v| !v.is_empty()),
-            managed: match var("STRIPE_MANAGED_PAYMENTS").as_deref().map(str::trim) {
-                None | Some("" | "0" | "false") => false,
-                Some("1" | "true") => true,
-                Some(_) => return Err("STRIPE_MANAGED_PAYMENTS is true or false"),
-            },
+            price_plan_outside_eu: var("STRIPE_PRICE_PLAN_OUTSIDE_EU")
+                .map(|v| v.trim().to_string())
+                .filter(|v| !v.is_empty()),
             api_url: API.into(),
         })
     }
@@ -117,8 +118,17 @@ impl StripeConfig {
 /// What can be bought.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Purchase {
-    Plan,
+    /// `outside_eu`: the buyer says they live outside the European Union.
+    Plan {
+        outside_eu: bool,
+    },
     Credits,
+}
+
+/// Where Stripe could be the seller, a page it must not be the seller on says so.
+fn own_sale(stripe: &StripeConfig) -> Option<(&'static str, &'static str)> {
+    let selling = stripe.price_plan_outside_eu.is_some();
+    selling.then_some((MANAGED, "false"))
 }
 
 fn config(st: &AppState) -> ApiResult<&StripeConfig> {
@@ -141,7 +151,8 @@ async fn call(
         .request(method, format!("{}{path}", stripe.api_url))
         .bearer_auth(&stripe.secret_key)
         .timeout(TIMEOUT);
-    if stripe.managed {
+    // Only the call that says who sells needs the newer version: the rest is read as before.
+    if form.is_some_and(|form| form.iter().any(|(name, _)| *name == MANAGED)) {
         request = request.header("Stripe-Version", MANAGED_API_VERSION);
     }
     if let Some(form) = form {
@@ -232,14 +243,15 @@ pub async fn checkout(
     from: Option<Uuid>,
 ) -> ApiResult<String> {
     let stripe = config(st)?;
-    if what == Purchase::Plan && crate::billing::wallet(st, account).await?.plan {
+    let plan = matches!(what, Purchase::Plan { .. });
+    if plan && crate::billing::wallet(st, account).await?.plan {
         return Err(ApiError(
             StatusCode::CONFLICT,
             "you have the plan already".into(),
         ));
     }
-    if what == Purchase::Plan {
-        return one_plan::open(st, stripe, account, from).await;
+    if let Purchase::Plan { outside_eu } = what {
+        return one_plan::open(st, stripe, account, outside_eu, from).await;
     }
     Ok(open_page(st, stripe, account, what, from).await?.0)
 }
@@ -253,7 +265,7 @@ async fn open_page(
     from: Option<Uuid>,
 ) -> ApiResult<(String, Option<String>)> {
     let news = match what {
-        Purchase::Plan => PAID,
+        Purchase::Plan { .. } => PAID,
         Purchase::Credits => ADDED,
     };
     let done = billing_screen(st, account, from, news).await?;
@@ -267,15 +279,26 @@ async fn open_page(
         ("cancel_url", cancelled.as_str()),
         ("line_items[0][quantity]", "1"),
     ];
-    // With Managed Payments, Stripe chooses the payment methods and refuses a list of them.
-    form.push(match stripe.managed {
-        true => ("managed_payments[enabled]", "true"),
-        false => ("payment_method_types[0]", "card"),
-    });
+    // The plan outside the EU is the one sale that Stripe makes itself.
+    let outside = match what {
+        Purchase::Plan { outside_eu: true } => stripe.price_plan_outside_eu.as_deref(),
+        _ => None,
+    };
+    match outside {
+        // Stripe chooses the payment methods and refuses a list of them.
+        Some(_) => form.push((MANAGED, "true")),
+        None => {
+            form.push(("payment_method_types[0]", "card"));
+            form.extend(own_sale(stripe));
+        }
+    }
     match what {
-        Purchase::Plan => form.extend([
+        Purchase::Plan { .. } => form.extend([
             ("mode", "subscription"),
-            ("line_items[0][price]", stripe.price_plan.as_str()),
+            (
+                "line_items[0][price]",
+                outside.unwrap_or(&stripe.price_plan),
+            ),
             ("subscription_data[metadata][account_id]", id.as_str()),
         ]),
         Purchase::Credits => form.extend([
@@ -438,7 +461,6 @@ mod tests {
         StripeConfig::from_vars(&|name| {
             Some(match name {
                 "STRIPE_SECRET_KEY" => key.to_string(),
-                "STRIPE_MANAGED_PAYMENTS" => "true".to_string(),
                 _ => "x".to_string(),
             })
         })
@@ -454,18 +476,18 @@ mod tests {
     }
 
     #[test]
-    fn managed_payments_is_off_unless_asked_for() {
-        let managed = |value: Option<&str>| {
+    fn nothing_is_sold_by_stripe_unless_a_price_outside_the_eu_is_set() {
+        let price = |value: Option<&str>| {
             StripeConfig::from_vars(&|name| match name {
-                "STRIPE_MANAGED_PAYMENTS" => value.map(String::from),
-                "STRIPE_SECRET_KEY" => Some("sk_test_abc".into()),
-                _ => Some("x".into()),
+                "STRIPE_PRICE_PLAN_OUTSIDE_EU" => value.map(String::from),
+                "STRIPE_SECRET_KEY" => Some("sk_test_abc".to_string()),
+                _ => Some("x".to_string()),
             })
-            .map(|c| c.managed)
+            .unwrap()
+            .price_plan_outside_eu
         };
-        assert_eq!(managed(None), Ok(false));
-        assert_eq!(managed(Some("")), Ok(false));
-        assert_eq!(managed(Some("true")), Ok(true));
-        assert!(managed(Some("yes")).is_err());
+        assert_eq!(price(None), None);
+        assert_eq!(price(Some(" ")), None);
+        assert_eq!(price(Some("price_out")).as_deref(), Some("price_out"));
     }
 }
