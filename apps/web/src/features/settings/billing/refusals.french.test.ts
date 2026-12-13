@@ -16,7 +16,7 @@ test.each([
   ],
   [
     "you have a subscription already: change it on the billing portal",
-    "Vous avez déjà un abonnement. Modifiez-le avec « Gérer les paiements ».",
+    "Vous avez déjà un abonnement. Modifiez-le avec «\u00a0Gérer les paiements\u00a0».",
   ],
   [
     "another change is being made: try again shortly",
