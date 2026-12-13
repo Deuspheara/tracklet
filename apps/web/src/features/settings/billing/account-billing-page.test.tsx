@@ -1,11 +1,11 @@
-import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { afterEach, expect, test, vi } from "vitest";
 import { ApiError } from "@/api/errors";
 import { refused } from "@/features/files/upload";
-import { testClient } from "@/test/render";
+import { ids } from "@/test/fixtures";
+import { InWorkspace, testClient } from "@/test/render";
 import { api, server } from "@/test/server";
 import { size } from "./account";
 import { AccountBillingPage } from "./account-billing-page";
@@ -24,13 +24,18 @@ const billing = {
 };
 const assign = vi.fn();
 
-function show(answer: Partial<typeof billing> = {}) {
+function show(answer: Partial<typeof billing> = {}, teamSells = false) {
   vi.stubGlobal("location", { ...window.location, assign });
   server.use(http.get(api("/billing"), () => HttpResponse.json({ ...billing, ...answer })));
+  server.use(
+    http.get(api(`/billing/team/${ids.ws}`), () =>
+      HttpResponse.json({ sells: teamSells, running: false, seats: 0, holders: [] }),
+    ),
+  );
   render(
-    <QueryClientProvider client={testClient()}>
+    <InWorkspace client={testClient()}>
       <AccountBillingPage />
-    </QueryClientProvider>,
+    </InWorkspace>,
   );
   return userEvent.setup();
 }
@@ -91,4 +96,19 @@ test("tells a full storage from another refusal of a file", () => {
   expect(refused("a.png", full)).toBe("a.png was not attached: your storage is full.");
   const big = new ApiError("attachments are limited to 25 MB", 413, null);
   expect(refused("a.png", big)).toBe("a.png was not attached: attachments are limited to 25 MB");
+});
+
+test("offers Individual or Team where team plans are sold", async () => {
+  show({}, true);
+
+  expect(await screen.findByRole("listitem", { name: "Individual" })).toHaveTextContent("€9");
+  expect(screen.getByRole("listitem", { name: "Team" })).toHaveTextContent("per seat a month");
+  expect(screen.getByRole("button", { name: "Choose Team" })).toBeEnabled();
+});
+
+test("says nothing of teams where they are not sold", async () => {
+  show();
+
+  expect(await screen.findByRole("button", { name: "Get the plan" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Choose Team" })).not.toBeInTheDocument();
 });
