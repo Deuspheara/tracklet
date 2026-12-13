@@ -22,7 +22,7 @@ use std::sync::{Arc, Mutex};
 use support::{Srv, replica};
 use uuid::Uuid;
 
-type Forms = Arc<Mutex<Vec<(String, String)>>>;
+pub(crate) type Forms = Arc<Mutex<Vec<(String, String)>>>;
 
 /// Stripe's API, as far as it is asked: it keeps each form and answers with a page.
 async fn provider() -> (String, Forms) {
@@ -71,7 +71,7 @@ async fn shop(pool: PgPool, managed: bool) -> (Srv, Forms) {
 }
 
 /// A signed-in browser: its account and its cookie.
-async fn browser(srv: &Srv, email: &str) -> (Uuid, String) {
+pub(crate) async fn browser(srv: &Srv, email: &str) -> (Uuid, String) {
     let r = srv
         .http
         .post(format!("{}/api/web/auth/dev", srv.base))
@@ -91,7 +91,13 @@ async fn browser(srv: &Srv, email: &str) -> (Uuid, String) {
     (account, cookie)
 }
 
-async fn web(srv: &Srv, method: Method, path: &str, cookie: &str, body: Option<J>) -> (u16, J) {
+pub(crate) async fn web(
+    srv: &Srv,
+    method: Method,
+    path: &str,
+    cookie: &str,
+    body: Option<J>,
+) -> (u16, J) {
     let mut r = srv
         .http
         .request(method, format!("{}/api/web{path}", srv.base))
@@ -104,13 +110,13 @@ async fn web(srv: &Srv, method: Method, path: &str, cookie: &str, body: Option<J
     (r.status().as_u16(), r.json().await.unwrap_or(J::Null))
 }
 
-async fn status(srv: &Srv, cookie: &str) -> J {
+pub(crate) async fn status(srv: &Srv, cookie: &str) -> J {
     let (s, j) = web(srv, Method::GET, "/billing", cookie, None).await;
     assert_eq!(s, 200, "{j}");
     j
 }
 
-fn now() -> i64 {
+pub(crate) fn now() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
@@ -118,7 +124,7 @@ fn now() -> i64 {
 }
 
 /// Send an event signed with `secret`, and give the status.
-async fn event(srv: &Srv, secret: &str, event: &J) -> u16 {
+pub(crate) async fn event(srv: &Srv, secret: &str, event: &J) -> u16 {
     let body = event.to_string();
     let t = now();
     let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes()).unwrap();
@@ -140,17 +146,18 @@ async fn event(srv: &Srv, secret: &str, event: &J) -> u16 {
         .as_u16()
 }
 
-fn news(id: &str, kind: &str, created: i64, object: J) -> J {
+pub(crate) fn news(id: &str, kind: &str, created: i64, object: J) -> J {
     json!({ "id": id, "type": kind, "created": created, "livemode": false,
             "data": { "object": object } })
 }
 
 fn subscription(account: Uuid, id: &str, status: &str) -> J {
     json!({ "id": id, "customer": "cus_1", "status": status,
-            "metadata": { "account_id": account } })
+            "metadata": { "account_id": account },
+            "items": { "data": [{ "price": { "unit_amount": 900, "currency": "eur" } }] } })
 }
 
-async fn spend(srv: &Srv, account: Uuid, micro: i64) {
+pub(crate) async fn spend(srv: &Srv, account: Uuid, micro: i64) {
     let mut tx = srv.state.pg.begin().await.unwrap();
     billing::spend(&srv.state, &mut tx, account, micro)
         .await
@@ -250,7 +257,8 @@ async fn a_paid_pack_adds_credit_once(pool: PgPool) {
 
     let paid = |id: &str, state: &str| {
         let session = json!({ "client_reference_id": account, "customer": "cus_1",
-            "mode": "payment", "payment_status": state, "metadata": { "credits": "500" } });
+            "mode": "payment", "payment_status": state, "amount_total": 900, "currency": "eur",
+            "metadata": { "credits": "500" } });
         news(id, "checkout.session.completed", now(), session)
     };
     // Not signed with the secret, of live mode, or not paid: no credit.
@@ -309,7 +317,8 @@ async fn a_slow_payment_adds_credit_when_it_arrives(pool: PgPool) {
     let (account, cookie) = browser(&srv, "slow@example.test").await;
     let session = |state: &str| {
         json!({ "client_reference_id": account, "customer": "cus_1",
-            "mode": "payment", "payment_status": state, "metadata": { "credits": "500" } })
+            "mode": "payment", "payment_status": state, "amount_total": 900, "currency": "eur",
+            "metadata": { "credits": "500" } })
     };
     let done = news(
         "evt_1",

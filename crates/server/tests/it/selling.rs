@@ -1,0 +1,310 @@
+//! What selling must not get wrong (real axum + Postgres, a stand-in for Stripe): one running
+//! subscription per person, credit taken back with the money, an allowance for each billing
+//! period, and nothing given for another price.
+use crate::credits::{browser, event, news, now, spend, status, web};
+use crate::support;
+
+use axum::{
+    Json, Router,
+    extract::{Path, State},
+    http::StatusCode,
+    routing::{get, post},
+};
+use reqwest::Method;
+use serde_json::{Value as J, json};
+use server::billing::{BillingConfig, MICRO_PER_CREDIT};
+use server::billing_stripe::StripeConfig;
+use sqlx::PgPool;
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+use support::{Srv, replica};
+use uuid::Uuid;
+
+/// Stripe's payment pages and subscriptions, by id, with their status.
+#[derive(Default)]
+struct Stripe {
+    sessions: Mutex<BTreeMap<String, J>>,
+    subscriptions: Mutex<BTreeMap<String, String>>,
+}
+
+impl Stripe {
+    fn session(&self, id: &str) -> J {
+        self.sessions.lock().unwrap()[id].clone()
+    }
+
+    fn pages(&self) -> usize {
+        self.sessions.lock().unwrap().len()
+    }
+
+    /// The person paid on a page; Stripe's event may still be on its way.
+    fn pay(&self, session: &str, subscription: &str) {
+        let paid = json!({ "status": "complete", "subscription": subscription });
+        self.sessions.lock().unwrap().insert(session.into(), paid);
+        self.set(subscription, "active");
+    }
+
+    fn set(&self, subscription: &str, status: &str) {
+        let mut all = self.subscriptions.lock().unwrap();
+        all.insert(subscription.into(), status.into());
+    }
+}
+
+async fn stripe() -> (String, Arc<Stripe>) {
+    let kept = Arc::new(Stripe::default());
+    async fn open(State(kept): State<Arc<Stripe>>) -> Json<J> {
+        let mut all = kept.sessions.lock().unwrap();
+        let id = format!("cs_{}", all.len() + 1);
+        all.insert(id.clone(), json!({ "status": "open" }));
+        Json(json!({ "id": id, "url": "https://pay.example.test/page" }))
+    }
+    async fn page(State(kept): State<Arc<Stripe>>, Path(id): Path<String>) -> Json<J> {
+        Json(kept.session(&id))
+    }
+    async fn expire(
+        State(kept): State<Arc<Stripe>>,
+        Path(id): Path<String>,
+    ) -> (StatusCode, Json<J>) {
+        let mut all = kept.sessions.lock().unwrap();
+        if all[&id]["status"] != "open" {
+            return (StatusCode::BAD_REQUEST, Json(json!({ "error": {} })));
+        }
+        all.insert(id, json!({ "status": "expired" }));
+        (StatusCode::OK, Json(json!({ "status": "expired" })))
+    }
+    async fn list(State(kept): State<Arc<Stripe>>) -> Json<J> {
+        let data: Vec<J> = kept
+            .subscriptions
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(_, status)| *status != "canceled")
+            .map(|(id, status)| json!({ "id": id, "status": status }))
+            .collect();
+        Json(json!({ "data": data, "has_more": false }))
+    }
+    async fn one(State(kept): State<Arc<Stripe>>, Path(id): Path<String>) -> (StatusCode, Json<J>) {
+        match kept.subscriptions.lock().unwrap().get(&id) {
+            Some(status) => (StatusCode::OK, Json(json!({ "id": id, "status": status }))),
+            None => {
+                let gone = json!({ "error": { "code": "resource_missing" } });
+                (StatusCode::NOT_FOUND, Json(gone))
+            }
+        }
+    }
+    let app = Router::new()
+        .route("/v1/checkout/sessions", post(open))
+        .route("/v1/checkout/sessions/{id}", get(page))
+        .route("/v1/checkout/sessions/{id}/expire", post(expire))
+        .route("/v1/subscriptions", get(list))
+        .route("/v1/subscriptions/{id}", get(one))
+        .with_state(kept.clone());
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", l.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+    (url, kept)
+}
+
+struct Shop {
+    srv: Srv,
+    stripe: Arc<Stripe>,
+    account: Uuid,
+    cookie: String,
+}
+
+async fn shop(pool: PgPool) -> Shop {
+    let (api_url, stripe) = stripe().await;
+    let srv = replica(pool, |c| {
+        c.dev_auth = true;
+        c.billing = BillingConfig::Stripe(StripeConfig {
+            secret_key: "sk_test_x".into(),
+            webhook_secret: "whsec_x".into(),
+            price_plan: "price_plan".into(),
+            price_pack: "price_pack".into(),
+            managed: false,
+            api_url,
+        });
+    })
+    .await;
+    let (account, cookie) = browser(&srv, "buyer@example.test").await;
+    Shop {
+        srv,
+        stripe,
+        account,
+        cookie,
+    }
+}
+
+impl Shop {
+    async fn buy_plan(&self) -> u16 {
+        let buy = Some(json!({ "product": "plan" }));
+        let path = "/billing/checkout";
+        web(&self.srv, Method::POST, path, &self.cookie, buy)
+            .await
+            .0
+    }
+
+    async fn tell(&self, id: &str, kind: &str, at: i64, object: J) {
+        let told = news(id, kind, at, object);
+        assert_eq!(event(&self.srv, "whsec_x", &told).await, 200);
+    }
+
+    async fn credits(&self) -> i64 {
+        status(&self.srv, &self.cookie).await["credits_left"]
+            .as_i64()
+            .unwrap()
+    }
+
+    async fn has_plan(&self) -> bool {
+        status(&self.srv, &self.cookie).await["plan"]
+            .as_bool()
+            .unwrap()
+    }
+
+    async fn use_up(&self, credits: i64) {
+        spend(&self.srv, self.account, credits * MICRO_PER_CREDIT).await;
+    }
+
+    /// News of the plan's subscription, in the billing period that began at `from`.
+    async fn subscription(&self, id: &str, at: i64, state: &str, from: i64, price: (i64, &str)) {
+        let object = json!({ "id": "sub_1", "customer": "cus_1", "status": state,
+            "metadata": { "account_id": self.account },
+            "items": { "data": [{ "current_period_start": from,
+                "price": { "unit_amount": price.0, "currency": price.1 } }] } });
+        self.tell(id, "customer.subscription.updated", at, object)
+            .await;
+    }
+
+    /// A pack of 500 credits, paid with the payment `intent`.
+    async fn pack(&self, id: &str, intent: &str, paid: (i64, &str)) {
+        let session = json!({ "client_reference_id": self.account, "customer": "cus_1",
+            "mode": "payment", "payment_status": "paid", "payment_intent": intent,
+            "amount_total": paid.0, "currency": paid.1, "metadata": { "credits": "500" } });
+        self.tell(id, "checkout.session.completed", now(), session)
+            .await;
+    }
+
+    async fn refunded(&self, id: &str, intent: &str, back: i64) {
+        let charge = json!({ "payment_intent": intent, "amount": 900, "amount_refunded": back });
+        self.tell(id, "charge.refunded", now(), charge).await;
+    }
+
+    async fn dispute(&self, id: &str, kind: &str, at: i64, intent: &str) {
+        let kind = format!("charge.dispute.{kind}");
+        let dispute = json!({ "payment_intent": intent, "amount": 900 });
+        self.tell(id, &kind, at, dispute).await;
+    }
+}
+
+const PRICE: (i64, &str) = (900, "eur");
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_new_payment_page_for_the_plan_closes_the_one_before(pool: PgPool) {
+    let shop = shop(pool).await;
+    assert_eq!(shop.buy_plan().await, 200);
+    assert_eq!(shop.buy_plan().await, 200);
+    assert_eq!(shop.stripe.session("cs_1")["status"], "expired");
+    assert_eq!(shop.stripe.session("cs_2")["status"], "open");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_plan_paid_but_not_yet_told_of_is_not_sold_again(pool: PgPool) {
+    let shop = shop(pool).await;
+    assert_eq!(shop.buy_plan().await, 200);
+    shop.stripe.pay("cs_1", "sub_1");
+    assert_eq!(shop.buy_plan().await, 409);
+    assert_eq!(shop.stripe.pages(), 1);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn an_unpaid_subscription_is_not_bought_a_second_time(pool: PgPool) {
+    let shop = shop(pool).await;
+    for (id, state) in [("e1", "active"), ("e2", "past_due")] {
+        shop.stripe.set("sub_1", state);
+        shop.subscription(id, now(), state, now(), PRICE).await;
+    }
+    assert!(!shop.has_plan().await);
+    assert_eq!(shop.buy_plan().await, 409);
+    assert_eq!(shop.stripe.pages(), 0);
+    // Once it has ended, the plan is for sale again.
+    shop.stripe.set("sub_1", "canceled");
+    assert_eq!(shop.buy_plan().await, 200);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_refund_takes_back_the_credit_that_is_not_spent_yet(pool: PgPool) {
+    let shop = shop(pool).await;
+    shop.pack("e1", "pi_1", PRICE).await;
+    shop.use_up(200).await;
+    // Half of the money back: half of the pack.
+    shop.refunded("e2", "pi_1", 450).await;
+    assert_eq!(shop.credits().await, 50);
+    shop.refunded("e3", "pi_1", 450).await;
+    assert_eq!(shop.credits().await, 50);
+    // All of it back: what was spent is not owed.
+    shop.refunded("e4", "pi_1", 900).await;
+    assert_eq!(shop.credits().await, 0);
+    shop.pack("e5", "pi_2", PRICE).await;
+    assert_eq!(shop.credits().await, 500);
+    // A refund that arrives before the news of its payment.
+    shop.refunded("e6", "pi_3", 900).await;
+    shop.pack("e7", "pi_3", PRICE).await;
+    assert_eq!(shop.credits().await, 500);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_chargeback_takes_the_credit_and_winning_it_gives_it_back(pool: PgPool) {
+    let shop = shop(pool).await;
+    shop.pack("e1", "pi_1", PRICE).await;
+    shop.use_up(100).await;
+    shop.dispute("e2", "funds_withdrawn", 100, "pi_1").await;
+    assert_eq!(shop.credits().await, 0);
+    shop.dispute("e3", "funds_reinstated", 200, "pi_1").await;
+    assert_eq!(shop.credits().await, 400);
+    // Late news of the withdrawal changes nothing.
+    shop.dispute("e4", "funds_withdrawn", 100, "pi_1").await;
+    assert_eq!(shop.credits().await, 400);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_allowance_is_for_a_billing_period_not_a_calendar_month(pool: PgPool) {
+    let shop = shop(pool.clone()).await;
+    let day = 24 * 3600;
+    let (first, second) = (now() - 40 * day, now() - 10 * day);
+    shop.subscription("e1", 100, "active", first, PRICE).await;
+    shop.use_up(100).await;
+    assert_eq!(shop.credits().await, 300);
+    let same: bool = sqlx::query_scalar(
+        "SELECT period = (to_timestamp($1) AT TIME ZONE 'utc')::date FROM ai_wallets",
+    )
+    .bind(first as f64)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(same, "counted for another period than the one that is paid");
+    // Renewed: a new allowance, whatever the calendar says.
+    shop.subscription("e2", 200, "active", second, PRICE).await;
+    assert_eq!(shop.credits().await, 400);
+    // Unpaid for a while, spending bought credit: what was used in the period stays used.
+    shop.use_up(100).await;
+    shop.pack("e3", "pi_1", PRICE).await;
+    shop.subscription("e4", 300, "past_due", second, PRICE)
+        .await;
+    shop.use_up(50).await;
+    shop.subscription("e5", 400, "active", second, PRICE).await;
+    assert_eq!(shop.credits().await, 300 + 450);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn another_amount_or_currency_gives_nothing(pool: PgPool) {
+    let shop = shop(pool).await;
+    for (id, intent, paid) in [("e1", "pi_1", (100, "eur")), ("e2", "pi_2", (900, "huf"))] {
+        shop.pack(id, intent, paid).await;
+        assert_eq!(shop.credits().await, 0);
+    }
+    for (id, at, price) in [("e3", 100, (100, "eur")), ("e4", 200, (900, "huf"))] {
+        shop.subscription(id, at, "active", now(), price).await;
+        assert!(!shop.has_plan().await);
+    }
+    shop.subscription("e5", 300, "active", now(), PRICE).await;
+    assert!(shop.has_plan().await);
+}

@@ -42,6 +42,7 @@ mod registry;
 mod reindex;
 mod review;
 mod roles;
+mod selling;
 mod sentry;
 mod signin;
 mod skipped;

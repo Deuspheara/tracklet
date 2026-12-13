@@ -1,0 +1,109 @@
+//! One running subscription per person. A page to pay for the plan is opened only after Stripe
+//! said that nothing of theirs runs, and the page before it can no longer be paid.
+//!
+//! Owns: `open`. Depends on: `store`. Not allowed: cancelling anything.
+use super::{Purchase, StripeConfig, call, open_page, reference, store, unreachable};
+use crate::{error::*, state::AppState};
+use axum::http::{Method, StatusCode};
+use serde_json::Value as J;
+use uuid::Uuid;
+
+fn refused(why: &str) -> ApiError {
+    ApiError(StatusCode::CONFLICT, why.into())
+}
+
+/// The address of a page to subscribe on, for an account with nothing running.
+pub(super) async fn open(st: &AppState, stripe: &StripeConfig, account: Uuid) -> ApiResult<String> {
+    // Two requests at once would each find nothing running.
+    if !store::claim_checkout(&st.pg, account).await? {
+        return Err(refused("a payment page is being opened: try again shortly"));
+    }
+    let made = match nothing_runs(st, stripe, account).await {
+        Ok(()) => open_page(st, stripe, account, Purchase::Plan).await,
+        Err(e) => Err(e),
+    };
+    let session = made.as_ref().ok().and_then(|(_, id)| id.as_deref());
+    store::release_checkout(&st.pg, account, session).await?;
+    Ok(made?.0)
+}
+
+/// Fails when a subscription of this account runs, or may still come from an open page.
+async fn nothing_runs(st: &AppState, stripe: &StripeConfig, account: Uuid) -> ApiResult<()> {
+    let taken = || refused("you have a subscription already: change it on the billing portal");
+    let (customer, subscription, session) = store::at_stripe(&st.pg, account).await?;
+    let mut named = vec![subscription];
+    // The page before is closed; one that was paid names its subscription.
+    if let Some(id) = session.filter(|id| reference(id, "cs_")) {
+        named.push(close(st, stripe, &id).await?);
+    }
+    for id in named.into_iter().flatten() {
+        if reference(&id, "sub_") {
+            let path = format!("/v1/subscriptions/{id}");
+            if ask(st, stripe, Method::GET, &path)
+                .await?
+                .is_some_and(|s| runs(&s))
+            {
+                return Err(taken());
+            }
+        }
+    }
+    if let Some(id) = customer.filter(|id| reference(id, "cus_")) {
+        let path = format!("/v1/subscriptions?customer={id}&limit=100");
+        if let Some(found) = ask(st, stripe, Method::GET, &path).await? {
+            let data = found["data"].as_array();
+            let data = data.ok_or_else(|| unreachable(&path, "no list".into()))?;
+            if data.iter().any(runs) {
+                return Err(taken());
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Anything not over for good counts: unpaid and paused subscriptions can charge again.
+fn runs(subscription: &J) -> bool {
+    !matches!(
+        subscription["status"].as_str(),
+        Some("canceled" | "incomplete_expired")
+    )
+}
+
+/// Expire a page. `Some`: it was paid already, and made this subscription.
+async fn close(st: &AppState, stripe: &StripeConfig, id: &str) -> ApiResult<Option<String>> {
+    let path = format!("/v1/checkout/sessions/{id}/expire");
+    let (status, _) = call(st, stripe, Method::POST, &path, Some(&[]))
+        .await
+        .map_err(|why| unreachable(&path, why))?;
+    if status.is_success() {
+        return Ok(None);
+    }
+    // Refused: it is not open any more.
+    let path = format!("/v1/checkout/sessions/{id}");
+    let Some(session) = ask(st, stripe, Method::GET, &path).await? else {
+        return Ok(None);
+    };
+    match session["status"].as_str() {
+        Some("expired") => Ok(None),
+        Some("complete") => Ok(session["subscription"].as_str().map(String::from)),
+        _ => Err(unreachable(&path, "the page could not be closed".into())),
+    }
+}
+
+/// What Stripe says at `path`; `None` when it knows nothing by that name.
+async fn ask(
+    st: &AppState,
+    stripe: &StripeConfig,
+    method: Method,
+    path: &str,
+) -> ApiResult<Option<J>> {
+    let (status, answer) = call(st, stripe, method, path, None)
+        .await
+        .map_err(|why| unreachable(path, why))?;
+    if status.is_success() {
+        return Ok(Some(answer));
+    }
+    if answer["error"]["code"] == "resource_missing" {
+        return Ok(None);
+    }
+    Err(unreachable(path, format!("status {}", status.as_u16())))
+}

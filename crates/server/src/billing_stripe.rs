@@ -1,6 +1,8 @@
 //! Stripe, in test mode only: the pages where a person pays (hosted by Stripe, so no card data
 //! reaches this server) and the signed events that say what was paid.
 //!
+//! A person has one running subscription at most (`one_plan`).
+//!
 //! An event is applied once, in one transaction with its id, and events of live mode are refused.
 //! Events arrive in any order: subscription news older than what is kept is ignored.
 //!
@@ -10,10 +12,11 @@
 //!
 //! Owns: `StripeConfig`, `Purchase`, `checkout`, `portal`, `close_account`, `cancel_due`, and
 //! what `webhook` and `store` do for them: tables `billing_customers`, `billing_events`,
-//! `billing_closed`, `billing_cancellations`, `billing_entitlements`, bought credit in
-//! `ai_wallets`. Depends on: `billing`.
+//! `billing_closed`, `billing_cancellations`, `billing_entitlements`, `billing_payments`,
+//! bought credit in `ai_wallets`. Depends on: `billing`.
 //! Not allowed: SQL (`store`); a live key; sending Stripe a person's address or name; logging an
 //! event's body.
+mod one_plan;
 mod store;
 mod webhook;
 
@@ -147,22 +150,30 @@ async fn call(
     Ok((status, answer))
 }
 
-/// Post a form to Stripe and give the `url` of what it made.
-async fn page(st: &AppState, path: &str, form: &[(&str, &str)]) -> ApiResult<String> {
+/// What a person is told when Stripe did not answer as asked.
+fn unreachable(path: &str, why: String) -> ApiError {
+    tracing::warn!(why, path, "the payment provider did not answer as asked");
+    ApiError(
+        StatusCode::BAD_GATEWAY,
+        "the payment provider could not be reached".into(),
+    )
+}
+
+/// Post a form to Stripe and give the `url` of the page it made, and the page's id.
+async fn page(
+    st: &AppState,
+    path: &str,
+    form: &[(&str, &str)],
+) -> ApiResult<(String, Option<String>)> {
     let stripe = config(st)?;
-    let failed = |why: String| {
-        tracing::warn!(why, path, "the payment provider did not answer as asked");
-        ApiError(
-            StatusCode::BAD_GATEWAY,
-            "the payment provider could not be reached".into(),
-        )
-    };
     let (status, answer) = call(st, stripe, Method::POST, path, Some(form))
         .await
-        .map_err(failed)?;
+        .map_err(|why| unreachable(path, why))?;
     match answer["url"].as_str() {
-        Some(url) if status.is_success() => Ok(url.to_string()),
-        _ => Err(failed(format!("status {}", status.as_u16()))),
+        Some(url) if status.is_success() => {
+            Ok((url.to_string(), answer["id"].as_str().map(String::from)))
+        }
+        _ => Err(unreachable(path, format!("status {}", status.as_u16()))),
     }
 }
 
@@ -175,6 +186,19 @@ pub async fn checkout(st: &AppState, account: Uuid, what: Purchase) -> ApiResult
             "you have the plan already".into(),
         ));
     }
+    if what == Purchase::Plan {
+        return one_plan::open(st, stripe, account).await;
+    }
+    Ok(open_page(st, stripe, account, what).await?.0)
+}
+
+/// Make the page where `account` pays for `what`: its address and id.
+async fn open_page(
+    st: &AppState,
+    stripe: &StripeConfig,
+    account: Uuid,
+    what: Purchase,
+) -> ApiResult<(String, Option<String>)> {
     let back = format!("{}/", st.cfg.public_url.trim_end_matches('/'));
     let id = account.to_string();
     let credits = st.cfg.quotas.pack_credits.to_string();
@@ -222,7 +246,7 @@ pub async fn portal(st: &AppState, account: Uuid) -> ApiResult<String> {
         ("customer", customer.as_str()),
         ("return_url", back.as_str()),
     ];
-    page(st, "/v1/billing_portal/sessions", &form).await
+    Ok(page(st, "/v1/billing_portal/sessions", &form).await?.0)
 }
 
 /// Whether `id` is a reference of the kind `prefix` names, safe to put in a path.

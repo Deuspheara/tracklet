@@ -3,7 +3,7 @@
 //! Owns: `POST /api/billing/stripe/webhook` and what each event means. Not allowed: SQL
 //! (`store`), or logging an event's body.
 use super::{PROVIDER, cancel_due, config, queue, store};
-use crate::billing::MICRO_PER_CREDIT;
+use crate::billing::{MICRO_PER_CREDIT, Quotas};
 use crate::{error::*, state::AppState};
 use axum::{
     Router,
@@ -20,6 +20,11 @@ use uuid::Uuid;
 
 /// How far from now an event may be signed.
 const WINDOW_SECS: i64 = 300;
+/// The currency of the prices. Stripe states a payment in it even when it showed the buyer
+/// another one.
+const CURRENCY: &str = "eur";
+/// All of a payment, in millionths.
+const WHOLE: i64 = 1_000_000;
 
 pub fn routes() -> Router<AppState> {
     Router::new().route("/api/billing/stripe/webhook", post(receive))
@@ -96,7 +101,7 @@ async fn receive(
     let mut tx = st.pg.begin().await?;
     let new = store::first_time(&mut tx, id).await?;
     if new {
-        apply(&mut tx, kind, &event).await?;
+        apply(&mut tx, &st.cfg.quotas, kind, &event).await?;
     }
     tx.commit().await?;
     // News of a deleted account's payment queues a cancellation: do not wait for the next pass.
@@ -111,19 +116,20 @@ async fn receive(
 }
 
 /// Apply a new event, in the transaction that keeps its id.
-async fn apply(tx: &mut PgConnection, kind: &str, event: &J) -> sqlx::Result<()> {
+async fn apply(tx: &mut PgConnection, q: &Quotas, kind: &str, event: &J) -> sqlx::Result<()> {
+    let at = event["created"].as_i64().unwrap_or(0);
     let object = &event["data"]["object"];
     match kind {
         // A slow payment method (a bank debit) completes unpaid and pays later.
         "checkout.session.completed" | "checkout.session.async_payment_succeeded" => {
-            paid(tx, object).await
+            paid(tx, q, object).await
         }
         "customer.subscription.created"
         | "customer.subscription.updated"
-        | "customer.subscription.deleted" => {
-            let at = event["created"].as_i64().unwrap_or(0);
-            subscription(tx, kind, at, object).await
-        }
+        | "customer.subscription.deleted" => subscription(tx, q, kind, at, object).await,
+        "charge.refunded" => refunded(tx, object).await,
+        "charge.dispute.funds_withdrawn" => disputed(tx, object, at, true).await,
+        "charge.dispute.funds_reinstated" => disputed(tx, object, at, false).await,
         _ => Ok(()),
     }
 }
@@ -148,7 +154,7 @@ async fn closed(tx: &mut PgConnection, id: Option<Uuid>) -> sqlx::Result<bool> {
 }
 
 /// A finished checkout: remember the customer, and add the credit of a paid pack.
-async fn paid(tx: &mut PgConnection, session: &J) -> sqlx::Result<()> {
+async fn paid(tx: &mut PgConnection, q: &Quotas, session: &J) -> sqlx::Result<()> {
     let named = uuid(&session["client_reference_id"]);
     let Some(account) = account(tx, named).await? else {
         if closed(tx, named).await? {
@@ -168,7 +174,75 @@ async fn paid(tx: &mut PgConnection, session: &J) -> sqlx::Result<()> {
     let Some(credits) = credits else {
         return Ok(());
     };
-    store::add_bought_credit(tx, account, credits.saturating_mul(MICRO_PER_CREDIT)).await
+    let cost = (
+        session["amount_total"].as_i64(),
+        session["currency"].as_str(),
+    );
+    if !enough(cost, q.pack_price_cents) {
+        tracing::warn!(
+            session = session["id"].as_str(),
+            "a pack was paid at another price or in another currency: no credit was given"
+        );
+        return Ok(());
+    }
+    let micro = credits.saturating_mul(MICRO_PER_CREDIT);
+    let Some(intent) = session["payment_intent"].as_str() else {
+        return store::add_bought_credit(tx, account, micro).await;
+    };
+    if store::grant_payment(tx, intent, account, micro).await? {
+        store::add_bought_credit(tx, account, micro).await?;
+        settle(tx, intent).await?;
+    }
+    Ok(())
+}
+
+/// Whether what was paid, or is charged each period, is at least the price.
+fn enough((amount, currency): (Option<i64>, Option<&str>), price: i64) -> bool {
+    currency == Some(CURRENCY) && amount.is_some_and(|amount| amount >= price)
+}
+
+/// Money given back for a charge, all or part of it.
+async fn refunded(tx: &mut PgConnection, charge: &J) -> sqlx::Result<()> {
+    let (Some(intent), Some(amount), Some(back)) = (
+        charge["payment_intent"].as_str(),
+        charge["amount"].as_i64().filter(|a| *a > 0),
+        charge["amount_refunded"].as_i64(),
+    ) else {
+        return Ok(());
+    };
+    let share = i128::from(back.clamp(0, amount)) * i128::from(WHOLE) / i128::from(amount);
+    store::keep_refund(tx, intent, share as i64).await?;
+    settle(tx, intent).await
+}
+
+/// A chargeback took the payment's money, or gave it back.
+async fn disputed(tx: &mut PgConnection, dispute: &J, at: i64, taken: bool) -> sqlx::Result<()> {
+    let Some(intent) = dispute["payment_intent"].as_str() else {
+        return Ok(());
+    };
+    store::keep_dispute(tx, intent, taken, at).await?;
+    settle(tx, intent).await
+}
+
+/// Make the account's bought credit match what was refunded or disputed of one payment. Credit
+/// already spent is not owed: the balance is not taken below zero, so a refund never eats into
+/// another allowance.
+async fn settle(tx: &mut PgConnection, intent: &str) -> sqlx::Result<()> {
+    let Some(p) = store::lock_payment(tx, intent).await? else {
+        return Ok(());
+    };
+    let Some(account) = p.account_id else {
+        return Ok(());
+    };
+    let share = if p.disputed { WHOLE } else { p.refunded_ppm };
+    let due = (i128::from(p.granted_micro) * i128::from(share) / i128::from(WHOLE)) as i64;
+    // Down to nothing at most when taking; only what was taken when giving back.
+    let change = match due - p.due_micro {
+        more if more > 0 => more.min(store::bought_left(tx, account).await?.max(0)),
+        less => less.max(-p.taken_micro),
+    };
+    store::add_bought_credit(tx, account, -change).await?;
+    store::keep_settled(tx, intent, due, p.taken_micro + change).await
 }
 
 /// The account a subscription is of: the one it names, else its customer's.
@@ -195,14 +269,30 @@ async fn orphaned(tx: &mut PgConnection, kind: &str, sub: &J) -> sqlx::Result<()
 }
 
 /// News of a subscription: whether the account has the plan.
-async fn subscription(tx: &mut PgConnection, kind: &str, at: i64, sub: &J) -> sqlx::Result<()> {
+async fn subscription(
+    tx: &mut PgConnection,
+    q: &Quotas,
+    kind: &str,
+    at: i64,
+    sub: &J,
+) -> sqlx::Result<()> {
     let known = subscriber(tx, sub).await?;
     let (Some(account), Some(id)) = (known, sub["id"].as_str()) else {
         return orphaned(tx, kind, sub).await;
     };
     let (current, newest) = store::lock_subscription(tx, account).await?;
-    let active = kind != "customer.subscription.deleted"
+    let item = &sub["items"]["data"][0];
+    let price = &item["price"];
+    let cost = (price["unit_amount"].as_i64(), price["currency"].as_str());
+    let running = kind != "customer.subscription.deleted"
         && matches!(sub["status"].as_str(), Some("active" | "trialing"));
+    let active = running && enough(cost, q.plan_price_cents);
+    if running && !active {
+        tracing::warn!(
+            subscription = id,
+            "a subscription runs at another price or currency: it gives no plan"
+        );
+    }
     // Older than what is kept; "created" says the least of two events of one second.
     let stale = at < newest || (at == newest && kind == "customer.subscription.created");
     // The end of a subscription that is not the one in force takes nothing away.
@@ -210,7 +300,11 @@ async fn subscription(tx: &mut PgConnection, kind: &str, at: i64, sub: &J) -> sq
     if stale || other {
         return Ok(());
     }
-    store::keep_subscription(tx, account, id, at, sub["customer"].as_str()).await?;
+    // Newer API versions say the period on the item, older ones on the subscription.
+    let period = item["current_period_start"]
+        .as_i64()
+        .or_else(|| sub["current_period_start"].as_i64());
+    store::keep_subscription(tx, account, id, at, sub["customer"].as_str(), period).await?;
     if active {
         store::grant_plan(tx, account, PROVIDER).await
     } else {

@@ -1,7 +1,8 @@
 //! The queries behind selling through Stripe.
 //!
 //! Owns: the SQL of `billing_stripe` (`billing_customers`, `billing_events`, `billing_closed`,
-//! `billing_cancellations`, `billing_entitlements`, bought credit in `ai_wallets`).
+//! `billing_cancellations`, `billing_entitlements`, `billing_payments`, bought credit in
+//! `ai_wallets`).
 //! Not allowed: calling Stripe, or deciding what an event means.
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
@@ -37,7 +38,8 @@ pub(super) async fn bought(
     account: Uuid,
 ) -> sqlx::Result<Option<(Option<String>, Option<String>)>> {
     sqlx::query_as(
-        "SELECT customer_id, subscription_id FROM billing_customers WHERE account_id = $1",
+        "SELECT customer_id, subscription_id FROM billing_customers
+         WHERE account_id = $1 AND (customer_id IS NOT NULL OR subscription_id IS NOT NULL)",
     )
     .bind(account)
     .fetch_optional(&mut *tx)
@@ -168,16 +170,19 @@ pub(super) async fn keep_subscription(
     id: &str,
     at: i64,
     customer: Option<&str>,
+    period_start: Option<i64>,
 ) -> sqlx::Result<()> {
     sqlx::query(
         "UPDATE billing_customers
-         SET subscription_id = $2, event_at = $3, customer_id = coalesce($4, customer_id)
+         SET subscription_id = $2, event_at = $3, customer_id = coalesce($4, customer_id),
+             period_start = coalesce($5, period_start)
          WHERE account_id = $1",
     )
     .bind(account)
     .bind(id)
     .bind(at)
     .bind(customer)
+    .bind(period_start)
     .execute(&mut *tx)
     .await?;
     Ok(())
@@ -208,6 +213,163 @@ pub(super) async fn take_plan(
     sqlx::query("DELETE FROM billing_entitlements WHERE account_id = $1 AND provider = $2")
         .bind(account)
         .bind(provider)
+        .execute(&mut *tx)
+        .await?;
+    Ok(())
+}
+
+/// Take the one place to open a payment page for `account`. A claim left behind lapses.
+pub(super) async fn claim_checkout(pg: &PgPool, account: Uuid) -> sqlx::Result<bool> {
+    let claimed = sqlx::query(
+        "INSERT INTO billing_customers (account_id, opening) VALUES ($1, now())
+         ON CONFLICT (account_id) DO UPDATE SET opening = now()
+         WHERE billing_customers.opening IS NULL
+            OR billing_customers.opening < now() - interval '2 minutes'",
+    )
+    .bind(account)
+    .execute(pg)
+    .await?;
+    Ok(claimed.rows_affected() == 1)
+}
+
+/// Give the place back, with the page that was opened if one was.
+pub(super) async fn release_checkout(
+    pg: &PgPool,
+    account: Uuid,
+    session: Option<&str>,
+) -> sqlx::Result<()> {
+    sqlx::query(
+        "UPDATE billing_customers
+         SET opening = NULL, plan_session = coalesce($2, plan_session) WHERE account_id = $1",
+    )
+    .bind(account)
+    .bind(session)
+    .execute(pg)
+    .await?;
+    Ok(())
+}
+
+/// The customer, subscription and last plan page kept for an account.
+pub(super) async fn at_stripe(
+    pg: &PgPool,
+    account: Uuid,
+) -> sqlx::Result<(Option<String>, Option<String>, Option<String>)> {
+    sqlx::query_as(
+        "SELECT customer_id, subscription_id, plan_session FROM billing_customers
+         WHERE account_id = $1",
+    )
+    .bind(account)
+    .fetch_one(pg)
+    .await
+}
+
+/// Keep what a payment gave. False when it was kept before.
+pub(super) async fn grant_payment(
+    tx: &mut PgConnection,
+    payment: &str,
+    account: Uuid,
+    micro: i64,
+) -> sqlx::Result<bool> {
+    let made = sqlx::query(
+        "INSERT INTO billing_payments (payment, account_id, granted_micro) VALUES ($1, $2, $3)
+         ON CONFLICT (payment) DO UPDATE SET account_id = $2, granted_micro = $3
+         WHERE billing_payments.granted_micro = 0",
+    )
+    .bind(payment)
+    .bind(account)
+    .bind(micro)
+    .execute(&mut *tx)
+    .await?;
+    Ok(made.rows_affected() == 1)
+}
+
+/// Stripe states what was refunded so far, so an older statement never lowers it.
+pub(super) async fn keep_refund(
+    tx: &mut PgConnection,
+    payment: &str,
+    ppm: i64,
+) -> sqlx::Result<()> {
+    sqlx::query(
+        "INSERT INTO billing_payments (payment, refunded_ppm) VALUES ($1, $2)
+         ON CONFLICT (payment) DO UPDATE
+             SET refunded_ppm = greatest(billing_payments.refunded_ppm, $2)",
+    )
+    .bind(payment)
+    .bind(ppm)
+    .execute(&mut *tx)
+    .await?;
+    Ok(())
+}
+
+pub(super) async fn keep_dispute(
+    tx: &mut PgConnection,
+    payment: &str,
+    disputed: bool,
+    at: i64,
+) -> sqlx::Result<()> {
+    sqlx::query(
+        "INSERT INTO billing_payments (payment, disputed, disputed_at) VALUES ($1, $2, $3)
+         ON CONFLICT (payment) DO UPDATE SET disputed = $2, disputed_at = $3
+         WHERE billing_payments.disputed_at <= $3",
+    )
+    .bind(payment)
+    .bind(disputed)
+    .bind(at)
+    .execute(&mut *tx)
+    .await?;
+    Ok(())
+}
+
+#[derive(sqlx::FromRow)]
+pub(super) struct Payment {
+    pub account_id: Option<Uuid>,
+    pub granted_micro: i64,
+    pub refunded_ppm: i64,
+    pub disputed: bool,
+    pub due_micro: i64,
+    pub taken_micro: i64,
+}
+
+/// The payment, locked after its account, as the account's deletion does.
+pub(super) async fn lock_payment(
+    tx: &mut PgConnection,
+    payment: &str,
+) -> sqlx::Result<Option<Payment>> {
+    sqlx::query(
+        "SELECT a.id FROM accounts a JOIN billing_payments p ON p.account_id = a.id
+         WHERE p.payment = $1 FOR KEY SHARE OF a",
+    )
+    .bind(payment)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query_as(
+        "SELECT account_id, granted_micro, refunded_ppm, disputed, due_micro, taken_micro
+         FROM billing_payments WHERE payment = $1 FOR UPDATE",
+    )
+    .bind(payment)
+    .fetch_optional(&mut *tx)
+    .await
+}
+
+/// The bought credit of an account, locked against spending.
+pub(super) async fn bought_left(tx: &mut PgConnection, account: Uuid) -> sqlx::Result<i64> {
+    sqlx::query_scalar("SELECT bought_micro FROM ai_wallets WHERE account_id = $1 FOR UPDATE")
+        .bind(account)
+        .fetch_optional(&mut *tx)
+        .await
+        .map(Option::unwrap_or_default)
+}
+
+pub(super) async fn keep_settled(
+    tx: &mut PgConnection,
+    payment: &str,
+    due: i64,
+    taken: i64,
+) -> sqlx::Result<()> {
+    sqlx::query("UPDATE billing_payments SET due_micro = $2, taken_micro = $3 WHERE payment = $1")
+        .bind(payment)
+        .bind(due)
+        .bind(taken)
         .execute(&mut *tx)
         .await?;
     Ok(())

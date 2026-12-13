@@ -40,6 +40,9 @@ pub struct Quotas {
     /// Storage without and with the plan.
     pub free_storage_mb: i64,
     pub plan_storage_mb: i64,
+    /// What the plan and one pack cost, in euro cents: a payment of less gives nothing.
+    pub plan_price_cents: i64,
+    pub pack_price_cents: i64,
 }
 
 impl Default for Quotas {
@@ -50,6 +53,8 @@ impl Default for Quotas {
             pack_credits: 500,
             free_storage_mb: 1_024,
             plan_storage_mb: 20_480,
+            plan_price_cents: 900,
+            pack_price_cents: 900,
         }
     }
 }
@@ -65,6 +70,8 @@ impl Quotas {
             ("BILLING_PACK_AI_CREDITS", &mut q.pack_credits),
             ("BILLING_FREE_STORAGE_MB", &mut q.free_storage_mb),
             ("BILLING_PLAN_STORAGE_MB", &mut q.plan_storage_mb),
+            ("BILLING_PLAN_PRICE_CENTS", &mut q.plan_price_cents),
+            ("BILLING_PACK_PRICE_CENTS", &mut q.pack_price_cents),
         ] {
             if let Some(set) = var(name) {
                 *value = set
@@ -210,7 +217,7 @@ pub async fn agent_runs(st: &AppState, account: Uuid) -> sqlx::Result<bool> {
     })
 }
 
-/// An account's AI credit this month.
+/// An account's AI credit in its current period.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Wallet {
     pub plan: bool,
@@ -254,11 +261,11 @@ fn monthly_micro(st: &AppState, plan: bool) -> i64 {
 pub async fn wallet(st: &AppState, account: Uuid) -> sqlx::Result<Wallet> {
     let plan = has_plan(st, &st.pg, account).await?;
     let (used_micro, bought_micro): (i64, i64) = sqlx::query_as(
-        "SELECT CASE WHEN period = date_trunc('month', now() AT TIME ZONE 'utc')::date
-                     THEN used_micro ELSE 0 END, bought_micro
+        "SELECT CASE WHEN period = billing_period($1, $2) THEN used_micro ELSE 0 END, bought_micro
          FROM ai_wallets WHERE account_id = $1",
     )
     .bind(account)
+    .bind(plan)
     .fetch_optional(&st.pg)
     .await?
     .unwrap_or_default();
@@ -270,7 +277,7 @@ pub async fn wallet(st: &AppState, account: Uuid) -> sqlx::Result<Wallet> {
     })
 }
 
-/// Count what a turn of `account`'s run cost: from the month's allowance first, the rest from
+/// Count what a turn of `account`'s run cost: from the period's allowance first, the rest from
 /// bought credit. Part of the transaction that keeps the turn.
 pub async fn spend(
     st: &AppState,
@@ -281,32 +288,37 @@ pub async fn spend(
     if st.cfg.billing.provider().is_none() {
         return Ok(());
     }
-    let monthly = monthly_micro(st, has_plan(st, &mut *tx, account).await?);
+    let plan = has_plan(st, &mut *tx, account).await?;
+    let monthly = monthly_micro(st, plan);
     sqlx::query(
         "INSERT INTO ai_wallets (account_id, period)
-         VALUES ($1, date_trunc('month', now() AT TIME ZONE 'utc')::date)
-         ON CONFLICT (account_id) DO NOTHING",
+         VALUES ($1, billing_period($1, $2)) ON CONFLICT (account_id) DO NOTHING",
     )
     .bind(account)
+    .bind(plan)
     .execute(&mut *tx)
     .await?;
     let (used, bought): (i64, i64) = sqlx::query_as(
-        "SELECT CASE WHEN period = date_trunc('month', now() AT TIME ZONE 'utc')::date
-                     THEN used_micro ELSE 0 END, bought_micro
+        "SELECT CASE WHEN period = billing_period($1, $2) THEN used_micro ELSE 0 END, bought_micro
          FROM ai_wallets WHERE account_id = $1 FOR UPDATE",
     )
     .bind(account)
+    .bind(plan)
     .fetch_one(&mut *tx)
     .await?;
     let allowed = micro.clamp(0, (monthly - used).max(0));
+    // A turn paid with bought credit alone leaves what another period used as it was.
     sqlx::query(
-        "UPDATE ai_wallets SET period = date_trunc('month', now() AT TIME ZONE 'utc')::date,
-             used_micro = $2, bought_micro = $3
+        "UPDATE ai_wallets SET bought_micro = $3,
+             period = CASE WHEN $4 THEN billing_period($1, $5) ELSE period END,
+             used_micro = CASE WHEN $4 THEN $2 ELSE used_micro END
          WHERE account_id = $1",
     )
     .bind(account)
     .bind(used.saturating_add(allowed))
     .bind(bought.saturating_sub(micro.max(0) - allowed))
+    .bind(allowed > 0)
+    .bind(plan)
     .execute(&mut *tx)
     .await?;
     Ok(())

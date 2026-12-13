@@ -253,6 +253,8 @@ BILLING_PLAN_AI_CREDITS=400
 BILLING_PACK_AI_CREDITS=500
 BILLING_FREE_STORAGE_MB=1024
 BILLING_PLAN_STORAGE_MB=20480
+BILLING_PLAN_PRICE_CENTS=900          # stripe: the least a month of the plan costs, in euro cents
+BILLING_PACK_PRICE_CENTS=900          # stripe: the same for a pack
 ```
 
 `mock` takes no money: the listed accounts have the plan, applied when the server starts (after a
@@ -260,22 +262,31 @@ change, `./ctl.sh upgrade`). A setting that cannot be read stops the server.
 
 `stripe` works in **test mode only**; a live key stops the server. Set `STRIPE_SECRET_KEY`,
 `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PLAN` (a monthly price) and `STRIPE_PRICE_CREDITS` (a
-one-time price). The server holds no prices: they are set in Stripe. The offer is, per person, a
+one-time price). Prices are set in Stripe, in euros; a payment
+below `BILLING_PLAN_PRICE_CENTS` or `BILLING_PACK_PRICE_CENTS`, or in another currency, gives
+nothing and is logged. The offer is, per person, a
 plan at 9 € a month and a pack of 500 credits at 9 €, both with VAT included (tax behaviour
 *inclusive* on each price; otherwise tax is added on top). Turn on the billing portal in Stripe, and point a webhook at
 `<PUBLIC_URL>/api/billing/stripe/webhook` with the events `checkout.session.completed`,
-`checkout.session.async_payment_succeeded` and `customer.subscription.created`, `.updated` and
-`.deleted`. A restricted key (`rk_test_…`) also
-needs to read and cancel subscriptions. Before this could take real money: live mode, taxes and
-refunds.
+`checkout.session.async_payment_succeeded`, `customer.subscription.created`, `.updated` and
+`.deleted`, `charge.refunded`, `charge.dispute.funds_withdrawn` and
+`charge.dispute.funds_reinstated`. A restricted key (`rk_test_…`) needs to write checkout
+sessions and billing portal sessions, and to read and cancel subscriptions. Before this could take
+real money: live mode and taxes.
+
+A person has one subscription at a time: a new payment page closes the one before, and none is
+opened while a subscription runs, unpaid ones included. The monthly allowance starts anew with
+each billing period. A refund or a chargeback takes back the share of a pack's credits that was
+refunded, as far as they are not spent yet: the balance never goes below zero for it, and a won
+chargeback gives back what was taken. A refunded month of the plan keeps the plan until the
+subscription is cancelled in Stripe.
 
 `STRIPE_MANAGED_PAYMENTS=true` sells through [Stripe Managed
 Payments](https://docs.stripe.com/payments/managed-payments): Stripe is the seller, chooses the
 payment methods and handles sales tax. Turn Managed Payments on in the Stripe Dashboard first and
 give both products an eligible tax code (for the plan `txcd_10103001`, software as a service for
 business; for the credit pack `txcd_10105002`, AI as a service for business), or checkout is
-refused. Stripe then sends the receipts itself and may refund a purchase; refunded credit is not
-taken back here.
+refused. Stripe then sends the receipts itself and may refund a purchase.
 
 Deleting an account cancels its subscription at once, with no refund for the rest of the period.
 While Stripe cannot be reached the account is deleted all the same and the cancellation is tried
