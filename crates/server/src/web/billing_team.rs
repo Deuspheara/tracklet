@@ -40,6 +40,9 @@ pub struct TeamBillingStatus {
     pub sells: bool,
     /// Whether the workspace has a team plan now.
     pub running: bool,
+    /// A payment of the team's subscription failed (past due or unpaid): no seat counts until
+    /// it is paid, on the team's portal. False again once it is paid or the plan is cancelled.
+    pub payment_failed: bool,
     pub seats: i32,
     /// The seats paid for in this period. Above `seats` after lowering: going back to it is free,
     /// and it must be set before adding more. Below `seats`: a charge is not confirmed yet.
@@ -77,6 +80,7 @@ async fn team_status(
     Ok(Json(TeamBillingStatus {
         sells: found.sells,
         running: found.running,
+        payment_failed: found.payment_failed,
         seats: found.seats,
         paid_seats: found.paid_seats,
         paid_until: found.paid_until,

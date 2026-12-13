@@ -5229,6 +5229,14 @@
             "type": "boolean",
             "description": "A workspace gives this person a seat: the plan needs no payment of theirs."
           },
+          "seat_workspace_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The workspace whose seat that is; null without a seat. With seats in several workspaces,\nthe one in use now."
+          },
           "sells": {
             "type": "boolean",
             "description": "Whether this server can take a payment."
@@ -8761,6 +8769,7 @@
         "required": [
           "sells",
           "running",
+          "payment_failed",
           "seats",
           "paid_seats",
           "holders"
@@ -8786,6 +8795,10 @@
             ],
             "format": "int64",
             "description": "When the paid period ends (Unix seconds); absent until the first payment is confirmed."
+          },
+          "payment_failed": {
+            "type": "boolean",
+            "description": "A payment of the team's subscription failed (past due or unpaid): no seat counts until\nit is paid, on the team's portal. False again once it is paid or the plan is cancelled."
           },
           "running": {
             "type": "boolean",

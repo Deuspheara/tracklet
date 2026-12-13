@@ -281,9 +281,9 @@ async fn plan_of<'c>(
     .await
 }
 
-/// Whether `account`'s plan comes from a workspace's seat.
-pub async fn seated(st: &AppState, account: Uuid) -> sqlx::Result<bool> {
-    Ok(plan_of(st, &st.pg, account).await?.seat.is_some())
+/// The workspace whose seat gives `account` the plan now, if any.
+pub async fn seat_workspace(st: &AppState, account: Uuid) -> sqlx::Result<Option<Uuid>> {
+    Ok(plan_of(st, &st.pg, account).await?.seat)
 }
 
 fn monthly_micro(st: &AppState, plan: bool) -> i64 {

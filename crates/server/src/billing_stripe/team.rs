@@ -148,6 +148,8 @@ pub async fn portal(st: &AppState, ws: Uuid, admin: Uuid) -> ApiResult<String> {
 pub struct Overview {
     pub sells: bool,
     pub running: bool,
+    /// A payment failed and is still due.
+    pub payment_failed: bool,
     pub seats: i32,
     /// The seats a charge has paid for in the period.
     pub paid_seats: i32,
@@ -162,6 +164,7 @@ pub async fn overview(st: &AppState, ws: Uuid) -> ApiResult<Overview> {
     Ok(Overview {
         sells: seat_price(st).is_ok(),
         running,
+        payment_failed: team.as_ref().is_some_and(|t| t.payment_failed),
         seats: team.as_ref().filter(|_| running).map_or(0, |t| t.quantity),
         paid_seats: team
             .as_ref()

@@ -33,6 +33,9 @@ pub struct BillingStatus {
     pub plan: bool,
     /// A workspace gives this person a seat: the plan needs no payment of theirs.
     pub seat: bool,
+    /// The workspace whose seat that is; null without a seat. With seats in several workspaces,
+    /// the one in use now.
+    pub seat_workspace_id: Option<Uuid>,
     /// Unix seconds: the start of the first paid period of the person's current subscription, or
     /// when the seat they hold was given, the earlier of the two. Null when not paying.
     pub member_since: Option<i64>,
@@ -57,13 +60,14 @@ async fn billing_status(
     } else {
         Default::default()
     };
-    let seat = enabled && billing::seated(&st, a.account_id).await?;
+    let seat_workspace_id = billing::seat_workspace(&st, a.account_id).await?;
     let (storage_used_bytes, storage_limit_bytes) = billing::storage(&st, a.account_id).await?;
     Ok(Json(BillingStatus {
         enabled,
         sells: matches!(st.cfg.billing, BillingConfig::Stripe(_)),
         plan: wallet.plan,
-        seat,
+        seat: seat_workspace_id.is_some(),
+        seat_workspace_id,
         member_since: billing_stripe::member_since(&st, a.account_id).await?,
         credits_left: wallet.left_micro().max(0) / MICRO_PER_CREDIT,
         monthly_credits: wallet.monthly_micro / MICRO_PER_CREDIT,

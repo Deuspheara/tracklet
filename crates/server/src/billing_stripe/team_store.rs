@@ -64,6 +64,7 @@ pub(super) struct News<'a> {
     pub at: i64,
     pub customer: Option<&'a str>,
     pub running: bool,
+    pub payment_failed: bool,
 }
 
 pub(super) async fn keep_subscription(
@@ -74,7 +75,7 @@ pub(super) async fn keep_subscription(
     sqlx::query(
         "UPDATE billing_teams
          SET subscription_id = $2, item_id = coalesce($3, item_id), event_at = $4,
-             customer_id = coalesce($5, customer_id), running = $6
+             customer_id = coalesce($5, customer_id), running = $6, payment_failed = $7
          WHERE workspace_id = $1",
     )
     .bind(ws)
@@ -83,6 +84,7 @@ pub(super) async fn keep_subscription(
     .bind(news.at)
     .bind(news.customer)
     .bind(news.running)
+    .bind(news.payment_failed)
     .execute(&mut *tx)
     .await?;
     Ok(())
@@ -171,6 +173,7 @@ pub(super) struct Team {
     pub quantity: i32,
     pub paid_seats: i32,
     pub running: bool,
+    pub payment_failed: bool,
     /// When the paid period ends, if the subscription in force has one.
     pub paid_until: Option<i64>,
     pub plan_session: Option<String>,
@@ -179,6 +182,7 @@ pub(super) struct Team {
 pub(super) async fn team(pg: &PgPool, ws: Uuid) -> sqlx::Result<Option<Team>> {
     sqlx::query_as(
         "SELECT customer_id, subscription_id, item_id, quantity, paid_seats, running,
+             payment_failed,
              CASE WHEN period_sub = subscription_id THEN period_end END AS paid_until, plan_session
          FROM billing_teams WHERE workspace_id = $1",
     )

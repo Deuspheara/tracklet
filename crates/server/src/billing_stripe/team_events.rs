@@ -89,6 +89,7 @@ pub(super) async fn subscription(
         at,
         customer: sub["customer"].as_str(),
         running: running && priced,
+        payment_failed: !deleted && matches!(sub["status"].as_str(), Some("past_due" | "unpaid")),
     };
     store::keep_subscription(tx, ws, news).await?;
     match item["quantity"]

@@ -127,6 +127,11 @@ export type BillingStatus = {
      */
     seat: boolean;
     /**
+     * The workspace whose seat that is; null without a seat. With seats in several workspaces,
+     * the one in use now.
+     */
+    seat_workspace_id?: string | null;
+    /**
      * Whether this server can take a payment.
      */
     sells: boolean;
@@ -1665,6 +1670,11 @@ export type TeamBillingStatus = {
      * When the paid period ends (Unix seconds); absent until the first payment is confirmed.
      */
     paid_until?: number | null;
+    /**
+     * A payment of the team's subscription failed (past due or unpaid): no seat counts until
+     * it is paid, on the team's portal. False again once it is paid or the plan is cancelled.
+     */
+    payment_failed: boolean;
     /**
      * Whether the workspace has a team plan now.
      */

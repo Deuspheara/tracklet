@@ -28,6 +28,7 @@ const none: TeamBillingStatus = {
   running: false,
   seats: 0,
   paid_seats: 0,
+  payment_failed: false,
   holders: [],
 };
 // 13 January 2027.
@@ -36,6 +37,7 @@ const running: TeamBillingStatus = {
   running: true,
   seats: 2,
   paid_seats: 2,
+  payment_failed: false,
   paid_until: 1_799_841_600,
   holders: [ids.me],
 };

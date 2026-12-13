@@ -13,7 +13,7 @@ use uuid::Uuid;
 /// A workspace whose owner is the shop's buyer, and a member of it.
 pub(crate) struct Team {
     pub(crate) shop: Shop,
-    ws: Uuid,
+    pub(crate) ws: Uuid,
     pub(crate) owner: Uuid,
     bea: Uuid,
     bea_cookie: String,
