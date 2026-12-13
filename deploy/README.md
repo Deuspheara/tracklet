@@ -47,7 +47,9 @@ GitHub App connections (and agent runs) are carried by [Temporal](https://tempor
   servers and workers can run from that one image, each container with its own command.
 - `ctl.sh` refuses to skip a Temporal minor version: deploy the releases in between first.
 - The server mails `OPERATOR_ALERT_EMAIL` (else `SUPPORT_EMAIL`) when signals wait more than
-  five minutes, the worker is silent, a connection is overdue or a webhook signature is wrong.
+  five minutes, the worker is silent, a connection is overdue, a webhook signature is wrong or
+  the nightly comparison of payments with Stripe fails (also without Temporal). Each is mailed
+  once a day while it lasts. With both unset nothing is mailed, only logged.
 
 ## The GitHub App
 Connections read pull requests through a GitHub App of your own, so a lost webhook is found

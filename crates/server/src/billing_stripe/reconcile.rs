@@ -11,6 +11,7 @@ use super::one_plan::ask;
 use super::team_store;
 use super::{StripeConfig, reference, store, webhook};
 use crate::billing::BillingConfig;
+use crate::integrations::alerts;
 use crate::state::AppState;
 use axum::http::Method;
 use serde_json::{Value as J, json};
@@ -57,6 +58,14 @@ pub async fn reconcile(st: &AppState) -> Report {
     };
     subscriptions(st, stripe, &mut report).await;
     credit(st, stripe, &mut report).await;
+    if report.failed
+        && let Err(e) = alerts::note(&st.pg, alerts::PAYMENTS_UNCHECKED).await
+    {
+        tracing::warn!(
+            ?e,
+            "the failed comparison could not be noted for the operator"
+        );
+    }
     report
 }
 
