@@ -242,7 +242,7 @@ impl Tracklet {
                     };
                     let row = menu_row(("pd-user", i), false, cx)
                         .child(avatar(&u.name, false, 16.))
-                        .child(div().flex_1().child(u.name.clone()))
+                        .child(div().flex_1().min_w_0().truncate().child(u.name.clone()))
                         .child(if menu == PdMenu::Members {
                             picker_checkbox(on, cx).into_any_element()
                         } else if on {
@@ -326,7 +326,7 @@ impl Tracklet {
                     let tid = tm.id;
                     let row = menu_row(("pd-team-opt", i), false, cx)
                         .child(icon("copy", 14., t.colors.text_tertiary))
-                        .child(div().flex_1().child(tm.name.clone()))
+                        .child(div().flex_1().min_w_0().truncate().child(tm.name.clone()))
                         .child(picker_checkbox(teams.contains(&tid), cx));
                     let flip = shared::popover::dismiss_with(cx, move |this, _, cx| {
                         this.toggle_project_team(project, tid, cx)

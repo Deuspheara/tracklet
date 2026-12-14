@@ -242,10 +242,11 @@ impl Tracklet {
             .child(
                 ui::truncate_with_tooltip(("row-title", item_ix), rd.title.clone(), t.text.body)
                     .ml(px(if props.status || props.id { 9. } else { 10. }))
-                    // The title gives way first, down to a readable stretch; then the chips.
-                    .flex_shrink(TITLE_SHRINK)
-                    .when(rd.title.chars().count() > LONG_TITLE, |d| {
-                        d.min_w(px(LONG_TITLE_MIN_W))
+                    // A long title gives way first, down to a readable stretch; then the chips. A
+                    // short one stays whole.
+                    .map(|d| match rd.title.chars().count() > LONG_TITLE {
+                        true => d.flex_shrink(TITLE_SHRINK).min_w(px(LONG_TITLE_MIN_W)),
+                        false => d.flex_shrink_0(),
                     })
                     .font_weight(FontWeight(500.))
                     .text_color(if rd.pending_number {
