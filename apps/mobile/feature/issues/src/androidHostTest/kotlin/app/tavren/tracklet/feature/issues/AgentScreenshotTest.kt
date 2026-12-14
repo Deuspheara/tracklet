@@ -17,6 +17,7 @@ import app.tavren.tracklet.model.AgentTurn
 import app.tavren.tracklet.testing.ScreenshotSuite
 import app.tavren.tracklet.testing.screenshot
 import kotlin.test.Test
+import org.robolectric.RuntimeEnvironment
 
 /** TRK-254: the agent, wide windows. */
 class AgentScreenshotTest : ScreenshotSuite() {
@@ -48,7 +49,7 @@ class AgentScreenshotTest : ScreenshotSuite() {
         )
     )
 
-    private val open = AgentState(chats = chats, loading = false, open = "c2", turns = listOf(finished))
+    private val open = AgentState(chats = chats, loading = false, open = "c2", turns = listOf(finished), credits = 372)
 
     @Composable
     private fun Window(look: Look, dark: Boolean, state: AgentState) {
@@ -75,6 +76,12 @@ class AgentScreenshotTest : ScreenshotSuite() {
     @Test
     fun waitingForApproval() = screenshot("agent-waiting-1000", width = 1000, height = 520) {
         Window(Look.Material, false, open.copy(open = "c1", turns = listOf(going.copy(status = "waiting"))))
+    }
+
+    @Test
+    fun answeredFrench() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        screenshot("agent-answered-fr-1000", width = 1000, height = 520) { Window(Look.Material, false, open) }
     }
 
     @Test

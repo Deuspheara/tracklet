@@ -78,7 +78,7 @@ impl Server {
         };
         json!({
             "id": CHAT, "prompt": self.asked.first(), "status": status, "problem": null,
-            "stopped_by": null, "created_at": 1, "cost_micro_usd": 20_000,
+            "stopped_by": null, "created_at": 1, "cost_credits": 2,
             "blocks": blocks, "live": live,
         })
     }
@@ -90,7 +90,7 @@ impl Server {
             turns.push(json!({
                 "id": NEXT, "prompt": second,
                 "status": if going { "running" } else { "cancelled" }, "problem": null,
-                "stopped_by": null, "created_at": 2, "cost_micro_usd": 0,
+                "stopped_by": null, "created_at": 2, "cost_credits": 0,
                 "blocks": [], "live": [],
             }));
         }

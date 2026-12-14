@@ -54,9 +54,8 @@ impl Stop {
             Limit::RunTurns => format!("the run reached its limit of {many} model turns"),
             Limit::RunTokens => format!("the run reached its limit of {many} tokens"),
             Limit::RunCost => format!(
-                "the run reached its money limit of ${}.{:02}",
-                grouped(at / 100),
-                at % 100
+                "the run reached its limit of {many} credit{}",
+                if at == 1 { "" } else { "s" }
             ),
             Limit::RunMinutes => format!(
                 "the run reached its time limit of {many} minutes (waiting for approval does \
@@ -72,6 +71,17 @@ impl Stop {
         };
         Stop { limit, words }
     }
+}
+
+/// What is shown of why a run failed. A run stopped before limits were said in credits kept
+/// words in money, which nobody is shown any more.
+pub fn shown_problem(problem: Option<String>) -> Option<String> {
+    let cents = problem
+        .as_deref()
+        .and_then(|p| p.strip_prefix("the run reached its money limit of $"))
+        .and_then(|amount| amount.replace([',', '.'], "").parse().ok());
+    // A credit is a cent of model cost, so the number is the same.
+    cents.map_or(problem, |n| Some(Stop::new(Limit::RunCost, n).words))
 }
 
 impl Used {
@@ -174,10 +184,30 @@ mod tests {
     }
 
     #[test]
+    fn words_kept_in_money_are_shown_in_credits() {
+        let kept = |words: &str| shown_problem(Some(words.to_string()));
+        assert_eq!(
+            kept("the run reached its money limit of $1,002.05").as_deref(),
+            Some("the run reached its limit of 100,205 credits")
+        );
+        for other in [
+            "the model is away",
+            "the run reached its limit of 2 credits",
+        ] {
+            assert_eq!(kept(other).as_deref(), Some(other));
+        }
+        assert_eq!(shown_problem(None), None);
+    }
+
+    #[test]
     fn a_stop_says_which_limit_and_how_much() {
         assert_eq!(
             Stop::new(Limit::RunCost, 205).words,
-            "the run reached its money limit of $2.05"
+            "the run reached its limit of 205 credits"
+        );
+        assert_eq!(
+            Stop::new(Limit::RunCost, 1).words,
+            "the run reached its limit of 1 credit"
         );
         assert_eq!(
             Stop::new(Limit::RunTokens, 400_000).words,

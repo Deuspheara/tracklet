@@ -35,6 +35,7 @@ mod profile;
 mod remote;
 mod slack;
 mod state;
+mod subscription;
 mod teams;
 mod templates;
 mod tokens;
@@ -122,6 +123,7 @@ impl Tracklet {
             SettingsPage::Connections => self.render_connections_page(cx),
             SettingsPage::Github => self.render_github_page(cx),
             SettingsPage::Webhooks => self.render_webhooks_page(cx),
+            SettingsPage::Subscription => self.render_subscription_page(cx),
         }
     }
 }

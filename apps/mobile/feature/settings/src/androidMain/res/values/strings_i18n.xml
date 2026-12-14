@@ -10,6 +10,15 @@
     <string name="phone_settings_display">Display</string>
     <string name="phone_settings_notifications">Notifications</string>
     <string name="phone_settings_devices">Signed-in devices</string>
+    <string name="phone_settings_subscription">Subscription</string>
+    <string name="phone_settings_plan">Plan</string>
+    <string name="phone_settings_planFree">Free</string>
+    <string name="phone_settings_planIndividual">Individual</string>
+    <string name="phone_settings_planTeam">Team seat</string>
+    <string name="phone_settings_creditsLeft">AI credits left</string>
+    <string name="phone_settings_creditsMonthly">Included each month</string>
+    <string name="phone_settings_storage">Storage used</string>
+    <string name="phone_settings_storageOf">%1$s of %2$s</string>
     <string name="phone_settings_emailOn">Email on</string>
     <string name="phone_settings_emailOff">Email off</string>
     <string name="phone_settings_openBrowser">Open in the browser</string>

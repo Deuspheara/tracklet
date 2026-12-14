@@ -11,6 +11,7 @@ import app.tavren.tracklet.data.SessionRepository
 import app.tavren.tracklet.data.SessionState
 import app.tavren.tracklet.data.SettingsRepository
 import app.tavren.tracklet.data.Sync
+import app.tavren.tracklet.model.AccountPlan
 import app.tavren.tracklet.model.AppInfo
 import app.tavren.tracklet.model.AvatarLook
 import app.tavren.tracklet.model.BlockedPerson
@@ -40,6 +41,7 @@ import kotlinx.coroutines.launch
 enum class SettingsPage {
     Main,
     Notifications,
+    Subscription,
     Avatar,
     Devices,
     Blocked,
@@ -54,6 +56,7 @@ enum class SettingsPage {
         get() = when (this) {
             Main -> SharedWords.pageSettings
             Notifications -> SharedWords.pageNotifications
+            Subscription -> SharedWords.pageSubscription
             Avatar -> SharedWords.pageAvatar
             Devices -> SharedWords.pageDevices
             Blocked -> SharedWords.pageBlocked
@@ -94,6 +97,8 @@ data class SettingsState(
     val push: PushStatus = PushStatus.Unavailable,
     /** Null until received. */
     val pushed: PushPrefs? = null,
+    /** Null until received, and on a server that limits nothing: then there is no such page. */
+    val plan: AccountPlan? = null,
     /** Null while they have not been received. */
     val devices: List<Device>? = null,
     /** Null while they have not been received. */
@@ -142,6 +147,7 @@ private data class Kept(val theme: ThemeChoice, val mail: MailPrefs?, val waitin
 private data class Looking(
     val page: SettingsPage = SettingsPage.Main,
     val picker: SettingsPicker? = null,
+    val plan: AccountPlan? = null,
     val devices: List<Device>? = null,
     val blocked: List<BlockedPerson>? = null,
     val pushed: PushPrefs? = null,
@@ -187,6 +193,7 @@ class SettingsViewModel(
             picker = seen.picker,
             theme = phone.theme,
             mail = phone.mail,
+            plan = seen.plan,
             devices = seen.devices,
             blocked = seen.blocked,
             waiting = phone.waiting,
@@ -201,10 +208,12 @@ class SettingsViewModel(
     /** The settings are in front: how mail is sent says itself on their first page. */
     fun shown() {
         ask { settings.refreshMail() }
+        loadPlan()
     }
 
     fun go(page: SettingsPage) {
         looking.update { it.copy(page = page, picker = null, failure = null) }
+        if (page == SettingsPage.Subscription) loadPlan()
         if (page == SettingsPage.Devices) loadDevices()
         if (page == SettingsPage.Blocked) loadBlocked()
         if (page == SettingsPage.DeleteAccount) {
@@ -266,6 +275,18 @@ class SettingsViewModel(
                 push.setPrefs(prefs)
             } catch (failed: TrackletException) {
                 looking.update { it.copy(pushed = before, failure = failed.failure) }
+            }
+        }
+    }
+
+    private fun loadPlan() {
+        viewModelScope.launch {
+            // A server without plans, or out of reach, leaves what was last heard.
+            try {
+                val plan = settings.accountPlan()
+                looking.update { it.copy(plan = plan) }
+            } catch (_: TrackletException) {
+                return@launch
             }
         }
     }

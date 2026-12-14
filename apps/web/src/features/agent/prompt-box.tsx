@@ -3,6 +3,7 @@
 import { ArrowUp, Square } from "lucide-react";
 import { type RefObject, useId } from "react";
 import { Button } from "@/components/ui/button";
+import { CreditsLeft } from "@/features/settings/billing/credits-left";
 import { t } from "@/i18n";
 
 export function PromptBox({
@@ -53,7 +54,8 @@ export function PromptBox({
           }}
           className="field-sizing-content max-h-60 min-h-10 w-full resize-none bg-transparent px-3 pt-2 text-title text-fg outline-none placeholder:text-fg-tertiary"
         />
-        <div className="flex justify-end">
+        <div className="flex items-center justify-end gap-3">
+          <CreditsLeft />
           {onStop ? (
             <Button
               size="icon"

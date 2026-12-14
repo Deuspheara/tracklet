@@ -31,7 +31,8 @@ const turn = z.object({
   problem: z.string().nullable(),
   stopped_by: z.string().nullable(),
   created_at: z.number(),
-  cost_micro_usd: z.number(),
+  /** Absent from an older server: no cost is shown. */
+  cost_credits: z.number().optional(),
   blocks: z.array(block),
   live: z.array(block),
 });

@@ -9,6 +9,7 @@
 pub mod agent;
 pub mod api_admin;
 pub mod api_ai;
+pub mod api_billing;
 pub mod api_chats;
 pub mod api_client;
 pub mod api_connected_apps;

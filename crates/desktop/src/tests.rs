@@ -70,6 +70,7 @@ mod settings_tests;
 mod sidebar_click_tests;
 mod signin_tests;
 mod stand_in;
+mod subscription_tests;
 mod tab_tests;
 mod team_tests;
 mod template_tests;

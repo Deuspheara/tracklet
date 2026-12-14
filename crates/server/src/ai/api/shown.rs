@@ -6,6 +6,7 @@ use crate::ai::budget;
 use crate::ai::limits::Limit;
 use crate::ai::privacy::{HIDDEN, Viewer};
 use crate::ai::settings::{self, Settings};
+use crate::billing::cost_credits;
 use crate::{error::*, state::*};
 use serde_json::{Value as J, json};
 use uuid::Uuid;
@@ -77,8 +78,10 @@ pub(super) async fn runs(
         };
         listed.push(json!({
             "id": r.id, "prompt": prompt, "status": r.status, "summary": summary,
-            "problem": r.problem, "created_by": r.created_by, "created_at": r.created,
-            "stopped_by": r.stopped_by, "cost_micro_usd": r.cost_micro_usd, "hidden": !open,
+            "problem": budget::shown_problem(r.problem), "created_by": r.created_by,
+            "created_at": r.created, "stopped_by": r.stopped_by,
+            "cost_micro_usd": r.cost_micro_usd,
+            "cost_credits": cost_credits(r.cost_micro_usd), "hidden": !open,
         }));
     }
     Ok(listed)
@@ -134,9 +137,10 @@ pub(super) async fn run(st: &AppState, a: &Authed, ws: Uuid, id: Uuid) -> ApiRes
     let said = if open { said(&messages) } else { vec![] };
     Ok(json!({
         "id": id, "prompt": prompt, "status": r.status, "summary": summary,
-        "problem": r.problem, "model": r.model, "turns": r.turns,
+        "problem": budget::shown_problem(r.problem), "model": r.model, "turns": r.turns,
         "tokens": r.input_tokens + r.output_tokens, "said": said, "hidden": !open,
         "stopped_by": r.stopped_by, "cost_micro_usd": used.micro_usd,
+        "cost_credits": cost_credits(used.micro_usd),
         // Without the time approvals waited.
         "working_ms": used.working_ms,
         // As they are now.
@@ -144,6 +148,7 @@ pub(super) async fn run(st: &AppState, a: &Authed, ws: Uuid, id: Uuid) -> ApiRes
             "run_turns": limits.get(Limit::RunTurns),
             "run_tokens": limits.get(Limit::RunTokens),
             "run_cost_cents": limits.get(Limit::RunCost),
+            "run_cost_credits": limits.get(Limit::RunCost),
             "run_minutes": limits.get(Limit::RunMinutes),
         },
     }))

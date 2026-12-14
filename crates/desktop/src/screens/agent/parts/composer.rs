@@ -1,7 +1,8 @@
 //! The one box the agent is asked from: what to say, and the button that sends it or stops the
 //! answer. Enter sends, Shift-Enter breaks the line; the box grows with what is written.
 //!
-//! Owns: `render_agent_composer`. Probes: `agent-prompt`, `agent-send`, `agent-stop`.
+//! Owns: `render_agent_composer`. Probes: `agent-prompt`, `agent-send`, `agent-stop`,
+//! `agent-credits`.
 //! Depends on: `shared::agent_words`.
 use super::super::*;
 use crate::i18n;
@@ -75,7 +76,14 @@ impl Tracklet {
             .bg(t.colors.raised)
             .shadow_sm()
             .child(area)
-            .child(div().flex().justify_end().child(button));
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .children(self.render_agent_credits(cx))
+                    .child(div().flex_1())
+                    .child(button),
+            );
         let limits = self.agent.chats.items.first().map(|l| l.limits.as_slice());
         let bounds = agent_words::bounds(limits.unwrap_or_default());
         // An open chat can be read while the agent is off: say why nothing can be sent.
@@ -111,5 +119,57 @@ impl Tracklet {
                     .child(format!("{} {bounds}", i18n::t(ACTS)).trim().to_string()),
             )
             .into_any_element()
+    }
+
+    /// The credits left, beside a sparkle; it leads to the Subscription page. Nothing on a server
+    /// that does not count them.
+    fn render_agent_credits(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let left = self.billing_shown()?.credits_left;
+        let t = theme(cx);
+        let (fill, ink) = if left > 0 {
+            (t.colors.accent, t.colors.accent_fg)
+        } else {
+            (t.colors.danger, t.colors.accent_fg)
+        };
+        let said = agent_words::credits_left(left);
+        Some(
+            div()
+                .id("agent-credits")
+                .pressable(said.clone())
+                .tooltip_with_shortcut(said, None)
+                .h(px(28.))
+                .px(px(6.))
+                .flex()
+                .items_center()
+                .gap(px(6.))
+                .rounded(t.radii.md)
+                .cursor_pointer()
+                .hover_bg(t.colors.row_hover, t.radii.md)
+                .focusable()
+                .focus_visible(|s| s.bg(t.colors.row_hover))
+                .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                    this.open_settings_page(SettingsPage::Subscription, window, cx)
+                }))
+                .when(ui::probes_enabled(), |d| {
+                    d.child(ui::probe("agent-credits".to_string()))
+                })
+                .child(icon("sparkles", 16., fill))
+                .child(
+                    div()
+                        .h(px(18.))
+                        .min_w(px(26.))
+                        .px(px(7.))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .rounded_full()
+                        .bg(fill)
+                        .text_color(ink)
+                        .text_size(t.text.small)
+                        .font_weight(FontWeight(600.))
+                        .child(agent_words::grouped(left)),
+                )
+                .into_any_element(),
+        )
     }
 }

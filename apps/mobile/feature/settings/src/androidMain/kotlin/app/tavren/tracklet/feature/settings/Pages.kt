@@ -100,6 +100,13 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
                 actions.go(SettingsPage.Notifications)
             }
         }
+        state.plan?.let { plan ->
+            item(key = "subscription") {
+                ValueRow(stringResource(R.string.phone_settings_subscription), plan.tier.label(), Trail.Deeper) {
+                    actions.go(SettingsPage.Subscription)
+                }
+            }
+        }
         item(key = "display") {
             ValueRow(stringResource(R.string.phone_settings_display), state.theme.label(), Trail.Choice) {
                 actions.pick(SettingsPicker.Display)

@@ -76,7 +76,7 @@ impl Server {
             }],
             "runs": [{
                 "id": RUN, "prompt": "Link them", "status": self.run, "summary": null,
-                "problem": null, "stopped_by": null, "cost_micro_usd": 0, "created_at": 1,
+                "problem": null, "stopped_by": null, "cost_credits": 0, "created_at": 1,
             }],
         })
     }
@@ -89,7 +89,7 @@ impl Server {
             "GET" if tail.is_empty() => self.overview(),
             "GET" => json!({
                 "id": RUN, "status": self.run, "model": "m", "turns": 1, "tokens": 5,
-                "cost_micro_usd": 0, "working_ms": 0,
+                "cost_credits": 0, "working_ms": 0,
                 "limits": {"run_turns": 20, "run_tokens": 9, "run_cost_cents": 200,
                            "run_minutes": 15},
                 "said": [{"role": "user", "text": "Link them"}],
@@ -216,18 +216,18 @@ fn agent_actions_are_decided_and_ruled_from_their_page(cx: &mut TestAppContext) 
         );
     });
     vcx.simulate_keystrokes("cmd-a");
-    vcx.simulate_input("9");
+    vcx.simulate_input("900");
     click(&view, vcx, "dlg-ok");
     view.read_with(vcx, |t, _| {
         let why = t.settings.error.as_deref();
-        assert_eq!(why, Some("From $0.01 to $2.00 on this server."));
+        assert_eq!(why, Some("From 1 credit to 200 credits on this server."));
         assert!(t.settings.dialog.is_some());
     });
     click(&view, vcx, "agent-limit-field");
     vcx.simulate_keystrokes("cmd-a");
-    vcx.simulate_input("0.50");
+    vcx.simulate_input("50");
     vcx.simulate_keystrokes("enter");
-    wait(&view, vcx, "half a dollar", |t| {
+    wait(&view, vcx, "fifty credits", |t| {
         t.settings.dialog.is_none() && server.lock().unwrap().money == Some(50)
     });
     wait(&view, vcx, "the limit shown", |t| {

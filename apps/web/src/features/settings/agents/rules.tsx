@@ -173,10 +173,10 @@ function Limits({
           )}
           <EditableText
             aria-label={kind.title}
-            inputMode={kind.money ? "decimal" : "numeric"}
+            inputMode="numeric"
             className="w-28 text-right tabular-nums"
             required={false}
-            value={typed(kind, limit.value)}
+            value={typed(limit.value)}
             onSave={(text) => {
               // Emptied: the default again.
               const next = text ? read(kind, limit, text) : { value: null };
@@ -185,6 +185,9 @@ function Limits({
               set(next.value);
             }}
           />
+          {kind.credits && (
+            <span className="text-fg-tertiary text-xs">{t("agentSettings.creditsUnit")}</span>
+          )}
         </div>
       </Setting>,
     ];

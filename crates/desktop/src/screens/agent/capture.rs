@@ -50,7 +50,7 @@ fn turn(n: u128, prompt: &str, status: &str, blocks: Vec<Block>) -> Turn {
     );
     turn.status = status.into();
     turn.blocks = blocks;
-    turn.cost_micro_usd = 42_000;
+    turn.cost_credits = Some(5);
     turn
 }
 
@@ -69,6 +69,8 @@ impl Tracklet {
         let now = display_now_ms();
         let open = !matches!(state, None | Some("off"));
         self.set_view(View::Agent(open.then_some(CHAT)), window, cx);
+        // The credits under the box: `no-credits` shows them used up.
+        self.subscription_capture((state == Some("no-credits")).then_some("free"));
         let going = match state {
             Some("writing" | "thinking") => "running",
             Some("approval") => "waiting",
@@ -230,7 +232,7 @@ impl Tracklet {
                      keep it to a few lines"
                         .into(),
                 )];
-                thinking.cost_micro_usd = 0;
+                thinking.cost_credits = None;
                 vec![first, thinking]
             }
             Some("writing") => {
@@ -254,7 +256,7 @@ impl Tracklet {
                     ),
                     Block::Text("Two are moving and one has not started. The one to watch".into()),
                 ];
-                writing.cost_micro_usd = 0;
+                writing.cost_credits = None;
                 vec![first, writing]
             }
             Some("approval") => {
@@ -330,7 +332,7 @@ impl Tracklet {
                         )),
                     ],
                 );
-                stopped.problem = Some("the run reached its money limit of $1.50".into());
+                stopped.problem = Some("the run reached its limit of 150 credits".into());
                 stopped.stopped_by = Some("run_cost_cents".into());
                 let mut refused = step(
                     "comment",
@@ -342,7 +344,7 @@ impl Tracklet {
                 refused.problem = Some("you cannot write in that team".into());
                 let mut cancelled =
                     turn(3, "Say so on the issue.", "cancelled", vec![used(refused)]);
-                cancelled.cost_micro_usd = 3_000;
+                cancelled.cost_credits = Some(1);
                 self.agent.chosen.insert((cancelled.id, 0), true);
                 vec![stopped, cancelled]
             }

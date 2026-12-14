@@ -70,6 +70,8 @@ impl View {
 pub enum SettingsPage {
     Preferences,
     Profile,
+    /// The plan and the credits left, read only; buying is on the web.
+    Subscription,
     Notifications,
     /// How to reach this server from a coding tool over MCP.
     Connect,

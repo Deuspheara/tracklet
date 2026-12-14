@@ -11,15 +11,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,9 +35,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
@@ -72,6 +80,7 @@ fun AgentScreen(model: AgentViewModel = koinViewModel()) {
         remember(model) {
             AgentActions(model::open, model::send, model::stop, model::decide, model::undo, model::refresh)
         }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.shown() }
     AgentContent(state, actions)
 }
 
@@ -246,6 +255,7 @@ private fun Composer(state: AgentState, actions: AgentActions) {
         horizontalArrangement = Arrangement.spacedBy(Space.md),
         verticalAlignment = Alignment.Bottom
     ) {
+        state.credits?.let { CreditsPill(it) }
         Box(
             Modifier
                 .weight(1f)
@@ -279,6 +289,26 @@ private fun Composer(state: AgentState, actions: AgentActions) {
                 draft = ""
             }, enabled = draft.isNotBlank() && !state.sending)
         }
+    }
+}
+
+/** What is left to spend on the agent. */
+@Composable
+private fun CreditsPill(left: Long) {
+    val said = SharedWords.agentCredits(left.toInt())
+    Row(
+        Modifier
+            // As tall as the line beside it, so that the two read as one.
+            .heightIn(min = 44.dp)
+            .clip(CircleShape)
+            .border(1.dp, Tracklet.colors.borderSubtle, CircleShape)
+            .padding(horizontal = Space.md)
+            .clearAndSetSemantics { contentDescription = said },
+        horizontalArrangement = Arrangement.spacedBy(Space.xs),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(TrackletIcons.Sparkles, null, Modifier.size(14.dp), tint = Tracklet.colors.accent)
+        Text("$left", style = Tracklet.type.secondary, color = Tracklet.colors.textSecondary, maxLines = 1)
     }
 }
 

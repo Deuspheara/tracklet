@@ -23,11 +23,16 @@ interface AgentRepository {
     suspend fun decide(approvalId: String, approve: Boolean, batch: Int?): Boolean
 
     suspend fun undo(callId: String)
+
+    /** The AI credits left; null on a server that counts none. */
+    suspend fun creditsLeft(): Long?
 }
 
 @OptIn(ExperimentalUuidApi::class)
 class DefaultAgentRepository(private val api: TrackletApi, private val places: Places, private val fetches: Fetches) :
     AgentRepository {
+    override suspend fun creditsLeft(): Long? = fetches.owned { api.accountPlan() }?.creditsLeft
+
     override suspend fun chats(): AgentChats {
         val place = places.require()
         return fetches.owned { api.agentChats(place.workspace) }

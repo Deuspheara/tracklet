@@ -27,6 +27,7 @@ impl Tracklet {
             SettingsPage::AgentActions => self.load_agent_actions(cx),
             SettingsPage::Webhooks => self.load_webhooks(cx),
             SettingsPage::ConnectedApps => self.load_connected_apps(cx),
+            SettingsPage::Subscription => self.load_billing(cx),
             SettingsPage::Notifications => self.load_slack(cx),
             _ => {}
         }

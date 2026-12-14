@@ -9,6 +9,7 @@ import { History as Changes, SquarePen } from "lucide-react";
 import { useRef, useState } from "react";
 import { errorMessage } from "@/api/errors";
 import { bounds } from "@/features/settings/agents/limits";
+import { useCreditsRefresh } from "@/features/settings/billing/credits-left";
 import { NoCreditsLeft } from "@/features/settings/billing/offer";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
@@ -40,6 +41,9 @@ export function AgentPage({ chat }: { chat?: string }) {
 
   const last = chat ? open.data?.turns.at(-1) : undefined;
   const going = isGoing(last?.status) ? last : undefined;
+  // A turn that stopped, or that waits for an approval, has spent what it will for now.
+  const idle = last && !["queued", "running"].includes(last.status);
+  useCreditsRefresh(idle ? `${last.id}:${last.status}` : undefined);
   const unavailable = listed.data?.unavailable;
   const problem = listed.error ?? send.error ?? stop.error;
   const title = chat ? listed.data?.chats.find((c) => c.id === chat)?.title : undefined;
