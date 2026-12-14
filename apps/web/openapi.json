@@ -2208,7 +2208,7 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "1 to 200; 100 when absent.",
+            "description": "1 to 1000; 100 when absent.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -2737,7 +2737,7 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "1 to 200; 100 when absent.",
+            "description": "1 to 1000; 100 when absent.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -2957,7 +2957,7 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "1 to 200; 100 when absent.",
+            "description": "1 to 1000; 100 when absent.",
             "required": false,
             "schema": {
               "type": "integer",

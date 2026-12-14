@@ -64,7 +64,7 @@ pub struct ListParams {
     pub ids: Option<String>,
     /// `next_cursor` of the previous page.
     pub cursor: Option<String>,
-    /// 1 to 200; 100 when absent.
+    /// 1 to 1000; 100 when absent.
     pub limit: Option<usize>,
 }
 

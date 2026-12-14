@@ -17,7 +17,8 @@ export interface PickerProps {
   /** What assistive technology calls the menu. */
   label: string;
   placeholder: string;
-  options: Option[];
+  /** A function when building them costs: it runs only while the menu is open. */
+  options: Option[] | (() => Option[]);
   selected: string[];
   /** Stay open and toggle, for lists such as labels. */
   multiple?: boolean;
