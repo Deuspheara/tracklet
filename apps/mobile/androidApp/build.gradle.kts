@@ -6,6 +6,7 @@ import java.util.UUID
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.baselineprofile)
     id("tracklet.licences")
 }
 
@@ -112,10 +113,20 @@ android {
         }
     }
 
-    sourceSets.getByName("benchmark") {
-        // It reaches that server the way a debug build does.
-        manifest.srcFile("src/debug/AndroidManifest.xml")
-        res.srcDir("src/debug/res")
+    // The two builds the baseline profile plugin makes, to record the profile and to measure it:
+    // signed like a debug build and pointed at the development server, as `benchmark` is.
+    buildTypes.configureEach {
+        if (name != "nonMinifiedRelease" && name != "benchmarkRelease") return@configureEach
+        signingConfig = signingConfigs.getByName("debug")
+        buildConfigField("String", "DEFAULT_SERVER", "\"http://10.0.2.2:8098\"")
+    }
+
+    listOf("benchmark", "nonMinifiedRelease", "benchmarkRelease").forEach {
+        sourceSets.maybeCreate(it).apply {
+            // It reaches that server the way a debug build does.
+            manifest.srcFile("src/debug/AndroidManifest.xml")
+            res.srcDir("src/debug/res")
+        }
     }
 
     lint {
@@ -171,6 +182,18 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.koin.android)
     implementation(libs.firebase.messaging)
+    // Installs the profile of an APK that no store compiled for the phone.
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
+}
+
+// What Android compiles ahead of time, and lays first in the dex files, from the journeys of
+// :baselineprofile. Generated on demand (docs/mobile-release.md) and kept in src/main, so that
+// every optimised build has it.
+baselineProfile {
+    mergeIntoMain = true
+    saveInSrc = true
+    automaticGenerationDuringBuild = false
 }
 
 /**

@@ -121,6 +121,21 @@ class RoomStoreTest {
     }
 
     @Test
+    fun aRefreshThatBringsNothingNewSaysNothing() = runBlocking {
+        store.saveList("mine", page(issue("1")), first = true, at = 0)
+        val seen = Channel<List<String>>(Channel.UNLIMITED)
+        val watching = launch { store.list("mine").collect { list -> seen.send(list!!.issues.map { it.title }) } }
+
+        assertEquals(listOf("Issue 1"), seen.receive())
+        store.saveList("mine", page(issue("1")), first = true, at = 1)
+        store.saveIssues(listOf(issue("1", title = "Renamed")))
+
+        // The next thing heard is the change: the same page read again was not passed on.
+        assertEquals(listOf("Renamed"), seen.receive())
+        watching.cancel()
+    }
+
+    @Test
     fun aListThatIsWatchedFollowsEachRowsChanges() = runBlocking {
         store.saveList("mine", page(issue("1"), issue("2")), first = true, at = 0)
         val titles = store.list("mine").map { list -> list!!.issues.map { it.title } }

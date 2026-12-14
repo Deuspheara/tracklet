@@ -172,7 +172,7 @@ mobile-ios-check:
 # does not record a file it finds already resolved. Entries are added, never removed: the
 # Linux-only files (aapt2's, Kotlin/Native's) stay; add a new one by hand when CI names it.
 mobile-verification:
-    cd apps/mobile && home=$(mktemp -d) && trap 'rm -rf "$home"' EXIT && GRADLE_USER_HOME=$home ./gradlew --no-daemon --write-verification-metadata sha256 --no-configuration-cache --no-build-cache ktlintCheck detekt checkModuleRules :build-logic:test :androidApp:lintDebug testAndroidHostTest :androidApp:assembleDebug :androidApp:checkReleaseSize :androidApp:bundleRelease iosSimulatorArm64Test :shared:linkReleaseFrameworkIosArm64 :shared:iosLicences
+    cd apps/mobile && home=$(mktemp -d) && trap 'rm -rf "$home"' EXIT && GRADLE_USER_HOME=$home ./gradlew --no-daemon --write-verification-metadata sha256 --no-configuration-cache --no-build-cache ktlintCheck detekt checkModuleRules :build-logic:test :androidApp:lintDebug testAndroidHostTest :androidApp:assembleDebug :androidApp:checkReleaseSize :androidApp:bundleRelease iosSimulatorArm64Test :shared:linkReleaseFrameworkIosArm64 :shared:iosLicences :baselineprofile:assemble
 
 # Format the mobile app's Kotlin.
 mobile-format:

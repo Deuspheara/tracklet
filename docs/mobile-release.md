@@ -27,6 +27,19 @@ Both are written to `apps/mobile/build/release/`.
 A server that stops understanding an old app says so with `MIN_IOS_APP` / `MIN_ANDROID_APP`
 (ADR 0024); raise them only for versions no longer installed from either store.
 
+## Startup profile (Android)
+
+The Android app ships a list of the code it runs at startup and while scrolling (a Baseline Profile),
+so that Android compiles it ahead of time. It is kept in
+`apps/mobile/androidApp/src/main/generated/baselineProfiles/`. Make it again after large changes to
+the screens, with a device or emulator attached and a development server with its demo data:
+
+```sh
+cd apps/mobile
+./gradlew :androidApp:generateBaselineProfile
+./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest   # startup and frame times
+```
+
 ## Once, before the first release
 
 Settings of the Mac that builds are in `~/.tracklet/release.env`: `DEVELOPMENT_TEAM=<team>`.

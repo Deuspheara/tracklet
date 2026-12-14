@@ -314,8 +314,9 @@ struct IssueList<Top: View>: View {
 
     private func more(after row: IssueRowState) {
         guard state.hasMore, state.failure == nil else { return }
-        let near = state.sections.flatMap(\.rows).suffix(prefetch)
-        if near.contains(where: { $0.id == row.id }) { model.loadMore() }
+        // Asked of the shared state: reading `sections` here would copy every row across for
+        // each row that appears.
+        if state.nearEnd(id: row.id, within: Int32(prefetch)) { model.loadMore() }
     }
 
     /// Says that not everything is listed, and takes the filters off.
