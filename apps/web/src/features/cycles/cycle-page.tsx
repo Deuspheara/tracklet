@@ -105,7 +105,7 @@ function Shown({ cycle, cycles }: { cycle: Cycle; cycles: Cycle[] }) {
             <span className="text-xs font-normal text-fg-tertiary max-md:hidden">
               {formatDay(cycle.starts_on)} – {formatDay(cycle.ends_on)}
             </span>
-            <span className="rounded-full bg-control px-2 py-0.5 text-xs font-medium text-fg-secondary">
+            <span className="rounded-full bg-control px-2 py-0.5 text-xs font-medium text-fg-secondary max-sm:hidden">
               {STATUS[cycleStatus(cycle, now)]}
             </span>
           </span>,
@@ -116,7 +116,7 @@ function Shown({ cycle, cycles }: { cycle: Cycle; cycles: Cycle[] }) {
             <FavoriteButton kind="cycle" id={cycle.id} label={cycle.name} />
             {done < total && (
               <Button size="sm" variant="outline" onClick={actions.rollOver}>
-                <ArrowRight /> {t("cycles.rollOver")}
+                <ArrowRight /> <span className="max-sm:sr-only">{t("cycles.rollOver")}</span>
               </Button>
             )}
             {cycleStatus(cycle, now) === "upcoming" && (

@@ -54,12 +54,17 @@ export function PageHeader({
           // biome-ignore lint/suspicious/noArrayIndexKey: crumbs have no identity of their own
           <Fragment key={i}>
             {i > 0 && (
-              <ChevronRight size={12} className="shrink-0 text-fg-quaternary" aria-hidden />
+              <ChevronRight
+                size={12}
+                className="shrink-0 text-fg-quaternary max-sm:hidden"
+                aria-hidden
+              />
             )}
             {i === crumbs.length - 1 ? (
               <h1 className="truncate font-medium text-fg">{crumb}</h1>
             ) : (
-              <span className="truncate text-fg-tertiary">{crumb}</span>
+              // A narrow screen has room for where you are, not for the way there.
+              <span className="truncate text-fg-tertiary max-sm:hidden">{crumb}</span>
             )}
           </Fragment>
         ))}

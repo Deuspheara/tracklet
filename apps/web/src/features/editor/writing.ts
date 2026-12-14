@@ -48,7 +48,7 @@ export function writingExtensions(context: () => Writing) {
       items: (query) => mentionCommands(query, context().workspace, context().client),
     }),
     suggestion({
-      name: "commands",
+      name: "slash",
       char: "/",
       items: (query) => blockCommands(query, context().onFiles ? [upload] : []),
     }),

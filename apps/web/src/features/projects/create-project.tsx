@@ -17,7 +17,7 @@ export function CreateProject({ teamId }: { teamId?: string }) {
   return (
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-        <Plus /> {t("projects.new")}
+        <Plus /> <span className="max-sm:sr-only">{t("projects.new")}</span>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent showCloseButton={false} className="gap-3 p-5 sm:max-w-md">

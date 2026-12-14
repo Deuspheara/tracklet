@@ -5,7 +5,7 @@ import { core } from "@/api/core";
 import { errorMessage } from "@/api/errors";
 import { ConfirmButton, CopyBlock, Field } from "@/components/tracklet/form";
 import { List, Row, Section } from "@/components/tracklet/page";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
@@ -70,9 +70,9 @@ export function TokensPage() {
       title={t("settings.apiTokens")}
       description={t("integrations.tokens.description")}
       actions={
-        <Button render={<Link to="/$slug/settings/connect" params={{ slug }} />}>
+        <Link to="/$slug/settings/connect" params={{ slug }} className={buttonVariants()}>
           {t("integrations.tokens.newKey")}
-        </Button>
+        </Link>
       }
     >
       <Section title={t("integrations.tokens.keys")}>
