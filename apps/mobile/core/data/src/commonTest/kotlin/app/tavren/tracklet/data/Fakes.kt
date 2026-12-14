@@ -6,6 +6,7 @@ import app.tavren.tracklet.database.LocalStore
 import app.tavren.tracklet.database.LocalStores
 import app.tavren.tracklet.database.refreshedOrder
 import app.tavren.tracklet.model.Account
+import app.tavren.tracklet.model.AccountPlan
 import app.tavren.tracklet.model.AgentChat
 import app.tavren.tracklet.model.AgentChats
 import app.tavren.tracklet.model.AgentStart
@@ -575,6 +576,8 @@ internal class FakeApi : TrackletApi {
         return byteArrayOf(7)
     }
     override suspend fun signOutDevice(id: String) = error("not used")
+    override suspend fun accountPlan(): AccountPlan? = error("not used")
+
     override suspend fun accountDeletion(): DeletionPreview = error("not used")
     override suspend fun requestDeletionCode() = error("not used")
     override suspend fun deleteAccount(code: String, workspaces: List<String>): DeletionAnswer = error("not used")

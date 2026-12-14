@@ -175,8 +175,8 @@
     "other": "Approuver, ainsi que {count} autres du même type au plus"
   },
   "agentSettings.reject": "Rejeter",
-  "agentSettings.limit.run_cost_cents": "Budget d’une exécution",
-  "agentSettings.limit.run_cost_cents.hint": "Dollars américains d’appels au modèle, au prix catalogue.",
+  "agentSettings.limit.run_cost_cents": "Crédits d’une exécution",
+  "agentSettings.limit.run_cost_cents.hint": "Crédits IA qu’une exécution peut dépenser.",
   "agentSettings.limit.run_minutes": "Minutes de travail d’une exécution",
   "agentSettings.limit.run_minutes.hint": "L’attente de votre approbation ne compte pas.",
   "agentSettings.limit.run_turns": "Tours par exécution",
@@ -194,7 +194,11 @@
   "agentSettings.limit.outOfRange": "{title} : de {min} à {max} sur ce serveur.",
   "agentSettings.limit.explainDefault": "{hint} Valeur par défaut ; {max} au plus sur ce serveur.",
   "agentSettings.limit.explainChanged": "{hint} Valeur par défaut : {default}, modifiée ici ; {max} au plus sur ce serveur.",
-  "agentSettings.costUnder": "moins de {amount}",
+  "agentSettings.credits": {
+    "one": "{shown} crédit",
+    "other": "{shown} crédits"
+  },
+  "agentSettings.creditsUnit": "crédits",
   "agentSettings.bounds": {
     "one": "Une exécution s’arrête après {minutes} minute de travail ou {cost}.",
     "other": "Une exécution s’arrête après {minutes} minutes de travail ou {cost}."
@@ -255,7 +259,7 @@
   "agentSettings.tool.link_pr_to_issue": "Lier une pull request à un ticket",
   "agentSettings.stopped.run_turns": "Arrêtée à la limite de tours",
   "agentSettings.stopped.run_tokens": "Arrêtée à la limite de tokens",
-  "agentSettings.stopped.run_cost_cents": "Arrêtée à la limite de budget",
+  "agentSettings.stopped.run_cost_cents": "Arrêtée à la limite de crédits",
   "agentSettings.stopped.run_minutes": "Arrêtée à la limite de temps",
   "agentSettings.stopped.day_tokens": "Arrêtée à la limite quotidienne de tokens",
   "agentSettings.usage.turns": {
@@ -389,6 +393,5 @@
   "connectedApps.model.external_link": "un lien externe",
   "connectedApps.model.issue_subscription": "un abonnement à un ticket",
   "connectedApps.model.otherA": "un élément ({name})",
-  "connectedApps.model.otherAn": "un élément ({name})",
-  "agentSettings.dollars": "{amount} $"
+  "connectedApps.model.otherAn": "un élément ({name})"
 }

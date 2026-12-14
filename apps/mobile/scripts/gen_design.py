@@ -53,6 +53,7 @@ ICONS = {
     "Cycle": ROOT / "assets/icons/tracklet/refresh-cw.svg",
     "Person": ROOT / "assets/icons/tracklet/circle-user-round.svg",
     "Agent": ROOT / "assets/icons/lucide/bot.svg",
+    "Sparkles": ROOT / "assets/icons/lucide/sparkles.svg",
     "Bell": ROOT / "assets/icons/tracklet/bell.svg",
     "Mention": ROOT / "assets/icons/lucide/at-sign.svg",
     "Quote": ROOT / "assets/icons/lucide/quote.svg",

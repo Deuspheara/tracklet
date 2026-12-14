@@ -8,10 +8,12 @@
 mod store;
 
 use super::api::person;
+use super::budget;
 use super::calls;
 use super::limits::Limit;
 use super::runs::{self, call_id};
 use super::settings;
+use crate::billing::cost_credits;
 use crate::{error::*, state::*};
 use axum::{
     Json,
@@ -117,9 +119,11 @@ fn turn(r: store::Turn, replies: &[store::Reply], calls: &mut HashMap<Uuid, J>) 
         .collect();
     let live = live_blocks(r.live.as_ref());
     json!({
-        "id": r.id, "prompt": r.prompt, "status": r.status, "problem": r.problem,
+        "id": r.id, "prompt": r.prompt, "status": r.status,
+        "problem": budget::shown_problem(r.problem),
         "stopped_by": r.stopped_by, "created_at": r.created,
-        "cost_micro_usd": r.cost_micro_usd, "blocks": blocks, "live": live,
+        "cost_micro_usd": r.cost_micro_usd,
+        "cost_credits": cost_credits(r.cost_micro_usd), "blocks": blocks, "live": live,
     })
 }
 

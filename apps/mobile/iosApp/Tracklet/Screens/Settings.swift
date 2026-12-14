@@ -58,6 +58,7 @@ struct SettingsScreen: View {
         case .main: MainPage(state: state, model: model)
         case .avatar: AvatarPage(state: state, model: model)
         case .notifications: NotificationsPage(state: state, model: model)
+        case .subscription: SubscriptionPage(state: state)
         case .devices: DevicesPage(state: state, model: model)
         case .blocked: BlockedPage(state: state, model: model)
         case .licences: LicencesPage(state: state, model: model)
@@ -130,6 +131,13 @@ private struct MainPage: View {
                     model.go(page: .notifications)
                 } label: {
                     deeper(String(localized: "phone.settings.notifications"), value: mailed)
+                }
+                if let plan = state.plan {
+                    Button {
+                        model.go(page: .subscription)
+                    } label: {
+                        deeper(String(localized: "phone.settings.subscription"), value: tierName(plan.tier))
+                    }
                 }
                 Picker(String(localized: "phone.settings.display"), selection: theme) {
                     Text(String(localized: "phone.settings.themeAuto")).tag(ThemeChoice.system)
@@ -241,6 +249,46 @@ private struct MainPage: View {
             Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
         }
         .contentShape(Rectangle())
+    }
+}
+
+private func tierName(_ tier: AccountPlan.Tier) -> String {
+    switch tier {
+    case .individual: String(localized: "phone.settings.planIndividual")
+    case .team: String(localized: "phone.settings.planTeam")
+    default: String(localized: "phone.settings.planFree")
+    }
+}
+
+/// The account's plan and what is left of it, to read only.
+private struct SubscriptionPage: View {
+    let state: SettingsState
+
+    var body: some View {
+        Form {
+            if let plan = state.plan {
+                Section {
+                    row(String(localized: "phone.settings.plan"), tierName(plan.tier))
+                    row(String(localized: "phone.settings.creditsLeft"), plan.creditsLeft.formatted(.number.grouping(.never)))
+                    row(String(localized: "phone.settings.creditsMonthly"), plan.monthlyCredits.formatted(.number.grouping(.never)))
+                    row(String(localized: "phone.settings.storage"), stored(plan))
+                }
+            }
+        }
+    }
+
+    private func stored(_ plan: AccountPlan) -> String {
+        let used = PageWordsKt.fileSize(bytes: plan.storageUsed)
+        guard let limit = plan.storageLimit?.int64Value else { return used }
+        return String(format: String(localized: "phone.settings.storageOf"), used, PageWordsKt.fileSize(bytes: limit))
+    }
+
+    private func row(_ title: String, _ value: String) -> some View {
+        Paired {
+            Text(title)
+        } second: {
+            Text(value).foregroundStyle(.secondary)
+        }
     }
 }
 

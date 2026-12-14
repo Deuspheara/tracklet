@@ -59,6 +59,7 @@ impl Tracklet {
                 &[
                     SettingsPage::Preferences,
                     SettingsPage::Profile,
+                    SettingsPage::Subscription,
                     SettingsPage::Notifications,
                     SettingsPage::Connect,
                     SettingsPage::AgentActions,

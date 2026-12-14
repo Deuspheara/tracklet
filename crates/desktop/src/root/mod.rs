@@ -99,9 +99,12 @@ impl Root {
         };
         // The user may have changed "Reduce motion" while the app was behind.
         me._subs
-            .push(cx.observe_window_activation(window, |_, window, cx| {
+            .push(cx.observe_window_activation(window, |this, window, cx| {
                 if window.is_window_active() {
                     ui::motion::follow_system(cx);
+                    if let Stage::Ready(app) = &this.stage {
+                        app.update(cx, |app, cx| app.window_came_back(cx));
+                    }
                 }
             }));
         // A waiting invitation follows the sign-in screens (e.g. Back to the Join form).

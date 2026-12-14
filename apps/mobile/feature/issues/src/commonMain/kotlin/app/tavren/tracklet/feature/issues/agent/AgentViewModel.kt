@@ -30,7 +30,9 @@ data class AgentState(
     /** A question is being sent. */
     val sending: Boolean = false,
     /** The most rows an approval may let through with it. */
-    val batch: Int = 0
+    val batch: Int = 0,
+    /** AI credits left; null while unknown, and on a server that counts none. */
+    val credits: Long? = null
 ) {
     val last: AgentTurn? get() = turns.lastOrNull()
 
@@ -54,12 +56,26 @@ class AgentViewModel(private val agent: AgentRepository, private val announcemen
 
     fun refresh() {
         shown.update { it.copy(failure = null) }
+        shown()
         viewModelScope.launch {
             try {
                 val all = agent.chats()
                 shown.update { it.copy(chats = all.chats, unavailable = all.unavailable, loading = false) }
             } catch (failed: TrackletException) {
                 shown.update { it.copy(loading = false, failure = failed.failure) }
+            }
+        }
+    }
+
+    /** Ask what is left again: an answer spends some, here or elsewhere. */
+    fun shown() {
+        viewModelScope.launch {
+            try {
+                val left = agent.creditsLeft()
+                shown.update { it.copy(credits = left) }
+            } catch (_: TrackletException) {
+                // The last count stays.
+                return@launch
             }
         }
     }

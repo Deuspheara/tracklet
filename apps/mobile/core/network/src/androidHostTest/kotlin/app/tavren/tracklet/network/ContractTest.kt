@@ -312,6 +312,7 @@ private val calls = listOf(
     Call("signOut") { signOut() },
     Call("devices", ListSerializer(DeviceDto.serializer())) { devices() },
     Call("signOutDevice") { signOutDevice("d") },
+    Call("accountPlan", AccountPlanDto.serializer()) { accountPlan() },
     Call("accountDeletion", DeletionPreviewDto.serializer()) { accountDeletion() },
     Call("requestDeletionCode") { requestDeletionCode() },
     Call("deleteAccount") { deleteAccount("123456", listOf("w")) },
@@ -492,6 +493,13 @@ class ContractTest {
                 )
             }
             if (path.startsWith("/store/")) return@MockEngine respond("")
+            // Outside the web API as well; TrackletApiTest reads this shape.
+            if (path.endsWith("/me/billing")) {
+                return@MockEngine respond(
+                    """{"enabled":true,"plan":false,"credits_left":1,"monthly_credits":1,"storage_used_bytes":0}""",
+                    headers = headersOf(HttpHeaders.ContentType, "application/json")
+                )
+            }
             // The agent's routes sit outside the web API, so its description does not hold them; the
             // wire tests read these same shapes.
             if ("/ai/" in path) {

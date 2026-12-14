@@ -45,6 +45,7 @@ fn settings_page_name(p: SettingsPage) -> &'static str {
         SettingsPage::Github => i18n::t(i18n::MAC_LISTS_GITHUB),
         SettingsPage::Webhooks => i18n::t(i18n::MAC_LISTS_WEBHOOKS),
         SettingsPage::ConnectedApps => i18n::t(i18n::MAC_LISTS_CONNECTED_APPS),
+        SettingsPage::Subscription => i18n::t(i18n::MAC_SETTINGS_SUBSCRIPTION),
     }
 }
 

@@ -78,6 +78,7 @@ pub fn router(st: AppState) -> Router {
         .route("/healthz", get(healthz))
         .route("/metrics", get(metrics))
         .merge(auth::routes())
+        .merge(billing::routes())
         .merge(signin_page::routes())
         .merge(public_pages::routes())
         .merge(api_docs_page::routes())

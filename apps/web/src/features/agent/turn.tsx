@@ -3,7 +3,7 @@
 import { CircleAlert, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { IconButton } from "@/components/tracklet/icon-button";
-import { cost } from "@/features/settings/agents/limits";
+import { credits } from "@/features/settings/agents/limits";
 import { runWord, sentence } from "@/features/settings/agents/words";
 import { t } from "@/i18n";
 import { type Block, isGoing, type Turn } from "./api";
@@ -66,7 +66,7 @@ export function TurnView({ turn, batch }: { turn: Turn; batch: number }) {
             >
               <Copy size={14} />
             </IconButton>
-            {turn.cost_micro_usd > 0 && <span>{cost(turn.cost_micro_usd)}</span>}
+            {!!turn.cost_credits && <span>{credits(turn.cost_credits)}</span>}
           </div>
         )}
       </div>

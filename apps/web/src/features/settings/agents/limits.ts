@@ -15,8 +15,8 @@ interface Kind {
   title: string;
   /** What it bounds, in a sentence. */
   hint: string;
-  /** Typed in dollars, kept in cents. */
-  money?: boolean;
+  /** A number of AI credits. */
+  credits?: boolean;
 }
 
 /** In the order they are listed. A limit the server has and this list lacks is not shown. */
@@ -26,7 +26,7 @@ export const LIMITS: Kind[] = [
     group: "run",
     title: t("agentSettings.limit.run_cost_cents"),
     hint: t("agentSettings.limit.run_cost_cents.hint"),
-    money: true,
+    credits: true,
   },
   {
     key: "run_minutes",
@@ -73,34 +73,16 @@ export const LIMITS: Kind[] = [
 ];
 
 const numbers = new Intl.NumberFormat(locale());
-const decimals = new Intl.NumberFormat(locale(), {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-const plain = new Intl.NumberFormat(locale(), {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-  useGrouping: false,
-});
-
-/** `$2.00` */
-export const dollars = (cents: number) =>
-  t("agentSettings.dollars", { amount: decimals.format(cents / 100) });
-
-/** What a run cost: cents, or "under $0.01". */
-export function cost(microUsd: number): string {
-  if (microUsd > 0 && microUsd < 10_000)
-    return t("agentSettings.costUnder", { amount: dollars(1) });
-  return dollars(Math.round(microUsd / 10_000));
-}
+/** `200 credits` */
+export const credits = (count: number) =>
+  t("agentSettings.credits", { count, shown: numbers.format(count) });
 
 /** A stored value as it is typed in its field. */
-export const typed = (kind: Kind, value: number) =>
-  kind.money ? plain.format(value / 100) : numbers.format(value);
+export const typed = (value: number) => numbers.format(value);
 
 /** A stored value as it is read in a sentence. */
 export const said = (kind: Kind, value: number) =>
-  kind.money ? dollars(value) : numbers.format(value);
+  kind.credits ? credits(value) : numbers.format(value);
 
 /** What was typed, as the value to store; or what is wrong with it. */
 export function read(
@@ -108,16 +90,9 @@ export function read(
   limit: Limit,
   text: string,
 ): { value: number } | { wrong: string } {
-  // A comma before one or two last digits of an amount is a decimal one ("2,50"), as is every
-  // comma for a French reader; otherwise it only stands between groups of three.
-  const bare = text.replace(/[\s$]/g, "");
-  const decimal = language === "fr" ? /,/ : /,(?=\d{1,2}$)/;
-  const clean = (kind.money ? bare.replace(decimal, ".") : bare).replace(
-    language === "fr" ? /$^/ : /,(?=\d{3}(\D|$))/g,
-    "",
-  );
-  const pattern = kind.money ? /^\d+(\.\d{1,2})?$/ : /^\d+$/;
-  const value = pattern.test(clean) ? Math.round(Number(clean) * (kind.money ? 100 : 1)) : null;
+  // A French reader's comma is a decimal one; otherwise it stands between groups of three.
+  const clean = text.replace(/\s/g, "").replace(language === "fr" ? /$^/ : /,(?=\d{3}(\D|$))/g, "");
+  const value = /^\d+$/.test(clean) ? Number(clean) : null;
   if (value === null || value < limit.min || value > limit.max) {
     return {
       wrong: t("agentSettings.limit.outOfRange", {
@@ -141,12 +116,13 @@ export function explain(kind: Kind, limit: Limit): string {
 /** What bounds a run, in one sentence; empty when the server says nothing of it. */
 export function bounds(limits: Limit[]): string {
   const of = (key: string) => limits.find((l) => l.key === key)?.value;
-  const [minutes, cents] = [of("run_minutes"), of("run_cost_cents")];
-  if (minutes === undefined || cents === undefined) return "";
+  // The key kept its old name; its number is credits.
+  const [minutes, spend] = [of("run_minutes"), of("run_cost_cents")];
+  if (minutes === undefined || spend === undefined) return "";
   // `count` picks the plural; `minutes` is the number as it is shown.
   return t("agentSettings.bounds", {
     count: minutes,
     minutes: numbers.format(minutes),
-    cost: dollars(cents),
+    cost: credits(spend),
   });
 }

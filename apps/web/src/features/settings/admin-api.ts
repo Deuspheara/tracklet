@@ -167,7 +167,7 @@ export const agentRun = z.object({
   created_at: z.number(),
   /** The limit that ended the run, by name. */
   stopped_by: z.string().nullable(),
-  cost_micro_usd: z.number(),
+  cost_credits: z.number().optional(),
   /** It is about an issue the viewer cannot read: its words are held back. */
   hidden: z.boolean(),
 });
@@ -245,14 +245,16 @@ export const agentRunDetail = z.object({
   model: z.string(),
   turns: z.number(),
   tokens: z.number(),
-  cost_micro_usd: z.number(),
+  cost_credits: z.number().optional(),
   /** Time worked, without the waits for approval. */
   working_ms: z.number(),
   /** The limits a run is held to now. */
   limits: z.object({
     run_turns: z.number(),
     run_tokens: z.number(),
+    /** In credits, under its old name. */
     run_cost_cents: z.number(),
+    run_cost_credits: z.number().optional(),
     run_minutes: z.number(),
   }),
   said: z.array(z.object({ role: z.string(), text: z.string() })),

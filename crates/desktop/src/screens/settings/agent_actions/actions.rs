@@ -264,11 +264,10 @@ impl Tracklet {
         cx: &mut Context<Self>,
     ) {
         let rules = self.settings.agents.current().map(|o| &o.rules);
-        let (Some(kind), Some(limit)) = (words::limit_kind(key), rules.and_then(|r| r.limit(key)))
-        else {
+        let Some(limit) = rules.and_then(|r| r.limit(key)) else {
             return;
         };
-        let value = words::typed(kind, limit.value);
+        let value = words::typed(limit.value);
         self.settings.error = None;
         self.settings.busy = false;
         self.settings.menu = None;

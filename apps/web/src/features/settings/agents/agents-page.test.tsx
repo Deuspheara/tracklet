@@ -133,15 +133,15 @@ describe("Rules", () => {
   it("saves a limit in the server's units and puts it back to the default", async () => {
     const sent = server({ saved: true });
     inside(<Rules settings={settings} />);
-    const money = screen.getByRole("textbox", { name: "Money for a run" });
-    expect(money).toHaveValue("0.50");
-    await userEvent.clear(money);
-    await userEvent.type(money, "1.25{Enter}");
+    const spend = screen.getByRole("textbox", { name: "Credits for a run" });
+    expect(spend).toHaveValue("50");
+    await userEvent.clear(spend);
+    await userEvent.type(spend, "125{Enter}");
     await vi.waitFor(() =>
       expect(sent[0]?.[1]).toEqual({ ...base, limits: { run_cost_cents: 125 } }),
     );
     await userEvent.click(
-      screen.getByRole("button", { name: "Money for a run: back to the default" }),
+      screen.getByRole("button", { name: "Credits for a run: back to the default" }),
     );
     await vi.waitFor(() =>
       expect(sent.at(-1)?.[1]).toEqual({ ...base, limits: { run_cost_cents: null } }),

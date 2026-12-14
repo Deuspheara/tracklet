@@ -58,7 +58,7 @@ describe("batchOffer", () => {
 describe("runWord", () => {
   it("says which limit ended a run", () => {
     expect(runWord({ status: "failed", stopped_by: "run_cost_cents" })).toBe(
-      "Stopped at the money limit",
+      "Stopped at the credit limit",
     );
     expect(runWord({ status: "failed", stopped_by: null })).toBe("Failed");
   });
@@ -71,19 +71,19 @@ describe("usage", () => {
     model: "claude-opus-5-5",
     turns: 2,
     tokens: 12_000,
-    cost_micro_usd: 48_000,
+    cost_credits: 5,
     working_ms: 65_000,
     limits: { run_turns: 20, run_tokens: 400_000, run_cost_cents: 200, run_minutes: 15 },
     said: [],
   };
   it("measures a run that goes against its limits", () => {
     expect(usage(run)).toBe(
-      "claude-opus-5-5 · 2 of 20 turns · 12,000 of 400,000 tokens · $0.05 of $2.00 · 1 min 5s of 15 min worked",
+      "claude-opus-5-5 · 2 of 20 turns · 12,000 of 400,000 tokens · 5 of 200 credits · 1 min 5s of 15 min worked",
     );
   });
   it("only counts what an ended run used: the limits may have changed since", () => {
     expect(usage({ ...run, status: "done", working_ms: 4_000 })).toBe(
-      "claude-opus-5-5 · 2 turns · 12,000 tokens · $0.05 · 4s worked",
+      "claude-opus-5-5 · 2 turns · 12,000 tokens · 5 credits · 4s worked",
     );
   });
 });

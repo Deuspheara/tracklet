@@ -1,5 +1,6 @@
 package app.tavren.tracklet.network
 
+import app.tavren.tracklet.model.AccountPlan
 import app.tavren.tracklet.model.AgentChat
 import app.tavren.tracklet.model.AgentChats
 import app.tavren.tracklet.model.AgentStart
@@ -108,6 +109,9 @@ interface AccountApi {
 
     /** Sign one of those out. */
     suspend fun signOutDevice(id: String)
+
+    /** The account's plan and what is left of it; null on a server that limits nothing. */
+    suspend fun accountPlan(): AccountPlan?
 
     /** What deleting the account would do. Changes nothing. */
     suspend fun accountDeletion(): DeletionPreview

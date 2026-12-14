@@ -189,6 +189,9 @@ pub struct SettingsState {
     pub tokens: Remote<ApiTokenInfo>,
     /// The apps the person connected to this workspace.
     pub connected_apps: Remote<ConnectedApp>,
+    /// The account's plan, credits and storage; one row once read, `None` when the server is
+    /// too old to say.
+    pub billing: Remote<Option<crate::services::api_billing::Billing>>,
     /// The person's own Slack link (Notifications page); `None` until read or when unknown.
     pub slack: Option<crate::services::api_slack::SlackMine>,
     pub github: GithubSettings,
@@ -264,6 +267,7 @@ impl SettingsState {
             invites: Default::default(),
             tokens: Default::default(),
             connected_apps: Default::default(),
+            billing: Default::default(),
             slack: None,
             github: Default::default(),
             connections: Default::default(),
@@ -347,6 +351,7 @@ impl SettingsPage {
             SettingsPage::Github => i18n::t(i18n::MAC_SETTINGS_GITHUB),
             SettingsPage::Webhooks => i18n::t(i18n::MAC_SETTINGS_WEBHOOKS),
             SettingsPage::ConnectedApps => i18n::t(i18n::MAC_SETTINGS_CONNECTED_APPS),
+            SettingsPage::Subscription => i18n::t(i18n::MAC_SETTINGS_SUBSCRIPTION),
         }
     }
     /// Icon.
@@ -367,6 +372,7 @@ impl SettingsPage {
             SettingsPage::Github => "github",
             SettingsPage::Webhooks => "send",
             SettingsPage::ConnectedApps => "external-link",
+            SettingsPage::Subscription => "sparkles",
         }
     }
 }

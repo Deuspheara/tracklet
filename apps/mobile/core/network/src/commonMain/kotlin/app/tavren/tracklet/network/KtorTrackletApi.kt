@@ -1,5 +1,6 @@
 package app.tavren.tracklet.network
 
+import app.tavren.tracklet.model.AccountPlan
 import app.tavren.tracklet.model.AgentChat
 import app.tavren.tracklet.model.AgentChats
 import app.tavren.tracklet.model.AgentStart
@@ -236,6 +237,10 @@ class KtorTrackletApi(
     override suspend fun signOutDevice(id: String) {
         call { delete(url("devices/$id")) }
     }
+
+    override suspend fun accountPlan(): AccountPlan? = call {
+        get(root("me/billing"))
+    }.read<AccountPlanDto>().toModel()
 
     override suspend fun accountDeletion(): DeletionPreview = call {
         get(url("account/deletion"))

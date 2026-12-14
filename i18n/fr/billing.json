@@ -8,6 +8,7 @@
   "billing.credits": "Crédits IA",
   "billing.credits.left": {"one": "{count} crédit restant", "other": "{count} crédits restants"},
   "billing.credits.monthly": {"one": "{count} crédit inclus chaque mois", "other": "{count} crédits inclus chaque mois"},
+  "billing.creditsPill": {"one": "{shown} crédit IA restant", "other": "{shown} crédits IA restants"},
   "billing.storage": "Stockage de fichiers",
   "billing.storage.of": "{used} sur {limit}",
   "billing.storage.used": "{used} utilisés",

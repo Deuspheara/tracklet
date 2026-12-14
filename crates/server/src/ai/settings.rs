@@ -45,14 +45,19 @@ impl Settings {
             .into_iter()
             .map(|limit| {
                 let max = ceilings.get(limit);
-                json!({
+                let mut shown = json!({
                     "key": limit.key(),
                     "value": self.limits.get(limit),
                     "own": self.own.get(limit.key()),
                     "default": limit.default_value().min(max),
                     "min": limit.least(),
                     "max": max,
-                })
+                });
+                // A credit is a cent of model cost: the numbers of the money limit are credits.
+                if limit == Limit::RunCost {
+                    shown["unit"] = json!("credits");
+                }
+                shown
             })
             .collect()
     }
