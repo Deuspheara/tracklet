@@ -32,4 +32,3 @@ crates/sync_server/src/pg.rs 739
 crates/sync_server/tests/it/pipeline.rs 603
 crates/sync_server/tests/it/reactions.rs 697
 crates/telemetry/src/errors.rs 698
-crates/worker/tests/agent.rs 628

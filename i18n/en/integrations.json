@@ -175,8 +175,8 @@
     "other": "Approve, and up to {count} more like it"
   },
   "agentSettings.reject": "Reject",
-  "agentSettings.limit.run_cost_cents": "Money for a run",
-  "agentSettings.limit.run_cost_cents.hint": "US dollars of model calls, at list prices.",
+  "agentSettings.limit.run_cost_cents": "Credits for a run",
+  "agentSettings.limit.run_cost_cents.hint": "AI credits one run may spend.",
   "agentSettings.limit.run_minutes": "Minutes a run works",
   "agentSettings.limit.run_minutes.hint": "Waiting for your approval does not count.",
   "agentSettings.limit.run_turns": "Turns in a run",
@@ -194,7 +194,11 @@
   "agentSettings.limit.outOfRange": "{title}: from {min} to {max} on this server.",
   "agentSettings.limit.explainDefault": "{hint} Default; at most {max} on this server.",
   "agentSettings.limit.explainChanged": "{hint} Default {default}, changed here; at most {max} on this server.",
-  "agentSettings.costUnder": "under {amount}",
+  "agentSettings.credits": {
+    "one": "{shown} credit",
+    "other": "{shown} credits"
+  },
+  "agentSettings.creditsUnit": "credits",
   "agentSettings.bounds": {
     "one": "A run stops after {minutes} minute of work or {cost}.",
     "other": "A run stops after {minutes} minutes of work or {cost}."
@@ -255,7 +259,7 @@
   "agentSettings.tool.link_pr_to_issue": "Link a pull request to an issue",
   "agentSettings.stopped.run_turns": "Stopped at the turn limit",
   "agentSettings.stopped.run_tokens": "Stopped at the token limit",
-  "agentSettings.stopped.run_cost_cents": "Stopped at the money limit",
+  "agentSettings.stopped.run_cost_cents": "Stopped at the credit limit",
   "agentSettings.stopped.run_minutes": "Stopped at the time limit",
   "agentSettings.stopped.day_tokens": "Stopped at the day's token limit",
   "agentSettings.usage.turns": {
@@ -389,6 +393,5 @@
   "connectedApps.model.external_link": "an external link",
   "connectedApps.model.issue_subscription": "an issue subscription",
   "connectedApps.model.otherA": "a {name}",
-  "connectedApps.model.otherAn": "an {name}",
-  "agentSettings.dollars": "${amount}"
+  "connectedApps.model.otherAn": "an {name}"
 }

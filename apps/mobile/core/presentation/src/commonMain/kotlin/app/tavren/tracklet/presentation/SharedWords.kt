@@ -309,6 +309,11 @@ object SharedWords {
         "Licences"
     )
 
+    val pageSubscription: String get() = spoken(
+        "Subscription",
+        "Abonnement"
+    )
+
     val pageLicence: String get() = spoken(
         "Licence",
         "Licence"
@@ -2953,6 +2958,16 @@ object SharedWords {
         "$size Mo"
     )
 
+    fun fileGigabytes(size: Any): String = spoken(
+        "$size GB",
+        "$size Go"
+    )
+
+    val decimalPoint: String get() = spoken(
+        ".",
+        ","
+    )
+
     fun datesStarts(date: Any): String = spoken(
         "Starts $date",
         "Début : $date"
@@ -4213,6 +4228,18 @@ object SharedWords {
     val agentSend: String get() = spoken(
         "Send",
         "Envoyer"
+    )
+
+    fun agentCredits(count: Int): String = counted(
+        count,
+        one = listOf(
+            "$count AI credit left",
+            "$count crédit IA restant"
+        ),
+        other = listOf(
+            "$count AI credits left",
+            "$count crédits IA restants"
+        )
     )
 
     val agentWhyExternal: String get() = spoken(

@@ -45,6 +45,10 @@ private class FakeAgent : AgentRepository {
     val stopped = mutableListOf<String>()
     var chatCalls = 0
 
+    var credits: Long? = 120
+
+    override suspend fun creditsLeft() = credits
+
     override suspend fun chats() = chats
 
     override suspend fun chat(id: String): AgentChat {
@@ -125,6 +129,14 @@ class AgentViewModelTest {
         advanceTimeBy(700)
         assertEquals(false, model.state.value.going)
         assertEquals("Hi there", (model.state.value.last?.blocks?.single() as AgentBlock.Text).text)
+    }
+
+    @Test
+    fun theCreditsLeftAreAskedForAgainAfterAQuestion() = test { model ->
+        assertEquals(120L, model.state.value.credits)
+        agent.credits = 118
+        model.send("Hello")
+        assertEquals(118L, model.state.value.credits)
     }
 
     @Test

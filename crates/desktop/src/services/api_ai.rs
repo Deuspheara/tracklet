@@ -117,7 +117,8 @@ pub struct Run {
     pub problem: Option<String>,
     /// The limit that ended it, by name.
     pub stopped_by: Option<String>,
-    pub cost_micro_usd: i64,
+    /// Credits used; `None` from a server that does not count them.
+    pub cost_credits: Option<i64>,
     pub created_at: i64,
 }
 
@@ -140,7 +141,8 @@ pub struct RunDetail {
     pub model: String,
     pub turns: i64,
     pub tokens: i64,
-    pub cost_micro_usd: i64,
+    /// Credits used; `None` from a server that does not count them.
+    pub cost_credits: Option<i64>,
     /// Without the waits for approval.
     pub working_ms: i64,
     pub max_turns: i64,
@@ -178,6 +180,16 @@ pub(super) fn id_of(v: &Value) -> Option<Uuid> {
 
 pub(super) fn text(v: &Value) -> Option<String> {
     v.as_str().map(Into::into)
+}
+
+/// Why a run failed. An older server words its spend limit in money, which is never shown: the
+/// app says the limit was reached in its own words.
+pub(super) fn problem(v: &Value) -> Option<String> {
+    let said = text(v)?;
+    if said.starts_with("the run reached its money limit of ") {
+        return Some(crate::i18n::t(crate::i18n::MAC_AGENT_STOP_MONEY).into());
+    }
+    Some(said)
 }
 
 /// Every entry of the list `v`, or nothing if one cannot be read.
@@ -232,7 +244,7 @@ fn parse_call(v: &Value) -> Option<Call> {
         tool: text(&v["tool"])?,
         status: text(&v["status"])?,
         summary: text(&v["summary"]),
-        problem: text(&v["problem"]),
+        problem: problem(&v["problem"]),
         on_behalf_of: id_of(&v["on_behalf_of"])?,
         on_behalf_name: text(&v["on_behalf_name"]),
         can_undo: v["can_undo"].as_bool()?,
@@ -246,9 +258,9 @@ fn parse_run(v: &Value) -> Option<Run> {
         prompt: text(&v["prompt"])?,
         status: text(&v["status"])?,
         summary: text(&v["summary"]),
-        problem: text(&v["problem"]),
+        problem: problem(&v["problem"]),
         stopped_by: text(&v["stopped_by"]),
-        cost_micro_usd: v["cost_micro_usd"].as_i64().unwrap_or(0),
+        cost_credits: v["cost_credits"].as_i64(),
         created_at: v["created_at"].as_i64()?,
     })
 }
@@ -271,7 +283,7 @@ fn parse_detail(v: &Value) -> Option<RunDetail> {
         model: text(&v["model"])?,
         turns: v["turns"].as_i64()?,
         tokens: v["tokens"].as_i64()?,
-        cost_micro_usd: v["cost_micro_usd"].as_i64()?,
+        cost_credits: v["cost_credits"].as_i64(),
         working_ms: v["working_ms"].as_i64()?,
         max_turns: limit("run_turns")?,
         max_tokens: limit("run_tokens")?,
@@ -391,6 +403,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn an_older_servers_words_in_money_are_not_shown() {
+        let said = |words: &str| problem(&Value::from(words));
+        let money = said("the run reached its money limit of $2.05").unwrap();
+        assert!(!money.contains('$'), "{money}");
+        assert_eq!(
+            said("the model is away").as_deref(),
+            Some("the model is away")
+        );
+    }
+
+    #[test]
     fn parses_the_overview_and_refuses_what_it_cannot_read() {
         let id = Uuid::from_u128(1);
         let j = json!({
@@ -409,7 +432,7 @@ mod tests {
             "calls": [],
             "runs": [{
                 "id": id, "prompt": "p", "status": "waiting", "summary": null,
-                "problem": null, "stopped_by": null, "cost_micro_usd": 3, "created_at": 1,
+                "problem": null, "stopped_by": null, "cost_credits": 3, "created_at": 1,
             }],
         });
         let overview = parse_overview(&j).unwrap();

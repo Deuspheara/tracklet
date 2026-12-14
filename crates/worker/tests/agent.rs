@@ -2,110 +2,22 @@
 //! stand-in for the model API that answers from a script.
 #[macro_use]
 mod common;
+#[path = "agent/stand_in.rs"]
+mod stand_in;
 
-use axum::extract::State;
-use axum::http::{HeaderMap, StatusCode};
-use axum::response::IntoResponse;
-use axum::routing::post;
-use axum::{Json, Router};
 use common::*;
 use connectors::fake::Pull;
 use model::*;
 use reqwest::Method;
 use serde_json::{Value as J, json};
 use sqlx::PgPool;
-use std::collections::VecDeque;
-use std::sync::{Arc, Mutex};
+use stand_in::Model;
 use std::time::Duration;
 use temporalio_client::{UntypedWorkflow, WorkflowFetchHistoryOptions};
 use temporalio_sdk::workflow_replayer::{WorkflowReplayer, WorkflowReplayerOptions};
 use worker::workflows::agent::AgentRun;
 
 const FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/agent_run.json");
-
-/// What the stand-in answers next.
-enum Next {
-    /// Why it stopped, what it said and what it used.
-    Reply(&'static str, J, J),
-    Overloaded,
-    /// Answers only after this long.
-    Slow(Duration),
-}
-
-#[derive(Default)]
-struct Script {
-    next: VecDeque<Next>,
-    /// Headers and body of every request.
-    seen: Vec<(HeaderMap, J)>,
-}
-
-#[derive(Clone, Default)]
-struct Model(Arc<Mutex<Script>>);
-
-impl Model {
-    async fn start(&self) -> String {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let url = format!("http://{}", listener.local_addr().unwrap());
-        let app = Router::new()
-            .route("/v1/messages", post(answer))
-            .with_state(self.clone());
-        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-        url
-    }
-
-    fn then(&self, stop_reason: &'static str, content: J) {
-        let usage = json!({ "input_tokens": 100, "output_tokens": 20 });
-        self.then_using(stop_reason, content, usage);
-    }
-
-    fn then_using(&self, stop_reason: &'static str, content: J, usage: J) {
-        let next = Next::Reply(stop_reason, content, usage);
-        self.0.lock().unwrap().next.push_back(next);
-    }
-
-    fn slow(&self, by: Duration) {
-        self.0.lock().unwrap().next.push_back(Next::Slow(by));
-    }
-
-    fn overloaded(&self) {
-        self.0.lock().unwrap().next.push_back(Next::Overloaded);
-    }
-
-    fn requests(&self) -> Vec<(HeaderMap, J)> {
-        self.0.lock().unwrap().seen.clone()
-    }
-}
-
-async fn answer(
-    State(model): State<Model>,
-    headers: HeaderMap,
-    Json(body): Json<J>,
-) -> axum::response::Response {
-    let next = {
-        let mut script = model.0.lock().unwrap();
-        script.seen.push((headers, body));
-        script.next.pop_front()
-    };
-    match next {
-        Some(Next::Reply(stop_reason, content, usage)) => Json(json!({
-            "model": "claude-opus-5-5",
-            "stop_reason": stop_reason,
-            "content": content,
-            "usage": usage,
-        }))
-        .into_response(),
-        Some(Next::Overloaded) => StatusCode::from_u16(529).unwrap().into_response(),
-        Some(Next::Slow(by)) => {
-            tokio::time::sleep(by).await;
-            StatusCode::from_u16(529).unwrap().into_response()
-        }
-        None => (
-            StatusCode::BAD_REQUEST,
-            Json(json!({ "error": { "message": "the script is over" } })),
-        )
-            .into_response(),
-    }
-}
 
 fn use_tool(id: &str, name: &str, input: J) -> J {
     json!({ "type": "tool_use", "id": id, "name": name, "input": input })
@@ -406,9 +318,28 @@ async fn a_run_stops_at_a_limit_and_says_which(pool: PgPool) {
     limit(&rig, json!({ "run_cost_cents": 1 })).await;
     let dear = json!({ "input_tokens": 3_000, "output_tokens": 0 });
     model.then_using("tool_use", read("toolu_1"), dear);
-    let money = stopped("Read ENG-1.", "run_cost_cents", "money limit of $0.01").await;
+    let money = stopped("Read ENG-1.", "run_cost_cents", "limit of 1 credit").await;
     assert_eq!(money["cost_micro_usd"], 12_000, "{money}");
     assert_eq!(money["limits"]["run_cost_cents"], 1);
+    assert_eq!(money["limits"]["run_cost_credits"], 1);
+    // 1.2 credits: a started credit is a whole one, in the run, the list and the chat.
+    assert_eq!(money["cost_credits"], 2, "{money}");
+    let ai = format!("/workspaces/{}/ai", rig.ws);
+    let shown = rig.call(Method::GET, &ai, J::Null).await;
+    assert_eq!(shown["runs"][0]["cost_credits"], 2, "{shown}");
+    let chats = rig.call(Method::GET, &format!("{ai}/chats"), J::Null).await;
+    let chat = chats["chats"][0]["id"].as_str().unwrap();
+    let chat_path = format!("{ai}/chats/{chat}");
+    // Words kept in money by an earlier version are not shown as money.
+    sql(
+        &rig,
+        "UPDATE ai_runs SET problem = 'the run reached its money limit of $0.01'",
+    )
+    .await;
+    let chat = rig.call(Method::GET, &chat_path, J::Null).await;
+    let turn = &chat["turns"][0];
+    assert_eq!(turn["cost_credits"], 2, "{chat}");
+    assert_eq!(turn["problem"], "the run reached its limit of 1 credit");
     assert_eq!(model.requests().len(), 1);
 
     // Turns, with the money limit back at its default.

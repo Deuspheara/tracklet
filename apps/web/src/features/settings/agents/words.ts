@@ -4,7 +4,7 @@ import type { z } from "zod";
 import { locale, t } from "@/i18n";
 import { until } from "@/lib/dates";
 import type { agentRunDetail, agents } from "../admin-api";
-import { cost, dollars } from "./limits";
+import { credits } from "./limits";
 
 type RunDetail = z.infer<typeof agentRunDetail>;
 type Agents = z.infer<typeof agents>;
@@ -79,11 +79,18 @@ const STOPPED: Record<string, string> = {
 export const runWord = (run: Pick<Run, "status" | "stopped_by">) =>
   (run.stopped_by && STOPPED[run.stopped_by]) || statusWord(run.status);
 
+/** The credits a run has spent; nothing from a server that does not say. */
+function spent({ cost_credits, limits }: RunDetail, live: boolean): string[] {
+  if (cost_credits === undefined) return [];
+  if (!live) return [credits(cost_credits)];
+  const used = cost_credits.toLocaleString(locale());
+  const limit = credits(limits.run_cost_credits ?? limits.run_cost_cents);
+  return [t("agentSettings.usage.of", { used, limit })];
+}
+
 /** What a run has used, in one line; of its limits while it can still reach them. */
 export function usage(run: RunDetail): string {
   const live = going(run);
-  const of = (used: string, limit: string) =>
-    live ? t("agentSettings.usage.of", { used, limit }) : used;
   const count = (n: number) => n.toLocaleString(locale());
   const minutes = Math.floor(run.working_ms / 60_000);
   const seconds = Math.floor(run.working_ms / 1000) % 60;
@@ -109,7 +116,7 @@ export function usage(run: RunDetail): string {
     run.model,
     live ? t("agentSettings.usage.turnsOf", turns) : t("agentSettings.usage.turns", turns),
     live ? t("agentSettings.usage.tokensOf", tokens) : t("agentSettings.usage.tokens", tokens),
-    of(cost(run.cost_micro_usd), dollars(run.limits.run_cost_cents)),
+    ...spent(run, live),
     live ? t("agentSettings.usage.workedOf", time) : t("agentSettings.usage.worked", time),
   ].join(" · ");
 }

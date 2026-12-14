@@ -8,6 +8,7 @@
   "billing.credits": "AI credits",
   "billing.credits.left": {"one": "{count} credit left", "other": "{count} credits left"},
   "billing.credits.monthly": {"one": "{count} credit included each month", "other": "{count} credits included each month"},
+  "billing.creditsPill": {"one": "{shown} AI credit left", "other": "{shown} AI credits left"},
   "billing.storage": "File storage",
   "billing.storage.of": "{used} of {limit}",
   "billing.storage.used": "{used} used",

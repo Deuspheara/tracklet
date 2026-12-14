@@ -166,6 +166,8 @@ impl Tracklet {
     }
 
     fn load_agent_chats(&mut self, cx: &mut Context<Self>) {
+        // The credits shown under the box move with what the chats use.
+        self.load_billing(cx);
         let seq = self.agent.chats.begin();
         let fut = self.chat_api().ai_chats();
         cx.spawn(async move |this, cx| {
@@ -211,6 +213,7 @@ impl Tracklet {
         if was_going && self.agent.going().is_none() {
             // The reply is whole: say so once, and the list's dot goes out.
             ui::announce(i18n::t(i18n::MAC_AGENT_ANSWERED));
+            self.load_billing(cx);
             if !self.agent.chats.loading {
                 self.load_agent_chats(cx);
             }

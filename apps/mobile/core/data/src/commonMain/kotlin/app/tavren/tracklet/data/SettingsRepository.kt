@@ -1,6 +1,7 @@
 package app.tavren.tracklet.data
 
 import app.tavren.tracklet.database.Kept
+import app.tavren.tracklet.model.AccountPlan
 import app.tavren.tracklet.model.Change
 import app.tavren.tracklet.model.DeletionAnswer
 import app.tavren.tracklet.model.DeletionPreview
@@ -28,6 +29,9 @@ interface SettingsRepository {
     suspend fun devices(): List<Device>
 
     suspend fun signOutDevice(id: String)
+
+    /** Asked of the server each time: credits are spent elsewhere too. */
+    suspend fun accountPlan(): AccountPlan?
 
     /** What deleting the account would do; asked of the server each time. */
     suspend fun deletionPreview(): DeletionPreview
@@ -62,6 +66,8 @@ class DefaultSettingsRepository(
     override suspend fun devices(): List<Device> = fetches.owned { api.devices() }
 
     override suspend fun signOutDevice(id: String) = fetches.owned { api.signOutDevice(id) }
+
+    override suspend fun accountPlan(): AccountPlan? = fetches.owned { api.accountPlan() }
 
     override suspend fun deletionPreview(): DeletionPreview = fetches.owned { api.accountDeletion() }
 

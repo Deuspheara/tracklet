@@ -36,6 +36,7 @@ impl Tracklet {
             "github" => SettingsPage::Github,
             "webhooks" => SettingsPage::Webhooks,
             "connected-apps" => SettingsPage::ConnectedApps,
+            "subscription" => SettingsPage::Subscription,
             _ => return false,
         };
         self.seed_remote_lists(fixture.starts_with("settings"), state);
@@ -51,6 +52,9 @@ impl Tracklet {
         }
         if page == SettingsPage::Webhooks {
             self.webhooks_capture(state, window, cx);
+        }
+        if page == SettingsPage::Subscription {
+            self.subscription_capture(state);
         }
         if page == SettingsPage::ConnectedApps {
             self.connected_apps_capture(state);

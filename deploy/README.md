@@ -339,7 +339,7 @@ them the same for the server and the worker (the Compose files pass them to both
 |---|---|---|---|
 | Model turns in a run | `run_turns` | 20 | `AI_MAX_RUN_TURNS` |
 | Tokens in a run | `run_tokens` | 400,000 | `AI_MAX_RUN_TOKENS` |
-| Money for a run, in US cents | `run_cost_cents` | 200 | `AI_MAX_RUN_COST_CENTS` |
+| Model cost of a run, in credits (1 credit: a US cent) | `run_cost_cents` | 200 | `AI_MAX_RUN_COST_CENTS` |
 | Minutes a run works | `run_minutes` | 15 | `AI_MAX_RUN_MINUTES` |
 | Tokens of a workspace in a day | `day_tokens` | 2,000,000 | `AI_MAX_DAY_TOKENS` |
 | Rows without approval in a run (or a key in an hour) | `run_rows` | 5 | `AI_MAX_RUN_ROWS` |

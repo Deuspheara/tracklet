@@ -47,12 +47,22 @@ fun unset(issue: Issue): List<IssueProperty> = listOfNotNull(
 )
 
 private const val KILO = 1024L
+private const val TEN = 10L
 
 /** A file's size, roughly. */
 fun fileSize(bytes: Long): String = when {
     bytes < KILO -> SharedWords.fileBytes(bytes)
     bytes < KILO * KILO -> SharedWords.fileKilobytes(bytes / KILO)
-    else -> SharedWords.fileMegabytes(bytes / (KILO * KILO))
+    bytes < KILO * KILO * KILO -> SharedWords.fileMegabytes(bytes / (KILO * KILO))
+    else -> SharedWords.fileGigabytes(tenths(bytes, KILO * KILO * KILO))
+}
+
+/** `bytes` in `unit`s with one decimal at most, "20" rather than "20.0". */
+private fun tenths(bytes: Long, unit: Long): String {
+    val tenths = bytes * TEN / unit
+    val whole = tenths / TEN
+    val rest = tenths % TEN
+    return if (rest == 0L) "$whole" else "$whole${SharedWords.decimalPoint}$rest"
 }
 
 /** What a button of the editor's bar makes of a line. */

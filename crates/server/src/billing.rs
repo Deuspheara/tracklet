@@ -7,6 +7,7 @@
 //! `stripe` (`billing_stripe`) takes test keys only.
 //!
 //! Owns: `BillingConfig`, `Quotas`, `reconcile`, `account_made`, `agent_runs`, `wallet`,
+//! `cost_credits`, `mine` and `GET /me/billing` (`mine`),
 //! `spend`, `storage`, `keep_file`, `forget_file`, `erase_unlisted` (`files`), `NOT_ENTITLED`,
 //! `STORAGE_FULL`. Tables:
 //! `billing_entitlements`, `ai_wallets`, `storage_files`. Entry points: the server's start,
@@ -18,8 +19,10 @@ use sqlx::{PgConnection, PgExecutor};
 use uuid::Uuid;
 
 mod files;
+mod mine;
 
 pub use files::erase_unlisted;
+pub use mine::{Mine, mine, routes};
 
 /// What a person without AI credit is told. No price and no way to pay is named: the phone apps
 /// show this text, and their stores do not let it point to another payment.
@@ -28,6 +31,11 @@ pub const NOT_ENTITLED: &str = "your account has no AI credits left";
 pub const STORAGE_FULL: &str = "your storage is full";
 /// One credit: a US cent of model cost.
 pub const MICRO_PER_CREDIT: i64 = 10_000;
+/// What a model call cost, as people are told it: a started credit is a whole one.
+pub fn cost_credits(micro: i64) -> i64 {
+    let micro = micro.max(0);
+    micro / MICRO_PER_CREDIT + i64::from(micro % MICRO_PER_CREDIT > 0)
+}
 /// The provider that takes the server's settings for a payment provider's word.
 const MOCK: &str = "mock";
 /// The plan the mock provider gives.
@@ -480,6 +488,13 @@ mod tests {
     fn read(provider: &str, accounts: &str) -> BillingConfig {
         let some = |s: &str| Some(s.to_string()).filter(|s| !s.is_empty());
         BillingConfig::read(some(provider), some(accounts))
+    }
+
+    #[test]
+    fn a_started_credit_is_a_whole_one() {
+        for (micro, credits) in [(-1, 0), (0, 0), (1, 1), (10_000, 1), (10_001, 2)] {
+            assert_eq!(cost_credits(micro), credits, "{micro}");
+        }
     }
 
     #[test]
