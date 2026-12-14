@@ -64,7 +64,7 @@ export function InitiativesPage() {
         {error && (
           <EmptyState title={t("initiatives.loadFailed")}>{errorMessage(error)}</EmptyState>
         )}
-        {!isPending && shown.length === 0 && (
+        {!isPending && !error && shown.length === 0 && (
           <EmptyState title={t("initiatives.empty")} icon={<Target size={32} strokeWidth={1.25} />}>
             {t("initiatives.emptyNote")}
           </EmptyState>

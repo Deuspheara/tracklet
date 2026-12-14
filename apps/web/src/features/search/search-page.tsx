@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { FileText, Search, Target } from "lucide-react";
 import { type ReactNode, useDeferredValue, useState } from "react";
+import { errorMessage } from "@/api/errors";
 import { listIssuesOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { useRecords } from "@/api/records";
 import { EmptyState } from "@/components/tracklet/empty-state";
@@ -112,6 +113,7 @@ function Results({ words, onOpen }: { words: string; onOpen: () => void }) {
   );
   const found = issues.data?.items ?? [];
   const nothing = !found.length && !projects.length && !goals.length && !written.length;
+  if (nothing && issues.error) return <EmptyState title={errorMessage(issues.error)} />;
   if (nothing && !issues.isFetching) return <EmptyState title={t("pick.nothing")} />;
 
   return (

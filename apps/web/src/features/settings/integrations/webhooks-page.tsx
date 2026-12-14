@@ -55,56 +55,58 @@ export function WebhooksPage() {
       )}
       {query.data?.configured && <NewWebhook onSecret={setSecret} />}
       {secret && <CopyBlock label={t("integrations.webhooks.signingSecret")} value={secret} />}
-      <Section title={t("integrations.webhooks.addresses")}>
-        <List empty={query.isPending ? t("common.loading") : t("integrations.webhooks.none")}>
-          {hooks.map((hook) => (
-            <Row key={hook.id}>
-              <div className="mr-auto min-w-0">
-                <p className="truncate font-mono text-xs text-fg">{hook.url}</p>
-                <p className="text-xs text-fg-tertiary">
-                  {hook.events.map(eventName).join(", ")}
-                  {hook.latest &&
-                    ` · ${t("integrations.webhooks.last", { outcome: hook.latest.outcome })}`}
-                  {hook.failed > 0 &&
-                    ` · ${t("integrations.webhooks.givenUp", { count: hook.failed })}`}
-                  {!hook.creator_is_admin && ` · ${t("integrations.webhooks.paused")}`}
-                </p>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={!hook.enabled}
-                onClick={() => test.mutate(hook.id)}
-              >
-                {t("integrations.webhooks.test")}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => rotate.mutate(hook.id, { onSuccess: (r) => setSecret(r.secret) })}
-              >
-                {t("integrations.github.newSecret")}
-              </Button>
-              <ConfirmButton
-                title={t("integrations.webhooks.delete.title")}
-                description={hook.url}
-                confirm={t("integrations.webhooks.delete.confirm")}
-                onConfirm={() => remove.mutate(hook.id)}
-                trigger={(open) => (
-                  <Button variant="ghost" size="sm" onClick={open}>
-                    {t("common.delete")}
-                  </Button>
-                )}
-              />
-              <Switch
-                aria-label={t("integrations.webhooks.sendTo", { url: hook.url })}
-                checked={hook.enabled}
-                onCheckedChange={(enabled) => change.mutate({ id: hook.id, enabled })}
-              />
-            </Row>
-          ))}
-        </List>
-      </Section>
+      {!query.error && (
+        <Section title={t("integrations.webhooks.addresses")}>
+          <List empty={query.isPending ? t("common.loading") : t("integrations.webhooks.none")}>
+            {hooks.map((hook) => (
+              <Row key={hook.id}>
+                <div className="mr-auto min-w-0">
+                  <p className="truncate font-mono text-xs text-fg">{hook.url}</p>
+                  <p className="text-xs text-fg-tertiary">
+                    {hook.events.map(eventName).join(", ")}
+                    {hook.latest &&
+                      ` · ${t("integrations.webhooks.last", { outcome: hook.latest.outcome })}`}
+                    {hook.failed > 0 &&
+                      ` · ${t("integrations.webhooks.givenUp", { count: hook.failed })}`}
+                    {!hook.creator_is_admin && ` · ${t("integrations.webhooks.paused")}`}
+                  </p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={!hook.enabled}
+                  onClick={() => test.mutate(hook.id)}
+                >
+                  {t("integrations.webhooks.test")}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => rotate.mutate(hook.id, { onSuccess: (r) => setSecret(r.secret) })}
+                >
+                  {t("integrations.github.newSecret")}
+                </Button>
+                <ConfirmButton
+                  title={t("integrations.webhooks.delete.title")}
+                  description={hook.url}
+                  confirm={t("integrations.webhooks.delete.confirm")}
+                  onConfirm={() => remove.mutate(hook.id)}
+                  trigger={(open) => (
+                    <Button variant="ghost" size="sm" onClick={open}>
+                      {t("common.delete")}
+                    </Button>
+                  )}
+                />
+                <Switch
+                  aria-label={t("integrations.webhooks.sendTo", { url: hook.url })}
+                  checked={hook.enabled}
+                  onCheckedChange={(enabled) => change.mutate({ id: hook.id, enabled })}
+                />
+              </Row>
+            ))}
+          </List>
+        </Section>
+      )}
     </SettingsPage>
   );
 }
