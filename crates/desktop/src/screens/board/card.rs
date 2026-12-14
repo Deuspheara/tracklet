@@ -60,6 +60,9 @@ pub(super) fn card_frame(cx: &App) -> gpui::Div {
         .border_1()
 }
 
+/// The frame's border, top and bottom: a measured card is its padding box, this much short.
+const BORDERS: f32 = 2.;
+
 /// What a card shows. With `app` its properties open their pickers; without (the drag ghost)
 /// it is only a picture.
 pub(super) fn card_body(
@@ -257,6 +260,27 @@ pub(super) fn card_body(
 }
 
 impl Tracklet {
+    /// Forget the measured heights when cards start to look different altogether.
+    pub(super) fn check_card_look(&mut self, props: CardProps, cx: &App) {
+        let look = Some((props, theme(cx).text.body));
+        if self.board_ui.measured_as != look {
+            self.board_ui.measured_as = look;
+            self.board_ui.remeasure_all();
+        }
+    }
+
+    /// Height of the card of `issue` as last laid out; `None` if it has to be drawn to know.
+    pub(super) fn card_height(&self, issue: Uuid, cx: &App) -> Option<f32> {
+        self.board_ui
+            .measured
+            .contains(&issue)
+            .then(|| ui::bounds_of(cx, &card_key(issue)))
+            .flatten()
+            .map(|b| f32::from(b.size.height))
+            .filter(|h| *h > 0.)
+            .map(|h| h + BORDERS)
+    }
+
     /// Gather everything a card shows from the pool.
     pub(crate) fn board_card_data(
         &self,

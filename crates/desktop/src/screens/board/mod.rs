@@ -55,6 +55,7 @@ impl Tracklet {
             updated: dp.updated,
             time_in_status: dp.time_in_status,
         };
+        self.check_card_look(props, cx);
         let lists = self.board_lists(&scope);
         let frame = BoardFrame {
             props,

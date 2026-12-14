@@ -101,11 +101,31 @@ pub(super) fn index_at(middles: impl Iterator<Item = Option<f32>>, y: f32) -> us
     middles.take_while(|m| m.is_none_or(|m| m < y)).count()
 }
 
+/// Cards left out of the last frame, true if above the visible part of their column. Their
+/// recorded bounds are old, so the side they are on stands for their place.
+#[derive(Default)]
+struct Culled(std::collections::HashMap<Uuid, bool>);
+impl gpui::Global for Culled {}
+
+/// Say whether `issue`'s card was drawn (`None`) or left out above or below.
+pub(super) fn set_culled(issue: Uuid, above: Option<bool>, cx: &mut App) {
+    let culled = &mut cx.default_global::<Culled>().0;
+    match above {
+        Some(above) => culled.insert(issue, above),
+        None => culled.remove(&issue),
+    };
+}
+
 fn slot_index(ids: &[Uuid], dragged: Uuid, y: Pixels, cx: &App) -> usize {
-    let middles = ids
-        .iter()
-        .filter(|i| **i != dragged)
-        .map(|i| ui::bounds_of(cx, &card_key(*i)).map(|b| f32::from(b.center().y)));
+    let culled = cx.try_global::<Culled>();
+    let middles =
+        ids.iter()
+            .filter(|i| **i != dragged)
+            .map(|i| match culled.and_then(|c| c.0.get(i)) {
+                Some(true) => Some(f32::MIN),
+                Some(false) => Some(f32::MAX),
+                None => ui::bounds_of(cx, &card_key(*i)).map(|b| f32::from(b.center().y)),
+            });
     index_at(middles, f32::from(y))
 }
 

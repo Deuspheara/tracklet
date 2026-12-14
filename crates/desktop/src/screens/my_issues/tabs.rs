@@ -8,6 +8,7 @@ impl Tracklet {
     pub(crate) fn set_my_tab(&mut self, tab: MyTab, cx: &mut Context<Self>) {
         if self.my_ui.tab != tab {
             self.my_ui.tab = tab;
+            self.my_ui.activity_scroll.set_offset(Default::default());
             self.cursor = 0;
             self.rebuild_query(cx);
             cx.notify();

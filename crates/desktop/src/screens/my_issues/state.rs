@@ -2,6 +2,9 @@
 //! Owns: `MyTab`, `MyIssuesUi`.
 //! Not allowed: rendering.
 use crate::i18n;
+use gpui::ScrollHandle;
+use std::rc::Rc;
+use uuid::Uuid;
 
 /// My issues tab.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -36,8 +39,32 @@ impl MyTab {
     }
 }
 
+/// One line of the Activity timeline: when, on which issue, and the row it tells of.
+pub(super) struct Event {
+    pub at: i64,
+    pub issue: Uuid,
+    pub source: Source,
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum Source {
+    History(Uuid),
+    Comment(Uuid),
+}
+
+/// The timeline last built and the data it was built from: walking the whole history on each
+/// redraw is too slow.
+pub(super) struct Timeline {
+    pub data: u64,
+    pub me: Uuid,
+    pub events: Rc<Vec<Event>>,
+}
+
 /// My issues screen state.
 #[derive(Default)]
 pub struct MyIssuesUi {
     pub tab: MyTab,
+    /// Scroll position of the Activity timeline.
+    pub(crate) activity_scroll: ScrollHandle,
+    pub(super) timeline: Option<Timeline>,
 }

@@ -5,10 +5,12 @@
 //! collapsed column preferences.
 //! Entry points: `board_lists`, used by rendering, keyboard movement and drops.
 //! Depends on: `data::{GroupKey, Grouping}`, `team_list::ListUi` (persisted preferences).
+use super::state::ListsKey;
 use super::*;
 use crate::i18n;
 use crate::services::list_prefs::{is_in, set_in};
 use std::collections::HashMap;
+use std::rc::Rc;
 
 /// One column of a board.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -93,6 +95,24 @@ impl Tracklet {
 
     /// The columns of a board with the matching issues of each, in board order (sort key).
     pub(crate) fn board_lists(&self, scope: &BoardScope) -> Vec<(ColKey, Vec<Uuid>)> {
+        let key = ListsKey {
+            data: self.data_gen,
+            board: scope.key.clone(),
+            teams: scope.teams.clone(),
+            grouping: self.board_grouping(),
+            lanes: self.lane_grouping(),
+        };
+        if let Some((built, lists)) = &*self.board_ui.lists.borrow()
+            && *built == key
+        {
+            return lists.to_vec();
+        }
+        let lists = Rc::new(self.build_board_lists(scope));
+        *self.board_ui.lists.borrow_mut() = Some((key, lists.clone()));
+        lists.to_vec()
+    }
+
+    fn build_board_lists(&self, scope: &BoardScope) -> Vec<(ColKey, Vec<Uuid>)> {
         let grouping = self.board_grouping();
         let mut keys = self.board_keys(&scope.teams);
         let states: Vec<Uuid> = keys

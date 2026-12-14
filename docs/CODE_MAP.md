@@ -118,9 +118,9 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `cli.rs` (231) - Command line of the `tracklet` binary: what a list of arguments asks for, decided before
 - `keymap.rs` (192) - Key bindings live in a JSON file the user can override:
 - `main.rs` (130) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
-- `tests.rs` (410) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
+- `tests.rs` (411) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
-- `app/mod.rs` (223) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
+- `app/mod.rs` (227) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
 - `app/actions/agent.rs` (282) - "Start an agent on this issue": which tool, in which folder, with what it is told.
 - `app/actions/comments.rs` (232) - Comments: submit the composer, reply threads, edit and delete own comments, fold threads.
 - `app/actions/copy.rs` (124) - Copy helpers for issues: identifier, URL, git branch name (configurable pattern), title.
@@ -128,7 +128,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/cycle_extras.rs` (225) - More about cycles: starting one early, its description, the capacity expected from the last
 - `app/actions/cycles.rs` (14) - Cycles: manual "roll over" command (palette) on top of the automation job.
 - `app/actions/dashboards.rs` (146) - Dashboard mutations: make, rename, delete, and the charts of one.
-- `app/actions/data_sync.rs` (528) - Data sync: react to pool changes, rebuild the live query, flat list items and inbox.
+- `app/actions/data_sync.rs` (545) - Data sync: react to pool changes, rebuild the live query, flat list items and inbox.
 - `app/actions/detail.rs` (240) - Issue detail pane: open/close, title flush, sync from pool.
 - `app/actions/document_comments.rs` (142) - Comments on a passage of the open document: quoting the selection, replying, resolving.
 - `app/actions/documents.rs` (452) - Documents: creating (blank or from a template), opening and keeping the open one in step,
@@ -145,7 +145,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/issues.rs` (260) - Issue mutations: set fields, create, move between states, labels, archive.
 - `app/actions/links.rs` (287) - Deep links and copy actions: `tracklet://issue/ENG-12`, open link from clipboard, copy link / branch.
 - `app/actions/mod.rs` (54) - App-level mutations on `Tracklet`, one file per concern (all are `impl Tracklet` blocks).
-- `app/actions/navigation.rs` (393) - Navigation: current view/team/targets, back/forward history, route memory, selection movement, closing overlays.
+- `app/actions/navigation.rs` (396) - Navigation: current view/team/targets, back/forward history, route memory, selection movement, closing overlays.
 - `app/actions/new_issue_links.rs` (169) - Pre-filled new issue links: opening the composer from one, and writing the link of what is
 - `app/actions/open.rs` (280) - Requests from outside the window (OS `tracklet://` URLs, notification clicks): wait until the
 - `app/actions/order.rs` (78) - Placing issues: move them to a column or group and give them fractional sort keys at an exact
@@ -229,7 +229,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/insights/trend.rs` (156) - Created vs completed over time, in days, weeks or months depending on the span.
 - `harness/frames.rs` (50) - Frame-time ring buffer: the last `CAP` frame durations (ms), shown in the debug panel and
 - `harness/mod.rs` (16) - Dev/test harness: offscreen capture, clip recording, scroll bench, frame stats, fixtures.
-- `harness/bench/mod.rs` (237) - `--bench-scroll <out.json>`: auto-scrolls a 10k-issue list offscreen and records frame times
+- `harness/bench/data.rs` (163) - Timings of what happens behind the screens on the rich workspace: the local database, startup,
+- `harness/bench/fixture.rs` (242) - Synthetic workspaces for the bench: a plain 10k-issue one for the list scroll, and a `rich`
+- `harness/bench/mod.rs` (95) - `--bench-scroll <out.json>`: drives the slow-prone screens offscreen on large synthetic data and
+- `harness/bench/scenarios.rs` (213) - Draw times of the inbox, the board, its swimlanes and the My issues activity on the rich
 - `harness/capture/accessibility.rs` (117) - What macOS itself reads from a window (the tree VoiceOver walks): the check that the roles,
 - `harness/capture/args.rs` (57) - Command-line parsing for `--capture` / `--record`: `Args` and `parse`.
 - `harness/capture/block_states.rs` (79) - Capture states `blocks`, `blocks-comment` and `blocks-menu` of the issue detail: a table, a
@@ -315,20 +318,20 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/auth/state.rs` (342) - Auth/onboarding step machine, events and form state.
 - `screens/auth/tutorial.rs` (226) - Auth/onboarding screen bodies: tutorial.
 - `screens/auth/widgets.rs` (425) - Shared building blocks of the auth screens: buttons, links, fields, headings, corners.
-- `screens/board/actions.rs` (168) - Board keyboard: moving the cursor between cards and columns (keeping it on screen) and moving
-- `screens/board/card.rs` (394) - One board card: pool lookup (`board_card_data`), its look (`card_body`, shared with the drag
-- `screens/board/column.rs` (313) - One board column: header (glyph, title, live count, `...` menu, add button), drop zone with the
-- `screens/board/columns.rs` (271) - What the board's columns are and which cards each holds: workflow states by default, or the
-- `screens/board/drag.rs` (231) - Board drag state: which card is dragged, the slot it would drop into, and scrolling while it is
+- `screens/board/actions.rs` (192) - Board keyboard: moving the cursor between cards and columns (keeping it on screen) and moving
+- `screens/board/card.rs` (418) - One board card: pool lookup (`board_card_data`), its look (`card_body`, shared with the drag
+- `screens/board/column.rs` (339) - One board column: header (glyph, title, live count, `...` menu, add button), drop zone with the
+- `screens/board/columns.rs` (291) - What the board's columns are and which cards each holds: workflow states by default, or the
+- `screens/board/drag.rs` (251) - Board drag state: which card is dragged, the slot it would drop into, and scrolling while it is
 - `screens/board/drop.rs` (150) - Putting a card somewhere: a mouse drop or a keyboard move changes the column's property and the
 - `screens/board/ghost.rs` (34) - The lifted card that follows the pointer during a drag.
-- `screens/board/lanes.rs` (229) - Swimlanes: a board whose cards are also split into rows by the sub-grouping. Column titles
+- `screens/board/lanes.rs` (311) - Swimlanes: a board whose cards are also split into rows by the sub-grouping. Column titles
 - `screens/board/menu.rs` (248) - Column visibility: the `...` menu of a column, collapsed columns (a narrow strip) and the
-- `screens/board/mod.rs` (121) - Board screen: kanban columns (workflow states, or assignee / priority / project) with draggable
+- `screens/board/mod.rs` (122) - Board screen: kanban columns (workflow states, or assignee / priority / project) with draggable
 - `screens/board/props.rs` (90) - Board data types and layout constants: `CardProps`, `CardData`, `BoardFrame`, `CardMarks`, column/card metrics.
 - `screens/board/scope.rs` (134) - Which issues a board lays out. A team's board, view or cycle has that team's statuses as
 - `screens/board/slot.rs` (77) - Drag motion of the board: the dashed drop placeholder opening in a column, the gap closing where
-- `screens/board/state.rs` (36) - Board screen state: scroll positions of the column row and of each column, the keyboard cursor,
+- `screens/board/state.rs` (72) - Board screen state: scroll positions of the column row and of each column, the keyboard cursor,
 - `screens/bulk_bar/mod.rs` (208) - Floating bulk action bar shown while issues are multi-selected: count, status / assignee /
 - `screens/create_issue/draft.rs` (82) - The composer's draft controls: "Save as draft", and the question asked on closing.
 - `screens/create_issue/empty_scene.rs` (106) - Empty Active-tab scene painted behind the create modal when the list is empty.
@@ -387,7 +390,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/inbox/actions.rs` (292) - Inbox mutations: select, move, archive, delete, snooze, mark read, undo.
 - `screens/inbox/document_preview.rs` (57) - The preview of a notification about a document: its text, and a way to open it.
 - `screens/inbox/filter.rs` (294) - Inbox filters as data: which notifications pass the type / project / priority / status type
-- `screens/inbox/list.rs` (484) - Inbox list pane: visible-notification query and the scrolling list.
+- `screens/inbox/list.rs` (518) - Inbox list pane: visible-notification query and the scrolling list.
 - `screens/inbox/menus.rs` (407) - Inbox menus: ellipsis, display options, type filter and snooze presets, all `ui::nav_menu`s.
 - `screens/inbox/mod.rs` (204) - Inbox: two panes (notification list + embedded issue preview).
 - `screens/inbox/persist.rs` (89) - Persisted triage state of notifications (snooze / archive) as `NotificationState` rows.
@@ -442,10 +445,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/menus/items.rs` (363) - Context menu content: which entries (and submenu pages) the menu shows for the target issues.
 - `screens/menus/keys.rs` (89) - Issue-feature keyboard actions (due date, estimate, relations, sub-issue, duplicate, delete, subscribe, copy id).
 - `screens/menus/mod.rs` (111) - Issue context menu (right click on rows and board cards) and the actions it runs; the bulk bar reuses its pages.
-- `screens/my_issues/activity.rs` (202) - My issues Activity tab: timeline of `IssueHistory` changes and comments on my issues.
+- `screens/my_issues/activity.rs` (233) - My issues Activity tab: timeline of `IssueHistory` changes and comments on my issues.
 - `screens/my_issues/mod.rs` (89) - My issues: tabs Assigned / Created / Subscribed / Activity over the shared issue list.
-- `screens/my_issues/state.rs` (43) - My issues state: the selected tab and its helpers.
-- `screens/my_issues/tabs.rs` (39) - My issues tab switching, tab pills and subscription query.
+- `screens/my_issues/state.rs` (70) - My issues state: the selected tab and its helpers.
+- `screens/my_issues/tabs.rs` (40) - My issues tab switching, tab pills and subscription query.
 - `screens/palette/input.rs` (56) - Palette input header: the context pill showing what the palette acts on.
 - `screens/palette/mod.rs` (189) - Command palette overlay (Cmd+K): input, grouped rows, footer.
 - `screens/palette/pages.rs` (91) - Onboarding page wrapping the real palette panel ("Meet the command menu").
@@ -570,6 +573,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/shared/agent_words.rs` (442) - How what agents ask, do and may use is said and typed: the same words as the web app
 - `screens/shared/approval.rs` (107) - One thing an agent waits to do: what exactly, why a person is asked, yes or no. The agent
 - `screens/shared/comment_anchor.rs` (56) - The place of one comment in a scrolling activity feed, and the scroll that brings it into view.
+- `screens/shared/cull.rs` (73) - Draw only what a scrolled area can show. An entry outside the window becomes a spacer of its
 - `screens/shared/drag.rs` (29) - Drag payload and drag ghost shown while moving an issue between rows, columns or groups.
 - `screens/shared/due.rs` (82) - Due-date presentation shared by the detail rail, create chips and pickers: label and urgency tone.
 - `screens/shared/exit.rs` (286) - Deleted / archived rows leaving a list: a snapshot of the row stays where it was while it fades
@@ -577,7 +581,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/shared/layout_probe.rs` (131) - Layout QA probes: name a scroll/column container and its child blocks so a test can assert that
 - `screens/shared/link_previews.rs` (161) - The cards of a text's links to Figma, Loom, YouTube, Vimeo and Miro (TRK-234), under an issue's
 - `screens/shared/list_height.rs` (23) - Eases the height of a modal's result list when its rows change (command palette), so the
-- `screens/shared/mod.rs` (31) - Pieces shared by several screens: drag payloads, row data, view titles, modal frame,
+- `screens/shared/mod.rs` (32) - Pieces shared by several screens: drag payloads, row data, view titles, modal frame,
 - `screens/shared/modal.rs` (242) - Shared modal frame (scrim + settling panel) and the option row used by pickers and the palette.
 - `screens/shared/pick_tile.rs` (41) - A selectable tile of an avatar or symbol picker (TRK-270).
 - `screens/shared/popover.rs` (35) - Glue between `Tracklet` screens and `ui::anchored_popover`: dismiss closures and trigger lookup.
@@ -675,6 +679,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests/connect_tests.rs` (281) - The "Connect agents" page with real clicks, against a stand-in server: make a key for an agent
 - `tests/controls_a11y_tests.rs` (130) - The remaining controls on real screens: the date picker's grid and days, progress, and toasts,
 - `tests/csv_tests.rs` (350) - CSV export and import with real clicks and keys: the command menu and context menu write a
+- `tests/cull_tests.rs` (135) - Long lists build only the rows in view: what scrolls into view is there, at the place it would
 - `tests/cycle_extra_tests.rs` (152) - Cycle capacity, starting a cycle early, its description, the auto-add setting and archiving.
 - `tests/dashboard_tests.rs` (165) - Dashboards and Pulse with real clicks and keys: making one, renaming it, changing, moving
 - `tests/description_history_tests.rs` (129) - The history of an issue's description (TRK-209) with real clicks: one activity entry per edit,

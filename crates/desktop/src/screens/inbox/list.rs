@@ -3,9 +3,13 @@
 //! Depends on: `state`, `row` for rows, `shared::exit` for rows leaving.
 use super::*;
 use crate::i18n;
+use crate::screens::shared::cull::{self, Item};
 use crate::screens::shared::exit;
 use crate::screens::shared::layout_probe::lq_container;
 
+/// Padding above the first row, and the height of the "n hidden" line under the last.
+const LIST_TOP: f32 = 4.;
+const HIDDEN_H: f32 = 36.;
 /// Height of a filter chip (its hover fill follows the pill).
 const CHIP_H: f32 = 24.;
 
@@ -252,12 +256,7 @@ impl Tracklet {
     }
 
     /// Dismissed rows that are still fading out go back where they were, inert.
-    fn insert_leaving_rows(
-        &mut self,
-        rows: &mut Vec<AnyElement>,
-        ids: &[Uuid],
-        cx: &mut Context<Self>,
-    ) {
+    fn insert_leaving_rows(&mut self, rows: &mut Vec<Item>, ids: &[Uuid], cx: &mut Context<Self>) {
         // A row that is listed again (undo) needs no stand-in.
         self.inbox_ui.leaving.retain(|l| !ids.contains(&l.row.id));
         let mut leaving: Vec<(usize, u64, NRow)> = self
@@ -279,7 +278,7 @@ impl Tracklet {
                 ),
                 px(ROW_H),
             );
-            rows.insert(at.min(rows.len()), element);
+            rows.insert(at.min(rows.len()), Item::Shown(element));
         }
     }
 
@@ -331,19 +330,54 @@ impl Tracklet {
         self.inbox.iter().position(|x| *x == s)
     }
 
+    /// Scroll the least that brings row `i` fully into view.
+    pub(super) fn reveal_inbox_row(&self, i: usize) {
+        let handle = &self.inbox_ui.scroll;
+        let view = match f32::from(handle.bounds().size.height) {
+            h if h > 0. => h,
+            _ => self.nav.win_h,
+        };
+        let top = LIST_TOP + i as f32 * ROW_H;
+        let offset = handle.offset();
+        let at = -f32::from(offset.y);
+        let next = if top < at {
+            top
+        } else if top + ROW_H > at + view {
+            top + ROW_H - view
+        } else {
+            return;
+        };
+        handle.set_offset(gpui::point(offset.x, px(-next)));
+    }
+
     /// Notification list pane.
     pub(super) fn render_inbox_list(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let t = theme(cx);
         let ids = self.inbox.clone();
         let total = self.inbox_total();
         let menu = self.inbox_ui.menu;
-        let mut rows: Vec<AnyElement> = ids
+        let hidden = total.saturating_sub(ids.len());
+        // Only the rows the window can show are built; the others keep their room.
+        let window = cull::window_of(
+            f32::from(self.inbox_ui.scroll.offset().y),
+            self.nav.win_h,
+            LIST_TOP + ids.len() as f32 * ROW_H + if hidden > 0 { HIDDEN_H } else { 0. },
+        );
+        let selected = self.inbox_ui.sel;
+        let mut rows: Vec<Item> = ids
             .iter()
             .enumerate()
-            .filter_map(|(i, n)| self.nrow(*n).map(|r| self.render_inbox_row(i, r, cx)))
+            .filter_map(|(i, n)| {
+                // The selected row always exists: screen readers follow it.
+                let at = LIST_TOP + i as f32 * ROW_H;
+                if selected != Some(*n) && !cull::shows(&window, at, ROW_H) {
+                    return Some(Item::Skipped(ROW_H));
+                }
+                let row = self.nrow(*n)?;
+                Some(Item::Shown(self.render_inbox_row(i, row, cx)))
+            })
             .collect();
         self.insert_leaving_rows(&mut rows, &ids, cx);
-        let hidden = total.saturating_sub(ids.len());
         let chips = self.render_inbox_filter_chips(cx);
         let controls = vec![
             self.hdr_btn(
@@ -425,14 +459,14 @@ impl Tracklet {
                 .overflow_y_scroll()
                 .track_scroll(&self.inbox_ui.scroll)
                 .px(px(4.))
-                .pt(px(4.))
+                .pt(px(LIST_TOP))
                 .flex()
                 .flex_col()
-                .children(rows)
+                .children(cull::spaced(rows, 0.))
                 .when(hidden > 0, |d| {
                     d.child(
                         div()
-                            .h(px(36.))
+                            .h(px(HIDDEN_H))
                             .px(px(8.))
                             .flex()
                             .items_center()

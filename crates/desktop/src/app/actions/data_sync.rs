@@ -76,6 +76,22 @@ impl Tracklet {
             cx.notify();
             return;
         }
+        self.data_gen += 1;
+        for change in changes.iter().filter(|c| c.model == ModelKind::Issue) {
+            self.board_ui.remeasure(change.id);
+            // A sub-issue also changes its parent's progress chip.
+            let parent = self.sync.read(|c| {
+                c.pool
+                    .get(ModelKind::Issue, change.id)
+                    .and_then(|r| r.id_field("parent_id"))
+            });
+            if let Some(parent) = parent {
+                self.board_ui.remeasure(parent);
+            }
+        }
+        if lookup_dirty {
+            self.board_ui.remeasure_all();
+        }
         self.begin_remote_exits(&changes, cx);
         self.begin_remote_inbox_exits(&changes, cx);
         self.resurface_notifications(&changes);
@@ -386,6 +402,7 @@ impl Tracklet {
         let _ = cx;
     }
     pub fn rebuild_items(&mut self) {
+        self.data_gen += 1;
         self.ensure_list_prefs();
         let route = crate::app::route_key(&self.view);
         let any_folded = self.list_ui.any_folded(&route);

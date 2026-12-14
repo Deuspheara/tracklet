@@ -40,6 +40,9 @@ pub struct Tracklet {
     pub items: Vec<Item>,
     pub issue_pos: Vec<usize>,
     pub issue_count: usize,
+    /// Counts changes of the data and of the query, so lists built from them know when they are
+    /// out of date.
+    pub(crate) data_gen: u64,
     pub cursor: usize,
     pub multi: BTreeSet<Uuid>,
     pub inbox: Vec<Uuid>,
@@ -161,6 +164,7 @@ impl Tracklet {
             items: vec![],
             issue_pos: vec![],
             issue_count: 0,
+            data_gen: 0,
             cursor: 0,
             multi: BTreeSet::new(),
             inbox: vec![],
