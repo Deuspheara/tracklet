@@ -3,7 +3,7 @@
 import { Link } from "@tanstack/react-router";
 import { EmptyState } from "@/components/tracklet/empty-state";
 import { titleOf, useDocuments } from "@/features/documents/queries";
-import { RichTextEditor } from "@/features/editor/rich-text-editor";
+import { RichTextEditor } from "@/features/editor/lazy-editor";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 

@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { RichTextEditor } from "@/features/editor/rich-text-editor";
+import { RichTextEditor } from "@/features/editor/lazy-editor";
 import { LinkPreviews } from "@/features/link-previews/link-preview-card";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";

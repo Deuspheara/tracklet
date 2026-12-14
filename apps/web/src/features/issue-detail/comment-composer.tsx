@@ -2,7 +2,8 @@ import { ArrowUp } from "lucide-react";
 import { useState } from "react";
 import type { Line } from "@/api/generated";
 import { isBlank } from "@/features/editor/document";
-import { RichTextEditor, type RichTextEditorProps } from "@/features/editor/rich-text-editor";
+import { RichTextEditor } from "@/features/editor/lazy-editor";
+import type { RichTextEditorProps } from "@/features/editor/rich-text-editor";
 import { t } from "@/i18n";
 
 /** The box a comment or a reply is written or rewritten in. ⌘↵ sends. */
