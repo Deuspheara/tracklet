@@ -128,7 +128,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/cycle_extras.rs` (225) - More about cycles: starting one early, its description, the capacity expected from the last
 - `app/actions/cycles.rs` (14) - Cycles: manual "roll over" command (palette) on top of the automation job.
 - `app/actions/dashboards.rs` (146) - Dashboard mutations: make, rename, delete, and the charts of one.
-- `app/actions/data_sync.rs` (545) - Data sync: react to pool changes, rebuild the live query, flat list items and inbox.
+- `app/actions/data_sync.rs` (539) - Data sync: react to pool changes, rebuild the live query, flat list items and inbox.
 - `app/actions/detail.rs` (240) - Issue detail pane: open/close, title flush, sync from pool.
 - `app/actions/document_comments.rs` (142) - Comments on a passage of the open document: quoting the selection, replying, resolving.
 - `app/actions/documents.rs` (452) - Documents: creating (blank or from a template), opening and keeping the open one in step,

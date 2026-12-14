@@ -351,19 +351,13 @@ impl Tracklet {
                     let sub = GroupKey::of(disp.sub_grouping, r, &l3).map(|k| k.rank(&l3));
                     // Group order (status: started, todo, backlog, done, canceled).
                     let g = GroupKey::of(disp.grouping, r, &l3).map(|k| k.rank(&l3));
-                    let st = r
-                        .id_field("state_id")
+                    // Borrowed: this runs for every comparison of the sort.
+                    let st = (disp.grouping == Grouping::Status)
+                        .then(|| r.id_field("state_id"))
+                        .flatten()
                         .and_then(|s| ranks2.get(&s))
-                        .map_or(String::new(), |(_, p)| p.clone());
-                    (
-                        g,
-                        if disp.grouping == Grouping::Status {
-                            st
-                        } else {
-                            String::new()
-                        },
-                        sub,
-                    )
+                        .map_or("", |(_, p)| p.as_str());
+                    (g, st, sub)
                 };
                 let done = |r: &Row| {
                     r.id_field("state_id")
