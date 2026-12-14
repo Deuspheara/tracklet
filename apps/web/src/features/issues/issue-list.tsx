@@ -190,58 +190,66 @@ export function IssueList({
   }
   if (rows.length === 0) return <EmptyState title={empty} />;
 
+  const menuIssues = (id: string) => {
+    if (selected.has(id)) return ticked;
+    const issue = list.issues.find((i) => i.id === id);
+    return issue ? [issue] : null;
+  };
+
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="relative w-full" style={{ height: virtual.getTotalSize() }}>
-          {visible.map((item) => {
-            const row = rows[item.index];
-            if (!row) return null;
-            return (
-              <div
-                key={item.key}
-                className="absolute top-0 left-0 w-full"
-                style={{ height: item.size, transform: `translateY(${item.start}px)` }}
-              >
-                {row.kind === "group" ? (
-                  <GroupHeader
-                    group={row.group}
-                    depth={row.depth}
-                    collapsed={row.collapsed}
-                    onToggle={() => toggle(row.key)}
-                    onCreate={() =>
-                      createIssue({
-                        ...(teamId && { teamId }),
-                        projectId: filters.project ?? undefined,
-                        cycleId: filters.cycle ?? undefined,
-                        ...draftFor(
-                          row.depth ? parts : grouping,
-                          row.group,
-                          teamId ? (lookups.teams.get(teamId)?.states ?? []) : [],
-                        ),
-                      })
-                    }
-                  />
-                ) : (
-                  <ListRow
-                    issue={row.issue}
-                    ticked={selected.has(row.key) ? ticked : undefined}
-                    props={display.props}
-                    indent={row.indent}
-                    selecting={selected.size > 0}
-                    active={cursor === row.key}
-                    menu={menu?.issue === row.key ? menu.menu : null}
-                    onCheck={onCheck}
-                    onMenu={onMenu}
-                    onHover={onHover}
-                    onChange={onChange}
-                  />
-                )}
-              </div>
-            );
-          })}
+      <IssueMenu issuesAt={menuIssues}>
+        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
+          <div className="relative w-full" style={{ height: virtual.getTotalSize() }}>
+            {visible.map((item) => {
+              const row = rows[item.index];
+              if (!row) return null;
+              return (
+                <div
+                  key={item.key}
+                  className="absolute top-0 left-0 w-full"
+                  style={{ height: item.size, transform: `translateY(${item.start}px)` }}
+                >
+                  {row.kind === "group" ? (
+                    <GroupHeader
+                      group={row.group}
+                      depth={row.depth}
+                      collapsed={row.collapsed}
+                      onToggle={() => toggle(row.key)}
+                      onCreate={() =>
+                        createIssue({
+                          ...(teamId && { teamId }),
+                          projectId: filters.project ?? undefined,
+                          cycleId: filters.cycle ?? undefined,
+                          ...draftFor(
+                            row.depth ? parts : grouping,
+                            row.group,
+                            teamId ? (lookups.teams.get(teamId)?.states ?? []) : [],
+                          ),
+                        })
+                      }
+                    />
+                  ) : (
+                    <ListRow
+                      issue={row.issue}
+                      ticked={selected.has(row.key)}
+                      props={display.props}
+                      indent={row.indent}
+                      selecting={selected.size > 0}
+                      active={cursor === row.key}
+                      menu={menu?.issue === row.key ? menu.menu : null}
+                      onCheck={onCheck}
+                      onMenu={onMenu}
+                      onHover={onHover}
+                      onChange={onChange}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      </IssueMenu>
       <BulkBar issues={ticked} onClear={() => setSelected(new Set())} />
       {peeked && <PeekPanel identifier={peeked.identifier} onClose={() => setPeeking(false)} />}
     </div>
@@ -249,8 +257,8 @@ export function IssueList({
 }
 
 /**
- * A row and its right-click menu. Memoized: moving the cursor must redraw the two rows it leaves
- * and reaches, not every row in sight.
+ * A row. Memoized: moving the cursor must redraw the two rows it leaves and reaches, not every
+ * row in sight.
  */
 const ListRow = memo(function ListRow({
   issue,
@@ -266,8 +274,7 @@ const ListRow = memo(function ListRow({
   onChange,
 }: {
   issue: IssueSummary;
-  /** The ticked issues, when this is one of them. */
-  ticked: IssueSummary[] | undefined;
+  ticked: boolean;
   props: Display["props"];
   indent: number;
   selecting: boolean;
@@ -279,23 +286,21 @@ const ListRow = memo(function ListRow({
   onChange: (issue: string, patch: IssuePatch) => void;
 }) {
   return (
-    <IssueMenu issues={ticked ?? [issue]}>
-      <div className="h-full">
-        <IssueRow
-          issue={issue}
-          props={props}
-          indent={indent}
-          checked={!!ticked}
-          selecting={selecting}
-          onCheck={(range) => onCheck(issue.id, range)}
-          active={active}
-          menu={menu}
-          onMenu={(name) => onMenu(issue.id, name)}
-          onHover={() => onHover(issue.id)}
-          onChange={(patch) => onChange(issue.id, patch)}
-        />
-      </div>
-    </IssueMenu>
+    <div className="h-full select-none" data-issue-menu={issue.id}>
+      <IssueRow
+        issue={issue}
+        props={props}
+        indent={indent}
+        checked={ticked}
+        selecting={selecting}
+        onCheck={(range) => onCheck(issue.id, range)}
+        active={active}
+        menu={menu}
+        onMenu={(name) => onMenu(issue.id, name)}
+        onHover={() => onHover(issue.id)}
+        onChange={(patch) => onChange(issue.id, patch)}
+      />
+    </div>
   );
 });
 

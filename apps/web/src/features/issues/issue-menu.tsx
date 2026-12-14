@@ -1,7 +1,11 @@
-/** The right-click menu of an issue, or of the ticked issues when it is one of them. */
+/**
+ * The right-click menu of an issue, or of the ticked issues when it is one of them. One serves a
+ * whole list or board: a menu for every row cost more than the rows.
+ */
 
+import type { BaseUIEvent } from "@base-ui/react/types";
 import { Clipboard } from "lucide-react";
-import { Fragment, type ReactElement } from "react";
+import { Fragment, type ReactElement, type SyntheticEvent, useState } from "react";
 import type { IssueSummary } from "@/api/generated";
 import {
   ContextMenu,
@@ -22,20 +26,33 @@ import { isSearchPick, type ListPick, type Subject } from "@/features/issue-comm
 import { t } from "@/i18n";
 
 export function IssueMenu({
-  issues,
+  issuesAt,
   children,
 }: {
-  /** What the menu acts on. */
-  issues: IssueSummary[];
-  /** The element that is right-clicked. */
+  /** What a right click on this issue acts on; `null` for one that is not there. */
+  issuesAt: (issue: string) => IssueSummary[] | null;
+  /** The list or board, whose issues are marked `data-issue-menu`. */
   children: ReactElement;
 }) {
+  const [at, setAt] = useState<string | null>(null);
+  const issues = at ? issuesAt(at) : null;
+  /** Note which issue was pressed; anywhere else the menu stays out of the way. */
+  const press = (event: BaseUIEvent<SyntheticEvent>) => {
+    const target = event.target as Element;
+    // What a portal holds bubbles here too, without being on the list.
+    const row = event.currentTarget.contains(target) && target.closest("[data-issue-menu]");
+    const issue = row ? row.getAttribute("data-issue-menu") : null;
+    if (issue) setAt(issue);
+    else event.preventBaseUIHandler();
+  };
   return (
     <ContextMenu>
-      <ContextMenuTrigger render={children} />
-      <ContextMenuContent className="max-h-(--available-height) w-56">
-        <Items subject={{ issues, place: "list" }} />
-      </ContextMenuContent>
+      <ContextMenuTrigger render={children} onContextMenu={press} onTouchStart={press} />
+      {issues && (
+        <ContextMenuContent className="max-h-(--available-height) w-56">
+          <Items subject={{ issues, place: "list" }} />
+        </ContextMenuContent>
+      )}
     </ContextMenu>
   );
 }
