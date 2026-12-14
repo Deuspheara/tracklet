@@ -9,7 +9,7 @@ use crate::mail;
 use crate::mail_html::Entry;
 use crate::state::AppState;
 use model::*;
-use sync_server::{AuthCtx, Scopes, Store};
+use sync_server::{AuthCtx, Scopes, Store, StoreTx};
 use uuid::Uuid;
 
 const MINUTE_MS: i64 = 60_000;
@@ -91,6 +91,50 @@ async fn set_cursor(st: &AppState, ws: Uuid, user: Uuid, upto: i64) -> sqlx::Res
     Ok(())
 }
 
+fn unread(n: &Row) -> bool {
+    n.get("read_at") == Some(&Value::Null)
+}
+
+/// Whether anything unread was made after `after` and by `until`: all a push or a chat message
+/// needs to know before it reads the whole inbox with `pending`.
+pub(crate) async fn has_new(
+    st: &AppState,
+    ws: Uuid,
+    user: Uuid,
+    after: i64,
+    until: i64,
+) -> anyhow::Result<bool> {
+    let mut tx = st.store.begin(ws).await?;
+    let notes = tx.find(ModelKind::Notification, "user_id", user).await?;
+    Ok(notes.iter().any(|n| {
+        let at = n.int("created_at");
+        at > after && at <= until && unread(n)
+    }))
+}
+
+/// Read what `pending` looks at in two round trips instead of five per notification.
+async fn prefetch(tx: &mut dyn StoreTx, notes: &[Row]) -> anyhow::Result<()> {
+    let mut keys = vec![];
+    for n in notes {
+        keys.push((ModelKind::NotificationState, notification_state_id(n.id)));
+        if let Some(issue) = n.id_field("issue_id") {
+            keys.push((ModelKind::Issue, issue));
+            keys.push((ModelKind::IssueTrash, issue_trash_id(issue)));
+        }
+        if let Some(actor) = n.id_field("actor_id") {
+            keys.push((ModelKind::User, actor));
+        }
+    }
+    let found = tx.get_many(&keys).await?;
+    let teams: Vec<(ModelKind, Uuid)> = found
+        .iter()
+        .filter(|r| r.model == ModelKind::Issue)
+        .filter_map(|r| Some((ModelKind::Team, r.id_field("team_id")?)))
+        .collect();
+    tx.get_many(&teams).await?;
+    Ok(())
+}
+
 /// The unread notifications of `user` newer than `since` that their `kinds` ask for.
 pub(crate) async fn pending(
     st: &AppState,
@@ -99,6 +143,14 @@ pub(crate) async fn pending(
     kinds: i64,
     since: i64,
 ) -> anyhow::Result<Vec<Pending>> {
+    let mut tx = st.store.begin(ws).await?;
+    let mut notes = tx.find(ModelKind::Notification, "user_id", user).await?;
+    notes.retain(|n| asked(kinds, n.int("kind")) && n.int("created_at") > since && unread(n));
+    drop(tx);
+    // Most passes have nothing to tell: ask no more of the database then.
+    if notes.is_empty() {
+        return Ok(vec![]);
+    }
     let reader = AuthCtx {
         user_id: user,
         workspace_id: ws,
@@ -109,13 +161,10 @@ pub(crate) async fn pending(
     // What they may read now, not when the notification was made.
     let may_read = st.engine.principal(&reader).await?.groups;
     let mut tx = st.store.begin(ws).await?;
-    let notes = tx.find(ModelKind::Notification, "user_id", user).await?;
+    prefetch(tx.as_mut(), &notes).await?;
     let mut out = vec![];
     for n in notes {
         let (kind, created_at) = (n.int("kind"), n.int("created_at"));
-        if !asked(kinds, kind) || created_at <= since || n.get("read_at") != Some(&Value::Null) {
-            continue;
-        }
         let state = tx
             .get(ModelKind::NotificationState, notification_state_id(n.id))
             .await?;
