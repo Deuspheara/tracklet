@@ -84,6 +84,7 @@ export function DisplayPopover({
       <PopoverTrigger
         aria-label={t("display.button")}
         title={t("display.buttonHint")}
+        data-icon-button=""
         className={TOOL}
       >
         <SlidersHorizontal size={15} />

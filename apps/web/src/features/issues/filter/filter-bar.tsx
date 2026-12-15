@@ -64,6 +64,7 @@ export function FilterButton({
           type="button"
           aria-label={t("filter.button")}
           title={t("filter.buttonHint")}
+          data-icon-button=""
           className={TOOL}
         >
           <ListFilter size={15} />
