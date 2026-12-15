@@ -37,7 +37,8 @@ fn the_shortcut_starts_the_agent_with_the_issue_in_the_team_folder(cx: &mut Test
     );
     let prompt = std::fs::read_to_string(script.with_file_name("prompt.md")).unwrap();
     for part in [
-        "Work on ENG-1: Issue 0",
+        "Work on ENG-1.",
+        "# Issue 0",
         "Run the tests first.",
         "Reproduced it",
         "- Blocks ENG-2: Issue 1",

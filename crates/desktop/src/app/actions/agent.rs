@@ -265,10 +265,7 @@ async fn write_session(
         let Ok(Ok(bytes)) = rt().spawn(fetch).await else {
             continue;
         };
-        // The name came from the tracker.
-        let safe = crate::services::attach::safe_file_name(&name);
-        let path = copies.join(format!("{n}-{safe}"));
-        if std::fs::create_dir_all(&copies).is_ok() && std::fs::write(&path, bytes).is_ok() {
+        if let Some(path) = keep_copy(&copies, n, &name, &bytes) {
             for file in brief.files.iter_mut().filter(|f| f.0 == name) {
                 if file.1.is_none() {
                     file.1 = Some(path.clone());
@@ -279,4 +276,19 @@ async fn write_session(
     }
     let text = agent::prompt(&brief, &instructions);
     agent::prepare(&dir, tool, &folder, &text).map_err(|e| e.to_string())
+}
+
+/// A copy of an attachment for the session, marked as downloaded like any other. The name came
+/// from the tracker.
+#[cfg(not(target_family = "wasm"))]
+fn keep_copy(dir: &std::path::Path, n: usize, name: &str, bytes: &[u8]) -> Option<PathBuf> {
+    let safe = crate::services::attach::safe_file_name(name);
+    let saved = crate::services::attach::save_download(dir, &format!("{n}-{safe}"), bytes);
+    saved.ok().map(|(path, _)| path)
+}
+
+/// A browser has no folder to start a session in.
+#[cfg(target_family = "wasm")]
+fn keep_copy(_: &std::path::Path, _: usize, _: &str, _: &[u8]) -> Option<PathBuf> {
+    None
 }

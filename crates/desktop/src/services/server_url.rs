@@ -36,6 +36,16 @@ pub fn is_local(url: &str) -> bool {
             .is_ok_and(|ip| ip.is_loopback())
 }
 
+/// A configured address: plain HTTP to another machine is raised to HTTPS.
+pub fn secured(url: String) -> String {
+    match url.split_once("://") {
+        Some((scheme, rest)) if scheme.eq_ignore_ascii_case("http") && !is_local(rest) => {
+            format!("https://{rest}")
+        }
+        _ => url,
+    }
+}
+
 /// `tracklet.example.com` -> `https://tracklet.example.com`; a bare local host gets `http`.
 pub fn normalize(typed: &str) -> Result<String, &'static str> {
     let full = i18n::t(i18n::MAC_SERVICES_ENTER_FULL_URL);
@@ -99,6 +109,18 @@ mod tests {
             "https:///path",
         ] {
             assert!(normalize(bad).is_err(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn a_configured_address_never_sends_plain_http_away() {
+        for (given, want) in [
+            ("http://t.example.com/a", "https://t.example.com/a"),
+            ("HTTP://192.168.1.4:8080", "https://192.168.1.4:8080"),
+            ("http://localhost:8080", "http://localhost:8080"),
+            ("https://t.example.com", "https://t.example.com"),
+        ] {
+            assert_eq!(secured(given.into()), want);
         }
     }
 
