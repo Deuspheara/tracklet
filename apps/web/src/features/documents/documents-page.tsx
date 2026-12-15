@@ -76,7 +76,7 @@ export function DocumentsPage({ teamKey }: { teamKey?: string }) {
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {error && <EmptyState title={t("documents.loadFailed")}>{errorMessage(error)}</EmptyState>}
-        {!isPending && written.length === 0 && templates.length === 0 && (
+        {!isPending && !error && written.length === 0 && templates.length === 0 && (
           <EmptyState title={t("documents.empty")} icon={<FileText size={32} strokeWidth={1.25} />}>
             {t("documents.emptyNote")}
           </EmptyState>

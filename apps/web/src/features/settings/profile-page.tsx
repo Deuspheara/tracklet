@@ -3,7 +3,7 @@ import { update, useWrite } from "@/api/records";
 import { Avatar } from "@/components/tracklet/avatar";
 import { EditableText } from "@/components/tracklet/form";
 import { List, Section, Setting } from "@/components/tracklet/page";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { AvatarPicker } from "@/features/avatars/picker";
 import { useSignOut } from "@/features/session/session";
 import { useWorkspace } from "@/features/workspace/context";
@@ -58,12 +58,13 @@ export function ProfilePage() {
       </Section>
       <Section title={t("profile.delete")} description={t("profile.delete.description")}>
         <div>
-          <Button
-            variant="outline"
-            render={<Link to="/$slug/settings/delete-account" params={{ slug }} />}
+          <Link
+            to="/$slug/settings/delete-account"
+            params={{ slug }}
+            className={buttonVariants({ variant: "outline" })}
           >
             {t("profile.delete.action")}
-          </Button>
+          </Link>
         </div>
       </Section>
     </SettingsPage>

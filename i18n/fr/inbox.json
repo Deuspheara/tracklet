@@ -71,6 +71,7 @@
   "drafts.delete": "Supprimer le brouillon {title}",
   "pulse.empty": "Aucun point pour le moment",
   "pulse.emptyHint": "Les points publiés sur les projets et les initiatives s’affichent ici.",
+  "pulse.loadFailed": "Impossible de charger les points d’avancement",
   "pulse.updates": "Points d’avancement",
   "triage.title": "Triage de {team}",
   "triage.days": {

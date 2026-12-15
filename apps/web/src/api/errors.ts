@@ -7,6 +7,7 @@ export const errorStatus = (error: unknown) => (error instanceof ApiError ? erro
 
 /** Refusals people can meet, which the server words in English only. */
 const REFUSALS: Record<string, Key> = {
+  "invalid or missing token": "refused.signedOut",
   "permission denied: only the person who created this, or an admin, can delete it":
     "refused.deleteNotYours",
   "permission denied: this is used by a team you are not in; ask someone in that team, or join it first":

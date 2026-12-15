@@ -10,7 +10,7 @@ import { z } from "zod";
 import { core } from "@/api/core";
 import { CopyBlock, Field, Select, TextInput } from "@/components/tracklet/form";
 import { List, Section, Setting } from "@/components/tracklet/page";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
@@ -174,9 +174,9 @@ export function ConnectPage() {
         {setup.note && <p className="text-xs text-fg-tertiary">{setup.note}</p>}
         {link && (
           <div>
-            <Button variant="outline" render={<a href={link} />}>
+            <a href={link} className={buttonVariants({ variant: "outline" })}>
               {t("connect.addTo", { tool: TOOLS.find((x) => x.id === tool)?.label ?? "" })}
-            </Button>
+            </a>
           </div>
         )}
       </Section>
