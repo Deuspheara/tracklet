@@ -42,6 +42,7 @@ export function WebhooksPage() {
 
   return (
     <SettingsPage
+      crumbs={[t("settings.connections")]}
       title={t("settings.webhooks")}
       description={t("integrations.webhooks.description")}
     >

@@ -15,18 +15,7 @@
   "integrations.teams": "Teams",
   "integrations.noTeams": "No teams",
   "integrations.teamsMove": "Which teams {name} may move, and where to. GitHub uses the same rules.",
-  "integrations.connections.description": "Products this workspace reads from and writes to. Each has its own settings.",
   "integrations.connections.empty": "This server offers no connections",
-  "integrations.standing.lost": {
-    "one": "{count} lost access",
-    "other": "{count} lost access"
-  },
-  "integrations.standing.connected": {
-    "one": "Connected",
-    "other": "{count} connected"
-  },
-  "integrations.standing.none": "Not connected",
-  "integrations.standing.notSetUp": "Not set up on this server",
   "integrations.summary.github": "Pull requests, branches and commits link to the issues they name and move them.",
   "integrations.summary.gitlab": "Merge requests, branches and commits link to the issues they name and move them. Connecting uses your GitLab access to read merge requests and pushes and to add Tracklet's webhooks to your projects.",
   "integrations.summary.sentry": "Create or link Tracklet issues from Sentry issues. Done in Tracklet resolves them in Sentry; an issue created from Sentry follows it when Sentry resolves or reopens it. Teams choose which Sentry projects may reach them.",
@@ -393,5 +382,23 @@
   "connectedApps.model.external_link": "an external link",
   "connectedApps.model.issue_subscription": "an issue subscription",
   "connectedApps.model.otherA": "a {name}",
-  "connectedApps.model.otherAn": "an {name}"
+  "connectedApps.model.otherAn": "an {name}",
+  "connections.description": "Your tools and your agents, in one place.",
+  "connections.tools": "Tools",
+  "connections.agents": "Agents",
+  "connections.apps": "Authorized apps",
+  "connections.connect": "Connect",
+  "connections.add": "Add",
+  "connections.manage": "Manage",
+  "connections.connected": "Connected",
+  "connections.lost": "Reconnect needed",
+  "connections.yourAgents": "Your agents",
+  "connections.line.agents": "Claude Code, Codex, Cursor",
+  "connections.line.app": "Acts in this workspace as you.",
+  "connections.line.github": "Link your pull requests to issues",
+  "connections.line.gitlab": "Link your merge requests to issues",
+  "connections.line.sentry": "Turn Sentry errors into issues",
+  "connections.line.slack": "Create issues and get news in Slack",
+  "connections.line.teams": "Send team news to Teams",
+  "connections.line.webhooks": "Tells another service when an issue changes"
 }

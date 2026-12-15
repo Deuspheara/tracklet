@@ -104,7 +104,8 @@ test("a key made for a tool works over MCP and is forgotten on leaving", async (
   // The new key is listed with the scopes it may use.
   const row = page.getByRole("listitem").filter({ hasText: "n8n e2e" });
   await expect(row).toContainText("read write comment webhooks");
-  await page.getByRole("link", { name: "Connect agents" }).click();
+  await page.getByRole("link", { name: "Connections", exact: true }).click();
+  await page.getByRole("link", { name: /Your agents/ }).click();
   await expect(page.getByRole("button", { name: "Create key" })).toBeVisible();
 });
 
