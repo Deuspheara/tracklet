@@ -125,6 +125,9 @@ impl Tracklet {
             self.settings_load_remote(page, cx);
         }
         self.multi.clear();
+        // Both start at the top on every visit.
+        self.board_ui.lanes.set_offset(Default::default());
+        self.my_ui.activity_scroll.set_offset(Default::default());
         self.rebuild_query(cx);
         self.cursor = mem.cursor.min(self.issue_count.saturating_sub(1));
         self.nav.pending_scroll =

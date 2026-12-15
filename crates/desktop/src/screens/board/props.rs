@@ -27,7 +27,7 @@ pub(super) const EDGE_ZONE: f32 = 48.;
 pub(super) const EDGE_SPEED: f32 = 12.;
 
 /// Which properties a board card shows (the Display popover writes these).
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub(crate) struct CardProps {
     pub id: bool,
     pub status: bool,
