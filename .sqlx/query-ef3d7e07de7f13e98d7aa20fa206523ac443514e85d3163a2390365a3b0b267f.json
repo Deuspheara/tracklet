@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO inbound_mails (message_hash, workspace_id, team_id, outcome)\n         VALUES ($1, $2, $3, 'received')\n         ON CONFLICT (message_hash) DO UPDATE SET received_at = now()\n         WHERE inbound_mails.outcome = 'received'\n           AND inbound_mails.received_at < now() - interval '5 minutes'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ef3d7e07de7f13e98d7aa20fa206523ac443514e85d3163a2390365a3b0b267f"
+}

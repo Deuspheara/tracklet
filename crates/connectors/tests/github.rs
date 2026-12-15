@@ -205,3 +205,20 @@ async fn the_key_as_github_gives_it_is_read() {
     settings.private_key = "nonsense".into();
     assert!(GitHubApp::new(settings).is_err());
 }
+
+#[tokio::test]
+async fn one_blocked_repository_is_skipped_and_revokes_nothing() {
+    let (fake, app, c, _) = app().await;
+    let stream = Stream(REPO.into());
+    fake.block(REPO);
+    let start = Cursor::default();
+    let checked = app.check(&c, &stream, &start).await;
+    assert!(
+        matches!(checked, Err(ConnectorError::NotFound)),
+        "{checked:?}"
+    );
+    let read = app.changes(&c, &stream, &start).await;
+    assert!(matches!(read, Err(ConnectorError::NotFound)));
+    // The installation still answers for itself.
+    assert_eq!(app.streams(&c).await.unwrap(), vec![stream]);
+}

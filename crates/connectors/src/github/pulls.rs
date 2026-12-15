@@ -80,7 +80,7 @@ impl GitHubApp {
         tag: Option<&str>,
     ) -> Result<super::http::Answer> {
         let path = format!("/repos/{}/pulls", repo_path(stream)?);
-        self.as_installation(c, || {
+        let answer = self.as_installation(c, || {
             let request = self.request(Method::GET, &path).query(&[
                 ("state", state),
                 ("sort", "updated"),
@@ -92,8 +92,13 @@ impl GitHubApp {
                 Some(tag) => request.header(header::IF_NONE_MATCH, tag),
                 None => request,
             }
-        })
-        .await
+        });
+        // One repository closed to us (access blocked, say) is skipped: the installation
+        // itself is refused when its token is made or its repositories are listed.
+        match answer.await {
+            Err(ConnectorError::Refused(_)) => Err(ConnectorError::NotFound),
+            other => other,
+        }
     }
 
     pub(crate) async fn check_pulls(

@@ -93,6 +93,8 @@ struct State {
     people: HashMap<String, HashSet<u64>>,
     /// Unused sign-in codes to the person they stand for.
     codes: HashMap<String, String>,
+    /// Repositories GitHub answers 403 about.
+    blocked: HashSet<String>,
     /// Tokens made for installations.
     tokens: HashMap<String, u64>,
     comments: HashMap<(String, i64), Vec<(u64, String)>>,
@@ -265,6 +267,11 @@ impl FakeGitHub {
             .lock()
             .installations
             .contains_key(&installation)
+    }
+
+    /// GitHub refuses the pull requests of `repo` from now on, as for a blocked repository.
+    pub fn block(&self, repo: &str) {
+        self.shared.state.lock().blocked.insert(repo.to_string());
     }
 
     pub fn suspend(&self, installation: u64, suspended: bool) {

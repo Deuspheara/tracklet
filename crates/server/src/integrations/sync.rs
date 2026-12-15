@@ -229,7 +229,9 @@ async fn apply(st: &AppState, c: &Connection, event: &Event) -> Result<bool, Syn
 async fn waiting(st: &AppState, id: Uuid, c: &Connection, ran: &mut Ran) -> Result<(), SyncError> {
     loop {
         let rows = sqlx::query!(
-            r#"SELECT id, kind, body FROM connector_events
+            r#"SELECT id, kind, body,
+                      received_at < now() - interval '1 day' AS "stale!"
+               FROM connector_events
                WHERE connection_id = $1 AND applied_at IS NULL ORDER BY id LIMIT $2"#,
             id,
             EVENTS
@@ -261,8 +263,9 @@ async fn waiting(st: &AppState, id: Uuid, c: &Connection, ran: &mut Ran) -> Resu
                     ran.news = true;
                     match super::sentry::apply(st, id, body).await {
                         Ok(wrote) => ran.changed |= wrote,
-                        // Sentry could not be asked: the delivery waits for the next run.
-                        Err(e) if is_transient(&e) => return Err(failed(e)),
+                        // Sentry could not be asked: the delivery waits for the next run, for a
+                        // day at most, so that one that always fails does not hold the rest.
+                        Err(e) if is_transient(&e) && !row.stale => return Err(failed(e)),
                         Err(e) => {
                             dead_letter(st, id, &format!("delivery {}", row.id), &e.to_string())
                                 .await?;
@@ -274,7 +277,7 @@ async fn waiting(st: &AppState, id: Uuid, c: &Connection, ran: &mut Ran) -> Resu
                     match super::sentry::alert(st, id, body).await {
                         Ok(wrote) => ran.changed |= wrote,
                         // Sentry or Tracklet could not be asked: the alert waits for the next run.
-                        Err(e) if is_transient(&e) => return Err(failed(e)),
+                        Err(e) if is_transient(&e) && !row.stale => return Err(failed(e)),
                         // Shown to the workspace's admins as it is (TRK-232).
                         Err(e) => match e.downcast_ref::<super::sentry::Skipped>() {
                             Some(s) => dead_letter(st, id, &s.what, &s.problem).await?,

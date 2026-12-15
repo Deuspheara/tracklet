@@ -194,6 +194,9 @@ async fn pulls(
     let state = s.state.lock();
     let id = of_installation(&state, &headers)?;
     let repo = format!("{owner}/{name}");
+    if state.blocked.contains(&repo) {
+        return Err(StatusCode::FORBIDDEN);
+    }
     let found = state
         .installations
         .get(&id)

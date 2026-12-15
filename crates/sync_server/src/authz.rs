@@ -171,6 +171,7 @@ fn is_team_work(model: ModelKind) -> bool {
             | ModelKind::IssueTrash
             | ModelKind::IssueTriage
             | ModelKind::IssueDescriptionVersion
+            | ModelKind::Document
     )
 }
 

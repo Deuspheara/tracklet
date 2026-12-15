@@ -69,10 +69,17 @@ impl<'a> Viewer<'a> {
     /// Whether the viewer can read everything the run read or changed: what it said may repeat
     /// any of it.
     pub async fn sees_run(&mut self, run: Uuid) -> ApiResult<bool> {
-        let previews =
-            sqlx::query_scalar!("SELECT preview FROM ai_tool_calls WHERE run_id = $1", run)
-                .fetch_all(&self.st.pg)
-                .await?;
+        // The run and the runs of its chat before it: the model is given all of them.
+        let previews = sqlx::query_scalar!(
+            "SELECT c.preview FROM ai_tool_calls c
+             JOIN ai_runs r ON r.id = c.run_id
+             JOIN ai_runs this ON this.id = $1
+             WHERE coalesce(r.chat, r.id) = coalesce(this.chat, this.id)
+               AND (r.created_at, r.id) <= (this.created_at, this.id)",
+            run
+        )
+        .fetch_all(&self.st.pg)
+        .await?;
         for preview in previews {
             if !self.sees(preview.as_ref()).await? {
                 return Ok(false);

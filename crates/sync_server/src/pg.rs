@@ -476,7 +476,7 @@ impl StoreTx for PgTx {
 
     async fn agents_of(&mut self, user: Uuid) -> StoreResult<Vec<Uuid>> {
         Ok(sqlx::query_scalar!(
-            "SELECT agent_id FROM agent_creators WHERE workspace_id = $1 AND created_by = $2",
+            r#"WITH RECURSIVE made AS ( SELECT agent_id FROM agent_creators WHERE workspace_id = $1 AND created_by = $2 UNION SELECT c.agent_id FROM agent_creators c JOIN made m ON c.created_by = m.agent_id WHERE c.workspace_id = $1) SELECT agent_id AS "agent_id!" FROM made"#,
             self.ws,
             user
         )

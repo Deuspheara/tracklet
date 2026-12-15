@@ -526,3 +526,28 @@ async fn issues_from_email_are_off_unless_set_up(pool: PgPool) {
         None
     );
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_mail_cut_off_before_it_made_anything_is_taken_again(pool: PgPool) {
+    let (srv, mail) = serve(pool.clone(), true).await;
+    let p = place(&srv, &mail).await;
+    let to = support::text(&address(&srv, &p, Method::POST).await["address"]);
+    let sent = raw("ada@acme.test", "Once more", "x", true, "", "cut");
+    let again = async || deliver(&srv, &to, sent.clone(), SECRET).await;
+    assert_eq!(again().await, (200, "created".into()));
+
+    // As a restart in the middle leaves it: received, and nothing said of what became of it.
+    let left = "UPDATE inbound_mails SET outcome = 'received'";
+    sqlx::query(left).execute(&pool).await.unwrap();
+    assert_eq!(
+        again().await,
+        (200, "duplicate".into()),
+        "may still be running"
+    );
+    sqlx::query("UPDATE inbound_mails SET received_at = now() - interval '6 minutes'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(again().await, (200, "created".into()));
+    assert_eq!(again().await, (200, "duplicate".into()));
+}

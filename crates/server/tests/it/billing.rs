@@ -146,3 +146,69 @@ async fn with_billing_off_every_member_starts_runs(pool: PgPool) {
     let (ws, _) = workspace(&srv, &anyone, "any").await;
     assert_eq!(start(&srv, &anyone, &ws).await.0, 200);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_run_stopped_during_a_model_call_stays_stopped(pool: PgPool) {
+    // A model that answers with a tool call, after the run was stopped.
+    let stopped = pool.clone();
+    let answer = move || {
+        let pool = stopped.clone();
+        async move {
+            sqlx::query("UPDATE ai_runs SET status = 'cancelled', finished_at = now()")
+                .execute(&pool)
+                .await
+                .unwrap();
+            axum::Json(json!({
+                "model": "claude-opus-5-5",
+                "stop_reason": "tool_use",
+                "content": [{ "type": "tool_use", "id": "t1", "name": "get_issue", "input": {} }],
+                "usage": { "input_tokens": 100, "output_tokens": 20 },
+            }))
+        }
+    };
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let app = axum::Router::new().route("/v1/messages", axum::routing::post(answer));
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+
+    let srv = replica(pool.clone(), |c| {
+        can_run(c, &["owner@example.test"]);
+        c.model.as_mut().unwrap().api_url = url.clone();
+    })
+    .await;
+    let owner = sign_in(&srv, "owner@example.test").await;
+    let (ws, _) = workspace(&srv, &owner, "mine").await;
+    let (s, j) = start(&srv, &owner, &ws).await;
+    assert_eq!(s, 200, "{j}");
+    let run: Uuid = text(&j["id"]).parse().unwrap();
+    server::ai::runs::model_turn(&srv.state, run).await.unwrap();
+
+    let (status, turns, calls): (String, i32, i64) = sqlx::query_as(
+        "SELECT status, turns, (SELECT count(*) FROM ai_tool_calls WHERE run_id = r.id)
+         FROM ai_runs r WHERE id = $1",
+    )
+    .bind(run)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    // The turn is counted (and so paid for), and nothing it asked for is kept to be run.
+    assert_eq!((status.as_str(), turns, calls), ("cancelled", 1, 0));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn an_account_has_only_a_few_runs_going(pool: PgPool) {
+    let srv = replica(pool.clone(), |c| can_run(c, &["owner@example.test"])).await;
+    let owner = sign_in(&srv, "owner@example.test").await;
+    let (ws, _) = workspace(&srv, &owner, "mine").await;
+    for _ in 0..3 {
+        let (s, j) = start(&srv, &owner, &ws).await;
+        assert_eq!(s, 200, "{j}");
+    }
+    let (s, j) = start(&srv, &owner, &ws).await;
+    assert_eq!(s, 409, "{j}");
+    sqlx::query("UPDATE ai_runs SET status = 'done', finished_at = now()")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(start(&srv, &owner, &ws).await.0, 200);
+}
