@@ -77,6 +77,9 @@ internal interface TrackletDao {
     @Query("SELECT * FROM issue WHERE id IN (:ids)")
     fun issues(ids: List<String>): Flow<List<IssueRecord>>
 
+    @Query("SELECT * FROM issue WHERE id IN (:ids)")
+    suspend fun readIssues(ids: List<String>): List<IssueRecord>
+
     @Query("SELECT * FROM issue WHERE id = :name OR identifier = :name LIMIT 1")
     fun issue(name: String): Flow<IssueRecord?>
 
