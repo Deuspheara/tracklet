@@ -20,4 +20,6 @@ mod upload;
 pub use cache::image_dims;
 pub(crate) use cache::{fetch_image, image_format};
 pub(crate) use safety::safe_file_name;
+#[cfg(not(target_family = "wasm"))]
+pub(crate) use safety::save_download;
 pub use state::*;

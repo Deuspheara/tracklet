@@ -121,7 +121,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests.rs` (411) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
 - `app/mod.rs` (227) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
-- `app/actions/agent.rs` (282) - "Start an agent on this issue": which tool, in which folder, with what it is told.
+- `app/actions/agent.rs` (294) - "Start an agent on this issue": which tool, in which folder, with what it is told.
 - `app/actions/comments.rs` (232) - Comments: submit the composer, reply threads, edit and delete own comments, fold threads.
 - `app/actions/copy.rs` (124) - Copy helpers for issues: identifier, URL, git branch name (configurable pattern), title.
 - `app/actions/create.rs` (235) - Create-issue modal: open, submit, picker results for the draft.
@@ -272,7 +272,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `i18n/messages_gen.rs` (2795) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (16) - The app's words in the user's language, or else English. `messages_gen` is written from `i18n/`
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
-- `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
+- `platform/native.rs` (117) - The desktop side of `platform`: the real file system, tokio and SQLite.
 - `platform/web.rs` (537) - The browser side of `platform`: files in `localStorage`, requests on the page's event loop,
 - `root/external.rs` (288) - Links and notification clicks at the window root: kept while signing in or connecting, then
 - `root/mod.rs` (399) - Root view: owns the sign-in/connecting/ready stage machine and the auth network calls.
@@ -626,7 +626,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/triage/mod.rs` (155) - The triage page's action bar (above the ordinary issue list, which shows the queue) and the
 - `screens/views/mod.rs` (125) - Views page: the saved views of the workspace, a team and mine, to open, create, edit,
 - `screens/views/rows.rs` (198) - Rows of the views page: scope groups, and one row per view with its filters, layout, star and
-- `services/agent.rs` (255) - Starting a coding agent on an issue: the prompt it receives, the script that starts it in a
+- `services/agent.rs` (305) - Starting a coding agent on an issue: the prompt it receives, the script that starts it in a
 - `services/api_admin.rs` (202) - Account administration endpoints (`crates/server/src/admin.rs`): pending invitations and API /
 - `services/api_ai.rs` (448) - The agent endpoints (`crates/server/src/ai/api.rs`): what waits for a person, what agents
 - `services/api_billing.rs` (75) - The person's plan, credits and storage (`GET /me/billing`).
@@ -650,13 +650,13 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/new_issue_link.rs` (146) - Links that open the composer filled in:
 - `services/open_requests.rs` (75) - Requests to open something, coming from outside the window: a `tracklet://` URL handed over by
 - `services/paths.rs` (195) - The user directories Tracklet keeps files in, and the one switch that moves all of them to a
-- `services/server_url.rs` (115) - The server address a person types: normalised, and refused when it would send the session
+- `services/server_url.rs` (137) - The server address a person types: normalised, and refused when it would send the session
 - `services/session_store.rs` (303) - The saved session of a profile: which server, account and workspace, and the session token.
 - `services/tls.rs` (42) - TLS set-up for https:// and wss:// servers: names the crypto provider for the whole process.
 - `services/updater.rs` (202) - Updates of the installed Mac app, through Sparkle: it reads the feed named in `Info.plist`,
 - `services/window_state.rs` (281) - Persisted shell state: window bounds, sidebar, last route, per-route list memory, favourites.
 - `services/attach/cache.rs` (297) - Preview images: header sniffing, decode, disk cache, presigned GET, open in the system viewer.
-- `services/attach/mod.rs` (23) - Attachments on the desktop: pick / drop / paste, presigned upload with progress, optimistic
+- `services/attach/mod.rs` (25) - Attachments on the desktop: pick / drop / paste, presigned upload with progress, optimistic
 - `services/attach/safety.rs` (229) - Files that came from someone else: their names are cleaned, their copies on disk are marked as
 - `services/attach/section.rs` (161) - Render of the attachments strip (cards + inline previews) and the drop target wrapper.
 - `services/attach/state.rs` (111) - Attachment data types: uploads in flight, preview states, the `AttachUi` global, content types.
@@ -669,7 +669,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests/activity_tests.rs` (122) - "Last updated" and "time in status" on a real list: ordering and filtering follow the server's
 - `tests/agent_actions_tests.rs` (277) - The agent actions page with real clicks and keys against a stand-in server: deciding with
 - `tests/agent_chat_tests.rs` (426) - The agent screen with real clicks and keys against a stand-in server: asking from the sidebar,
-- `tests/agent_tests.rs` (70) - Starting a coding agent from an issue: the folder, the tool remembered, and the prompt written.
+- `tests/agent_tests.rs` (71) - Starting a coding agent from an issue: the folder, the tool remembered, and the prompt written.
 - `tests/archive_tests.rs` (61) - The team archive: `G X` shows what was deleted and archived, and Restore brings it back.
 - `tests/auth_typing_tests.rs` (226) - Sign-in and onboarding inputs: the shortcut-heavy string typed into every field lands verbatim
 - `tests/block_tests.rs` (151) - Blocks written in a real editor: tables with their keys and column menu, collapsible

@@ -44,7 +44,8 @@ pub async fn open_store(path: &Path, workspace: Uuid) -> Result<Store, String> {
 
 /// The server named by the environment.
 pub fn configured_server() -> Option<String> {
-    std::env::var("TRACKLET_URL").ok()
+    let url = std::env::var("TRACKLET_URL").ok()?;
+    Some(crate::services::server_url::secured(url))
 }
 
 /// The file system, for background tasks.
