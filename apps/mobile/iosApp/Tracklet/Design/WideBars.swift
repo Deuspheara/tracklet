@@ -85,17 +85,19 @@ func shortened(_ words: String, to most: Int) -> String {
 
 /// The round tinted "+" at the end of a list's bar: the one main action, as the HIG has it.
 struct WideComposeButton: View {
-    @Environment(Router.self) private var router
+    // A bar button's label can be read (VoiceOver, UI tests) before the environment
+    // reaches it: a required router would end the app there.
+    @Environment(Router.self) private var router: Router?
 
     var body: some View {
         if #available(iOS 26.0, *) {
-            Button(SharedWords.shared.navNewIssue, systemImage: "plus") { router.compose() }
+            Button(SharedWords.shared.navNewIssue, systemImage: "plus") { router?.compose() }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.glassProminent)
                 .buttonBorderShape(.circle)
                 .tint(Palette.accent)
         } else {
-            Button(SharedWords.shared.navNewIssue, systemImage: "plus") { router.compose() }
+            Button(SharedWords.shared.navNewIssue, systemImage: "plus") { router?.compose() }
         }
     }
 }
