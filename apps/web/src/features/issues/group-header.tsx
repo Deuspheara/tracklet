@@ -4,6 +4,8 @@ import { IconButton } from "@/components/tracklet/icon-button";
 import { t } from "@/i18n";
 import { groupName, HeadingIcon } from "./heading";
 
+const STATUSES = ["backlog", "todo", "progress", "done", "canceled"];
+
 /** The heading of a group: folds it, and files an issue straight into it. */
 export function GroupHeader({
   group,
@@ -19,9 +21,18 @@ export function GroupHeader({
   onToggle: () => void;
   onCreate?: () => void;
 }) {
-  return (
+  // As in the Mac app: a rounded band set in from the edges, faintly the status's own colour.
+  const status = group.key.startsWith("status:") ? STATUSES[group.kind ?? 1] : undefined;
+  const band = (
     <div
-      className={`flex h-full items-center pr-(--size-row-pad-r) ${depth ? "border-b border-subtle pl-5" : "bg-group"}`}
+      className={`flex h-full items-center pr-[calc(var(--size-row-pad-r)-8px)] ${depth ? "border-b border-subtle pl-3" : "rounded-[10px] bg-group"}`}
+      style={
+        status && !depth
+          ? {
+              backgroundImage: `linear-gradient(90deg, color-mix(in srgb, var(--t-status-${status}) 8%, transparent), transparent 50%)`,
+            }
+          : undefined
+      }
     >
       <button
         type="button"
@@ -47,4 +58,5 @@ export function GroupHeader({
       )}
     </div>
   );
+  return <div className="h-full px-2 py-px">{band}</div>;
 }
