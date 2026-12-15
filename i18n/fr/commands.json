@@ -154,6 +154,7 @@
   "chrome.alsoHere": "Également présents",
   "chrome.typing": "{name} est en train d’écrire…",
   "chrome.someone": "Quelqu’un",
+  "chrome.deletedUser": "Utilisateur supprimé",
   "chrome.agentName": "{name} (agent)",
   "chrome.unassigned": "Non assigné",
   "chrome.copied": "Copié",

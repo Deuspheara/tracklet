@@ -25,6 +25,20 @@ export interface Lookups {
   cycles: Map<string, DirectoryCycle>;
 }
 
+/** What the server calls a person whose account was erased (crates/server/src/erase.rs). */
+export const DELETED_NAME = "Deleted user";
+
+/** The directory with an erased person's name in the reader's language. */
+export const withReadableNames = (directory: Directory): Directory =>
+  directory.users.some((u) => u.name === DELETED_NAME)
+    ? {
+        ...directory,
+        users: directory.users.map((u) =>
+          u.name === DELETED_NAME ? { ...u, name: t("chrome.deletedUser") } : u,
+        ),
+      }
+    : directory;
+
 const byId = <T extends { id: string }>(items: T[]) => new Map(items.map((i) => [i.id, i]));
 
 export function buildLookups(directory: Directory): Lookups {
