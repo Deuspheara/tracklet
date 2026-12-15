@@ -55,9 +55,9 @@ mod disk {
 
     /// Kinds that are only shown by their viewer. Anything else may run or change something.
     const OPENABLE: &[&str] = &[
-        "bmp", "csv", "doc", "docx", "gif", "heic", "jpeg", "jpg", "json", "log", "m4a",
-        "markdown", "md", "mov", "mp3", "mp4", "pdf", "png", "ppt", "pptx", "tif", "tiff", "txt",
-        "wav", "webm", "webp", "xls", "xlsx",
+        "bmp", "csv", "docx", "gif", "heic", "jpeg", "jpg", "json", "log", "m4a", "markdown", "md",
+        "mov", "mp3", "mp4", "pdf", "png", "pptx", "tif", "tiff", "txt", "wav", "webm", "webp",
+        "xlsx",
     ];
 
     /// What to do with a saved file.
