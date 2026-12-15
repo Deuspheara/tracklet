@@ -51,5 +51,6 @@ include(
     ":feature:browse",
     ":feature:settings",
     ":shared",
-    ":androidApp"
+    ":androidApp",
+    ":baselineprofile"
 )

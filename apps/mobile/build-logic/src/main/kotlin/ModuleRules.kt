@@ -30,7 +30,9 @@ object ModuleRules {
 
         module == ":shared" -> { target -> target in core || target.startsWith(":feature:") }
 
-        module == ":androidApp" -> { target -> target == ":shared" || target == ":core:designsystem" }
+        // :baselineprofile gives the app no code, only the profile its journeys record.
+        module == ":androidApp" ->
+            { target -> target in setOf(":shared", ":core:designsystem", ":baselineprofile") }
 
         else -> null
     }
