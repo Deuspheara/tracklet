@@ -69,11 +69,16 @@ function InviteForm({ onDone }: { onDone: () => void }) {
     <form
       noValidate
       className="flex flex-col gap-3"
-      onSubmit={form.handleSubmit((input) =>
+      onSubmit={form.handleSubmit((input) => {
+        const email = input.email.toLowerCase();
+        if (directory.users.some((u) => u.role != null && u.email.toLowerCase() === email)) {
+          form.setError("email", { message: t("admin.invite.alreadyMember") });
+          return;
+        }
         invite.mutate(input, {
           onSuccess: ({ token }) => (token ? setLink(inviteLink(token)) : onDone()),
-        }),
-      )}
+        });
+      })}
     >
       <Field label={t("profile.email")}>
         {(id) => <TextInput id={id} type="email" autoFocus {...form.register("email")} />}

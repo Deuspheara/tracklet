@@ -67,7 +67,13 @@ function Form({ teamId, close }: { teamId?: string; close: () => void }) {
     >
       <Field label={t("common.name")}>
         {(id) => (
-          <TextInput id={id} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+          <TextInput
+            id={id}
+            autoFocus
+            maxLength={120}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
         )}
       </Field>
       <Field label={t("projects.summary")}>
