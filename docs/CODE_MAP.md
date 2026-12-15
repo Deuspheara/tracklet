@@ -125,7 +125,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/comments.rs` (232) - Comments: submit the composer, reply threads, edit and delete own comments, fold threads.
 - `app/actions/copy.rs` (124) - Copy helpers for issues: identifier, URL, git branch name (configurable pattern), title.
 - `app/actions/create.rs` (235) - Create-issue modal: open, submit, picker results for the draft.
-- `app/actions/cycle_extras.rs` (225) - More about cycles: starting one early, its description, the capacity expected from the last
+- `app/actions/cycle_extras.rs` (226) - More about cycles: starting one early, its description, the capacity expected from the last
 - `app/actions/cycles.rs` (14) - Cycles: manual "roll over" command (palette) on top of the automation job.
 - `app/actions/dashboards.rs` (146) - Dashboard mutations: make, rename, delete, and the charts of one.
 - `app/actions/data_sync.rs` (539) - Data sync: react to pool changes, rebuild the live query, flat list items and inbox.
@@ -141,7 +141,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/inbox.rs` (36) - Inbox: mark notifications read.
 - `app/actions/initiative_plans.rs` (104) - Where an initiative sits, its priority and its labels: the plan row is written on first use,
 - `app/actions/initiatives.rs` (307) - Initiative mutations and the reads several screens share: create and edit, delete (archive)
-- `app/actions/issue_ops.rs` (584) - Whole-issue operations: insert from a draft, sub-issues and parenting, duplicate, delete, move to team.
+- `app/actions/issue_ops.rs` (595) - Whole-issue operations: insert from a draft, sub-issues and parenting, duplicate, delete, move to team.
 - `app/actions/issues.rs` (260) - Issue mutations: set fields, create, move between states, labels, archive.
 - `app/actions/links.rs` (287) - Deep links and copy actions: `tracklet://issue/ENG-12`, open link from clipboard, copy link / branch.
 - `app/actions/mod.rs` (54) - App-level mutations on `Tracklet`, one file per concern (all are `impl Tracklet` blocks).
@@ -168,7 +168,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/tabs.rs` (123) - Opening, switching, closing and pinning tabs, and bringing the pinned ones back.
 - `app/actions/team_display.rs` (120) - A team's default display options: its list and board open with them for whoever has not
 - `app/actions/templates.rs` (428) - Issue templates: apply one to the create modal's draft, create from one, and edit, save,
-- `app/actions/triage.rs` (282) - Leaving a triage queue: accept, decline, mark duplicate or snooze, each with an optional
+- `app/actions/triage.rs` (289) - Leaving a triage queue: accept, decline, mark duplicate or snooze, each with an optional
 - `app/actions/undo.rs` (70) - Undo and redo of local mutations, and the toasts that offer them.
 - `app/actions/views.rs` (502) - Saved views: create from the current filter, rename, edit, duplicate, delete, share, and the
 - `app/state/create.rs` (54) - Create-issue modal draft state; the same modal edits an issue template.
@@ -269,8 +269,8 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2763) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
-- `i18n/mod.rs` (11) - The app's words in the user's language, or else English. `messages_gen` is written from `i18n/`
+- `i18n/messages_gen.rs` (2778) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/mod.rs` (16) - The app's words in the user's language, or else English. `messages_gen` is written from `i18n/`
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
 - `platform/web.rs` (537) - The browser side of `platform`: files in `localStorage`, requests on the page's event loop,
@@ -323,9 +323,9 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/board/column.rs` (339) - One board column: header (glyph, title, live count, `...` menu, add button), drop zone with the
 - `screens/board/columns.rs` (291) - What the board's columns are and which cards each holds: workflow states by default, or the
 - `screens/board/drag.rs` (251) - Board drag state: which card is dragged, the slot it would drop into, and scrolling while it is
-- `screens/board/drop.rs` (150) - Putting a card somewhere: a mouse drop or a keyboard move changes the column's property and the
+- `screens/board/drop.rs` (152) - Putting a card somewhere: a mouse drop or a keyboard move changes the column's property and the
 - `screens/board/ghost.rs` (34) - The lifted card that follows the pointer during a drag.
-- `screens/board/lanes.rs` (311) - Swimlanes: a board whose cards are also split into rows by the sub-grouping. Column titles
+- `screens/board/lanes.rs` (316) - Swimlanes: a board whose cards are also split into rows by the sub-grouping. Column titles
 - `screens/board/menu.rs` (248) - Column visibility: the `...` menu of a column, collapsed columns (a narrow strip) and the
 - `screens/board/mod.rs` (122) - Board screen: kanban columns (workflow states, or assignee / priority / project) with draggable
 - `screens/board/props.rs` (90) - Board data types and layout constants: `CardProps`, `CardData`, `BoardFrame`, `CardMarks`, column/card metrics.

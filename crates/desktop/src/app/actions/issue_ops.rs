@@ -349,7 +349,11 @@ impl Tracklet {
         }
         self.multi.clear();
         let n = ids.len();
-        let message = format!("{n} {} deleted", if n == 1 { "issue" } else { "issues" });
+        let message = i18n::counted(
+            n,
+            i18n::MAC_APP_ISSUES_DELETED_ONE,
+            i18n::MAC_APP_ISSUES_DELETED_OTHER,
+        );
         self.begin_row_exit(ids, cx);
         self.mutate_with_undo_toast(ops, message, cx);
     }
@@ -375,11 +379,18 @@ impl Tracklet {
         });
         let n = ids.len();
         self.multi.clear();
-        let message = format!(
-            "{n} {} {}",
-            if n == 1 { "issue" } else { "issues" },
-            if restore { "restored" } else { "archived" }
-        );
+        let (one, other) = if restore {
+            (
+                i18n::MAC_APP_ISSUES_RESTORED_ONE,
+                i18n::MAC_APP_ISSUES_RESTORED_OTHER,
+            )
+        } else {
+            (
+                i18n::MAC_APP_ISSUES_ARCHIVED_ONE,
+                i18n::MAC_APP_ISSUES_ARCHIVED_OTHER,
+            )
+        };
+        let message = i18n::counted(n, one, other);
         if !restore {
             self.begin_row_exit(ids, cx);
         }
