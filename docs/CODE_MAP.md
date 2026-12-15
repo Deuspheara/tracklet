@@ -411,7 +411,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/initiatives/parts/list_menus.rs` (123) - The menus of the initiatives list: grouping, and the filter by status, priority and label.
 - `screens/initiatives/parts/menus.rs` (328) - The menus of the initiative screens, all `ui::nav_menu`s: status, owner, add / remove
 - `screens/initiatives/parts/mod.rs` (12) - Render helpers of the initiative screens: the list row, the project rows and updates of a
-- `screens/initiatives/parts/plan_menus.rs` (185) - The menus for where an initiative sits: its priority, labels, parent and sub-initiatives.
+- `screens/initiatives/parts/plan_menus.rs` (191) - The menus for where an initiative sits: its priority, labels, parent and sub-initiatives.
 - `screens/initiatives/parts/projects.rs` (224) - The projects of an initiative page: heading with "Add projects", one row per project (health,
 - `screens/initiatives/parts/row.rs` (235) - One row of the initiatives list.
 - `screens/initiatives/parts/subs.rs` (119) - The sub-initiatives of an initiative page: heading with "Add sub-initiatives" and one row
@@ -466,7 +466,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/project_detail/overview.rs` (419) - Project overview tab: properties, progress chart and activity document.
 - `screens/project_detail/overview_chips.rs` (195) - Project overview property chips (status, lead, members, teams, dates, health).
 - `screens/project_detail/people_menu.rs` (353) - Inline status / lead / members / teams / initiative menus of the project overview and their
-- `screens/project_detail/plan_menu.rs` (178) - The overview menus for a project's priority, labels and dependencies, and their chips.
+- `screens/project_detail/plan_menu.rs` (184) - The overview menus for a project's priority, labels and dependencies, and their chips.
 - `screens/project_detail/properties_panel.rs` (508) - Project properties side panel (status, priority, lead, dates, labels, dependencies).
 - `screens/projects/actions.rs` (243) - Project mutations and navigation: open, open dialog, save, archive, close.
 - `screens/projects/arrange.rs` (149) - Which projects the list and the timeline show, in which order and under which headings.
@@ -618,7 +618,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/team_list/fold.rs` (36) - Row motion of collapsing and expanding groups: slots shrink shut or grow back over `BASE`.
 - `screens/team_list/group_header.rs` (248) - Group header rows of the team list: caret, lead glyph, name, count and (status groups) the add
 - `screens/team_list/header.rs` (98) - Team list header: the view bar with the All-Active-Backlog tabs (the title lives in the
-- `screens/team_list/issue_row.rs` (446) - One issue row of the team list: selection checkbox (in the left gutter), priority, id, status,
+- `screens/team_list/issue_row.rs` (454) - One issue row of the team list: selection checkbox (in the left gutter), priority, id, status,
 - `screens/team_list/mod.rs` (152) - Team issue list screen: the virtualised list, collapsible group headers, issue rows, selection,
 - `screens/team_list/row_drag.rs` (237) - Dragging list rows: onto another group changes that property; between rows, with manual
 - `screens/team_list/select.rs` (135) - Multi-selection of issues: checkbox and modifier clicks, ranges from an anchor, Shift-arrows and
