@@ -115,7 +115,10 @@ impl Render for Tracklet {
         };
         let insights = self.render_insights_dock(window, cx);
         let late = self.collect_late_layers(window, cx);
-        let list_ctx = if self.showing_board() && self.view == View::MyIssues {
+        let list_ctx = if in_settings {
+            // No list here: its Enter and Space would take the keys from the page's buttons.
+            "SettingsPage"
+        } else if self.showing_board() && self.view == View::MyIssues {
             // Its tabs keep their number keys.
             "IssueList Board MyIssues"
         } else if self.showing_board() {

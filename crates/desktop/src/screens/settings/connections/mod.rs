@@ -83,6 +83,8 @@ struct Line {
     /// Said instead of "Connected" when a connection lost its access.
     lost: Option<String>,
     connected: bool,
+    /// The server was never given what this connector needs.
+    unset: bool,
     verb: i18n::Msg,
     opens: Opens,
 }
@@ -101,9 +103,10 @@ fn short_of(info: &ConnectorInfo) -> &str {
 
 impl Tracklet {
     pub(crate) fn render_connections_page(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        match self.settings.connections.open.clone() {
-            Some(_) => self.render_connector_screen(cx),
-            None => self.render_connector_list(cx),
+        // A screen left open across a change of role or workspace must not outlive the right to it.
+        match self.settings.connections.open {
+            Some(_) if self.settings_my_role() >= ROLE_ADMIN => self.render_connector_screen(cx),
+            _ => self.render_connector_list(cx),
         }
     }
 
@@ -141,6 +144,7 @@ impl Tracklet {
                 about: i18n::t(i18n::MAC_INTEGRATIONS_HUB_AGENT_NAMES).into(),
                 lost: None,
                 connected: false,
+                unset: false,
                 verb: i18n::MAC_INTEGRATIONS_HUB_CONNECT,
                 opens: Opens::Page(SettingsPage::Connect),
             },
@@ -169,6 +173,7 @@ impl Tracklet {
                     about,
                     lost: None,
                     connected: true,
+                    unset: false,
                     verb: i18n::MAC_INTEGRATIONS_HUB_MANAGE,
                     opens: Opens::Page(SettingsPage::ConnectedApps),
                 };
@@ -209,14 +214,17 @@ impl Tracklet {
         let github = items.iter().find(|c| c.info.id == "github");
         let github_linked = github.is_some_and(|c| c.connections > 0)
             || self.settings.github.current().is_some_and(|s| s.connected);
-        let verb = |linked: bool| {
+        let verb = |linked: bool, unset: bool| {
             if linked {
                 i18n::MAC_INTEGRATIONS_HUB_MANAGE
+            } else if unset {
+                i18n::MAC_INTEGRATIONS_HUB_VIEW
             } else {
                 i18n::MAC_INTEGRATIONS_HUB_CONNECT
             }
         };
         let lost = |c: &ConnectorSummary| (c.revoked > 0).then(|| standing_line(c));
+        let unset = github.is_some_and(|c| !c.configured) && !github_linked;
         let mut lines = vec![Line {
             key: "connector-github".into(),
             mark: "github-invertocat",
@@ -224,14 +232,21 @@ impl Tracklet {
             about: i18n::t(i18n::MAC_INTEGRATIONS_HUB_GITHUB).into(),
             lost: github.and_then(lost),
             connected: github_linked,
-            verb: verb(github_linked),
-            opens: Opens::Page(SettingsPage::Github),
+            unset,
+            verb: verb(github_linked, unset),
+            // The connector's screen has the accounts and each team's choice, and leads on to
+            // GitHub's own page; without it (not listed yet) that page is all there is.
+            opens: match github {
+                Some(c) => Opens::Connector(c.info.id.clone()),
+                None => Opens::Page(SettingsPage::Github),
+            },
         }];
         for c in items
             .iter()
             .filter(|c| !matches!(c.info.id.as_str(), "github" | "standin"))
         {
             let linked = c.connections > 0;
+            let unset = !c.configured && !linked;
             lines.push(Line {
                 key: format!("connector-{}", c.info.id),
                 mark: "link",
@@ -239,15 +254,14 @@ impl Tracklet {
                 about: short_of(&c.info).to_string(),
                 lost: lost(c),
                 connected: linked,
-                verb: verb(linked),
+                unset,
+                verb: verb(linked, unset),
                 opens: Opens::Connector(c.info.id.clone()),
             });
         }
-        let hooks = self
-            .settings
-            .webhooks
-            .current()
-            .is_some_and(|l| !l.hooks.is_empty());
+        // Unknown while loading or after a failure: "Add" would claim there is none.
+        let count = self.settings.webhooks.current().map(|l| l.hooks.len());
+        let hooks = count.is_some_and(|n| n > 0);
         lines.push(Line {
             key: "hub-webhooks".into(),
             mark: "send",
@@ -255,7 +269,8 @@ impl Tracklet {
             about: i18n::t(i18n::MAC_INTEGRATIONS_HUB_WEBHOOKS).into(),
             lost: None,
             connected: hooks,
-            verb: if hooks {
+            unset: false,
+            verb: if count != Some(0) {
                 i18n::MAC_INTEGRATIONS_HUB_MANAGE
             } else {
                 i18n::MAC_INTEGRATIONS_HUB_ADD
@@ -271,6 +286,17 @@ impl Tracklet {
     fn hub_row(&mut self, line: Line, cx: &mut Context<Self>) -> AnyElement {
         let t = theme(cx);
         let opens = line.opens;
+        // Heard alone, "Manage" does not say what it manages: the name carries the line.
+        let mut said = format!("{}, {}", i18n::t(line.verb), line.title);
+        let standing = if line.connected {
+            Some(i18n::t(i18n::MAC_INTEGRATIONS_CONNECTED))
+        } else {
+            line.unset
+                .then(|| i18n::t(i18n::MAC_INTEGRATIONS_NOT_SET_UP_ON_THIS_SERVER))
+        };
+        if let Some(state) = line.lost.as_deref().or(standing) {
+            said = format!("{said}, {state}");
+        }
         let act = button(
             SharedString::from(line.key.clone()),
             i18n::t(line.verb),
@@ -278,6 +304,7 @@ impl Tracklet {
             false,
             cx,
         )
+        .accessibility_label(said)
         .on_click(
             cx.listener(move |this, _: &ClickEvent, window, cx| match &opens {
                 Opens::Page(page) => this.open_settings_page(*page, window, cx),
@@ -286,13 +313,9 @@ impl Tracklet {
         );
         let state = match line.lost {
             Some(text) => Some(state_pill(text, Some(t.colors.danger), cx)),
-            None => line.connected.then(|| {
-                state_pill(
-                    i18n::t(i18n::MAC_INTEGRATIONS_CONNECTED),
-                    Some(t.colors.ok),
-                    cx,
-                )
-            }),
+            None => {
+                standing.map(|text| state_pill(text, line.connected.then_some(t.colors.ok), cx))
+            }
         };
         // On a phone the state takes a line of its own under the words.
         let (below, beside) = if self.nav.phone() {

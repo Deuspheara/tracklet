@@ -296,5 +296,6 @@
   "mac.integrations.hubAgentNames": "Claude Code, Codex, Cursor",
   "mac.integrations.hubConnect": "Connecter",
   "mac.integrations.hubManage": "Gérer",
+  "mac.integrations.hubView": "Voir",
   "mac.integrations.hubAdd": "Ajouter"
 }

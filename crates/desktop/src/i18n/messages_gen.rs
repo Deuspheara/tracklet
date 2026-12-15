@@ -1294,6 +1294,7 @@ pub const MAC_INTEGRATIONS_HUB_YOUR_AGENTS: Msg = Msg(&["Your agents", "Vos agen
 pub const MAC_INTEGRATIONS_HUB_AGENT_NAMES: Msg = Msg(&["Claude Code, Codex, Cursor", "Claude Code, Codex, Cursor"]);
 pub const MAC_INTEGRATIONS_HUB_CONNECT: Msg = Msg(&["Connect", "Connecter"]);
 pub const MAC_INTEGRATIONS_HUB_MANAGE: Msg = Msg(&["Manage", "Gérer"]);
+pub const MAC_INTEGRATIONS_HUB_VIEW: Msg = Msg(&["View", "Voir"]);
 pub const MAC_INTEGRATIONS_HUB_ADD: Msg = Msg(&["Add", "Ajouter"]);
 pub const MAC_ISSUES_RESOLVED_THREAD: Msg = Msg(&["resolved the thread", "a résolu le fil"]);
 pub const MAC_ISSUES_REMOVED_FROM_PROJECT: Msg = Msg(&["removed from project", "retiré du projet"]);

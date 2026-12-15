@@ -118,7 +118,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `cli.rs` (231) - Command line of the `tracklet` binary: what a list of arguments asks for, decided before
 - `keymap.rs` (192) - Key bindings live in a JSON file the user can override:
 - `main.rs` (130) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
-- `tests.rs` (411) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
+- `tests.rs` (412) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
 - `app/mod.rs` (227) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
 - `app/actions/agent.rs` (294) - "Start an agent on this issue": which tool, in which folder, with what it is told.
@@ -269,7 +269,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2810) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2811) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (16) - The app's words in the user's language, or else English. `messages_gen` is written from `i18n/`
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (117) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -485,7 +485,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/projects/timeline_drag.rs` (166) - Timeline bar dragging: move a project's dates or resize either end, snapped to days or weeks.
 - `screens/root_view/action_wiring.rs` (331) - Keyboard action wiring of the root view: every `.on_action` listener, grouped by area.
 - `screens/root_view/invite_prompt.rs` (143) - Confirmation shown for an invitation link before anything is accepted (links are untrusted).
-- `screens/root_view/mod.rs` (207) - Root view of the app window: layout (sidebar + main pane), action wiring and overlay layers.
+- `screens/root_view/mod.rs` (210) - Root view of the app window: layout (sidebar + main pane), action wiring and overlay layers.
 - `screens/root_view/overlays_layer.rs` (92) - Overlay layers of the root view: settings/project dialogs, palette/create/picker, debug panel, toasts, menus.
 - `screens/root_view/page_motion.rs` (244) - Page transitions: how the main pane arrives when what it shows changes (destination, back /
 - `screens/search/filter_menu.rs` (133) - The "Filter" button of the search page: a menu that adds a query operator (`assignee:me`,
@@ -531,7 +531,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/connections/account.rs` (249) - The accounts of the open connector: connect another, and one row per connection with its
 - `screens/settings/connections/actions.rs` (228) - What the connections pages do: load the list, open a connector, connect it in the browser,
 - `screens/settings/connections/capture.rs` (199) - Capture-only seeding of the connections pages: the list, and the stand-in's, GitLab's and
-- `screens/settings/connections/mod.rs` (490) - The connections pages (ADR 0030): every connector the server knows, and one connector's
+- `screens/settings/connections/mod.rs` (513) - The connections pages (ADR 0030): every connector the server knows, and one connector's
 - `screens/settings/connections/state.rs` (42) - State of the connections pages: the list of connectors, which one is open, and what the
 - `screens/settings/connections/teams.rs` (185) - Which of the open connector's resources each team takes: all of them (the default), or the
 - `screens/settings/github/actions.rs` (271) - What the GitHub page does: load, connect, a new secret, disconnect and the team rules, and
@@ -665,7 +665,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/notify/deliver.rs` (172) - Notification delivery: native banners (`Sink`, `Osascript`) and the `Tracklet` glue that feeds
 - `services/notify/mod.rs` (21) - Native + in-app notifications for new unread Notification rows arriving via sync.
 - `services/notify/target.rs` (133) - What a clicked system notification opens, carried inside the notification's tag so that it
-- `tests/a11y_tests.rs` (207) - Controls built on the foundation, on real screens: each one that shows has a name for
+- `tests/a11y_tests.rs` (211) - Controls built on the foundation, on real screens: each one that shows has a name for
 - `tests/activity_tests.rs` (122) - "Last updated" and "time in status" on a real list: ordering and filtering follow the server's
 - `tests/agent_actions_tests.rs` (277) - The agent actions page with real clicks and keys against a stand-in server: deciding with
 - `tests/agent_chat_tests.rs` (426) - The agent screen with real clicks and keys against a stand-in server: asking from the sidebar,
@@ -677,6 +677,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests/board_tests.rs` (154) - Board flows on `TestAppContext`: arrow / J K cursor movement that scrolls the card into view,
 - `tests/column_add_tests.rs` (24) - The `+` button of a board column opens the create modal with that column's status.
 - `tests/connect_tests.rs` (281) - The "Connect agents" page with real clicks, against a stand-in server: make a key for an agent
+- `tests/connections_hub_tests.rs` (162) - The Connections page with the keyboard and assistive technology: each button says which
 - `tests/controls_a11y_tests.rs` (130) - The remaining controls on real screens: the date picker's grid and days, progress, and toasts,
 - `tests/csv_tests.rs` (350) - CSV export and import with real clicks and keys: the command menu and context menu write a
 - `tests/cull_tests.rs` (135) - Long lists build only the rows in view: what scrolls into view is there, at the place it would
