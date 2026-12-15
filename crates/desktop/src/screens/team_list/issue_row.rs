@@ -18,8 +18,6 @@ const NARROW_WIN: f32 = 1280.;
 const LONG_TITLE: usize = 20;
 const LONG_TITLE_MIN_W: f32 = 150.;
 const TITLE_SHRINK: f32 = 100.;
-/// Narrowest a project chip gets: its icon and an ellipsis.
-const PROJECT_MIN_W: f32 = 52.;
 /// The checkbox hit box in the left gutter.
 const CHECK_HIT: f32 = 22.;
 const CHECK_LEFT: f32 = 15.;
@@ -282,19 +280,70 @@ impl Tracklet {
                     .ml(px(8.))
                     .min_w_0()
                     .overflow_hidden()
+                    // A chip shows whole or not at all: one that does not fit wraps to a line the
+                    // row clips. Reversed, so that the last added here (first on screen) goes first:
+                    // the children below run from right to left.
+                    .h(px(PILL_RADIUS * 2.))
                     .flex()
+                    .flex_row_reverse()
+                    .flex_wrap()
                     .items_center()
                     .gap(px(2.))
-                    .when(rd.blocked, |d| {
+                    .when_some(due.filter(|_| props.due), |d, (label, over)| {
+                        let color = if over {
+                            t.colors.danger
+                        } else {
+                            t.colors.text_tertiary
+                        };
+                        let lead = icon("calendar", 14., color).into_any_element();
+                        d.child(pill_trigger(Prop::Due, cx).flex_none().child(pill(
+                            Some(lead),
+                            label,
+                            60.,
+                            cx,
+                        )))
+                    })
+                    .when_some(rd.estimate, |d, e| {
+                        let lead = icon("target", 12., t.colors.text_tertiary).into_any_element();
+                        d.child(pill_trigger(Prop::Estimate, cx).flex_none().child(pill(
+                            Some(lead),
+                            e,
+                            32.,
+                            cx,
+                        )))
+                    })
+                    .when_some(rd.project.filter(|_| props.project), |d, (n, c, ic)| {
+                        let chip = pill(
+                            Some(ui::project_tile(ic, c.h, 14.).into_any_element()),
+                            n,
+                            84.,
+                            cx,
+                        );
                         d.child(
-                            div()
-                                .id(("blocked", item_ix))
+                            pill_trigger(Prop::Project, cx)
                                 .flex_none()
-                                .tooltip_with_shortcut(
-                                    i18n::t(i18n::MAC_LISTS_BLOCKED_BY_AN_UNFINISHED_ISSUE),
-                                    None,
-                                )
-                                .child(icon("relation-blocks", 14., t.colors.warn)),
+                                .flex()
+                                .child(chip),
+                        )
+                    })
+                    .when(props.labels && !rd.labels.is_empty(), |d| {
+                        let labels = rd.labels;
+                        let named = if self.nav.win_w < NARROW_WIN {
+                            1
+                        } else {
+                            NAMED_LABELS
+                        };
+                        let wrap = pill_trigger(Prop::Labels, cx)
+                            .flex_none()
+                            .flex()
+                            .items_center()
+                            .gap(px(2.));
+                        if labels.len() > named {
+                            let colors: Vec<Hsla> = labels.iter().map(|l| l.1).collect();
+                            return d.child(wrap.child(labels_pill(&colors, cx)));
+                        }
+                        d.child(
+                            wrap.children(labels.into_iter().map(|(n, c)| label_pill(n, c, cx))),
                         )
                     })
                     .when_some(rd.subs, |d, (done, total)| {
@@ -311,62 +360,20 @@ impl Tracklet {
                             .flex_none(),
                         )
                     })
-                    .when(props.labels && !rd.labels.is_empty(), |d| {
-                        let labels = rd.labels;
-                        let named = if self.nav.win_w < NARROW_WIN {
-                            1
-                        } else {
-                            NAMED_LABELS
-                        };
-                        let wrap = pill_trigger(Prop::Labels, cx)
-                            .min_w_0()
-                            .flex()
-                            .items_center()
-                            .gap(px(2.));
-                        if labels.len() > named {
-                            let colors: Vec<Hsla> = labels.iter().map(|l| l.1).collect();
-                            return d.child(wrap.flex_none().child(labels_pill(&colors, cx)));
-                        }
+                    .when(rd.blocked, |d| {
                         d.child(
-                            wrap.children(labels.into_iter().map(|(n, c)| label_pill(n, c, cx))),
-                        )
-                    })
-                    .when_some(rd.project.filter(|_| props.project), |d, (n, c, ic)| {
-                        let chip = pill(
-                            Some(ui::project_tile(ic, c.h, 14.).into_any_element()),
-                            n,
-                            84.,
-                            cx,
-                        );
-                        d.child(
-                            pill_trigger(Prop::Project, cx)
-                                .min_w(px(PROJECT_MIN_W))
+                            div()
+                                .id(("blocked", item_ix))
+                                .h(px(PILL_RADIUS * 2.))
                                 .flex()
-                                .child(chip.min_w(px(PROJECT_MIN_W))),
+                                .flex_none()
+                                .items_center()
+                                .tooltip_with_shortcut(
+                                    i18n::t(i18n::MAC_LISTS_BLOCKED_BY_AN_UNFINISHED_ISSUE),
+                                    None,
+                                )
+                                .child(icon("relation-blocks", 14., t.colors.warn)),
                         )
-                    })
-                    .when_some(rd.estimate, |d, e| {
-                        let lead = icon("target", 12., t.colors.text_tertiary).into_any_element();
-                        d.child(pill_trigger(Prop::Estimate, cx).flex_none().child(pill(
-                            Some(lead),
-                            e,
-                            32.,
-                            cx,
-                        )))
-                    })
-                    .when_some(due.filter(|_| props.due), |d, (label, over)| {
-                        let color = if over {
-                            t.colors.danger
-                        } else {
-                            t.colors.text_tertiary
-                        };
-                        let lead = icon("calendar", 14., color).into_any_element();
-                        d.child(pill_trigger(Prop::Due, cx).flex_none().child(pill(
-                            Some(lead),
-                            label,
-                            60.,
-                            cx,
-                        )))
                     }),
             )
             .when(props.assignee, |d| {

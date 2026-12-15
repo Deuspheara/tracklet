@@ -614,7 +614,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/team_list/fold.rs` (36) - Row motion of collapsing and expanding groups: slots shrink shut or grow back over `BASE`.
 - `screens/team_list/group_header.rs` (248) - Group header rows of the team list: caret, lead glyph, name, count and (status groups) the add
 - `screens/team_list/header.rs` (98) - Team list header: the view bar with the All-Active-Backlog tabs (the title lives in the
-- `screens/team_list/issue_row.rs` (447) - One issue row of the team list: selection checkbox (in the left gutter), priority, id, status,
+- `screens/team_list/issue_row.rs` (454) - One issue row of the team list: selection checkbox (in the left gutter), priority, id, status,
 - `screens/team_list/mod.rs` (152) - Team issue list screen: the virtualised list, collapsible group headers, issue rows, selection,
 - `screens/team_list/row_drag.rs` (237) - Dragging list rows: onto another group changes that property; between rows, with manual
 - `screens/team_list/select.rs` (135) - Multi-selection of issues: checkbox and modifier clicks, ranges from an anchor, Shift-arrows and
