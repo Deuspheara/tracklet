@@ -155,7 +155,7 @@ async fn send_to(st: &AppState, id: Uuid, mut due: Vec<Due>, now_ms: i64) -> sql
     let owner: Uuid = row.get("created_by");
     let subscription = hook.kind == "subscription";
     // A row that posts through a connection is sent only while its admin administers.
-    if matches!(hook.kind.as_str(), "chat" | "sentry")
+    if matches!(hook.kind.as_str(), "admin" | "chat" | "sentry")
         && super::queue::admin_groups(st, hook.workspace, owner)
             .await
             .ok()
@@ -239,6 +239,12 @@ pub(super) async fn deliver(st: &AppState, now_ms: i64) -> anyhow::Result<usize>
              SELECT d.id FROM webhook_deliveries d
              JOIN webhooks w ON w.id = d.webhook_id
              WHERE w.enabled AND d.next_at <= $1
+               -- Nothing overtakes an earlier delivery of its webhook that is to be tried again.
+               AND NOT EXISTS (
+                   SELECT 1 FROM webhook_deliveries e
+                   WHERE e.webhook_id = d.webhook_id AND e.next_at > $1 AND e.attempts > 0
+                     AND (coalesce(e.sync_id, 0), e.created_at)
+                         < (coalesce(d.sync_id, 0), d.created_at))
              ORDER BY d.sync_id NULLS FIRST, d.created_at
              LIMIT $3
              FOR UPDATE OF d SKIP LOCKED)

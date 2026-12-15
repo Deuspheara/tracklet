@@ -4,6 +4,7 @@ mod snapshots;
 mod storage_quota;
 mod support;
 
+mod access;
 mod account_deletion;
 mod admin;
 mod ai;

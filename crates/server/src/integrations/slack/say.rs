@@ -3,12 +3,23 @@
 //! `@channel` nor make a link; Slack's markup comes back as plain text; Tracklet's addresses are
 //! matched exactly.
 //!
-//! Owns: `clip`, `plain`, `escape`, `from_slack`, `issue_blocks`, `issue_address`, `Shown`.
+//! Owns: `clip`, `plain`, `escape`, `from_slack`, `issue_blocks`, `issue_address`, `Shown`, `quote_with_link`.
 //! Not allowed: IO.
 use serde_json::{Value, json};
 
 /// Longest text of one block.
 const MAX_TEXT: usize = 2_900;
+
+/// What Slack takes in the description field of a form.
+pub const DESCRIPTION_MAX: usize = 3000;
+
+/// The quoted message and the link back to it, within what the description field takes: a long
+/// quote is cut, never the link.
+pub fn quote_with_link(quoted: &str, link: Option<&str>) -> String {
+    let link = link.map_or_else(String::new, |l| format!("\nFrom Slack: {l}"));
+    let room = DESCRIPTION_MAX.saturating_sub(link.chars().count());
+    format!("{}{link}", clip(quoted, room))
+}
 
 /// Text cut to what one block holds, without control characters.
 pub fn clip(text: &str, max: usize) -> String {
@@ -191,5 +202,15 @@ mod tests {
         ] {
             assert_eq!(issue_address(p, bad), None, "{bad}");
         }
+    }
+
+    #[test]
+    fn a_long_quote_keeps_its_link() {
+        let link = "https://acme.slack.com/archives/C1/p1700000000000100";
+        let long = "> word\n".repeat(600);
+        let cut = quote_with_link(&long, Some(link));
+        assert!(cut.ends_with(&format!("From Slack: {link}")), "{cut}");
+        assert!(cut.chars().count() <= DESCRIPTION_MAX);
+        assert_eq!(quote_with_link("> hi\n", None), "> hi\n");
     }
 }

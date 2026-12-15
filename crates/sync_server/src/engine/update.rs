@@ -61,6 +61,8 @@ impl Work<'_> {
             // Made a guest: the agents they added cannot keep writing.
             if old.id_field("team_id").is_none() && new.int("role") < ROLE_MEMBER {
                 self.limit_agents(&old).await?;
+            } else if old.id_field("team_id").is_none() && new.int("role") < old.int("role") {
+                self.cap_agents(u, new.int("role")).await?;
             }
         }
         self.tx.put(new.clone()).await?;

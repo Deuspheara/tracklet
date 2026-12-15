@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT preview FROM ai_tool_calls WHERE run_id = $1",
+  "query": "SELECT c.preview FROM ai_tool_calls c\n             JOIN ai_runs r ON r.id = c.run_id\n             JOIN ai_runs this ON this.id = $1\n             WHERE coalesce(r.chat, r.id) = coalesce(this.chat, this.id)\n               AND (r.created_at, r.id) <= (this.created_at, this.id)",
   "describe": {
     "columns": [
       {
@@ -24,5 +24,5 @@
       true
     ]
   },
-  "hash": "2db6b0758aa7d4e732ccbcbf49462f5b7f01eaf0eb9a2f7279ee135ceac2e244"
+  "hash": "8dcbdd61158eceb3f5bc3fac23b5d938fe5ddf5a8079e59fbb57ebad6a1fa1e0"
 }

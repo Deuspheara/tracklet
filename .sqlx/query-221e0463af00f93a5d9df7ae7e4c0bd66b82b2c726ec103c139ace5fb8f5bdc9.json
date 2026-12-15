@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH RECURSIVE made AS ( SELECT agent_id FROM agent_creators WHERE workspace_id = $1 AND created_by = $2 UNION SELECT c.agent_id FROM agent_creators c JOIN made m ON c.created_by = m.agent_id WHERE c.workspace_id = $1) SELECT agent_id AS \"agent_id!\" FROM made",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "agent_id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "221e0463af00f93a5d9df7ae7e4c0bd66b82b2c726ec103c139ace5fb8f5bdc9"
+}

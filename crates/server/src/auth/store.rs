@@ -193,15 +193,21 @@ pub(super) async fn invitation_names(
     .await
 }
 
-/// The address a still open invitation was sent to.
-pub(super) async fn invited_email(pg: &PgPool, hash: &[u8]) -> sqlx::Result<Option<String>> {
-    let r = sqlx::query!(
-        "SELECT email FROM invitations WHERE token_hash = $1 AND accepted_at IS NULL AND expires_at > now()",
+pub(super) struct Invited {
+    pub(super) email: String,
+    pub(super) workspace_id: Uuid,
+    pub(super) invited_by: Option<Uuid>,
+}
+
+/// The address a still open invitation was sent to, and who sent it.
+pub(super) async fn invited(pg: &PgPool, hash: &[u8]) -> sqlx::Result<Option<Invited>> {
+    sqlx::query_as!(
+        Invited,
+        "SELECT email, workspace_id, invited_by FROM invitations WHERE token_hash = $1 AND accepted_at IS NULL AND expires_at > now()",
         hash
     )
     .fetch_optional(pg)
-    .await?;
-    Ok(r.map(|r| r.email))
+    .await
 }
 
 pub(super) async fn account_email(pg: &PgPool, account: Uuid) -> sqlx::Result<String> {

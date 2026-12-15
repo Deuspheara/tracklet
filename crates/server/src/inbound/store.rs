@@ -31,7 +31,8 @@ pub(super) async fn reply_of(
     Ok(found.map(|r| (r.workspace_id, r.issue_id, r.user_id)))
 }
 
-/// False when this mail was received before.
+/// False when this mail was received before. One still only "received" after five minutes was
+/// cut off (a restart, a dropped request) before it made anything: the retry takes it over.
 pub(super) async fn receive_once(
     pg: &PgPool,
     key: &[u8],
@@ -40,7 +41,10 @@ pub(super) async fn receive_once(
 ) -> sqlx::Result<bool> {
     let made = sqlx::query!(
         "INSERT INTO inbound_mails (message_hash, workspace_id, team_id, outcome)
-         VALUES ($1, $2, $3, 'received') ON CONFLICT DO NOTHING",
+         VALUES ($1, $2, $3, 'received')
+         ON CONFLICT (message_hash) DO UPDATE SET received_at = now()
+         WHERE inbound_mails.outcome = 'received'
+           AND inbound_mails.received_at < now() - interval '5 minutes'",
         key,
         ws,
         team

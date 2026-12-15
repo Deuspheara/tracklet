@@ -297,6 +297,7 @@ async fn invite(
     let ctx = st.ctx_for(&a, ws).await?;
     let p = st.engine.principal(&ctx).await?;
     authz::require_admin(p.role, a.scopes, Scope::Write)?;
+    a.signed_in()?;
     let bad = || ApiError::bad("invalid email or role");
     let email = normalize_email(&b.email).ok_or_else(bad)?;
     if !authz::can_be_invited_as(b.role) {
@@ -346,6 +347,7 @@ async fn create_agent(
     let ctx = st.ctx_for(&a, ws).await?;
     let p = st.engine.principal(&ctx).await?;
     authz::require_admin(p.role, a.scopes, Scope::Write)?;
+    a.signed_in()?;
     let name = agent_name(&b.name)?;
     let scopes = Scopes::parse(&b.scopes);
     // An agent never reaches further than the person who adds it: their teams, their scopes.
