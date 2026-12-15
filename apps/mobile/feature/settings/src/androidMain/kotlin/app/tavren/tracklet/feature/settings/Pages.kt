@@ -101,7 +101,7 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
                 stringResource(R.string.phone_settings_notifications),
                 mailed,
                 Trail.Deeper,
-                tile = Tile(TrackletIcons.Bell, TileColor.red)
+                tile = Tile(TrackletIcons.Bell, TileColor.Red)
             ) {
                 actions.go(SettingsPage.Notifications)
             }
@@ -112,7 +112,7 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
                     stringResource(R.string.phone_settings_subscription),
                     plan.tier.label(),
                     Trail.Deeper,
-                    tile = Tile(TrackletIcons.Sparkles, TileColor.green)
+                    tile = Tile(TrackletIcons.Sparkles, TileColor.Green)
                 ) {
                     actions.go(SettingsPage.Subscription)
                 }
@@ -123,7 +123,7 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
                 stringResource(R.string.phone_settings_display),
                 state.theme.label(),
                 Trail.Choice,
-                tile = Tile(TrackletIcons.StatusProgress, TileColor.indigo)
+                tile = Tile(TrackletIcons.StatusProgress, TileColor.Indigo)
             ) {
                 actions.pick(SettingsPicker.Display)
             }
@@ -133,7 +133,7 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
                 stringResource(R.string.phone_settings_devices),
                 "",
                 Trail.Deeper,
-                tile = Tile(TrackletIcons.Board, TileColor.blue)
+                tile = Tile(TrackletIcons.Board, TileColor.Blue)
             ) {
                 actions.go(SettingsPage.Devices)
             }
@@ -143,7 +143,7 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
                 stringResource(R.string.phone_blocked_title),
                 "",
                 Trail.Deeper,
-                tile = Tile(TrackletIcons.StatusCanceled, TileColor.orange)
+                tile = Tile(TrackletIcons.StatusCanceled, TileColor.Orange)
             ) {
                 actions.go(SettingsPage.Blocked)
             }
@@ -156,7 +156,7 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
                     stringResource(R.string.phone_settings_openBrowser),
                     "",
                     Trail.Away,
-                    tile = Tile(TrackletIcons.Link, TileColor.blue)
+                    tile = Tile(TrackletIcons.Link, TileColor.Blue)
                 ) {
                     actions.browse(address)
                 }
@@ -167,7 +167,7 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
                 stringResource(R.string.phone_settings_help),
                 "",
                 Trail.Away,
-                tile = Tile(TrackletIcons.Comment, TileColor.teal)
+                tile = Tile(TrackletIcons.Comment, TileColor.Green)
             ) {
                 actions.browse(signed.supportAddress)
             }
@@ -177,7 +177,7 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
                 stringResource(R.string.phone_settings_privacy),
                 "",
                 Trail.Away,
-                tile = Tile(TrackletIcons.File, TileColor.gray)
+                tile = Tile(TrackletIcons.File, TileColor.Gray)
             ) {
                 actions.browse(signed.privacyAddress)
             }
@@ -187,7 +187,7 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
                 stringResource(R.string.phone_settings_terms),
                 "",
                 Trail.Away,
-                tile = Tile(TrackletIcons.File, TileColor.gray)
+                tile = Tile(TrackletIcons.File, TileColor.Gray)
             ) {
                 actions.browse(signed.termsAddress)
             }
@@ -197,7 +197,7 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
                 stringResource(R.string.phone_settings_licences),
                 "",
                 Trail.Deeper,
-                tile = Tile(TrackletIcons.Archive, TileColor.gray)
+                tile = Tile(TrackletIcons.Archive, TileColor.Gray)
             ) {
                 actions.go(SettingsPage.Licences)
             }

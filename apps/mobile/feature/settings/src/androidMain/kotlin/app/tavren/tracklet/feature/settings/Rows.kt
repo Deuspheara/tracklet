@@ -45,22 +45,27 @@ import app.tavren.tracklet.presentation.ago
 internal enum class Trail { Choice, Deeper, Away }
 
 /** The coloured square that leads a row, so a page is scanned by its symbols. */
-internal class Tile(val glyph: ImageVector, val color: Color)
+internal class Tile(val glyph: ImageVector, val color: TileColor)
 
-internal object TileColor {
-    val red = Color(0xFFE5484D)
-    val green = Color(0xFF2F9E62)
-    val indigo = Color(0xFF5B5BD6)
-    val blue = Color(0xFF2F7DD1)
-    val orange = Color(0xFFD9730D)
-    val teal = Color(0xFF12897E)
-    val gray = Color(0xFF6F7078)
+internal enum class TileColor { Red, Green, Indigo, Blue, Orange, Gray }
+
+@Composable
+private fun TileColor.paint(): Color = when (this) {
+    TileColor.Red -> Tracklet.colors.danger
+    TileColor.Green -> Tracklet.colors.ok
+    TileColor.Indigo -> Tracklet.colors.accent
+    TileColor.Blue -> Tracklet.colors.info
+    TileColor.Orange -> Tracklet.colors.urgent
+    TileColor.Gray -> Tracklet.colors.statusBacklog
 }
 
 @Composable
 private fun TileGlyph(tile: Tile) {
-    Box(Modifier.size(28.dp).background(tile.color, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
-        Icon(tile.glyph, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+    Box(
+        Modifier.size(28.dp).background(tile.color.paint(), RoundedCornerShape(7.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(tile.glyph, contentDescription = null, tint = Tracklet.colors.accentFg, modifier = Modifier.size(16.dp))
     }
 }
 
