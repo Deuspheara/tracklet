@@ -76,6 +76,22 @@ impl Tracklet {
             cx.notify();
             return;
         }
+        self.data_gen += 1;
+        for change in changes.iter().filter(|c| c.model == ModelKind::Issue) {
+            self.board_ui.remeasure(change.id);
+            // A sub-issue also changes its parent's progress chip.
+            let parent = self.sync.read(|c| {
+                c.pool
+                    .get(ModelKind::Issue, change.id)
+                    .and_then(|r| r.id_field("parent_id"))
+            });
+            if let Some(parent) = parent {
+                self.board_ui.remeasure(parent);
+            }
+        }
+        if lookup_dirty {
+            self.board_ui.remeasure_all();
+        }
         self.begin_remote_exits(&changes, cx);
         self.begin_remote_inbox_exits(&changes, cx);
         self.resurface_notifications(&changes);
@@ -335,19 +351,13 @@ impl Tracklet {
                     let sub = GroupKey::of(disp.sub_grouping, r, &l3).map(|k| k.rank(&l3));
                     // Group order (status: started, todo, backlog, done, canceled).
                     let g = GroupKey::of(disp.grouping, r, &l3).map(|k| k.rank(&l3));
-                    let st = r
-                        .id_field("state_id")
+                    // Borrowed: this runs for every comparison of the sort.
+                    let st = (disp.grouping == Grouping::Status)
+                        .then(|| r.id_field("state_id"))
+                        .flatten()
                         .and_then(|s| ranks2.get(&s))
-                        .map_or(String::new(), |(_, p)| p.clone());
-                    (
-                        g,
-                        if disp.grouping == Grouping::Status {
-                            st
-                        } else {
-                            String::new()
-                        },
-                        sub,
-                    )
+                        .map_or("", |(_, p)| p.as_str());
+                    (g, st, sub)
                 };
                 let done = |r: &Row| {
                     r.id_field("state_id")
@@ -386,6 +396,7 @@ impl Tracklet {
         let _ = cx;
     }
     pub fn rebuild_items(&mut self) {
+        self.data_gen += 1;
         self.ensure_list_prefs();
         let route = crate::app::route_key(&self.view);
         let any_folded = self.list_ui.any_folded(&route);

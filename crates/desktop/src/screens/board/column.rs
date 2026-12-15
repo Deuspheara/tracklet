@@ -5,11 +5,16 @@
 //! Entry points: called from `render_board`.
 //! Depends on: `card`, `drag`, `slot`, `props`, `empty_states::column_empty`.
 use super::columns::ColKey;
-use super::drag::{auto_scroll, track_column};
+use super::drag::{auto_scroll, set_culled, track_column};
 use super::props::{BoardFrame, CARD_GAP, CARD_W, COL_CARD_CAP, COL_PAD, CardMarks};
 use super::*;
 use crate::i18n;
+use crate::screens::shared::cull::{self, Item};
 use gpui::{Div, Stateful};
+
+/// Padding above the first card of a column, and the height of its "n more" line.
+pub(super) const CARDS_TOP: f32 = 9.;
+const MORE_H: f32 = 28.;
 
 impl Tracklet {
     /// Make `el` accept cards for column `col` holding `ids`: tracks the drop slot and drops.
@@ -64,34 +69,58 @@ impl Tracklet {
         let slot_at = drag.and_then(|d| d.slot).filter(|s| s.0 == col);
         let shown_n = listed.len() + usize::from(slot_at.is_some());
         let hot = drag.is_some_and(|d| d.over == Some(col));
-        let mut cards: Vec<AnyElement> = listed
+        let more = listed.len().saturating_sub(COL_CARD_CAP);
+        let bottom = if self.multi.is_empty() {
+            COL_PAD
+        } else {
+            BULK_CLEARANCE
+        };
+        // Only the cards the window can show are built. That needs every height: until all are
+        // known, all are built (which measures them).
+        let heights: Vec<Option<f32>> = listed
             .iter()
             .take(COL_CARD_CAP)
-            .enumerate()
-            .filter_map(|(k, id)| {
-                let (data, key) = self.sync.read(|c| {
-                    let key = c
-                        .pool
-                        .get(ModelKind::Issue, *id)?
-                        .str("sort_key")
-                        .to_string();
-                    Some((self.board_card_data(c, *id)?, key))
-                })?;
-                self.exits.remember_card(key, &data);
-                let origin = ids.iter().position(|x| x == id).map(|i| (col, i));
-                Some(self.render_card(
-                    data,
-                    props,
-                    CardMarks {
-                        cursor: frame.cursor == Some(*id),
-                        origin,
-                    },
-                    format!("card-{ci}-{k}"),
-                    cx,
-                ))
-            })
+            .map(|id| self.card_height(*id, cx))
             .collect();
-        let more = listed.len().saturating_sub(COL_CARD_CAP);
+        let all_known = heights.iter().all(Option::is_some);
+        let content: f32 = heights.iter().flatten().map(|h| h + CARD_GAP).sum::<f32>()
+            + CARDS_TOP
+            + bottom
+            + if more > 0 { MORE_H } else { 0. };
+        let window = cull::window_of(f32::from(scroll.offset().y), self.nav.win_h, content);
+        let dragged_at = drag.and_then(|d| ids.iter().position(|x| *x == d.issue));
+        let mut y = CARDS_TOP;
+        let mut cards: Vec<Item> = Vec::with_capacity(heights.len());
+        for (k, (id, height)) in listed.iter().zip(heights).enumerate() {
+            let h = height.unwrap_or_default();
+            let at = y;
+            y += h + CARD_GAP;
+            if all_known && frame.cursor != Some(*id) && !cull::shows(&window, at, h) {
+                set_culled(*id, Some(at < window.start), cx);
+                cards.push(Item::Skipped(h));
+                continue;
+            }
+            set_culled(*id, None, cx);
+            let Some((data, key)) = self.sync.read(|c| {
+                let key = c
+                    .pool
+                    .get(ModelKind::Issue, *id)?
+                    .str("sort_key")
+                    .to_string();
+                Some((self.board_card_data(c, *id)?, key))
+            }) else {
+                continue;
+            };
+            self.exits.remember_card(key, &data);
+            self.board_ui.measured.insert(*id);
+            let origin = k + usize::from(dragged_at.is_some_and(|d| k >= d));
+            let marks = CardMarks {
+                cursor: frame.cursor == Some(*id),
+                origin: Some((col, origin)),
+            };
+            let probe = format!("card-{ci}-{k}");
+            cards.push(Item::Shown(self.render_card(data, props, marks, probe, cx)));
+        }
         // Deleted / archived cards fade where they were.
         if let ColKey::State(sid) = col {
             let mut leaving = self.board_exits(sid, props, cx);
@@ -99,13 +128,14 @@ impl Tracklet {
             let keys: Vec<String> = self.sync.read(|c| {
                 listed
                     .iter()
+                    .filter(|_| !leaving.is_empty())
                     .filter_map(|i| c.pool.get(ModelKind::Issue, *i))
                     .map(|r| r.str("sort_key").to_string())
                     .collect()
             });
             for (offset, (key, card)) in leaving.into_iter().enumerate() {
                 let at = keys.iter().take_while(|k| **k < key).count() + offset;
-                cards.insert(at.min(cards.len()), card);
+                cards.insert(at.min(cards.len()), Item::Shown(card));
             }
         }
         if let Some(d) = drag {
@@ -124,7 +154,7 @@ impl Tracklet {
             }
             extra.sort_by_key(|x| x.0);
             for (at, el) in extra {
-                cards.insert(at.min(cards.len()), el);
+                cards.insert(at.min(cards.len()), Item::Shown(el));
             }
         }
         let empty_zone = cards.is_empty();
@@ -217,26 +247,22 @@ impl Tracklet {
                     .flex_1()
                     .min_h_0()
                     .px(px(COL_PAD))
-                    .pt(px(9.))
-                    .pb(px(if self.multi.is_empty() {
-                        COL_PAD
-                    } else {
-                        BULK_CLEARANCE
-                    }))
+                    .pt(px(CARDS_TOP))
+                    .pb(px(bottom))
                     .flex()
                     .flex_col()
                     .gap(px(CARD_GAP))
                     .overflow_y_scroll()
                     .restrict_scroll_to_axis()
                     .track_scroll(&scroll)
-                    .children(cards)
+                    .children(cull::spaced(cards, CARD_GAP))
                     .when(empty_zone, |d| {
                         d.child(empty_states::column_empty(drag.is_some(), cx))
                     })
                     .when(more > 0, |d| {
                         d.child(
                             div()
-                                .h(px(28.))
+                                .h(px(MORE_H))
                                 .flex()
                                 .items_center()
                                 .justify_center()

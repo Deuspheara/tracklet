@@ -118,7 +118,7 @@ capture route="team" theme="dark" state="":
 capture-all:
     scripts/capture_all.sh
 
-# Auto-scroll a 10k-issue list offscreen and write p50/p95/p99 draw times to target/bench/scroll.json.
+# Draw the busy screens offscreen with 10k issues; p50/p95/p99 frame and data times in target/bench/scroll.json.
 bench-scroll:
     cargo run --release -p desktop -- --bench-scroll target/bench/scroll.json
 

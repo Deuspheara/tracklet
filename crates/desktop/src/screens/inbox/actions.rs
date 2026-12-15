@@ -14,7 +14,7 @@ impl Tracklet {
         self.rebuild_inbox();
         if let Some(i) = self.inbox_pos() {
             self.cursor = i;
-            self.inbox_ui.scroll.scroll_to_item(i);
+            self.reveal_inbox_row(i);
         }
         if let Some(i) = self.inbox_issue_of(nid) {
             self.sync.want(ModelKind::Comment, "issue_id", i);

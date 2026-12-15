@@ -6,10 +6,22 @@
 //! `render_board` when a sub-grouping is chosen, `board_lists` (card order).
 //! Depends on: `columns` (keys, names, property changes), `card`.
 use super::columns::ColKey;
+use super::drag::set_culled;
 use super::props::{BoardFrame, CARD_GAP, CARD_W, COL_CARD_CAP, COL_GAP, COL_PAD, CardMarks};
 use super::*;
+use crate::screens::shared::cull::{self, Item};
 use model::*;
 use protocol::Op;
+use std::collections::HashMap;
+
+/// Vertical measures of the swimlanes, shared by the layout and the culling.
+const BODY_PAD: f32 = 8.;
+const TITLES_H: f32 = 32.;
+const LANE_GAP: f32 = 8.;
+const LANE_HEAD_H: f32 = 28.;
+const CELL_MIN_H: f32 = 44.;
+/// About the height of a cell's "n more" line.
+const MORE_H: f32 = 18.;
 
 impl Tracklet {
     /// What the lanes stand for: the sub-grouping, unless it repeats the columns.
@@ -112,7 +124,65 @@ impl Tracklet {
             .into_iter()
             .collect();
         lanes.sort_by_cached_key(|k| (k.rank(&self.lookup), k.slug()));
-        let mut titles = div().flex().flex_none().gap(px(COL_GAP)).h(px(32.));
+        // Every column's cards by lane, with their place in the column.
+        let mut cells: Vec<HashMap<GroupKey, Vec<(usize, Uuid)>>> = lists
+            .iter()
+            .map(|(_, cards)| {
+                let mut by: HashMap<GroupKey, Vec<(usize, Uuid)>> = HashMap::new();
+                for (at, (lane, id)) in cards.iter().enumerate() {
+                    by.entry(*lane).or_default().push((at, *id));
+                }
+                by
+            })
+            .collect();
+        // Only the cards the window can show are built. That needs every height: until all are
+        // known, all are built (which measures them).
+        let heights: HashMap<Uuid, f32> = cells
+            .iter()
+            .flat_map(|by| by.values().flat_map(|v| v.iter().take(COL_CARD_CAP)))
+            .filter_map(|(_, id)| Some((*id, self.card_height(*id, cx)?)))
+            .collect();
+        let all_known = heights.len()
+            == cells
+                .iter()
+                .flat_map(|by| by.values().map(|v| v.len().min(COL_CARD_CAP)))
+                .sum::<usize>();
+        let cell_height = |cell: Option<&Vec<(usize, Uuid)>>| {
+            let cards = cell.map_or(&[][..], |v| v.as_slice());
+            let shown = cards.len().min(COL_CARD_CAP);
+            let mut h = cards
+                .iter()
+                .take(COL_CARD_CAP)
+                .map(|(_, id)| heights.get(id).copied().unwrap_or_default() + CARD_GAP)
+                .sum::<f32>();
+            h += if cards.len() > shown {
+                MORE_H
+            } else if shown > 0 {
+                -CARD_GAP
+            } else {
+                0.
+            };
+            (h + 2. * COL_PAD).max(CELL_MIN_H)
+        };
+        // Where each lane's cells start, and the height of the whole.
+        let mut tops = Vec::with_capacity(lanes.len());
+        let mut bottom = BODY_PAD + TITLES_H;
+        for lane in &lanes {
+            let top = bottom + 2. * LANE_GAP + LANE_HEAD_H;
+            let tallest = cells
+                .iter()
+                .map(|by| cell_height(by.get(lane)))
+                .fold(CELL_MIN_H, f32::max);
+            tops.push(top);
+            bottom = top + tallest;
+        }
+        let scroll = self.board_ui.lanes.clone();
+        let window = cull::window_of(
+            f32::from(scroll.offset().y),
+            self.nav.win_h,
+            bottom + BODY_PAD,
+        );
+        let mut titles = div().flex().flex_none().gap(px(COL_GAP)).h(px(TITLES_H));
         for (col, cards) in &lists {
             titles = titles.child(
                 div()
@@ -134,16 +204,16 @@ impl Tracklet {
                     ),
             );
         }
-        let mut body = div().flex().flex_col().gap(px(8.)).child(titles);
+        let mut body = div().flex().flex_col().gap(px(LANE_GAP)).child(titles);
         for (n, lane) in lanes.into_iter().enumerate() {
-            let held: usize = lists
+            let held: usize = cells
                 .iter()
-                .map(|(_, cards)| cards.iter().filter(|c| c.0 == lane).count())
+                .map(|by| by.get(&lane).map_or(0, Vec::len))
                 .sum();
             let name = lane.name(&self.lookup);
             let header = div()
                 .id(("lane", n))
-                .h(px(28.))
+                .h(px(LANE_HEAD_H))
                 .flex()
                 .flex_none()
                 .items_center()
@@ -164,33 +234,44 @@ impl Tracklet {
                         .child(held.to_string()),
                 );
             let mut row = div().flex().flex_none().items_start().gap(px(COL_GAP));
-            for (ci, (col, cards)) in lists.iter().enumerate() {
+            for (ci, (col, _)) in lists.iter().enumerate() {
                 let col = *col;
-                let here: Vec<(usize, Uuid)> = cards
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, c)| c.0 == lane)
-                    .map(|(at, c)| (at, c.1))
-                    .collect();
+                let here = cells[ci].remove(&lane).unwrap_or_default();
                 let more = here.len().saturating_sub(COL_CARD_CAP);
-                let rendered: Vec<AnyElement> = here
-                    .into_iter()
-                    .take(COL_CARD_CAP)
-                    .filter_map(|(at, id)| {
-                        let data = self.sync.read(|c| self.board_card_data(c, id))?;
-                        let marks = CardMarks {
-                            cursor: frame.cursor == Some(id),
-                            origin: Some((col, at)),
-                        };
-                        let probe = format!("card:{id}");
-                        Some(self.render_card(data, frame.props, marks, probe, cx))
-                    })
-                    .collect();
+                let mut y = tops[n] + COL_PAD;
+                let mut rendered: Vec<Item> = Vec::new();
+                for (at, id) in here.into_iter().take(COL_CARD_CAP) {
+                    let h = heights.get(&id).copied().unwrap_or_default();
+                    let top = y;
+                    y += h + CARD_GAP;
+                    if all_known && frame.cursor != Some(id) && !cull::shows(&window, top, h) {
+                        set_culled(id, Some(top < window.start), cx);
+                        rendered.push(Item::Skipped(h));
+                        continue;
+                    }
+                    set_culled(id, None, cx);
+                    let Some(data) = self.sync.read(|c| self.board_card_data(c, id)) else {
+                        continue;
+                    };
+                    self.board_ui.measured.insert(id);
+                    let marks = CardMarks {
+                        cursor: frame.cursor == Some(id),
+                        origin: Some((col, at)),
+                    };
+                    let probe = format!("card:{id}");
+                    rendered.push(Item::Shown(self.render_card(
+                        data,
+                        frame.props,
+                        marks,
+                        probe,
+                        cx,
+                    )));
+                }
                 row = row.child(
                     div()
                         .id(("lane-cell", n * 1000 + ci))
                         .w(px(width))
-                        .min_h(px(44.))
+                        .min_h(px(CELL_MIN_H))
                         .flex_none()
                         .p(px(COL_PAD))
                         .flex()
@@ -204,7 +285,7 @@ impl Tracklet {
                         .on_drop(cx.listener(move |this, d: &DragIssue, _, cx| {
                             this.drop_in_lane(d.0, col, lane, cx)
                         }))
-                        .children(rendered)
+                        .children(cull::spaced(rendered, CARD_GAP))
                         .children((more > 0).then(|| {
                             div()
                                 .text_size(t.text.small)
@@ -219,11 +300,12 @@ impl Tracklet {
             .id("board-lanes")
             .size_full()
             .overflow_scroll()
-            .px(px(8.))
-            .py(px(8.))
+            .track_scroll(&scroll)
+            .px(px(BODY_PAD))
+            .py(px(BODY_PAD))
             .when(ui::probes_enabled(), |d| d.child(ui::probe("board".into())))
             .child(body)
-            .with_scrollbar()
+            .with_scrollbar_for(&scroll)
             .into_any_element()
     }
 }
