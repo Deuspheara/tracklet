@@ -60,8 +60,35 @@ const holds = (query: Query, cursor: number | undefined) => {
   return cursor !== undefined && at !== undefined && at >= cursor;
 };
 
-const again = (client: QueryClient, query: Query) =>
-  client.invalidateQueries({ queryKey: query.queryKey, exact: true }, { cancelRefetch: false });
+/** The most rows one request for a list can ask for. */
+const PAGE_MAX = 1000;
+
+interface Scrolled {
+  pages: IssuePage[];
+  pageParams: unknown[];
+}
+
+/**
+ * A scrolled list is read again a page at a time, each waiting for the one before. Make its pages
+ * one, asked for as such, so that reading it again is a single request.
+ */
+export function collapsed(data: Scrolled): Scrolled {
+  const last = data.pages.at(-1);
+  const items = data.pages.flatMap((p) => p.items);
+  if (data.pages.length < 2 || !last || items.length > PAGE_MAX) return data;
+  return { pages: [{ ...last, items }], pageParams: [{ query: { limit: items.length } }] };
+}
+
+function again(client: QueryClient, query: Query) {
+  const data = query.state.data as Partial<Scrolled> | undefined;
+  if (keyOf(query)._id === "listIssues" && data?.pages && query.state.fetchStatus === "idle") {
+    client.setQueryData(query.queryKey, collapsed(data as Scrolled));
+  }
+  return client.invalidateQueries(
+    { queryKey: query.queryKey, exact: true },
+    { cancelRefetch: false },
+  );
+}
 
 /** Read `query` again unless what it holds reaches `cursor`. */
 async function bring(client: QueryClient, query: Query, cursor: number | undefined) {
