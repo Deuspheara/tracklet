@@ -86,6 +86,12 @@ pub trait StoreTx: Send {
     async fn find(&mut self, model: ModelKind, field: &str, value: Uuid) -> StoreResult<Vec<Row>>;
     /// Every live row of the workspace (maintenance only: `engine/repair.rs`).
     async fn all(&mut self) -> StoreResult<Vec<Row>>;
+    /// Every live row of these kinds, for maintenance that needs no more than them.
+    async fn of_kinds(&mut self, kinds: &[ModelKind]) -> StoreResult<Vec<Row>> {
+        let mut rows = self.all().await?;
+        rows.retain(|r| kinds.contains(&r.model));
+        Ok(rows)
+    }
     /// A deleted row kept aside for an undo (`engine/restore.rs`). Never part of `get`, `find`,
     /// snapshots or the log; `compact` drops old ones.
     async fn buried(&mut self, model: ModelKind, id: Uuid) -> StoreResult<Option<Row>>;

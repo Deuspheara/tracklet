@@ -84,16 +84,29 @@ impl Engine {
     /// File every occurrence due in `ws`; returns how many rules moved on.
     pub async fn run_recurrences(&self, ws: Uuid) -> Result<usize, EngineError> {
         let mut read = self.store.begin(ws).await?;
-        let rows = read.all().await?;
-        drop(read);
         let now = self.clock.now_ms();
         let today = now.div_euclid(DAY_MS);
-        let rules: Vec<RecurringIssue> = rows
+        let rules: Vec<RecurringIssue> = read
+            .of_kinds(&[ModelKind::RecurringIssue])
+            .await?
             .iter()
-            .filter(|r| r.model == ModelKind::RecurringIssue)
             .filter_map(|r| r.to_entity::<RecurringIssue>())
             .filter(|r| r.last_due < today)
             .collect();
+        if rules.is_empty() {
+            return Ok(0);
+        }
+        // What `file` looks at.
+        let rows = read
+            .of_kinds(&[
+                ModelKind::Issue,
+                ModelKind::WorkflowState,
+                ModelKind::Label,
+                ModelKind::Project,
+                ModelKind::User,
+            ])
+            .await?;
+        drop(read);
         let mut done = 0;
         for rule in rules {
             let Some(ops) = file(&rule, &rows, today, now) else {

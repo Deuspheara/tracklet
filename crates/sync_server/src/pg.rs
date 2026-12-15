@@ -534,15 +534,11 @@ impl StoreTx for PgTx {
     }
 
     async fn all(&mut self) -> StoreResult<Vec<model::Row>> {
-        let rows = sqlx::query!(
-            "SELECT model, id, fields, groups FROM entities WHERE workspace_id = $1 ORDER BY model, id",
-            self.ws
-        )
-        .fetch_all(&mut *self.tx)
-        .await?;
-        rows.into_iter()
-            .map(|r| row_from(kind(&r.model)?, r.id, r.fields, r.groups))
-            .collect()
+        reads::all(&mut self.tx, self.ws).await
+    }
+
+    async fn of_kinds(&mut self, kinds: &[ModelKind]) -> StoreResult<Vec<model::Row>> {
+        reads::of_kinds(&mut self.tx, self.ws, kinds).await
     }
 
     async fn buried(&mut self, model: ModelKind, id: Uuid) -> StoreResult<Option<model::Row>> {

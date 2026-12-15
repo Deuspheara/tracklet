@@ -1,5 +1,6 @@
 //! Every integration test of `server` in one binary: one link instead of 39, and nextest
 //! still runs each test in a process of its own. Add a file here and a `mod` line below.
+mod snapshots;
 mod storage_quota;
 mod support;
 
