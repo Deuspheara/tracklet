@@ -1030,10 +1030,10 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:search · commonMain · SearchViewModel.kt` (199) - How long typing must pause before the server is asked.
 - `feature:settings · androidMain · AvatarPage.kt` (136) - The page where a person chooses the character, the face and the colour they are drawn with.
 - `feature:settings · androidMain · DeletePage.kt` (202) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
-- `feature:settings · androidMain · Pages.kt` (355) - What each page of the settings lists.
-- `feature:settings · androidMain · Rows.kt` (204) - The kinds of line the settings are made of.
+- `feature:settings · androidMain · Pages.kt` (407) - What each page of the settings lists.
+- `feature:settings · androidMain · Rows.kt` (244) - The kinds of line the settings are made of.
 - `feature:settings · androidMain · SettingsScreen.kt` (211) - Everything the settings can ask for.
-- `feature:settings · androidMain · SubscriptionPage.kt` (43) - The account's plan and what is left of it, to read only.
+- `feature:settings · androidMain · SubscriptionPage.kt` (48) - The account's plan and what is left of it, to read only.
 - `feature:settings · commonMain · CrashWords.kt` (9) - What the settings say about crash reports, the same on both phones (docs/sentry.md).
 - `feature:settings · commonMain · DeletionWords.kt` (42) - What the page that deletes the account says, the same on both phones.
 - `feature:settings · commonMain · SettingsModule.kt` (8)
@@ -1080,7 +1080,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/ProjectEdits.swift` (148) - Which of a project's two days is being picked on the calendar.
 - `iosApp/Tracklet/Screens/ProjectMark.swift` (64) - The choice of a project's icon and colour.
 - `iosApp/Tracklet/Screens/Search.swift` (108) - Issues by their identifier or their words; projects, views and teams by their names.
-- `iosApp/Tracklet/Screens/Settings.swift` (603) - The settings, in the system's sheet.
+- `iosApp/Tracklet/Screens/Settings.swift` (622) - The settings, in the system's sheet.
 - `iosApp/Tracklet/Screens/ShortcutHelp.swift` (89) - The keyboard shortcuts (`?` or ⌘/), read from the shared registry so that they cannot drift
 - `iosApp/Tracklet/Screens/SignIn.swift` (294) - Signing in: a welcome, the address, the code from the mail, and the question about a link
 - `iosApp/Tracklet/Screens/Triage.swift` (200) - The issues waiting in a team's triage queue: accept, decline or put off each.

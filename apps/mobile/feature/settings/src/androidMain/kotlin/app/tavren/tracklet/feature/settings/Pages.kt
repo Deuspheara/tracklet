@@ -90,63 +90,115 @@ internal fun MainPage(state: SettingsState, actions: SettingsActions) {
             )
         }
         divider("workspace")
+        item(key = "preferences") { SectionTitle(stringResource(R.string.phone_settings_preferences)) }
         item(key = "notifications") {
             val mailed = when (state.mail?.enabled) {
                 true -> stringResource(R.string.phone_settings_emailOn)
                 false -> stringResource(R.string.phone_settings_emailOff)
                 null -> ""
             }
-            ValueRow(stringResource(R.string.phone_settings_notifications), mailed, Trail.Deeper) {
+            ValueRow(
+                stringResource(R.string.phone_settings_notifications),
+                mailed,
+                Trail.Deeper,
+                tile = Tile(TrackletIcons.Bell, TileColor.red)
+            ) {
                 actions.go(SettingsPage.Notifications)
             }
         }
         state.plan?.let { plan ->
             item(key = "subscription") {
-                ValueRow(stringResource(R.string.phone_settings_subscription), plan.tier.label(), Trail.Deeper) {
+                ValueRow(
+                    stringResource(R.string.phone_settings_subscription),
+                    plan.tier.label(),
+                    Trail.Deeper,
+                    tile = Tile(TrackletIcons.Sparkles, TileColor.green)
+                ) {
                     actions.go(SettingsPage.Subscription)
                 }
             }
         }
         item(key = "display") {
-            ValueRow(stringResource(R.string.phone_settings_display), state.theme.label(), Trail.Choice) {
+            ValueRow(
+                stringResource(R.string.phone_settings_display),
+                state.theme.label(),
+                Trail.Choice,
+                tile = Tile(TrackletIcons.StatusProgress, TileColor.indigo)
+            ) {
                 actions.pick(SettingsPicker.Display)
             }
         }
         item(key = "devices") {
-            ValueRow(stringResource(R.string.phone_settings_devices), "", Trail.Deeper) {
+            ValueRow(
+                stringResource(R.string.phone_settings_devices),
+                "",
+                Trail.Deeper,
+                tile = Tile(TrackletIcons.Board, TileColor.blue)
+            ) {
                 actions.go(SettingsPage.Devices)
             }
         }
         item(key = "blocked") {
-            ValueRow(stringResource(R.string.phone_blocked_title), "", Trail.Deeper) {
+            ValueRow(
+                stringResource(R.string.phone_blocked_title),
+                "",
+                Trail.Deeper,
+                tile = Tile(TrackletIcons.StatusCanceled, TileColor.orange)
+            ) {
                 actions.go(SettingsPage.Blocked)
             }
         }
         divider("devices")
+        item(key = "about") { SectionTitle(stringResource(R.string.phone_settings_about)) }
         signed.webAddress?.let { address ->
             item(key = "web") {
-                ValueRow(stringResource(R.string.phone_settings_openBrowser), "", Trail.Away) {
+                ValueRow(
+                    stringResource(R.string.phone_settings_openBrowser),
+                    "",
+                    Trail.Away,
+                    tile = Tile(TrackletIcons.Link, TileColor.blue)
+                ) {
                     actions.browse(address)
                 }
             }
         }
         item(key = "support") {
-            ValueRow(stringResource(R.string.phone_settings_help), "", Trail.Away) {
+            ValueRow(
+                stringResource(R.string.phone_settings_help),
+                "",
+                Trail.Away,
+                tile = Tile(TrackletIcons.Comment, TileColor.teal)
+            ) {
                 actions.browse(signed.supportAddress)
             }
         }
         item(key = "privacy") {
-            ValueRow(stringResource(R.string.phone_settings_privacy), "", Trail.Away) {
+            ValueRow(
+                stringResource(R.string.phone_settings_privacy),
+                "",
+                Trail.Away,
+                tile = Tile(TrackletIcons.File, TileColor.gray)
+            ) {
                 actions.browse(signed.privacyAddress)
             }
         }
         item(key = "terms") {
-            ValueRow(stringResource(R.string.phone_settings_terms), "", Trail.Away) {
+            ValueRow(
+                stringResource(R.string.phone_settings_terms),
+                "",
+                Trail.Away,
+                tile = Tile(TrackletIcons.File, TileColor.gray)
+            ) {
                 actions.browse(signed.termsAddress)
             }
         }
         item(key = "licences") {
-            ValueRow(stringResource(R.string.phone_settings_licences), "", Trail.Deeper) {
+            ValueRow(
+                stringResource(R.string.phone_settings_licences),
+                "",
+                Trail.Deeper,
+                tile = Tile(TrackletIcons.Archive, TileColor.gray)
+            ) {
                 actions.go(SettingsPage.Licences)
             }
         }
@@ -192,7 +244,7 @@ private fun LazyListScope.phone(state: SettingsState, actions: SettingsActions) 
                 stringResource(R.string.phone_settings_push),
                 stringResource(R.string.phone_settings_turnOn),
                 Trail.Deeper,
-                actions.turnOnPush
+                onClick = actions.turnOnPush
             )
         }
 
