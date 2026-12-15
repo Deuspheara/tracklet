@@ -134,16 +134,19 @@
   display: none;
 }
 .rich-text p.link-card {
-  display: flex;
-  flex-direction: column;
+  display: block;
   border: 1px solid var(--t-border-subtle);
   border-radius: 8px;
   padding: 8px 12px;
   margin-block: 4px;
   overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .rich-text p.link-card::before {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   content: attr(data-site);
   font-weight: 500;
   color: var(--t-text);

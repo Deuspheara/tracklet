@@ -165,8 +165,8 @@ export function IssueRow({
           }
         />
       )}
-      {/* A floor for the title, so in a narrow list (a laptop with the insights panel open) the
-          pills shrink before the title does. Rows with room are wider than it anyway. */}
+      {/* The title comes first: the pills give up room ten times faster than it does, and one that
+          no longer fits wraps out of sight instead of being squeezed to a dot. */}
       <Link
         {...to}
         onClick={(e) => {
@@ -176,13 +176,13 @@ export function IssueRow({
             opener.open(issue.identifier);
           }
         }}
-        className="ml-1.5 min-w-[min(12rem,35%)] flex-1 truncate font-medium text-fg"
+        className="ml-1.5 min-w-0 grow truncate font-medium text-fg"
       >
         {issue.title}
       </Link>
       <div
         data-row-extras=""
-        className="ml-3 flex min-w-0 shrink items-center justify-end gap-1 max-md:hidden"
+        className="ml-3 flex h-6 shrink-[10] flex-wrap items-center justify-end gap-1 overflow-hidden *:shrink-0 max-md:hidden"
       >
         <LabelPicker
           teamId={issue.team_id}

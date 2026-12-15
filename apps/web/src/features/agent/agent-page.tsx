@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { History as Changes, SquarePen } from "lucide-react";
 import { useRef, useState } from "react";
-import { errorMessage } from "@/api/errors";
+import { errorMessage, refusal } from "@/api/errors";
 import { bounds } from "@/features/settings/agents/limits";
 import { useCreditsRefresh } from "@/features/settings/billing/credits-left";
 import { NoCreditsLeft } from "@/features/settings/billing/offer";
@@ -120,7 +120,7 @@ export function AgentPage({ chat }: { chat?: string }) {
                 </h2>
                 {unavailable ? (
                   <p className="text-center text-fg-tertiary">
-                    {t("agent.off", { why: unavailable })}
+                    {t("agent.off", { why: refusal(unavailable) })}
                   </p>
                 ) : (
                   <>

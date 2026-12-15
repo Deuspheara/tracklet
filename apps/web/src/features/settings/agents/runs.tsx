@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { errorMessage } from "@/api/errors";
+import { errorMessage, refusal } from "@/api/errors";
 import { List, Row, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,7 +34,9 @@ export function Runs({
       description={`${t("agentSettings.runs.description")} ${bounds}`.trim()}
     >
       {unavailable ? (
-        <p className="text-fg-tertiary">{t("agentSettings.runs.off", { why: unavailable })}</p>
+        <p className="text-fg-tertiary">
+          {t("agentSettings.runs.off", { why: refusal(unavailable) })}
+        </p>
       ) : (
         <form
           className="flex flex-col items-start gap-2"

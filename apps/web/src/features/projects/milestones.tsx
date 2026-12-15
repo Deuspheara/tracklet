@@ -74,6 +74,7 @@ export function Milestones({ projectId }: { projectId: string }) {
         }}
       >
         <TextInput
+          maxLength={120}
           aria-label={t("milestones.new")}
           placeholder={t("milestones.add")}
           className="w-full"

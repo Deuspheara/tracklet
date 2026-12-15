@@ -1,5 +1,6 @@
 {
   "admin.role.guest": "Invité",
+  "admin.labels.taken": "Une étiquette « {name} » existe déjà.",
   "admin.labels.description": "Des étiquettes pour les tickets, propres à une équipe ou communes à tout l’espace de travail.",
   "admin.labels.all": "Toutes les étiquettes",
   "admin.labels.empty": "Pas encore d’étiquette",
@@ -15,6 +16,7 @@
   "admin.labels.new.team": "Équipe de la nouvelle étiquette",
   "admin.labels.add": "Ajouter l’étiquette",
   "admin.wholeWorkspace": "Tout l’espace de travail",
+  "admin.invite.alreadyMember": "Cette personne est déjà membre.",
   "admin.invite.title": "Inviter quelqu’un",
   "admin.invite.description": "La personne reçoit un e-mail avec un lien pour vous rejoindre.",
   "admin.invite.link": "Lien d’invitation",

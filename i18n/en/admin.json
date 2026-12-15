@@ -1,5 +1,6 @@
 {
   "admin.role.guest": "Guest",
+  "admin.labels.taken": "A label named “{name}” already exists.",
   "admin.labels.description": "Tags for issues, of one team or of the whole workspace.",
   "admin.labels.all": "All labels",
   "admin.labels.empty": "No labels yet",
@@ -15,6 +16,7 @@
   "admin.labels.new.team": "Team of the new label",
   "admin.labels.add": "Add label",
   "admin.wholeWorkspace": "Whole workspace",
+  "admin.invite.alreadyMember": "This person is already a member.",
   "admin.invite.title": "Invite someone",
   "admin.invite.description": "They get an email with a link to join.",
   "admin.invite.link": "Invitation link",

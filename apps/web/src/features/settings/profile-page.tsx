@@ -34,6 +34,7 @@ export function ProfilePage() {
             >
               <EditableText
                 aria-label={t("profile.name")}
+                maxLength={120}
                 className="w-64"
                 value={user?.name ?? ""}
                 onSave={(name) => send(update("user", me, { name }))}
