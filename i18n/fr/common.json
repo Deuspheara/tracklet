@@ -23,6 +23,7 @@
   "common.copy": "Copier",
   "common.retry": "Réessayer",
   "common.undo": "Annuler",
+  "refused.signedOut": "Votre session a expiré. Reconnectez-vous.",
   "refused.deleteNotYours": "Permission refusée : seuls la personne qui l’a créé et les administrateurs peuvent le supprimer.",
   "refused.otherTeam": "Permission refusée : une équipe dont vous ne faites pas partie s’en sert. Demandez à quelqu’un de cette équipe, ou rejoignez-la d’abord.",
   "refused.otherTeamWrite": "Permission refusée : vous ne pouvez pas modifier le travail d’une équipe dont vous ne faites pas partie.",

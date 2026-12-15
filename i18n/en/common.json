@@ -23,6 +23,7 @@
   "common.copy": "Copy",
   "common.retry": "Try again",
   "common.undo": "Undo",
+  "refused.signedOut": "Your session has ended. Sign in again.",
   "refused.deleteNotYours": "Permission denied: only the person who created this, or an admin, can delete it.",
   "refused.otherTeam": "Permission denied: this is used by a team you are not in. Ask someone in that team, or join it first.",
   "refused.otherTeamWrite": "Permission denied: you cannot change the work of a team you are not in.",

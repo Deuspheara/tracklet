@@ -17,7 +17,7 @@ import {
 } from "@/api/generated/@tanstack/react-query.gen";
 import { TextInput } from "@/components/tracklet/form";
 import { List, Row, Section } from "@/components/tracklet/page";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useLeave } from "@/features/session/session";
 import { t } from "@/i18n";
 import { SettingsPage } from "../settings-page";
@@ -135,13 +135,13 @@ function Deletion({ preview }: { preview: DeletionPreview }) {
                 </p>
               </div>
               {w.outcome === "handover_needed" && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  render={<Link to="/$slug/settings/members" params={{ slug: w.slug }} />}
+                <Link
+                  to="/$slug/settings/members"
+                  params={{ slug: w.slug }}
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
                 >
                   {t("admin.delete.chooseOwner")}
-                </Button>
+                </Link>
               )}
               {w.outcome === "deleted_with_you" && preview.workspace_deletion_supported && (
                 <label className="flex items-center gap-1.5 text-fg-secondary">

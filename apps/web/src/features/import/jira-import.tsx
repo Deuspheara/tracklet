@@ -80,7 +80,7 @@ export function JiraImport() {
             <TextInput
               id={id}
               type="url"
-              className="w-96"
+              className="w-96 max-w-full"
               value={site}
               onChange={(e) => setSite(e.target.value)}
             />
@@ -91,7 +91,7 @@ export function JiraImport() {
             <TextInput
               id={id}
               type="email"
-              className="w-96"
+              className="w-96 max-w-full"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -103,7 +103,7 @@ export function JiraImport() {
               id={id}
               type="password"
               autoComplete="off"
-              className="w-96"
+              className="w-96 max-w-full"
               value={token}
               onChange={(e) => setToken(e.target.value)}
             />
