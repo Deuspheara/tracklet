@@ -18,11 +18,8 @@ fun Failure.message(): String = when (this) {
 
     is Failure.Refused -> when (reason) {
         ATTACHMENT_REFUSED_KIND -> SharedWords.attachBadKind
-
         ATTACHMENT_REFUSED_EMPTY -> SharedWords.attachEmpty
-
         ATTACHMENT_REFUSED_SIZE -> SharedWords.attachTooBig
-
         else -> refusalWords(reason)
     }
 

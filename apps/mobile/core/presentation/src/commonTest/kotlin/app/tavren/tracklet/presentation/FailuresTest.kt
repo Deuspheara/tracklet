@@ -9,9 +9,8 @@ class FailuresTest {
         assertEquals(SharedWords.refusedNameLength, refusalWords("name must be 1..=120 chars"))
         assertEquals(SharedWords.refusedKeyUsed, refusalWords("that key is already used"))
         assertEquals(SharedWords.refusedTextLength, refusalWords("the diagram is too long"))
-        assertEquals(SharedWords.refusedNotYours, refusalWords(
-            "permission denied: only the person who created this, or an admin, can delete it"
-        ))
+        val denied = "permission denied: only the person who created this, or an admin, can delete it"
+        assertEquals(SharedWords.refusedNotYours, refusalWords(denied))
     }
 
     @Test
