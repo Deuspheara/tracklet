@@ -383,5 +383,6 @@
   "mac.lists.createLabel": "Créer l’étiquette « {name} »",
   "mac.lists.nSelected": "Sélection : {n}",
   "mac.lists.issueOne": "ticket",
-  "mac.lists.issueMany": "tickets"
+  "mac.lists.issueMany": "tickets",
+  "mac.lists.countMore": "{count} de plus"
 }

@@ -112,5 +112,6 @@
   "mac.app.issuesSnoozedOther": "{count} tickets reportés",
   "mac.app.issueMoved": "{ident} déplacé",
   "mac.app.issueMovedTo": "{ident} déplacé vers {name}",
-  "mac.app.cycleStarted": "{name} démarré"
+  "mac.app.cycleStarted": "{name} démarré",
+  "mac.app.columnMissingStatus": "{team} n’a pas de statut {status}"
 }

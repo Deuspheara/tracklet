@@ -59,9 +59,9 @@ fn nothing(text: &'static str, cx: &App) -> Div {
 
 /// "just now", "5m ago".
 fn since(at_ms: i64) -> String {
-    match crate::data::ago(at_ms).as_str() {
-        "now" => i18n::t(i18n::MAC_INTEGRATIONS_JUST_NOW).into(),
-        ago => i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_AGO), "time", ago),
+    match crate::data::ago(at_ms) {
+        a if a == i18n::t(i18n::MAC_DATA_NOW) => i18n::t(i18n::MAC_INTEGRATIONS_JUST_NOW).into(),
+        a => i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_AGO), "time", a),
     }
 }
 

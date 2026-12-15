@@ -225,7 +225,8 @@ impl Tracklet {
                 .lookup
                 .team(team)
                 .map_or(i18n::t(i18n::MAC_LISTS_THIS_TEAM), |t| &t.name);
-            format!("{name} has no {} status", self.column_name(col))
+            let said = i18n::fill(i18n::t(i18n::MAC_APP_COLUMN_MISSING_STATUS), "team", name);
+            i18n::fill(&said, "status", self.column_name(col))
         })
     }
 

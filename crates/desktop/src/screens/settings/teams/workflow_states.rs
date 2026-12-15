@@ -128,9 +128,10 @@ impl Tracklet {
                     .text_right()
                     .text_size(t.text.small)
                     .text_color(t.colors.text_tertiary)
-                    .child(format!(
-                        "{usage} issue{}",
-                        if usage == 1 { "" } else { "s" }
+                    .child(i18n::counted(
+                        usage,
+                        i18n::MAC_SETTINGS_USAGE_ONE,
+                        i18n::MAC_SETTINGS_USAGE_OTHER,
                     )),
             )
             .into_any_element()

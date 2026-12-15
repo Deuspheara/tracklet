@@ -382,5 +382,17 @@
   "mac.settings.nothingBilled": "Aucun abonnement ici",
   "mac.settings.nothingBilledHint": "Ce serveur ne limite ni les crédits ni le stockage.",
   "mac.settings.notShown": "Non affiché ici",
-  "mac.settings.notShownHint": "Ce serveur ne peut pas encore montrer votre abonnement dans l’application."
+  "mac.settings.notShownHint": "Ce serveur ne peut pas encore montrer votre abonnement dans l’application.",
+  "mac.settings.usageOne": "1 ticket",
+  "mac.settings.usageOther": "{count} tickets",
+  "mac.settings.usedMinuteOne": "il y a 1 minute",
+  "mac.settings.usedMinuteOther": "il y a {count} minutes",
+  "mac.settings.usedHourOne": "il y a 1 heure",
+  "mac.settings.usedHourOther": "il y a {count} heures",
+  "mac.settings.usedDayOne": "il y a 1 jour",
+  "mac.settings.usedDayOther": "il y a {count} jours",
+  "mac.settings.usedMonthOne": "il y a 1 mois",
+  "mac.settings.usedMonthOther": "il y a {count} mois",
+  "mac.settings.invitationsSentOne": "1 invitation envoyée",
+  "mac.settings.invitationsSentOther": "{count} invitations envoyées"
 }

@@ -112,5 +112,6 @@
   "mac.app.issuesSnoozedOther": "{count} issues snoozed",
   "mac.app.issueMoved": "{ident} moved",
   "mac.app.issueMovedTo": "{ident} moved to {name}",
-  "mac.app.cycleStarted": "{name} started"
+  "mac.app.cycleStarted": "{name} started",
+  "mac.app.columnMissingStatus": "{team} has no {status} status"
 }
