@@ -10,7 +10,7 @@ import { t } from "@/i18n";
 import { IconButton } from "./icon-button";
 
 export const FIELD =
-  "h-8 min-w-0 rounded-md border border-strong bg-transparent px-2.5 text-fg outline-none placeholder:text-fg-quaternary focus:border-brand disabled:opacity-60";
+  "ui-field h-7 min-w-0 rounded-[10px] border border-strong bg-control px-2.5 text-fg outline-none placeholder:text-fg-quaternary focus:border-brand disabled:opacity-60";
 
 export function TextInput({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(FIELD, className)} {...props} />;

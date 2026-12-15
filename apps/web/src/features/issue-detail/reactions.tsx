@@ -33,7 +33,7 @@ export function Reactions({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           aria-label={t("issue.addReaction")}
-          className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+          className="flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover hover:text-fg"
         >
           <SmilePlus size={16} />
         </PopoverTrigger>
