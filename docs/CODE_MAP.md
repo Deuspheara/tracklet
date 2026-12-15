@@ -1048,14 +1048,14 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Design/Attaching.swift` (115) - Where a file to attach comes from: the camera, the photos or the files, each by the system's
 - `iosApp/Tracklet/Design/Chips.swift` (87) - Chips of properties, and the layout that wraps them.
 - `iosApp/Tracklet/Design/Companions.swift` (106) - The companions: a person's character and face on their colour, a project's icon on its tile.
-- `iosApp/Tracklet/Design/Components.swift` (183) - The small pieces screens share: empty states, rows of choices and the glass of the system.
+- `iosApp/Tracklet/Design/Components.swift` (185) - The small pieces screens share: empty states, rows of choices and the glass of the system.
 - `iosApp/Tracklet/Design/Diagrams.swift` (116) - A diagram written as text: its drawing, or the text while that is asked for and for what
 - `iosApp/Tracklet/Design/Glyphs.swift` (101) - The glyph of a workflow status, in its colour. `name` is what is read aloud.
 - `iosApp/Tracklet/Design/IssueMenu.swift` (141) - The desktop's menu of one or more issues (`issueMenu` in the shared code), as a list's rows
 - `iosApp/Tracklet/Design/LinkPreviews.swift` (108) - Compact cards under a text for its links to Figma, Loom, YouTube, Vimeo or Miro, as the web app
 - `iosApp/Tracklet/Design/Markup.swift` (97) - Writing rich text: the caret, naming people and the format bar.
 - `iosApp/Tracklet/Design/RichText.swift` (227) - Descriptions and comments, line by line, as the other Tracklet apps write them.
-- `iosApp/Tracklet/Design/WideBars.swift` (202) - The iPad's bars, as in the TRK-228 prototype (style v2): Liquid Glass for what floats over the
+- `iosApp/Tracklet/Design/WideBars.swift` (204) - The iPad's bars, as in the TRK-228 prototype (style v2): Liquid Glass for what floats over the
 - `iosApp/Tracklet/Generated/LayoutTokens.swift` (20) - Where a window's layout changes (Google's window size classes) and the panes' widths (the desktop app's), in points.
 - `iosApp/Tracklet/Generated/Palette.swift` (50) - The desktop theme's colour roles, each in the light or dark of where it is drawn.
 - `iosApp/Tracklet/Screens/Archive.swift` (108) - What a team deleted or archived, with a way to bring an issue back.

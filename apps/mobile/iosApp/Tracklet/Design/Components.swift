@@ -156,10 +156,12 @@ extension ChoiceRow where Leading == EmptyView {
 
 /// The compose button every screen has at its top right.
 struct ComposeButton: View {
-    @Environment(Router.self) private var router
+    // A bar button's label can be read (VoiceOver, UI tests) before the environment
+    // reaches it: a required router would end the app there.
+    @Environment(Router.self) private var router: Router?
 
     var body: some View {
-        Button(SharedWords.shared.navNewIssue, systemImage: "square.and.pencil") { router.compose() }
+        Button(SharedWords.shared.navNewIssue, systemImage: "square.and.pencil") { router?.compose() }
     }
 }
 
