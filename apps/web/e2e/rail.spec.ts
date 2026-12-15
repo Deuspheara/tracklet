@@ -14,20 +14,30 @@ const sidebarWidth = async (page: Page) =>
     (await page.getByRole("complementary", { name: "Sidebar" }).boundingBox())?.width ?? 0,
   );
 
-test("folds to the rail with [ and ⌘B, and remembers it", async ({ page }) => {
+const railWidth = async (page: Page) =>
+  Math.round((await page.getByRole("complementary", { name: "Tools" }).boundingBox())?.width ?? 0);
+
+test("the rail stays, the sidebar folds with [ and ⌘B, and it is remembered", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signInHere(page);
+  await expect.poll(() => railWidth(page)).toBe(56);
   await expect.poll(() => sidebarWidth(page)).toBeGreaterThan(190);
 
   await page.keyboard.press("[");
-  await expect.poll(() => sidebarWidth(page)).toBe(64);
-  await expect(page.getByRole("link", { name: "Inbox", exact: true })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Sidebar" })).toHaveCount(0);
+  await expect.poll(() => railWidth(page)).toBe(56);
 
   await page.reload();
-  await expect.poll(() => sidebarWidth(page)).toBe(64);
+  await expect(page.getByRole("heading", { name: "My issues" }).first()).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Sidebar" })).toHaveCount(0);
 
   await page.keyboard.press("ControlOrMeta+b");
   await expect.poll(() => sidebarWidth(page)).toBeGreaterThan(190);
-  await page.reload();
-  await expect.poll(() => sidebarWidth(page)).toBeGreaterThan(190);
+
+  // The rail's own button folds it too, and its foot is there on every screen.
+  await page.getByRole("button", { name: "Collapse sidebar" }).first().click();
+  await expect(page.getByRole("complementary", { name: "Sidebar" })).toHaveCount(0);
+  const rail = page.getByRole("complementary", { name: "Tools" });
+  await expect(rail.getByRole("link", { name: "Settings" })).toBeVisible();
+  await expect(rail.getByRole("button", { name: /Shortcuts/ })).toBeVisible();
 });

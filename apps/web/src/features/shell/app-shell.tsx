@@ -50,8 +50,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [help, setHelp] = useState(false);
   const overlaid = narrow || (tablet && !large);
   const sidebarOpen = overlaid ? overlay : wide;
-  // The desktop folds to the same rail a tablet has, in place of nothing.
-  const railed = tablet ? !(large && wide) : !wide && !narrow;
+  // A desktop keeps the rail beside its sidebar; a tablet swaps one for the other.
+  const railed = tablet ? !(large && wide) : !narrow;
   // The settings have the offer on their own page. Elsewhere it sits in the corner of a docked
   // sidebar, and at the foot of the page on a phone or a tablet's rail.
   const docked = sidebarOpen && !overlaid;
@@ -84,7 +84,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         style={{ "--size-sidebar-w": `${sidebarWidth}px` } as CSSProperties}
       >
         {railed && (
-          <aside aria-label={t("sidebar.label")} className="flex shrink-0">
+          <aside
+            aria-label={tablet ? t("sidebar.label") : t("rail.label")}
+            className="flex shrink-0"
+          >
             <SidebarRail />
           </aside>
         )}
@@ -118,7 +121,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           className={`flex min-w-0 flex-1 flex-col overflow-hidden bg-canvas md:my-2 md:mr-2 md:rounded-lg md:border md:border-panel ${(sidebarOpen && !overlaid) || railed ? "" : "md:ml-2"}`}
         >
           {children}
-          {!settings && (narrow || railed) && <PlanInvitation place="foot" />}
+          {!settings && (narrow || (railed && !docked)) && <PlanInvitation place="foot" />}
         </main>
       </div>
       <CommandKeys shell={shell} />

@@ -26,19 +26,32 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
   { value: "system", label: t("theme.system") },
 ];
 
-export function WorkspaceMenu() {
+export function WorkspaceMenu({ compact = false }: { compact?: boolean }) {
   const { directory, session, slug } = useWorkspace();
   const theme = useTheme();
   const signOut = useSignOut();
   const billing = useBillingStatus().data;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex min-w-0 items-center gap-1.5 rounded-md p-1 hover:bg-row-hover">
+      <DropdownMenuTrigger
+        aria-label={
+          compact ? t("rail.workspace", { name: directory.name || "Tracklet" }) : undefined
+        }
+        className="flex min-w-0 items-center gap-1.5 rounded-md p-1 hover:bg-row-hover"
+      >
         <WorkspaceMark />
-        <span className="truncate font-medium text-fg">{directory.name || "Tracklet"}</span>
-        <ChevronDown size={12} className="shrink-0 text-fg-meta" aria-hidden />
+        {!compact && (
+          <>
+            <span className="truncate font-medium text-fg">{directory.name || "Tracklet"}</span>
+            <ChevronDown size={12} className="shrink-0 text-fg-meta" aria-hidden />
+          </>
+        )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-60">
+      <DropdownMenuContent
+        align={compact ? "end" : "start"}
+        side={compact ? "right" : "bottom"}
+        className="w-60"
+      >
         <DropdownMenuGroup>
           <DropdownMenuLabel>{session.account.email}</DropdownMenuLabel>
           {session.workspaces.map((w) => (

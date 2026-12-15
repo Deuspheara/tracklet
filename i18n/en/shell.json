@@ -48,5 +48,11 @@
   "sidebar.openShortcut": "Sidebar ([)",
   "sidebar.close": "Close sidebar",
   "sidebar.width": "Sidebar width",
-  "nav.favorites": "Favorites"
+  "nav.favorites": "Favorites",
+  "nav.newIssueLabel": "New issue",
+  "nav.searchKey": "Search (⌘K)",
+  "sidebar.fold": "Collapse sidebar",
+  "rail.label": "Tools",
+  "rail.credits": "AI credits: {left} of {total} left",
+  "rail.workspace": "Workspace: {name}"
 }

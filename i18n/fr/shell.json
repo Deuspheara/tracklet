@@ -48,5 +48,11 @@
   "sidebar.openShortcut": "Barre latérale ([)",
   "sidebar.close": "Fermer la barre latérale",
   "sidebar.width": "Largeur de la barre latérale",
-  "nav.favorites": "Favoris"
+  "nav.favorites": "Favoris",
+  "nav.newIssueLabel": "Nouveau ticket",
+  "nav.searchKey": "Rechercher (⌘K)",
+  "sidebar.fold": "Replier la barre latérale",
+  "rail.label": "Outils",
+  "rail.credits": "Crédits IA : {left} sur {total} restants",
+  "rail.workspace": "Espace de travail : {name}"
 }

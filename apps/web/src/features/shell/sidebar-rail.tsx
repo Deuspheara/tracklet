@@ -1,72 +1,68 @@
 /**
- * The sidebar folded to a 64px column of icons, for tablets: the page keeps the room and every
- * destination stays one tap away. The menu button opens the full sidebar.
+ * The rail: a column of icons, always at the left on a desktop and a tablet, beside the sidebar.
+ * The top holds the big zones, each with its count; the foot holds what must be seen everywhere:
+ * the month's credits, help, settings and the workspace. A tablet folds the sidebar into it.
  */
 
 import { Link, type LinkProps } from "@tanstack/react-router";
 import {
   Bot,
   Box,
+  CircleHelp,
   FileEdit,
   FileText,
   Focus,
   Inbox,
   Layers,
-  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
+  Settings,
   SquarePen,
   Target,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { TeamMark, WorkspaceMark } from "@/components/tracklet/logo";
+import { TeamMark } from "@/components/tracklet/logo";
 import { useWorkspace } from "@/features/workspace/context";
 import { teamColor } from "@/features/workspace/lookups";
 import { t } from "@/i18n";
+import { SPOT, Tip } from "./rail-tip";
 import { useShell } from "./shell-state";
+import { UsageRing } from "./usage-ring";
 import { useShellData } from "./use-shell-data";
-
-const SPOT =
-  "relative flex size-11 shrink-0 items-center justify-center rounded-lg text-fg-tertiary hover:bg-row-hover hover:text-fg";
+import { WorkspaceMenu } from "./workspace-menu";
 
 export function SidebarRail() {
   const { slug, directory, me } = useWorkspace();
-  const { createIssue, toggleSidebar } = useShell();
+  const { createIssue, toggleSidebar, openPalette, openHelp, sidebarOpen } = useShell();
   const mine = directory.teams.filter((t) => t.member_ids.includes(me));
   const teams = mine.length > 0 ? mine : directory.teams;
   const counts = useShellData().data;
   const params = { slug };
+  const Panel = sidebarOpen ? PanelLeftClose : PanelLeftOpen;
+  const panel = sidebarOpen ? t("sidebar.fold") : t("sidebar.open");
   return (
-    <div className="flex h-full w-16 shrink-0 flex-col items-center gap-1 bg-window py-2">
-      <button
-        type="button"
-        aria-label={t("sidebar.open")}
-        title={t("sidebar.openShortcut")}
-        className={SPOT}
-        onClick={toggleSidebar}
-      >
-        <Menu size={18} />
-      </button>
-      <span className="flex size-11 items-center justify-center" aria-hidden>
-        <WorkspaceMark />
-      </span>
-      <Link
-        to="/$slug/search"
-        params={params}
-        aria-label={t("nav.search")}
-        title={t("nav.searchShortcut")}
-        className={SPOT}
-      >
-        <Search size={18} />
-      </Link>
-      <button
-        type="button"
-        aria-label={t("nav.newIssue")}
-        title={t("nav.newIssue")}
-        className={SPOT}
-        onClick={() => createIssue()}
-      >
-        <SquarePen size={18} />
-      </button>
+    <div className="flex h-full w-14 shrink-0 flex-col items-center gap-1 bg-window py-2 in-data-[form=tablet]:w-16">
+      <Tip label={panel} keys="[">
+        <button type="button" aria-label={panel} className={SPOT} onClick={toggleSidebar}>
+          <Panel size={18} />
+        </button>
+      </Tip>
+      <Tip label={t("nav.search")} keys="⌘K">
+        <button type="button" aria-label={t("nav.search")} className={SPOT} onClick={openPalette}>
+          <Search size={18} />
+        </button>
+      </Tip>
+      <Tip label={t("nav.newIssueLabel")} keys="C">
+        <button
+          type="button"
+          aria-label={t("nav.newIssue")}
+          className={SPOT}
+          onClick={() => createIssue()}
+        >
+          <SquarePen size={18} />
+        </button>
+      </Tip>
       <Divider />
       <nav
         aria-label={t("nav.main")}
@@ -116,6 +112,28 @@ export function SidebarRail() {
           </RailLink>
         ))}
       </nav>
+      <UsageRing />
+      <Tip label={t("nav.shortcuts")} keys="?">
+        <button
+          type="button"
+          aria-label={t("nav.shortcutsKey")}
+          className={SPOT}
+          onClick={openHelp}
+        >
+          <CircleHelp size={18} />
+        </button>
+      </Tip>
+      <Tip label={t("nav.settings")}>
+        <Link
+          to="/$slug/settings/preferences"
+          params={params}
+          aria-label={t("nav.settings")}
+          className={SPOT}
+        >
+          <Settings size={18} />
+        </Link>
+      </Tip>
+      <WorkspaceMenu compact />
     </div>
   );
 }
@@ -127,20 +145,21 @@ function RailLink({
   ...link
 }: LinkProps & { label: string; badge?: number; children: ReactNode }) {
   return (
-    <Link
-      {...link}
-      aria-label={label}
-      title={label}
-      activeOptions={{ includeSearch: false }}
-      className={`${SPOT} data-[status=active]:bg-sidebar-active data-[status=active]:text-fg`}
-    >
-      {children}
-      {badge ? (
-        <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-medium text-brand-fg">
-          {badge}
-        </span>
-      ) : null}
-    </Link>
+    <Tip label={label}>
+      <Link
+        {...link}
+        aria-label={label}
+        activeOptions={{ includeSearch: false }}
+        className={`${SPOT} data-[status=active]:bg-sidebar-active data-[status=active]:text-fg data-[status=active]:after:absolute data-[status=active]:after:bottom-0.5 data-[status=active]:after:h-0.5 data-[status=active]:after:w-4 data-[status=active]:after:rounded-full data-[status=active]:after:bg-brand`}
+      >
+        {children}
+        {badge ? (
+          <span className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-medium text-brand-fg">
+            {badge}
+          </span>
+        ) : null}
+      </Link>
+    </Tip>
   );
 }
 

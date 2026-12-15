@@ -1,6 +1,5 @@
 /** The desktop's sidebar: your pages, the workspace's, favorites, views and teams. */
 
-import { Link } from "@tanstack/react-router";
 import {
   Bot,
   Box,
@@ -9,6 +8,7 @@ import {
   Focus,
   Inbox,
   Layers,
+  PanelLeftClose,
   Plus,
   Search,
   SquarePen,
@@ -31,7 +31,7 @@ import { WorkspaceMenu } from "./workspace-menu";
 
 export function Sidebar({ online, foot }: { online: boolean; foot?: ReactNode }) {
   const { slug, directory, me } = useWorkspace();
-  const { createIssue } = useShell();
+  const { createIssue, openPalette, toggleSidebar } = useShell();
   // Your own teams; someone who belongs to none still reaches every team they can read.
   const mine = directory.teams.filter((t) => t.member_ids.includes(me));
   const teams = mine.length > 0 ? mine : directory.teams;
@@ -44,21 +44,18 @@ export function Sidebar({ online, foot }: { online: boolean; foot?: ReactNode })
       <div className="flex h-[54px] shrink-0 items-center justify-between gap-1 pr-3 pl-3">
         <WorkspaceMenu />
         <div className="flex shrink-0 items-center gap-0.5">
-          <Link
-            to="/$slug/search"
-            params={params}
-            aria-label={t("nav.search")}
-            title={t("nav.searchShortcut")}
-            className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
-          >
+          <IconButton label={t("nav.searchKey")} onClick={openPalette}>
             <Search size={16} />
-          </Link>
+          </IconButton>
           <IconButton
             label={t("nav.newIssue")}
             className="bg-control"
             onClick={() => createIssue()}
           >
             <SquarePen size={15} />
+          </IconButton>
+          <IconButton label={t("sidebar.fold")} onClick={toggleSidebar}>
+            <PanelLeftClose size={16} />
           </IconButton>
         </div>
       </div>
