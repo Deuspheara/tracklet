@@ -4,7 +4,7 @@ import { z } from "zod";
 import { core } from "@/api/core";
 import { errorMessage } from "@/api/errors";
 import { ConfirmButton, CopyBlock, TextInput } from "@/components/tracklet/form";
-import { List, Row, Section } from "@/components/tracklet/page";
+import { List, Note, Row, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/features/workspace/context";
@@ -51,9 +51,7 @@ export function WebhooksPage() {
           {errorMessage(query.error)}
         </p>
       )}
-      {query.data && !query.data.configured && (
-        <p className="text-fg-tertiary">{t("integrations.github.noSecretKey")}</p>
-      )}
+      {query.data && !query.data.configured && <Note>{t("integrations.github.noSecretKey")}</Note>}
       {query.data?.configured && <NewWebhook onSecret={setSecret} />}
       {secret && <CopyBlock label={t("integrations.webhooks.signingSecret")} value={secret} />}
       {!query.error && (

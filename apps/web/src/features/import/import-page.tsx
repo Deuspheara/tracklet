@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { Column, ImportReport } from "@/api/generated";
 import { Field, Select } from "@/components/tracklet/form";
 import { Section } from "@/components/tracklet/page";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { exportHref } from "@/features/insights/export";
 import { SettingsPage } from "@/features/settings/settings-page";
 import { useWorkspace } from "@/features/workspace/context";
@@ -56,17 +56,15 @@ export function ImportPage() {
   return (
     <SettingsPage title={t("import.title")} description={t("import.description")}>
       <Section title={t("import.export")}>
-        <p className="mb-2 text-fg-tertiary">{t("import.exportNote")}</p>
-        <a
-          href={exportHref(ws, {})}
-          download
-          className="inline-flex h-8 items-center gap-2 rounded-md border border-strong px-3 font-medium text-fg hover:bg-popover-hover"
-        >
-          <Download size={14} /> {t("import.exportAll")}
-        </a>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-subtle bg-raised px-4 py-3">
+          <p className="min-w-0 flex-1 basis-64 text-fg-tertiary">{t("import.exportNote")}</p>
+          <a href={exportHref(ws, {})} download className={buttonVariants({ variant: "outline" })}>
+            <Download size={14} /> {t("import.exportAll")}
+          </a>
+        </div>
       </Section>
       <Section title={t("import.import")}>
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 rounded-[14px] border border-subtle bg-raised p-4">
           <Field label={t("import.intoTeam")}>
             {(id) => (
               <Select

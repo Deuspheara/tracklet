@@ -18,7 +18,7 @@ export interface Bar {
   icon?: ReactNode;
   /** Said when the row is hovered or focused. */
   detail: string;
-  /** The bar cut into parts; one bar of the first series colour without. */
+  /** The bar cut into parts; one bar in the accent colour without. */
   parts?: BarPart[];
 }
 
@@ -61,7 +61,7 @@ export function BarList({
           {bars.map((bar) => {
             const parts = bar.parts?.length
               ? bar.parts.filter((p) => p.value > 0)
-              : [{ key: bar.key, value: bar.value, color: "bg-chart-1" }];
+              : [{ key: bar.key, value: bar.value, color: "bg-brand" }];
             return (
               <tr key={bar.key} title={bar.detail} className="hover:bg-row-hover">
                 <th scope="row" className="w-2/5 py-1 pr-2 text-left font-normal text-fg-secondary">

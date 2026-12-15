@@ -45,7 +45,7 @@ export const BoardCard = memo(function BoardCard({
       data-active={active || undefined}
       onDragStart={drag}
       aria-label={`${issue.identifier} ${issue.title}`}
-      className="flex cursor-grab select-none flex-col gap-1.5 rounded-lg border border-subtle bg-raised p-3 data-active:border-brand active:cursor-grabbing"
+      className="flex cursor-grab select-none flex-col gap-1.5 rounded-[10px] border border-subtle bg-raised p-3 data-active:border-brand active:cursor-grabbing"
     >
       <div className="flex items-center justify-between">
         <span className="font-mono text-xs text-fg-meta">{issue.identifier}</span>

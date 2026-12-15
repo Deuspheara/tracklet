@@ -244,7 +244,7 @@ const PAGE = {
   frame: "contents",
   body: "flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden",
   text: "min-w-0 flex-1 lg:overflow-y-auto",
-  rail: "shrink-0 border-t border-subtle lg:w-[260px] lg:overflow-y-auto lg:border-t-0 lg:border-l lg:bg-raised",
+  rail: "shrink-0 border-t border-subtle lg:w-(--size-props-w) lg:overflow-y-auto lg:border-t-0 lg:border-l",
 };
 
 /**
@@ -255,5 +255,5 @@ const FLUID = {
   frame: "@container flex min-h-0 flex-1 flex-col",
   body: "flex min-h-0 flex-1 flex-col overflow-y-auto @min-[760px]:flex-row @min-[760px]:overflow-hidden",
   text: "min-w-0 flex-1 @min-[760px]:overflow-y-auto",
-  rail: "shrink-0 border-t border-subtle @min-[760px]:w-[260px] @min-[760px]:overflow-y-auto @min-[760px]:border-t-0 @min-[760px]:border-l @min-[760px]:bg-raised",
+  rail: "shrink-0 border-t border-subtle @min-[760px]:w-(--size-props-w) @min-[760px]:overflow-y-auto @min-[760px]:border-t-0 @min-[760px]:border-l",
 };

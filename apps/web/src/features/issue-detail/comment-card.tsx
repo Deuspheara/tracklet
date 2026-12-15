@@ -35,7 +35,7 @@ export function CommentThread({
   // Folded for this look at the page, as on the desktop.
   const [folded, setFolded] = useState(false);
   return (
-    <article className="rounded-lg border border-subtle bg-raised">
+    <article className="rounded-[14px] border border-subtle bg-raised">
       <Comment
         comment={comment}
         actions={actions}

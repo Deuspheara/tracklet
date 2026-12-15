@@ -5,7 +5,7 @@ import type { z } from "zod";
 import { core } from "@/api/core";
 import { errorMessage } from "@/api/errors";
 import { ConfirmButton, CopyBlock, Select } from "@/components/tracklet/form";
-import { List, Row, Section, Setting } from "@/components/tracklet/page";
+import { List, Note, Row, Section, Setting } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/features/workspace/context";
@@ -93,9 +93,7 @@ export function GithubPage({
           </List>
         </Section>
       )}
-      {status && !status.configured && (
-        <p className="text-fg-tertiary">{t("integrations.github.noSecretKey")}</p>
-      )}
+      {status && !status.configured && <Note>{t("integrations.github.noSecretKey")}</Note>}
       {status?.configured && !status.connected && (
         <Section
           title={t("integrations.github.repositoryWebhook")}
