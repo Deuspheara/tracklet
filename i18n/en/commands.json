@@ -165,6 +165,7 @@
   "chrome.chart.date": "Date",
   "chrome.noPage": "There is no such page",
   "chrome.goToIssues": "Go to your issues",
+  "chrome.partNotLoaded": "Part of this page could not be loaded.",
   "chrome.wentWrong": "Something went wrong",
   "chrome.reload": "Reload",
   "chrome.title.invitation": "Invitation",

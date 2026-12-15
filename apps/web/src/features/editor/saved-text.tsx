@@ -3,7 +3,8 @@
 import type { Description } from "@/api/generated";
 import { Button } from "@/components/ui/button";
 import { t } from "@/i18n";
-import { RichTextEditor, type RichTextEditorProps } from "./rich-text-editor";
+import { RichTextEditor } from "./lazy-editor";
+import type { RichTextEditorProps } from "./rich-text-editor";
 import { type Save, useSavedText } from "./use-saved-text";
 
 export function SavedText({
