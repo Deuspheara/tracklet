@@ -907,7 +907,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · CycleFigures.kt` (127) - Where a cycle stands in time.
 - `core:presentation · commonMain · Dates.kt` (100) - Times as the other Tracklet apps show them. The server sends whole days and milliseconds.
 - `core:presentation · commonMain · Estimates.kt` (14) - A team's estimate scale: which values are offered and how they read, as the other apps.
-- `core:presentation · commonMain · Failures.kt` (42) - How the server words the two refusals of a removal.
+- `core:presentation · commonMain · Failures.kt` (75) - `what` did not happen, followed by the server's reason when it gave one.
 - `core:presentation · commonMain · FavoriteOrder.kt` (24) - The order a person puts their favorites in, kept on the device as the desktop keeps it.
 - `core:presentation · commonMain · InitiativeFigures.kt` (46) - The initiatives of one status.
 - `core:presentation · commonMain · InsightFigures.kt` (49) - A figure as the panel writes it: whole where it is whole, one decimal otherwise, with its unit.
@@ -919,8 +919,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · NewCycles.kt` (32) - Where a team's next cycle would start: after its last one, and not before today.
 - `core:presentation · commonMain · PageWords.kt` (112) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
-- `core:presentation · commonMain · SharedWords.kt` (5167) - What the code both phone apps share says, in the device's language.
-- `core:presentation · commonMain · Spoken.kt` (17) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
+- `core:presentation · commonMain · SharedWords.kt` (5292) - What the code both phone apps share says, in the device's language.
+- `core:presentation · commonMain · Spoken.kt` (20) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
 - `core:presentation · commonMain · TextBlocks.kt` (88) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
 - `core:presentation · commonMain · TimelineFigures.kt` (86) - How much of the calendar the timeline shows: `pxPerDay` is in dp.
