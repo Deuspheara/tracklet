@@ -1351,6 +1351,131 @@ object SharedWords {
         "Une équipe dont vous ne faites pas partie s’en sert. Demandez à un de ses membres, ou rejoignez-la d’abord."
     )
 
+    val refusedNameLength: String get() = spoken(
+        "The name must be 1 to 120 characters.",
+        "Le nom doit compter entre 1 et 120 caractères."
+    )
+
+    val refusedTextLength: String get() = spoken(
+        "This text is too long.",
+        "Ce texte est trop long."
+    )
+
+    val refusedCommentLength: String get() = spoken(
+        "The comment is empty or too long.",
+        "Le commentaire est vide ou trop long."
+    )
+
+    val refusedTitleNeeded: String get() = spoken(
+        "An issue needs a title.",
+        "Un ticket doit avoir un titre."
+    )
+
+    val refusedKeyUsed: String get() = spoken(
+        "That key is already used.",
+        "Cette clé est déjà utilisée."
+    )
+
+    val refusedKeyForm: String get() = spoken(
+        "A team key is 2 to 6 letters or digits.",
+        "La clé d’une équipe compte 2 à 6 lettres ou chiffres."
+    )
+
+    val refusedTeamName: String get() = spoken(
+        "A team needs a name.",
+        "Une équipe doit avoir un nom."
+    )
+
+    val refusedEmail: String get() = spoken(
+        "This email address is not valid.",
+        "Cette adresse e-mail n’est pas valide."
+    )
+
+    val refusedAddress: String get() = spoken(
+        "This name or address is not valid.",
+        "Ce nom ou cette adresse n’est pas valide."
+    )
+
+    val refusedAddressUsed: String get() = spoken(
+        "This address is already taken.",
+        "Cette adresse est déjà prise."
+    )
+
+    val refusedInvitation: String get() = spoken(
+        "This invitation is invalid or has expired.",
+        "Cette invitation n’est pas valide ou a expiré."
+    )
+
+    val refusedAgentName: String get() = spoken(
+        "An agent’s name is 1 to 60 characters.",
+        "Le nom d’un agent compte 1 à 60 caractères."
+    )
+
+    val refusedAdminOnly: String get() = spoken(
+        "Only an admin can do this.",
+        "Seul un administrateur peut faire cela."
+    )
+
+    val refusedOtherTeamWrite: String get() = spoken(
+        "You cannot change the work of a team you are not in.",
+        "Vous ne pouvez pas modifier le travail d’une équipe dont vous ne faites pas partie."
+    )
+
+    val refusedRelated: String get() = spoken(
+        "These issues are already related.",
+        "Ces tickets sont déjà liés."
+    )
+
+    val refusedSelfRelated: String get() = spoken(
+        "An issue cannot be related to itself.",
+        "Un ticket ne peut pas être lié à lui-même."
+    )
+
+    val refusedOwnParent: String get() = spoken(
+        "An issue cannot be its own parent.",
+        "Un ticket ne peut pas être son propre parent."
+    )
+
+    val refusedSubIssues: String get() = spoken(
+        "At most 50 sub-issues at once.",
+        "50 sous-tickets au maximum à la fois."
+    )
+
+    val refusedCycleStarted: String get() = spoken(
+        "This cycle has already started.",
+        "Ce cycle a déjà commencé."
+    )
+
+    val refusedAlreadyThere: String get() = spoken(
+        "The issue is already in that team.",
+        "Le ticket est déjà dans cette équipe."
+    )
+
+    val refusedOnlyMember: String get() = spoken(
+        "A workspace where you are the only member cannot be deleted with your account yet.",
+        "Un espace de travail dont vous êtes le seul membre ne peut pas encore être supprimé avec votre compte."
+    )
+
+    val refusedDeleting: String get() = spoken(
+        "This account is already being deleted.",
+        "Ce compte est déjà en cours de suppression."
+    )
+
+    val refusedSelfBlock: String get() = spoken(
+        "You cannot block yourself.",
+        "Vous ne pouvez pas vous bloquer vous-même."
+    )
+
+    val refusedAgentBlock: String get() = spoken(
+        "Agents cannot be blocked.",
+        "Les agents ne peuvent pas être bloqués."
+    )
+
+    val refusedOther: String get() = spoken(
+        "The server refused this change.",
+        "Le serveur a refusé cette modification."
+    )
+
     fun navUnread(name: Any, count: Any): String = spoken(
         "$name, $count unread",
         "$name, non lus : $count"
