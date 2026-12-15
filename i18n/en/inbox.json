@@ -71,6 +71,7 @@
   "drafts.delete": "Delete the draft {title}",
   "pulse.empty": "No updates yet",
   "pulse.emptyHint": "Updates posted on projects and initiatives show here.",
+  "pulse.loadFailed": "The updates could not be loaded",
   "pulse.updates": "Updates",
   "triage.title": "{team} Triage",
   "triage.days": {

@@ -2,6 +2,7 @@
 
 import { Link } from "@tanstack/react-router";
 import { Activity, Target } from "lucide-react";
+import { errorMessage } from "@/api/errors";
 import { useRecords } from "@/api/records";
 import { EmptyState } from "@/components/tracklet/empty-state";
 import { ProjectIcon } from "@/features/avatars/icons";
@@ -28,12 +29,14 @@ export function PulsePage() {
     }),
   ].sort((a, b) => b.update.created_at - a.update.created_at);
   const loading = projects.isPending || initiatives.isPending;
+  const error = projects.error ?? initiatives.error;
 
   return (
     <>
       <PageHeader crumbs={[t("nav.pulse")]} />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {!loading && items.length === 0 && (
+        {error && <EmptyState title={t("pulse.loadFailed")}>{errorMessage(error)}</EmptyState>}
+        {!loading && !error && items.length === 0 && (
           <EmptyState title={t("pulse.empty")} icon={<Activity size={32} strokeWidth={1.25} />}>
             {t("pulse.emptyHint")}
           </EmptyState>

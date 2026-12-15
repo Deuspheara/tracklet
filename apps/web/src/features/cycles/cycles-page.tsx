@@ -67,12 +67,13 @@ function Cycles({ team, teams }: { team?: DirectoryTeam; teams: DirectoryTeam[] 
                 params={{ slug, key: team.key }}
                 className="flex h-7 items-center gap-1.5 rounded-md px-2.5 font-medium text-fg-tertiary hover:bg-popover-hover hover:text-fg"
               >
-                <Settings2 size={14} /> {t("cycles.automation")}
+                <Settings2 size={14} />{" "}
+                <span className="max-sm:sr-only">{t("cycles.automation")}</span>
               </Link>
             )}
             {planned && (
               <Button size="sm" variant="outline" onClick={() => setPlanning(true)}>
-                <Plus /> {t("cycles.new")}
+                <Plus /> <span className="max-sm:sr-only">{t("cycles.new")}</span>
               </Button>
             )}
           </>

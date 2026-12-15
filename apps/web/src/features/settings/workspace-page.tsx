@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { update, useWrite } from "@/api/records";
 import { EditableText } from "@/components/tracklet/form";
 import { List, Section, Setting } from "@/components/tracklet/page";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { ADMIN } from "@/lib/roles";
@@ -40,9 +40,9 @@ export function WorkspacePage() {
       </Section>
       <Section title={t("admin.workspace.more")}>
         <div>
-          <Button variant="outline" render={<Link to="/new-workspace" />}>
+          <Link to="/new-workspace" className={buttonVariants({ variant: "outline" })}>
             {t("admin.workspace.create")}
-          </Button>
+          </Link>
         </div>
       </Section>
     </SettingsPage>
