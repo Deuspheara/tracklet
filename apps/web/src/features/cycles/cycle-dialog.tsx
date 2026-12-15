@@ -79,7 +79,13 @@ function Form({ teamId, cycle, onClose }: Parameters<typeof CycleDialog>[0]) {
     >
       <Field label={t("common.name")} hint={t("cycles.nameHint")}>
         {(id) => (
-          <TextInput id={id} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+          <TextInput
+            id={id}
+            autoFocus
+            maxLength={120}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
         )}
       </Field>
       <Field label={t("cycles.starts")}>

@@ -1,5 +1,6 @@
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { insert, remove, update, useRecords, useWrite } from "@/api/records";
 import type { LabelRecord } from "@/api/records.gen";
 import { ColorPicker } from "@/components/tracklet/color-picker";
@@ -11,6 +12,17 @@ import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { COLORS } from "@/lib/palette";
 import { SettingsPage } from "./settings-page";
+
+/** Another label of that name where this one would be offered: in its team, or workspace-wide. */
+function taken(labels: LabelRecord[], name: string, team: string | null, self?: string) {
+  const wanted = name.trim().toLocaleLowerCase();
+  return labels.some(
+    (l) =>
+      l.id !== self &&
+      l.name.toLocaleLowerCase() === wanted &&
+      (!team || !l.team_id || l.team_id === team),
+  );
+}
 
 export function LabelsPage() {
   const { directory, lookups } = useWorkspace();
@@ -32,9 +44,14 @@ export function LabelsPage() {
               />
               <EditableText
                 aria-label={t("admin.labels.nameOf", { name: label.name })}
+                maxLength={120}
                 className="flex-1 border-transparent"
                 value={label.name}
-                onSave={(name) => send(update("label", label.id, { name }))}
+                onSave={(name) => {
+                  if (taken(sorted, name, label.team_id ?? null, label.id)) {
+                    toast.error(t("admin.labels.taken", { name }));
+                  } else send(update("label", label.id, { name }));
+                }}
               />
               <span className="w-32 truncate max-sm:w-20 text-xs text-fg-tertiary">
                 {label.team_id ? lookups.teams.get(label.team_id)?.name : t("settings.workspace")}
@@ -67,12 +84,13 @@ function NewLabel() {
   const [name, setName] = useState("");
   const [color, setColor] = useState<string>(COLORS[0]);
   const [team, setTeam] = useState("");
+  const duplicate = taken(useRecords("label").data ?? [], name, team || null);
   return (
     <form
       className="flex flex-wrap items-center gap-2"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!name.trim()) return;
+        if (!name.trim() || duplicate) return;
         write(insert("label", { name: name.trim(), color, team_id: team || null })).then(
           () => setName(""),
           () => {},
@@ -82,6 +100,7 @@ function NewLabel() {
       <ColorPicker label={t("admin.labels.new.color")} value={color} onChange={setColor} />
       <TextInput
         aria-label={t("admin.labels.new.name")}
+        maxLength={120}
         placeholder={t("admin.labels.new.placeholder")}
         className="min-w-48 flex-1"
         value={name}
@@ -99,9 +118,14 @@ function NewLabel() {
           </option>
         ))}
       </Select>
-      <Button type="submit" disabled={!name.trim() || isPending}>
+      <Button type="submit" disabled={!name.trim() || duplicate || isPending}>
         {t("admin.labels.add")}
       </Button>
+      {duplicate && !isPending && (
+        <p role="alert" className="w-full text-xs text-danger">
+          {t("admin.labels.taken", { name: name.trim() })}
+        </p>
+      )}
     </form>
   );
 }

@@ -1,7 +1,7 @@
 /** The workspace every screen inside the shell works in. */
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 import type { Directory, SessionInfo, WorkspaceRef } from "@/api/generated";
-import { buildLookups, type Lookups } from "./lookups";
+import { buildLookups, type Lookups, withReadableNames } from "./lookups";
 
 export interface Workspace {
   id: string;
@@ -29,8 +29,8 @@ export function WorkspaceProvider({
     () => ({
       id: current.id,
       slug: current.slug,
-      directory,
-      lookups: buildLookups(directory),
+      directory: withReadableNames(directory),
+      lookups: buildLookups(withReadableNames(directory)),
       me: directory.me.user_id,
       session,
     }),

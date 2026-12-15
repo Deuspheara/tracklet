@@ -28,15 +28,49 @@ const REFUSALS: Record<string, Key> = {
   "the payment for seats added earlier is not in yet: try again shortly":
     "billing.refused.earlierPayment",
   "every seat is taken": "billing.refused.noFreeSeat",
+  "Cannot reach the server": "refused.unreachable",
+  "name must be 1..=120 chars": "refused.nameLength",
+  "title too long": "refused.titleLong",
+  "title must not be empty": "refused.titleEmpty",
+  "a comment must be 1..=20000 chars": "refused.commentLength",
+  "a comment must be 1 to 64000 bytes": "refused.commentLong",
+  "the text is too long": "refused.textLong",
+  "rich text too large": "refused.textLong",
+  "the diagram is too long": "refused.diagramLong",
+  "a team needs a name": "refused.teamName",
+  "a team key is 2 to 6 letters or digits": "refused.teamKey",
+  "that key is already used": "refused.teamKeyUsed",
+  "invalid name or slug": "refused.workspaceName",
+  "slug already taken": "refused.slugTaken",
+  "invalid email": "refused.email",
+  "invalid email or role": "refused.emailRole",
+  "invalid or expired invitation": "refused.invitationGone",
+  "invalid or expired code": "refused.codeGone",
+  "the file is larger than 5 MB": "refused.fileLarge",
+  "empty files cannot be attached": "refused.fileEmpty",
+  "a cycle ends after it starts": "refused.cycleDates",
+  "it overlaps another cycle of the team": "refused.cycleOverlap",
+  "this cycle has already started": "refused.cycleStarted",
+  "an issue cannot be its own ancestor": "refused.ownParent",
+  "an issue cannot be related to itself": "refused.selfRelated",
+  "those issues are already related": "refused.alreadyRelated",
+  "admins only": "refused.adminsOnly",
+  "this server has no model API key": "refused.noModelKey",
+  "this server runs no background work": "refused.noBackground",
+  "Something went wrong": "chrome.wentWrong",
+  "internal error": "chrome.wentWrong",
 };
 
 /** The one refusal with a number in it. */
 const BACK_TO_PAID = /^set the number back to (\d+) first, which is free, then add seats$/;
 
-export const errorMessage = (error: unknown) => {
-  if (!(error instanceof Error)) return "Something went wrong";
-  const key = Object.hasOwn(REFUSALS, error.message) ? REFUSALS[error.message] : undefined;
+/** A refusal's sentence in the reader's words, or as sent where there are none for it. */
+export const refusal = (said: string) => {
+  const key = Object.hasOwn(REFUSALS, said) ? REFUSALS[said] : undefined;
   if (key) return t(key);
-  const paid = BACK_TO_PAID.exec(error.message)?.[1];
-  return paid ? t("billing.refused.backToPaid", { paid }) : error.message;
+  const paid = BACK_TO_PAID.exec(said)?.[1];
+  return paid ? t("billing.refused.backToPaid", { paid }) : said;
 };
+
+export const errorMessage = (error: unknown) =>
+  error instanceof Error ? refusal(error.message) : t("chrome.wentWrong");

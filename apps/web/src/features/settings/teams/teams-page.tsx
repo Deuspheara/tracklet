@@ -72,6 +72,7 @@ function NewTeam() {
     >
       <TextInput
         aria-label={t("admin.teams.new.name")}
+        maxLength={120}
         placeholder={t("admin.teams.new.placeholder")}
         className="flex-1"
         value={name}
