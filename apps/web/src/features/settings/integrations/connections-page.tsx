@@ -12,8 +12,10 @@ import {
   MessageSquare,
   Webhook,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { errorMessage } from "@/api/errors";
 import { listConnectedAppsOptions } from "@/api/generated/@tanstack/react-query.gen";
+import githubMark from "@/assets/brands/github-invertocat.svg?no-inline";
 import { List, Row, Section } from "@/components/tracklet/page";
 import { buttonVariants } from "@/components/ui/button";
 import { useWorkspace } from "@/features/workspace/context";
@@ -41,9 +43,13 @@ export function summaryOf({ id, summary }: { id: string; summary: string }, to =
   return translate(to, key as Key);
 }
 
+/** GitHub's official mark, black or white by theme as its rules ask. */
+function GitHubMark() {
+  return <img src={githubMark} alt="" width={16} height={16} className="size-4 dark:invert" />;
+}
+
 /** Neutral icons: a brand's own mark waits until its rules are read and allow it. */
 const ICONS: Record<string, LucideIcon> = {
-  github: GitBranch,
   gitlab: GitBranch,
   sentry: Bug,
   slack: MessageSquare,
@@ -58,6 +64,7 @@ type Standing = "none" | "connected" | "lost";
 /** One thing to join: what it is, what it does, and the one thing to press. */
 function Entry({
   icon: Icon,
+  mark,
   name,
   line,
   standing = "none",
@@ -66,6 +73,8 @@ function Entry({
   provider,
 }: {
   icon: LucideIcon;
+  /** A brand's own mark, shown in place of the icon. */
+  mark?: ReactNode;
   name: string;
   line: string;
   standing?: Standing;
@@ -78,7 +87,7 @@ function Entry({
   return (
     <Row className="flex-nowrap py-3">
       <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-subtle bg-control text-fg-secondary">
-        <Icon size={16} aria-hidden />
+        {mark ?? <Icon size={16} aria-hidden />}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
@@ -132,6 +141,7 @@ function Tools() {
               <Entry
                 key={c.connector.id}
                 icon={ICONS[c.connector.id] ?? Blocks}
+                mark={c.connector.id === "github" ? <GitHubMark /> : undefined}
                 name={c.connector.name}
                 line={lineOf(c.connector)}
                 standing={standing(c)}
