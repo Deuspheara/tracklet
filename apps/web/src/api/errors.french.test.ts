@@ -14,5 +14,8 @@ test("a known refusal reads in French, anything else as sent", () => {
   expect(errorMessage(refused)).toBe(
     "Permission refusée : seuls la personne qui l’a créé et les administrateurs peuvent le supprimer.",
   );
-  expect(errorMessage(new ApiError("title too long", 422, null))).toBe("title too long");
+  expect(errorMessage(new ApiError("title too long", 422, null))).toBe("Ce titre est trop long.");
+  expect(errorMessage(ApiError.from(null))).toContain("Impossible de joindre le serveur");
+  expect(errorMessage(ApiError.from(null, 502))).toBe("Une erreur s’est produite");
+  expect(errorMessage(new ApiError("unknown mention", 400, null))).toBe("unknown mention");
 });

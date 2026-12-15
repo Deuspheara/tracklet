@@ -57,6 +57,7 @@ export function NewWorkspacePage({
           aria-label={t("workspace.nameLabel")}
           placeholder={t("workspace.nameLabel")}
           className={AUTH_FIELD}
+          maxLength={120}
           {...form.register("name", {
             onChange: (e) => {
               if (!form.formState.dirtyFields.slug) {
@@ -75,6 +76,7 @@ export function NewWorkspacePage({
           aria-label={t("workspace.teamLabel")}
           placeholder={t("workspace.teamHint")}
           className={AUTH_FIELD}
+          maxLength={120}
           {...form.register("team")}
         />
         <Problem>

@@ -51,7 +51,13 @@ export function ViewDialog({
         >
           <Field label={t("common.name")}>
             {(id) => (
-              <TextInput id={id} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+              <TextInput
+                id={id}
+                autoFocus
+                maxLength={120}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
             )}
           </Field>
           <Field label={t("views.visibleTo")}>

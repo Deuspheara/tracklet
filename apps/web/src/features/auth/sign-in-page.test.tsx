@@ -48,7 +48,7 @@ test("asks for the address, then the code, and reports a wrong one", async () =>
   expect(asked).toEqual(["1", { email: "ada@acme.test" }]);
 
   await user.type(code, "000000{Enter}");
-  expect(await screen.findByRole("alert")).toHaveTextContent("invalid or expired code");
+  expect(await screen.findByRole("alert")).toHaveTextContent("This code is wrong or has expired");
   expect(onSignedIn).not.toHaveBeenCalled();
   await user.clear(code);
   await user.type(code, "481927{Enter}");

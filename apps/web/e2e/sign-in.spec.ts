@@ -17,7 +17,7 @@ test("signing in with the mailed code returns to the page asked for", async ({ p
   const wrong = code === "000000" ? "111111" : "000000";
   await page.getByLabel("Sign-in code").fill(wrong);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("invalid or expired code");
+  await expect(page.getByRole("alert")).toContainText("This code is wrong or has expired");
   await page.getByLabel("Sign-in code").fill(code);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   // A new address belongs to no workspace, so the page asked for does not exist for them.

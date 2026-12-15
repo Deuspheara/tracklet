@@ -1,7 +1,7 @@
 /** One cycle: what it is for, how far along it is, and its issues. */
 
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, MoreHorizontal, PanelRight, Plus } from "lucide-react";
+import { ArrowRight, MoreHorizontal, PanelRight, Play, Plus } from "lucide-react";
 import { useState } from "react";
 import type { Cycle } from "@/api/generated";
 import { put, remove, useWrite } from "@/api/records";
@@ -100,8 +100,11 @@ function Shown({ cycle, cycles }: { cycle: Cycle; cycles: Cycle[] }) {
           <Link key="cycles" to="/$slug/team/$key/cycles" params={{ slug, key: team?.key ?? "" }}>
             {t("nav.cycles")}
           </Link>,
-          <span key="cycle" className="flex items-center gap-2">
-            {team?.name} · {cycle.name}
+          <span key="cycle" className="flex min-w-0 items-center gap-2">
+            <span className="truncate">
+              <span className="max-sm:hidden">{team?.name} · </span>
+              {cycle.name}
+            </span>
             <span className="text-xs font-normal text-fg-tertiary max-md:hidden">
               {formatDay(cycle.starts_on)} – {formatDay(cycle.ends_on)}
             </span>
@@ -121,7 +124,7 @@ function Shown({ cycle, cycles }: { cycle: Cycle; cycles: Cycle[] }) {
             )}
             {cycleStatus(cycle, now) === "upcoming" && (
               <Button size="sm" variant="outline" onClick={actions.start}>
-                {t("cycles.startNow")}
+                <Play /> <span className="max-sm:sr-only">{t("cycles.startNow")}</span>
               </Button>
             )}
             <IconButton label={t("cycles.addIssues")} onClick={() => setDialog("add")}>
