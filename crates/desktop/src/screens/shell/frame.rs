@@ -17,7 +17,16 @@ impl Tracklet {
         if self.nav.animating() {
             window.request_animation_frame();
         }
-        let w = self.nav.sidebar_width_now();
+        // Settings (not resizable) keep a 48 px icon rail when collapsed, with no tween.
+        let settings_rail = !resizable && self.nav.sidebar_collapsed;
+        if !resizable {
+            self.nav.sidebar_anim = None;
+        }
+        let w = if settings_rail {
+            crate::screens::settings::SETTINGS_RAIL_W
+        } else {
+            self.nav.sidebar_width_now()
+        };
         if w <= 0.5 {
             return None;
         }

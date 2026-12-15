@@ -28,6 +28,7 @@ mod jira;
 mod labels;
 mod members;
 mod nav;
+pub(crate) use nav::SETTINGS_RAIL_W;
 mod notifications;
 mod preferences;
 mod prefs;

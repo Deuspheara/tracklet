@@ -86,6 +86,7 @@ impl Tracklet {
                     input.update(cx, |i, cx| i.set_text(text, cx));
                 }
             }
+            Some("sidebar-collapsed") => self.nav.sidebar_collapsed = true,
             Some("invite") => self.open_invite(window, cx),
             Some("labels-new") => self.open_label_dialog(None, None, window, cx),
             Some("labels-empty") => self

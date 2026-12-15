@@ -50,7 +50,8 @@
       "shift-/": "tracklet::OpenHelp",
       "cmd-shift-i": "insights::ToggleInsights",
       "ctrl-shift-i": "insights::ToggleInsights",
-      "[": "tracklet::ToggleSidebar"
+      "[": "tracklet::ToggleSidebar",
+      "cmd-b": "tracklet::ToggleSidebar"
     }
   },
   {
