@@ -3,7 +3,14 @@
  * digit keys choosing the first nine rows while nothing is typed.
  */
 
-import { type ReactElement, type ReactNode, useRef, useState } from "react";
+import {
+  cloneElement,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+  useRef,
+  useState,
+} from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { PickerList } from "./picker-list";
 
@@ -46,6 +53,10 @@ export function Picker({
 }: PickerProps) {
   const [own, setOwn] = useState(false);
   const open = controlled ?? own;
+  // A list draws four of these per row, and almost none is ever opened: until the first time, a
+  // picker is only its button.
+  const [built, setBuilt] = useState(open);
+  if (open && !built) setBuilt(true);
   const byTrigger = useRef(false);
   const popup = useRef<HTMLDivElement>(null);
   /**
@@ -68,6 +79,18 @@ export function Picker({
     onSelect(id);
     if (!multiple) setOpen(false);
   };
+
+  if (!built) {
+    const { onClick } = trigger.props as { onClick?: (event: MouseEvent) => void };
+    return cloneElement(trigger, {
+      "aria-haspopup": "dialog",
+      "aria-expanded": false,
+      onClick: (event: MouseEvent) => {
+        onClick?.(event);
+        setOpen(true);
+      },
+    } as object);
+  }
 
   return (
     <Popover open={open} onOpenChange={setOpen}>

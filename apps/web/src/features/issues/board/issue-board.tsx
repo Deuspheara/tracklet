@@ -2,8 +2,9 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { errorMessage } from "@/api/errors";
 import type { IssueGroup, IssuePatch, IssueSummary } from "@/api/generated";
 import { rankIssueMutation } from "@/api/generated/@tanstack/react-query.gen";
@@ -22,6 +23,7 @@ import { type Display, type Grouping, partsOf } from "../display/model";
 import { draftFor } from "../draft-for";
 import { canMove, moveTo } from "../groups";
 import { groupName, HeadingIcon } from "../heading";
+import { IssueMenu } from "../issue-menu";
 import { useUpdateIssue } from "../mutations";
 import { type IssueFilters, useIssueList } from "../queries";
 import { type ListKeys, useListKeys } from "../use-list-keys";
@@ -65,6 +67,8 @@ export function IssueBoard({
     const card = (event.target as Element).closest("[data-issue]");
     if (card) setCursor(card.getAttribute("data-issue"));
   };
+  // Only the cards in sight are drawn, so a column is asked to bring one into view.
+  const columns = useRef(new Map<number, ColumnHandle>());
   const navigate = useNavigate();
   const client = useQueryClient();
   const rank = useMutation({
@@ -140,9 +144,7 @@ export function IssueBoard({
     const id = next && slots[next.column]?.column.issues[next.row]?.id;
     if (!id) return;
     setCursor(id);
-    document
-      .querySelector(`[data-issue="${id}"]`)
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    columns.current.get(next.column)?.show(next.row);
   };
   /** Move the cursor card: `down` places in its column, or `across` columns over. */
   const carry = (across: number, down: number) => {
@@ -173,25 +175,34 @@ export function IssueBoard({
           clear: () => setPeeking(false),
         }}
       />
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: only notes where the pointer is */}
-      <div
-        className="flex min-h-0 flex-1 flex-col overflow-auto"
-        onMouseOver={point}
-        onFocus={point}
+      <IssueMenu
+        issuesAt={(id) => {
+          const issue = issues.find((i) => i.id === id);
+          return issue ? [issue] : null;
+        }}
       >
-        {lanes.map((lane) => (
-          <BoardLane
-            key={lane.group?.key ?? "all"}
-            lane={lane}
-            grouping={grouping}
-            teamId={teamId}
-            fill={lanes.length === 1 && !lane.group}
-            cursor={cursor}
-            onDrop={(id, column, index) => place(id, column, lane.group, index)}
-            onChange={change}
-          />
-        ))}
-      </div>
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: only notes where the pointer is */}
+        <div
+          className="flex min-h-0 flex-1 flex-col overflow-auto"
+          onMouseOver={point}
+          onFocus={point}
+        >
+          {lanes.map((lane, at) => (
+            <BoardLane
+              key={lane.group?.key ?? "all"}
+              handles={columns.current}
+              first={at * lane.columns.length}
+              lane={lane}
+              grouping={grouping}
+              teamId={teamId}
+              fill={lanes.length === 1 && !lane.group}
+              cursor={cursor}
+              onDrop={(id, column, index) => place(id, column, lane.group, index)}
+              onChange={change}
+            />
+          ))}
+        </div>
+      </IssueMenu>
       {peeking && current && (
         <PeekPanel identifier={current.identifier} onClose={() => setPeeking(false)} />
       )}
@@ -225,7 +236,13 @@ function BoardLane({
   cursor,
   onDrop,
   onChange,
+  handles,
+  first,
 }: {
+  /** Where each column says how to show one of its cards, by its place on the board. */
+  handles: Map<number, ColumnHandle>;
+  /** The place of this row's first column. */
+  first: number;
   cursor: string | null;
   lane: Lane;
   grouping: Grouping;
@@ -249,9 +266,13 @@ function BoardLane({
         </header>
       )}
       <div className={`flex gap-2 p-1.5 ${fill ? "min-h-0 flex-1" : "max-h-[60vh]"}`}>
-        {lane.columns.map((column) => (
+        {lane.columns.map((column, at) => (
           <BoardColumn
             key={column.group.key}
+            ref={(handle) => {
+              if (handle) handles.set(first + at, handle);
+              else handles.delete(first + at);
+            }}
             column={column}
             grouping={grouping}
             teamId={teamId}
@@ -265,6 +286,15 @@ function BoardLane({
   );
 }
 
+interface ColumnHandle {
+  /** Scroll the card at this place into view. */
+  show(row: number): void;
+}
+
+/** A card of one line with its pills, and the space under it. */
+const CARD_H = 96;
+const CARD_GAP = 8;
+
 function BoardColumn({
   column,
   grouping,
@@ -272,7 +302,9 @@ function BoardColumn({
   cursor,
   onDrop,
   onChange,
+  ref,
 }: {
+  ref: Ref<ColumnHandle>;
   cursor: string | null;
   column: Column;
   grouping: Grouping;
@@ -280,13 +312,36 @@ function BoardColumn({
   onDrop: (issue: string, index: number) => void;
   onChange: (issue: string, patch: IssuePatch) => void;
 }) {
+  // The virtualiser changes in place, which the compiler's memoising would miss.
+  "use no memo";
   const { lookups } = useWorkspace();
   const { createIssue } = useShell();
   const [over, setOver] = useState(false);
-  const { group } = column;
+  const { group, issues } = column;
   const states = teamId ? (lookups.teams.get(teamId)?.states ?? []) : [];
+  const element = useRef<HTMLElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const virtual = useVirtualizer({
+    count: issues.length,
+    getScrollElement: () => scroller.current,
+    estimateSize: () => CARD_H,
+    getItemKey: (i) => issues[i]?.id ?? i,
+    gap: CARD_GAP,
+    paddingEnd: CARD_GAP,
+    overscan: 6,
+    // Until the column is measured, as in a test, enough cards to fill a screen.
+    initialRect: { width: 0, height: 800 },
+  });
+  useImperativeHandle(ref, () => ({
+    show: (row) => {
+      // The column itself first: it may be off to the side, or in a row further down.
+      element.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      virtual.scrollToIndex(row, { align: "auto" });
+    },
+  }));
   return (
     <section
+      ref={element}
       aria-label={groupName(group)}
       onDragOver={(e) => {
         if (!canMove(grouping) || !e.dataTransfer.types.includes(CARD_TYPE)) return;
@@ -305,7 +360,10 @@ function BoardColumn({
           .filter((card) => card.dataset.issue !== id)
           .map((card) => card.getBoundingClientRect())
           .map((box) => box.top + box.height / 2);
-        onDrop(id, dropIndex(middles, e.clientY));
+        // The cards scrolled past are not drawn, and count all the same.
+        const from = Number(cards[0]?.closest<HTMLElement>("[data-index]")?.dataset.index ?? 0);
+        const past = issues.slice(0, from).filter((i) => i.id !== id).length;
+        onDrop(id, past + dropIndex(middles, e.clientY));
       }}
       className={`flex min-h-24 w-(--size-board-col) shrink-0 flex-col rounded-lg ${over ? "bg-brand-soft" : "bg-group/60"}`}
     >
@@ -314,7 +372,7 @@ function BoardColumn({
           <HeadingIcon group={group} />
         </span>
         <h2 className="truncate font-medium text-fg">{groupName(group)}</h2>
-        <span className="text-fg-tertiary">{column.issues.length}</span>
+        <span className="text-fg-tertiary">{issues.length}</span>
         <IconButton
           label={t("group.newIn", { group: groupName(group) })}
           className="ml-auto"
@@ -323,15 +381,25 @@ function BoardColumn({
           <Plus size={14} />
         </IconButton>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
-        {column.issues.map((issue) => (
-          <BoardCard
-            key={issue.id}
-            issue={issue}
-            active={issue.id === cursor}
-            onChange={onChange}
-          />
-        ))}
+      {/* Sorted cards come and go as a column scrolls: the browser must not move the view. */}
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-2 [overflow-anchor:none]">
+        <div className="relative" style={{ height: virtual.getTotalSize() }}>
+          {virtual.getVirtualItems().map((item) => {
+            const issue = issues[item.index];
+            if (!issue) return null;
+            return (
+              <div
+                key={item.key}
+                ref={virtual.measureElement}
+                data-index={item.index}
+                className="absolute top-0 left-0 w-full"
+                style={{ transform: `translateY(${item.start}px)` }}
+              >
+                <BoardCard issue={issue} active={issue.id === cursor} onChange={onChange} />
+              </div>
+            );
+          })}
+        </div>
       </div>
     </section>
   );
