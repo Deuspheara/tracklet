@@ -69,11 +69,30 @@ impl Tracklet {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let t = theme(cx);
+        let back = matches!(self.view, View::Settings(p) if nav::in_connections(p)).then(|| {
+            let back = button(
+                "settings-to-connections",
+                i18n::t(i18n::MAC_INTEGRATIONS_ALL_CONNECTIONS),
+                BtnKind::Ghost,
+                false,
+                cx,
+            )
+            .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                this.open_settings_page(SettingsPage::Connections, window, cx)
+            }));
+            div()
+                .mt(px(-32.))
+                .mb(px(4.))
+                .ml(px(-12.))
+                .flex()
+                .child(back)
+        });
         let inner = div()
             .w_full()
             .when(narrow, |d| d.max_w(px(640.)).mx_auto())
             .flex()
             .flex_col()
+            .children(back)
             .child(
                 div()
                     .h(px(32.))

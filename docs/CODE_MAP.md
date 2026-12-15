@@ -269,7 +269,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2795) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2810) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (16) - The app's words in the user's language, or else English. `messages_gen` is written from `i18n/`
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (117) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -500,23 +500,23 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/agent_rename.rs` (128) - Renaming an agent from the API tokens page (TRK-201): its comments, history, the member list
 - `screens/settings/agents.rs` (96) - The "Coding agents" part of Preferences: which tools, their standing instructions and each
 - `screens/settings/avatar.rs` (148) - The avatar picker of the profile page: character, face and colour (TRK-270).
-- `screens/settings/capture.rs` (305) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
-- `screens/settings/connected_apps.rs` (287) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
+- `screens/settings/capture.rs` (309) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
+- `screens/settings/connected_apps.rs` (311) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
 - `screens/settings/dialogs.rs` (331) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
 - `screens/settings/email.rs` (134) - The email part of the Notifications page: on or off, as they come or gathered, and which
-- `screens/settings/mod.rs` (129) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks, Jira import) and the dialogs they share.
-- `screens/settings/nav.rs` (148) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
+- `screens/settings/mod.rs` (148) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks, Jira import) and the dialogs they share.
+- `screens/settings/nav.rs` (156) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
 - `screens/settings/notifications.rs` (185) - Notifications settings page: the desktop channel, email, and which kinds raise an alert.
 - `screens/settings/preferences.rs` (224) - Preferences settings page (appearance, behaviour toggles).
 - `screens/settings/prefs.rs` (187) - Local per-user preferences persisted to a JSON file (theme, notification toggles, sidebar).
 - `screens/settings/profile.rs` (160) - Profile settings page (name, avatar, account deletion).
-- `screens/settings/remote.rs` (215) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
+- `screens/settings/remote.rs` (222) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
 - `screens/settings/slack.rs` (154) - The Slack part of the Notifications page (ADR 0032): link your own Slack account in the
 - `screens/settings/state.rs` (383) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
-- `screens/settings/subscription.rs` (211) - Settings, Subscription: the plan, the AI credits and the storage of the person's account, as
+- `screens/settings/subscription.rs` (230) - Settings, Subscription: the plan, the AI credits and the storage of the person's account, as
 - `screens/settings/templates.rs` (237) - Issue templates page: the workspace's templates and each team's, to write, use, duplicate
 - `screens/settings/tokens.rs` (519) - API tokens settings page with the create-token and secret dialogs. An agent token's row names
-- `screens/settings/widgets.rs` (155) - Shared form helpers for settings pages.
+- `screens/settings/widgets.rs` (195) - Shared form helpers for settings pages.
 - `screens/settings/workspace.rs` (189) - Workspace settings page (name, URL, import and export).
 - `screens/settings/agent_actions/actions.rs` (315) - What the agent actions page does: load and look again while open, decide, undo, start and
 - `screens/settings/agent_actions/approvals.rs` (130) - What waits for a person's decision, and what agents changed, with its undo.
@@ -531,11 +531,11 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/connections/account.rs` (249) - The accounts of the open connector: connect another, and one row per connection with its
 - `screens/settings/connections/actions.rs` (228) - What the connections pages do: load the list, open a connector, connect it in the browser,
 - `screens/settings/connections/capture.rs` (199) - Capture-only seeding of the connections pages: the list, and the stand-in's, GitLab's and
-- `screens/settings/connections/mod.rs` (316) - The connections pages (ADR 0030): every connector the server knows, and one connector's
+- `screens/settings/connections/mod.rs` (490) - The connections pages (ADR 0030): every connector the server knows, and one connector's
 - `screens/settings/connections/state.rs` (42) - State of the connections pages: the list of connectors, which one is open, and what the
 - `screens/settings/connections/teams.rs` (185) - Which of the open connector's resources each team takes: all of them (the default), or the
 - `screens/settings/github/actions.rs` (271) - What the GitHub page does: load, connect, a new secret, disconnect and the team rules, and
-- `screens/settings/github/app.rs` (332) - The GitHub App on the GitHub page: connect an account, how each connection is doing, the
+- `screens/settings/github/app.rs` (329) - The GitHub App on the GitHub page: connect an account, how each connection is doing, the
 - `screens/settings/github/capture.rs` (138) - Capture-only server answers and open states of the GitHub page
 - `screens/settings/github/dialog.rs` (119) - The dialog that shows a new webhook's address and secret, once.
 - `screens/settings/github/mod.rs` (120) - The GitHub settings page: the GitHub App's connections, which teams may be linked and moved,
@@ -568,7 +568,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/webhooks/actions.rs` (198) - What the webhooks page does: load, add and edit through the dialog, turn off and on, test, a
 - `screens/settings/webhooks/capture.rs` (69) - Capture-only server answers and open states of the webhooks page
 - `screens/settings/webhooks/dialog.rs` (174) - The webhook dialogs: the address and events of one, and the signing secret, shown once.
-- `screens/settings/webhooks/mod.rs` (337) - The webhooks settings page: the registered addresses with their switch, what they hear and
+- `screens/settings/webhooks/mod.rs` (388) - The webhooks settings page: the registered addresses with their switch, what they hear and
 - `screens/settings/webhooks/state.rs` (28) - State of the webhooks settings page: what the server last answered.
 - `screens/shared/agent_words.rs` (442) - How what agents ask, do and may use is said and typed: the same words as the web app
 - `screens/shared/approval.rs` (107) - One thing an agent waits to do: what exactly, why a person is asked, yes or no. The agent

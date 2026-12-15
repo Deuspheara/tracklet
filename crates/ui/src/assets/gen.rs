@@ -685,4 +685,8 @@ pub static ICONS: &[(&str, &[u8])] = &[
         "icons/ph-star.svg",
         include_bytes!("../../../../assets/icons/avatars/ph-star.svg"),
     ),
+    (
+        "icons/github-invertocat.svg",
+        include_bytes!("../../../../assets/icons/brands/github-invertocat.svg"),
+    ),
 ];
