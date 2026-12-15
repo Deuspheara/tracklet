@@ -25,6 +25,7 @@ mod column_add_tests;
 mod connect_tests;
 mod controls_a11y_tests;
 mod csv_tests;
+mod cull_tests;
 mod cycle_extra_tests;
 mod dashboard_tests;
 mod description_history_tests;

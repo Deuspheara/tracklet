@@ -4,8 +4,9 @@
 //! Owns: `move_board_cursor`, `move_card`, the `board::*` key actions.
 //! Entry points: `move_board_cursor` (from `select_delta`), `wire_board_actions` (root wiring).
 //! Depends on: `state`, `columns`, `drop::place_card`.
+use super::column::CARDS_TOP;
 use super::columns::ColKey;
-use super::props::COL_CARD_CAP;
+use super::props::{CARD_GAP, COL_CARD_CAP};
 use super::*;
 use gpui::{Div, Stateful, actions};
 
@@ -79,13 +80,30 @@ impl Tracklet {
     }
 
     /// Scroll so the card at `row` of `column` is on screen.
-    fn reveal_card(&mut self, child: usize, key: ColKey, row: usize) {
+    fn reveal_card(&mut self, child: usize, key: ColKey, cards: &[Uuid], row: usize, cx: &App) {
         self.board_ui.scroll.scroll_to_item(child);
-        self.board_ui
-            .columns
-            .entry(key.scroll_id())
-            .or_default()
-            .scroll_to_item(row);
+        // Cards out of sight are not laid out, so their place comes from the heights.
+        let heights: Vec<f32> = cards[..=row]
+            .iter()
+            .map(|id| self.card_height(*id, cx).unwrap_or(100.))
+            .collect();
+        let handle = self.board_ui.columns.entry(key.scroll_id()).or_default();
+        let view = f32::from(handle.bounds().size.height);
+        if view <= 0. {
+            return;
+        }
+        let top = CARDS_TOP + heights[..row].iter().map(|h| h + CARD_GAP).sum::<f32>();
+        let bottom = top + heights[row];
+        let offset = handle.offset();
+        let at = -f32::from(offset.y);
+        let next = if top < at {
+            top
+        } else if bottom > at + view {
+            bottom - view
+        } else {
+            return;
+        };
+        handle.set_offset(gpui::point(offset.x, px(-next)));
     }
 
     /// Move the board cursor by `dc` columns or `dr` cards and scroll the card into view.
@@ -111,7 +129,7 @@ impl Tracklet {
         };
         self.cursor = ix;
         self.board_ui.kbd_cursor = true;
-        self.reveal_card(columns[c].child, columns[c].key, r);
+        self.reveal_card(columns[c].child, columns[c].key, &columns[c].cards, r, cx);
         let ids = self.query.ids().to_vec();
         self.sync.prefetch_focus(&ids, ix);
         cx.notify();
@@ -136,7 +154,13 @@ impl Tracklet {
         }
         let (child, key) = (columns[to].child, columns[to].key);
         self.place_card(issue, key, row, true, cx);
-        self.reveal_card(child, key, row);
+        if let Some(scope) = self.board_scope()
+            && let Some(to) = self.open_columns(&scope).iter().find(|c| c.key == key)
+            && !to.cards.is_empty()
+        {
+            let row = row.min(to.cards.len() - 1);
+            self.reveal_card(child, key, &to.cards, row, cx);
+        }
     }
 
     /// Left / Right between board columns (Up / Down go through `select_delta`) and card moves.
