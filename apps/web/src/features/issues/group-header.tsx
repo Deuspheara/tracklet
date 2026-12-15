@@ -1,10 +1,9 @@
 import { ChevronDown, Plus } from "lucide-react";
 import type { IssueGroup } from "@/api/generated";
 import { IconButton } from "@/components/tracklet/icon-button";
+import { statusColor } from "@/components/tracklet/status-icon";
 import { t } from "@/i18n";
 import { groupName, HeadingIcon } from "./heading";
-
-const STATUSES = ["backlog", "todo", "progress", "done", "canceled"];
 
 /** The heading of a group: folds it, and files an issue straight into it. */
 export function GroupHeader({
@@ -22,14 +21,14 @@ export function GroupHeader({
   onCreate?: () => void;
 }) {
   // As in the Mac app: a rounded band set in from the edges, faintly the status's own colour.
-  const status = group.key.startsWith("status:") ? STATUSES[group.kind ?? 1] : undefined;
+  const tint = group.key.startsWith("status:") ? statusColor(group.kind ?? 1) : undefined;
   const band = (
     <div
       className={`flex h-full items-center pr-[calc(var(--size-row-pad-r)-8px)] ${depth ? "border-b border-subtle pl-3" : "rounded-[10px] bg-group"}`}
       style={
-        status && !depth
+        tint && !depth
           ? {
-              backgroundImage: `linear-gradient(90deg, color-mix(in srgb, var(--t-status-${status}) 8%, transparent), transparent 50%)`,
+              backgroundImage: `linear-gradient(90deg, color-mix(in srgb, ${tint} 8%, transparent), transparent 50%)`,
             }
           : undefined
       }
