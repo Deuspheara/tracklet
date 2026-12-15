@@ -16,7 +16,9 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -80,30 +82,35 @@ private class Rereading {
 internal class RoomStore(private val database: TrackletDatabase) : LocalStore {
     private val dao = database.dao()
 
+    /** A document's value, read again only when its text changed: not when it was only fetched again. */
     private fun <T> document(name: String, shape: KSerializer<T>): Flow<T?> =
-        dao.document(name).distinctUntilChanged().map { record -> record?.let { read(shape, it.json) } }
+        dao.document(name).map { it?.json }.distinctUntilChanged().map { text -> text?.let { read(shape, it) } }
 
     override fun directory() = document(Kept.DIRECTORY, Directory.serializer()).flowOn(Dispatchers.Default)
 
     override fun inbox() = document(Kept.INBOX, Inbox.serializer()).flowOn(Dispatchers.Default)
 
-    override fun list(key: String): Flow<CachedList?> =
-        document(Kept.list(key), ListOrder.serializer()).flatMapLatest { order ->
-            if (order == null) {
-                flowOf(null)
-            } else {
-                rows(order.ids).map { rows ->
-                    CachedList(order.ids.mapNotNull(rows::get), order.groups, order.total, order.nextCursor)
+    override fun list(key: String): Flow<CachedList?> = flow {
+        // Kept while the list is watched, so that a new order or a further page reads only new rows.
+        val read = Rereading()
+        emitAll(
+            document(Kept.list(key), ListOrder.serializer()).flatMapLatest { order ->
+                if (order == null) {
+                    flowOf(null)
+                } else {
+                    rows(order.ids, read).map { rows ->
+                        CachedList(order.ids.mapNotNull(rows::get), order.groups, order.total, order.nextCursor)
+                    }
                 }
             }
-        }.flowOn(Dispatchers.Default)
+        )
+    }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
-    private fun rows(ids: List<String>): Flow<Map<String, Issue>> {
+    private fun rows(ids: List<String>, read: Rereading): Flow<Map<String, Issue>> {
         if (ids.isEmpty()) return flowOf(emptyMap())
         val parts = ids.chunked(ASKED_AT_ONCE).map(dao::issues)
         // A change to one issue gives all the rows again: those that did not change are not read
         // twice, which in a list of thousands is nearly all of them.
-        val read = Rereading()
         return combine(parts) { found -> read.issues(found.asSequence().flatMap { it.asSequence() }) }
     }
 
@@ -171,7 +178,7 @@ internal class RoomStore(private val database: TrackletDatabase) : LocalStore {
 
                 else -> listed to page.nextCursor
             }
-            dao.putIssues(page.issues.map { it.record() })
+            putChanged(page.issues)
             put(name, ListOrder.serializer(), ListOrder(ids, page.groups, page.total, cursor), at)
         }
     }
@@ -192,11 +199,24 @@ internal class RoomStore(private val database: TrackletDatabase) : LocalStore {
     override suspend fun savePreference(name: String, value: String) =
         dao.put(DocumentRecord("$PREFERENCE$name", value, 0))
 
-    override suspend fun saveIssues(issues: List<Issue>) = dao.putIssues(issues.map { it.record() })
+    override suspend fun saveIssues(issues: List<Issue>) = database.withWriteTransaction { putChanged(issues) }
+
+    /**
+     * Write the rows that differ from what is kept: any write makes every list on screen read all
+     * its rows again, and most of a refreshed page is as it was.
+     */
+    private suspend fun putChanged(issues: List<Issue>) {
+        val records = issues.map { it.record() }
+        val kept = records.map { it.id }.chunked(ASKED_AT_ONCE)
+            .flatMap { dao.readIssues(it) }
+            .associate { it.id to it.json }
+        val changed = records.filter { kept[it.id] != it.json }
+        if (changed.isNotEmpty()) dao.putIssues(changed)
+    }
 
     override suspend fun saveDetail(detail: IssueDetail, at: Long) {
         database.withWriteTransaction {
-            dao.putIssues((listOf(detail.issue) + detail.children).map { it.record() })
+            putChanged(listOf(detail.issue) + detail.children)
             put(Kept.detail(detail.issue.id), IssueDetail.serializer(), detail, at)
         }
     }

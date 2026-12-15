@@ -92,6 +92,17 @@ class IssueListViewModelTest {
     }
 
     @Test
+    fun theLastRowsOfTheListAreNearItsEnd() = test { model ->
+        issues.lists.value = mapOf("assignee=me" to listed("1" to "todo", "2" to "doing"))
+
+        // Shown under their headings, "2" (In Progress) stands above "1" (Todo).
+        val state = model.state.value
+        assertTrue(state.nearEnd("1", within = 1))
+        assertFalse(state.nearEnd("2", within = 1))
+        assertTrue(state.nearEnd("2", within = 10))
+    }
+
+    @Test
     fun onlyOneRequestForTheNextPageIsMadeAtATime() = test { model ->
         issues.lists.value = mapOf("assignee=me" to listed("1" to "todo", more = true))
         issues.gate = CompletableDeferred()

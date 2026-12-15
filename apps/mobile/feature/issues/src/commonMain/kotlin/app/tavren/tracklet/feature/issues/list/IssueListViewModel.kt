@@ -7,6 +7,7 @@ import app.tavren.tracklet.data.Announcements
 import app.tavren.tracklet.data.BrowseRepository
 import app.tavren.tracklet.data.DirectoryRepository
 import app.tavren.tracklet.data.IssueActions
+import app.tavren.tracklet.data.IssueList
 import app.tavren.tracklet.data.IssueRepository
 import app.tavren.tracklet.data.SessionRepository
 import app.tavren.tracklet.data.SessionState
@@ -171,7 +172,14 @@ data class IssueListState(
     val insights: Boolean = false
 ) {
     /** The ids of the rows, in the order they are shown. */
-    val order: List<String> get() = sections.flatMap { section -> section.rows.map { it.id } }
+    val order: List<String> by lazy { sections.flatMap { section -> section.rows.map { it.id } } }
+
+    /**
+     * Whether the row is one of the last [within], where the next page is asked for. Asked as each
+     * row appears: the screens must not walk the whole list to know it.
+     */
+    fun nearEnd(id: String, within: Int): Boolean = (maxOf(order.size - within, 0) until order.size)
+        .any { order[it] == id }
 }
 
 /** What is being asked of the server, and how it went. */
@@ -185,6 +193,14 @@ private data class Asking(
 private data class Chosen(val source: ListSource, val choice: ListChoice) {
     val query: IssueQuery get() = source.asked(choice)
 }
+
+/** A list as arranged for the screen; `listed` is null until there is a list to arrange. */
+private class Arranged(
+    val directory: Directory?,
+    val listed: Pair<Chosen, IssueList>? = null,
+    val sections: List<IssueSection> = emptyList(),
+    val columns: List<BoardColumn> = emptyList()
+)
 
 /** What a list is read from. */
 class ListSources(
@@ -261,16 +277,32 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
         own != null && all.any { it.kind == own.kind && it.id == own.id }
     }
 
-    private val shownList = combine(listed, names, asking, overlay, picking) { listed, directory, asked, over, picked ->
-        if (listed == null) return@combine IssueListState(directory = directory, failure = asked.failure)
+    /**
+     * The rows under their headings, built when the list or its names change and not each time
+     * something is opened, picked or asked for over them: a long list takes a while to arrange.
+     */
+    private val arranged = combine(listed, names) { listed, directory ->
+        if (listed == null) return@combine Arranged(directory)
         val (chosen, list) = listed
-        val sections = issueSections(
-            list.issues,
-            list.groups,
-            directory,
-            list.waiting,
-            chosen.choice.view.grouping
+        val grouping = chosen.choice.view.grouping
+        val sections = issueSections(list.issues, list.groups, directory, list.waiting, grouping)
+        val columns = if (chosen.choice.view.layout == ListLayout.Board) {
+            val own = (subject as? ListSubject.Team)?.id
+            val teams = listOfNotNull(own).ifEmpty { list.issues.map { it.teamId }.distinct() }
+            boardColumns(sections, grouping, directory, teams)
+        } else {
+            emptyList()
+        }
+        Arranged(directory, listed, sections, columns)
+    }
+
+    private val shownList = combine(arranged, asking, overlay, picking) { arranged, asked, over, picked ->
+        val directory = arranged.directory
+        val (chosen, list) = arranged.listed ?: return@combine IssueListState(
+            directory = directory,
+            failure = asked.failure
         )
+        val sections = arranged.sections
         val about = when (over) {
             is ListOverlay.Actions -> over.issueId
             is ListOverlay.Property -> over.issueId
@@ -291,13 +323,7 @@ class IssueListViewModel(private val subject: ListSubject, private val from: Lis
             acting = list.issues.firstOrNull { it.id == about },
             directory = directory,
             narrows = chosen.source.asks.saved == null,
-            columns = if (chosen.choice.view.layout == ListLayout.Board) {
-                val own = (subject as? ListSubject.Team)?.id
-                val teams = listOfNotNull(own).ifEmpty { list.issues.map { it.teamId }.distinct() }
-                boardColumns(sections, chosen.choice.view.grouping, directory, teams)
-            } else {
-                emptyList()
-            },
+            columns = arranged.columns,
             asks = chosen.query
         ).let { shown ->
             // Only rows that are shown can be pointed at or selected.
