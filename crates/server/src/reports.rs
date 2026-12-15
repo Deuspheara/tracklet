@@ -128,6 +128,8 @@ pub async fn run(st: &AppState) -> anyhow::Result<usize> {
                     .bind(id)
                     .execute(&st.pg)
                     .await?;
+                crate::mail_count::record(&st.pg, Some(workspace), crate::mail_count::Kind::Report)
+                    .await;
                 sent += 1;
             }
             Err(e) => tracing::warn!(error = %e, report = %id, "a report could not be mailed"),
