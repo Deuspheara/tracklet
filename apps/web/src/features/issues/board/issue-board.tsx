@@ -17,6 +17,7 @@ import { useShell } from "@/features/shell/shell-state";
 import { useWorkspace } from "@/features/workspace/context";
 import { invalidate } from "@/features/workspace/live";
 import { t } from "@/i18n";
+import { useStable } from "@/lib/use-stable";
 import { type Display, type Grouping, partsOf } from "../display/model";
 import { draftFor } from "../draft-for";
 import { canMove, moveTo } from "../groups";
@@ -51,6 +52,8 @@ export function IssueBoard({
   });
   // A card moves at once, and back if the server refuses.
   const update = useUpdateIssue();
+  // One function for as long as the board stands, so that its cards stay memoized.
+  const change = useStable(update);
   const { loadMore, hasMore, issues } = list;
   // Keys and the command menu act on the card under the cursor: moved by the keys, the pointer
   // or the focus.
@@ -185,7 +188,7 @@ export function IssueBoard({
             fill={lanes.length === 1 && !lane.group}
             cursor={cursor}
             onDrop={(id, column, index) => place(id, column, lane.group, index)}
-            onChange={update}
+            onChange={change}
           />
         ))}
       </div>
@@ -326,7 +329,7 @@ function BoardColumn({
             key={issue.id}
             issue={issue}
             active={issue.id === cursor}
-            onChange={(patch) => onChange(issue.id, patch)}
+            onChange={onChange}
           />
         ))}
       </div>

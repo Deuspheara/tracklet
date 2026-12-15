@@ -2879,7 +2879,7 @@ export type ExportIssuesData = {
          */
         cursor?: string;
         /**
-         * 1 to 200; 100 when absent.
+         * 1 to 1000; 100 when absent.
          */
         limit?: number;
     };
@@ -3103,7 +3103,7 @@ export type GetInsightsData = {
          */
         cursor?: string;
         /**
-         * 1 to 200; 100 when absent.
+         * 1 to 1000; 100 when absent.
          */
         limit?: number;
         measure?: 'count' | 'estimate' | 'lead_time' | 'cycle_time';
@@ -3178,7 +3178,7 @@ export type ListIssuesData = {
          */
         cursor?: string;
         /**
-         * 1 to 200; 100 when absent.
+         * 1 to 1000; 100 when absent.
          */
         limit?: number;
     };

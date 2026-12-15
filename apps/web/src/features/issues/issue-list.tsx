@@ -5,8 +5,9 @@
 
 import { useNavigate } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { errorMessage } from "@/api/errors";
+import type { IssuePatch, IssueSummary } from "@/api/generated";
 import { EmptyState } from "@/components/tracklet/empty-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,6 +17,7 @@ import { PeekPanel } from "@/features/peek/peek-panel";
 import { useShell } from "@/features/shell/shell-state";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
+import { useStable } from "@/lib/use-stable";
 import { BulkBar } from "./bulk-bar";
 import { type Display, partsOf } from "./display/model";
 import { draftFor } from "./draft-for";
@@ -159,6 +161,16 @@ export function IssueList({
     clear: () => (peeking ? setPeeking(false) : setSelected(new Set())),
   });
 
+  // The same functions from one drawing to the next, so that rows stay memoized.
+  const onCheck = useStable(check);
+  const onMenu = useStable((issue: string, name: RowMenu | null) =>
+    setMenu(name ? { issue, menu: name } : null),
+  );
+  const onHover = useStable((issue: string) => {
+    if (!menu) setCursor(issue);
+  });
+  const onChange = useStable(update);
+
   const toggle = (key: string) => {
     const next = new Set(collapsed);
     if (!next.delete(key)) next.add(key);
@@ -211,23 +223,19 @@ export function IssueList({
                     }
                   />
                 ) : (
-                  <IssueMenu issues={selected.has(row.key) ? ticked : [row.issue]}>
-                    <div className="h-full">
-                      <IssueRow
-                        issue={row.issue}
-                        props={display.props}
-                        indent={row.indent}
-                        checked={selected.has(row.key)}
-                        selecting={selected.size > 0}
-                        onCheck={(range) => check(row.key, range)}
-                        active={cursor === row.key}
-                        menu={menu?.issue === row.key ? menu.menu : null}
-                        onMenu={(name) => setMenu(name ? { issue: row.key, menu: name } : null)}
-                        onHover={() => !menu && setCursor(row.key)}
-                        onChange={(patch) => update(row.issue.id, patch)}
-                      />
-                    </div>
-                  </IssueMenu>
+                  <ListRow
+                    issue={row.issue}
+                    ticked={selected.has(row.key) ? ticked : undefined}
+                    props={display.props}
+                    indent={row.indent}
+                    selecting={selected.size > 0}
+                    active={cursor === row.key}
+                    menu={menu?.issue === row.key ? menu.menu : null}
+                    onCheck={onCheck}
+                    onMenu={onMenu}
+                    onHover={onHover}
+                    onChange={onChange}
+                  />
                 )}
               </div>
             );
@@ -239,6 +247,57 @@ export function IssueList({
     </div>
   );
 }
+
+/**
+ * A row and its right-click menu. Memoized: moving the cursor must redraw the two rows it leaves
+ * and reaches, not every row in sight.
+ */
+const ListRow = memo(function ListRow({
+  issue,
+  ticked,
+  props,
+  indent,
+  selecting,
+  active,
+  menu,
+  onCheck,
+  onMenu,
+  onHover,
+  onChange,
+}: {
+  issue: IssueSummary;
+  /** The ticked issues, when this is one of them. */
+  ticked: IssueSummary[] | undefined;
+  props: Display["props"];
+  indent: number;
+  selecting: boolean;
+  active: boolean;
+  menu: RowMenu | null;
+  onCheck: (issue: string, range: boolean) => void;
+  onMenu: (issue: string, menu: RowMenu | null) => void;
+  onHover: (issue: string) => void;
+  onChange: (issue: string, patch: IssuePatch) => void;
+}) {
+  return (
+    <IssueMenu issues={ticked ?? [issue]}>
+      <div className="h-full">
+        <IssueRow
+          issue={issue}
+          props={props}
+          indent={indent}
+          checked={!!ticked}
+          selecting={selecting}
+          onCheck={(range) => onCheck(issue.id, range)}
+          active={active}
+          menu={menu}
+          onMenu={(name) => onMenu(issue.id, name)}
+          onHover={() => onHover(issue.id)}
+          onChange={(patch) => onChange(issue.id, patch)}
+        />
+      </div>
+    </IssueMenu>
+  );
+});
 
 function ListSkeleton() {
   return (

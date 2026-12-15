@@ -42,7 +42,7 @@ export function StatusPicker({
     <Picker
       label={t("field.status")}
       placeholder={t("projects.changeStatus")}
-      options={team ? statusOptions(team) : []}
+      options={() => (team ? statusOptions(team) : [])}
       selected={value ? [value] : []}
       onSelect={onChange}
       {...rest}
@@ -83,7 +83,7 @@ export function AssigneePicker({
     <Picker
       label={t("issue.assignee")}
       placeholder={t("pick.assignTo")}
-      options={assigneeOptions(directory)}
+      options={() => assigneeOptions(directory)}
       selected={[value ?? NONE]}
       onSelect={(id) => onChange(orNull(id))}
       {...rest}
@@ -104,7 +104,7 @@ export function DelegatePicker({
     <Picker
       label={t("issue.delegate")}
       placeholder={t("pick.delegate")}
-      options={delegateOptions(directory)}
+      options={() => delegateOptions(directory)}
       selected={[value ?? NONE]}
       onSelect={(id) => onChange(orNull(id))}
       {...rest}
@@ -128,7 +128,7 @@ export function LabelPicker({
       multiple
       label={t("issue.labels")}
       placeholder={t("pick.addLabels")}
-      options={labelOptions(directory, teamId)}
+      options={() => labelOptions(directory, teamId)}
       selected={value}
       onSelect={(id) => onChange(toggled(value, id))}
       {...rest}
@@ -149,7 +149,7 @@ export function ProjectPicker({
     <Picker
       label={t("projects.project")}
       placeholder={t("pick.setProject")}
-      options={projectOptions(directory)}
+      options={() => projectOptions(directory)}
       selected={[value ?? NONE]}
       onSelect={(id) => onChange(orNull(id))}
       {...rest}
@@ -172,7 +172,7 @@ export function CyclePicker({
     <Picker
       label={t("issue.cycle")}
       placeholder={t("pick.setCycle")}
-      options={cycleOptions(directory, teamId)}
+      options={() => cycleOptions(directory, teamId)}
       selected={[value ?? NONE]}
       onSelect={(id) => onChange(orNull(id))}
       {...rest}

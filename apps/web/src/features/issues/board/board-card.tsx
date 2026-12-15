@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { CalendarDays } from "lucide-react";
-import type { DragEvent } from "react";
+import { type DragEvent, memo } from "react";
 import type { IssuePatch, IssueSummary } from "@/api/generated";
 import { Avatar, NoAvatar } from "@/components/tracklet/avatar";
 import { Dot, Pill } from "@/components/tracklet/pill";
@@ -17,7 +17,8 @@ import { AssigneePicker, PriorityPicker, StatusPicker } from "../pickers/propert
 /** What a dragged card carries. */
 export const CARD_TYPE = "application/x-tracklet-issue";
 
-export function BoardCard({
+/** Memoized: a board holds hundreds, and the pointer moving over one must not redraw the rest. */
+export const BoardCard = memo(function BoardCard({
   issue,
   active,
   onChange,
@@ -25,7 +26,8 @@ export function BoardCard({
   /** The card the keyboard is on. */
   active: boolean;
   issue: IssueSummary;
-  onChange: (patch: IssuePatch) => void;
+  /** The same function from one drawing to the next, or memoizing is for nothing. */
+  onChange: (issue: string, patch: IssuePatch) => void;
 }) {
   const { slug, lookups } = useWorkspace();
   const state = lookups.states.get(issue.state_id);
@@ -50,7 +52,7 @@ export function BoardCard({
           <span className="font-mono text-xs text-fg-meta">{issue.identifier}</span>
           <AssigneePicker
             value={issue.assignee_id ?? null}
-            onChange={(assignee_id) => onChange({ assignee_id })}
+            onChange={(assignee_id) => onChange(issue.id, { assignee_id })}
             trigger={
               <button
                 type="button"
@@ -73,7 +75,7 @@ export function BoardCard({
           <StatusPicker
             teamId={issue.team_id}
             value={issue.state_id}
-            onChange={(state_id) => onChange({ state_id })}
+            onChange={(state_id) => onChange(issue.id, { state_id })}
             trigger={
               <button
                 type="button"
@@ -99,7 +101,7 @@ export function BoardCard({
         <div className="flex flex-wrap items-center gap-1">
           <PriorityPicker
             value={issue.priority}
-            onChange={(priority) => onChange({ priority })}
+            onChange={(priority) => onChange(issue.id, { priority })}
             trigger={
               <button
                 type="button"
@@ -126,4 +128,4 @@ export function BoardCard({
       </article>
     </IssueMenu>
   );
-}
+});
