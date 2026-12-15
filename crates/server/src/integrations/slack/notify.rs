@@ -133,6 +133,9 @@ async fn tell(
     now: i64,
 ) -> anyhow::Result<usize> {
     let since = who.upto.max(now.saturating_sub(STALE));
+    if !notify_mail::has_new(st, ws, who.account, since, now - SETTLE).await? {
+        return Ok(0);
+    }
     let wanted = kinds(st, ws, who.account).await?;
     let pending = notify_mail::pending(st, ws, who.account, ALL_KINDS, i64::MIN).await?;
     let due: Vec<&Pending> = pending

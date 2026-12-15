@@ -31,15 +31,11 @@ pub struct SearchQuery {
 
 /// Whether the title, the description or a comment of `issue` contains `needle` (lower case).
 fn mentions(v: &View, issue: &Row, needle: &str) -> bool {
-    let says = |r: &Row, field: &str| match r.get(field) {
-        Some(Value::Bytes(b)) => richtext::to_plain(b).to_lowercase().contains(needle),
-        _ => false,
-    };
     issue.str("title").to_lowercase().contains(needle)
-        || says(issue, "description")
+        || v.plain_text(issue).contains(needle)
         || v.referring(ModelKind::Comment, "issue_id", issue.id)
             .iter()
-            .any(|c| says(c, "body"))
+            .any(|c| v.plain_text(c).contains(needle))
 }
 
 /// What issues are searched by: the filters of `searchIssues`, shared with the bulk update so the

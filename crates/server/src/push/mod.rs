@@ -241,6 +241,9 @@ pub async fn run(st: &AppState, sender: &dyn Sender, ws: Uuid, now: i64) -> anyh
             continue;
         }
         let since = target.since.max(now.saturating_sub(STALE));
+        if !notify_mail::has_new(st, ws, target.user, since, now - SETTLE).await? {
+            continue;
+        }
         // All that is unread is counted for the badge; the chosen kinds are what is said.
         let unread = notify_mail::pending(st, ws, target.user, ALL_KINDS, i64::MIN).await?;
         let wanted = kinds(st, ws, target.user).await?;
