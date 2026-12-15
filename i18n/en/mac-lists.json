@@ -383,5 +383,6 @@
   "mac.lists.createLabel": "Create label \"{name}\"",
   "mac.lists.nSelected": "{n} selected",
   "mac.lists.issueOne": "issue",
-  "mac.lists.issueMany": "issues"
+  "mac.lists.issueMany": "issues",
+  "mac.lists.countMore": "{count} more"
 }

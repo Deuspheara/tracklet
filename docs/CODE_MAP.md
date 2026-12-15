@@ -125,7 +125,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/comments.rs` (232) - Comments: submit the composer, reply threads, edit and delete own comments, fold threads.
 - `app/actions/copy.rs` (124) - Copy helpers for issues: identifier, URL, git branch name (configurable pattern), title.
 - `app/actions/create.rs` (235) - Create-issue modal: open, submit, picker results for the draft.
-- `app/actions/cycle_extras.rs` (225) - More about cycles: starting one early, its description, the capacity expected from the last
+- `app/actions/cycle_extras.rs` (226) - More about cycles: starting one early, its description, the capacity expected from the last
 - `app/actions/cycles.rs` (14) - Cycles: manual "roll over" command (palette) on top of the automation job.
 - `app/actions/dashboards.rs` (146) - Dashboard mutations: make, rename, delete, and the charts of one.
 - `app/actions/data_sync.rs` (539) - Data sync: react to pool changes, rebuild the live query, flat list items and inbox.
@@ -141,7 +141,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/inbox.rs` (36) - Inbox: mark notifications read.
 - `app/actions/initiative_plans.rs` (104) - Where an initiative sits, its priority and its labels: the plan row is written on first use,
 - `app/actions/initiatives.rs` (307) - Initiative mutations and the reads several screens share: create and edit, delete (archive)
-- `app/actions/issue_ops.rs` (584) - Whole-issue operations: insert from a draft, sub-issues and parenting, duplicate, delete, move to team.
+- `app/actions/issue_ops.rs` (595) - Whole-issue operations: insert from a draft, sub-issues and parenting, duplicate, delete, move to team.
 - `app/actions/issues.rs` (260) - Issue mutations: set fields, create, move between states, labels, archive.
 - `app/actions/links.rs` (287) - Deep links and copy actions: `tracklet://issue/ENG-12`, open link from clipboard, copy link / branch.
 - `app/actions/mod.rs` (54) - App-level mutations on `Tracklet`, one file per concern (all are `impl Tracklet` blocks).
@@ -168,7 +168,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/tabs.rs` (123) - Opening, switching, closing and pinning tabs, and bringing the pinned ones back.
 - `app/actions/team_display.rs` (120) - A team's default display options: its list and board open with them for whoever has not
 - `app/actions/templates.rs` (428) - Issue templates: apply one to the create modal's draft, create from one, and edit, save,
-- `app/actions/triage.rs` (282) - Leaving a triage queue: accept, decline, mark duplicate or snooze, each with an optional
+- `app/actions/triage.rs` (289) - Leaving a triage queue: accept, decline, mark duplicate or snooze, each with an optional
 - `app/actions/undo.rs` (70) - Undo and redo of local mutations, and the toasts that offer them.
 - `app/actions/views.rs` (502) - Saved views: create from the current filter, rename, edit, duplicate, delete, share, and the
 - `app/state/create.rs` (54) - Create-issue modal draft state; the same modal edits an issue template.
@@ -186,7 +186,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/state/route_key.rs` (152) - Stable strings for views: what the per-route memory, the persisted last route and the pinned
 - `app/state/tabs.rs` (222) - The tabs of the window, each with its own back / forward history. The history of the tab
 - `app/state/toast_clock.rs` (134) - Toast ages, which stand still while the pointer is on a toast, and which toasts have been
-- `data/activity.rs` (183) - When each issue last changed and how long it has had its status, from the server's
+- `data/activity.rs` (184) - When each issue last changed and how long it has had its status, from the server's
 - `data/avatars.rs` (141) - How people and projects look (TRK-270): what a row chose, else the shared default.
 - `data/csv_export.rs` (163) - Issues as a CSV file, under the column names the CSV import recognises first.
 - `data/dashboards.rs` (244) - Dashboards and their charts as data: the stored tiles, and the issues each one counts.
@@ -269,8 +269,8 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2763) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
-- `i18n/mod.rs` (11) - The app's words in the user's language, or else English. `messages_gen` is written from `i18n/`
+- `i18n/messages_gen.rs` (2795) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/mod.rs` (16) - The app's words in the user's language, or else English. `messages_gen` is written from `i18n/`
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (116) - The desktop side of `platform`: the real file system, tokio and SQLite.
 - `platform/web.rs` (537) - The browser side of `platform`: files in `localStorage`, requests on the page's event loop,
@@ -320,12 +320,12 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/auth/widgets.rs` (425) - Shared building blocks of the auth screens: buttons, links, fields, headings, corners.
 - `screens/board/actions.rs` (192) - Board keyboard: moving the cursor between cards and columns (keeping it on screen) and moving
 - `screens/board/card.rs` (418) - One board card: pool lookup (`board_card_data`), its look (`card_body`, shared with the drag
-- `screens/board/column.rs` (339) - One board column: header (glyph, title, live count, `...` menu, add button), drop zone with the
-- `screens/board/columns.rs` (291) - What the board's columns are and which cards each holds: workflow states by default, or the
+- `screens/board/column.rs` (343) - One board column: header (glyph, title, live count, `...` menu, add button), drop zone with the
+- `screens/board/columns.rs` (292) - What the board's columns are and which cards each holds: workflow states by default, or the
 - `screens/board/drag.rs` (251) - Board drag state: which card is dragged, the slot it would drop into, and scrolling while it is
-- `screens/board/drop.rs` (150) - Putting a card somewhere: a mouse drop or a keyboard move changes the column's property and the
+- `screens/board/drop.rs` (152) - Putting a card somewhere: a mouse drop or a keyboard move changes the column's property and the
 - `screens/board/ghost.rs` (34) - The lifted card that follows the pointer during a drag.
-- `screens/board/lanes.rs` (311) - Swimlanes: a board whose cards are also split into rows by the sub-grouping. Column titles
+- `screens/board/lanes.rs` (320) - Swimlanes: a board whose cards are also split into rows by the sub-grouping. Column titles
 - `screens/board/menu.rs` (248) - Column visibility: the `...` menu of a column, collapsed columns (a narrow strip) and the
 - `screens/board/mod.rs` (122) - Board screen: kanban columns (workflow states, or assignee / priority / project) with draggable
 - `screens/board/props.rs` (90) - Board data types and layout constants: `CardProps`, `CardData`, `BoardFrame`, `CardMarks`, column/card metrics.
@@ -353,7 +353,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/dashboards/menus.rs` (225) - The menus of a dashboard page: the choices of a chart, its actions and the page's.
 - `screens/dashboards/mod.rs` (273) - Dashboards: the list of them, and the page of one with its charts in two columns.
 - `screens/dashboards/state.rs` (127) - State of the dashboard pages and of Pulse: the open menu, the name being edited, the charts
-- `screens/dashboards/tile.rs` (367) - One chart card of a dashboard: its title, the selects that choose what it counts and how,
+- `screens/dashboards/tile.rs` (380) - One chart card of a dashboard: its title, the selects that choose what it counts and how,
 - `screens/documents/mod.rs` (280) - The documents list (workspace or one team) and the "Documents" section other pages show.
 - `screens/documents/page.rs` (275) - One document: its title, where it belongs, and its text (or the kept version being looked
 - `screens/documents/panel.rs` (292) - The side panel of a document: comment threads on its passages, and the kept versions.
@@ -501,7 +501,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/agents.rs` (96) - The "Coding agents" part of Preferences: which tools, their standing instructions and each
 - `screens/settings/avatar.rs` (148) - The avatar picker of the profile page: character, face and colour (TRK-270).
 - `screens/settings/capture.rs` (305) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
-- `screens/settings/connected_apps.rs` (285) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
+- `screens/settings/connected_apps.rs` (287) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
 - `screens/settings/dialogs.rs` (331) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
 - `screens/settings/email.rs` (134) - The email part of the Notifications page: on or off, as they come or gathered, and which
 - `screens/settings/mod.rs` (129) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks, Jira import) and the dialogs they share.
@@ -539,7 +539,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/github/capture.rs` (138) - Capture-only server answers and open states of the GitHub page
 - `screens/settings/github/dialog.rs` (119) - The dialog that shows a new webhook's address and secret, once.
 - `screens/settings/github/mod.rs` (120) - The GitHub settings page: the GitHub App's connections, which teams may be linked and moved,
-- `screens/settings/github/setup.rs` (376) - The parts of the GitHub page about the connection itself: what is missing, connecting, the
+- `screens/settings/github/setup.rs` (378) - The parts of the GitHub page about the connection itself: what is missing, connecting, the
 - `screens/settings/github/state.rs` (49) - State of the GitHub settings page: what the server last answered of the webhook and of the
 - `screens/settings/github/teams.rs` (163) - Which teams the integration may link and move, and where each move goes.
 - `screens/settings/jira/actions.rs` (243) - What the Jira import asks of the server: listing imports, starting one, and looking again
@@ -548,10 +548,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/jira/view.rs` (214) - The Jira import's drawing: its row on the Workspace page, the imports under it and the dialog.
 - `screens/settings/labels/actions.rs` (139) - Label mutations: save, relabel issues, delete, merge. Writes go through `Tracklet::mutate`.
 - `screens/settings/labels/dialogs.rs` (221) - Create/edit label dialog, colour grid and merge dialog.
-- `screens/settings/labels/mod.rs` (314) - Issue labels page: filterable tree (labels named `Group/Name` nest under `Group`).
-- `screens/settings/labels/rows.rs` (251) - One row of the labels tree (group header, label, usage, actions menu).
+- `screens/settings/labels/mod.rs` (330) - Issue labels page: filterable tree (labels named `Group/Name` nest under `Group`).
+- `screens/settings/labels/rows.rs` (255) - One row of the labels tree (group header, label, usage, actions menu).
 - `screens/settings/members/actions.rs` (112) - Member mutations: change role, remove, export CSV.
-- `screens/settings/members/invite.rs` (170) - Invite-teammates dialog and the send/answer flow.
+- `screens/settings/members/invite.rs` (171) - Invite-teammates dialog and the send/answer flow.
 - `screens/settings/members/mod.rs` (360) - Members settings page: workspace memberships table plus the pending invitations (admins).
 - `screens/settings/members/rows.rs` (415) - Rows of the members table: member rows, pending invitation rows and the empty state.
 - `screens/settings/teams/automations.rs` (135) - When a team's issues close and archive by themselves (synced `TeamAutomation` row, admins
@@ -564,7 +564,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/teams/mod.rs` (64) - Teams settings pages: teams list, team detail and the workflow-state editor.
 - `screens/settings/teams/recurring.rs` (236) - A team's recurring issues: what repeats, how often and when next, with editing and
 - `screens/settings/teams/triage.rs` (53) - Whether a team has a triage queue (synced `TeamTriage` row, admins only).
-- `screens/settings/teams/workflow_states.rs` (396) - Workflow-state editor (add / rename / reorder / recolour / delete). Order is the fractional `position` key; each change is one optimistic op.
+- `screens/settings/teams/workflow_states.rs` (397) - Workflow-state editor (add / rename / reorder / recolour / delete). Order is the fractional `position` key; each change is one optimistic op.
 - `screens/settings/webhooks/actions.rs` (198) - What the webhooks page does: load, add and edit through the dialog, turn off and on, test, a
 - `screens/settings/webhooks/capture.rs` (69) - Capture-only server answers and open states of the webhooks page
 - `screens/settings/webhooks/dialog.rs` (174) - The webhook dialogs: the address and events of one, and the signing secret, shown once.

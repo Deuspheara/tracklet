@@ -159,9 +159,10 @@ impl Tracklet {
             }
             None => {
                 self.settings.dialog = None;
-                self.settings_toast(format!(
-                    "{ok} invitation{} sent",
-                    if ok == 1 { "" } else { "s" }
+                self.settings_toast(i18n::counted(
+                    ok as usize,
+                    i18n::MAC_SETTINGS_INVITATIONS_SENT_ONE,
+                    i18n::MAC_SETTINGS_INVITATIONS_SENT_OTHER,
                 ));
             }
         }

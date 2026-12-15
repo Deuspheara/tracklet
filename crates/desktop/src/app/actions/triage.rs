@@ -174,15 +174,22 @@ impl Tracklet {
                 });
             }
         }
-        let done = match action {
-            TriageAction::Accept => "accepted",
-            TriageAction::Decline => "declined",
-            _ => "snoozed",
+        let (one, other) = match action {
+            TriageAction::Accept => (
+                i18n::MAC_APP_ISSUES_ACCEPTED_ONE,
+                i18n::MAC_APP_ISSUES_ACCEPTED_OTHER,
+            ),
+            TriageAction::Decline => (
+                i18n::MAC_APP_ISSUES_DECLINED_ONE,
+                i18n::MAC_APP_ISSUES_DECLINED_OTHER,
+            ),
+            _ => (
+                i18n::MAC_APP_ISSUES_SNOOZED_ONE,
+                i18n::MAC_APP_ISSUES_SNOOZED_OTHER,
+            ),
         };
-        let n = ids.len();
-        let what = if n == 1 { "issue" } else { "issues" };
         self.begin_row_exit(ids, cx);
-        self.mutate_with_undo_toast(ops, format!("{n} {what} {done}"), cx);
+        self.mutate_with_undo_toast(ops, i18n::counted(ids.len(), one, other), cx);
     }
 
     /// The status an accepted or declined issue takes (`None`: the one it has will do).

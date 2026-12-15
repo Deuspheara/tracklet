@@ -382,5 +382,17 @@
   "mac.settings.nothingBilled": "No subscription here",
   "mac.settings.nothingBilledHint": "This server does not limit credits or storage.",
   "mac.settings.notShown": "Not shown here",
-  "mac.settings.notShownHint": "This server cannot show your subscription in the app yet."
+  "mac.settings.notShownHint": "This server cannot show your subscription in the app yet.",
+  "mac.settings.usageOne": "1 issue",
+  "mac.settings.usageOther": "{count} issues",
+  "mac.settings.usedMinuteOne": "1 minute ago",
+  "mac.settings.usedMinuteOther": "{count} minutes ago",
+  "mac.settings.usedHourOne": "1 hour ago",
+  "mac.settings.usedHourOther": "{count} hours ago",
+  "mac.settings.usedDayOne": "1 day ago",
+  "mac.settings.usedDayOther": "{count} days ago",
+  "mac.settings.usedMonthOne": "1 month ago",
+  "mac.settings.usedMonthOther": "{count} months ago",
+  "mac.settings.invitationsSentOne": "1 invitation sent",
+  "mac.settings.invitationsSentOther": "{count} invitations sent"
 }

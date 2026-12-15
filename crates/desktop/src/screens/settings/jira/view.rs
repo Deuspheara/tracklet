@@ -8,8 +8,8 @@ use crate::services::api_imports::{ImportRun, RunState};
 
 /// How long ago, in words.
 fn when(ms: i64) -> String {
-    match crate::data::ago(ms).as_str() {
-        "now" => i18n::t(i18n::MAC_INTEGRATIONS_JUST_NOW).into(),
+    match crate::data::ago(ms) {
+        a if a == i18n::t(i18n::MAC_DATA_NOW) => i18n::t(i18n::MAC_INTEGRATIONS_JUST_NOW).into(),
         a => i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_AGO), "time", a),
     }
 }

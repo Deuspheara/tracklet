@@ -303,12 +303,28 @@ pub(crate) fn hex_of(c: Hsla) -> String {
 /// "3 hours ago" style relative time for the Last applied column.
 pub(crate) fn ago_long(ms: i64) -> String {
     let d = (display_now_ms() - ms).max(0) / 1000;
-    let (n, unit) = match d {
+    let (n, one, other) = match d {
         0..=59 => return i18n::t(i18n::MAC_SETTINGS_JUST_NOW).into(),
-        60..=3599 => (d / 60, "minute"),
-        3600..=86_399 => (d / 3600, "hour"),
-        86_400..=2_591_999 => (d / 86_400, "day"),
-        _ => (d / 2_592_000, "month"),
+        60..=3599 => (
+            d / 60,
+            i18n::MAC_SETTINGS_USED_MINUTE_ONE,
+            i18n::MAC_SETTINGS_USED_MINUTE_OTHER,
+        ),
+        3600..=86_399 => (
+            d / 3600,
+            i18n::MAC_SETTINGS_USED_HOUR_ONE,
+            i18n::MAC_SETTINGS_USED_HOUR_OTHER,
+        ),
+        86_400..=2_591_999 => (
+            d / 86_400,
+            i18n::MAC_SETTINGS_USED_DAY_ONE,
+            i18n::MAC_SETTINGS_USED_DAY_OTHER,
+        ),
+        _ => (
+            d / 2_592_000,
+            i18n::MAC_SETTINGS_USED_MONTH_ONE,
+            i18n::MAC_SETTINGS_USED_MONTH_OTHER,
+        ),
     };
-    format!("{n} {unit}{} ago", if n == 1 { "" } else { "s" })
+    i18n::counted(n as usize, one, other)
 }

@@ -47,7 +47,11 @@ impl Tracklet {
         };
         let (usage, last) = if r.usage > 0 {
             (
-                format!("{} issue{}", r.usage, if r.usage == 1 { "" } else { "s" }),
+                i18n::counted(
+                    r.usage,
+                    i18n::MAC_SETTINGS_USAGE_ONE,
+                    i18n::MAC_SETTINGS_USAGE_OTHER,
+                ),
                 r.last.map(ago_long).unwrap_or_default(),
             )
         } else {

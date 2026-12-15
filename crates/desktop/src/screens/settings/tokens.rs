@@ -16,9 +16,9 @@ fn last_used(at: Option<i64>) -> String {
     if display_now_ms() - at > 30 * 86_400_000 {
         return fmt_day(at / 86_400_000);
     }
-    match ago(at).as_str() {
-        "now" => i18n::t(i18n::MAC_SETTINGS_JUST_NOW2).into(),
-        a => format!("{a} ago"),
+    match ago(at) {
+        a if a == i18n::t(i18n::MAC_DATA_NOW) => i18n::t(i18n::MAC_SETTINGS_JUST_NOW2).into(),
+        a => i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_AGO), "time", a),
     }
 }
 

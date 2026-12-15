@@ -140,7 +140,8 @@ impl Tracklet {
             .into_iter()
             .collect();
         ops.push(date(id, "starts_at", now));
-        self.mutate_with_undo_toast(ops, format!("{} started", next.name), cx);
+        let message = i18n::fill(i18n::t(i18n::MAC_APP_CYCLE_STARTED), "name", &next.name);
+        self.mutate_with_undo_toast(ops, message, cx);
         cx.notify();
     }
 

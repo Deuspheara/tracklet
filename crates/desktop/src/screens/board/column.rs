@@ -268,7 +268,11 @@ impl Tracklet {
                                 .justify_center()
                                 .text_size(t.text.small)
                                 .text_color(t.colors.text_tertiary)
-                                .child(format!("{more} more")),
+                                .child(i18n::fill(
+                                    i18n::t(i18n::MAC_LISTS_COUNT_MORE),
+                                    "count",
+                                    more,
+                                )),
                         )
                     })
                     .with_scrollbar_for(&scroll),
