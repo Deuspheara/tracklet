@@ -84,12 +84,12 @@ function Entry({
         <span className="flex items-center gap-2">
           <span className="truncate font-medium text-fg">{name}</span>
           {standing === "connected" && (
-            <span className="shrink-0 rounded-full border border-subtle px-2 text-xs text-fg-secondary">
+            <span className="shrink-0 rounded-full border border-strong px-2 text-xs text-fg-secondary">
               {t("connections.connected")}
             </span>
           )}
           {standing === "lost" && (
-            <span className="shrink-0 rounded-full border border-subtle px-2 text-xs text-danger">
+            <span className="shrink-0 rounded-full border border-strong px-2 text-xs text-danger">
               {t("connections.lost")}
             </span>
           )}
