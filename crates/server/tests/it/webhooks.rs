@@ -276,14 +276,25 @@ async fn a_refused_delivery_is_retried_later_and_given_up_in_the_end(pool: PgPoo
     assert!(one.get("secret").is_none());
 
     receiver.answer.store(0, Ordering::SeqCst);
-    assert_eq!(run(&srv, 61_000).await, 2);
+    // What changes while the first waits for its retry does not overtake it.
+    ok(
+        &srv,
+        Method::POST,
+        "/api/v1/issues",
+        &a.agent,
+        Some(json!({"team": "ENG", "title": "Three"})),
+    )
+    .await;
+    assert_eq!(run(&srv, 2_000).await, 0);
+    assert!(receiver.take(&secret).await.is_empty());
+    assert_eq!(run(&srv, 61_000).await, 3);
     let titles: Vec<J> = receiver
         .take(&secret)
         .await
         .iter()
         .map(|e| e["data"]["title"].clone())
         .collect();
-    assert_eq!(titles, [json!("One"), json!("Two")]);
+    assert_eq!(titles, [json!("One"), json!("Two"), json!("Three")]);
 
     // A receiver that never accepts is given up after the last wait.
     receiver.answer.store(503, Ordering::SeqCst);
