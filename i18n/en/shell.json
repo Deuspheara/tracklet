@@ -54,5 +54,6 @@
   "sidebar.fold": "Collapse sidebar",
   "rail.label": "Tools",
   "rail.credits": "AI credits: {left} of {total} left",
-  "rail.workspace": "Workspace: {name}"
+  "rail.workspace": "Workspace: {name}",
+  "rail.zones": "Areas"
 }

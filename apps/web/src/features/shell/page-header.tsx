@@ -24,7 +24,7 @@ export function PageHeader({
   /** In place of the sidebar and history buttons, for a page shown in a pane. */
   lead?: ReactNode;
 }) {
-  const { toggleSidebar } = useShell();
+  const { toggleSidebar, railed } = useShell();
   const { history } = useRouter();
   const last = crumbs.at(-1);
   // A header with its own lead is a pane beside a list: the list names the tab.
@@ -36,9 +36,11 @@ export function PageHeader({
         lead
       ) : (
         <>
-          <IconButton label={t("header.toggleSidebar")} onClick={toggleSidebar}>
-            <PanelLeft size={16} />
-          </IconButton>
+          {!railed && (
+            <IconButton label={t("header.toggleSidebar")} onClick={toggleSidebar}>
+              <PanelLeft size={16} />
+            </IconButton>
+          )}
           <span className="hidden items-center sm:flex">
             <IconButton label={t("header.back")} onClick={() => history.back()}>
               <ChevronLeft size={16} />

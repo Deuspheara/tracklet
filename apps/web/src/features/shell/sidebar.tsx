@@ -29,7 +29,15 @@ import { useShellData } from "./use-shell-data";
 import { ViewsSection } from "./views-section";
 import { WorkspaceMenu } from "./workspace-menu";
 
-export function Sidebar({ online, foot }: { online: boolean; foot?: ReactNode }) {
+export function Sidebar({
+  online,
+  railed = false,
+  foot,
+}: {
+  online: boolean;
+  railed?: boolean;
+  foot?: ReactNode;
+}) {
   const { slug, directory, me } = useWorkspace();
   const { createIssue, openPalette, toggleSidebar } = useShell();
   // Your own teams; someone who belongs to none still reaches every team they can read.
@@ -43,21 +51,23 @@ export function Sidebar({ online, foot }: { online: boolean; foot?: ReactNode })
     <div className="flex h-full w-(--size-sidebar-w) shrink-0 flex-col bg-window pb-2">
       <div className="flex h-[54px] shrink-0 items-center justify-between gap-1 pr-3 pl-3">
         <WorkspaceMenu />
-        <div className="flex shrink-0 items-center gap-0.5">
-          <IconButton label={t("nav.searchKey")} onClick={openPalette}>
-            <Search size={16} />
-          </IconButton>
-          <IconButton
-            label={t("nav.newIssue")}
-            className="bg-control"
-            onClick={() => createIssue()}
-          >
-            <SquarePen size={15} />
-          </IconButton>
-          <IconButton label={t("sidebar.fold")} onClick={toggleSidebar}>
-            <PanelLeftClose size={16} />
-          </IconButton>
-        </div>
+        {!railed && (
+          <div className="flex shrink-0 items-center gap-0.5">
+            <IconButton label={t("nav.searchKey")} onClick={openPalette}>
+              <Search size={16} />
+            </IconButton>
+            <IconButton
+              label={t("nav.newIssue")}
+              className="bg-control"
+              onClick={() => createIssue()}
+            >
+              <SquarePen size={15} />
+            </IconButton>
+            <IconButton label={t("sidebar.fold")} onClick={toggleSidebar}>
+              <PanelLeftClose size={16} />
+            </IconButton>
+          </div>
+        )}
       </div>
       <nav aria-label={t("nav.main")} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <SidebarLink
@@ -145,7 +155,7 @@ export function Sidebar({ online, foot }: { online: boolean; foot?: ReactNode })
         )}
       </nav>
       {foot}
-      <SidebarFooter online={online} />
+      <SidebarFooter online={online} help={!railed} />
     </div>
   );
 }

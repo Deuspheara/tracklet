@@ -24,6 +24,8 @@ export interface Shell {
   openHelp(): void;
   toggleSidebar(): void;
   sidebarOpen: boolean;
+  /** The rail is on screen, and holds the sidebar's buttons: they are not repeated. */
+  railed: boolean;
 }
 
 export const ShellContext = createContext<Shell | null>(null);

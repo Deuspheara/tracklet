@@ -54,5 +54,6 @@
   "sidebar.fold": "Replier la barre latérale",
   "rail.label": "Outils",
   "rail.credits": "Crédits IA : {left} sur {total} restants",
-  "rail.workspace": "Espace de travail : {name}"
+  "rail.workspace": "Espace de travail : {name}",
+  "rail.zones": "Zones"
 }

@@ -6,13 +6,13 @@
 
 import { Link, type LinkProps } from "@tanstack/react-router";
 import {
+  Bell,
   Bot,
   Box,
   CircleHelp,
   FileEdit,
   FileText,
   Focus,
-  Inbox,
   Layers,
   PanelLeftClose,
   PanelLeftOpen,
@@ -65,12 +65,9 @@ export function SidebarRail() {
       </Tip>
       <Divider />
       <nav
-        aria-label={t("nav.main")}
+        aria-label={t("rail.zones")}
         className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto"
       >
-        <RailLink to="/$slug/inbox" params={params} label={t("nav.inbox")} badge={counts?.unread}>
-          <Inbox size={18} />
-        </RailLink>
         <RailLink to="/$slug/my-issues" params={params} label={t("nav.myIssues")}>
           <Focus size={18} />
         </RailLink>
@@ -101,18 +98,22 @@ export function SidebarRail() {
           <Layers size={18} />
         </RailLink>
         <Divider />
-        {teams.map((team) => (
-          <RailLink
-            key={team.id}
-            to="/$slug/team/$key"
-            params={{ slug, key: team.key }}
-            label={t("nav.teamIssues", { team: team.name })}
-          >
-            <TeamMark name={team.name} color={teamColor(team)} size={18} />
-          </RailLink>
-        ))}
+        {!sidebarOpen &&
+          teams.map((team) => (
+            <RailLink
+              key={team.id}
+              to="/$slug/team/$key"
+              params={{ slug, key: team.key }}
+              label={t("nav.teamIssues", { team: team.name })}
+            >
+              <TeamMark name={team.name} color={teamColor(team)} size={18} />
+            </RailLink>
+          ))}
       </nav>
       <UsageRing />
+      <RailLink to="/$slug/inbox" params={params} label={t("nav.inbox")} badge={counts?.unread}>
+        <Bell size={18} />
+      </RailLink>
       <Tip label={t("nav.shortcuts")} keys="?">
         <button
           type="button"

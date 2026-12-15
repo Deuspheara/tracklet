@@ -101,15 +101,15 @@ test.describe("13 inch iPad, portrait", () => {
     const box = await rail.boundingBox();
     expect(Math.round(box?.width ?? 0)).toBe(44);
     // An icon button keeps its 28px look and takes a touch 8px around it.
-    const filter = page.getByRole("button", { name: "Toggle sidebar" });
+    const filter = page.getByRole("button", { name: "Back", exact: true });
     const b = await filter.boundingBox();
-    if (!b) throw new Error("no sidebar button");
+    if (!b) throw new Error("no back button");
     expect(Math.round(b.width)).toBe(28);
     const hit = await page.evaluate(
       ({ x, y }) => document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label"),
       { x: b.x + b.width / 2, y: b.y - 6 },
     );
-    expect(hit).toBe("Toggle sidebar");
+    expect(hit).toBe("Back");
   });
 });
 

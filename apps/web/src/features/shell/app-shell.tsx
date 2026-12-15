@@ -58,7 +58,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const sidebar = settings ? (
     <SettingsNav />
   ) : (
-    <Sidebar online={online} foot={docked ? <PlanInvitation place="corner" /> : undefined} />
+    <Sidebar
+      online={online}
+      railed={railed}
+      foot={docked ? <PlanInvitation place="corner" /> : undefined}
+    />
   );
   const [storedWidth, resizeSidebar] = useSidebarWidth();
   const sidebarWidth = tablet ? TABLET_SIDEBAR_W : storedWidth;
@@ -73,8 +77,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         else if (!settings) toggleWide();
       },
       sidebarOpen,
+      railed,
     }),
-    [overlaid, settings, sidebarOpen, teamOfPage, toggleWide],
+    [overlaid, railed, settings, sidebarOpen, teamOfPage, toggleWide],
   );
 
   return (
