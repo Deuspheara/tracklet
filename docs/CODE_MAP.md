@@ -1031,7 +1031,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:settings · androidMain · AvatarPage.kt` (136) - The page where a person chooses the character, the face and the colour they are drawn with.
 - `feature:settings · androidMain · DeletePage.kt` (202) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
 - `feature:settings · androidMain · Pages.kt` (407) - What each page of the settings lists.
-- `feature:settings · androidMain · Rows.kt` (246) - The kinds of line the settings are made of.
+- `feature:settings · androidMain · Rows.kt` (249) - The kinds of line the settings are made of.
 - `feature:settings · androidMain · SettingsScreen.kt` (211) - Everything the settings can ask for.
 - `feature:settings · androidMain · SubscriptionPage.kt` (48) - The account's plan and what is left of it, to read only.
 - `feature:settings · commonMain · CrashWords.kt` (9) - What the settings say about crash reports, the same on both phones (docs/sentry.md).
