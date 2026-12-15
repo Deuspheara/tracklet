@@ -1,8 +1,9 @@
 /** The frame of every workspace screen: sidebar, the inset main panel and the global dialogs. */
 
 import { useParams, useRouterState } from "@tanstack/react-router";
-import { type CSSProperties, type ReactNode, useMemo, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from "react";
 import { CommandKeys } from "@/features/commands/command-keys";
+import { preloadEditor } from "@/features/editor/lazy-editor";
 import { HelpDialog } from "@/features/help/help-dialog";
 import { IssueCommandHost } from "@/features/issue-commands/command-host";
 import { CreateIssueDialog } from "@/features/issues/create/create-issue-dialog";
@@ -27,6 +28,7 @@ const TABLET_SIDEBAR_W = 260;
 export function AppShell({ children }: { children: ReactNode }) {
   const { id, lookups } = useWorkspace();
   const online = useLiveUpdates(id);
+  useEffect(preloadEditor, []);
   const { key } = useParams({ strict: false });
   const teamOfPage = key ? lookups.teamsByKey.get(key.toUpperCase())?.id : undefined;
   const narrow = useNarrow();

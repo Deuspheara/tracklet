@@ -165,6 +165,7 @@
   "chrome.chart.date": "Date",
   "chrome.noPage": "Cette page n’existe pas",
   "chrome.goToIssues": "Aller à vos tickets",
+  "chrome.partNotLoaded": "Une partie de la page n’a pas pu se charger.",
   "chrome.wentWrong": "Une erreur s’est produite",
   "chrome.reload": "Recharger",
   "chrome.title.invitation": "Invitation",

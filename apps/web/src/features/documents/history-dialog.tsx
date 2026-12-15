@@ -4,7 +4,7 @@ import { useState } from "react";
 import { text, update, useRecords, useWrite } from "@/api/records";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { RichTextEditor } from "@/features/editor/rich-text-editor";
+import { RichTextEditor } from "@/features/editor/lazy-editor";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
 import { t } from "@/i18n";

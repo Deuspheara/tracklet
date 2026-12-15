@@ -8,7 +8,7 @@ import { Avatar, NoAvatar } from "@/components/tracklet/avatar";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { PriorityIcon } from "@/components/tracklet/priority-icon";
 import { StatusIcon } from "@/components/tracklet/status-icon";
-import { RichTextEditor } from "@/features/editor/rich-text-editor";
+import { RichTextEditor } from "@/features/editor/lazy-editor";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
 import { t } from "@/i18n";

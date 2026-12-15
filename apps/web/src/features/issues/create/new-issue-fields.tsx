@@ -17,7 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { hasText } from "@/features/drafts/model";
 import { useDraftWrites } from "@/features/drafts/use-draft-writes";
-import { RichTextEditor } from "@/features/editor/rich-text-editor";
+import { RichTextEditor } from "@/features/editor/lazy-editor";
 import type { IssueDraft } from "@/features/shell/shell-state";
 import { useWorkspace } from "@/features/workspace/context";
 import { invalidate } from "@/features/workspace/live";
