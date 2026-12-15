@@ -155,7 +155,7 @@ async fn send_to(st: &AppState, id: Uuid, mut due: Vec<Due>, now_ms: i64) -> sql
     let owner: Uuid = row.get("created_by");
     let subscription = hook.kind == "subscription";
     // A row that posts through a connection is sent only while its admin administers.
-    if matches!(hook.kind.as_str(), "chat" | "sentry")
+    if matches!(hook.kind.as_str(), "admin" | "chat" | "sentry")
         && super::queue::admin_groups(st, hook.workspace, owner)
             .await
             .ok()

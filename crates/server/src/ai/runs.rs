@@ -95,7 +95,7 @@ pub async fn create(
     }
     let model = st.cfg.model.as_ref().map(|m| m.model.clone());
     let id = Uuid::now_v7();
-    let mut tx = st.pg.begin().await?;
+    let mut tx = super::room::begin(st, by).await?;
     let mut content = match chat {
         Some(chat) => goes_on(&mut tx, ws, by, chat).await?,
         None => vec![],

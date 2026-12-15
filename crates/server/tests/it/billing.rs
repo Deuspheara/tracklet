@@ -194,3 +194,21 @@ async fn a_run_stopped_during_a_model_call_stays_stopped(pool: PgPool) {
     // The turn is counted (and so paid for), and nothing it asked for is kept to be run.
     assert_eq!((status.as_str(), turns, calls), ("cancelled", 1, 0));
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn an_account_has_only_a_few_runs_going(pool: PgPool) {
+    let srv = replica(pool.clone(), |c| can_run(c, &["owner@example.test"])).await;
+    let owner = sign_in(&srv, "owner@example.test").await;
+    let (ws, _) = workspace(&srv, &owner, "mine").await;
+    for _ in 0..3 {
+        let (s, j) = start(&srv, &owner, &ws).await;
+        assert_eq!(s, 200, "{j}");
+    }
+    let (s, j) = start(&srv, &owner, &ws).await;
+    assert_eq!(s, 409, "{j}");
+    sqlx::query("UPDATE ai_runs SET status = 'done', finished_at = now()")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(start(&srv, &owner, &ws).await.0, 200);
+}

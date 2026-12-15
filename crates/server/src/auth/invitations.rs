@@ -3,10 +3,10 @@
 //! Owns: the two steps of an invitation's life behind `auth`'s routes. Not allowed: routes, or
 //! deciding who may invite (the handler asks `authz`).
 use super::{store, system_mutate, user_entity_ops};
-use crate::{error::*, i18n::Lang, mail, state::*, throttle};
+use crate::{authz, error::*, i18n::Lang, mail, state::*, throttle};
 use model::*;
 use protocol::Op;
-use sync_server::Store;
+use sync_server::{AuthCtx, Scopes, Store};
 use uuid::Uuid;
 
 /// Invitation mails in an hour: to one address, and from one account. Each is a mail sent in
@@ -90,13 +90,26 @@ pub(super) async fn accept(st: &AppState, account: Uuid, token: &str) -> ApiResu
 
 async fn claim(st: &AppState, account: Uuid, hash: &[u8]) -> ApiResult<store::Claimed> {
     let gone = || ApiError::bad("invalid or expired invitation");
-    let invited = store::invited_email(&st.pg, hash).await?.ok_or_else(gone)?;
+    let invited = store::invited(&st.pg, hash).await?.ok_or_else(gone)?;
     let email = store::account_email(&st.pg, account).await?;
     // Checked before consuming: a wrong account must not burn someone else's invitation.
-    if email != invited {
+    if email != invited.email {
         return Err(ApiError::forbidden(
             "this invitation was sent to a different email",
         ));
+    }
+    // Old invitations carry no sender; they expire within days.
+    if let Some(user_id) = invited.invited_by {
+        let inviter = AuthCtx {
+            user_id,
+            workspace_id: invited.workspace_id,
+            scopes: Scopes::FULL,
+            system: false,
+            token: None,
+        };
+        if !authz::is_admin(st.engine.principal(&inviter).await?.role) {
+            return Err(gone());
+        }
     }
     store::claim_invitation(&st.pg, hash)
         .await?

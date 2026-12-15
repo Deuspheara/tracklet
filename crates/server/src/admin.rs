@@ -109,6 +109,7 @@ async fn new_invitation_link(
     Path((ws, id)): Path<(Uuid, Uuid)>,
 ) -> ApiResult<Json<J>> {
     require_admin(&st, &a, ws, true).await?;
+    a.signed_in()?;
     let token = new_token("inv");
     if !store::renew_invitation(&st.pg, ws, id, hash_token(&token)).await? {
         return Err(not_found("pending invitation"));
