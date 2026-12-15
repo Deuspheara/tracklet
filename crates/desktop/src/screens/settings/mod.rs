@@ -72,7 +72,7 @@ impl Tracklet {
         let back = matches!(self.view, View::Settings(p) if nav::in_connections(p)).then(|| {
             let back = button(
                 "settings-to-connections",
-                i18n::t(i18n::MAC_INTEGRATIONS_ALL_CONNECTIONS),
+                crate::i18n::t(crate::i18n::MAC_INTEGRATIONS_ALL_CONNECTIONS),
                 BtnKind::Ghost,
                 false,
                 cx,
