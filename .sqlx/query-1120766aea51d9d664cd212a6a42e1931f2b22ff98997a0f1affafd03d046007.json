@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT model, id, fields, groups FROM entities WHERE workspace_id = $1 AND model = ANY($2) ORDER BY model, id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "model",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entities",
+            "name": "model"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "entities",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "fields",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "entities",
+            "name": "fields"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "groups",
+        "type_info": "UuidArray",
+        "origin": {
+          "Table": {
+            "table": "entities",
+            "name": "groups"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "1120766aea51d9d664cd212a6a42e1931f2b22ff98997a0f1affafd03d046007"
+}

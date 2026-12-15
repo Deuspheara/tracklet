@@ -22,13 +22,19 @@ use object_store::{
     signer::Signer,
 };
 use protocol::*;
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use uuid::Uuid;
 
 pub struct Blobs {
     pub s3: Store,
+    /// Per workspace, what this process last wrote: the sync_id and when (ms).
+    written: Mutex<HashMap<Uuid, (i64, i64)>>,
 }
+
+/// An unchanged workspace is still written again after this long.
+const REFRESH_MS: i64 = 86_400_000;
 
 /// The object store: operations go to the internal endpoint (`Deref`), presigned URLs name the
 /// address clients reach it at (`Signer`).
@@ -85,6 +91,7 @@ impl Blobs {
                 internal: client(&cfg.endpoint)?,
                 public: client(public)?,
             },
+            written: Mutex::default(),
         })
     }
     pub async fn put(&self, key: &str, bytes: Vec<u8>) -> Result<(), object_store::Error> {
@@ -165,11 +172,36 @@ pub async fn write_snapshots(st: &AppState, ws: Uuid) -> Result<usize, ApiError>
     Ok(n)
 }
 
+/// Snapshot, unless this process wrote the workspace as it is now and the files are recent. A
+/// restarted server writes them anew: a new version may encode them differently.
+async fn refresh_snapshots(st: &AppState, ws: Uuid) -> Result<(), ApiError> {
+    use sync_server::Store;
+    let Some(blobs) = &st.blobs else {
+        return Ok(());
+    };
+    let at = st.store.last_sync_id(ws).await?;
+    let now = st.engine.clock.now_ms();
+    let last = blobs.written.lock().ok().and_then(|w| w.get(&ws).copied());
+    if let Some((sync_id, when)) = last
+        && sync_id == at
+        && now - when < REFRESH_MS
+        // Still noted: restoring a workspace forgets its snapshots.
+        && store::newest(&st.pg, ws, ws).await?.is_some_and(|n| n.sync_id == at)
+    {
+        return Ok(());
+    }
+    write_snapshots(st, ws).await?;
+    if let Ok(mut written) = blobs.written.lock() {
+        written.insert(ws, (at, now));
+    }
+    Ok(())
+}
+
 /// Snapshot, then drop log entries older than the retention window. Snapshots are always
 /// written first so a client past `min_retained_sync_id` can re-bootstrap.
 pub async fn compact(st: &AppState, ws: Uuid) -> Result<u64, ApiError> {
     use sync_server::Store;
-    write_snapshots(st, ws).await?;
+    refresh_snapshots(st, ws).await?;
     let cutoff = st.engine.clock.now_ms() - st.cfg.retention_days * 86_400_000;
     let upto = store::last_before(&st.pg, ws, cutoff).await?;
     if upto == 0 {
