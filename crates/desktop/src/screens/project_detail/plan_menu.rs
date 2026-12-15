@@ -124,7 +124,13 @@ impl Tracklet {
                     let (lid, on) = (label.id, on_it.contains(&label.id));
                     let row = menu_row(("pd-label", i), false, cx)
                         .child(label_dot(label.color))
-                        .child(div().flex_1().child(label.name.clone()))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .truncate()
+                                .child(label.name.clone()),
+                        )
                         .child(picker_checkbox(on, cx));
                     let flip = shared::popover::dismiss_with(cx, move |this, _, cx| {
                         this.toggle_project_label(project, lid, cx)

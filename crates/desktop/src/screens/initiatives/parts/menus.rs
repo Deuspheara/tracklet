@@ -124,7 +124,7 @@ impl Tracklet {
                             d.child(ui::probe(format!("init-owner-opt-{i}")))
                         })
                         .child(lead)
-                        .child(div().flex_1().child(name.clone()))
+                        .child(div().flex_1().min_w_0().truncate().child(name.clone()))
                         .when(on, |d| d.child(check(cx)));
                     let set = shared::popover::dismiss_with(cx, move |this, _, cx| {
                         this.init_ui.menu = None;

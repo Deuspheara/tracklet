@@ -201,7 +201,7 @@ impl Tracklet {
                                     cx.notify();
                                 }))
                                 .child(div().size(px(8.)).rounded_full().bg(o.color))
-                                .child(div().flex_1().child(o.name.clone()))
+                                .child(div().flex_1().min_w_0().truncate().child(o.name.clone()))
                                 .when(sel, |d| {
                                     d.child(icon("check", 14., t.colors.text_secondary))
                                 })

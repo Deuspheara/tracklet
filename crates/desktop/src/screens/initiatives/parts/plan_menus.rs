@@ -62,7 +62,13 @@ impl Tracklet {
                     d.child(ui::probe(format!("init-label-opt-{lid}")))
                 })
                 .child(label_dot(label.color))
-                .child(div().flex_1().child(label.name.clone()))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .child(label.name.clone()),
+                )
                 .child(picker_checkbox(on, cx));
             let flip = shared::popover::dismiss_with(cx, move |this, _, cx| {
                 this.toggle_initiative_label(id, lid, cx)
