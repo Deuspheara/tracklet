@@ -61,6 +61,10 @@ configurations.configureEach { exclude(group = "io.sentry", module = "sentry-and
 // Without it the release build is left unsigned, which is enough to measure and check it.
 val keystore = providers.environmentVariable("TRACKLET_KEYSTORE").orNull
 
+// The development server that the builds made to be measured talk to, as the emulator sees it.
+// `-Ptracklet.measuredServer=` names another one.
+val measuredServer = providers.gradleProperty("tracklet.measuredServer").getOrElse("http://10.0.2.2:8098")
+
 android {
     namespace = "app.tavren.tracklet.android"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -109,7 +113,7 @@ android {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
-            buildConfigField("String", "DEFAULT_SERVER", "\"http://10.0.2.2:8098\"")
+            buildConfigField("String", "DEFAULT_SERVER", "\"$measuredServer\"")
         }
     }
 
@@ -118,7 +122,7 @@ android {
     buildTypes.configureEach {
         if (name != "nonMinifiedRelease" && name != "benchmarkRelease") return@configureEach
         signingConfig = signingConfigs.getByName("debug")
-        buildConfigField("String", "DEFAULT_SERVER", "\"http://10.0.2.2:8098\"")
+        buildConfigField("String", "DEFAULT_SERVER", "\"$measuredServer\"")
     }
 
     listOf("benchmark", "nonMinifiedRelease", "benchmarkRelease").forEach {

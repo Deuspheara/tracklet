@@ -19,6 +19,7 @@ private val identifier = By.text(Pattern.compile("[A-Z]{2,}-\\d+"))
 
 private const val WAIT = 30_000L
 private const val SHORT = 3_000L
+private const val ASKS = 3
 
 private fun MacrobenchmarkScope.find(what: BySelector) =
     checkNotNull(device.wait(Until.findObject(what), WAIT)) { "not on screen: $what" }
@@ -30,14 +31,17 @@ fun MacrobenchmarkScope.start() {
     welcome.click()
     // The email of the seeded owner (`just seed`).
     val fields = By.clazz("android.widget.EditText")
-    // Another server than the one the build knows, typed before the email that asks it.
-    InstrumentationRegistry.getArguments().getString("server")?.let { server ->
-        find(By.textStartsWith("Server:")).click()
-        device.waitForIdle()
-        device.findObjects(fields).last().text = server
+    val email = argument("email", "ada0@demo.test")
+    find(fields).text = email
+    // The server says which ways in it offers when the email changes, and a change made while it
+    // is still answering asks nothing: change it again until the way in is offered.
+    val withoutCode = By.text("Sign in without a code")
+    repeat(ASKS) {
+        if (device.wait(Until.hasObject(withoutCode), SHORT)) return@repeat
+        find(fields).text = "${email}x"
+        find(fields).text = email
     }
-    find(fields).text = argument("email", "ada0@demo.test")
-    find(By.text("Sign in without a code")).click()
+    find(withoutCode).click()
     find(identifier)
     device.wait(Until.findObject(By.text("Not now")), SHORT)?.click()
 }

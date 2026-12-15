@@ -741,6 +741,9 @@ Kotlin paths are shortened: `module · source set · file`.
 - `androidApp · main · Push.kt` (93) - Android's part of push: Firebase, set up from the build's settings, the permission, the token and
 - `androidApp · main · ShareIntent.kt` (76) - Reading what another app shared with this one.
 - `androidApp · main · TrackletApplication.kt` (28) - "Google Pixel 8": the model, with its maker when the model does not name it.
+- `baselineprofile · main · BaselineProfileGenerator.kt` (30) - Also laid first in the dex files: keep it to what a start runs.
+- `baselineprofile · main · Benchmarks.kt` (61) - Start and scroll times without the profile and with it, on the same build.
+- `baselineprofile · main · Journeys.kt` (82) - What somebody does with the app, as both the profile and the benchmarks do it.
 - `core:data · commonMain · AgentRepository.kt` (67) - The agent's chats, asked of the server each time: an answer is written while it is looked at.
 - `core:data · commonMain · Announcements.kt` (26) - Something said across screens, with perhaps one thing to do about it, such as undoing.
 - `core:data · commonMain · Appearance.kt` (26) - How the app looks. It belongs to the phone, not to an account: the sign-in screen wears it too,
@@ -786,8 +789,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:database · androidMain · DatabaseModule.android.kt` (22)
 - `core:database · commonMain · DatabaseModule.kt` (6) - Gives a [LocalStores]. Android needs the application's context from Koin.
 - `core:database · commonMain · LocalStore.kt` (156) - The pages of a list read so far, in the server's order.
-- `core:database · commonMain · RoomStore.kt` (226) - What a list's document holds: which issues, in which order.
-- `core:database · commonMain · TrackletDatabase.kt` (116) - One issue, shared by every list that shows it. `json` is the whole of it.
+- `core:database · commonMain · RoomStore.kt` (246) - What a list's document holds: which issues, in which order.
+- `core:database · commonMain · TrackletDatabase.kt` (119) - One issue, shared by every list that shows it. `json` is the whole of it.
 - `core:database · iosMain · DatabaseModule.ios.kt` (41) - The databases live in a folder of their own under Application Support, left out of backups: what
 - `core:designsystem · androidMain · AppMark.kt` (33) - The corner of the icon's square, as a share of its side.
 - `core:designsystem · androidMain · Attaching.kt` (78) - Where a file to attach comes from: the camera, the photos or the files, each by the system's own
@@ -1009,7 +1012,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · commonMain · DocumentsViewModel.kt` (335) - A document being rewritten.
 - `feature:issues · commonMain · InitiativesViewModel.kt` (163) - Nothing has arrived yet.
 - `feature:issues · commonMain · InsightsViewModel.kt` (91) - Which analysis shows.
-- `feature:issues · commonMain · IssueListViewModel.kt` (882) - What lies over the list.
+- `feature:issues · commonMain · IssueListViewModel.kt` (908) - What lies over the list.
 - `feature:issues · commonMain · ListSubject.kt` (56) - What a list of issues is of.
 - `feature:issues · commonMain · Feed.kt` (123) - One entry of an issue's activity.
 - `feature:issues · commonMain · IssuePageViewModel.kt` (618) - What lies over the page.
@@ -1060,7 +1063,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/Entry.swift` (117) - Everything before someone is signed in: the kept session being taken up, why it could not be,
 - `iosApp/Tracklet/Screens/Inbox.swift` (410) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.
 - `iosApp/Tracklet/Screens/IssueActivity.swift` (291) - An issue's activity: recorded changes, comments, reactions and the comment bar.
-- `iosApp/Tracklet/Screens/IssueLists.swift` (480) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
+- `iosApp/Tracklet/Screens/IssueLists.swift` (481) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
 - `iosApp/Tracklet/Screens/IssueOverlays.swift` (261) - What lies over the page when something is open: a sheet, the editor of the description, or
 - `iosApp/Tracklet/Screens/IssuePage.swift` (505) - The page of the issue `name`, an id or an identifier.
 - `iosApp/Tracklet/Screens/IssueSections.swift` (178) - The cards of an issue's page: sub-issues, relations, files and links.
