@@ -1,8 +1,41 @@
-//! Reads outside a transaction of the engine, for the server's own read models.
+//! Reads of many rows: the server's own read models, and the loads of maintenance passes.
 //!
-//! Owns: `PgStore::{everything, recently_changed, log_position, rows}`.
+//! Owns: `PgStore::{everything, recently_changed, log_position, rows}`, `all`, `of_kinds`.
 //! Must not: write, or filter by who may read: callers do that.
 use super::*;
+use sqlx::PgConnection;
+
+/// Every live row of the workspace, within the caller's transaction.
+pub(super) async fn all(tx: &mut PgConnection, ws: Uuid) -> StoreResult<Vec<model::Row>> {
+    let rows = sqlx::query!(
+        "SELECT model, id, fields, groups FROM entities WHERE workspace_id = $1 ORDER BY model, id",
+        ws
+    )
+    .fetch_all(tx)
+    .await?;
+    rows.into_iter()
+        .map(|r| row_from(kind(&r.model)?, r.id, r.fields, r.groups))
+        .collect()
+}
+
+/// As `all`, of these kinds only.
+pub(super) async fn of_kinds(
+    tx: &mut PgConnection,
+    ws: Uuid,
+    kinds: &[ModelKind],
+) -> StoreResult<Vec<model::Row>> {
+    let models: Vec<&str> = kinds.iter().map(|k| k.name()).collect();
+    let rows = sqlx::query!(
+        "SELECT model, id, fields, groups FROM entities WHERE workspace_id = $1 AND model = ANY($2) ORDER BY model, id",
+        ws,
+        &models as &[&str]
+    )
+    .fetch_all(tx)
+    .await?;
+    rows.into_iter()
+        .map(|r| row_from(kind(&r.model)?, r.id, r.fields, r.groups))
+        .collect()
+}
 
 impl PgStore {
     /// Every row of a workspace with the sync_id they reflect, whoever may read them. For the

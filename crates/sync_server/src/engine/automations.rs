@@ -37,6 +37,17 @@ pub struct Plan {
     pub purge: Vec<Uuid>,
 }
 
+/// The kinds `plan` reads.
+const PLANNED_FROM: [ModelKind; 7] = [
+    ModelKind::Issue,
+    ModelKind::WorkflowState,
+    ModelKind::Cycle,
+    ModelKind::Project,
+    ModelKind::IssueActivity,
+    ModelKind::IssueTrash,
+    ModelKind::TeamAutomation,
+];
+
 fn live(r: &Row) -> bool {
     r.get("archived_at").is_none_or(Value::is_null)
 }
@@ -126,14 +137,22 @@ pub fn plan(rows: &[Row], now: i64) -> Plan {
 impl Engine {
     /// Close, archive and purge what is due in `ws`.
     pub async fn run_automations(&self, ws: Uuid) -> Result<AutomationReport, EngineError> {
+        use ModelKind as K;
+        let now = self.clock.now_ms();
         let mut read = self.store.begin(ws).await?;
-        let rows = read.all().await?;
+        let work = read.of_kinds(&[K::TeamAutomation, K::IssueTrash]).await?;
+        let ruled = work.iter().any(|r| {
+            r.model == K::TeamAutomation
+                && (r.int("close_after_days") > 0 || r.int("archive_after_days") > 0)
+        });
+        // Without a rule only the trash can have work, and it says so itself.
+        let rows = if ruled {
+            read.of_kinds(&PLANNED_FROM).await?
+        } else {
+            work
+        };
         drop(read);
-        let work = |r: &Row| matches!(r.model, ModelKind::TeamAutomation | ModelKind::IssueTrash);
-        if !rows.iter().any(work) {
-            return Ok(AutomationReport::default());
-        }
-        let due = plan(&rows, self.clock.now_ms());
+        let due = plan(&rows, now);
         let close = due.close.iter().map(|&(id, to)| Op::Update {
             model: ModelKind::Issue,
             id,

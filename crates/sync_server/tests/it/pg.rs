@@ -299,3 +299,17 @@ async fn drain_throughput(pool: PgPool) {
         println!("max_batch {max:>2}: 500 txs in {:?}", t0.elapsed());
     }
 }
+
+/// The narrower load the maintenance passes use answers what filtering everything would.
+#[sqlx::test(migrations = "../../migrations")]
+async fn of_kinds_matches_all_filtered(pool: PgPool) {
+    let (e, store) = engine(pool);
+    let w = create_world(&e, Uuid::now_v7(), Uuid::now_v7()).await;
+    let kinds = [ModelKind::Team, ModelKind::WorkflowState];
+    let mut tx = store.begin(w.ws).await.unwrap();
+    let mut wanted = tx.all().await.unwrap();
+    wanted.retain(|r| kinds.contains(&r.model));
+    let found = tx.of_kinds(&kinds).await.unwrap();
+    assert!(!found.is_empty());
+    assert_eq!(found, wanted);
+}
