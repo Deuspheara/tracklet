@@ -101,8 +101,12 @@ function server(answer: unknown) {
   return asked;
 }
 
-const inWorkspace = (children: ReactNode) =>
-  render(<InWorkspace client={testClient()}>{children}</InWorkspace>);
+const inWorkspace = (children: ReactNode, role?: number) =>
+  render(
+    <InWorkspace client={testClient()} role={role}>
+      {children}
+    </InWorkspace>,
+  );
 
 describe("ConnectionsPage", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -126,6 +130,24 @@ describe("ConnectionsPage", () => {
     expect(manage).toHaveAttribute("href", "/acme/settings/connections/other");
     expect(screen.queryByRole("link", { name: /Stand-in/ })).toBeNull();
     expect(screen.getByRole("link", { name: "Connect GitHub" })).toBeVisible();
+  });
+
+  it("says when an account needs connecting again", async () => {
+    server({
+      background: true,
+      connectors: [{ connector: github, configured: true, connections: 1, revoked: 1 }],
+    });
+    inWorkspace(<ConnectionsPage />);
+    expect(await screen.findByText("Reconnect needed")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Manage GitHub" })).toBeVisible();
+  });
+
+  it("gives a member the agents and none of the tools an admin sets up", async () => {
+    const asked = server({ background: true, connectors: [] });
+    inWorkspace(<ConnectionsPage />, 1);
+    expect(screen.getByRole("link", { name: /Your agents/ })).toBeVisible();
+    expect(screen.queryByRole("link", { name: /Webhooks/ })).toBeNull();
+    expect(asked.some((a) => a.what.endsWith("/webhooks"))).toBe(false);
   });
 });
 

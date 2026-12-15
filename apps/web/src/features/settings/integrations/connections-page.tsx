@@ -124,7 +124,7 @@ function Tools() {
     c.revoked > 0 ? "lost" : c.connections > 0 ? "connected" : "none";
   return (
     <Section title={t("connections.tools")}>
-      <List empty={t("integrations.connections.empty")}>
+      <List empty="">
         {[
           ...list.connectors
             .filter((c) => c.connector.id !== HIDDEN)
