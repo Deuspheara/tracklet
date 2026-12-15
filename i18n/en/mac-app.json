@@ -97,5 +97,21 @@
   "mac.app.views": "Views",
   "mac.app.links": "Links",
   "mac.app.changeRejected": "Change rejected: {reason}",
-  "mac.app.onlyTheCreatorDeletes": "Only the person who created this, or an admin, can delete it"
+  "mac.app.onlyTheCreatorDeletes": "Only the person who created this, or an admin, can delete it",
+  "mac.app.issuesDeletedOne": "1 issue deleted",
+  "mac.app.issuesDeletedOther": "{count} issues deleted",
+  "mac.app.issuesArchivedOne": "1 issue archived",
+  "mac.app.issuesArchivedOther": "{count} issues archived",
+  "mac.app.issuesRestoredOne": "1 issue restored",
+  "mac.app.issuesRestoredOther": "{count} issues restored",
+  "mac.app.issuesAcceptedOne": "1 issue accepted",
+  "mac.app.issuesAcceptedOther": "{count} issues accepted",
+  "mac.app.issuesDeclinedOne": "1 issue declined",
+  "mac.app.issuesDeclinedOther": "{count} issues declined",
+  "mac.app.issuesSnoozedOne": "1 issue snoozed",
+  "mac.app.issuesSnoozedOther": "{count} issues snoozed",
+  "mac.app.issueMoved": "{ident} moved",
+  "mac.app.issueMovedTo": "{ident} moved to {name}",
+  "mac.app.cycleStarted": "{name} started",
+  "mac.app.columnMissingStatus": "{team} has no {status} status"
 }

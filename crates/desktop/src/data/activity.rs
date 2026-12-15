@@ -3,6 +3,7 @@
 //! Owns: `Activity`, `Times`, `time_in_statuses`, `duration_text`. Entry points:
 //! `Lookup::build` (all rows), `Tracklet::on_data` (changes), ordering, filters and rows (reads).
 //! Not allowed: rendering or mutation.
+use crate::i18n;
 use model::*;
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
@@ -104,9 +105,9 @@ pub fn duration_text(ms: i64) -> String {
     let s = ms.max(0) / 1000;
     match s {
         0..=59 => "<1m".into(),
-        60..=3599 => format!("{}m", s / 60),
-        3600..=86_399 => format!("{}h", s / 3600),
-        _ => format!("{}d", s / 86_400),
+        60..=3599 => i18n::fill(i18n::t(i18n::MAC_DATA_MINUTES), "n", s / 60),
+        3600..=86_399 => i18n::fill(i18n::t(i18n::MAC_DATA_HOURS), "n", s / 3600),
+        _ => i18n::fill(i18n::t(i18n::MAC_DATA_DAYS), "n", s / 86_400),
     }
 }
 

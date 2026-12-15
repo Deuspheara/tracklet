@@ -209,8 +209,10 @@ impl Tracklet {
         let mut lines = div().flex().flex_col().gap(px(6.));
         lines = lines.child(match &s.last_delivery {
             Some((at, what)) => {
-                let when = match ago(*at).as_str() {
-                    "now" => i18n::t(i18n::MAC_INTEGRATIONS_JUST_NOW).to_string(),
+                let when = match ago(*at) {
+                    a if a == i18n::t(i18n::MAC_DATA_NOW) => {
+                        i18n::t(i18n::MAC_INTEGRATIONS_JUST_NOW).to_string()
+                    }
                     a => i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_AGO), "time", a),
                 };
                 status_line(

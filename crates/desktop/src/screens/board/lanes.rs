@@ -9,6 +9,7 @@ use super::columns::ColKey;
 use super::drag::set_culled;
 use super::props::{BoardFrame, CARD_GAP, CARD_W, COL_CARD_CAP, COL_GAP, COL_PAD, CardMarks};
 use super::*;
+use crate::i18n;
 use crate::screens::shared::cull::{self, Item};
 use model::*;
 use protocol::Op;
@@ -83,7 +84,11 @@ impl Tracklet {
         if fields.is_empty() {
             return;
         }
-        let said = format!("{} moved", self.identifier_of(issue));
+        let said = i18n::fill(
+            i18n::t(i18n::MAC_APP_ISSUE_MOVED),
+            "ident",
+            self.identifier_of(issue),
+        );
         let op = Op::Update {
             model: ModelKind::Issue,
             id: issue,
@@ -290,7 +295,11 @@ impl Tracklet {
                             div()
                                 .text_size(t.text.small)
                                 .text_color(t.colors.text_tertiary)
-                                .child(format!("{more} more"))
+                                .child(i18n::fill(
+                                    i18n::t(i18n::MAC_LISTS_COUNT_MORE),
+                                    "count",
+                                    more,
+                                ))
                         })),
                 );
             }

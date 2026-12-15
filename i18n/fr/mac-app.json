@@ -97,5 +97,21 @@
   "mac.app.views": "Vues",
   "mac.app.links": "Liens",
   "mac.app.changeRejected": "Modification refusée : {reason}",
-  "mac.app.onlyTheCreatorDeletes": "Seule la personne qui l’a créé, ou un administrateur, peut le supprimer"
+  "mac.app.onlyTheCreatorDeletes": "Seule la personne qui l’a créé, ou un administrateur, peut le supprimer",
+  "mac.app.issuesDeletedOne": "1 ticket supprimé",
+  "mac.app.issuesDeletedOther": "{count} tickets supprimés",
+  "mac.app.issuesArchivedOne": "1 ticket archivé",
+  "mac.app.issuesArchivedOther": "{count} tickets archivés",
+  "mac.app.issuesRestoredOne": "1 ticket restauré",
+  "mac.app.issuesRestoredOther": "{count} tickets restaurés",
+  "mac.app.issuesAcceptedOne": "1 ticket accepté",
+  "mac.app.issuesAcceptedOther": "{count} tickets acceptés",
+  "mac.app.issuesDeclinedOne": "1 ticket refusé",
+  "mac.app.issuesDeclinedOther": "{count} tickets refusés",
+  "mac.app.issuesSnoozedOne": "1 ticket reporté",
+  "mac.app.issuesSnoozedOther": "{count} tickets reportés",
+  "mac.app.issueMoved": "{ident} déplacé",
+  "mac.app.issueMovedTo": "{ident} déplacé vers {name}",
+  "mac.app.cycleStarted": "{name} démarré",
+  "mac.app.columnMissingStatus": "{team} n’a pas de statut {status}"
 }

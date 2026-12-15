@@ -9,6 +9,7 @@ use super::drag::BoardDrag;
 use super::state::Settle;
 use super::*;
 use crate::app::Placement;
+use crate::i18n;
 use web_time::Instant;
 
 /// Movement below this is a click whose pointer slipped, not a drag.
@@ -90,11 +91,12 @@ impl Tracklet {
             .filter(|_| crossing)
             .and_then(|t| self.column_change(col, t));
         let toast = (announce && crossing).then(|| {
-            format!(
-                "{} moved to {}",
+            let said = i18n::fill(
+                i18n::t(i18n::MAC_APP_ISSUE_MOVED_TO),
+                "ident",
                 self.identifier_of(issue),
-                self.column_name(col)
-            )
+            );
+            i18n::fill(&said, "name", self.column_name(col))
         });
         ui::motion::flash([issue.as_u128()]);
         self.place_issues(
