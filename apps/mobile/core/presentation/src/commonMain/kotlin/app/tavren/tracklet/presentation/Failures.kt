@@ -63,7 +63,7 @@ private val REFUSALS: List<Pair<String, () -> String>> = listOf(
     "a workspace you are the only member of" to { SharedWords.refusedOnlyMember },
     "this account is already being deleted" to { SharedWords.refusedDeleting },
     "you cannot block yourself" to { SharedWords.refusedSelfBlock },
-    "agents cannot be blocked" to { SharedWords.refusedAgentBlock },
+    "agents cannot be blocked" to { SharedWords.refusedAgentBlock }
 )
 
 /** A refusal in the device's language. One not listed is the server's own words in English only. */

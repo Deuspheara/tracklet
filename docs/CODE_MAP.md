@@ -907,7 +907,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · CycleFigures.kt` (127) - Where a cycle stands in time.
 - `core:presentation · commonMain · Dates.kt` (100) - Times as the other Tracklet apps show them. The server sends whole days and milliseconds.
 - `core:presentation · commonMain · Estimates.kt` (14) - A team's estimate scale: which values are offered and how they read, as the other apps.
-- `core:presentation · commonMain · Failures.kt` (75) - `what` did not happen, followed by the server's reason when it gave one.
+- `core:presentation · commonMain · Failures.kt` (72) - `what` did not happen, followed by the server's reason when it gave one.
 - `core:presentation · commonMain · FavoriteOrder.kt` (24) - The order a person puts their favorites in, kept on the device as the desktop keeps it.
 - `core:presentation · commonMain · InitiativeFigures.kt` (46) - The initiatives of one status.
 - `core:presentation · commonMain · InsightFigures.kt` (49) - A figure as the panel writes it: whole where it is whole, one decimal otherwise, with its unit.
