@@ -101,8 +101,7 @@ function Entry({
         params={{ slug, provider: provider ?? "" }}
         className={buttonVariants({ variant: "outline", size: "sm" })}
       >
-        {word}
-        <span className="sr-only"> {name}</span>
+        {word} <span className="sr-only">{name}</span>
       </Link>
     </Row>
   );
