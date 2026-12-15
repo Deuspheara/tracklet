@@ -355,10 +355,10 @@ fn new_issue_view(v: &View, title: &str, description: &str, meta: &str) -> Value
     }
     let mut description_input = json!({
         "type": "plain_text_input", "action_id": "description", "multiline": true,
-        "max_length": 3000,
+        "max_length": say::DESCRIPTION_MAX,
     });
     if !description.is_empty() {
-        description_input["initial_value"] = json!(say::clip(description, 3000));
+        description_input["initial_value"] = json!(say::clip(description, say::DESCRIPTION_MAX));
     }
     json!({
         "type": "modal",
@@ -465,10 +465,7 @@ async fn from_message(
         None
     };
     let quoted: String = text.lines().map(|l| format!("> {l}\n")).collect();
-    let description = match &permalink {
-        Some(link) => format!("{quoted}\nFrom Slack: {link}"),
-        None => quoted,
-    };
+    let description = say::quote_with_link(&quoted, permalink.as_deref());
     let Ok(v) = api::view(st, &ctx(linked.ws, account)).await else {
         return fine();
     };

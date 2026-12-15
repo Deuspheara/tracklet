@@ -200,6 +200,10 @@ pub(crate) async fn routes_changed(
     .bind(provider)
     .fetch_optional(&st.pg)
     .await?;
+    // Read before the transaction: asking the pool for a second connection while holding one
+    // can leave everyone waiting.
+    let cursor = st.store.last_sync_id(ws).await;
+    let cursor = cursor.map_err(|e| sqlx::Error::Protocol(e.to_string()))?;
     let mut tx = st.pg.begin().await?;
     sqlx::query(
         "DELETE FROM webhooks
@@ -213,7 +217,6 @@ pub(crate) async fn routes_changed(
     .execute(&mut *tx)
     .await?;
     if let Some(connection) = connection {
-        let cursor = st.store.last_sync_id(ws).await.unwrap_or(0);
         let now = st.engine.clock.now_ms();
         for id in ids {
             sqlx::query(
@@ -297,7 +300,8 @@ pub(crate) async fn news(
         .and_then(|i| Uuid::parse_str(i).ok())
         .ok_or("no issue")?;
     // Read again now: what was removed meanwhile is not announced.
-    let Ok(Some(row)) = st.store.get(ws, ModelKind::Issue, issue).await else {
+    let found = st.store.get(ws, ModelKind::Issue, issue).await;
+    let Some(row) = found.map_err(|_| "the database did not answer".to_string())? else {
         return Ok(None);
     };
     // An issue that moved to another team since is not that team's news any more.
