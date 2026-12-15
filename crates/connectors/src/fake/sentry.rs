@@ -47,6 +47,8 @@ struct FakeState {
     external: Vec<(String, String, String, String, String)>,
     /// Telling an external issue fails, as when Sentry is down.
     external_fails: bool,
+    /// Issues that cannot be shown: Sentry answers 500.
+    broken_issues: HashSet<String>,
     /// Sentry's own address does not know the external-issues call: only a region answers it.
     external_in_region_only: bool,
 }
@@ -173,6 +175,11 @@ impl FakeSentry {
     /// tells an external issue, from now on.
     pub fn external_in_region_only(&self, only: bool) {
         self.state.lock().external_in_region_only = only;
+    }
+
+    /// Showing the issue fails from now on.
+    pub fn break_issue(&self, id: &str) {
+        self.state.lock().broken_issues.insert(id.to_string());
     }
 
     /// Whether telling an external issue fails from now on.
@@ -475,6 +482,9 @@ async fn issue(
         return no;
     }
     s.calls.push(format!("{method} issue {id}"));
+    if s.broken_issues.contains(&id) {
+        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+    }
     if method == Method::PUT
         && let (Some(i), Some(status)) = (s.issues.get_mut(&id), body["status"].as_str())
     {
