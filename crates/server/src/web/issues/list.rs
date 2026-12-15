@@ -16,7 +16,8 @@ use std::collections::{BTreeMap, HashMap};
 use uuid::Uuid;
 
 const PAGE: usize = 100;
-const PAGE_MAX: usize = 200;
+/// As many as a board shows, so that the web reads a scrolled list again in one request.
+const PAGE_MAX: usize = 1000;
 /// How far a chain of parents is followed in a nested list.
 const DEPTH_MAX: usize = 8;
 

@@ -3,7 +3,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Command as CommandPrimitive } from "cmdk";
-import { useDeferredValue, useState } from "react";
+import { useState } from "react";
 import { listIssuesOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { Kbd } from "@/components/tracklet/kbd";
 import { StatusIcon } from "@/components/tracklet/status-icon";
@@ -25,6 +25,9 @@ import { matches } from "@/features/search/matches";
 import { useShell } from "@/features/shell/shell-state";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
+import { useDebounced } from "@/lib/use-debounced";
+
+const SEARCH_PAUSE_MS = 150;
 
 export function CommandPalette({
   open,
@@ -50,7 +53,8 @@ function Palette({ close }: { close: () => void }) {
   const { id: ws, slug, lookups } = useWorkspace();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
-  const words = useDeferredValue(query.trim());
+  // The server reads every issue for a search: ask once the typing pauses, not at every letter.
+  const words = useDebounced(query.trim(), SEARCH_PAUSE_MS);
   const search = useQuery({
     ...listIssuesOptions({ path: { ws }, query: { q: words, limit: 20, display: RECENT_FIRST } }),
     enabled: words.length > 1,

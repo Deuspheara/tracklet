@@ -12,12 +12,13 @@ import type { PickerProps } from "./picker";
 export function PickerList({
   label,
   placeholder,
-  options,
+  options: given,
   selected,
   freeText,
   onSelect,
 }: Pick<PickerProps, "label" | "placeholder" | "options" | "selected" | "freeText" | "onSelect">) {
   const [query, setQuery] = useState("");
+  const options = typeof given === "function" ? given() : given;
   const typed = freeText?.(query);
   const rows = typed && !options.some((o) => o.id === typed.id) ? [typed, ...options] : options;
   // A menu that moves on to another list starts its search afresh.
