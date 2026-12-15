@@ -267,7 +267,8 @@ export function useAppCommands(shell: Shell): Command[] {
       id: "sidebar",
       label: t("header.toggleSidebar"),
       icon: PanelLeft,
-      ...shortcut("app", "tracklet::ToggleSidebar"),
+      keys: capsOf("app", "tracklet::ToggleSidebar"),
+      bind: [...shortcut("app", "tracklet::ToggleSidebar").bind, "$mod+b"],
       run: () => shell.toggleSidebar(),
     },
     {

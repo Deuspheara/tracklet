@@ -18,7 +18,7 @@ import { ResizeHandle } from "./resize-handle";
 import { type IssueDraft, type Shell, ShellContext } from "./shell-state";
 import { Sidebar } from "./sidebar";
 import { SidebarRail } from "./sidebar-rail";
-import { useSidebarWidth } from "./sidebar-width";
+import { useSidebarOpen, useSidebarWidth } from "./sidebar-width";
 import { useForm, useMedia } from "./use-form";
 import { useNarrow } from "./use-narrow";
 
@@ -41,14 +41,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const tablet = useForm() === "tablet" && !settings;
   const large = useMedia(LARGE_QUERY);
   // A narrow window opens on the page; the sidebar slides over it when asked.
-  const [wide, setWide] = useState(true);
+  const [storedOpen, toggleWide] = useSidebarOpen();
+  // Settings keep their own sidebar open, whatever the app's is.
+  const wide = storedOpen || settings;
   const [overlay, setOverlay] = useState(false);
   const [draft, setDraft] = useState<IssueDraft | null>(null);
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
   const overlaid = narrow || (tablet && !large);
   const sidebarOpen = overlaid ? overlay : wide;
-  const railed = tablet && !(large && wide);
+  // The desktop folds to the same rail a tablet has, in place of nothing.
+  const railed = tablet ? !(large && wide) : !wide && !narrow;
   // The settings have the offer on their own page. Elsewhere it sits in the corner of a docked
   // sidebar, and at the foot of the page on a phone or a tablet's rail.
   const docked = sidebarOpen && !overlaid;
@@ -65,10 +68,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       createIssue: (next = {}) => setDraft({ teamId: teamOfPage, ...next }),
       openPalette: () => setPalette(true),
       openHelp: () => setHelp(true),
-      toggleSidebar: () => (overlaid ? setOverlay((open) => !open) : setWide((open) => !open)),
+      toggleSidebar: () => {
+        if (overlaid) setOverlay((open) => !open);
+        else if (!settings) toggleWide();
+      },
       sidebarOpen,
     }),
-    [overlaid, sidebarOpen, teamOfPage],
+    [overlaid, settings, sidebarOpen, teamOfPage, toggleWide],
   );
 
   return (

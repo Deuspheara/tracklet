@@ -1,5 +1,5 @@
 /** How wide the sidebar is, remembered per browser, within the desktop's limits. */
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 export const SIDEBAR_MIN = 200;
 export const SIDEBAR_MAX = 360;
@@ -31,4 +31,30 @@ export function useSidebarWidth() {
     }
   };
   return [width, resize] as const;
+}
+
+const OPEN_KEY = "tracklet.sidebar.open";
+
+/** Whether the desktop sidebar is open or folded to its rail, remembered per browser. */
+export function useSidebarOpen() {
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(OPEN_KEY) !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const toggle = useCallback(
+    () =>
+      setOpen((was) => {
+        try {
+          localStorage.setItem(OPEN_KEY, was ? "0" : "1");
+        } catch {
+          // Kept for this visit only.
+        }
+        return !was;
+      }),
+    [],
+  );
+  return [open, toggle] as const;
 }

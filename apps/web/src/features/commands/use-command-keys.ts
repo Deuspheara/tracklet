@@ -7,6 +7,8 @@ import type { Command } from "./types";
 
 /** Whether `bind` may act now: a key someone could be writing with never does while they are. */
 function allowed(bind: string, event: KeyboardEvent) {
+  // Bold belongs to the writer: the sidebar's ⌘B steps aside while someone types.
+  if (bind === "$mod+b") return !isTyping(event.target);
   if (bind.startsWith("$mod+")) return true;
   if (isTyping(event.target)) return false;
   // A sequence ends on a second key; a single key must not be one.
