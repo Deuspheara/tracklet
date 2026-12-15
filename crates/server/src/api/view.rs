@@ -62,6 +62,12 @@ impl View {
         rows
     }
 
+    /// The plain text of a description or comment body, lower case, decoded once per version.
+    pub(crate) fn plain_text(&self, row: &Row) -> &str {
+        let entry = self.snapshot.entry(row.model, row.id);
+        entry.map_or("", |e| e.plain_text())
+    }
+
     pub(crate) fn get(&self, m: ModelKind, id: Uuid) -> Option<&Row> {
         let row = &self.snapshot.entry(m, id)?.row;
         self.readable(row).then_some(row)
