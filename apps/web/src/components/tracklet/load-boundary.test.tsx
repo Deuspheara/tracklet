@@ -3,12 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { LoadBoundary } from "./load-boundary";
 
+let broken = true;
+const Part = () => {
+  if (broken) throw new Error("chunk");
+  return <p>loaded</p>;
+};
+
 test("a part that fails to load shows a retry and leaves the rest alone", async () => {
-  let broken = true;
-  const Part = () => {
-    if (broken) throw new Error("chunk");
-    return <p>loaded</p>;
-  };
+  broken = true;
   const retry = vi.fn(() => {
     broken = false;
   });
