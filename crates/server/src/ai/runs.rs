@@ -95,7 +95,7 @@ pub async fn create(
     }
     let model = st.cfg.model.as_ref().map(|m| m.model.clone());
     let id = Uuid::now_v7();
-    let mut tx = st.pg.begin().await?;
+    let mut tx = super::room::begin(st, by).await?;
     let mut content = match chat {
         Some(chat) => goes_on(&mut tx, ws, by, chat).await?,
         None => vec![],
@@ -415,21 +415,10 @@ pub async fn model_turn(st: &AppState, run: Uuid) -> Result<Turn, RunError> {
         // Another attempt stored its turn first: go by that one.
         return Err(RunError::Retry("the turn was taken already".into()));
     }
-    sqlx::query!(
-        "UPDATE ai_runs SET status = 'running', turns = turns + 1, live = NULL,
-             input_tokens = input_tokens + $2, output_tokens = output_tokens + $3,
-             cost_micro_usd = cost_micro_usd + $4
-         WHERE id = $1",
-        run,
-        reply.spent.input_tokens,
-        reply.spent.output_tokens,
-        reply.spent.micro_usd
-    )
-    .execute(&mut *tx)
-    .await?;
+    let ended = super::record::turn(&mut tx, run, &reply.spent).await?;
     billing::spend(st, &mut tx, r.created_by, reply.spent.micro_usd).await?;
     let mut asked = vec![];
-    if reply.stop_reason == "tool_use" {
+    if reply.stop_reason == "tool_use" && !ended {
         for block in tool_uses(&content) {
             let (Some(reference), Some(tool)) = (block["id"].as_str(), block["name"].as_str())
             else {
@@ -455,6 +444,9 @@ pub async fn model_turn(st: &AppState, run: Uuid) -> Result<Turn, RunError> {
         }
     }
     tx.commit().await?;
+    if ended {
+        return Ok(Turn::Over);
+    }
     match reply.stop_reason.as_str() {
         "tool_use" if !asked.is_empty() => Ok(Turn::Calls { calls: asked }),
         // The API paused a long turn: ask it to go on.

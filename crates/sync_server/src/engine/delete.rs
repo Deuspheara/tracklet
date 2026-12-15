@@ -43,6 +43,7 @@ fn cascades(model: ModelKind, k: ModelKind, field: &str) -> bool {
                     | ModelKind::CycleAutoAdd
                     | ModelKind::CycleNote
                     | ModelKind::CycleArchive
+                    | ModelKind::Membership
             ))
         // A team's own profile goes with it; one that only sat under it
         // stands alone, keeping its copies.

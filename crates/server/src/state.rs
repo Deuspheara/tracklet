@@ -138,10 +138,20 @@ impl Authed {
         }
     }
 
+    /// Refuses API keys, agent tokens and connected apps: what brings someone or something new
+    /// into a workspace outlives the key that did it, so it takes a person who signed in.
+    pub fn signed_in(&self) -> ApiResult<()> {
+        if self.kind != "session" {
+            return Err(ApiError::forbidden("sign in to do this"));
+        }
+        Ok(())
+    }
+
     /// Refuses a sign-in that is limited to one workspace (the review account's): it makes and
     /// joins no workspace and leaves no key behind.
     pub fn unlimited(&self) -> ApiResult<()> {
-        if self.kind == "session" && self.workspace_lock.is_some() {
+        self.signed_in()?;
+        if self.workspace_lock.is_some() {
             return Err(ApiError::forbidden(
                 "this sign-in is limited to one workspace",
             ));

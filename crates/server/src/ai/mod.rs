@@ -20,6 +20,8 @@ mod link;
 pub mod model;
 mod privacy;
 mod read;
+mod record;
+mod room;
 pub mod runs;
 pub mod settings;
 mod spend;

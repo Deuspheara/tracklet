@@ -85,6 +85,26 @@ impl Work<'_> {
         Ok(())
     }
 
+    /// `user` was given a lower role: no agent they added, or that such an agent added, keeps a
+    /// higher one.
+    pub(super) async fn cap_agents(&mut self, user: Uuid, role: i64) -> Result<(), Reject> {
+        for agent in self.tx.agents_of(user).await? {
+            for held in self
+                .tx
+                .find(ModelKind::Membership, "user_id", agent)
+                .await?
+            {
+                if held.id_field("team_id").is_none() && held.int("role") > role {
+                    let mut f = Fields::new();
+                    f.insert("role".into(), Value::Int(role));
+                    self.touch_user(agent).await?;
+                    self.detach(&held, f).await?;
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// Someone removed from the workspace leaves its teams and projects too. The workspace
     /// membership itself is the one already being deleted.
     pub(super) async fn leave_everything(&mut self, user: Uuid) -> Result<(), Reject> {

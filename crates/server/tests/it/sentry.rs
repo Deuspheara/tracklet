@@ -1,7 +1,7 @@
-//! Sentry through the registry, against the stand-in (ADR 0032): installing starts in Tracklet and
-//! is verified only once kept; tokens are renewed with a signed assertion; Sentry's people reach
-//! only teams that took the project; create is idempotent; statuses follow both ways from what
-//! Sentry says now, never from a delivery; an uninstall in Sentry releases the connection.
+//! Sentry through the registry, against the stand-in (ADR 0032): installing is verified only once
+//! kept; tokens are renewed with a signed assertion; people reach only teams that took the project;
+//! create is idempotent and statuses follow Sentry, never a delivery; an uninstall releases.
+mod stuck;
 use crate::support;
 
 use connectors::fake::sentry::{CLIENT_ID, CLIENT_SECRET, FakeSentry, SLUG};
