@@ -37,8 +37,10 @@ fn about(app: &ConnectedApp) -> String {
 fn activity(app: &ConnectedApp, now_ms: i64) -> String {
     let used = match app.last_used_at {
         None => i18n::t(i18n::MAC_INTEGRATIONS_NEVER_USED).to_string(),
-        Some(at) => match ago(at.min(now_ms)).as_str() {
-            "now" => i18n::t(i18n::MAC_INTEGRATIONS_USED_JUST_NOW).into(),
+        Some(at) => match ago(at.min(now_ms)) {
+            a if a == i18n::t(i18n::MAC_DATA_NOW) => {
+                i18n::t(i18n::MAC_INTEGRATIONS_USED_JUST_NOW).into()
+            }
             a => i18n::fill(i18n::t(i18n::MAC_INTEGRATIONS_USED_AGO), "time", a),
         },
     };

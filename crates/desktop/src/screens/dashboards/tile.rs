@@ -216,7 +216,8 @@ impl Tracklet {
                     value: value as f32,
                     color: look.other(),
                 }],
-                title: format!("{folded} others").into(),
+                title: i18n::fill(i18n::t(i18n::MAC_DASHBOARDS_COUNT_OTHERS), "count", folded)
+                    .into(),
                 tip: vec![TipLine {
                     color: None,
                     label: measure.name().into(),
@@ -346,9 +347,21 @@ fn dashboard_trend(trend: &Trend, cx: &mut Context<Tracklet>) -> AnyElement {
     let legend = div()
         .flex()
         .gap(px(12.))
-        .child(series_key(format!("{} created", trend.created), made, cx))
         .child(series_key(
-            format!("{} completed", trend.completed),
+            i18n::fill(
+                i18n::t(i18n::MAC_DASHBOARDS_COUNT_CREATED),
+                "count",
+                trend.created,
+            ),
+            made,
+            cx,
+        ))
+        .child(series_key(
+            i18n::fill(
+                i18n::t(i18n::MAC_DASHBOARDS_COUNT_COMPLETED),
+                "count",
+                trend.completed,
+            ),
             closed,
             cx,
         ));

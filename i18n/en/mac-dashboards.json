@@ -38,5 +38,8 @@
   "mac.dashboards.titleBy": "{measure} by {dimension}",
   "mac.dashboards.createdAndCompleted": "Created and completed",
   "mac.dashboards.thisDashboardCannotHoldMoreCharts": "This dashboard cannot hold more charts",
-  "mac.dashboards.deleted": "Deleted {name}"
+  "mac.dashboards.deleted": "Deleted {name}",
+  "mac.dashboards.countOthers": "{count} others",
+  "mac.dashboards.countCreated": "{count} created",
+  "mac.dashboards.countCompleted": "{count} completed"
 }
