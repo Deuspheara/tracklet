@@ -1,9 +1,11 @@
 /** One thing an agent waits to do: what exactly, why a person is asked, yes or no. */
 
+import { useState } from "react";
 import { toast } from "sonner";
 import { core } from "@/api/core";
 import { errorMessage } from "@/api/errors";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { decided, useAdminAction } from "../admin-api";
@@ -20,10 +22,11 @@ export function ApprovalCard({
   onDecided?: () => void;
 }) {
   const { id: ws, directory } = useWorkspace();
-  const decide = useAdminAction(ws, (body: { approve: boolean; batch?: number }) =>
+  const [why, setWhy] = useState("");
+  const decide = useAdminAction(ws, (body: { approve: boolean; batch?: number; reason?: string }) =>
     core("POST", `/workspaces/${ws}/ai/approvals/${approval.id}`, decided, body),
   );
-  const send = (body: { approve: boolean; batch?: number }) =>
+  const send = (body: { approve: boolean; batch?: number; reason?: string }) =>
     decide.mutate(body, {
       onSuccess: (answer) => {
         onDecided?.();
@@ -71,10 +74,19 @@ export function ApprovalCard({
           size="sm"
           variant="ghost"
           disabled={decide.isPending}
-          onClick={() => send({ approve: false })}
+          onClick={() => send({ approve: false, reason: why.trim() || undefined })}
         >
           {t("agentSettings.reject")}
         </Button>
+        {/* Read by the agent, with the refusal. */}
+        <Input
+          aria-label={t("agentSettings.reason")}
+          placeholder={t("agentSettings.reason")}
+          maxLength={1000}
+          value={why}
+          onChange={(e) => setWhy(e.target.value)}
+          className="h-7 min-w-0 flex-1 basis-40"
+        />
       </div>
     </li>
   );

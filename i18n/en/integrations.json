@@ -162,6 +162,7 @@
     "one": "Approve, and up to {count} more like it",
     "other": "Approve, and up to {count} more like it"
   },
+  "agentSettings.reason": "Reason if refused (optional)",
   "agentSettings.reject": "Reject",
   "agentSettings.limit.run_cost_cents": "Credits for a run",
   "agentSettings.limit.run_cost_cents.hint": "AI credits one run may spend.",

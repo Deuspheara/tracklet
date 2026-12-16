@@ -162,6 +162,7 @@
     "one": "Approuver, ainsi que {count} autre du même type au plus",
     "other": "Approuver, ainsi que {count} autres du même type au plus"
   },
+  "agentSettings.reason": "Raison du refus (facultatif)",
   "agentSettings.reject": "Rejeter",
   "agentSettings.limit.run_cost_cents": "Crédits d’une exécution",
   "agentSettings.limit.run_cost_cents.hint": "Crédits IA qu’une exécution peut dépenser.",
