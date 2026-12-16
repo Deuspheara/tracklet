@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO api_tokens\n                 (token_hash, account_id, workspace_id, kind, scopes, name, expires_at,\n                  grant_id, origin_token, call_id)\n             SELECT $1, $2, $3, 'run', $4, 'agent run', now() + interval '5 minutes',\n                    c.grant_id, CASE WHEN c.grant_id IS NULL THEN c.token_id END, wanted.id\n             FROM (SELECT $5::uuid AS id) wanted\n             LEFT JOIN ai_tool_calls c ON c.id = wanted.id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "117f630ebfe66ab17f22fd790f4e26a73d4c67a3e77ad9541d1a544a6e71e7aa"
+}

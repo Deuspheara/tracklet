@@ -3,15 +3,16 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { errorMessage } from "@/api/errors";
+import { getReviewOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { EmptyState } from "@/components/tracklet/empty-state";
 import { List, Section } from "@/components/tracklet/page";
 import { adminQueries } from "@/features/settings/admin-api";
 import { ApprovalCard } from "@/features/settings/agents/approval-card";
+import type { Approval } from "@/features/settings/agents/words";
 import { PageHeader } from "@/features/shell/page-header";
 import { TriageList } from "@/features/triage/triage-list";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
-import { reviewOptions } from "./api";
 
 export function ReviewPage({
   teamKey,
@@ -24,10 +25,11 @@ export function ReviewPage({
   const client = useQueryClient();
   const [snoozed, setSnoozed] = useState(false);
   const team = teamKey ? lookups.teamsByKey.get(teamKey.toUpperCase()) : undefined;
-  const query = useQuery(reviewOptions(ws, team?.id, snoozed));
+  const query = useQuery(getReviewOptions({ path: { ws }, query: { team: team?.id, snoozed } }));
   const items = query.data?.items ?? [];
-  const approvals = items.flatMap((i) => (i.kind === "approval" ? [i.approval] : []));
+  const approvals = items.flatMap((i) => (i.kind === "approval" ? [i.approval as Approval] : []));
   const waiting = items.flatMap((i) => (i.kind === "triage" ? [i.waiting] : []));
+  const counts = new Map(query.data?.teams.map((each) => [each.id, each.count]));
   // How many rows one batch may cover is a workspace setting.
   const agents = useQuery({ ...adminQueries.agents(ws), enabled: approvals.length > 0 });
   const decided = () =>
@@ -60,6 +62,7 @@ export function ReviewPage({
               {[...lookups.teamsByKey.values()].map((each) => (
                 <option key={each.id} value={each.key}>
                   {each.name}
+                  {counts.has(each.id) ? ` (${counts.get(each.id)})` : ""}
                 </option>
               ))}
             </select>
