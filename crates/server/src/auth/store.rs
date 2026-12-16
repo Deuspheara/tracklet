@@ -43,20 +43,22 @@ pub(super) async fn insert_session(
     workspace: Option<Uuid>,
     proof: Proof,
 ) -> sqlx::Result<()> {
-    let (method, key) = match proof {
-        Proof::Mail => ("mail", None),
-        Proof::Passkey(key) => ("passkey", Some(key)),
+    let (method, passkey, restore) = match proof {
+        Proof::Mail => ("mail", None, None),
+        Proof::Passkey(key) => ("passkey", Some(key), None),
+        Proof::Restore { key, passkey } => ("restore", passkey, Some(key)),
     };
     sqlx::query(
-        "INSERT INTO api_tokens (token_hash, account_id, kind, scopes, name, expires_at, workspace_id, auth_method, authed_at, credential_id)
-         VALUES ($1,$2,'session','read write comment',$3, now() + interval '90 days', $4, $5, now(), $6)",
+        "INSERT INTO api_tokens (token_hash, account_id, kind, scopes, name, expires_at, workspace_id, auth_method, authed_at, credential_id, restore_key_id)
+         VALUES ($1,$2,'session','read write comment',$3, now() + interval '90 days', $4, $5, now(), $6, $7)",
     )
     .bind(hash)
     .bind(account)
     .bind(name)
     .bind(workspace)
     .bind(method)
-    .bind(key)
+    .bind(passkey)
+    .bind(restore)
     .execute(pg)
     .await?;
     Ok(())

@@ -1333,6 +1333,16 @@ export type NewReport = {
     reason: ReportReason;
 };
 
+export type NewRestoreKey = {
+    /**
+     * The device's answer, as WebAuthn's JSON.
+     */
+    credential: {
+        [key: string]: unknown;
+    };
+    question: string;
+};
+
 export type NewTeam = {
     /**
      * The prefix of its issue identifiers, such as `ENG`.
@@ -2271,6 +2281,46 @@ export type PeekLinkResponses = {
 
 export type PeekLinkResponse = PeekLinkResponses[keyof PeekLinkResponses];
 
+export type RestoreOptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/web/auth/restore/options';
+};
+
+export type RestoreOptionsErrors = {
+    400: ErrorBody;
+    429: ErrorBody;
+};
+
+export type RestoreOptionsError = RestoreOptionsErrors[keyof RestoreOptionsErrors];
+
+export type RestoreOptionsResponses = {
+    200: PasskeyQuestion;
+};
+
+export type RestoreOptionsResponse = RestoreOptionsResponses[keyof RestoreOptionsResponses];
+
+export type RestoreSignInData = {
+    body: PasskeyAnswer;
+    path?: never;
+    query?: never;
+    url: '/api/web/auth/restore/verify';
+};
+
+export type RestoreSignInErrors = {
+    400: ErrorBody;
+    429: ErrorBody;
+};
+
+export type RestoreSignInError = RestoreSignInErrors[keyof RestoreSignInErrors];
+
+export type RestoreSignInResponses = {
+    200: SessionInfo;
+};
+
+export type RestoreSignInResponse = RestoreSignInResponses[keyof RestoreSignInResponses];
+
 export type SignOutData = {
     body?: never;
     path?: never;
@@ -2854,6 +2904,46 @@ export type RegisterPushResponses = {
 };
 
 export type RegisterPushResponse = RegisterPushResponses[keyof RegisterPushResponses];
+
+export type AddRestoreKeyData = {
+    body: NewRestoreKey;
+    path?: never;
+    query?: never;
+    url: '/api/web/restore-keys';
+};
+
+export type AddRestoreKeyErrors = {
+    400: ErrorBody;
+    403: ErrorBody;
+};
+
+export type AddRestoreKeyError = AddRestoreKeyErrors[keyof AddRestoreKeyErrors];
+
+export type AddRestoreKeyResponses = {
+    200: Done;
+};
+
+export type AddRestoreKeyResponse = AddRestoreKeyResponses[keyof AddRestoreKeyResponses];
+
+export type RestoreKeyOptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/web/restore-keys/options';
+};
+
+export type RestoreKeyOptionsErrors = {
+    400: ErrorBody;
+    403: ErrorBody;
+};
+
+export type RestoreKeyOptionsError = RestoreKeyOptionsErrors[keyof RestoreKeyOptionsErrors];
+
+export type RestoreKeyOptionsResponses = {
+    200: PasskeyQuestion;
+};
+
+export type RestoreKeyOptionsResponse = RestoreKeyOptionsResponses[keyof RestoreKeyOptionsResponses];
 
 export type GetSessionData = {
     body?: never;

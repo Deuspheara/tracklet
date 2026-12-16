@@ -253,7 +253,7 @@ async fn an_answer_is_checked_and_used_once(pool: PgPool) {
 
     device.origin = "https://other.test".into();
     assert_eq!(sign_in(&srv, &device).await.0, 400);
-    device.origin = format!("android:apk-key-hash:{}", B64.encode([0xab; 32]));
+    device.origin = android();
     assert_eq!(sign_in(&srv, &device).await.0, 200, "the Android app");
 
     device.origin = SITE.into();
@@ -290,4 +290,134 @@ async fn adding_a_passkey_takes_a_person_who_signed_in_just_now(pool: PgPool) {
         .unwrap();
     let (status, _) = web(&srv, Method::GET, "/passkeys", Some(&ada), None).await;
     assert_eq!(status, 401, "an API key manages no passkey");
+}
+
+const ANDROID: [u8; 32] = [0xab; 32];
+
+fn android() -> String {
+    format!("android:apk-key-hash:{}", B64.encode(ANDROID))
+}
+
+/// Make `device` the restore key of the app signed in with `token`.
+async fn keep_restore_key(srv: &Srv, token: &str, device: &mut Device) -> u16 {
+    let path = "/restore-keys/options";
+    let (status, asked) = web(srv, Method::POST, path, Some(token), None).await;
+    if status != 200 {
+        return status;
+    }
+    let credential = device.make(&asked["options"]);
+    let body = json!({ "question": asked["question"], "credential": credential });
+    web(srv, Method::POST, "/restore-keys", Some(token), Some(body))
+        .await
+        .0
+}
+
+/// The new phone: it has the key and answers without anyone touching it.
+async fn restore_with(srv: &Srv, device: &Device) -> (u16, J) {
+    let path = "/auth/restore/options";
+    let (status, asked) = web(srv, Method::POST, path, None, None).await;
+    assert_eq!(status, 200, "{asked}");
+    let credential = device.sign(&asked["options"], PRESENT);
+    let body = json!({ "question": asked["question"], "credential": credential, "device": "Next" });
+    web(srv, Method::POST, "/auth/restore/verify", None, Some(body)).await
+}
+
+async fn sign_out(srv: &Srv, token: &str) {
+    let (status, _) = web(srv, Method::POST, "/auth/sign-out", Some(token), None).await;
+    assert_eq!(status, 200);
+}
+
+fn android_device() -> Device {
+    let mut device = Device::new();
+    device.origin = android();
+    device
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_restore_key_brings_the_app_back_until_its_device_signs_out(pool: PgPool) {
+    let (srv, mail) = at_site(pool.clone()).await;
+    let ada = phone(&srv, &mail, "ada@key.test").await;
+    let mut device = android_device();
+    assert_eq!(keep_restore_key(&srv, &ada, &mut device).await, 200);
+
+    let (status, session) = restore_with(&srv, &device).await;
+    assert_eq!(status, 200, "{session}");
+    assert_eq!(session["account"]["email"], "ada@key.test");
+    let next = text(&session["token"]);
+    let (status, _) = web(&srv, Method::POST, "/passkeys/options", Some(&next), None).await;
+    assert_eq!(status, 403, "nobody showed who they are");
+    assert_eq!(sign_in(&srv, &device).await.0, 400, "it is not a passkey");
+
+    // The new phone makes a key of its own; the old one's stays with the old one.
+    let mut fresh = android_device();
+    assert_eq!(keep_restore_key(&srv, &next, &mut fresh).await, 200);
+    sign_out(&srv, &ada).await;
+    assert_eq!(restore_with(&srv, &device).await.0, 400);
+    assert_eq!(status_of(&srv, &next).await, 200);
+    assert_eq!(restore_with(&srv, &fresh).await.0, 200);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_restore_key_is_for_the_app_and_goes_with_its_passkey(pool: PgPool) {
+    let (srv, mail) = at_site(pool.clone()).await;
+    let ada = phone(&srv, &mail, "ada@key.test").await;
+    let mut passkey = Device::new();
+    let body = offer(&srv, &ada, &mut passkey).await;
+    let (status, added) = add(&srv, &ada, body).await;
+    assert_eq!(status, 200, "{added}");
+    assert_eq!(
+        restore_with(&srv, &passkey).await.0,
+        400,
+        "not a restore key"
+    );
+
+    let (_, session) = sign_in(&srv, &passkey).await;
+    let by_key = text(&session["token"]);
+    let mut device = android_device();
+    assert_eq!(keep_restore_key(&srv, &by_key, &mut device).await, 200);
+    device.origin = SITE.into();
+    assert_eq!(restore_with(&srv, &device).await.0, 400, "a web page");
+    device.origin = android();
+    let (status, restored) = restore_with(&srv, &device).await;
+    assert_eq!(status, 200, "{restored}");
+    let restored = text(&restored["token"]);
+    let mut after = android_device();
+    assert_eq!(keep_restore_key(&srv, &restored, &mut after).await, 200);
+
+    let one = format!("/passkeys/{}", text(&added["id"]));
+    let (status, _) = web(&srv, Method::DELETE, &one, Some(&ada), None).await;
+    assert_eq!(status, 200);
+    for token in [&by_key, &restored] {
+        assert_eq!(status_of(&srv, token).await, 401);
+    }
+    assert_eq!(restore_with(&srv, &device).await.0, 400);
+    assert_eq!(restore_with(&srv, &after).await.0, 400);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn restore_keys_are_made_fresh_replaced_and_dropped(pool: PgPool) {
+    let (srv, mail) = at_site(pool.clone()).await;
+    let ada = phone(&srv, &mail, "ada@key.test").await;
+    let kept = "SELECT count(*) FROM credentials WHERE kind = 'restore'";
+    let count = || sqlx::query_scalar::<_, i64>(kept).fetch_one(&pool);
+    let mut device = android_device();
+    assert_eq!(keep_restore_key(&srv, &ada, &mut device).await, 200);
+    assert_eq!(
+        keep_restore_key(&srv, &ada, &mut android_device()).await,
+        200
+    );
+    assert_eq!(count().await.unwrap(), 1, "the second replaced the first");
+
+    sqlx::query("UPDATE api_tokens SET authed_at = now() - interval '11 minutes'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(keep_restore_key(&srv, &ada, &mut device).await, 403);
+
+    sqlx::query("UPDATE credentials SET created_at = now() - interval '181 days'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    server::passkeys::prune(&pool).await.unwrap();
+    assert_eq!(count().await.unwrap(), 0);
 }

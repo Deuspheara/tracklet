@@ -1,12 +1,18 @@
-//! Passkeys over the web API: making and managing them (signed in), and signing in with one.
+//! Passkeys over the web API: making and managing them (signed in), signing in with one, and the restore keys
+//! of the Android app.
 //!
-//! Owns: the `/api/web/passkeys` and `/api/web/auth/passkey` routes. Depends on: `passkeys` (the
+//! Owns: the `/api/web/passkeys`, `/api/web/restore-keys` and `/api/web/auth/{passkey,restore}` routes. Depends on: `passkeys` (the
 //! rules), `session` (starting a session).
 use super::common::{Done, ErrorBody};
 use super::session::{FromApp, SessionInfo, WebAuth, WithCookie, native_device, opened};
 use crate::auth::Proof;
 use crate::throttle::{self, ClientIp};
-use crate::{error::*, i18n::Lang, passkeys, state::AppState};
+use crate::{
+    error::*,
+    i18n::Lang,
+    passkeys::{self, restore},
+    state::AppState,
+};
 use axum::{
     Json,
     extract::{Path, State},
@@ -53,6 +59,14 @@ pub struct NewPasskey {
 }
 
 #[derive(Deserialize, ToSchema)]
+pub struct NewRestoreKey {
+    pub question: Uuid,
+    /// The device's answer, as WebAuthn's JSON.
+    #[schema(value_type = Object)]
+    pub credential: J,
+}
+
+#[derive(Deserialize, ToSchema)]
 pub struct PasskeyName {
     pub name: String,
 }
@@ -75,6 +89,10 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .routes(routes!(rename_passkey, remove_passkey))
         .routes(routes!(sign_in_options))
         .routes(routes!(sign_in_with_passkey))
+        .routes(routes!(restore_key_options))
+        .routes(routes!(add_restore_key))
+        .routes(routes!(restore_options))
+        .routes(routes!(restore))
 }
 
 fn shown(k: passkeys::Passkey) -> Passkey {
@@ -170,6 +188,61 @@ async fn remove_passkey(
     a.unlimited()?;
     passkeys::remove(&st, a.account_id, key, Lang::from_headers(&headers)).await?;
     Ok(Json(Done { done: true }))
+}
+
+/// Ask the app for a restore key. Only right after it signed in.
+#[utoipa::path(post, path = "/restore-keys/options", operation_id = "restoreKeyOptions",
+    responses((status = 200, body = PasskeyQuestion), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody)))]
+async fn restore_key_options(
+    State(st): State<AppState>,
+    WebAuth(a): WebAuth,
+) -> ApiResult<Json<PasskeyQuestion>> {
+    a.unlimited()?;
+    Ok(question(
+        restore::ask_new(&st, a.account_id, a.token_id).await?,
+    ))
+}
+
+#[utoipa::path(post, path = "/restore-keys", operation_id = "addRestoreKey",
+    request_body = NewRestoreKey,
+    responses((status = 200, body = Done), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody)))]
+async fn add_restore_key(
+    State(st): State<AppState>,
+    WebAuth(a): WebAuth,
+    Json(b): Json<NewRestoreKey>,
+) -> ApiResult<Json<Done>> {
+    a.unlimited()?;
+    restore::register(&st, a.account_id, a.token_id, b.question, b.credential).await?;
+    Ok(Json(Done { done: true }))
+}
+
+#[utoipa::path(post, path = "/auth/restore/options", operation_id = "restoreOptions",
+    responses((status = 200, body = PasskeyQuestion), (status = 400, body = ErrorBody), (status = 429, body = ErrorBody)))]
+async fn restore_options(
+    State(st): State<AppState>,
+    _: FromApp,
+    ClientIp(ip): ClientIp,
+) -> ApiResult<Json<PasskeyQuestion>> {
+    limit(&st, "ask", &ip).await?;
+    Ok(question(restore::ask_sign_in(&st).await?))
+}
+
+/// Redeem a restore key's answer: an installed app is signed in again, with a token.
+#[utoipa::path(post, path = "/auth/restore/verify", operation_id = "restoreSignIn",
+    request_body = PasskeyAnswer,
+    responses((status = 200, body = SessionInfo), (status = 400, body = ErrorBody), (status = 429, body = ErrorBody)))]
+async fn restore(
+    State(st): State<AppState>,
+    _: FromApp,
+    headers: HeaderMap,
+    ClientIp(ip): ClientIp,
+    Json(b): Json<PasskeyAnswer>,
+) -> ApiResult<WithCookie<SessionInfo>> {
+    limit(&st, "answer", &ip).await?;
+    let device = native_device(&headers, b.device.as_deref())
+        .ok_or_else(|| ApiError::bad("only the app restores a sign-in"))?;
+    let (account, key, passkey) = restore::sign_in(&st, b.question, b.credential).await?;
+    opened(&st, account, Some(device), Proof::Restore { key, passkey }).await
 }
 
 async fn limit(st: &AppState, step: &str, ip: &str) -> ApiResult<()> {
