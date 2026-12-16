@@ -143,9 +143,11 @@ async fn add_passkey(
     Ok(Json(shown(key)))
 }
 
+/// Rename a passkey. Only shortly after signing in.
 #[utoipa::path(patch, path = "/passkeys/{passkey}", operation_id = "renamePasskey",
     params(("passkey" = Uuid, Path)), request_body = PasskeyName,
-    responses((status = 200, body = Done), (status = 400, body = ErrorBody), (status = 404, body = ErrorBody)))]
+    responses((status = 200, body = Done), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody),
+        (status = 404, body = ErrorBody)))]
 async fn rename_passkey(
     State(st): State<AppState>,
     WebAuth(a): WebAuth,
@@ -153,14 +155,14 @@ async fn rename_passkey(
     Json(b): Json<PasskeyName>,
 ) -> ApiResult<Json<Done>> {
     a.unlimited()?;
-    passkeys::rename(&st, a.account_id, key, &b.name).await?;
+    passkeys::rename(&st, a.account_id, a.token_id, key, &b.name).await?;
     Ok(Json(Done { done: true }))
 }
 
-/// Remove a passkey; the sessions it opened end.
+/// Remove a passkey; the sessions it opened end. Only shortly after signing in.
 #[utoipa::path(delete, path = "/passkeys/{passkey}", operation_id = "removePasskey",
     params(("passkey" = Uuid, Path)),
-    responses((status = 200, body = Done), (status = 404, body = ErrorBody)))]
+    responses((status = 200, body = Done), (status = 403, body = ErrorBody), (status = 404, body = ErrorBody)))]
 async fn remove_passkey(
     State(st): State<AppState>,
     WebAuth(a): WebAuth,
@@ -168,7 +170,8 @@ async fn remove_passkey(
     Path(key): Path<Uuid>,
 ) -> ApiResult<Json<Done>> {
     a.unlimited()?;
-    passkeys::remove(&st, a.account_id, key, Lang::from_headers(&headers)).await?;
+    let lang = Lang::from_headers(&headers);
+    passkeys::remove(&st, a.account_id, a.token_id, key, lang).await?;
     Ok(Json(Done { done: true }))
 }
 

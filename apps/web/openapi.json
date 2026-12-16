@@ -1397,7 +1397,7 @@
     },
     "/api/web/passkeys/{passkey}": {
       "delete": {
-        "summary": "Remove a passkey; the sessions it opened end.",
+        "summary": "Remove a passkey; the sessions it opened end. Only shortly after signing in.",
         "operationId": "removePasskey",
         "parameters": [
           {
@@ -1420,6 +1420,15 @@
               }
             }
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "404": {
             "content": {
               "application/json": {
@@ -1432,6 +1441,7 @@
         }
       },
       "patch": {
+        "summary": "Rename a passkey. Only shortly after signing in.",
         "operationId": "renamePasskey",
         "parameters": [
           {
@@ -1465,6 +1475,15 @@
             }
           },
           "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {

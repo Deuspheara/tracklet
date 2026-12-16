@@ -121,9 +121,17 @@ async fn each_read_stays_within_its_statement_budget(pool: PgPool) {
         };
         // The first request of a session also writes down that the token was used.
         get(&srv, &cookie, &path).await;
-        let before = statements(&metrics, route);
-        get(&srv, &cookie, &path).await;
-        let ran = statements(&metrics, route) - before;
+        // The counters are the process's: tests running beside this one add to them, never take
+        // away, so the lowest of a few reads is this read's own.
+        let mut ran = f64::INFINITY;
+        for _ in 0..5 {
+            let before = statements(&metrics, route);
+            get(&srv, &cookie, &path).await;
+            ran = ran.min(statements(&metrics, route) - before);
+            if ran <= budget.as_f64().unwrap() {
+                break;
+            }
+        }
         assert!(ran > 0.0, "{route}: nothing counted");
         println!("{route}: {ran}");
         if ran > budget.as_f64().unwrap() {

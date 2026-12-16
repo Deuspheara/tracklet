@@ -11,6 +11,7 @@ use aws_lc_rs::{
 use reqwest::Method;
 use serde_cbor_2::Value;
 use serde_json::{Value as J, json};
+use server::config::ReviewConfig;
 use sqlx::PgPool;
 use support::*;
 
@@ -290,4 +291,84 @@ async fn adding_a_passkey_takes_a_person_who_signed_in_just_now(pool: PgPool) {
         .unwrap();
     let (status, _) = web(&srv, Method::GET, "/passkeys", Some(&ada), None).await;
     assert_eq!(status, 401, "an API key manages no passkey");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_passkey_sign_in_uses_up_the_sign_in_mails_waiting(pool: PgPool) {
+    let (srv, mail) = at_site(pool.clone()).await;
+    let ada = phone(&srv, &mail, "ada@key.test").await;
+    let mut device = Device::new();
+    let body = offer(&srv, &ada, &mut device).await;
+    assert_eq!(add(&srv, &ada, body).await.0, 200);
+    mail.next().await;
+
+    let body = json!({ "email": "ada@key.test", "app": "ios" });
+    let (status, _) = web(&srv, Method::POST, "/auth/email", None, Some(body)).await;
+    assert_eq!(status, 200);
+    let code = mail.next().await.code();
+
+    assert_eq!(sign_in(&srv, &device).await.0, 200);
+    let body = json!({ "email": "ada@key.test", "code": code, "device": "Phone" });
+    let (status, _) = web(&srv, Method::POST, "/auth/verify", None, Some(body)).await;
+    assert_eq!(status, 400, "the code asked before is used up");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_passkey_does_not_let_the_review_account_in_from_elsewhere(pool: PgPool) {
+    // The key is made while the address is an ordinary one, with two workspaces.
+    let (srv, mail) = at_site(pool.clone()).await;
+    srv.request_link("review@store.test").await;
+    let sent = mail.next().await;
+    let (_, session) = srv.verify_code("review@store.test", &sent.code()).await;
+    let owner = text(&session["session_token"]);
+    for slug in ["review-demo", "real"] {
+        let new = json!({ "name": slug, "slug": slug, "team_name": "Team", "team_key": "TEA" });
+        let (status, made) = srv
+            .call(Method::POST, "/workspaces", Some(&owner), Some(new))
+            .await;
+        assert_eq!(status, 200, "{made}");
+    }
+    let token = phone(&srv, &mail, "review@store.test").await;
+    let mut device = Device::new();
+    let body = offer(&srv, &token, &mut device).await;
+    assert_eq!(add(&srv, &token, body).await.0, 200);
+
+    let (srv, _mail) = server(pool.clone(), |c| {
+        c.public_url = SITE.into();
+        c.review = Some(ReviewConfig {
+            email: "review@store.test".into(),
+            code: "481920".into(),
+            workspace: "review-demo".into(),
+        });
+    })
+    .await;
+    assert_eq!(sign_in(&srv, &device).await.0, 403);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn renaming_or_removing_takes_a_person_who_signed_in_just_now(pool: PgPool) {
+    let (srv, mail) = at_site(pool.clone()).await;
+    let ada = phone(&srv, &mail, "ada@key.test").await;
+    let mut device = Device::new();
+    let body = offer(&srv, &ada, &mut device).await;
+    let (status, added) = add(&srv, &ada, body).await;
+    assert_eq!(status, 200, "{added}");
+    let one = format!("/passkeys/{}", text(&added["id"]));
+
+    sqlx::query("UPDATE api_tokens SET authed_at = now() - interval '11 minutes'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let name = json!({ "name": "Laptop" });
+    let (status, _) = web(&srv, Method::PATCH, &one, Some(&ada), Some(name)).await;
+    assert_eq!(status, 403);
+    let (status, _) = web(&srv, Method::DELETE, &one, Some(&ada), None).await;
+    assert_eq!(status, 403);
+    let (_, listed) = web(&srv, Method::GET, "/passkeys", Some(&ada), None).await;
+    assert_eq!(listed["passkeys"][0]["name"], "My key", "{listed}");
+    assert_eq!(
+        sign_in(&srv, &device).await.0,
+        200,
+        "the key is still there"
+    );
 }

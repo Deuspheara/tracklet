@@ -603,7 +603,7 @@ export const passkeyOptionsMutation = (options?: Partial<Options<PasskeyOptionsD
 };
 
 /**
- * Remove a passkey; the sessions it opened end.
+ * Remove a passkey; the sessions it opened end. Only shortly after signing in.
  */
 export const removePasskeyMutation = (options?: Partial<Options<RemovePasskeyData>>): UseMutationOptions<RemovePasskeyResponse, RemovePasskeyError, Options<RemovePasskeyData>> => {
     const mutationOptions: UseMutationOptions<RemovePasskeyResponse, RemovePasskeyError, Options<RemovePasskeyData>> = {
@@ -619,6 +619,9 @@ export const removePasskeyMutation = (options?: Partial<Options<RemovePasskeyDat
     return mutationOptions;
 };
 
+/**
+ * Rename a passkey. Only shortly after signing in.
+ */
 export const renamePasskeyMutation = (options?: Partial<Options<RenamePasskeyData>>): UseMutationOptions<RenamePasskeyResponse, RenamePasskeyError, Options<RenamePasskeyData>> => {
     const mutationOptions: UseMutationOptions<RenamePasskeyResponse, RenamePasskeyError, Options<RenamePasskeyData>> = {
         mutationFn: async (fnOptions) => {
