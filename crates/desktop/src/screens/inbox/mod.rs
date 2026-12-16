@@ -57,13 +57,7 @@ impl Tracklet {
                 None => self.render_inbox_empty(cx),
             },
         };
-        // Moving between notifications cross-fades the preview; the list keeps still.
-        let right = ui::motion::swap(
-            "inbox-preview",
-            self.inbox_ui.sel,
-            ui::motion::Enter::fade(),
-            div().flex_1().min_w_0().h_full().flex().child(right),
-        );
+        let right = div().flex_1().min_w_0().h_full().flex().child(right);
         let menu = self.render_inbox_menu(cx);
         let picker = self.render_reaction_picker(cx);
         let toast = self.render_inbox_toast(cx);

@@ -68,7 +68,7 @@ impl Tracklet {
                         this.toggle_reaction_from_ui(issue, comment, &emoji, window, cx)
                     }))
                     .tooltip_with_shortcut(tip, None);
-                ui::motion::fade_in(chip, id, ui::motion::BASE)
+                chip.into_any_element()
             })
             .collect()
     }

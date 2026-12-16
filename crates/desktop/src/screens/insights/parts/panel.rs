@@ -71,12 +71,6 @@ impl Tracklet {
                 InsightsTab::Trend => self.render_insights_trend(&d, cx),
             },
         };
-        let key = (
-            tab == InsightsTab::Trend,
-            self.insights.config.slice,
-            self.insights.config.measure,
-            self.insights.config.segment,
-        );
         let panel = div()
             .id("insights-panel")
             .key_context(i18n::t(i18n::MAC_INSIGHTS_INSIGHTS))
@@ -104,10 +98,7 @@ impl Tracklet {
             .bg(t.colors.card)
             .child(header)
             .child(controls)
-            .child(ui::motion::swap(
-                "insights-body",
-                key,
-                ui::motion::Enter::soft(),
+            .child(
                 div()
                     .flex_1()
                     .min_h_0()
@@ -115,7 +106,7 @@ impl Tracklet {
                     .flex()
                     .flex_col()
                     .child(body),
-            ));
+            );
         Self::wire_insights_panel(panel.child(card), cx).into_any_element()
     }
 

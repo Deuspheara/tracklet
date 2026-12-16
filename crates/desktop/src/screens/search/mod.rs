@@ -78,12 +78,7 @@ impl Tracklet {
             .flex_col()
             .child(self.render_search_header(!q.is_empty(), cx))
             .child(self.render_search_filter_bar(cx))
-            .child(ui::motion::swap(
-                "search-tab",
-                self.search.tab as u8,
-                ui::motion::Enter::soft(),
-                div().flex_1().min_h_0().flex().flex_col().child(body),
-            ))
+            .child(div().flex_1().min_h_0().flex().flex_col().child(body))
             .into_any_element()
     }
 }
