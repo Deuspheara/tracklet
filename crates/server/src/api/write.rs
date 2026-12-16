@@ -8,15 +8,18 @@ use crate::api_issue_fields::Planning;
 use crate::api_projects::{milestone_op, resolve_labels, resolve_project};
 
 pub(crate) async fn run(st: &AppState, ctx: &sync_server::AuthCtx, ops: Vec<Op>) -> ApiResult<i64> {
-    if ctx.token.is_some() {
-        not_its_own(st, ctx, &ops).await?;
+    let mut acting = ctx.clone();
+    if let Some(token) = ctx.token
+        && decided_by_a_person(st, token).await?
+    {
+        acting.token = None;
     }
     let tx = mk_tx(ops);
     let tx_id = tx.tx_id;
     if let Some(token) = ctx.token {
         crate::change_origins::record(st, ctx.workspace_id, tx_id, token).await?;
     }
-    match st.engine.mutate(ctx, tx).await? {
+    match st.engine.mutate(&acting, tx).await? {
         ServerMsg::Ack { sync_id, .. } => {
             if ctx.token.is_some() {
                 crate::change_origins::settle(st, ctx.workspace_id, tx_id, sync_id).await?;
@@ -31,6 +34,9 @@ pub(crate) async fn run(st: &AppState, ctx: &sync_server::AuthCtx, ops: Vec<Op>)
             }
             Ok(sync_id)
         }
+        ServerMsg::Nack { error, .. } if error == sync_server::NOT_ITS_OWN => {
+            Err(ApiError::forbidden(sync_server::NOT_ITS_OWN))
+        }
         ServerMsg::Nack { error, .. } => Err(ApiError(
             axum::http::StatusCode::UNPROCESSABLE_ENTITY,
             error,
@@ -39,46 +45,20 @@ pub(crate) async fn run(st: &AppState, ctx: &sync_server::AuthCtx, ops: Vec<Op>)
     }
 }
 
-/// What an agent filed for an account waits in triage for a person: a key or app of that
-/// account may not take it out itself.
-async fn not_its_own(st: &AppState, ctx: &sync_server::AuthCtx, ops: &[Op]) -> ApiResult<()> {
-    let leaving = ops.iter().filter_map(|op| match op {
-        Op::Update {
-            model: ModelKind::Issue,
-            id,
-            fields,
-        } if fields.contains_key("state_id") => Some((Some(*id), issue_triage_id(*id))),
-        Op::Delete {
-            model: ModelKind::IssueTriage,
-            id,
-        } => Some((None, *id)),
-        _ => None,
-    });
-    let leaving: Vec<_> = leaving.collect();
-    if leaving.is_empty() {
-        return Ok(());
-    }
-    let snapshot = st.web.current(&st.store, ctx.workspace_id).await?;
-    let own: Vec<Uuid> = leaving
-        .into_iter()
-        .filter_map(|(issue, mark)| {
-            let waiting = &snapshot.entry(ModelKind::IssueTriage, mark)?.row;
-            let issue = issue.or_else(|| waiting.id_field("issue_id"))?;
-            let row = &snapshot.entry(ModelKind::Issue, issue)?.row;
-            (row.id_field("creator_id") == Some(ctx.user_id)).then_some(issue)
-        })
-        .collect();
-    if own.is_empty() {
-        return Ok(());
-    }
-    // Filed with a key or an app, not by the person themself.
-    let filed = crate::change_authors::of_rows(st, ctx.workspace_id, Some(&own)).await?;
-    if filed.is_empty() {
-        return Ok(());
-    }
-    Err(ApiError::forbidden(
-        "an agent does not check its own work: a person takes this out of triage",
-    ))
+/// Whether `token` carries out what a person decided: a gate run of a call they approved, or
+/// of one they are undoing. The engine then treats the write as theirs and not a key's.
+async fn decided_by_a_person(st: &AppState, token: Uuid) -> sqlx::Result<bool> {
+    sqlx::query_scalar!(
+        r#"SELECT EXISTS(
+             SELECT 1 FROM api_tokens t JOIN ai_tool_calls c ON c.id = t.call_id
+             WHERE t.id = $1 AND t.kind = 'run'
+               AND (c.status = 'done' OR EXISTS(
+                 SELECT 1 FROM ai_approvals a WHERE a.call_id = c.id AND a.status = 'approved'))
+           ) AS "person!""#,
+        token
+    )
+    .fetch_one(&st.pg)
+    .await
 }
 
 #[derive(Deserialize, ToSchema)]

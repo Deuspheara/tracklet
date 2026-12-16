@@ -189,7 +189,7 @@ impl Rig {
         self.call(key, "get_pull_request", input).await
     }
 
-    async fn put_settings(&self, session: &str, body: J) -> (u16, J) {
+    pub(crate) async fn put_settings(&self, session: &str, body: J) -> (u16, J) {
         let path = format!("/workspaces/{}/ai/settings", self.ws);
         self.srv
             .call(Method::PUT, &path, Some(session), Some(body))

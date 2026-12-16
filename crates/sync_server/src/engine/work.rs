@@ -107,6 +107,7 @@ impl Work<'_> {
 
     pub(super) async fn apply(&mut self, op: &Op) -> Result<(), Reject> {
         self.check_inherited(op).await?;
+        self.check_waiting(op).await?;
         match op {
             Op::Insert { model, id, fields } => self.insert(*model, *id, fields).await,
             Op::Update { model, id, fields } => self.update(*model, *id, fields).await,
