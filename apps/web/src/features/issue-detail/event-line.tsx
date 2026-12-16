@@ -3,6 +3,7 @@ import { Fragment, type ReactNode } from "react";
 import type { Activity } from "@/api/generated";
 import { Avatar } from "@/components/tracklet/avatar";
 import { ProjectIcon } from "@/features/avatars/icons";
+import { signatureWords } from "@/features/agent/signed";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
@@ -13,11 +14,14 @@ export function EventLine({
   lead,
   name,
   at,
+  signed,
   children,
 }: {
   lead: ReactNode;
   name: string;
   at: number;
+  /** Who prepared and validated the change, when an agent made it. */
+  signed?: string | null;
   children: ReactNode;
 }) {
   return (
@@ -26,6 +30,7 @@ export function EventLine({
       <p className="min-w-0">
         <span className="text-fg-secondary">{name}</span> {children}
         <span className="ml-1.5">· {ago(at)}</span>
+        {signed && <span className="block break-words">{signed}</span>}
       </p>
     </li>
   );
@@ -45,7 +50,12 @@ export function ChangeLine({ events, at }: { events: Activity[]; at: number }) {
     return <Avatar name={first.actor_name} size={16} />;
   };
   return (
-    <EventLine lead={lead()} name={first.actor_name} at={at}>
+    <EventLine
+      lead={lead()}
+      name={first.actor_name}
+      at={at}
+      signed={signatureWords(first.signature)}
+    >
       {events.map((event, i) => (
         <Fragment key={event.id}>
           {i > 0 && ` ${t("feed.and")} `}

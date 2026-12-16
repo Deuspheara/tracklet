@@ -1,4 +1,5 @@
 //! The shapes of issues on the web API.
+use crate::ai::signature::Signature;
 use crate::web::rich::Line;
 use model::{STATE_CANCELED, STATE_DONE};
 use serde::{Deserialize, Serialize};
@@ -140,6 +141,10 @@ pub struct Activity {
     pub from: Option<String>,
     pub to: Option<String>,
     pub created_at: i64,
+    /// Who prepared it, when an agent, an API key or a connected app did. Told on the issue's
+    /// page; the journal says it on its own lines.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub signature: Option<Signature>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
@@ -264,6 +269,9 @@ pub struct DescriptionVersionDetail {
 #[derive(Serialize, ToSchema)]
 pub struct IssueDetail {
     pub issue: IssueSummary,
+    /// Who prepared the issue, as `Activity::signature` for its creation.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub created_signature: Option<Signature>,
     pub description: Description,
     pub parent: Option<IssueLink>,
     pub children: Vec<IssueSummary>,

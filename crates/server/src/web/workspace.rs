@@ -204,6 +204,12 @@ impl Workspace {
         &self.st
     }
 
+    /// The server, for what is written beside a row and only changes when the rows do (who was
+    /// behind it): unlike `state`, the read keeps its tag.
+    pub(in crate::web) fn beside_rows(&self) -> &AppState {
+        &self.st
+    }
+
     pub fn now_ms(&self) -> i64 {
         self.trace.clock();
         self.st.engine.clock.now_ms()

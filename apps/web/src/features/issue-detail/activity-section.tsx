@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { DescriptionVersion, IssueDetail } from "@/api/generated";
 import { Avatar } from "@/components/tracklet/avatar";
+import { signatureWords } from "@/features/agent/signed";
+import { signatureWords } from "@/features/agent/signed";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
 import { t } from "@/i18n";
@@ -91,6 +93,7 @@ export function ActivitySection({
               lead={<Avatar name={name} size={16} />}
               name={name}
               at={item.at}
+              signed={signatureWords(detail.created_signature)}
             >
               {t("feed.created")}
             </EventLine>

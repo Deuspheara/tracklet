@@ -214,7 +214,7 @@ pub async fn triage_issue(
         }
     }
     ws.write(ops).await?;
-    Ok(Json(detail(&ws, present::find(&ws, &p.issue)?)))
+    Ok(Json(detail(&ws, present::find(&ws, &p.issue)?).await))
 }
 
 /// The status an accepted or declined issue moves to; none when the one it has will do.

@@ -86,5 +86,5 @@ pub async fn repeat_issue(
     }
     ws.write(ops).await?;
     let row = present::find(&ws, &id.to_string())?;
-    Ok(Json(detail(&ws, row)))
+    Ok(Json(detail(&ws, row).await))
 }

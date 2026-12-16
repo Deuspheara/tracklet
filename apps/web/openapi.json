@@ -5307,6 +5307,17 @@
             "type": "string",
             "format": "uuid"
           },
+          "signature": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Signature",
+                "description": "Who prepared it, when an agent, an API key or a connected app did. Told on the issue's\npage; the journal says it on its own lines."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "to": {
             "type": [
               "string",
@@ -7513,6 +7524,17 @@
               "$ref": "#/components/schemas/IssueComment"
             },
             "description": "Oldest first."
+          },
+          "created_signature": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Signature",
+                "description": "Who prepared the issue, as `Activity::signature` for its creation."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "deleted": {
             "type": "boolean",

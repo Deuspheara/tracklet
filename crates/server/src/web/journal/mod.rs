@@ -309,6 +309,44 @@ async fn journal(ws: Workspace, Query(asked): Query<Asked>) -> ApiResult<Json<Pa
     Ok(Json(Page { items, next_cursor }))
 }
 
+/// The signature of one row `actor` is recorded on, as this reader may hear it.
+fn signature_of(
+    ws: &Workspace,
+    actor: Uuid,
+    author: Option<&Author>,
+    signed: &HashMap<Uuid, Signed>,
+) -> Option<Signature> {
+    let author = author?;
+    let mine = actor == ws.user_id() || ws.role() >= ROLE_ADMIN;
+    match (author.call.and_then(|id| signed.get(&id)), author.call) {
+        (Some(s), _) => Some(s.told(mine || s.on_behalf_of == ws.user_id())),
+        // A call that says nothing of itself: nothing is made up.
+        (None, Some(_)) => None,
+        (None, None) => Some(signature::of_key(
+            author.app,
+            author.via.clone().filter(|_| mine),
+            Some(history::actor_name(ws, actor)),
+        )),
+    }
+}
+
+/// The signatures of `rows`, each with the account it is recorded on: the same words as in the
+/// journal, for a page that shows the rows elsewhere. The reader must be allowed to see them.
+pub(in crate::web) async fn signatures(
+    ws: &Workspace,
+    rows: &[(Uuid, Uuid)],
+) -> sqlx::Result<HashMap<Uuid, Signature>> {
+    let ids: Vec<Uuid> = rows.iter().map(|(id, _)| *id).collect();
+    let st = ws.beside_rows();
+    let authors = change_authors::of_rows(st, ws.id(), Some(&ids)).await?;
+    let calls: Vec<Uuid> = authors.values().filter_map(|a| a.call).collect();
+    let signed = signature::of_calls(&st.pg, ws.id(), &calls).await?;
+    Ok(rows
+        .iter()
+        .filter_map(|&(id, actor)| Some((id, signature_of(ws, actor, authors.get(&id), &signed)?)))
+        .collect())
+}
+
 fn entry(
     ws: &Workspace,
     rows: &super::cache::Snapshot,
@@ -330,16 +368,7 @@ fn entry(
     let why = undo::refusal(ws, rows, line, author.is_some()).err();
     let call_id = author.and_then(|a| a.call);
     let of_call = call_id.and_then(|id| signed.get(&id));
-    let signature = author.and_then(|a| match (of_call, a.call) {
-        (Some(s), _) => Some(s.told(mine || s.on_behalf_of == ws.user_id())),
-        // A call that says nothing of itself: nothing is made up.
-        (None, Some(_)) => None,
-        (None, None) => Some(signature::of_key(
-            a.app,
-            a.via.clone().filter(|_| mine),
-            Some(history::actor_name(ws, actor)),
-        )),
-    });
+    let signature = signature_of(ws, actor, author, signed);
     Entry {
         id: line.row.id,
         at: line.at,
