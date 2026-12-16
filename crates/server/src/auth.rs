@@ -78,7 +78,7 @@ pub(crate) async fn start_session(
     account: Uuid,
     email: &str,
 ) -> ApiResult<Json<Json_>> {
-    let session = create_session(st, account, None).await?;
+    let session = create_session(st, account, None, Proof::Mail).await?;
     Ok(Json(
         json!({ "session_token": session, "account_id": account, "email": email }),
     ))
@@ -92,11 +92,21 @@ pub(crate) const BROWSER_SESSION: &str = "session";
 /// token: a browser's session stays in its cookie.
 pub(crate) const APP_TOKEN: &str = "app";
 
+/// What a person showed to open a session.
+#[derive(Clone, Copy)]
+pub(crate) enum Proof {
+    /// A mailed code or link (or the development shortcut).
+    Mail,
+    /// This passkey.
+    Passkey(Uuid),
+}
+
 /// A new session of `account`, for the installed app on `device` or else a browser.
 pub(crate) async fn create_session(
     st: &AppState,
     account: Uuid,
     device: Option<&str>,
+    proof: Proof,
 ) -> ApiResult<String> {
     let session = new_token(if device.is_some() { APP_TOKEN } else { "sess" });
     let limit = crate::review::session_limit(st, account).await?;
@@ -106,6 +116,7 @@ pub(crate) async fn create_session(
         account,
         device.unwrap_or(BROWSER_SESSION),
         limit,
+        proof,
     )
     .await?;
     Ok(session)

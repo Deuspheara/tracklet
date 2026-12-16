@@ -9,7 +9,9 @@
 mod store;
 
 use super::common::{Done, ErrorBody};
-use crate::auth::{APP_TOKEN, BROWSER_SESSION, account_for_email, create_session, normalize_email};
+use crate::auth::{
+    APP_TOKEN, BROWSER_SESSION, Proof, account_for_email, create_session, normalize_email,
+};
 use crate::throttle::ClientIp;
 use crate::{error::*, signin, state::*};
 use axum::{
@@ -30,6 +32,8 @@ pub struct AuthOptions {
     /// Codes mailed to browsers and phones are six digits. Absent from older servers, which
     /// mail letters too.
     pub digit_codes: bool,
+    /// People can sign in with a passkey. Absent from older servers.
+    pub passkeys: bool,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -220,7 +224,7 @@ fn bearer(headers: &HeaderMap) -> Option<String> {
 
 /// The device an installed app names, when the request is an installed app's. A browser sends
 /// where it comes from with every such request, and is never given a token its scripts could read.
-fn native_device(headers: &HeaderMap, device: Option<&str>) -> Option<String> {
+pub(super) fn native_device(headers: &HeaderMap, device: Option<&str>) -> Option<String> {
     if headers.contains_key(header::ORIGIN) {
         return None;
     }
@@ -261,7 +265,17 @@ async fn signed_in(
     device: Option<String>,
 ) -> ApiResult<WithCookie<SessionInfo>> {
     let (account, _) = account_for_email(st, email).await?;
-    let token = create_session(st, account, device.as_deref()).await?;
+    opened(st, account, device, Proof::Mail).await
+}
+
+/// Start a session of `account`, shown by `proof`.
+pub(super) async fn opened(
+    st: &AppState,
+    account: Uuid,
+    device: Option<String>,
+    proof: Proof,
+) -> ApiResult<WithCookie<SessionInfo>> {
+    let token = create_session(st, account, device.as_deref(), proof).await?;
     let limit = crate::review::session_limit(st, account).await?;
     let mut info = session_info(st, account, limit).await?;
     let mut headers = vec![];
@@ -289,6 +303,7 @@ async fn auth_options(State(st): State<AppState>) -> Json<AuthOptions> {
     Json(AuthOptions {
         dev_sign_in: st.cfg.dev_auth,
         digit_codes: true,
+        passkeys: crate::passkeys::available(&st.cfg.public_url),
     })
 }
 
