@@ -222,7 +222,8 @@ impl AuthView {
                 .border_color(c.border_strong)
                 .text_size(t.text.small)
                 .text_color(c.text_secondary)
-                .child(m.clone())
+                // A bare string in a flex row never wraps and runs out of the box.
+                .child(div().flex_1().min_w_0().child(m.clone()))
         })
     }
 
