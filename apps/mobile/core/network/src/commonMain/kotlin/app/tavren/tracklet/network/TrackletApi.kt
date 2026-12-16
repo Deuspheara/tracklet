@@ -54,6 +54,7 @@ import app.tavren.tracklet.model.PushPrefs
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Reminder
 import app.tavren.tracklet.model.ReportReason
+import app.tavren.tracklet.model.RestoreQuestion
 import app.tavren.tracklet.model.RolledOver
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.Session
@@ -92,6 +93,14 @@ interface AccountApi {
     suspend fun signInOptions(): SignInOptions
     suspend fun requestCode(email: String)
     suspend fun verifyCode(email: String, code: String): Session
+
+    /** Asked right after a sign-in: the server refuses a session older than a few minutes. */
+    suspend fun restoreKeyQuestion(): RestoreQuestion
+    suspend fun addRestoreKey(question: String, answer: String)
+
+    /** Asked of nobody in particular, by a phone that may hold a key. */
+    suspend fun restoreQuestion(): RestoreQuestion
+    suspend fun restoreSignIn(question: String, answer: String): Session
 
     /** Whose mailed sign-in link this is; it stays usable. */
     suspend fun linkOwner(token: String): String

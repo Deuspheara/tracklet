@@ -56,6 +56,7 @@ import app.tavren.tracklet.model.PushPrefs
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Reminder
 import app.tavren.tracklet.model.ReportReason
+import app.tavren.tracklet.model.RestoreQuestion
 import app.tavren.tracklet.model.RolledOver
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.Session
@@ -114,6 +115,7 @@ import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /** Marks requests as the app's own; the server refuses writes without it. */
@@ -220,6 +222,22 @@ class KtorTrackletApi(
     override suspend fun session(): Session = call {
         get(url("session"))
     }.read<SessionAnswer>().toModel()
+
+    override suspend fun restoreKeyQuestion(): RestoreQuestion =
+        call { post(url("restore-keys/options")) }.read<QuestionAnswer>().toModel()
+
+    override suspend fun addRestoreKey(question: String, answer: String) {
+        call { post(url("restore-keys")) { json(NewRestoreKeyBody(question, answer.asObject())) } }
+    }
+
+    override suspend fun restoreQuestion(): RestoreQuestion =
+        call { post(url("auth/restore/options")) }.read<QuestionAnswer>().toModel()
+
+    override suspend fun restoreSignIn(question: String, answer: String): Session = signIn {
+        post(url("auth/restore/verify")) { json(RestoreBody(question, answer.asObject(), info.device)) }
+    }
+
+    private fun String.asObject(): JsonObject = Json.parseToJsonElement(this).jsonObject
 
     override suspend fun devSignIn(email: String): Session = signIn {
         post(url("auth/dev")) { json(EmailBody(email, info.device)) }

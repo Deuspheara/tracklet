@@ -4,8 +4,10 @@ import android.app.Application
 import android.os.Build
 import app.tavren.tracklet.model.AppInfo
 import app.tavren.tracklet.model.CrashReportsBuild
+import app.tavren.tracklet.model.RestoreKeys
 import app.tavren.tracklet.shared.startTracklet
 import org.koin.android.ext.koin.androidContext
+import org.koin.dsl.module
 
 class TrackletApplication : Application() {
     override fun onCreate() {
@@ -16,7 +18,14 @@ class TrackletApplication : Application() {
             BuildConfig.SENTRY_ENVIRONMENT
         )
         val info = AppInfo(BuildConfig.VERSION_NAME, deviceName(), reports)
-        startTracklet(KeystoreVault(this), info) { androidContext(this@TrackletApplication) }
+        startTracklet(KeystoreVault(this), info) {
+            androidContext(this@TrackletApplication)
+            modules(
+                module {
+                    single<RestoreKeys> { CredentialRestoreKeys(this@TrackletApplication, BuildConfig.DEFAULT_SERVER) }
+                }
+            )
+        }
         Push.start(this)
     }
 }

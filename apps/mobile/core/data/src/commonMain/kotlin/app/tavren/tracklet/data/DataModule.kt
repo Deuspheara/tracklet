@@ -1,6 +1,7 @@
 package app.tavren.tracklet.data
 
 import app.tavren.tracklet.database.databaseModule
+import app.tavren.tracklet.model.NoRestoreKeys
 import app.tavren.tracklet.network.networkModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,7 +14,7 @@ val dataModule = module {
     includes(networkModule, databaseModule)
     // Written out: clocks and scopes keep their own values.
     single { Places(get()) }
-    single<SessionRepository> { DefaultSessionRepository(get(), get(), get()) }
+    single<SessionRepository> { DefaultSessionRepository(get(), get(), get(), getOrNull() ?: NoRestoreKeys) }
     single { Signals() }
     single { Fetches(get(), get(), appScope(), get()) }
     single { Watched() }

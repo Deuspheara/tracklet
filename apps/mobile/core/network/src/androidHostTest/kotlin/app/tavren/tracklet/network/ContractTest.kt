@@ -250,8 +250,10 @@ private fun unpromised(type: SerialDescriptor, schema: JsonObject, at: String): 
         type.kind == StructureKind.LIST ->
             unpromised(type.getElementDescriptor(0), meant.getValue("items").jsonObject, "$at[]")
 
-        type.kind == StructureKind.MAP ->
-            unpromised(type.getElementDescriptor(1), meant.getValue("additionalProperties").jsonObject, "$at{}")
+        // An object the description leaves open, such as WebAuthn's JSON, has no values to check.
+        type.kind == StructureKind.MAP -> meant["additionalProperties"]
+            ?.let { unpromised(type.getElementDescriptor(1), it.jsonObject, "$at{}") }
+            .orEmpty()
 
         type.kind == StructureKind.CLASS -> unpromisedFields(type, meant, at)
 
@@ -310,6 +312,10 @@ private val calls = listOf(
     Call("session", SessionAnswer.serializer()) { session() },
     Call("devSignIn", SessionAnswer.serializer()) { devSignIn("ada@demo.test") },
     Call("signOut") { signOut() },
+    Call("restoreKeyQuestion", QuestionAnswer.serializer()) { restoreKeyQuestion() },
+    Call("addRestoreKey") { addRestoreKey("q", "{}") },
+    Call("restoreQuestion", QuestionAnswer.serializer()) { restoreQuestion() },
+    Call("restoreSignIn", SessionAnswer.serializer()) { restoreSignIn("q", "{}") },
     Call("devices", ListSerializer(DeviceDto.serializer())) { devices() },
     Call("signOutDevice") { signOutDevice("d") },
     Call("accountPlan", AccountPlanDto.serializer()) { accountPlan() },

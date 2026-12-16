@@ -181,6 +181,8 @@ dependencies {
     implementation(project(":core:designsystem"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play)
     implementation(libs.androidx.splashscreen)
     implementation(libs.compose.material3)
     implementation(libs.compose.foundation)
