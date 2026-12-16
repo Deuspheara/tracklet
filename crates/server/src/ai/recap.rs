@@ -8,6 +8,7 @@
 //! Owns: `Report` (the `report` tool), `of_runs`. Not allowed: changing anything but the run's
 //! own `recap`.
 use super::read::{input, unavailable};
+use super::{link, workspace};
 use crate::state::AppState;
 use async_trait::async_trait;
 use serde::Deserialize;
@@ -91,10 +92,6 @@ impl Tool for Report {
         &self.spec
     }
 
-    fn reads(&self) -> bool {
-        true
-    }
-
     async fn preview(&self, ctx: &ActingContext, value: &J) -> Result<Preview, ToolError> {
         self.said(ctx, value)?;
         // It changes nothing of the tracker's: it passes as a read does.
@@ -139,7 +136,6 @@ struct Call {
 
 /// The recap of each of `runs`. Calls still going or waiting for a person are in neither list.
 pub(super) async fn of_runs(st: &AppState, runs: &[Uuid]) -> sqlx::Result<HashMap<Uuid, J>> {
-    let registry = super::registry(st);
     let said: Vec<(Uuid, Option<J>)> =
         sqlx::query_as("SELECT id, recap FROM ai_runs WHERE id = ANY($1)")
             .bind(runs)
@@ -155,7 +151,7 @@ pub(super) async fn of_runs(st: &AppState, runs: &[Uuid]) -> sqlx::Result<HashMa
     let mut lists: HashMap<Uuid, (Vec<J>, Vec<J>)> = HashMap::new();
     for c in calls {
         // Only what would have changed something; a name the model made up is not a change.
-        if registry.get(&c.tool).is_none_or(|t| t.reads()) {
+        if c.tool != link::NAME && !workspace::writes(&c.tool) {
             continue;
         }
         let (done, not_done) = lists.entry(c.run_id).or_default();

@@ -394,10 +394,6 @@ impl Tool for GetIssue {
         &self.spec
     }
 
-    fn reads(&self) -> bool {
-        true
-    }
-
     async fn preview(&self, ctx: &ActingContext, value: &J) -> Result<Preview, ToolError> {
         let wanted: IssueInput = input(value)?;
         let (row, identifier) = issue(&self.st, ctx, &wanted.issue).await?;
@@ -494,10 +490,6 @@ const MAX_BODY: usize = 8_000;
 impl Tool for GetPullRequest {
     fn spec(&self) -> &ToolSpec {
         &self.spec
-    }
-
-    fn reads(&self) -> bool {
-        true
     }
 
     async fn preview(&self, ctx: &ActingContext, value: &J) -> Result<Preview, ToolError> {
