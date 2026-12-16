@@ -9,6 +9,7 @@ mod account_deletion;
 mod admin;
 mod ai;
 mod api_v1_doc;
+mod app_grant;
 mod approval_diff;
 mod attachments;
 mod avatars;

@@ -15,6 +15,7 @@ pub mod api_labels;
 pub mod api_planning;
 pub mod api_projects;
 pub mod api_subscription;
+mod app_grant;
 pub mod app_links;
 pub mod attachment_links;
 pub mod attachments;
@@ -116,6 +117,7 @@ pub fn router(st: AppState) -> Router {
         // with a cookie, so its API answers no other origin. Signing in answers no other
         // origin either: a page of another site cannot make this server send sign-in mails.
         .merge(signin::routes())
+        .merge(app_grant::routes())
         .merge(web::router(st.clone()))
         // The WebSocket and bootstrap frames are already zstd-framed; compression only helps JSON.
         // zstd, Brotli or gzip, as the client accepts.

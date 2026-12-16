@@ -34,6 +34,8 @@ pub struct AuthOptions {
     pub digit_codes: bool,
     /// People can sign in with a passkey. Absent from older servers.
     pub passkeys: bool,
+    /// The desktop app can sign in through this page. Absent from older servers.
+    pub app_sign_in: bool,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -304,6 +306,7 @@ async fn auth_options(State(st): State<AppState>) -> Json<AuthOptions> {
         dev_sign_in: st.cfg.dev_auth,
         digit_codes: true,
         passkeys: crate::passkeys::available(&st.cfg.public_url),
+        app_sign_in: true,
     })
 }
 
