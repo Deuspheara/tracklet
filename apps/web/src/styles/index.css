@@ -317,6 +317,9 @@ select.field-select {
 /* Icon buttons keep their 28px look and take a 44px touch. */
 :root[data-form="tablet"] [data-icon-button]:not(.absolute, .fixed, .sticky) {
   position: relative;
+  /* The touch is taken around it (below), so it keeps its 28px look. */
+  min-height: 0;
+  min-width: 0;
 }
 :root[data-form="tablet"] [data-icon-button]::after {
   content: "";
