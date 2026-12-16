@@ -146,6 +146,9 @@
 
 :root {
   --radius: 8px;
+  /* The Mac app's corners: rows, fields and menu items; cards, popovers and dialogs. */
+  --radius-item: 10px;
+  --radius-card: 14px;
   color-scheme: light;
 }
 

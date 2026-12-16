@@ -89,7 +89,7 @@ export function HistoryMenu({ chats }: { chats: ChatSummary[] }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t("agent.chats")}
-        className="flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg lg:hidden"
+        className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg lg:hidden"
       >
         <MessagesSquare size={15} />
       </DropdownMenuTrigger>

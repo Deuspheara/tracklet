@@ -56,7 +56,7 @@ export function ImportPage() {
   return (
     <SettingsPage title={t("import.title")} description={t("import.description")}>
       <Section title={t("import.export")}>
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-subtle bg-raised px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-(--radius-card) border border-subtle bg-raised px-4 py-3">
           <p className="min-w-0 flex-1 basis-64 text-fg-tertiary">{t("import.exportNote")}</p>
           <a href={exportHref(ws, {})} download className={buttonVariants({ variant: "outline" })}>
             <Download size={14} /> {t("import.exportAll")}
@@ -64,7 +64,7 @@ export function ImportPage() {
         </div>
       </Section>
       <Section title={t("import.import")}>
-        <div className="flex flex-col gap-3 rounded-[14px] border border-subtle bg-raised p-4">
+        <div className="flex flex-col gap-3 rounded-(--radius-card) border border-subtle bg-raised p-4">
           <Field label={t("import.intoTeam")}>
             {(id) => (
               <Select

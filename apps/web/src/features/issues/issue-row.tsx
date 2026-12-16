@@ -246,7 +246,7 @@ export function IssueRow({
                 identifier: issue.identifier,
                 name: assignee?.name ?? t("common.none"),
               })}
-              className="ml-2.5 flex shrink-0 rounded-full"
+              className="ui-button ml-2.5 flex shrink-0 items-center justify-center rounded-full"
             >
               {assignee ? <Avatar name={assignee.name} agent={assignee.is_agent} /> : <NoAvatar />}
             </button>

@@ -35,7 +35,7 @@ export function InboxOptions({
     <Popover>
       <PopoverTrigger
         aria-label={t("inbox.options")}
-        className="flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+        className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover hover:text-fg"
       >
         <SlidersHorizontal size={15} />
       </PopoverTrigger>

@@ -137,7 +137,7 @@ function Issue({
                 params={{ slug, identifier: issue.identifier }}
                 aria-label={t("issue.openPage")}
                 title={t("issue.openPage")}
-                className="flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+                className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover hover:text-fg"
               >
                 <Maximize2 size={14} />
               </Link>

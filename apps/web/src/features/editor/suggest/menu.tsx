@@ -47,7 +47,7 @@ export function SuggestionList<T extends MenuItem>({
     <div
       role="listbox"
       aria-label={t("editor.suggestions")}
-      className="max-h-72 w-64 overflow-y-auto rounded-[14px] border border-subtle bg-popover p-1 shadow-lg"
+      className="max-h-72 w-64 overflow-y-auto rounded-(--radius-card) border border-subtle bg-popover p-1 shadow-lg"
     >
       {items.map((item, i) => (
         <button
@@ -62,7 +62,7 @@ export function SuggestionList<T extends MenuItem>({
           onMouseDown={(e) => e.preventDefault()}
           onMouseEnter={() => setAt(i)}
           onClick={() => choose(item)}
-          className="flex h-8 w-full items-center gap-2.5 rounded-[10px] px-2 text-left text-fg aria-selected:bg-popover-hover"
+          className="flex h-8 w-full items-center gap-2.5 rounded-(--radius-item) px-2 text-left text-fg aria-selected:bg-popover-hover"
         >
           {item.icon}
           <span className="min-w-0 flex-1 truncate">{item.label}</span>

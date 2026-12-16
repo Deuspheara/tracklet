@@ -77,7 +77,7 @@ export function CommentComposer({
           aria-label={onCancel ? t("comment.save") : t("comment.send")}
           disabled={blank || busy}
           onClick={send}
-          className="flex size-7 items-center justify-center rounded-full bg-control text-fg hover:bg-brand hover:text-brand-fg disabled:pointer-events-none disabled:opacity-40"
+          className="ui-button flex size-7 items-center justify-center rounded-full bg-control text-fg hover:bg-brand hover:text-brand-fg disabled:pointer-events-none disabled:opacity-40"
         >
           <ArrowUp size={14} />
         </button>

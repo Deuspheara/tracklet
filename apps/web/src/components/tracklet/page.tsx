@@ -62,7 +62,7 @@ export function Section({
 /** A bordered list of rows separated by hairlines. */
 export function List({ children, empty }: { children: ReactNode[]; empty: string }) {
   return (
-    <ul className="divide-y divide-subtle rounded-[14px] border border-subtle bg-raised">
+    <ul className="divide-y divide-subtle rounded-(--radius-card) border border-subtle bg-raised">
       {children.length ? (
         children
       ) : (
@@ -83,7 +83,7 @@ export function Row({ children, className }: { children: ReactNode; className?: 
 /** A card holding one remark, where there is nothing to set up yet. */
 export function Note({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-[14px] border border-subtle bg-raised px-4 py-6 text-center text-fg-tertiary">
+    <p className="rounded-(--radius-card) border border-subtle bg-raised px-4 py-6 text-center text-fg-tertiary">
       {children}
     </p>
   );

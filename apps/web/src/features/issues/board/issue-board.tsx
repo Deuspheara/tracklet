@@ -365,7 +365,7 @@ function BoardColumn({
         const past = issues.slice(0, from).filter((i) => i.id !== id).length;
         onDrop(id, past + dropIndex(middles, e.clientY));
       }}
-      className={`flex min-h-24 w-(--size-board-col) shrink-0 flex-col rounded-[14px] ${over ? "bg-brand-soft" : "bg-group/60"}`}
+      className={`flex min-h-24 w-(--size-board-col) shrink-0 flex-col rounded-(--radius-card) ${over ? "bg-brand-soft" : "bg-group/60"}`}
     >
       <header className="flex h-10 shrink-0 items-center gap-2 pr-2 pl-3">
         <span className="flex" aria-hidden>

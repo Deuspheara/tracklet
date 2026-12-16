@@ -150,7 +150,7 @@ function CycleRow({
       <Link
         to="/$slug/cycle/$id"
         params={{ slug, id: cycle.id }}
-        className="flex h-[54px] items-center gap-3 rounded-[10px] px-4 hover:bg-row-hover max-sm:px-2"
+        className="flex h-[54px] items-center gap-3 rounded-(--radius-item) px-4 hover:bg-row-hover max-sm:px-2"
       >
         <RefreshCw
           size={15}
