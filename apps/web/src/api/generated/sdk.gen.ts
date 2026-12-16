@@ -260,10 +260,13 @@ export const addPasskey = <ThrowOnError extends boolean = false>(options: Option
 export const passkeyOptions = <ThrowOnError extends boolean = false>(options?: Options<PasskeyOptionsData, ThrowOnError>): RequestResult<PasskeyOptionsResponses, PasskeyOptionsErrors, ThrowOnError> => (options?.client ?? client).post<PasskeyOptionsResponses, PasskeyOptionsErrors, ThrowOnError>({ url: '/api/web/passkeys/options', ...options });
 
 /**
- * Remove a passkey; the sessions it opened end.
+ * Remove a passkey; the sessions it opened end. Only shortly after signing in.
  */
 export const removePasskey = <ThrowOnError extends boolean = false>(options: Options<RemovePasskeyData, ThrowOnError>): RequestResult<RemovePasskeyResponses, RemovePasskeyErrors, ThrowOnError> => (options.client ?? client).delete<RemovePasskeyResponses, RemovePasskeyErrors, ThrowOnError>({ url: '/api/web/passkeys/{passkey}', ...options });
 
+/**
+ * Rename a passkey. Only shortly after signing in.
+ */
 export const renamePasskey = <ThrowOnError extends boolean = false>(options: Options<RenamePasskeyData, ThrowOnError>): RequestResult<RenamePasskeyResponses, RenamePasskeyErrors, ThrowOnError> => (options.client ?? client).patch<RenamePasskeyResponses, RenamePasskeyErrors, ThrowOnError>({
     url: '/api/web/passkeys/{passkey}',
     ...options,

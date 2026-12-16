@@ -29,7 +29,7 @@ const ADD: &str = "passkey-add";
 const SIGN_IN: &str = "passkey-sign-in";
 /// How long a question stays answerable.
 const ASKED_FOR: Duration = Duration::from_secs(5 * 60);
-/// How long after signing in a passkey can be added without signing in again.
+/// How long after signing in passkeys can be changed without signing in again.
 const PROOF: Duration = Duration::from_secs(10 * 60);
 /// The most passkeys of one account.
 const MOST: usize = 20;
@@ -90,7 +90,7 @@ fn refused() -> ApiError {
     ApiError::bad("that passkey did not work")
 }
 
-/// Whether the session may add a passkey now, or has to sign in again first.
+/// Whether the session may change the passkeys now, or has to sign in again first.
 pub async fn may_add(st: &AppState, session: Uuid) -> ApiResult<bool> {
     Ok(store::proved_within(&st.pg, session, PROOF.as_secs_f64()).await?)
 }
@@ -99,7 +99,7 @@ async fn require_proof(st: &AppState, session: Uuid) -> ApiResult<()> {
     if may_add(st, session).await? {
         return Ok(());
     }
-    Err(ApiError::forbidden("sign in again to add a passkey"))
+    Err(ApiError::forbidden("sign in again to change your passkeys"))
 }
 
 fn records(rows: Vec<J>) -> ApiResult<Vec<Credential>> {
@@ -223,6 +223,7 @@ pub async fn sign_in(st: &AppState, question: Uuid, answer: J) -> ApiResult<(Uui
     record.backup_eligible |= result.backup_eligible();
     let data = serde_json::to_value(&record).map_err(ApiError::internal)?;
     store::used(&st.pg, key, data).await?;
+    signin::proven(st, account).await?;
     Ok((account, key))
 }
 
@@ -249,7 +250,14 @@ fn clean_name(name: &str) -> Option<String> {
     (!name.is_empty()).then(|| name.to_string())
 }
 
-pub async fn rename(st: &AppState, account: Uuid, key: Uuid, name: &str) -> ApiResult<()> {
+pub async fn rename(
+    st: &AppState,
+    account: Uuid,
+    session: Uuid,
+    key: Uuid,
+    name: &str,
+) -> ApiResult<()> {
+    require_proof(st, session).await?;
     let name = clean_name(name).ok_or_else(|| ApiError::bad("a passkey needs a name"))?;
     if !store::rename(&st.pg, account, key, &name).await? {
         return Err(ApiError::not_found("no such passkey"));
@@ -258,7 +266,14 @@ pub async fn rename(st: &AppState, account: Uuid, key: Uuid, name: &str) -> ApiR
 }
 
 /// Remove a passkey and end the sessions it opened.
-pub async fn remove(st: &AppState, account: Uuid, key: Uuid, lang: Lang) -> ApiResult<()> {
+pub async fn remove(
+    st: &AppState,
+    account: Uuid,
+    session: Uuid,
+    key: Uuid,
+    lang: Lang,
+) -> ApiResult<()> {
+    require_proof(st, session).await?;
     let name = list(st, account)
         .await?
         .into_iter()

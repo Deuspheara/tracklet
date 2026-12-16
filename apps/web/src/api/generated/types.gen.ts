@@ -2801,6 +2801,7 @@ export type RemovePasskeyData = {
 };
 
 export type RemovePasskeyErrors = {
+    403: ErrorBody;
     404: ErrorBody;
 };
 
@@ -2823,6 +2824,7 @@ export type RenamePasskeyData = {
 
 export type RenamePasskeyErrors = {
     400: ErrorBody;
+    403: ErrorBody;
     404: ErrorBody;
 };
 
