@@ -1,7 +1,7 @@
 //! Who prepared and who validated what agents changed (TRK-444).
 use crate::ai::{Rig, rig};
 use crate::approval_diff::{asking_first, asks};
-use crate::journal::{entry, journal};
+use crate::journal::{entry, journal, web};
 use crate::to_check::decide;
 use model::*;
 use reqwest::Method;
@@ -181,4 +181,42 @@ async fn an_outside_agent_is_only_said_to_have_prepared_it(pool: PgPool) {
     let by_hand = line(&rig, &rig.owner, "ENG-1", "title").await;
     assert_eq!(by_hand["signature"], J::Null, "{by_hand}");
     assert_eq!(by_hand["call_id"], J::Null, "{by_hand}");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_issue_page_signs_the_same_lines_as_the_journal(pool: PgPool) {
+    let rig = rig(pool, 1).await;
+    let run = rig.a_run(rig.me).await;
+    let call = NewCall {
+        id: Uuid::now_v7(),
+        workspace: rig.ws,
+        on_behalf_of: rig.me,
+        grant: Grant {
+            read: true,
+            write: true,
+        },
+        run: Some(run),
+        token: None,
+        app_grant: None,
+        tool: "move_state".into(),
+        input: json!({"issue": "ENG-1", "state": "Done"}),
+        model_ref: None,
+    };
+    let state = calls::start(&rig.srv.state, call).await.unwrap();
+    assert!(matches!(state, CallState::Done { .. }), "{state:?}");
+
+    let (s, page) = web(&rig, Method::GET, &rig.owner, "/issues/ENG-1", None).await;
+    assert_eq!(s, 200, "{page}");
+    let changes = page["activity"].as_array().unwrap();
+    let moved = changes.iter().find(|a| a["field"] == "state_id").unwrap();
+    let told = line(&rig, &rig.owner, "ENG-1", "state_id").await;
+    assert_eq!(moved["signature"], told["signature"], "{page}");
+    // The issue was made with a key: its creation is signed as in the journal too.
+    let all = journal(&rig, &rig.owner, "").await;
+    let made = all
+        .iter()
+        .find(|e| e["kind"] == "created" && e["issue"]["identifier"] == "ENG-1")
+        .unwrap();
+    assert_eq!(page["created_signature"]["prepared_by"], "key", "{page}");
+    assert_eq!(page["created_signature"], made["signature"], "{page}");
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { DescriptionVersion, IssueDetail } from "@/api/generated";
 import { Avatar } from "@/components/tracklet/avatar";
+import { signatureWords } from "@/features/agent/signed";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
 import { t } from "@/i18n";
@@ -58,6 +59,9 @@ export function ActivitySection({
             );
           }
           const name = item.kind === "created" ? userName(lookups, item.by) : item.event.actor_name;
+          const signed = signatureWords(
+            item.kind === "created" ? detail.created_signature : item.event.signature,
+          );
           return (
             <li
               key={item.kind === "created" ? "created" : item.event.id}
@@ -68,6 +72,7 @@ export function ActivitySection({
                 <span className="text-fg-secondary">{name}</span>{" "}
                 {item.kind === "created" ? t("feed.created") : describeChange(item.event)}
                 <span className="ml-1.5">· {ago(item.at)}</span>
+                {signed && <span className="block break-words text-xs">{signed}</span>}
               </p>
             </li>
           );

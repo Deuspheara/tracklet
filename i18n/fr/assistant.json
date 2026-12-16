@@ -155,6 +155,8 @@
   "oauth.noWorkspace": "Vous n’êtes dans aucun espace de travail que cette application pourrait utiliser.",
   "oauth.connect": "Connecter",
   "agent.signature.prepared": "Préparé par {by} pour {name}",
+  "agent.signature.preparedSelfKey": "Préparé avec une clé d’API, au nom de {name}",
+  "agent.signature.preparedSelfApp": "Préparé avec une application connectée, au nom de {name}",
   "agent.signature.assistant": "l’assistant",
   "agent.signature.key": "une clé d’API",
   "agent.signature.app": "une application connectée",

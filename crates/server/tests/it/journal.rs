@@ -10,7 +10,13 @@ use tools::Grant;
 use uuid::Uuid;
 
 /// A request of the browser app, signed in with `session`.
-async fn web(rig: &Rig, method: Method, session: &str, path: &str, body: Option<J>) -> (u16, J) {
+pub(crate) async fn web(
+    rig: &Rig,
+    method: Method,
+    session: &str,
+    path: &str,
+    body: Option<J>,
+) -> (u16, J) {
     let url = format!("{}/api/web/workspaces/{}{path}", rig.srv.base, rig.ws);
     let mut r = rig
         .srv

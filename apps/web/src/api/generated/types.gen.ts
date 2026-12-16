@@ -26,6 +26,7 @@ export type Activity = {
      */
     from?: string | null;
     id: string;
+    signature?: Signature | null;
     to?: string | null;
 };
 
@@ -1004,6 +1005,7 @@ export type IssueDetail = {
      * Oldest first.
      */
     comments: Array<IssueComment>;
+    created_signature?: Signature | null;
     /**
      * Deleted, and restorable for a while.
      */

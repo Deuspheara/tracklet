@@ -24,14 +24,21 @@ export function signatureWords(signed: Signature | null | undefined): string | n
     }[signed.prepared_by];
   // A missing name is an account that was deleted since.
   const former = t("agent.signature.former");
-  const prepared = t("agent.signature.prepared", { by, name: signed.for_name ?? former });
+  const name = signed.for_name ?? former;
+  // A key named like the account it acts for: say how, and name it once.
+  const prepared =
+    by === signed.for_name
+      ? signed.prepared_by === "app"
+        ? t("agent.signature.preparedSelfApp", { name })
+        : t("agent.signature.preparedSelfKey", { name })
+      : t("agent.signature.prepared", { by, name });
   if (!signed.how) return prepared;
   if (signed.how === "automatic") return `${prepared}, ${t("agent.signature.automatic")}`;
-  const name = signed.validated_by ?? former;
+  const validator = { name: signed.validated_by ?? former };
   const validated = {
-    approved: t("agent.signature.approved", { name }),
-    approved_edited: t("agent.signature.approvedEdited", { name }),
-    batch: t("agent.signature.batch", { name }),
+    approved: t("agent.signature.approved", validator),
+    approved_edited: t("agent.signature.approvedEdited", validator),
+    batch: t("agent.signature.batch", validator),
   }[signed.how];
   return `${prepared}, ${validated}`;
 }
