@@ -3323,7 +3323,7 @@ export const MESSAGES = {
     "agentSettings.changedSinceShown": "Cela a changé depuis l’affichage : vérifiez à nouveau.",
     "agentSettings.approve": "Approuver",
     "agentSettings.batch.title": {"one":"Autoriser aussi jusqu’à {count} ligne de plus de ce type dans cette exécution, pendant une heure","other":"Autoriser aussi jusqu’à {count} lignes de plus de ce type dans cette exécution, pendant une heure"},
-    "agentSettings.batch.approve": {"one":"Approuver, ainsi que {count} autre du même type au plus","other":"Approuver, ainsi que {count} autres du même type au plus"},
+    "agentSettings.batch.approve": {"one":"Approuver, et jusqu’à {count} similaire","other":"Approuver, et jusqu’à {count} similaires"},
     "agentSettings.edit": "Modifier",
     "agentSettings.field.title": "Titre",
     "agentSettings.field.description": "Description",

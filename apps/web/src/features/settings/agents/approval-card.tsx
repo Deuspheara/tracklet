@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { decided, useAdminAction } from "../admin-api";
-import { ApprovalInput, type Args, type Edits, editable, edited } from "./approval-input";
+import { ApprovalInput, type Args, type Edits, editable, edited, fixed } from "./approval-input";
 import { type Approval, batchOffer, canBatch, reason } from "./words";
 
 type Decision = { approve: boolean; batch?: number; reason?: string; input?: Args };
@@ -55,7 +55,10 @@ export function ApprovalCard({
   const offered = batchOffer(batch);
   return (
     <li className="flex flex-col gap-2 px-4 py-3">
-      <p className="whitespace-pre-wrap break-words text-fg">{approval.summary}</p>
+      {/* While editing, the first line names the request and the fields say the rest. */}
+      <p className="whitespace-pre-wrap break-words text-fg">
+        {edits ? approval.summary.split("\n", 1)[0] : approval.summary}
+      </p>
       <p className="text-xs text-fg-tertiary">
         {reason(approval)}
         {forSomeone}
@@ -64,7 +67,16 @@ export function ApprovalCard({
       {!approval.hidden && !edits && !!diff?.length && (
         <BeforeAfter changes={diff} created={approval.tool === "create_issue"} />
       )}
-      {input && edits && <ApprovalInput input={input} edits={edits} onChange={setEdits} />}
+      {input && edits && (
+        <>
+          {fixed(input).map(([name, value]) => (
+            <p key={name} className="break-words text-xs text-fg-secondary">
+              {name.replaceAll("_", " ")}: {JSON.stringify(value)}
+            </p>
+          ))}
+          <ApprovalInput input={input} edits={edits} onChange={setEdits} />
+        </>
+      )}
       {decide.error && errorStatus(decide.error) !== 404 && (
         <p role="alert" className="text-xs text-danger">
           {errorMessage(decide.error)}
@@ -98,6 +110,7 @@ export function ApprovalCard({
           <Button
             size="sm"
             variant="outline"
+            className="max-sm:order-1"
             disabled={decide.isPending}
             title={t("agentSettings.batch.title", { count: offered })}
             onClick={() => send({ approve: true, batch: offered })}
@@ -120,7 +133,7 @@ export function ApprovalCard({
           maxLength={1000}
           value={why}
           onChange={(e) => setWhy(e.target.value)}
-          className="h-7 min-w-0 flex-1 basis-40"
+          className="h-7 min-w-0 flex-1 basis-40 max-sm:order-2 max-sm:basis-full"
         />
       </div>
     </li>

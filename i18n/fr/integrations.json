@@ -159,8 +159,8 @@
     "other": "Autoriser aussi jusqu’à {count} lignes de plus de ce type dans cette exécution, pendant une heure"
   },
   "agentSettings.batch.approve": {
-    "one": "Approuver, ainsi que {count} autre du même type au plus",
-    "other": "Approuver, ainsi que {count} autres du même type au plus"
+    "one": "Approuver, et jusqu’à {count} similaire",
+    "other": "Approuver, et jusqu’à {count} similaires"
   },
   "agentSettings.edit": "Modifier",
   "agentSettings.field.title": "Titre",

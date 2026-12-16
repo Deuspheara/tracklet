@@ -140,3 +140,37 @@ test("a waiting change is shown before and after", async ({ page }) => {
   await expect(card.getByRole("term")).toHaveText(["Priority", "Assignee"]);
   await expect(card.getByRole("definition").first()).toHaveText("BeforeNo priorityAfterHigh");
 });
+
+test("while editing, only the line that names the request stays", async ({ page }) => {
+  await signIn(page);
+  const approval = {
+    id: "00000000-0000-0000-0000-000000000001",
+    why: "confirm",
+    tool: "create_issue",
+    run_id: null,
+    summary: 'Create issue\nlabels: ["Bug"]\ntitle: Late reminder',
+    effect: "write",
+    rows: 1,
+    requested_for: "00000000-0000-0000-0000-000000000002",
+    requested_name: "Ada",
+    created_at: Date.now(),
+    expires_at: Date.now() + 3_600_000,
+    hidden: false,
+    input: { title: "Late reminder", labels: ["Bug"] },
+  };
+  await page.route("**/api/web/workspaces/*/review*", (route) =>
+    route.fulfill({
+      json: {
+        items: [{ kind: "approval", at: approval.created_at, team_id: null, approval }],
+        teams: [],
+        snoozed: 0,
+      },
+    }),
+  );
+  await page.goto("/demo/review");
+  await expect(page.getByText("title: Late reminder")).toBeVisible();
+  await page.getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByText("title: Late reminder")).toHaveCount(0);
+  await expect(page.getByText("Create issue", { exact: true })).toBeVisible();
+  await expect(page.getByText('labels: ["Bug"]')).toBeVisible();
+});

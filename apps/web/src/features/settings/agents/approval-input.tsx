@@ -34,6 +34,12 @@ export const editable = (input: Args) =>
         (typeof e[1] === "string" && !UUID.test(e[1]))),
   );
 
+/** What is written too but has no field here, so that it stays in sight while editing. */
+export const fixed = (input: Args) =>
+  Object.entries(input).filter(
+    ([name, value]) => !POINTS.test(name) && value !== null && typeof value === "object",
+  );
+
 /** The whole object, as the decision takes it, with the person's changes. */
 export function edited(input: Args, edits: Edits): Args {
   const out = { ...input };
