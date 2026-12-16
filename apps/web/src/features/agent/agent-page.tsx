@@ -120,7 +120,7 @@ export function AgentPage({ chat }: { chat?: string }) {
                 </h2>
                 {unavailable ? (
                   <p className="text-center text-fg-tertiary">
-                    {t("agent.off", { why: refusal(unavailable) })}
+                    {t("agent.off", { why: refusal(unavailable).replace(/\.$/, "") })}
                   </p>
                 ) : (
                   <>

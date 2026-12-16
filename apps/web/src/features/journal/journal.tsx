@@ -133,8 +133,7 @@ function Line({ entry }: { entry: Entry }) {
           {through && (
             <span className="mx-1 rounded-full border border-strong px-1.5 text-xs">{through}</span>
           )}{" "}
-          {said(entry)}
-          <span className="text-xs"> · {ago(entry.at)}</span>
+          {said(entry)} <span className="whitespace-nowrap text-xs">· {ago(entry.at)}</span>
         </p>
       </div>
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2">

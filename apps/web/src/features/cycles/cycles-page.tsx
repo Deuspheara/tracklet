@@ -2,12 +2,13 @@
 
 import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Copy, Plus, RefreshCw, Settings2 } from "lucide-react";
+import { Plus, RefreshCw, Settings2 } from "lucide-react";
 import { useState } from "react";
 import { errorMessage } from "@/api/errors";
 import type { Cycle, DirectoryTeam } from "@/api/generated";
 import { listCyclesOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { EmptyState } from "@/components/tracklet/empty-state";
+import { TeamMark } from "@/components/tracklet/logo";
 import { ProgressBar } from "@/components/tracklet/progress";
 import { Button } from "@/components/ui/button";
 import { ProgressChart } from "@/features/insights/progress-chart";
@@ -15,6 +16,7 @@ import { type Tab, TabBar } from "@/features/issues/tab-bar";
 import { percent } from "@/features/projects/status";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
+import { teamColor } from "@/features/workspace/lookups";
 import { t } from "@/i18n";
 import { formatDay, today } from "@/lib/dates";
 import { CycleDialog } from "./cycle-dialog";
@@ -91,7 +93,7 @@ function Cycles({ team, teams }: { team?: DirectoryTeam; teams: DirectoryTeam[] 
           ...directory.teams.map(
             (t): Tab => ({
               label: t.key,
-              icon: <Copy size={13} />,
+              icon: <TeamMark name={t.name} color={teamColor(t)} size={14} />,
               selected: t.id === team?.id,
               link: { to: "/$slug/team/$key/cycles", params: { slug, key: t.key } },
             }),

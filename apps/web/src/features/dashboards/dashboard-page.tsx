@@ -101,7 +101,7 @@ function Shown({ dashboard }: { dashboard: DashboardRecord }) {
         <EditableText
           aria-label={t("dashboards.name")}
           maxLength={80}
-          className="mb-4 h-9 w-full max-w-md border-transparent px-1 text-title font-semibold"
+          className="mb-4 h-9 w-full max-w-md border-transparent bg-transparent px-1 text-title font-semibold"
           value={dashboard.name}
           onSave={(name) => send(update("dashboard", dashboard.id, { name }))}
         />

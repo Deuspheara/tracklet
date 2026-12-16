@@ -1,6 +1,6 @@
 /** One 44px issue row. Each property opens its picker; the row opens the issue. */
 
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { CalendarDays, Clock, ListTree } from "lucide-react";
 import type { IssuePatch, IssueSummary } from "@/api/generated";
 import { Avatar, NoAvatar } from "@/components/tracklet/avatar";
@@ -66,6 +66,7 @@ export function IssueRow({
 }) {
   const { slug, lookups } = useWorkspace();
   const navigate = useNavigate();
+  const router = useRouter();
   const state = lookups.states.get(issue.state_id);
   const assignee = issue.assignee_id ? lookups.users.get(issue.assignee_id) : undefined;
   const project = issue.project_id ? lookups.projects.get(issue.project_id) : undefined;
@@ -104,6 +105,8 @@ export function IssueRow({
       data-issue-open={open || undefined}
       aria-current={open || undefined}
       onMouseMove={onHover}
+      // The issue is fetched on the way down, so it is there about when the click lands.
+      onMouseDown={(e) => e.button === 0 && !opener && void router.preloadRoute(to)}
       {...press.handlers}
       onClick={(e) => {
         if (press.swallowClick()) return;
@@ -114,7 +117,7 @@ export function IssueRow({
       className={`group relative flex h-full cursor-pointer items-center pr-(--size-row-pad-r) pl-(--size-row-pad-l) row-band max-sm:pl-3`}
     >
       <label
-        className={`absolute top-0 left-0.5 flex h-full w-6 cursor-pointer items-center justify-center group-hover:opacity-100 max-sm:hidden ${checked || selecting ? "" : "opacity-0 focus-within:opacity-100"}`}
+        className={`absolute top-0 left-3.5 flex h-full w-6 cursor-pointer items-center justify-center group-hover:opacity-100 max-sm:hidden ${checked || selecting ? "" : "opacity-0 focus-within:opacity-100"}`}
       >
         <input
           type="checkbox"
