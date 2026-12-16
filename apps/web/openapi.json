@@ -4226,7 +4226,12 @@
             "in": "query",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/Who"
+              "type": "string",
+              "enum": [
+                "all",
+                "people",
+                "agents"
+              ]
             }
           },
           {
