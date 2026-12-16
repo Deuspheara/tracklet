@@ -25,7 +25,7 @@ export function DocumentView({ document }: { document: DocumentRecord }) {
             aria-label={t("documents.title")}
             placeholder={t("documents.untitled")}
             required={false}
-            className="mb-3 h-10 w-full border-transparent px-0 text-heading font-semibold"
+            className="mb-3 h-10 w-full border-transparent bg-transparent px-0 text-heading font-semibold"
             value={document.title}
             onSave={(title) => send(update("document", document.id, { title }))}
           />

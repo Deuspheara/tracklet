@@ -75,7 +75,7 @@ function Goal({ initiative }: { initiative: Initiative }) {
     <>
       <EditableText
         aria-label={t("initiatives.name")}
-        className="h-10 w-full border-transparent px-0 text-heading font-semibold"
+        className="h-10 w-full border-transparent bg-transparent px-0 text-heading font-semibold"
         value={initiative.name}
         onSave={(name) => change({ name })}
       />
@@ -83,7 +83,7 @@ function Goal({ initiative }: { initiative: Initiative }) {
         aria-label={t("projects.summary")}
         placeholder={t("projects.summaryHint")}
         required={false}
-        className="w-full border-transparent px-0"
+        className="w-full border-transparent bg-transparent px-0"
         value={initiative.summary}
         onSave={(summary) => change({ summary })}
       />
