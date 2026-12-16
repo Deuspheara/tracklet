@@ -11,6 +11,7 @@ use super::api::person;
 use super::budget;
 use super::calls;
 use super::limits::Limit;
+use super::recap::{self, REPORT};
 use super::runs::{self, call_id};
 use super::settings;
 use crate::billing::cost_credits;
@@ -67,9 +68,16 @@ pub(super) async fn one(
         .map(|c| (c.id, shown_call(c, a.account_id)))
         .collect();
     let replies = store::replies(&st.pg, &ids).await?;
+    // The chat is its owner's own, so each run's recap is theirs to read.
+    let mut recaps = recap::of_runs(&st, &ids).await?;
     let turns: Vec<J> = found
         .into_iter()
-        .map(|r| turn(r, &replies, &mut calls))
+        .map(|r| {
+            let recap = recaps.remove(&r.id);
+            let mut shown = turn(r, &replies, &mut calls);
+            shown["recap"] = json!(recap);
+            shown
+        })
         .collect();
     let batch = settings::load(&st, ws).await?.limits.get(Limit::BatchRows);
     Ok(Json(json!({ "id": chat, "turns": turns, "batch": batch })))
@@ -102,7 +110,10 @@ fn live_blocks(live: Option<&J>) -> Vec<J> {
         .filter_map(|b| match b["type"].as_str()? {
             "thinking" => Some(json!({ "type": "thinking", "text": b["thinking"] })),
             "text" => Some(json!({ "type": "text", "text": b["text"] })),
-            "tool_use" => Some(json!({ "type": "calling", "name": b["name"] })),
+            // What `report` is told shows in the recap, not as a card.
+            "tool_use" if b["name"] != REPORT => {
+                Some(json!({ "type": "calling", "name": b["name"] }))
+            }
             _ => None,
         })
         .collect()
@@ -135,7 +146,7 @@ fn shown(block: &J, run: Uuid, calls: &mut HashMap<Uuid, J>) -> Option<J> {
             Some(json!({ "type": "thinking", "text": text }))
         }
         "text" => Some(json!({ "type": "text", "text": block["text"] })),
-        "tool_use" => {
+        "tool_use" if block["name"] != REPORT => {
             let mut call = calls
                 .remove(&call_id(run, block["id"].as_str()?))
                 .unwrap_or_else(|| json!({ "status": "proposed" }));

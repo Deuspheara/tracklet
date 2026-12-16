@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import { core } from "@/api/core";
 import { agentRun, approval, done, limit, useAdminAction } from "@/features/settings/admin-api";
+import { recap } from "./recap";
 
 const block = z.discriminatedUnion("type", [
   z.object({ type: z.literal("thinking"), text: z.string() }),
@@ -35,6 +36,8 @@ const turn = z.object({
   cost_credits: z.number().optional(),
   blocks: z.array(block),
   live: z.array(block),
+  /** What the session came to; absent from an older server. */
+  recap: recap.nullish(),
 });
 
 const chat = z.object({ id: z.string(), turns: z.array(turn), batch: z.number() });

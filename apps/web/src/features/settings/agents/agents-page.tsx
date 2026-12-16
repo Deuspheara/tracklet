@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { errorMessage } from "@/api/errors";
 import { List, Row, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
+import { signatureWords } from "@/features/agent/signed";
 import { useJournalShown } from "@/features/journal/flag";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
@@ -76,8 +77,10 @@ export function AgentsPage() {
 function CallRow({ call }: { call: Call }) {
   const { id: ws, directory } = useWorkspace();
   const undo = useAdminAction(ws, () => done("POST", `/workspaces/${ws}/ai/calls/${call.id}/undo`));
+  const signed = signatureWords(call.signature);
+  // The signature already says for whom.
   const who =
-    call.on_behalf_of !== directory.me.user_id && call.on_behalf_name
+    !signed && call.on_behalf_of !== directory.me.user_id && call.on_behalf_name
       ? ` · ${t("agentSettings.for", { name: call.on_behalf_name })}`
       : "";
   return (
@@ -88,6 +91,7 @@ function CallRow({ call }: { call: Call }) {
           {statusWord(call.status)} · {ago(call.created_at)}
           {who}
         </p>
+        {signed && <p className="text-xs text-fg-tertiary">{signed}</p>}
         {call.problem && call.status !== "done" && (
           <p className="text-xs text-fg-tertiary">{sentence(call.problem)}</p>
         )}
