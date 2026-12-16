@@ -222,6 +222,8 @@ struct CommentBar: View {
     @State private var words = ""
     @State private var chosen: TextSelection?
     @FocusState private var typing: Bool
+    /// Nearly solid: the page scrolls behind the bar, and its words showed through the typed ones.
+    private let ground = Color(.secondarySystemGroupedBackground).opacity(0.92)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -247,7 +249,7 @@ struct CommentBar: View {
                 .focused($typing)
                 .padding(.horizontal, 18)
                 .padding(.vertical, 12)
-                .glassPanel(cornerRadius: 24)
+                .glassPanel(cornerRadius: 24, tint: ground)
                 if !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Button {
                         model.writeComment(words: words)
@@ -262,7 +264,7 @@ struct CommentBar: View {
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .glassPanel(cornerRadius: 23)
+                    .glassPanel(cornerRadius: 23, tint: ground)
                     .accessibilityLabel(SharedWords.shared.pageSendComment)
                 }
             }
@@ -286,6 +288,6 @@ struct CommentBar: View {
         }
         .padding(.leading, 14)
         .padding(.trailing, 2)
-        .glassPanel(cornerRadius: 18)
+        .glassPanel(cornerRadius: 18, tint: ground)
     }
 }

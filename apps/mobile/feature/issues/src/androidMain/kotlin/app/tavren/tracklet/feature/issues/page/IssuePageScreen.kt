@@ -113,6 +113,7 @@ internal fun IssuePageContent(state: IssuePageState, routes: IssuePageRoutes, ac
             val directory = state.directory
             if (page == null || directory == null) {
                 val failure = state.failure
+                state.opening?.takeIf { it.identifier.isNotEmpty() }?.let { OpeningHead(it) }
                 Notice(
                     when {
                         state.loading -> SharedWords.pageLoading

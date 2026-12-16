@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -14,14 +17,21 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 
 /** The smallest a thing to touch may be, in points. */
 private const val TOUCH_MIN = 44f
 
 private const val SETTLE_MILLIS = 1_000L
+
+// A field as low as a pill holds one line, which stands in its middle; a taller one is a page to write on.
+private const val PILL_MAX = 48f
+private const val OFF_MIDDLE_MAX = 4f
+private const val INK = 0.1f
 
 // A link within a text is read as part of that text, which says it is one.
 private val actionable = SemanticsMatcher("can be pressed") {
@@ -39,7 +49,7 @@ private fun SemanticsNode.where(): String = "at ${boundsInRoot.left.toInt()},${b
 
 /**
  * Draw `content` and say what in it a person could not use: something to press that has no name,
- * or one too small to hit.
+ * one too small to hit, or a one-line field whose text is not in its middle.
  */
 @OptIn(ExperimentalTestApi::class)
 fun ScreenshotSuite.complaints(height: Int, width: Int = PHONE_WIDTH, content: @Composable () -> Unit): List<String> {
@@ -63,8 +73,28 @@ fun ScreenshotSuite.complaints(height: Int, width: Int = PHONE_WIDTH, content: @
                     "${(target.width / scale).toInt()}x${(target.height / scale).toInt()}"
             }
         }
+        val fields = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.SetText))
+        fields.fetchSemanticsNodes().forEachIndexed { index, node ->
+            val whole = node.size.height > 0 && node.boundsInRoot.height >= node.size.height
+            if (!whole || node.size.height / scale > PILL_MAX) return@forEachIndexed
+            val off = fields[index].captureToImage().offMiddle() / scale
+            if (abs(off) > OFF_MIDDLE_MAX) {
+                found += "text off the middle of its field by ${off.toInt()}: \"${node.said()}\" ${node.where()}"
+            }
+        }
     }
     return found
+}
+
+/** How far the middle of what is drawn stands under the middle of the picture, in pixels. */
+private fun ImageBitmap.offMiddle(): Float {
+    val pixels = toPixelMap()
+    // The ground is read at a side, half way up, where no text reaches.
+    val ground = pixels[width - 1, height / 2]
+    val inked = (0 until height).filter { y ->
+        (0 until width).any { x -> pixels[x, y].let { abs(it.luminance() - ground.luminance()) > INK } }
+    }
+    return if (inked.isEmpty()) 0f else (inked.first() + inked.last() + 1 - height) / 2f
 }
 
 /** `content` as someone sees it who asked for text twice as large. */
