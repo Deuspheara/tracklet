@@ -26,6 +26,7 @@ mod record;
 mod room;
 pub mod runs;
 pub mod settings;
+pub(crate) mod signature;
 mod spend;
 mod stream;
 mod workspace;

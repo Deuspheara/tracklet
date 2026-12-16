@@ -5,7 +5,7 @@ use super::store::{self, Reader};
 use crate::ai::limits::Limit;
 use crate::ai::privacy::{HIDDEN, Viewer};
 use crate::ai::settings::{self, Settings};
-use crate::ai::{budget, diff};
+use crate::ai::{budget, diff, signature};
 use crate::api::view;
 use crate::billing::cost_credits;
 use crate::{error::*, state::*};
@@ -104,7 +104,10 @@ pub(super) async fn calls(
     viewer: &mut Viewer<'_>,
 ) -> ApiResult<Vec<J>> {
     let mut calls = vec![];
-    for c in store::latest_calls(&st.pg, reader, LISTED).await? {
+    let latest = store::latest_calls(&st.pg, reader, LISTED).await?;
+    let ids: Vec<Uuid> = latest.iter().map(|c| c.id).collect();
+    let signed = signature::of_calls(&st.pg, reader.workspace, &ids).await?;
+    for c in latest {
         let open = c.on_behalf_of == reader.account || viewer.sees(c.preview.as_ref()).await?;
         let preview = c.preview.unwrap_or_default();
         let (summary, problem) = if open {
@@ -112,7 +115,10 @@ pub(super) async fn calls(
         } else {
             (json!(HIDDEN), None)
         };
+        // The list is the reader's own calls, or an admin's: both are told the key's name.
+        let signature = signed.get(&c.id).map(|s| s.told(true));
         calls.push(json!({
+            "signature": signature,
             "id": c.id, "tool": c.tool, "status": c.status, "run_id": c.run_id,
             "summary": summary, "problem": problem, "hidden": !open,
             "on_behalf_of": c.on_behalf_of, "on_behalf_name": c.behalf_name,
